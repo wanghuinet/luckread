@@ -190,8 +190,8 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
       !(sameKeys(legacyFixedKeys) || sameKeys(fixedKeys) || sameKeys(foundingKeys) ||
         (priceMode === 'FLEXIBLE' && (sameKeys(flexibleKeys) || sameKeys(flexibleWithOfferKeys))))
     ) return errorResponse(400, 'VALIDATION_FAILED', 'Only supported membership plan terms may be updated')
-    const offerFields = offerKind === 'STANDARD'
-      ? { offerKind: 'STANDARD' as const, foundingCapacity: null }
+    const offerFields: { offerKind: 'STANDARD' | 'FOUNDING'; foundingCapacity: number | null } = offerKind === 'STANDARD'
+      ? { offerKind: 'STANDARD' as const, foundingCapacity: null as number | null }
       : { offerKind: 'FOUNDING' as const, foundingCapacity: foundingCapacity as number }
     const priceFields = priceMode === 'FIXED'
       ? {
@@ -203,7 +203,7 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
         }
       : {
           priceMode: 'FLEXIBLE' as const,
-          priceMinor: null,
+          priceMinor: null as number | null,
           minimumPriceMinor: fields.minimumPriceMinor as number,
           suggestedPriceMinor: fields.suggestedPriceMinor as number,
           maximumPriceMinor: fields.maximumPriceMinor as number,
