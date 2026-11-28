@@ -208,6 +208,45 @@ describe('founding offer capacity reservation', () => {
     expect(client.statements.some((entry) => entry.sql.includes("UPDATE membership_founding_reservations SET state = $2"))).toBe(true);
   });
 
+
+  it('retains a cancelled or failed order when finance still has a succeeded or nonterminal payment attempt', async () => {
+    const membershipDb = {
+      async query<T extends Row = Row>() {
+        return { rows: [{ reservation_id: heldRow.reservation_id, order_reference: 'ord_cancelled_with_payment' }] as T[], rowCount: 1 };
+      },
+      async connect() { throw new Error('no release transaction expected'); },
+    } as unknown as W07WebhookPostgresPool;
+    const financeDb = {
+      async query<T extends Row = Row>() {
+        return { rows: [{ order_status: 'CANCELLED', payment_count: 1, all_terminal_unpaid: false }] as T[], rowCount: 1 };
+      },
+      async connect() { throw new Error('finance transaction is not required'); },
+    } as unknown as W07WebhookPostgresPool;
+    const result = await reconcileExpiredFoundingReservations(
+      membershipDb, financeDb, new Date('2026-11-29T12:30:00.000Z'),
+    );
+    expect(result).toEqual({ scanned: 1, released: 0, retained: 1 });
+  });
+
+  it('retains an expired founding hold when its finance order cannot be found', async () => {
+    const membershipDb = {
+      async query<T extends Row = Row>() {
+        return { rows: [{ reservation_id: heldRow.reservation_id, order_reference: 'ord_missing' }] as T[], rowCount: 1 };
+      },
+      async connect() { throw new Error('no release transaction expected'); },
+    } as unknown as W07WebhookPostgresPool;
+    const financeDb = {
+      async query<T extends Row = Row>() {
+        return { rows: [], rowCount: 0 };
+      },
+      async connect() { throw new Error('finance transaction is not required'); },
+    } as unknown as W07WebhookPostgresPool;
+    const result = await reconcileExpiredFoundingReservations(
+      membershipDb, financeDb, new Date('2026-11-29T12:30:00.000Z'),
+    );
+    expect(result).toEqual({ scanned: 1, released: 0, retained: 1 });
+  });
+
   it('retains an expired founding hold while any finance payment remains nonterminal or succeeded', async () => {
     const membershipDb = {
       async query<T extends Row = Row>() {
