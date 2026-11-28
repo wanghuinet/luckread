@@ -398,7 +398,7 @@ export async function listActiveMembershipPlans(
       !['STANDARD', 'FOUNDING'].includes(row.offer_kind ?? 'STANDARD') ||
       ((row.offer_kind ?? 'STANDARD') === 'STANDARD' && row.founding_capacity != null) ||
       ((row.offer_kind ?? 'STANDARD') === 'FOUNDING' &&
-        ((row.price_mode ?? 'FIXED') !== 'FIXED' || !Number.isSafeInteger(row.founding_capacity) ||
+        ((row.price_mode ?? 'FIXED') !== 'FIXED' || !Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 1 || !Number.isSafeInteger(row.founding_capacity) ||
           (row.founding_capacity as number) < 1 || (row.founding_capacity as number) > 2_147_483_647)) ||
       !/^[A-Z]{3}$/.test(row.currency) ||
       !Number.isSafeInteger(trialPeriodDays) || trialPeriodDays < 0 || trialPeriodDays > 30 ||
@@ -703,7 +703,7 @@ const mapMembershipPlan = (row: MembershipPlanStoredRow, replayed?: boolean) => 
     !['STANDARD', 'FOUNDING'].includes(row.offer_kind ?? 'STANDARD') ||
     ((row.offer_kind ?? 'STANDARD') === 'STANDARD' && row.founding_capacity != null) ||
     ((row.offer_kind ?? 'STANDARD') === 'FOUNDING' &&
-      ((row.price_mode ?? 'FIXED') !== 'FIXED' || !Number.isSafeInteger(row.founding_capacity) ||
+      ((row.price_mode ?? 'FIXED') !== 'FIXED' || !Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 1 || !Number.isSafeInteger(row.founding_capacity) ||
         (row.founding_capacity as number) < 1 || (row.founding_capacity as number) > 2_147_483_647)) ||
     !/^[A-Z]{3}$/.test(row.currency) ||
     !Number.isSafeInteger(trialPeriodDays) || trialPeriodDays < 0 || trialPeriodDays > 30 ||
