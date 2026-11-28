@@ -629,8 +629,10 @@ export function normalizeMembershipPlanDraft(value: unknown, defaultTrialPeriodD
     if (foundingCapacity !== undefined && foundingCapacity !== null) {
       throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
     }
-  } else if (priceMode !== 'FIXED' || typeof foundingCapacity !== 'number' ||
-      !Number.isSafeInteger(foundingCapacity) || foundingCapacity < 1 || foundingCapacity > 2_147_483_647) {
+  } else if (priceMode !== 'FIXED' || typeof priceMinor !== 'number' ||
+      !Number.isSafeInteger(priceMinor) || priceMinor < 1 || priceMinor > 2_147_483_647 ||
+      typeof foundingCapacity !== 'number' || !Number.isSafeInteger(foundingCapacity) ||
+      foundingCapacity < 1 || foundingCapacity > 2_147_483_647) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   }
   if (priceMode === 'FIXED') {
