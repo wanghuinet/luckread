@@ -2477,7 +2477,7 @@ paths:
                             minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                             suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                             maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
-                            offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires a positive FIXED price and immutable positive foundingCapacity." }
+                            offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
                             foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                             currency: { type: string, pattern: '^[A-Z]{3}$' }
                             benefits: { type: array, items: { type: string, minLength: 1, maxLength: 180 } }
@@ -2519,7 +2519,7 @@ paths:
                 minimumPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
                 suggestedPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
                 maximumPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
-                offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires a positive FIXED price and immutable positive foundingCapacity." }
+                offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
                 foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                 currency: { type: string, pattern: '^[A-Z]{3}$' }
                 benefits:
@@ -2554,7 +2554,7 @@ paths:
                       minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
-                      offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires a positive FIXED price and immutable positive foundingCapacity." }
+                      offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
                       foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       currency: { type: string, pattern: '^[A-Z]{3}$' }
                       benefits: { type: array, items: { type: string } }
@@ -4724,7 +4724,7 @@ paths:
                             minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                             suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                             maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
-                            offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires a positive FIXED price and immutable positive foundingCapacity." }
+                            offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
                             foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                             currency: { type: string, pattern: '^[A-Z]{3}$' }
                             benefits:
@@ -5542,7 +5542,7 @@ paths:
                 minimumPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
                 suggestedPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
                 maximumPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
-                offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires a positive FIXED price and immutable positive foundingCapacity." }
+                offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
                 foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                 currency: { type: string, pattern: '^[A-Z]{3}$' }
                 benefits:
@@ -5580,7 +5580,7 @@ paths:
                       minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
-                      offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires a positive FIXED price and immutable positive foundingCapacity." }
+                      offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
                       foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       currency: { type: string, pattern: '^[A-Z]{3}$' }
                       benefits:
@@ -5728,7 +5728,7 @@ paths:
                       minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
-                      offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires a positive FIXED price and immutable positive foundingCapacity." }
+                      offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
                       foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       currency: { type: string, pattern: '^[A-Z]{3}$' }
                       benefits:
