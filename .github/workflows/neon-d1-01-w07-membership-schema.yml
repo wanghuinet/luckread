@@ -56,7 +56,9 @@ jobs:
           set -euo pipefail
           node scripts/neon/generate-d1-01-membership-postgres-migration.mjs
           node scripts/neon/generate-w07-lifecycle-postgres-migration.mjs
-          git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql
+          node scripts/neon/generate-w07-flexible-offer-pricing-postgres-migration.mjs
+          node scripts/neon/generate-w07-founding-offer-reservations-postgres-migration.mjs
+          git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql
 
       - name: Reject SQLite-only SQL constructs
         working-directory: workers/W07-subscription-commerce
@@ -79,6 +81,12 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql
 
       - name: Install W02 PostgreSQL driver and TypeScript runtime for W07 offer-resolution rehearsal
         working-directory: workers/W02-identity
