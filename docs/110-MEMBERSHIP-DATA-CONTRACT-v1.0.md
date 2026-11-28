@@ -108,7 +108,7 @@ A MembershipPlan version MUST also retain its immutable offer definition:
 
 - `offerKind`: `STANDARD` or `FOUNDING`; legacy omission means STANDARD.
 - STANDARD requires `foundingCapacity = null`.
-- FOUNDING requires FIXED pricing and a positive integer `foundingCapacity`.
+- FOUNDING requires a positive FIXED price and a positive integer `foundingCapacity`.
 - The first FOUNDING version establishes the lifetime capacity for that plan. Every later version MUST remain FOUNDING and preserve the exact same capacity. Application validation and a PostgreSQL BEFORE INSERT guard enforce this rule; a plan cannot reset seats by publishing a new version.
 - Capacity is counted across all plan versions of the same plan.
 
