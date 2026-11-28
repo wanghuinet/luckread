@@ -376,6 +376,19 @@ BEGIN
     NULL;
   END;
 
+  BEGIN
+    INSERT INTO membership_plan_versions
+      (plan_id, plan_version, name, tier, billing_interval, price_minor, price_mode,
+       minimum_price_minor, suggested_price_minor, maximum_price_minor,
+       offer_kind, founding_capacity, currency, benefits_json, created_at)
+    VALUES
+      ('w07-schema-fixture-plan', 4, 'Missing Flexible Bound', 'founding', 'YEARLY', NULL, 'FLEXIBLE',
+       100, 200, NULL, 'FOUNDING', 2, 'USD', '[]', now());
+    RAISE EXCEPTION 'Expected missing flexible founding bound to fail';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
   INSERT INTO membership_plan_versions
     (plan_id, plan_version, name, tier, billing_interval, price_minor, price_mode,
      minimum_price_minor, suggested_price_minor, maximum_price_minor,
