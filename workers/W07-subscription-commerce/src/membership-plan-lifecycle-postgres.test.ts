@@ -151,8 +151,11 @@ describe('native PostgreSQL membership plan lifecycle writes', () => {
     const current = planRow({
       offer_kind: 'FOUNDING',
       founding_capacity: 100,
-      price_mode: 'FIXED',
-      price_minor: 9900,
+      price_mode: 'FLEXIBLE',
+      price_minor: null,
+      minimum_price_minor: 500,
+      suggested_price_minor: 1000,
+      maximum_price_minor: 2000,
     })
     const connect = vi.fn()
     const pg = pgPool(async () => ({ rows: [current], rowCount: 1 }), connect as never)
@@ -160,8 +163,11 @@ describe('native PostgreSQL membership plan lifecycle writes', () => {
       name: 'Founding Member',
       tier: 'founding',
       billingInterval: 'MONTHLY',
-      priceMode: 'FIXED',
-      priceMinor: 9900,
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1000,
+      maximumPriceMinor: 2000,
       offerKind: 'FOUNDING',
       foundingCapacity: 101,
       currency: 'USD',
