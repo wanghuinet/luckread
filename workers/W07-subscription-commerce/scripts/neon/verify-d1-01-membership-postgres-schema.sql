@@ -345,6 +345,18 @@ BEGIN
       (plan_id, plan_version, name, tier, billing_interval, price_minor, price_mode,
        offer_kind, founding_capacity, currency, benefits_json, created_at)
     VALUES
+      ('w07-schema-fixture-plan', 4, 'Zero Price Founding', 'founding', 'YEARLY', 0, 'FIXED',
+       'FOUNDING', 2, 'USD', '[]', now());
+    RAISE EXCEPTION 'Expected zero-price founding offer to fail';
+  EXCEPTION WHEN check_violation THEN
+    NULL;
+  END;
+
+  BEGIN
+    INSERT INTO membership_plan_versions
+      (plan_id, plan_version, name, tier, billing_interval, price_minor, price_mode,
+       offer_kind, founding_capacity, currency, benefits_json, created_at)
+    VALUES
       ('w07-schema-fixture-plan', 4, 'Reset Capacity', 'founding', 'YEARLY', 2500, 'FIXED',
        'FOUNDING', 3, 'USD', '[]', now());
     RAISE EXCEPTION 'Expected founding lifetime capacity reset to fail';
