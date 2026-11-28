@@ -130,6 +130,13 @@ export async function reserveFoundingOfferCapacity(
       if (row.plan_id !== planId || row.plan_version !== input.planVersion) {
         throw new SubscriptionRuntimeError('IDEMPOTENCY_KEY_REUSE_CONFLICT', 409);
       }
+      // An expired or terminal reservation may only be observed through the
+      // original order-idempotency replay path. A fresh order attempt must not
+      // attach a new finance order to a stale founding seat.
+      if (row.state !== 'HELD' || !Number.isFinite(Date.parse(row.expires_at)) ||
+          Date.parse(row.expires_at) <= now.getTime()) {
+        throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+      }
       return toPublic(row, true);
     }
 
