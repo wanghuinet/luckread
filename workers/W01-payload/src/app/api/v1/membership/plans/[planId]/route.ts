@@ -109,10 +109,17 @@ function validMembershipPlanPrice(plan: Record<string, unknown>): boolean {
 
 function validMembershipPlanOffer(plan: Record<string, unknown>): boolean {
   if (plan.offerKind === 'STANDARD') return plan.foundingCapacity === null
-  return plan.offerKind === 'FOUNDING' && plan.priceMode === 'FIXED' &&
-    typeof plan.priceMinor === 'number' && Number.isSafeInteger(plan.priceMinor) && plan.priceMinor >= 1 &&
-    typeof plan.foundingCapacity === 'number' && Number.isSafeInteger(plan.foundingCapacity) &&
-    plan.foundingCapacity >= 1 && plan.foundingCapacity <= 2_147_483_647
+  if (plan.offerKind !== 'FOUNDING' ||
+      typeof plan.foundingCapacity !== 'number' || !Number.isSafeInteger(plan.foundingCapacity) ||
+      plan.foundingCapacity < 1 || plan.foundingCapacity > 2_147_483_647) return false
+  return plan.priceMode === 'FIXED'
+    ? typeof plan.priceMinor === 'number' && Number.isSafeInteger(plan.priceMinor) && plan.priceMinor >= 1
+    : plan.priceMode === 'FLEXIBLE' && plan.priceMinor === null &&
+      typeof plan.minimumPriceMinor === 'number' && Number.isSafeInteger(plan.minimumPriceMinor) && plan.minimumPriceMinor >= 1 &&
+      typeof plan.suggestedPriceMinor === 'number' && Number.isSafeInteger(plan.suggestedPriceMinor) &&
+      plan.suggestedPriceMinor >= plan.minimumPriceMinor &&
+      typeof plan.maximumPriceMinor === 'number' && Number.isSafeInteger(plan.maximumPriceMinor) &&
+      plan.maximumPriceMinor >= plan.suggestedPriceMinor && plan.maximumPriceMinor <= 2_147_483_647
 }
 
 function validUpdatedPlan(value: unknown, expectedPlanId: string, expectedCreatorId: string): value is Record<string, unknown> {
@@ -173,7 +180,7 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
     const fixedKeys = [...legacyFixedKeys, 'priceMode']
     const foundingKeys = [...fixedKeys, 'offerKind', 'foundingCapacity']
     const flexibleKeys = ['name', 'tier', 'billingInterval', 'priceMode', 'priceMinor', 'minimumPriceMinor', 'suggestedPriceMinor', 'maximumPriceMinor', 'currency', 'benefits']
-    const flexibleWithStandardOfferKeys = [...flexibleKeys, 'offerKind', 'foundingCapacity']
+    const flexibleWithOfferKeys = [...flexibleKeys, 'offerKind', 'foundingCapacity']
     const keys = Object.keys(fields).sort()
     const sameKeys = (expected: string[]) => keys.length === expected.length && [...expected].sort().every((key, index) => keys[index] === key)
     const priceMode = fields.priceMode === undefined ? 'FIXED' : fields.priceMode
@@ -181,7 +188,7 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
     const foundingCapacity = fields.foundingCapacity === undefined ? null : fields.foundingCapacity
     if (
       !(sameKeys(legacyFixedKeys) || sameKeys(fixedKeys) || sameKeys(foundingKeys) ||
-        (priceMode === 'FLEXIBLE' && (sameKeys(flexibleKeys) || sameKeys(flexibleWithStandardOfferKeys))))
+        (priceMode === 'FLEXIBLE' && (sameKeys(flexibleKeys) || sameKeys(flexibleWithOfferKeys))))
     ) return errorResponse(400, 'VALIDATION_FAILED', 'Only supported membership plan terms may be updated')
     const offerFields = offerKind === 'STANDARD'
       ? { offerKind: 'STANDARD' as const, foundingCapacity: null }
@@ -207,10 +214,12 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
       (fields.billingInterval !== 'MONTHLY' && fields.billingInterval !== 'YEARLY') ||
       !validMembershipPlanPrice(priceFields) ||
       (offerKind === 'STANDARD' ? foundingCapacity !== null :
-        offerKind !== 'FOUNDING' || priceMode !== 'FIXED' || typeof priceFields.priceMinor !== 'number' ||
-        !Number.isSafeInteger(priceFields.priceMinor) || priceFields.priceMinor < 1 ||
+        offerKind !== 'FOUNDING' ||
+        (priceMode === 'FIXED'
+          ? typeof priceFields.priceMinor !== 'number' || !Number.isSafeInteger(priceFields.priceMinor) || priceFields.priceMinor < 1
+          : priceMode !== 'FLEXIBLE' || typeof priceFields.minimumPriceMinor !== 'number' || priceFields.minimumPriceMinor < 1) ||
         typeof foundingCapacity !== 'number' ||
-        !Number.isSafeInteger(foundingCapacity) || foundingCapacity < 1 || foundingCapacity > 2_147_483_647) ||
+        !Number.isSafeInteger(foundingCapacity) || foundingCapacity < 1 || foundingCapacity > 2_147_483_647)
       typeof fields.currency !== 'string' || !/^[A-Z]{3}$/.test(fields.currency) ||
       !Array.isArray(fields.benefits) || fields.benefits.length > 20 ||
       fields.benefits.some((item) => typeof item !== 'string' || item !== item.trim() || item.length < 1 || item.length > 180) ||
