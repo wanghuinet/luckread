@@ -133,8 +133,8 @@ if (w02Package.dependencies?.['better-auth'] !== '1.7.8' ||
     w02Package.devDependencies?.pg !== '8.20.0') {
   fail('W02 Better Auth CLI/runtime and PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 17) {
-  fail('D1-01 must contain exactly 17 ordered migration entries including W07 lifecycle, flexible pricing and founding-offer reservation migrations')
+if (manifest.entries.length !== 18) {
+  fail('D1-01 must contain exactly 18 ordered migration entries including W07 lifecycle, flexible pricing and founding-offer reservation migrations')
 }
 const requiredEntries = [
   [100, 'W01', 'D1-01-W01-PAYLOAD-BASELINE-20261107', 'PAYLOAD_NATIVE'],
