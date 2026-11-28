@@ -270,11 +270,16 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       currency: 'USD',
       items: [{
         ...explicitTestPricing.items[0]!,
+        unitAmountMinor: 3200,
         itemSnapshotJson: JSON.stringify({
           planId: 'plan_' + 'a'.repeat(64),
           planVersion: 1,
-          priceMinor: 1200,
-          priceMode: 'FIXED',
+          priceMinor: null,
+          priceMode: 'FLEXIBLE',
+          minimumPriceMinor: 1500,
+          suggestedPriceMinor: 2500,
+          maximumPriceMinor: 5000,
+          selectedAmountMinor: 3200,
           offerKind: 'FOUNDING',
           foundingCapacity: 10,
           currency: 'USD',
