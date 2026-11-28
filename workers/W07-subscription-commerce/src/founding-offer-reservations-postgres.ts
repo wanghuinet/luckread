@@ -370,10 +370,12 @@ export async function reconcileExpiredFoundingReservations(
     const order = finance.rows[0];
     const orderStatus = order?.order_status;
     const terminalUnpaid = Boolean(order && order.payment_count > 0 && order.all_terminal_unpaid === true);
-    const expiredUnpaidOrder = Boolean(order && order.payment_count === 0 &&
-      (orderStatus === 'CREATED' || orderStatus === 'PENDING_PAYMENT'));
-    if (!order || orderStatus === 'CANCELLED' || orderStatus === 'FAILED' ||
-        terminalUnpaid || expiredUnpaidOrder) {
+    // A missing order is ambiguous, not proof that no payment attempt exists.
+    // Even CANCELLED/FAILED orders retain their seat when any attempt is
+    // succeeded, unknown, or nonterminal; order state never overrides finance.
+    const noPaymentAttempt = Boolean(order && order.payment_count === 0 &&
+      ['CREATED', 'PENDING_PAYMENT', 'CANCELLED', 'FAILED'].includes(orderStatus ?? ''));
+    if (terminalUnpaid || noPaymentAttempt) {
       await releaseUnpaidFoundingReservation(membershipDb, candidate.reservation_id, 'HOLD_EXPIRED');
       released += 1;
     } else {
