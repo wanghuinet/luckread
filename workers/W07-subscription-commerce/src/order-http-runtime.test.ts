@@ -313,7 +313,9 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       .toBeLessThan(transactionSql.findIndex((sql) => sql.includes('COUNT(*)::integer AS occupied')));
     expect(transactionSql.some((sql) => sql.includes('INSERT INTO membership_founding_reservations'))).toBe(true);
     expect(transactionSql.some((sql) => sql.includes('UPDATE membership_founding_reservations SET order_reference'))).toBe(true);
+    expect(capturedPricing!.items[0]).toMatchObject({ unitAmountMinor: 3200, currency: 'USD' });
     expect(JSON.parse(capturedPricing!.items[0]!.itemSnapshotJson)).toMatchObject({
+      priceMinor: null,
       priceMode: 'FLEXIBLE',
       minimumPriceMinor: 1500,
       suggestedPriceMinor: 2500,
