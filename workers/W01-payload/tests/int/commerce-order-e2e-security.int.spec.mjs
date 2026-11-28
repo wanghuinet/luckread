@@ -164,6 +164,7 @@ function createHarness() {
 
   const dependencies = {
     getPostgresPool: () => pool,
+    getMembershipPool: () => pool,
     getOrderCreateStore: () => store,
     resolvePricing: async (request) => {
       state.pricingCalls += 1
