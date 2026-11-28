@@ -219,7 +219,7 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
           ? typeof priceFields.priceMinor !== 'number' || !Number.isSafeInteger(priceFields.priceMinor) || priceFields.priceMinor < 1
           : priceMode !== 'FLEXIBLE' || typeof priceFields.minimumPriceMinor !== 'number' || priceFields.minimumPriceMinor < 1) ||
         typeof foundingCapacity !== 'number' ||
-        !Number.isSafeInteger(foundingCapacity) || foundingCapacity < 1 || foundingCapacity > 2_147_483_647)
+        !Number.isSafeInteger(foundingCapacity) || foundingCapacity < 1 || foundingCapacity > 2_147_483_647) ||
       typeof fields.currency !== 'string' || !/^[A-Z]{3}$/.test(fields.currency) ||
       !Array.isArray(fields.benefits) || fields.benefits.length > 20 ||
       fields.benefits.some((item) => typeof item !== 'string' || item !== item.trim() || item.length < 1 || item.length > 180) ||
