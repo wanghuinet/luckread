@@ -110,6 +110,32 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
     })
   })
 
+  it('snapshots selected flexible amount and immutable capacity for a founding offer', async () => {
+    const f = poolWith([{
+      ...planRow,
+      price_minor: null,
+      price_mode: 'FLEXIBLE',
+      minimum_price_minor: 1500,
+      suggested_price_minor: 2500,
+      maximum_price_minor: 5000,
+      offer_kind: 'FOUNDING',
+      founding_capacity: 25,
+    }])
+    const result = await resolveCommerceOrderItems(f.pool, {
+      items: [{ itemRef: planId, quantity: 1, selectedAmountMinor: 3200 }],
+    })
+    expect(result.items[0]?.unitAmountMinor).toBe(3200)
+    expect(JSON.parse(result.items[0]!.itemSnapshotJson)).toMatchObject({
+      priceMode: 'FLEXIBLE',
+      minimumPriceMinor: 1500,
+      suggestedPriceMinor: 2500,
+      maximumPriceMinor: 5000,
+      selectedAmountMinor: 3200,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 25,
+    })
+  })
+
   it('rejects flexible amounts outside the versioned range and requires a buyer selection', async () => {
     for (const selectedAmountMinor of [undefined, 1499, 5001]) {
       const f = poolWith([{
