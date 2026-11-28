@@ -180,6 +180,16 @@ describe('native PostgreSQL membership plan draft creation', () => {
     ]);
   });
 
+  it('rejects zero-price founding offers before opening a database transaction', async () => {
+    const pg = nativePool(async () => emptySelect(), async () => successfulTransaction('BEGIN', []));
+    await expect(createMembershipPlanDraft(pg.pool, actorId, creatorId, {
+      name: 'Free Founding', tier: 'founding', billingInterval: 'YEARLY',
+      priceMinor: 0, offerKind: 'FOUNDING', foundingCapacity: 10,
+      currency: 'USD', benefits: [], trialPeriodDays: 0,
+    }, 'founding-zero-price')).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
+    expect(pg.connect).not.toHaveBeenCalled();
+  });
+
   it('rejects flexible pricing for founding offers before opening a database transaction', async () => {
     const pg = nativePool(async () => emptySelect(), async () => successfulTransaction('BEGIN', []));
     await expect(createMembershipPlanDraft(pg.pool, actorId, creatorId, {
