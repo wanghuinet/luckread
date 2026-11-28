@@ -376,26 +376,23 @@ BEGIN
     NULL;
   END;
 
-  BEGIN
-    INSERT INTO membership_plan_versions
-      (plan_id, plan_version, name, tier, billing_interval, price_minor, price_mode,
-       minimum_price_minor, suggested_price_minor, maximum_price_minor,
-       offer_kind, founding_capacity, currency, benefits_json, created_at)
-    VALUES
-      ('w07-schema-fixture-plan', 4, 'Flexible Founding', 'founding', 'YEARLY', NULL, 'FLEXIBLE',
-       100, 200, 300, 'FOUNDING', 2, 'USD', '[]', now());
-    RAISE EXCEPTION 'Expected flexible founding price to fail';
-  EXCEPTION WHEN check_violation THEN
-    NULL;
-  END;
+  INSERT INTO membership_plan_versions
+    (plan_id, plan_version, name, tier, billing_interval, price_minor, price_mode,
+     minimum_price_minor, suggested_price_minor, maximum_price_minor,
+     offer_kind, founding_capacity, currency, benefits_json, created_at)
+  VALUES
+    ('w07-schema-fixture-plan', 4, 'Flexible Founding', 'founding', 'YEARLY', NULL, 'FLEXIBLE',
+     100, 200, 300, 'FOUNDING', 2, 'USD', '[]', '2026-01-04T00:00:00Z');
+  UPDATE membership_plans SET current_version = 4, version = version + 1
+  WHERE plan_id = 'w07-schema-fixture-plan';
 
   INSERT INTO membership_plan_versions
     (plan_id, plan_version, name, tier, billing_interval, price_minor, price_mode,
      offer_kind, founding_capacity, currency, benefits_json, created_at)
   VALUES
-    ('w07-schema-fixture-plan', 4, 'Founding Revision', 'founding', 'YEARLY', 3000, 'FIXED',
-     'FOUNDING', 2, 'USD', '[]', '2026-01-04T00:00:00Z');
-  UPDATE membership_plans SET current_version = 4, version = version + 1
+    ('w07-schema-fixture-plan', 5, 'Founding Fixed Revision', 'founding', 'YEARLY', 3000, 'FIXED',
+     'FOUNDING', 2, 'USD', '[]', '2026-01-05T00:00:00Z');
+  UPDATE membership_plans SET current_version = 5, version = version + 1
   WHERE plan_id = 'w07-schema-fixture-plan';
 
   INSERT INTO membership_founding_reservations
@@ -823,7 +820,7 @@ SELECT jsonb_build_object(
     'source-defined plan and RevenueCat foreign keys only',
     'no speculative active-subscription uniqueness',
     'immutable plan versions and forward-only plan version',
-    'fixed-price-only founding offers and immutable lifetime capacity across plan versions',
+    'fixed and flexible founding prices with immutable lifetime capacity across plan versions',
     'founding reservation capacity indexes, plan-version FK, state timestamps and payment-event identity',
     'RevenueCat ACTIVE-to-RETIRED-only update',
     'one-trial-per-subscriber/creator and write-once trial timestamps',
