@@ -352,10 +352,22 @@ export async function reconcileExpiredFoundingReservations(
   let released = 0;
   let retained = 0;
   for (const candidate of candidates.rows) {
-    if (!candidate.order_reference) {
-      await releaseUnpaidFoundingReservation(membershipDb, candidate.reservation_id, 'HOLD_EXPIRED');
-      released += 1;
-      continue;
+    let orderReference = candidate.order_reference;
+    if (!orderReference) {
+      // The order-create saga can commit D1-04 before the membership DB link is
+      // attached. Recover by the immutable snapshot identity; if no order is
+      // visible, retain the hold rather than racing an in-flight order commit.
+      const recoveredOrder = await financeDb.query<{ order_id: string }>(
+        "SELECT o.order_id FROM orders o INNER JOIN order_lines ol ON ol.order_id = o.order_id " +
+        "AND ol.item_type = 'MEMBERSHIP_PLAN' " +
+        "WHERE ol.item_snapshot_json::jsonb ->> 'foundingReservationId' = $1 LIMIT 1",
+        [candidate.reservation_id],
+      );
+      orderReference = recoveredOrder.rows[0]?.order_id ?? null;
+      if (!orderReference) {
+        retained += 1;
+        continue;
+      }
     }
     const finance = await financeDb.query<{
       order_status: string; payment_count: number; all_terminal_unpaid: boolean | null;
@@ -365,7 +377,7 @@ export async function reconcileExpiredFoundingReservations(
       "FILTER (WHERE p.payment_id IS NOT NULL) AS all_terminal_unpaid " +
       "FROM orders o LEFT JOIN payments p ON p.order_id = o.order_id AND p.provider = 'hyperswitch' " +
       "WHERE o.order_id = $1 GROUP BY o.status",
-      [candidate.order_reference],
+      [orderReference],
     );
     const order = finance.rows[0];
     const orderStatus = order?.order_status;
