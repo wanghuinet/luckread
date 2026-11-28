@@ -197,9 +197,9 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
       ? {
           priceMode: 'FIXED' as const,
           priceMinor: fields.priceMinor as number,
-          minimumPriceMinor: null,
-          suggestedPriceMinor: null,
-          maximumPriceMinor: null,
+          minimumPriceMinor: null as number | null,
+          suggestedPriceMinor: null as number | null,
+          maximumPriceMinor: null as number | null,
         }
       : {
           priceMode: 'FLEXIBLE' as const,
