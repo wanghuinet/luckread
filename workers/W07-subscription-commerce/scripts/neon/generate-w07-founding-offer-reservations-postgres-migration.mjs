@@ -19,7 +19,7 @@ const required = [
   'suggested_price_minor BETWEEN minimum_price_minor AND 2147483647',
   'maximum_price_minor IS NOT NULL',
   'maximum_price_minor BETWEEN suggested_price_minor AND 2147483647',
-  'AS $w07,
+  "AS $w07",
   'w07_guard_founding_offer_plan_version',
   'FOR UPDATE',
   'membership_plan_versions_founding_offer_immutable',
