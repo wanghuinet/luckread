@@ -510,6 +510,7 @@ export async function commitFoundingReservationForVerifiedPayment(
     snapshot_plan_version: string | null; snapshot_currency: string | null;
     price_mode: string | null; price_minor: string | null; selected_amount_minor: string | null;
     minimum_price_minor: string | null; maximum_price_minor: string | null;
+    founding_capacity: string | null; order_line_count: string | number;
   }>(
     "SELECT p.order_id, p.customer_id, o.confirmed_at::text AS confirmed_at, " +
     "o.currency AS order_currency, o.total_minor::text AS order_total_minor, " +
@@ -525,7 +526,9 @@ export async function commitFoundingReservationForVerifiedPayment(
     "ol.item_snapshot_json::jsonb ->> 'priceMinor' AS price_minor, " +
     "ol.item_snapshot_json::jsonb ->> 'selectedAmountMinor' AS selected_amount_minor, " +
     "ol.item_snapshot_json::jsonb ->> 'minimumPriceMinor' AS minimum_price_minor, " +
-    "ol.item_snapshot_json::jsonb ->> 'maximumPriceMinor' AS maximum_price_minor " +
+    "ol.item_snapshot_json::jsonb ->> 'maximumPriceMinor' AS maximum_price_minor, " +
+    "ol.item_snapshot_json::jsonb ->> 'foundingCapacity' AS founding_capacity, " +
+    "(SELECT COUNT(*) FROM order_lines all_lines WHERE all_lines.order_id = o.order_id)::text AS order_line_count " +
     "FROM payments p INNER JOIN orders o ON o.order_id = p.order_id " +
     "AND o.customer_id = p.customer_id INNER JOIN order_lines ol ON ol.order_id = o.order_id " +
     "AND ol.item_type = 'MEMBERSHIP_PLAN' WHERE p.payment_id = $1 AND p.merchant_id = $2 " +
@@ -546,6 +549,7 @@ export async function commitFoundingReservationForVerifiedPayment(
       order.item_ref !== order.snapshot_plan_id || order.item_version !== order.snapshot_plan_version ||
       asSafeMinor(order.quantity) !== 1 || asSafeMinor(order.unit_amount_minor) < 1 ||
       asSafeMinor(order.unit_amount_minor) !== asSafeMinor(order.line_total_minor) ||
+      asSafeMinor(order.order_line_count) !== 1 ||
       order.snapshot_currency !== order.order_currency) {
     throw new SubscriptionRuntimeError('INVALID_STATE', 409);
   }
@@ -558,6 +562,7 @@ export async function commitFoundingReservationForVerifiedPayment(
   }
   if (typeof order.reservation_id !== 'string' || !/^fres_[a-f0-9]{32}$/.test(order.reservation_id) ||
       order.price_mode === null || !order.price_mode ||
+      asSafeMinor(order.founding_capacity ?? '') < 1 ||
       (order.price_mode === 'FIXED'
         ? asSafeMinor(order.price_minor ?? '') < 1 || asSafeMinor(order.price_minor ?? '') !== asSafeMinor(order.unit_amount_minor)
         : order.price_mode === 'FLEXIBLE'
