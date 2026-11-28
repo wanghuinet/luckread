@@ -448,6 +448,32 @@ describe('founding offer capacity reservation', () => {
     expect(client.statements.some((entry) => entry.sql === 'ROLLBACK')).toBe(true);
   });
 
+  it('rejects an attachment when the hold expires between the locked read and conditional update', async () => {
+    const client = new FakeClient((sql) => {
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
+      if (sql.includes('UPDATE membership_founding_reservations SET order_reference')) return [];
+      return [];
+    });
+    await expect(
+      attachFoundingReservationOrder(
+        poolFor(client),
+        heldRow.reservation_id,
+        'ord_expiry_race',
+        new Date('2026-11-29T12:14:59.999Z'),
+      ),
+    ).rejects.toMatchObject({ code: 'INVALID_STATE', status: 409 });
+    const update = client.statements.find((entry) =>
+      entry.sql.includes('UPDATE membership_founding_reservations SET order_reference'));
+    expect(update?.sql).toContain("state = 'HELD' AND expires_at > $3");
+    expect(update?.values).toEqual([
+      heldRow.reservation_id,
+      'ord_expiry_race',
+      '2026-11-29T12:14:59.999Z',
+    ]);
+    expect(client.statements.some((entry) => entry.sql === 'ROLLBACK')).toBe(true);
+    expect(client.statements.some((entry) => entry.sql === 'COMMIT')).toBe(false);
+  });
+
   it('rejects attaching an expired founding hold even when reconciliation has not run yet', async () => {
     const client = new FakeClient((sql) => {
       if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
