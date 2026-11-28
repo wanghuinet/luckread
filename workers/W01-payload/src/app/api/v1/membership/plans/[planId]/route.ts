@@ -110,6 +110,7 @@ function validMembershipPlanPrice(plan: Record<string, unknown>): boolean {
 function validMembershipPlanOffer(plan: Record<string, unknown>): boolean {
   if (plan.offerKind === 'STANDARD') return plan.foundingCapacity === null
   return plan.offerKind === 'FOUNDING' && plan.priceMode === 'FIXED' &&
+    typeof plan.priceMinor === 'number' && Number.isSafeInteger(plan.priceMinor) && plan.priceMinor >= 1 &&
     typeof plan.foundingCapacity === 'number' && Number.isSafeInteger(plan.foundingCapacity) &&
     plan.foundingCapacity >= 1 && plan.foundingCapacity <= 2_147_483_647
 }
@@ -206,7 +207,9 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
       (fields.billingInterval !== 'MONTHLY' && fields.billingInterval !== 'YEARLY') ||
       !validMembershipPlanPrice(priceFields) ||
       (offerKind === 'STANDARD' ? foundingCapacity !== null :
-        offerKind !== 'FOUNDING' || priceMode !== 'FIXED' || typeof foundingCapacity !== 'number' ||
+        offerKind !== 'FOUNDING' || priceMode !== 'FIXED' || typeof priceFields.priceMinor !== 'number' ||
+        !Number.isSafeInteger(priceFields.priceMinor) || priceFields.priceMinor < 1 ||
+        typeof foundingCapacity !== 'number' ||
         !Number.isSafeInteger(foundingCapacity) || foundingCapacity < 1 || foundingCapacity > 2_147_483_647) ||
       typeof fields.currency !== 'string' || !/^[A-Z]{3}$/.test(fields.currency) ||
       !Array.isArray(fields.benefits) || fields.benefits.length > 20 ||
