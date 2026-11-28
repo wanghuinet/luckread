@@ -42,6 +42,8 @@ DECLARE
     'auth_007_mfa_operation_receipts',
     'membership_plan_versions',
     'membership_plans',
+    'membership_founding_reservations',
+    'membership_founding_reservation_payment_events',
     'membership_revenuecat_product_bindings',
     'membership_subscription_plan_change_attempts',
     'membership_subscription_scheduled_plan_changes',
