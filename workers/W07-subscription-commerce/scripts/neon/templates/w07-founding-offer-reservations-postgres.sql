@@ -9,9 +9,16 @@ ALTER TABLE membership_plan_versions
   ADD CONSTRAINT membership_plan_versions_founding_capacity_check CHECK (
     (offer_kind = 'STANDARD' AND founding_capacity IS NULL)
     OR
-    (offer_kind = 'FOUNDING' AND price_mode = 'FIXED'
-      AND price_minor BETWEEN 1 AND 2147483647
-      AND founding_capacity IS NOT NULL AND founding_capacity BETWEEN 1 AND 2147483647)
+    (offer_kind = 'FOUNDING'
+      AND founding_capacity IS NOT NULL AND founding_capacity BETWEEN 1 AND 2147483647
+      AND (
+        (price_mode = 'FIXED' AND price_minor BETWEEN 1 AND 2147483647)
+        OR
+        (price_mode = 'FLEXIBLE' AND price_minor IS NULL
+          AND minimum_price_minor BETWEEN 1 AND 2147483647
+          AND suggested_price_minor BETWEEN minimum_price_minor AND 2147483647
+          AND maximum_price_minor BETWEEN suggested_price_minor AND 2147483647)
+      ))
   );
 
 -- The first FOUNDING version establishes one lifetime capacity for the offer.
@@ -26,11 +33,6 @@ DECLARE
 BEGIN
   -- Serialize concurrent version inserts on the owning plan, including direct SQL writers.
   PERFORM 1 FROM membership_plans WHERE plan_id = NEW.plan_id FOR UPDATE;
-
-  IF NEW.offer_kind = 'FOUNDING' AND NEW.price_mode <> 'FIXED' THEN
-    RAISE EXCEPTION 'founding offers require fixed pricing'
-      USING ERRCODE = '23514';
-  END IF;
 
   SELECT MIN(founding_capacity), MAX(founding_capacity)
     INTO existing_min_capacity, existing_max_capacity
