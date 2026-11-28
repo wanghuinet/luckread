@@ -88,7 +88,7 @@ Creator plan create/update requests may include:
 
 - `offerKind: STANDARD | FOUNDING` (omission on legacy requests means STANDARD).
 - `foundingCapacity`: positive integer minor-independent seat count, required only for FOUNDING and null/absent for STANDARD.
-- FOUNDING requires a positive FIXED price. Zero-price or FLEXIBLE + FOUNDING requests are rejected.
+- FOUNDING requires a positive integer `foundingCapacity` and accepts either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds under Section 7. Zero-price, incomplete, out-of-order or ambiguous pricing fields are rejected.
 - Once a plan version becomes FOUNDING, subsequent versions MUST preserve offerKind and foundingCapacity; capacity cannot be reset by editing or publishing a new version.
 - Public and creator plan DTOs return both fields. W01 validates the W07 response and W06 durably audits the fields on create, update and publish.
 - A buyer cannot submit offerKind, foundingCapacity, reservation ID, or seat count. W07 derives them from its immutable current plan version.
