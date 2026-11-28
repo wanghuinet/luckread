@@ -13,8 +13,9 @@ ALTER TABLE membership_plan_versions
   ADD CONSTRAINT membership_plan_versions_founding_capacity_check CHECK (
     (offer_kind = 'STANDARD' AND founding_capacity IS NULL)
     OR
-    (offer_kind = 'FOUNDING' AND price_mode = 'FIXED' AND founding_capacity IS NOT NULL
-      AND founding_capacity BETWEEN 1 AND 2147483647)
+    (offer_kind = 'FOUNDING' AND price_mode = 'FIXED'
+      AND price_minor BETWEEN 1 AND 2147483647
+      AND founding_capacity IS NOT NULL AND founding_capacity BETWEEN 1 AND 2147483647)
   );
 
 -- The first FOUNDING version establishes one lifetime capacity for the offer.
