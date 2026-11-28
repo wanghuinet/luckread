@@ -367,7 +367,7 @@ describe('founding offer capacity reservation', () => {
       membershipDb, financeDb, 'pay_' + 'e'.repeat(26), 'merchant_test',
     );
     expect(result?.state).toBe('RELEASED');
-    expect(client.statements.some((entry) => entry.sql.includes("UPDATE membership_founding_reservations SET state = $2"))).toBe(true);
+    expect(client.statements.some((entry) => entry.sql.includes("UPDATE membership_founding_reservations SET state = 'RELEASED'"))).toBe(true);
   });
 
   it('does not release a founding hold when another payment attempt for the same order is active or succeeded', async () => {
