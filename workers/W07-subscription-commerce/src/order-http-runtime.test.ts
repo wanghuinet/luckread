@@ -223,7 +223,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       foundingCapacity: 10,
       foundingReservationId: reservationRow.reservation_id,
     });
-  }
+  });
 
   it('reserves a founding seat for a flexible founding price and snapshots the selected amount', async () => {
     const reservationRow = {
