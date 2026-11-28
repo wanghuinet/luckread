@@ -328,9 +328,9 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
       setError(labels.benefitsError)
       return
     }
-    const pricing = priceMode === 'FIXED'
+    const pricing: { priceMode: 'FIXED' | 'FLEXIBLE'; priceMinor: number | null; minimumPriceMinor?: number; suggestedPriceMinor?: number; maximumPriceMinor?: number } = priceMode === 'FIXED'
       ? { priceMode, priceMinor: fixedAmount }
-      : { priceMode, priceMinor: null, minimumPriceMinor: minimumAmount, suggestedPriceMinor: suggestedAmount, maximumPriceMinor: maximumAmount }
+      : { priceMode, priceMinor: null as number | null, minimumPriceMinor: minimumAmount!, suggestedPriceMinor: suggestedAmount!, maximumPriceMinor: maximumAmount! }
     const key = createKey || crypto.randomUUID()
     setCreateKey(key)
     setCreating(true)
@@ -409,9 +409,9 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
       setError(labels.revisionBenefitsError)
       return
     }
-    const pricing = editPriceMode === 'FIXED'
+    const pricing: { priceMode: 'FIXED' | 'FLEXIBLE'; priceMinor: number | null; minimumPriceMinor?: number; suggestedPriceMinor?: number; maximumPriceMinor?: number } = editPriceMode === 'FIXED'
       ? { priceMode: editPriceMode, priceMinor: fixedAmount }
-      : { priceMode: editPriceMode, priceMinor: null, minimumPriceMinor: minimumAmount, suggestedPriceMinor: suggestedAmount, maximumPriceMinor: maximumAmount }
+      : { priceMode: editPriceMode, priceMinor: null as number | null, minimumPriceMinor: minimumAmount!, suggestedPriceMinor: suggestedAmount!, maximumPriceMinor: maximumAmount! }
     const key = editKey || crypto.randomUUID()
     setEditKey(key)
     setSavingPlanId(plan.planId)
