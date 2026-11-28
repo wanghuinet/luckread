@@ -389,8 +389,8 @@ export async function reconcileExpiredFoundingReservations(
       !Number.isSafeInteger(limit) || limit < 1 || limit > 500) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
   }
-  const candidates = await membershipDb.query<{ reservation_id: string }>(
-    "SELECT reservation_id FROM membership_founding_reservations " +
+  const candidates = await membershipDb.query<{ reservation_id: string; order_reference: string | null }>(
+    "SELECT reservation_id, order_reference FROM membership_founding_reservations " +
     "WHERE state = 'HELD' AND expires_at <= $1::timestamptz - INTERVAL '5 minutes' ORDER BY expires_at, reservation_id LIMIT $2",
     [now.toISOString(), limit],
   );
@@ -400,11 +400,7 @@ export async function reconcileExpiredFoundingReservations(
     // Fast reads avoid opening a transaction for clearly non-releasable holds.
     // They are hints only: the authoritative finance decision is repeated after
     // the membership row lock is acquired.
-    const current = await membershipDb.query<{ order_reference: string | null }>(
-      'SELECT order_reference FROM membership_founding_reservations WHERE reservation_id = $1 LIMIT 1',
-      [candidate.reservation_id],
-    );
-    let orderReference = current.rows[0]?.order_reference ?? null;
+    let orderReference = candidate.order_reference;
     if (!orderReference) {
       const recovered = await financeDb.query<{ order_id: string }>(
         "SELECT o.order_id FROM orders o INNER JOIN order_lines ol ON ol.order_id = o.order_id " +
@@ -517,7 +513,11 @@ export async function releaseFoundingReservationForUnpaidPayment(
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
   }
   const paymentOrder = await financeDb.query<{ order_id: string }>(
-    "SELECT order_id FROM payments WHERE payment_id = $1 AND merchant_id = $2 AND provider = 'hyperswitch' LIMIT 1",
+    "SELECT p.order_id FROM payments p WHERE p.payment_id = $1 AND p.merchant_id = $2 " +
+    "AND p.provider = 'hyperswitch' AND p.status IN ('failed', 'cancelled', 'expired') " +
+    "AND NOT EXISTS (SELECT 1 FROM payments other WHERE other.order_id = p.order_id " +
+    "AND other.provider = 'hyperswitch' AND (other.status IS NULL OR " +
+    "other.status NOT IN ('failed', 'cancelled', 'expired'))) LIMIT 1",
     [paymentId, merchantId],
   );
   const orderId = paymentOrder.rows[0]?.order_id;

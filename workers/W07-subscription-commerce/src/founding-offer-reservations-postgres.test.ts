@@ -12,6 +12,7 @@ import {
   releaseFoundingReservationForUnpaidPayment,
   reconcileExpiredFoundingReservations,
   reserveFoundingOfferCapacity,
+  withActiveFoundingReservationLock,
 } from './founding-offer-reservations-postgres.js';
 
 type Row = Record<string, unknown>;
@@ -234,7 +235,7 @@ describe('founding offer capacity reservation', () => {
       membershipDb, financeDb, new Date('2026-11-29T12:30:00.000Z'),
     );
     expect(result).toEqual({ scanned: 1, released: 1, retained: 0 });
-    expect(client.statements.some((entry) => entry.sql.includes("UPDATE membership_founding_reservations SET state = $2"))).toBe(true);
+    expect(client.statements.some((entry) => entry.sql.includes("UPDATE membership_founding_reservations SET state = 'RELEASED'"))).toBe(true);
   });
 
 
@@ -345,7 +346,7 @@ describe('founding offer capacity reservation', () => {
     const released = { ...heldRow, state: 'RELEASED' };
     const client = new FakeClient((sql) => {
       if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
-      if (sql.includes("UPDATE membership_founding_reservations SET state = $2")) return [released];
+      if (sql.includes("UPDATE membership_founding_reservations SET state = 'RELEASED'")) return [released];
       return [];
     });
     const membershipDb = {
@@ -490,4 +491,31 @@ describe('founding offer capacity reservation', () => {
     expect(client.statements.some((entry) => entry.sql.includes('UPDATE membership_founding_reservations'))).toBe(false);
     expect(client.statements.some((entry) => entry.sql === 'ROLLBACK')).toBe(true);
   });
+  it('holds the reservation row lock while a finance payment attempt is persisted', async () => {
+    const client = new FakeClient((sql) => {
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) {
+        return [{ ...paidHeldRow, expires_at: '2099-11-29T12:15:00.000Z' }];
+      }
+      return [];
+    });
+    let callbackRan = false;
+    const result = await withActiveFoundingReservationLock(
+      poolFor(client),
+      heldRow.reservation_id,
+      'ord_paid',
+      async () => {
+        callbackRan = true;
+        expect(client.statements.some((entry) =>
+          entry.sql.includes('FROM membership_founding_reservations WHERE reservation_id') &&
+          entry.sql.includes('FOR UPDATE'),
+        )).toBe(true);
+        return 'attempt-persisted';
+      },
+      new Date('2026-11-29T12:00:00.000Z'),
+    );
+    expect(result).toBe('attempt-persisted');
+    expect(callbackRan).toBe(true);
+    expect(client.statements.at(-1)?.sql).toBe('COMMIT');
+  });
+
 });

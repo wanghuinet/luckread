@@ -21,7 +21,6 @@ import {
 import {
   getFoundingReservationIdForOrder,
   isFoundingReservationActiveForOrder,
-  withActiveFoundingReservationLock,
 } from './founding-offer-reservations-postgres.js';
 import {
   getW07MembershipPostgresPool,
@@ -175,7 +174,7 @@ export async function handleCommercePaymentIntentRequest(
       return errorResponse(409, 'INVALID_STATE', 'Founding membership reservation has expired or is no longer active');
     }
     const createAttempt = dependencies.createAttempt ?? createPaymentAttemptPostgres;
-    const createAttemptWhileEligible = () => createAttempt(
+    const attempt: PaymentAttemptCreation = await createAttempt(
       pool,
       customerId,
       route.orderId,
@@ -183,14 +182,6 @@ export async function handleCommercePaymentIntentRequest(
       providerConfig.expectedMerchantId,
       { paymentEnvironment: providerConfig.environment },
     );
-    const attempt: PaymentAttemptCreation = foundingReservationId && membershipPool
-      ? await withActiveFoundingReservationLock(
-          membershipPool,
-          foundingReservationId,
-          route.orderId,
-          createAttemptWhileEligible,
-        )
-      : await createAttemptWhileEligible();
 
     // Recheck after the finance attempt is durably created. This closes the
     // expiry/reconciliation race between the first eligibility read and attempt

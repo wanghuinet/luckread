@@ -202,7 +202,22 @@ describe('W07 internal payment-intent runtime', () => {
           expires_at: '2099-10-28T09:00:00.000Z',
         }] as Row[] : [] as Row[], rowCount: membershipReads === 1 ? 1 : 0 };
       },
-      async connect() { throw new Error('no membership transaction expected'); },
+      async connect() {
+        return {
+          async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string) {
+            if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) {
+              return { rows: [{
+                reservation_id: 'fres_0123456789abcdef0123456789abcdef',
+                plan_id: 'plan_founder', plan_version: 1, subscriber_id: CUSTOMER_ID,
+                order_reference: ORDER_ID, state: 'HELD',
+                expires_at: '2099-10-28T09:00:00.000Z',
+              }] as Row[], rowCount: 1 };
+            }
+            return { rows: [] as Row[], rowCount: 0 };
+          },
+          release() {},
+        };
+      },
     };
     const dependencies: RuntimeDependencies = {
       ...fixture.dependencies,
