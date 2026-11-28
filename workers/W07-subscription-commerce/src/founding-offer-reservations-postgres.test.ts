@@ -413,7 +413,7 @@ describe('founding offer capacity reservation', () => {
       if (sql.includes('UPDATE membership_founding_reservations SET order_reference')) return [attached];
       return [];
     });
-    const result = await attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_founding_1');
+    const result = await attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_founding_1', new Date('2026-11-29T12:00:00.000Z'));
     expect(result.orderReference).toBe('ord_founding_1');
     expect(result.state).toBe('HELD');
     expect(client.statements.some((entry) => entry.sql.includes(
@@ -429,7 +429,7 @@ describe('founding offer capacity reservation', () => {
       return [];
     });
     await expect(
-      attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_replayed_different'),
+      attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_replayed_different', new Date('2026-11-29T12:00:00.000Z')),
     ).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSE_CONFLICT', status: 409 });
     expect(client.statements.some((entry) => entry.sql.includes('UPDATE membership_founding_reservations'))).toBe(false);
     expect(client.statements.some((entry) => entry.sql === 'ROLLBACK')).toBe(true);
@@ -442,7 +442,19 @@ describe('founding offer capacity reservation', () => {
       return [];
     });
     await expect(
-      attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_late'),
+      attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_late', new Date('2026-11-29T12:00:00.000Z')),
+    ).rejects.toMatchObject({ code: 'INVALID_STATE', status: 409 });
+    expect(client.statements.some((entry) => entry.sql.includes('UPDATE membership_founding_reservations'))).toBe(false);
+    expect(client.statements.some((entry) => entry.sql === 'ROLLBACK')).toBe(true);
+  });
+
+  it('rejects attaching an expired founding hold even when reconciliation has not run yet', async () => {
+    const client = new FakeClient((sql) => {
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
+      return [];
+    });
+    await expect(
+      attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_after_expiry', new Date('2026-11-29T12:16:00.000Z')),
     ).rejects.toMatchObject({ code: 'INVALID_STATE', status: 409 });
     expect(client.statements.some((entry) => entry.sql.includes('UPDATE membership_founding_reservations'))).toBe(false);
     expect(client.statements.some((entry) => entry.sql === 'ROLLBACK')).toBe(true);
