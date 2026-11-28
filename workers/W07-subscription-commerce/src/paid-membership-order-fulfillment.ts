@@ -44,7 +44,13 @@ type MembershipPlanVersionRow = Readonly<{
   name: string;
   tier: string;
   billing_interval: string;
-  price_minor: number;
+  price_minor: number | null;
+  price_mode: 'FIXED' | 'FLEXIBLE';
+  minimum_price_minor: number | null;
+  suggested_price_minor: number | null;
+  maximum_price_minor: number | null;
+  offer_kind: 'STANDARD' | 'FOUNDING';
+  founding_capacity: number | null;
   currency: string;
   benefits_json: string;
 }>;
@@ -101,7 +107,14 @@ type MembershipOfferSnapshot = Readonly<{
   name: string;
   tier: string;
   billingInterval: 'MONTHLY' | 'YEARLY';
-  priceMinor: number;
+  priceMode: 'FIXED' | 'FLEXIBLE';
+  priceMinor: number | null;
+  minimumPriceMinor: number | null;
+  suggestedPriceMinor: number | null;
+  maximumPriceMinor: number | null;
+  selectedAmountMinor: number;
+  offerKind: 'STANDARD' | 'FOUNDING';
+  foundingCapacity: number | null;
   chargedAmountMinor: number;
   currency: string;
   benefits: string[];
@@ -159,8 +172,29 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return failClosed();
   const value = parsed as Record<string, unknown>;
   const benefits = value.benefits;
+  const priceMode = value.priceMode === undefined ? 'FIXED' : value.priceMode;
   const priceMinor = value.priceMinor;
-  const chargedAmountMinor = value.chargedAmountMinor === undefined ? priceMinor : value.chargedAmountMinor;
+  const minimumPriceMinor = value.minimumPriceMinor ?? null;
+  const suggestedPriceMinor = value.suggestedPriceMinor ?? null;
+  const maximumPriceMinor = value.maximumPriceMinor ?? null;
+  const selectedAmountMinor = priceMode === 'FLEXIBLE' ? value.selectedAmountMinor : priceMinor;
+  const chargedAmountMinor = value.chargedAmountMinor === undefined ? selectedAmountMinor : value.chargedAmountMinor;
+  const offerKind = value.offerKind === undefined ? 'STANDARD' : value.offerKind;
+  const foundingCapacity = value.foundingCapacity ?? null;
+  const validPrice = priceMode === 'FIXED'
+    ? safeMinor(priceMinor) && priceMinor >= 1 && minimumPriceMinor === null &&
+      suggestedPriceMinor === null && maximumPriceMinor === null &&
+      safeMinor(chargedAmountMinor) && chargedAmountMinor >= 1 && chargedAmountMinor <= priceMinor &&
+      selectedAmountMinor === priceMinor
+    : priceMode === 'FLEXIBLE' && priceMinor === null &&
+      safeMinor(minimumPriceMinor) && minimumPriceMinor >= 1 &&
+      safeMinor(suggestedPriceMinor) && suggestedPriceMinor >= minimumPriceMinor &&
+      safeMinor(maximumPriceMinor) && maximumPriceMinor >= suggestedPriceMinor &&
+      safeMinor(selectedAmountMinor) && selectedAmountMinor >= minimumPriceMinor && selectedAmountMinor <= maximumPriceMinor &&
+      safeMinor(chargedAmountMinor) && chargedAmountMinor === selectedAmountMinor;
+  const validOffer = offerKind === 'STANDARD'
+    ? foundingCapacity === null
+    : offerKind === 'FOUNDING' && safeMinor(foundingCapacity) && foundingCapacity >= 1;
   let subscriptionChange: SubscriptionPlanUpgradeSnapshot | null = null;
   if (Object.prototype.hasOwnProperty.call(value, 'subscriptionChange')) {
     const rawChange = value.subscriptionChange;
@@ -205,16 +239,14 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
     typeof value.name !== 'string' || value.name.trim().length < 1 || value.name.length > 120 ||
     typeof value.tier !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(value.tier) ||
     (value.billingInterval !== 'MONTHLY' && value.billingInterval !== 'YEARLY') ||
-    !safeMinor(priceMinor) || priceMinor < 1 ||
-    !safeMinor(chargedAmountMinor) || chargedAmountMinor < 1 ||
-    chargedAmountMinor > priceMinor ||
+    !validPrice || !validOffer ||
     chargedAmountMinor !== line.unit_amount_minor ||
     value.currency !== orderCurrency ||
     !Array.isArray(benefits) || benefits.length > 20 ||
     benefits.some((item) => typeof item !== 'string' || item.length < 1 || item.length > 180) ||
     new Set(benefits).size !== benefits.length ||
     !Number.isSafeInteger(line.quantity) || line.quantity !== 1 ||
-    !safeMinor(line.line_total_minor) || line.line_total_minor < 1
+    !safeMinor(line.line_total_minor) || line.line_total_minor < 1 || line.line_total_minor !== line.unit_amount_minor
   ) return failClosed();
 
   if (subscriptionChange &&
@@ -228,8 +260,15 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
     name: value.name,
     tier: value.tier,
     billingInterval: value.billingInterval,
-    priceMinor,
-    chargedAmountMinor,
+    priceMode,
+    priceMinor: priceMinor as number | null,
+    minimumPriceMinor: minimumPriceMinor as number | null,
+    suggestedPriceMinor: suggestedPriceMinor as number | null,
+    maximumPriceMinor: maximumPriceMinor as number | null,
+    selectedAmountMinor: selectedAmountMinor as number,
+    offerKind,
+    foundingCapacity: foundingCapacity as number | null,
+    chargedAmountMinor: chargedAmountMinor as number,
     currency: value.currency,
     benefits: benefits as string[],
     subscriptionChange,
@@ -292,7 +331,8 @@ async function readPlanVersion(
   try {
     const result = await db.query<MembershipPlanVersionRow & Record<string, unknown>>(
       'SELECT p.plan_id, p.owner_type, p.owner_id, v.plan_version, v.name, v.tier, ' +
-      'v.billing_interval, v.price_minor, v.currency, v.benefits_json ' +
+      'v.billing_interval, v.price_minor, v.price_mode, v.minimum_price_minor, v.suggested_price_minor, ' +
+      'v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json ' +
       'FROM membership_plans AS p INNER JOIN membership_plan_versions AS v ON v.plan_id = p.plan_id ' +
       'WHERE p.plan_id = $1 AND v.plan_version = $2 LIMIT 1',
       [snapshot.planId, snapshot.planVersion],
@@ -312,6 +352,11 @@ async function readPlanVersion(
     row.plan_id !== snapshot.planId || row.owner_type !== 'CREATOR' || row.owner_id !== snapshot.creatorId ||
     row.plan_version !== snapshot.planVersion || row.name !== snapshot.name || row.tier !== snapshot.tier ||
     row.billing_interval !== snapshot.billingInterval || row.price_minor !== snapshot.priceMinor ||
+    row.price_mode !== snapshot.priceMode ||
+    row.minimum_price_minor !== snapshot.minimumPriceMinor ||
+    row.suggested_price_minor !== snapshot.suggestedPriceMinor ||
+    row.maximum_price_minor !== snapshot.maximumPriceMinor ||
+    row.offer_kind !== snapshot.offerKind || row.founding_capacity !== snapshot.foundingCapacity ||
     row.currency !== snapshot.currency || !Array.isArray(benefits) ||
     JSON.stringify(benefits) !== JSON.stringify(snapshot.benefits)
   ) return failClosed();
