@@ -398,8 +398,11 @@ export async function listActiveMembershipPlans(
       !['STANDARD', 'FOUNDING'].includes(row.offer_kind ?? 'STANDARD') ||
       ((row.offer_kind ?? 'STANDARD') === 'STANDARD' && row.founding_capacity != null) ||
       ((row.offer_kind ?? 'STANDARD') === 'FOUNDING' &&
-        ((row.price_mode ?? 'FIXED') !== 'FIXED' || !Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 1 || !Number.isSafeInteger(row.founding_capacity) ||
-          (row.founding_capacity as number) < 1 || (row.founding_capacity as number) > 2_147_483_647)) ||
+        (!Number.isSafeInteger(row.founding_capacity) ||
+          (row.founding_capacity as number) < 1 || (row.founding_capacity as number) > 2_147_483_647 ||
+          ((row.price_mode ?? 'FIXED') === 'FIXED'
+            ? !Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 1
+            : (row.price_mode ?? 'FIXED') !== 'FLEXIBLE' || row.price_minor !== null))) ||
       !/^[A-Z]{3}$/.test(row.currency) ||
       !Number.isSafeInteger(trialPeriodDays) || trialPeriodDays < 0 || trialPeriodDays > 30 ||
       (row.billing_interval !== 'MONTHLY' && row.billing_interval !== 'YEARLY') ||
@@ -629,10 +632,13 @@ export function normalizeMembershipPlanDraft(value: unknown, defaultTrialPeriodD
     if (foundingCapacity !== undefined && foundingCapacity !== null) {
       throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
     }
-  } else if (priceMode !== 'FIXED' || typeof priceMinor !== 'number' ||
-      !Number.isSafeInteger(priceMinor) || priceMinor < 1 || priceMinor > 2_147_483_647 ||
+  } else if (
       typeof foundingCapacity !== 'number' || !Number.isSafeInteger(foundingCapacity) ||
-      foundingCapacity < 1 || foundingCapacity > 2_147_483_647) {
+      foundingCapacity < 1 || foundingCapacity > 2_147_483_647 ||
+      (priceMode === 'FIXED'
+        ? typeof priceMinor !== 'number' || !Number.isSafeInteger(priceMinor) || priceMinor < 1 || priceMinor > 2_147_483_647
+        : priceMinor !== undefined && priceMinor !== null)
+  ) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   }
   if (priceMode === 'FIXED') {
@@ -703,8 +709,11 @@ const mapMembershipPlan = (row: MembershipPlanStoredRow, replayed?: boolean) => 
     !['STANDARD', 'FOUNDING'].includes(row.offer_kind ?? 'STANDARD') ||
     ((row.offer_kind ?? 'STANDARD') === 'STANDARD' && row.founding_capacity != null) ||
     ((row.offer_kind ?? 'STANDARD') === 'FOUNDING' &&
-      ((row.price_mode ?? 'FIXED') !== 'FIXED' || !Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 1 || !Number.isSafeInteger(row.founding_capacity) ||
-        (row.founding_capacity as number) < 1 || (row.founding_capacity as number) > 2_147_483_647)) ||
+      (!Number.isSafeInteger(row.founding_capacity) ||
+        (row.founding_capacity as number) < 1 || (row.founding_capacity as number) > 2_147_483_647 ||
+        ((row.price_mode ?? 'FIXED') === 'FIXED'
+          ? !Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 1
+          : (row.price_mode ?? 'FIXED') !== 'FLEXIBLE' || row.price_minor !== null))) ||
     !/^[A-Z]{3}$/.test(row.currency) ||
     !Number.isSafeInteger(trialPeriodDays) || trialPeriodDays < 0 || trialPeriodDays > 30 ||
     (row.billing_interval !== 'MONTHLY' && row.billing_interval !== 'YEARLY') ||
