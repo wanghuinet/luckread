@@ -268,23 +268,31 @@ export async function attachFoundingReservationOrder(
   db: W07WebhookPostgresPool,
   reservationId: string,
   orderReference: string,
+  now = new Date(),
 ): Promise<FoundingReservation> {
   const orderId = requirePlanId(orderReference);
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
+  }
   return withTransaction(db, async (client) => {
     const row = await requireReservation(client, reservationId);
-    if (row.state !== 'HELD') throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+    if (row.state !== 'HELD' || !Number.isFinite(Date.parse(row.expires_at)) ||
+        Date.parse(row.expires_at) <= now.getTime()) {
+      throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+    }
     if (row.order_reference && row.order_reference !== orderId) {
       throw new SubscriptionRuntimeError('IDEMPOTENCY_KEY_REUSE_CONFLICT', 409);
     }
     const updated = await client.query<ReservationRow>(
       'UPDATE membership_founding_reservations SET order_reference = $2, updated_at = NOW() ' +
-      'WHERE reservation_id = $1 AND state = \'HELD\' AND (order_reference IS NULL OR order_reference = $2) ' +
+      'WHERE reservation_id = $1 AND state = \'HELD\' AND expires_at > $3 ' +
+      'AND (order_reference IS NULL OR order_reference = $2) ' +
       'RETURNING reservation_id, plan_id, plan_version, subscriber_id, order_reference, state, ' +
-      "to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS expires_at",
-      [reservationId, orderId],
+      "to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\\\"T\\\"HH24:MI:SS.MS\\\"Z\\\"') AS expires_at",
+      [reservationId, orderId, now.toISOString()],
     );
     const next = updated.rows[0];
-    if (!next) throw new SubscriptionRuntimeError('CONFLICT', 409);
+    if (!next) throw new SubscriptionRuntimeError('INVALID_STATE', 409);
     return toPublic(next);
   });
 }
