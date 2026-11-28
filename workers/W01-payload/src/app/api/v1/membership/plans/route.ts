@@ -116,6 +116,7 @@ function validMembershipPlanPrice(plan: Record<string, unknown>): boolean {
 function validMembershipPlanOffer(plan: Record<string, unknown>): boolean {
   if (plan.offerKind === 'STANDARD') return plan.foundingCapacity === null
   return plan.offerKind === 'FOUNDING' && plan.priceMode === 'FIXED' &&
+    typeof plan.priceMinor === 'number' && Number.isSafeInteger(plan.priceMinor) && plan.priceMinor >= 1 &&
     typeof plan.foundingCapacity === 'number' && Number.isSafeInteger(plan.foundingCapacity) &&
     plan.foundingCapacity >= 1 && plan.foundingCapacity <= 2_147_483_647
 }
