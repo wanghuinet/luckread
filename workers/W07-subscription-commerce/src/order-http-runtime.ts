@@ -217,10 +217,27 @@ export async function handleCommerceOrderRequest(
         if (offer.offerKind !== 'FOUNDING') return priced;
         foundingOfferDetected = true;
         const planVersion = Number(membershipItem.itemVersion);
+        const validFoundingPrice = offer.priceMode === 'FIXED'
+          ? Number.isSafeInteger(offer.priceMinor) && (offer.priceMinor as number) >= 1 &&
+            membershipItem.unitAmountMinor === offer.priceMinor
+          : offer.priceMode === 'FLEXIBLE' && offer.priceMinor === null &&
+            Number.isSafeInteger(offer.minimumPriceMinor) && (offer.minimumPriceMinor as number) >= 1 &&
+            Number.isSafeInteger(offer.suggestedPriceMinor) &&
+            (offer.suggestedPriceMinor as number) >= (offer.minimumPriceMinor as number) &&
+            Number.isSafeInteger(offer.maximumPriceMinor) &&
+            (offer.maximumPriceMinor as number) >= (offer.suggestedPriceMinor as number) &&
+            (offer.maximumPriceMinor as number) <= 2_147_483_647 &&
+            Number.isSafeInteger(offer.selectedAmountMinor) &&
+            (offer.selectedAmountMinor as number) >= (offer.minimumPriceMinor as number) &&
+            (offer.selectedAmountMinor as number) <= (offer.maximumPriceMinor as number) &&
+            membershipItem.unitAmountMinor === offer.selectedAmountMinor;
         if (membershipItem.quantity !== 1 || !/^plan_[a-f0-9]{64}$/.test(membershipItem.itemRef) ||
             !Number.isSafeInteger(planVersion) || planVersion < 1 ||
+            membershipItem.itemVersion !== String(planVersion) ||
+            offer.planId !== membershipItem.itemRef || offer.planVersion !== planVersion ||
             !Number.isSafeInteger(offer.foundingCapacity) || (offer.foundingCapacity as number) < 1 ||
-            offer.priceMode !== 'FIXED') {
+            (offer.foundingCapacity as number) > 2_147_483_647 ||
+            !validFoundingPrice || offer.currency !== membershipItem.currency) {
           throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
         }
         await reconcileExpiredFoundingReservations(getMembershipPool(), pool);
