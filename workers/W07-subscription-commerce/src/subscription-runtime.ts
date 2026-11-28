@@ -35,6 +35,13 @@ const MAX_ID = 256
 const MAX_IDEMPOTENCY_KEY = 256
 
 export type ActiveMembershipPlanRow = {
+  price_minor: number | null
+  price_mode?: 'FIXED' | 'FLEXIBLE'
+  minimum_price_minor?: number | null
+  suggested_price_minor?: number | null
+  maximum_price_minor?: number | null
+  offer_kind?: 'STANDARD' | 'FOUNDING'
+  founding_capacity?: number | null
   trial_period_days: number
   plan_id: string
   owner_id: string
@@ -44,7 +51,6 @@ export type ActiveMembershipPlanRow = {
   name: string
   tier: string
   billing_interval: string
-  price_minor: number
   currency: string
   benefits_json: string
 }
@@ -317,7 +323,13 @@ export async function listActiveMembershipPlans(
     name: string;
     tier: string;
     billingInterval: string;
-    priceMinor: number;
+    priceMinor: number | null;
+    priceMode: 'FIXED' | 'FLEXIBLE';
+    minimumPriceMinor: number | null;
+    suggestedPriceMinor: number | null;
+    maximumPriceMinor: number | null;
+    offerKind: 'STANDARD' | 'FOUNDING';
+    foundingCapacity: number | null;
     currency: string;
     trialPeriodDays: number;
     benefits: unknown;
@@ -335,7 +347,7 @@ export async function listActiveMembershipPlans(
     'SELECT p.plan_id, p.owner_id, p.current_version, ' +
     `to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at, ` +
     `to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at, ` +
-    'v.name, v.tier, v.billing_interval, v.price_minor, v.currency, v.benefits_json, v.trial_period_days ' +
+    'v.name, v.tier, v.billing_interval, v.price_minor, v.price_mode, v.minimum_price_minor, v.suggested_price_minor, v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json, v.trial_period_days ' +
     'FROM membership_plans AS p ' +
     'INNER JOIN membership_plan_versions AS v ON v.plan_id = p.plan_id AND v.plan_version = p.current_version ' +
     "WHERE p.owner_type = 'CREATOR' AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC' ";
@@ -380,7 +392,17 @@ export async function listActiveMembershipPlans(
     }
     if (
       !Number.isSafeInteger(row.current_version) || row.current_version < 1 ||
-      !Number.isSafeInteger(row.price_minor) || row.price_minor < 0 || row.price_minor > 2_147_483_647 ||
+      ((row.price_mode ?? 'FIXED') === 'FIXED' && (!Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 0 || (row.price_minor as number) > 2_147_483_647 || (row.minimum_price_minor !== undefined && row.minimum_price_minor !== null) || (row.suggested_price_minor !== undefined && row.suggested_price_minor !== null) || (row.maximum_price_minor !== undefined && row.maximum_price_minor !== null))) ||
+      ((row.price_mode ?? 'FIXED') === 'FLEXIBLE' && (row.price_minor !== null || !Number.isSafeInteger(row.minimum_price_minor) || (row.minimum_price_minor as number) < 1 || !Number.isSafeInteger(row.suggested_price_minor) || (row.suggested_price_minor as number) < (row.minimum_price_minor as number) || !Number.isSafeInteger(row.maximum_price_minor) || (row.maximum_price_minor as number) < (row.suggested_price_minor as number) || (row.maximum_price_minor as number) > 2_147_483_647)) ||
+      !['FIXED', 'FLEXIBLE'].includes(row.price_mode ?? 'FIXED') ||
+      !['STANDARD', 'FOUNDING'].includes(row.offer_kind ?? 'STANDARD') ||
+      ((row.offer_kind ?? 'STANDARD') === 'STANDARD' && row.founding_capacity != null) ||
+      ((row.offer_kind ?? 'STANDARD') === 'FOUNDING' &&
+        (!Number.isSafeInteger(row.founding_capacity) ||
+          (row.founding_capacity as number) < 1 || (row.founding_capacity as number) > 2_147_483_647 ||
+          ((row.price_mode ?? 'FIXED') === 'FIXED'
+            ? !Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 1
+            : (row.price_mode ?? 'FIXED') !== 'FLEXIBLE' || row.price_minor !== null))) ||
       !/^[A-Z]{3}$/.test(row.currency) ||
       !Number.isSafeInteger(trialPeriodDays) || trialPeriodDays < 0 || trialPeriodDays > 30 ||
       (row.billing_interval !== 'MONTHLY' && row.billing_interval !== 'YEARLY') ||
@@ -397,6 +419,12 @@ export async function listActiveMembershipPlans(
       tier: row.tier,
       billingInterval: row.billing_interval,
       priceMinor: row.price_minor,
+      priceMode: row.price_mode ?? 'FIXED',
+      minimumPriceMinor: row.minimum_price_minor ?? null,
+      suggestedPriceMinor: row.suggested_price_minor ?? null,
+      maximumPriceMinor: row.maximum_price_minor ?? null,
+      offerKind: row.offer_kind ?? 'STANDARD',
+      foundingCapacity: row.founding_capacity ?? null,
       currency: row.currency,
       trialPeriodDays,
       benefits,
@@ -417,7 +445,13 @@ export type MembershipPlanDraftInput = {
   name: string
   tier: string
   billingInterval: 'MONTHLY' | 'YEARLY'
-  priceMinor: number
+  priceMode: 'FIXED' | 'FLEXIBLE'
+  priceMinor: number | null
+  minimumPriceMinor: number | null
+  suggestedPriceMinor: number | null
+  maximumPriceMinor: number | null
+  offerKind: 'STANDARD' | 'FOUNDING'
+  foundingCapacity: number | null
   currency: string
   benefits: string[]
   trialPeriodDays: number
@@ -433,7 +467,7 @@ async function readOwnedMembershipPlanPostgres(
       'SELECT p.plan_id, p.owner_id, p.current_version, p.status, p.visibility, p.version, ' +
       `to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at, ` +
       `to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at, ` +
-      'v.name, v.tier, v.billing_interval, v.price_minor, v.currency, v.benefits_json, v.trial_period_days ' +
+      'v.name, v.tier, v.billing_interval, v.price_minor, v.price_mode, v.minimum_price_minor, v.suggested_price_minor, v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json, v.trial_period_days ' +
       'FROM membership_plans AS p INNER JOIN membership_plan_versions AS v ' +
       'ON v.plan_id = p.plan_id AND v.plan_version = p.current_version ' +
       "WHERE p.plan_id = $1 AND p.owner_type = 'CREATOR' AND p.owner_id = $2 LIMIT 1",
@@ -468,15 +502,17 @@ async function reviseMembershipPlanPostgres(
     inTransaction = true
     const inserted = await client.query<{ plan_id: string } & Record<string, unknown>>(
       'INSERT INTO membership_plan_versions ' +
-      '(plan_id, plan_version, name, tier, billing_interval, price_minor, currency, benefits_json, trial_period_days, created_at) ' +
-      'SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10::timestamptz WHERE EXISTS (' +
-      "SELECT 1 FROM membership_plans p WHERE p.plan_id = $11 AND p.owner_type = 'CREATOR' AND p.owner_id = $12 " +
-      "AND p.status IN ('DRAFT','ACTIVE','PAUSED') AND p.current_version = $13 AND p.version = $14) " +
+      '(plan_id, plan_version, name, tier, billing_interval, price_minor, price_mode, minimum_price_minor, suggested_price_minor, maximum_price_minor, offer_kind, founding_capacity, currency, benefits_json, trial_period_days, created_at) ' +
+      'SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::timestamptz WHERE EXISTS (' +
+      "SELECT 1 FROM membership_plans p WHERE p.plan_id = $17 AND p.owner_type = 'CREATOR' AND p.owner_id = $18 " +
+      "AND p.status IN ('DRAFT','ACTIVE','PAUSED') AND p.current_version = $19 AND p.version = $20) " +
       'ON CONFLICT (plan_id, plan_version) DO NOTHING RETURNING plan_id',
       [
         input.planId, input.nextPlanVersion, input.revision.name, input.revision.tier,
-        input.revision.billingInterval, input.revision.priceMinor, input.revision.currency,
-        input.benefitsJson, input.revision.trialPeriodDays, input.updatedAt,
+        input.revision.billingInterval, input.revision.priceMinor, input.revision.priceMode,
+        input.revision.minimumPriceMinor, input.revision.suggestedPriceMinor, input.revision.maximumPriceMinor,
+        input.revision.offerKind, input.revision.foundingCapacity,
+        input.revision.currency, input.benefitsJson, input.revision.trialPeriodDays, input.updatedAt,
         input.planId, input.creatorId, input.currentPlanVersion, input.expectedVersion,
       ],
     )
@@ -491,14 +527,19 @@ async function reviseMembershipPlanPostgres(
       "AND status IN ('DRAFT','ACTIVE','PAUSED') AND current_version = $5 AND version = $6 " +
       'AND EXISTS (SELECT 1 FROM membership_plan_versions v WHERE v.plan_id = membership_plans.plan_id ' +
       'AND v.plan_version = $7 AND v.name = $8 AND v.tier = $9 AND v.billing_interval = $10 ' +
-      'AND v.price_minor = $11 AND v.currency = $12 AND v.benefits_json = $13 AND v.trial_period_days = $14) ' +
+      'AND v.price_minor IS NOT DISTINCT FROM $11 AND v.price_mode = $12 ' +
+      'AND v.minimum_price_minor IS NOT DISTINCT FROM $13 AND v.suggested_price_minor IS NOT DISTINCT FROM $14 ' +
+      'AND v.maximum_price_minor IS NOT DISTINCT FROM $15 AND v.offer_kind = $16 ' +
+      'AND v.founding_capacity IS NOT DISTINCT FROM $17 AND v.currency = $18 ' +
+      'AND v.benefits_json = $19 AND v.trial_period_days = $20) ' +
       'RETURNING plan_id',
       [
         input.nextPlanVersion, input.updatedAt, input.planId, input.creatorId,
         input.currentPlanVersion, input.expectedVersion, input.nextPlanVersion,
         input.revision.name, input.revision.tier, input.revision.billingInterval,
-        input.revision.priceMinor, input.revision.currency, input.benefitsJson,
-        input.revision.trialPeriodDays,
+        input.revision.priceMinor, input.revision.priceMode, input.revision.minimumPriceMinor,
+        input.revision.suggestedPriceMinor, input.revision.maximumPriceMinor, input.revision.offerKind, input.revision.foundingCapacity, input.revision.currency,
+        input.benefitsJson, input.revision.trialPeriodDays,
       ],
     )
     if (updated.rows.length !== 1) {
@@ -535,7 +576,13 @@ type MembershipPlanStoredRow = {
   name: string
   tier: string
   billing_interval: string
-  price_minor: number
+  price_minor: number | null
+  price_mode?: 'FIXED' | 'FLEXIBLE'
+  minimum_price_minor?: number | null
+  suggested_price_minor?: number | null
+  maximum_price_minor?: number | null
+  offer_kind?: 'STANDARD' | 'FOUNDING'
+  founding_capacity?: number | null
   currency: string
   benefits_json: string
   trial_period_days: number
@@ -548,7 +595,11 @@ export function normalizeMembershipPlanDraft(value: unknown, defaultTrialPeriodD
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   }
   const source = value as Record<string, unknown>
-  const allowedKeys = new Set(['name', 'tier', 'billingInterval', 'priceMinor', 'currency', 'benefits', 'trialPeriodDays'])
+  const allowedKeys = new Set([
+    'name', 'tier', 'billingInterval', 'priceMode', 'priceMinor',
+    'minimumPriceMinor', 'suggestedPriceMinor', 'maximumPriceMinor',
+    'offerKind', 'foundingCapacity', 'currency', 'benefits', 'trialPeriodDays',
+  ])
   if (Object.keys(source).some((key) => !allowedKeys.has(key))) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   }
@@ -557,7 +608,13 @@ export function normalizeMembershipPlanDraft(value: unknown, defaultTrialPeriodD
   const tier = typeof source.tier === 'string' ? source.tier.trim() : ''
   const billingInterval = typeof source.billingInterval === 'string' ? source.billingInterval.trim() : ''
   const currency = typeof source.currency === 'string' ? source.currency.trim() : ''
+  const priceMode = source.priceMode === undefined ? 'FIXED' : source.priceMode
   const priceMinor = source.priceMinor
+  const minimumPriceMinor = source.minimumPriceMinor
+  const suggestedPriceMinor = source.suggestedPriceMinor
+  const maximumPriceMinor = source.maximumPriceMinor
+  const offerKind = source.offerKind === undefined ? 'STANDARD' : source.offerKind
+  const foundingCapacity = source.foundingCapacity
   const rawBenefits = source.benefits
   const trialPeriodDays = source.trialPeriodDays === undefined ? defaultTrialPeriodDays : source.trialPeriodDays
 
@@ -565,7 +622,38 @@ export function normalizeMembershipPlanDraft(value: unknown, defaultTrialPeriodD
   if (!/^[a-z][a-z0-9_-]{0,63}$/.test(tier)) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   if (billingInterval !== 'MONTHLY' && billingInterval !== 'YEARLY') throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   if (!/^[A-Z]{3}$/.test(currency)) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
-  if (typeof priceMinor !== 'number' || !Number.isSafeInteger(priceMinor) || priceMinor < 0 || priceMinor > 2_147_483_647) {
+  if (priceMode !== 'FIXED' && priceMode !== 'FLEXIBLE') {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
+  if (offerKind !== 'STANDARD' && offerKind !== 'FOUNDING') {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
+  if (offerKind === 'STANDARD') {
+    if (foundingCapacity !== undefined && foundingCapacity !== null) {
+      throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+    }
+  } else if (
+      typeof foundingCapacity !== 'number' || !Number.isSafeInteger(foundingCapacity) ||
+      foundingCapacity < 1 || foundingCapacity > 2_147_483_647 ||
+      (priceMode === 'FIXED'
+        ? typeof priceMinor !== 'number' || !Number.isSafeInteger(priceMinor) || priceMinor < 1 || priceMinor > 2_147_483_647
+        : priceMinor !== undefined && priceMinor !== null)
+  ) {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
+  if (priceMode === 'FIXED') {
+    if (typeof priceMinor !== 'number' || !Number.isSafeInteger(priceMinor) || priceMinor < 0 || priceMinor > 2_147_483_647 ||
+        minimumPriceMinor !== undefined || suggestedPriceMinor !== undefined || maximumPriceMinor !== undefined) {
+      throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+    }
+  } else if (
+    (priceMinor !== undefined && priceMinor !== null) ||
+    typeof minimumPriceMinor !== 'number' || !Number.isSafeInteger(minimumPriceMinor) || minimumPriceMinor < 1 ||
+    typeof suggestedPriceMinor !== 'number' || !Number.isSafeInteger(suggestedPriceMinor) ||
+    suggestedPriceMinor < minimumPriceMinor ||
+    typeof maximumPriceMinor !== 'number' || !Number.isSafeInteger(maximumPriceMinor) ||
+    maximumPriceMinor < suggestedPriceMinor || maximumPriceMinor > 2_147_483_647
+  ) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   }
   if (typeof trialPeriodDays !== 'number' || !Number.isSafeInteger(trialPeriodDays) || trialPeriodDays < 0 || trialPeriodDays > 30) {
@@ -580,7 +668,16 @@ export function normalizeMembershipPlanDraft(value: unknown, defaultTrialPeriodD
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   }
 
-  return { name, tier, billingInterval, priceMinor: priceMinor as number, currency, benefits, trialPeriodDays }
+  return {
+    name, tier, billingInterval, priceMode,
+    priceMinor: priceMode === 'FIXED' ? priceMinor as number : null,
+    minimumPriceMinor: priceMode === 'FLEXIBLE' ? minimumPriceMinor as number : null,
+    suggestedPriceMinor: priceMode === 'FLEXIBLE' ? suggestedPriceMinor as number : null,
+    maximumPriceMinor: priceMode === 'FLEXIBLE' ? maximumPriceMinor as number : null,
+    offerKind: offerKind as 'STANDARD' | 'FOUNDING',
+    foundingCapacity: offerKind === 'FOUNDING' ? foundingCapacity as number : null,
+    currency, benefits, trialPeriodDays,
+  }
 }
 
 const membershipPlanIdFromIdempotency = async (creatorId: string, idempotencyKey: string): Promise<string> => {
@@ -606,7 +703,17 @@ const mapMembershipPlan = (row: MembershipPlanStoredRow, replayed?: boolean) => 
     row.benefits_json.length > 8192 ||
     !Number.isSafeInteger(row.current_version) || row.current_version < 1 ||
     !Number.isSafeInteger(row.version) || row.version < 1 ||
-    !Number.isSafeInteger(row.price_minor) || row.price_minor < 0 || row.price_minor > 2_147_483_647 ||
+    ((row.price_mode ?? 'FIXED') === 'FIXED' && (!Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 0 || (row.price_minor as number) > 2_147_483_647 || (row.minimum_price_minor !== undefined && row.minimum_price_minor !== null) || (row.suggested_price_minor !== undefined && row.suggested_price_minor !== null) || (row.maximum_price_minor !== undefined && row.maximum_price_minor !== null))) ||
+    ((row.price_mode ?? 'FIXED') === 'FLEXIBLE' && (row.price_minor !== null || !Number.isSafeInteger(row.minimum_price_minor) || (row.minimum_price_minor as number) < 1 || !Number.isSafeInteger(row.suggested_price_minor) || (row.suggested_price_minor as number) < (row.minimum_price_minor as number) || !Number.isSafeInteger(row.maximum_price_minor) || (row.maximum_price_minor as number) < (row.suggested_price_minor as number) || (row.maximum_price_minor as number) > 2_147_483_647)) ||
+    !['FIXED', 'FLEXIBLE'].includes(row.price_mode ?? 'FIXED') ||
+    !['STANDARD', 'FOUNDING'].includes(row.offer_kind ?? 'STANDARD') ||
+    ((row.offer_kind ?? 'STANDARD') === 'STANDARD' && row.founding_capacity != null) ||
+    ((row.offer_kind ?? 'STANDARD') === 'FOUNDING' &&
+      (!Number.isSafeInteger(row.founding_capacity) ||
+        (row.founding_capacity as number) < 1 || (row.founding_capacity as number) > 2_147_483_647 ||
+        ((row.price_mode ?? 'FIXED') === 'FIXED'
+          ? !Number.isSafeInteger(row.price_minor) || (row.price_minor as number) < 1
+          : (row.price_mode ?? 'FIXED') !== 'FLEXIBLE' || row.price_minor !== null))) ||
     !/^[A-Z]{3}$/.test(row.currency) ||
     !Number.isSafeInteger(trialPeriodDays) || trialPeriodDays < 0 || trialPeriodDays > 30 ||
     (row.billing_interval !== 'MONTHLY' && row.billing_interval !== 'YEARLY') ||
@@ -623,6 +730,12 @@ const mapMembershipPlan = (row: MembershipPlanStoredRow, replayed?: boolean) => 
     tier: row.tier,
     billingInterval: row.billing_interval,
     priceMinor: row.price_minor,
+    priceMode: row.price_mode ?? 'FIXED',
+    minimumPriceMinor: row.minimum_price_minor ?? null,
+    suggestedPriceMinor: row.suggested_price_minor ?? null,
+    maximumPriceMinor: row.maximum_price_minor ?? null,
+    offerKind: row.offer_kind ?? 'STANDARD',
+    foundingCapacity: row.founding_capacity ?? null,
     currency: row.currency,
     benefits,
     trialPeriodDays,
@@ -650,7 +763,7 @@ async function readMembershipPlanDraftByIdPostgres(
       'SELECT p.plan_id, p.owner_id, p.current_version, p.status, p.visibility, p.version, ' +
       `to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at, ` +
       `to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at, ` +
-      'v.name, v.tier, v.billing_interval, v.price_minor, v.currency, v.benefits_json, v.trial_period_days ' +
+      'v.name, v.tier, v.billing_interval, v.price_minor, v.price_mode, v.minimum_price_minor, v.suggested_price_minor, v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json, v.trial_period_days ' +
       'FROM membership_plans AS p INNER JOIN membership_plan_versions AS v ' +
       'ON v.plan_id = p.plan_id AND v.plan_version = 1 WHERE p.plan_id = $1 LIMIT 1',
       [planId],
@@ -672,6 +785,12 @@ function membershipPlanDraftMatches(
     row.tier === plan.tier &&
     row.billing_interval === plan.billingInterval &&
     row.price_minor === plan.priceMinor &&
+    (row.price_mode ?? 'FIXED') === plan.priceMode &&
+    (row.minimum_price_minor ?? null) === plan.minimumPriceMinor &&
+    (row.suggested_price_minor ?? null) === plan.suggestedPriceMinor &&
+    (row.maximum_price_minor ?? null) === plan.maximumPriceMinor &&
+    (row.offer_kind ?? 'STANDARD') === plan.offerKind &&
+    (row.founding_capacity ?? null) === plan.foundingCapacity &&
     row.currency === plan.currency &&
     row.benefits_json === benefitsJson &&
     (row.trial_period_days ?? 0) === plan.trialPeriodDays
@@ -719,13 +838,14 @@ async function insertMembershipPlanDraftPostgres(
     }
     const versionInsert = await client.query<{ plan_id: string } & Record<string, unknown>>(
       'INSERT INTO membership_plan_versions ' +
-      '(plan_id, plan_version, name, tier, billing_interval, price_minor, currency, benefits_json, trial_period_days, created_at) ' +
-      'VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz) ' +
+      '(plan_id, plan_version, name, tier, billing_interval, price_minor, price_mode, minimum_price_minor, suggested_price_minor, maximum_price_minor, offer_kind, founding_capacity, currency, benefits_json, trial_period_days, created_at) ' +
+      'VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::timestamptz) ' +
       'ON CONFLICT (plan_id, plan_version) DO NOTHING RETURNING plan_id',
       [
         input.planId, input.plan.name, input.plan.tier, input.plan.billingInterval,
-        input.plan.priceMinor, input.plan.currency, input.benefitsJson,
-        input.plan.trialPeriodDays, input.now,
+        input.plan.priceMinor, input.plan.priceMode, input.plan.minimumPriceMinor,
+        input.plan.suggestedPriceMinor, input.plan.maximumPriceMinor, input.plan.offerKind, input.plan.foundingCapacity, input.plan.currency,
+        input.benefitsJson, input.plan.trialPeriodDays, input.now,
       ],
     )
     if (versionInsert.rows.length !== 1) {
@@ -804,6 +924,12 @@ export async function createMembershipPlanDraft(
     tier: plan.tier,
     billingInterval: plan.billingInterval,
     priceMinor: plan.priceMinor,
+    priceMode: plan.priceMode,
+    minimumPriceMinor: plan.minimumPriceMinor,
+    suggestedPriceMinor: plan.suggestedPriceMinor,
+    maximumPriceMinor: plan.maximumPriceMinor,
+    offerKind: plan.offerKind,
+    foundingCapacity: plan.foundingCapacity,
     currency: plan.currency,
     benefits: plan.benefits,
     trialPeriodDays: plan.trialPeriodDays,
@@ -915,12 +1041,24 @@ export async function reviseMembershipPlan(
   if (!current) throw new SubscriptionRuntimeError('RESOURCE_NOT_FOUND', 404);
   if (current.status === 'RETIRED') throw new SubscriptionRuntimeError('INVALID_STATE', 409);
   const revision = normalizeMembershipPlanDraft(input, current.trial_period_days);
+  // Once a plan has become a founding offer, its lifetime capacity and offer
+  // identity cannot be revised or reset by appending another plan version.
+  if ((current.offer_kind ?? 'STANDARD') === 'FOUNDING' &&
+      (revision.offerKind !== 'FOUNDING' || revision.foundingCapacity !== current.founding_capacity)) {
+    throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+  }
   const benefitsJson = canonicalBenefitsJson(revision.benefits);
   const matchesRevision = (row: MembershipPlanStoredRow): boolean =>
     row.name === revision.name &&
     row.tier === revision.tier &&
     row.billing_interval === revision.billingInterval &&
     row.price_minor === revision.priceMinor &&
+    (row.price_mode ?? 'FIXED') === revision.priceMode &&
+    (row.minimum_price_minor ?? null) === revision.minimumPriceMinor &&
+    (row.suggested_price_minor ?? null) === revision.suggestedPriceMinor &&
+    (row.maximum_price_minor ?? null) === revision.maximumPriceMinor &&
+    (row.offer_kind ?? 'STANDARD') === revision.offerKind &&
+    (row.founding_capacity ?? null) === revision.foundingCapacity &&
     row.currency === revision.currency &&
     row.benefits_json === benefitsJson &&
     (row.trial_period_days ?? 0) === revision.trialPeriodDays;
@@ -1068,7 +1206,7 @@ export async function listCreatorMembershipPlans(
     'SELECT p.plan_id, p.owner_id, p.current_version, p.status, p.visibility, p.version, ' +
     `to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at, ` +
     `to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at, ` +
-    'v.name, v.tier, v.billing_interval, v.price_minor, v.currency, v.benefits_json, v.trial_period_days ' +
+    'v.name, v.tier, v.billing_interval, v.price_minor, v.price_mode, v.minimum_price_minor, v.suggested_price_minor, v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json, v.trial_period_days ' +
     'FROM membership_plans AS p INNER JOIN membership_plan_versions AS v ' +
     'ON v.plan_id = p.plan_id AND v.plan_version = p.current_version ' +
     "WHERE p.owner_type = 'CREATOR' AND p.owner_id = $1 ";
@@ -1128,7 +1266,7 @@ export async function resolvePurchasableMembershipPlanOffers(
       'SELECT p.plan_id, p.owner_id, p.current_version, p.status, p.visibility, p.version, ' +
       `to_char(p.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at, ` +
       `to_char(p.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at, ` +
-      'v.name, v.tier, v.billing_interval, v.price_minor, v.currency, v.benefits_json, v.trial_period_days ' +
+      'v.name, v.tier, v.billing_interval, v.price_minor, v.price_mode, v.minimum_price_minor, v.suggested_price_minor, v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json, v.trial_period_days ' +
       'FROM membership_plans AS p ' +
       'INNER JOIN membership_plan_versions AS v ON v.plan_id = p.plan_id AND v.plan_version = p.current_version ' +
       "WHERE p.owner_type = 'CREATOR' AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC' " +

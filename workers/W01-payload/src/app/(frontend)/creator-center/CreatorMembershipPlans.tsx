@@ -15,7 +15,13 @@ type MembershipPlan = {
   name: string
   tier: string
   billingInterval: 'MONTHLY' | 'YEARLY'
-  priceMinor: number
+  priceMode: 'FIXED' | 'FLEXIBLE'
+  priceMinor: number | null
+  minimumPriceMinor: number | null
+  suggestedPriceMinor: number | null
+  maximumPriceMinor: number | null
+  offerKind: 'STANDARD' | 'FOUNDING'
+  foundingCapacity: number | null
   currency: string
   benefits: string[]
   status: PlanStatus
@@ -39,7 +45,12 @@ const isPlan = (value: unknown): value is MembershipPlan => {
     typeof plan.creatorId === 'string' && Number.isSafeInteger(plan.planVersion) && Number(plan.planVersion) >= 1 &&
     typeof plan.name === 'string' && typeof plan.tier === 'string' &&
     (plan.billingInterval === 'MONTHLY' || plan.billingInterval === 'YEARLY') &&
-    Number.isSafeInteger(plan.priceMinor) && Number(plan.priceMinor) >= 0 && Number(plan.priceMinor) <= 2_147_483_647 &&
+    (plan.priceMode === 'FIXED'
+      ? Number.isSafeInteger(plan.priceMinor) && Number(plan.priceMinor) >= 0 && Number(plan.priceMinor) <= 2_147_483_647 && plan.minimumPriceMinor === null && plan.suggestedPriceMinor === null && plan.maximumPriceMinor === null
+      : plan.priceMode === 'FLEXIBLE' && plan.priceMinor === null && Number.isSafeInteger(plan.minimumPriceMinor) && Number(plan.minimumPriceMinor) >= 1 && Number.isSafeInteger(plan.suggestedPriceMinor) && Number(plan.suggestedPriceMinor) >= Number(plan.minimumPriceMinor) && Number.isSafeInteger(plan.maximumPriceMinor) && Number(plan.maximumPriceMinor) >= Number(plan.suggestedPriceMinor) && Number(plan.maximumPriceMinor) <= 2_147_483_647) &&
+    (plan.offerKind === 'STANDARD' ? plan.foundingCapacity === null :
+      plan.offerKind === 'FOUNDING' && Number.isSafeInteger(plan.foundingCapacity) &&
+      Number(plan.foundingCapacity) >= 1 && Number(plan.foundingCapacity) <= 2_147_483_647) &&
     typeof plan.currency === 'string' && /^[A-Z]{3}$/.test(plan.currency) &&
     Array.isArray(plan.benefits) && plan.benefits.length <= 20 &&
     plan.benefits.every((benefit) => typeof benefit === 'string' && benefit.length > 0 && benefit.length <= 180) &&
@@ -50,6 +61,13 @@ const isPlan = (value: unknown): value is MembershipPlan => {
     typeof plan.createdAt === 'string' && !Number.isNaN(Date.parse(plan.createdAt)) &&
     typeof plan.updatedAt === 'string' && !Number.isNaN(Date.parse(plan.updatedAt)) &&
     typeof plan.replayed === 'boolean'
+}
+
+function parseMoneyMinor(value: string): number | null {
+  if (!/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(value.trim())) return null
+  const [whole, fraction = ''] = value.trim().split('.')
+  const amount = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+  return Number.isSafeInteger(amount) && amount <= 2_147_483_647 ? amount : null
 }
 
 function formatPrice(priceMinor: number, currency: string, locale: StudioLocale): string {
@@ -86,6 +104,17 @@ const copy = (locale: StudioLocale) => locale === 'en-US' ? {
   tier: 'Tier key',
   tierPlaceholder: 'supporter',
   price: 'Price (USD)',
+  priceMode: 'Pricing model',
+  fixedPrice: 'Fixed price',
+  flexiblePrice: 'Pay what you want',
+  minimumPrice: 'Minimum price (USD)',
+  suggestedPrice: 'Suggested price (USD)',
+  maximumPrice: 'Maximum price (USD)',
+  offerKind: 'Offer type',
+  standardOffer: 'Standard membership',
+  foundingOffer: 'Founding Member',
+  foundingCapacity: 'Founding member capacity',
+  foundingCapacityLabel: 'Founding seats',
   interval: 'Billing interval',
   monthly: 'Monthly',
   yearly: 'Yearly',
@@ -136,6 +165,17 @@ const copy = (locale: StudioLocale) => locale === 'en-US' ? {
   tier: '等级标识',
   tierPlaceholder: 'supporter',
   price: '价格（USD）',
+  priceMode: '定价方式',
+  fixedPrice: '固定价格',
+  flexiblePrice: '自定义金额（区间内）',
+  minimumPrice: '最低价格（USD）',
+  suggestedPrice: '建议价格（USD）',
+  maximumPrice: '最高价格（USD）',
+  offerKind: '方案类型',
+  standardOffer: '普通会员',
+  foundingOffer: '创始会员',
+  foundingCapacity: '创始会员名额',
+  foundingCapacityLabel: '创始名额',
   interval: '计费周期',
   monthly: '每月',
   yearly: '每年',
@@ -185,6 +225,12 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
   const [planName, setPlanName] = useState('')
   const [tier, setTier] = useState('supporter')
   const [price, setPrice] = useState('5.00')
+  const [priceMode, setPriceMode] = useState<'FIXED' | 'FLEXIBLE'>('FIXED')
+  const [offerKind, setOfferKind] = useState<'STANDARD' | 'FOUNDING'>('STANDARD')
+  const [foundingCapacity, setFoundingCapacity] = useState('100')
+  const [minimumPrice, setMinimumPrice] = useState('5.00')
+  const [suggestedPrice, setSuggestedPrice] = useState('10.00')
+  const [maximumPrice, setMaximumPrice] = useState('25.00')
   const [interval, setInterval] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY')
   const [benefitsText, setBenefitsText] = useState('')
   const [createKey, setCreateKey] = useState('')
@@ -192,6 +238,12 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
   const [editName, setEditName] = useState('')
   const [editTier, setEditTier] = useState('')
   const [editPrice, setEditPrice] = useState('')
+  const [editPriceMode, setEditPriceMode] = useState<'FIXED' | 'FLEXIBLE'>('FIXED')
+  const [editOfferKind, setEditOfferKind] = useState<'STANDARD' | 'FOUNDING'>('STANDARD')
+  const [editFoundingCapacity, setEditFoundingCapacity] = useState('')
+  const [editMinimumPrice, setEditMinimumPrice] = useState('')
+  const [editSuggestedPrice, setEditSuggestedPrice] = useState('')
+  const [editMaximumPrice, setEditMaximumPrice] = useState('')
   const [editInterval, setEditInterval] = useState<'MONTHLY' | 'YEARLY'>('MONTHLY')
   const [editBenefitsText, setEditBenefitsText] = useState('')
   const [editKey, setEditKey] = useState('')
@@ -253,10 +305,21 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
     setError('')
     setMessage('')
     const normalizedTier = tier.trim()
+    const parsedFoundingCapacity = offerKind === 'FOUNDING' ? Number(foundingCapacity) : null
     const rawBenefits = benefitsText.split('\n').map((value) => value.trim()).filter(Boolean)
     if (!planName.trim() || planName.trim().length > 120 ||
-        !/^[a-z][a-z0-9_-]{0,63}$/.test(normalizedTier) ||
-        !/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(price.trim())) {
+        !/^[a-z][a-z0-9_-]{0,63}$/.test(normalizedTier)) {
+      setError(labels.validation)
+      return
+    }
+    const fixedAmount = priceMode === 'FIXED' ? parseMoneyMinor(price) : null
+    const minimumAmount = priceMode === 'FLEXIBLE' ? parseMoneyMinor(minimumPrice) : null
+    const suggestedAmount = priceMode === 'FLEXIBLE' ? parseMoneyMinor(suggestedPrice) : null
+    const maximumAmount = priceMode === 'FLEXIBLE' ? parseMoneyMinor(maximumPrice) : null
+    if ((offerKind === 'FOUNDING' && (!Number.isSafeInteger(parsedFoundingCapacity) || parsedFoundingCapacity! < 1 || parsedFoundingCapacity! > 2_147_483_647 || (priceMode === 'FIXED' && (fixedAmount === null || fixedAmount < 1)))) ||
+        (priceMode === 'FIXED' ? fixedAmount === null :
+      minimumAmount === null || minimumAmount < 1 || suggestedAmount === null || maximumAmount === null ||
+      minimumAmount > suggestedAmount || suggestedAmount > maximumAmount)) {
       setError(labels.validation)
       return
     }
@@ -265,12 +328,9 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
       setError(labels.benefitsError)
       return
     }
-    const [whole, fraction = ''] = price.trim().split('.')
-    const priceMinor = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
-    if (!Number.isSafeInteger(priceMinor) || priceMinor < 0 || priceMinor > 2_147_483_647) {
-      setError(labels.validation)
-      return
-    }
+    const pricing: { priceMode: 'FIXED' | 'FLEXIBLE'; priceMinor: number | null; minimumPriceMinor?: number; suggestedPriceMinor?: number; maximumPriceMinor?: number } = priceMode === 'FIXED'
+      ? { priceMode, priceMinor: fixedAmount }
+      : { priceMode, priceMinor: null as number | null, minimumPriceMinor: minimumAmount!, suggestedPriceMinor: suggestedAmount!, maximumPriceMinor: maximumAmount! }
     const key = createKey || crypto.randomUUID()
     setCreateKey(key)
     setCreating(true)
@@ -282,7 +342,7 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
         headers: { accept: 'application/json', 'content-type': 'application/json', 'Idempotency-Key': key },
         body: JSON.stringify({
           name: planName.trim(), tier: normalizedTier, billingInterval: interval,
-          priceMinor, currency: 'USD', benefits: rawBenefits,
+          ...pricing, offerKind, foundingCapacity: parsedFoundingCapacity, currency: 'USD', benefits: rawBenefits,
         }),
       })
       if (response.status === 401) { redirectToLogin(); return }
@@ -305,7 +365,13 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
     setEditingPlanId(plan.planId)
     setEditName(plan.name)
     setEditTier(plan.tier)
-    setEditPrice(String(Math.floor(plan.priceMinor / 100)) + '.' + String(plan.priceMinor % 100).padStart(2, '0'))
+    setEditPrice(plan.priceMinor === null ? '' : String(Math.floor(plan.priceMinor / 100)) + '.' + String(plan.priceMinor % 100).padStart(2, '0'))
+    setEditPriceMode(plan.priceMode)
+    setEditOfferKind(plan.offerKind)
+    setEditFoundingCapacity(plan.foundingCapacity === null ? '' : String(plan.foundingCapacity))
+    setEditMinimumPrice(plan.minimumPriceMinor === null ? '' : (plan.minimumPriceMinor / 100).toFixed(2))
+    setEditSuggestedPrice(plan.suggestedPriceMinor === null ? '' : (plan.suggestedPriceMinor / 100).toFixed(2))
+    setEditMaximumPrice(plan.maximumPriceMinor === null ? '' : (plan.maximumPriceMinor / 100).toFixed(2))
     setEditInterval(plan.billingInterval)
     setEditBenefitsText(plan.benefits.join('\n'))
     setEditKey(crypto.randomUUID())
@@ -319,11 +385,22 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
     setError('')
     setMessage('')
     const normalizedTier = editTier.trim()
+    const parsedEditFoundingCapacity = editOfferKind === 'FOUNDING' ? Number(editFoundingCapacity) : null
     const rawBenefits = editBenefitsText.split('\n').map((value) => value.trim()).filter(Boolean)
     const normalizedPrice = editPrice.trim()
     if (!editName.trim() || editName.trim().length > 120 ||
-        !/^[a-z][a-z0-9_-]{0,63}$/.test(normalizedTier) ||
-        !/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(normalizedPrice)) {
+        !/^[a-z][a-z0-9_-]{0,63}$/.test(normalizedTier)) {
+      setError(labels.revisionValidation)
+      return
+    }
+    const fixedAmount = editPriceMode === 'FIXED' ? parseMoneyMinor(normalizedPrice) : null
+    const minimumAmount = editPriceMode === 'FLEXIBLE' ? parseMoneyMinor(editMinimumPrice) : null
+    const suggestedAmount = editPriceMode === 'FLEXIBLE' ? parseMoneyMinor(editSuggestedPrice) : null
+    const maximumAmount = editPriceMode === 'FLEXIBLE' ? parseMoneyMinor(editMaximumPrice) : null
+    if ((editOfferKind === 'FOUNDING' && (!Number.isSafeInteger(parsedEditFoundingCapacity) || parsedEditFoundingCapacity! < 1 || parsedEditFoundingCapacity! > 2_147_483_647 || (editPriceMode === 'FIXED' && (fixedAmount === null || fixedAmount < 1)))) ||
+        (editPriceMode === 'FIXED' ? fixedAmount === null :
+      minimumAmount === null || minimumAmount < 1 || suggestedAmount === null || maximumAmount === null ||
+      minimumAmount > suggestedAmount || suggestedAmount > maximumAmount)) {
       setError(labels.revisionValidation)
       return
     }
@@ -332,12 +409,9 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
       setError(labels.revisionBenefitsError)
       return
     }
-    const [whole, fraction = ''] = normalizedPrice.split('.')
-    const priceMinor = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
-    if (!Number.isSafeInteger(priceMinor) || priceMinor < 0 || priceMinor > 2_147_483_647) {
-      setError(labels.revisionValidation)
-      return
-    }
+    const pricing: { priceMode: 'FIXED' | 'FLEXIBLE'; priceMinor: number | null; minimumPriceMinor?: number; suggestedPriceMinor?: number; maximumPriceMinor?: number } = editPriceMode === 'FIXED'
+      ? { priceMode: editPriceMode, priceMinor: fixedAmount }
+      : { priceMode: editPriceMode, priceMinor: null as number | null, minimumPriceMinor: minimumAmount!, suggestedPriceMinor: suggestedAmount!, maximumPriceMinor: maximumAmount! }
     const key = editKey || crypto.randomUUID()
     setEditKey(key)
     setSavingPlanId(plan.planId)
@@ -358,7 +432,9 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
             name: editName.trim(),
             tier: normalizedTier,
             billingInterval: editInterval,
-            priceMinor,
+            ...pricing,
+            offerKind: editOfferKind,
+            foundingCapacity: parsedEditFoundingCapacity,
             currency: plan.currency,
             benefits: rawBenefits,
           }),
@@ -445,10 +521,49 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
             className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
-          {labels.price}
-          <input required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} pattern="(0|[1-9][0-9]*)(\.[0-9]{1,2})?" placeholder="5.00"
-            className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+          {labels.offerKind}
+          <select value={offerKind} onChange={(event) => {
+            const next = event.target.value as 'STANDARD' | 'FOUNDING'
+            setOfferKind(next)
+          }} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
+            <option value="STANDARD">{labels.standardOffer}</option>
+            <option value="FOUNDING">{labels.foundingOffer}</option>
+          </select>
         </label>
+        {offerKind === 'FOUNDING' ? (
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            {labels.foundingCapacity}
+            <input required type="number" min={1} max={2147483647} step={1} value={foundingCapacity} onChange={(event) => setFoundingCapacity(event.target.value)}
+              className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+          </label>
+        ) : null}
+        <label className="flex flex-col gap-1 text-sm font-semibold">
+          {labels.priceMode}
+          <select value={priceMode} onChange={(event) => setPriceMode(event.target.value as 'FIXED' | 'FLEXIBLE')}
+            className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
+            <option value="FIXED">{labels.fixedPrice}</option>
+            <option value="FLEXIBLE">{labels.flexiblePrice}</option>
+          </select>
+        </label>
+        {priceMode === 'FIXED' ? (
+          <label className="flex flex-col gap-1 text-sm font-semibold">
+            {labels.price}
+            <input required inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} pattern="(0|[1-9][0-9]*)(\.[0-9]{1,2})?" placeholder="5.00"
+              className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+          </label>
+        ) : (
+          <>
+            <label className="flex flex-col gap-1 text-sm font-semibold">{labels.minimumPrice}
+              <input required inputMode="decimal" value={minimumPrice} onChange={(event) => setMinimumPrice(event.target.value)} placeholder="5.00" className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-semibold">{labels.suggestedPrice}
+              <input required inputMode="decimal" value={suggestedPrice} onChange={(event) => setSuggestedPrice(event.target.value)} placeholder="10.00" className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+            </label>
+            <label className="flex flex-col gap-1 text-sm font-semibold">{labels.maximumPrice}
+              <input required inputMode="decimal" value={maximumPrice} onChange={(event) => setMaximumPrice(event.target.value)} placeholder="25.00" className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+            </label>
+          </>
+        )}
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {labels.interval}
           <select value={interval} onChange={(event) => setInterval(event.target.value as 'MONTHLY' | 'YEARLY')}
@@ -485,7 +600,8 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
                 <span className="rounded-full bg-light-primary/10 px-3 py-1 text-xs font-bold dark:bg-dark-primary/20">{labels.status[plan.status]}</span>
               </div>
               <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
-                <p><span className="text-light-secondary dark:text-dark-secondary">{labels.priceLabel}: </span><strong>{formatPrice(plan.priceMinor, plan.currency, locale)}</strong></p>
+                <p><span className="text-light-secondary dark:text-dark-secondary">{labels.priceLabel}: </span><strong>{plan.priceMode === 'FIXED' ? formatPrice(plan.priceMinor as number, plan.currency, locale) : `${formatPrice(plan.minimumPriceMinor as number, plan.currency, locale)} – ${formatPrice(plan.maximumPriceMinor as number, plan.currency, locale)} (${labels.suggestedPrice}: ${formatPrice(plan.suggestedPriceMinor as number, plan.currency, locale)})`}</strong></p>
+                <p><span className="text-light-secondary dark:text-dark-secondary">{labels.offerKind}: </span><strong>{plan.offerKind === 'FOUNDING' ? labels.foundingOffer + ' · ' + labels.foundingCapacityLabel + ': ' + plan.foundingCapacity : labels.standardOffer}</strong></p>
                 <p><span className="text-light-secondary dark:text-dark-secondary">{labels.periodLabel}: </span><strong>{plan.billingInterval === 'MONTHLY' ? labels.monthly : labels.yearly}</strong></p>
                 <p><span className="text-light-secondary dark:text-dark-secondary">{labels.version}: </span><strong>{plan.planVersion}</strong></p>
               </div>
@@ -505,9 +621,47 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
                     <input required maxLength={64} pattern="[a-z][a-z0-9_-]{0,63}" value={editTier} onChange={(event) => setEditTier(event.target.value)} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
                   </label>
                   <label className="flex flex-col gap-1 text-sm font-semibold">
-                    {labels.priceLabel} ({plan.currency})
-                    <input required inputMode="decimal" value={editPrice} onChange={(event) => setEditPrice(event.target.value)} pattern="(0|[1-9][0-9]*)(\.[0-9]{1,2})?" className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+                    {labels.offerKind}
+                    <select value={editOfferKind} disabled={plan.offerKind === 'FOUNDING'} onChange={(event) => {
+                      const next = event.target.value as 'STANDARD' | 'FOUNDING'
+                      setEditOfferKind(next)
+                    }} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
+                      <option value="STANDARD">{labels.standardOffer}</option>
+                      <option value="FOUNDING">{labels.foundingOffer}</option>
+                    </select>
                   </label>
+                  {editOfferKind === 'FOUNDING' ? (
+                    <label className="flex flex-col gap-1 text-sm font-semibold">
+                      {labels.foundingCapacity}
+                      <input required type="number" min={1} max={2147483647} step={1} value={editFoundingCapacity} disabled={plan.offerKind === 'FOUNDING'} onChange={(event) => setEditFoundingCapacity(event.target.value)}
+                        className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+                    </label>
+                  ) : null}
+                  <label className="flex flex-col gap-1 text-sm font-semibold">
+                    {labels.priceMode}
+                    <select value={editPriceMode} onChange={(event) => setEditPriceMode(event.target.value as 'FIXED' | 'FLEXIBLE')} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
+                      <option value="FIXED">{labels.fixedPrice}</option>
+                      <option value="FLEXIBLE">{labels.flexiblePrice}</option>
+                    </select>
+                  </label>
+                  {editPriceMode === 'FIXED' ? (
+                    <label className="flex flex-col gap-1 text-sm font-semibold">
+                      {labels.priceLabel} ({plan.currency})
+                      <input required inputMode="decimal" value={editPrice} onChange={(event) => setEditPrice(event.target.value)} pattern="(0|[1-9][0-9]*)(\.[0-9]{1,2})?" className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+                    </label>
+                  ) : (
+                    <>
+                      <label className="flex flex-col gap-1 text-sm font-semibold">{labels.minimumPrice}
+                        <input required inputMode="decimal" value={editMinimumPrice} onChange={(event) => setEditMinimumPrice(event.target.value)} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+                      </label>
+                      <label className="flex flex-col gap-1 text-sm font-semibold">{labels.suggestedPrice}
+                        <input required inputMode="decimal" value={editSuggestedPrice} onChange={(event) => setEditSuggestedPrice(event.target.value)} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+                      </label>
+                      <label className="flex flex-col gap-1 text-sm font-semibold">{labels.maximumPrice}
+                        <input required inputMode="decimal" value={editMaximumPrice} onChange={(event) => setEditMaximumPrice(event.target.value)} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border" />
+                      </label>
+                    </>
+                  )}
                   <label className="flex flex-col gap-1 text-sm font-semibold">
                     {labels.interval}
                     <select value={editInterval} onChange={(event) => setEditInterval(event.target.value as 'MONTHLY' | 'YEARLY')} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">

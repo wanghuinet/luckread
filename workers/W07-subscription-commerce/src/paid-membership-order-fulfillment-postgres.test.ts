@@ -74,6 +74,12 @@ function planRow() {
     tier: 'supporter',
     billing_interval: 'MONTHLY',
     price_minor: 500,
+    price_mode: 'FIXED',
+    minimum_price_minor: null,
+    suggested_price_minor: null,
+    maximum_price_minor: null,
+    offer_kind: 'STANDARD',
+    founding_capacity: null,
     currency: 'USD',
     benefits_json: JSON.stringify(benefits),
   }
@@ -332,4 +338,72 @@ describe('native PostgreSQL paid membership order fulfillment', () => {
     expect(transactionSql).not.toContain('COMMIT')
     expect(auditFetch).not.toHaveBeenCalled()
   })
+  it('fulfills a flexible founding membership using the selected immutable order amount', async () => {
+    const offer = {
+      ...snapshot(),
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 300,
+      suggestedPriceMinor: 500,
+      maximumPriceMinor: 900,
+      selectedAmountMinor: 650,
+      chargedAmountMinor: 650,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 25,
+    };
+    const line = orderLine(offer, 650);
+    const finance = nativePool(async (sql) => {
+      if (sql.includes('FROM payments AS p')) return { rows: [paidOrder(650)], rowCount: 1 };
+      if (sql.includes('FROM order_lines WHERE order_id = $1')) return { rows: [line], rowCount: 1 };
+      throw new Error('unexpected finance query');
+    });
+
+    let insertedRow: Record<string, unknown> | null = null;
+    const foundingPlanRow = {
+      ...planRow(),
+      price_minor: null,
+      price_mode: 'FLEXIBLE',
+      minimum_price_minor: 300,
+      suggested_price_minor: 500,
+      maximum_price_minor: 900,
+      offer_kind: 'FOUNDING',
+      founding_capacity: 25,
+    };
+    const membership = nativePool(async (sql, values) => {
+      if (sql.includes('FROM membership_plans AS p')) return { rows: [foundingPlanRow], rowCount: 1 };
+      if (sql.includes('FROM membership_subscriptions WHERE subscription_id = $1 LIMIT 1')) {
+        return { rows: insertedRow ? [insertedRow] : [], rowCount: insertedRow ? 1 : 0 };
+      }
+      if (sql.includes('INSERT INTO membership_subscriptions')) {
+        const [subscriptionId, sub, planId, version, creator, startedAt, periodStart, periodEnd, entitlementRef] = values;
+        insertedRow = {
+          subscription_id: subscriptionId,
+          subscriber_id: sub,
+          plan_id: planId,
+          plan_version: version,
+          creator_id: creator,
+          status: 'ACTIVE',
+          started_at: startedAt,
+          current_period_start: periodStart,
+          current_period_end: periodEnd,
+          entitlement_snapshot_ref: entitlementRef,
+        };
+        return { rows: [{ subscription_id: subscriptionId as string }], rowCount: 1 };
+      }
+      throw new Error('unexpected membership query');
+    });
+
+    const { env } = envFixture();
+    const result = await fulfillPaidMembershipOrder(env, paymentId, merchantId, {
+      getFinancePostgresPool: () => finance.pool,
+      getMembershipPostgresPool: () => membership.pool,
+    });
+
+    expect(result).toEqual({ outcome: 'APPLIED', fulfilledCount: 1 });
+    expect(membership.query.mock.calls[0]?.[0]).toContain('v.price_mode');
+    expect(membership.query.mock.calls[0]?.[0]).toContain('v.founding_capacity');
+    expect(membership.query.mock.calls[0]?.[1]).toEqual([targetPlanId, 2]);
+    expect(membership.query.mock.calls[2]?.[1]).toEqual(expect.arrayContaining([subscriberId, targetPlanId, creatorId]));
+  });
+
 })

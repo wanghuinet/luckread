@@ -93,7 +93,7 @@ describe('native PostgreSQL membership plan lifecycle writes', () => {
       if (sql.startsWith('UPDATE membership_plans SET current_version')) {
         expect(values).toEqual([
           2, expect.any(String), planId, creatorId, 1, 2, 2,
-          'Creator Plus', 'plus', 'YEARLY', 7500, 'USD',
+          'Creator Plus', 'plus', 'YEARLY', 7500, 'FIXED', null, null, null, 'STANDARD', null, 'USD',
           JSON.stringify(['member-posts', 'monthly-live']), 7,
         ])
         current = {
@@ -145,6 +145,35 @@ describe('native PostgreSQL membership plan lifecycle writes', () => {
     expect(transactionCalls[1]?.sql).toContain("p.status IN ('DRAFT','ACTIVE','PAUSED')")
     expect(transactionCalls[2]?.sql).toContain('current_version = $5 AND version = $6')
     expect(release).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not allow a founding offer capacity to be reset by a later plan version', async () => {
+    const current = planRow({
+      offer_kind: 'FOUNDING',
+      founding_capacity: 100,
+      price_mode: 'FLEXIBLE',
+      price_minor: null,
+      minimum_price_minor: 500,
+      suggested_price_minor: 1000,
+      maximum_price_minor: 2000,
+    })
+    const connect = vi.fn()
+    const pg = pgPool(async () => ({ rows: [current], rowCount: 1 }), connect as never)
+    await expect(reviseMembershipPlan(pg.pool, creatorId, planId, '"lr-plan-v1"', {
+      name: 'Founding Member',
+      tier: 'founding',
+      billingInterval: 'MONTHLY',
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1000,
+      maximumPriceMinor: 2000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 101,
+      currency: 'USD',
+      benefits: ['founding-badge'],
+    })).rejects.toMatchObject({ code: 'INVALID_STATE', status: 409 })
+    expect(connect).not.toHaveBeenCalled()
   })
 
   it('rolls back a new immutable version when the main plan version CAS loses', async () => {

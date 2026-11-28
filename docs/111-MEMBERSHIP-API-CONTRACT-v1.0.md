@@ -68,3 +68,29 @@ Subscription creation, cancel, pause, resume and plan change must be idempotent.
 ## 6. Boundary
 
 Membership APIs never expose payment provider secrets, raw card data, internal ledger details, Payload internals or D1 schema names.
+
+## 7. Phase 2 Plan Pricing DTO Extension
+
+Creator plan create/update DTOs may include `priceMode`.
+
+- FIXED requests require `priceMinor` and MUST NOT include flexible range fields.
+- FLEXIBLE requests require `minimumPriceMinor`, `suggestedPriceMinor`, and `maximumPriceMinor`; all are integer minor units and must satisfy the data contract range invariant.
+- Responses return the canonical pricing mode and only the fields applicable to that mode. Historical fixed plans are normalized to `priceMode: FIXED`.
+- A checkout request may include `selectedAmountMinor` only for a FLEXIBLE plan. W07 validates the amount against the authoritative current public plan version. FIXED plans reject this field. The client cannot supply price mode, currency, plan version, order total, discount, tax, seller, payment or entitlement assertions.
+- W07 persists the accepted selected amount and immutable pricing range in the order-line snapshot. Repricing an existing order is forbidden.
+
+Creator mutations continue to require the existing authenticated W02 principal, W08-resolved creator scope, If-Match/version CAS, Idempotency-Key and durable W06 audit. W01 remains the only public API boundary.
+
+
+## 8. Phase 2 Founding Member Offer DTO Extension
+
+Creator plan create/update requests may include:
+
+- `offerKind: STANDARD | FOUNDING` (omission on legacy requests means STANDARD).
+- `foundingCapacity`: positive integer minor-independent seat count, required only for FOUNDING and null/absent for STANDARD.
+- FOUNDING requires a positive integer `foundingCapacity` and accepts either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds under Section 7. Zero-price, incomplete, out-of-order or ambiguous pricing fields are rejected.
+- Once a plan version becomes FOUNDING, subsequent versions MUST preserve offerKind and foundingCapacity; capacity cannot be reset by editing or publishing a new version.
+- Public and creator plan DTOs return both fields. W01 validates the W07 response and W06 durably audits the fields on create, update and publish.
+- A buyer cannot submit offerKind, foundingCapacity, reservation ID, or seat count. W07 derives them from its immutable current plan version.
+
+Checkout reservation is a W07-owned recoverable saga across the existing Neon D1-01 membership database and D1-04 finance database. W07 reserves a seat before writing the order, stores the reservation ID in the immutable order-line snapshot, then attaches the finance order reference. Only a verified signed success event and finance-confirmed paid order can commit the seat; failed/expired unpaid payments release the hold. The databases are not treated as one transaction.

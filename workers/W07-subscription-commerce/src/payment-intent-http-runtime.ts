@@ -18,6 +18,15 @@ import {
   getW07PaymentWebhookPostgresPool,
   type W07PaymentMethodReadRuntimeEnv,
 } from './neon/payment-method-read-runtime.js';
+import {
+  getFoundingReservationIdForOrder,
+  isFoundingReservationActiveForOrder,
+} from './founding-offer-reservations-postgres.js';
+import {
+  getW07MembershipPostgresPool,
+  type W07MembershipDatabaseRuntimeEnv,
+} from './neon/membership-database-runtime.js';
+
 
 type ResolvedProviderConfig = Readonly<{
   environment: 'sandbox' | 'production';
@@ -25,7 +34,7 @@ type ResolvedProviderConfig = Readonly<{
   expectedMerchantId: string;
 }>;
 
-type PaymentIntentRuntimeEnv = W07PaymentMethodReadRuntimeEnv & Readonly<{
+type PaymentIntentRuntimeEnv = W07PaymentMethodReadRuntimeEnv & W07MembershipDatabaseRuntimeEnv & Readonly<{
   HYPERSWITCH_ENVIRONMENT?: string | null;
   HYPERSWITCH_API_KEY?: string | null;
   HYPERSWITCH_MERCHANT_ID?: string | null;
@@ -36,6 +45,7 @@ type PaymentIntentRuntimeDependencies = Readonly<{
   createProviderIntent?: typeof createHyperswitchCustomerInitiatedSetupIntent;
   recordIntent?: typeof recordUnconfirmedHyperswitchIntentPostgres;
   getPostgresPool?: (env: PaymentIntentRuntimeEnv) => W07WebhookPostgresPool | undefined;
+  getMembershipPostgresPool?: (env: PaymentIntentRuntimeEnv) => W07WebhookPostgresPool | undefined;
 }>;
 
 const ORDER_ID_MAX_LENGTH = 255;
@@ -154,6 +164,15 @@ export async function handleCommercePaymentIntentRequest(
   try {
     const pool = (dependencies.getPostgresPool ?? getW07PaymentWebhookPostgresPool)(env);
     if (!pool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
+    const foundingReservationId = await getFoundingReservationIdForOrder(pool, customerId, route.orderId);
+    const membershipPool = foundingReservationId
+      ? (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env)
+      : undefined;
+    if (foundingReservationId && (!membershipPool || !await isFoundingReservationActiveForOrder(
+      membershipPool, pool, foundingReservationId, route.orderId,
+    ))) {
+      return errorResponse(409, 'INVALID_STATE', 'Founding membership reservation has expired or is no longer active');
+    }
     const createAttempt = dependencies.createAttempt ?? createPaymentAttemptPostgres;
     const attempt: PaymentAttemptCreation = await createAttempt(
       pool,
@@ -163,6 +182,15 @@ export async function handleCommercePaymentIntentRequest(
       providerConfig.expectedMerchantId,
       { paymentEnvironment: providerConfig.environment },
     );
+
+    // Recheck after the finance attempt is durably created. This closes the
+    // expiry/reconciliation race between the first eligibility read and attempt
+    // persistence; no provider intent is created if the hold was released.
+    if (foundingReservationId && (!membershipPool || !await isFoundingReservationActiveForOrder(
+      membershipPool, pool, foundingReservationId, route.orderId,
+    ))) {
+      return errorResponse(409, 'INVALID_STATE', 'Founding membership reservation is no longer active');
+    }
 
     if (!['INITIATING', 'requires_payment_method', 'requires_confirmation'].includes(attempt.payment.status)) {
       return errorResponse(409, 'PAYMENT_STATE_ADVANCED', 'This payment attempt can no longer start checkout');

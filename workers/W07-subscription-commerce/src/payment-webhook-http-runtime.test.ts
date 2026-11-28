@@ -79,6 +79,9 @@ function fixture(options: {
   const postgresPool = {} as W07WebhookPostgresPool;
   const membershipPostgresPool = { marker: 'neon-membership-pool' } as unknown as W07WebhookPostgresPool;
   const nativeUpgradeExpiryCalls: Array<{ financePool: unknown; membershipPool: unknown; paymentId: string; merchantId: string }> = [];
+  const foundingCommitCalls: Array<{ membershipPool: unknown; financePool: unknown; paymentId: string; merchantId: string; eventId: string }> = [];
+  const foundingReleaseCalls: Array<{ membershipPool: unknown; financePool: unknown; paymentId: string; merchantId: string }> = [];
+  const foundingSagaOrder: string[] = [];
 
   const syncRenewalOutcome = async (
     env: OutcomeEnv,
@@ -100,6 +103,7 @@ function fixture(options: {
     paymentId: string,
     merchantId: string,
   ): Promise<PaidMembershipPurchaseFulfillmentResult> => {
+    foundingSagaOrder.push('fulfill');
     purchaseFulfillmentCalls.push({ env, paymentId, merchantId });
     return options.purchaseFulfillmentResult ?? { outcome: 'NOT_APPLICABLE', fulfilledCount: 0 };
   };
@@ -154,6 +158,26 @@ function fixture(options: {
     syncRenewalOutcome,
     syncPendingOutcomes,
     fulfillPaidOrder,
+    commitFoundingReservation: async (
+      membershipPool: W07WebhookPostgresPool,
+      financePool: W07WebhookPostgresPool,
+      paymentId: string,
+      merchantId: string,
+      eventId: string,
+    ) => {
+      foundingSagaOrder.push('commit');
+      foundingCommitCalls.push({ membershipPool, financePool, paymentId, merchantId, eventId });
+      return null;
+    },
+    releaseFoundingReservation: async (
+      membershipPool: W07WebhookPostgresPool,
+      financePool: W07WebhookPostgresPool,
+      paymentId: string,
+      merchantId: string,
+    ) => {
+      foundingReleaseCalls.push({ membershipPool, financePool, paymentId, merchantId });
+      return null;
+    },
     expirePendingPlanUpgradePostgres: async (
       financePool: W07WebhookPostgresPool,
       membershipPool: W07WebhookPostgresPool,
@@ -176,6 +200,9 @@ function fixture(options: {
     postgresMandateCalls,
     postgresReceiptCalls,
     nativeUpgradeExpiryCalls,
+    foundingCommitCalls,
+    foundingReleaseCalls,
+    foundingSagaOrder,
   };
 }
 
@@ -321,6 +348,7 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     );
     expect(response?.status).toBe(200);
     expect(f.postgresReceiptCalls).toMatchObject([{ pool: f.postgresPool, paymentId, merchantId: MERCHANT }]);
+    expect(f.foundingSagaOrder).toEqual(['commit', 'fulfill']);
     expect(f.purchaseFulfillmentCalls).toMatchObject([{
       env: {
         W07_DATABASE_DRIVER: 'neon',
@@ -341,6 +369,25 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
         membershipPurchaseFulfillment: { outcome: 'APPLIED', fulfilledCount: 1 },
       },
     });
+  });
+
+  it('releases a founding hold only after a signed terminal unpaid payment outcome', async () => {
+    const f = fixture({ result: receipt('APPLIED') });
+    const paymentId = 'pay_' + 'd'.repeat(26);
+    const response = await handleHyperswitchWebhookRequest(
+      request({ body: paymentEvent(paymentId, 'payment_failed'), signature: 'signed-provider-event' }),
+      f.env,
+      f.dependencies,
+    );
+    expect(response?.status).toBe(200);
+    expect(f.foundingReleaseCalls).toEqual([{
+      membershipPool: f.membershipPostgresPool,
+      financePool: f.postgresPool,
+      paymentId,
+      merchantId: MERCHANT,
+    }]);
+    expect(f.foundingCommitCalls).toHaveLength(0);
+    expect(f.purchaseFulfillmentCalls).toHaveLength(0);
   });
 
   it('retries a duplicate signed success by reusing the same Neon persistence and idempotent fulfillment', async () => {
@@ -510,6 +557,28 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     const body = await response!.text();
     expect(body).toContain('INVALID_SIGNATURE');
     expect(body).not.toContain(SECRET);
+  });
+
+  it('commits a founding seat only after a verified successful initial membership payment', async () => {
+    const f = fixture({
+      result: receipt('APPLIED'),
+      syncResult: { cycleId: '', outcome: 'NO_RENEWAL_CYCLE' },
+    });
+    const paymentId = 'pay_' + 'h'.repeat(26);
+    const response = await handleHyperswitchWebhookRequest(
+      request({ body: paymentEvent(paymentId), signature: 'signed-provider-event' }),
+      f.env,
+      f.dependencies,
+    );
+    expect(response?.status).toBe(200);
+    expect(f.purchaseFulfillmentCalls).toHaveLength(1);
+    expect(f.foundingCommitCalls).toEqual([{
+      membershipPool: f.membershipPostgresPool,
+      financePool: f.postgresPool,
+      paymentId,
+      merchantId: MERCHANT,
+      eventId: 'evt_test_001',
+    }]);
   });
 
   it('returns 202 for durable reconciliation and 503 when post-commit fulfillment must retry', async () => {

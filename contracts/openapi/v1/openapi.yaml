@@ -2464,7 +2464,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [planId, creatorId, planVersion, name, tier, billingInterval, priceMinor, currency, benefits, trialPeriodDays, status, visibility, version, createdAt, updatedAt, etag]
+                          required: [planId, creatorId, planVersion, name, tier, billingInterval, priceMode, priceMinor, minimumPriceMinor, suggestedPriceMinor, maximumPriceMinor, offerKind, foundingCapacity, currency, benefits, trialPeriodDays, status, visibility, version, createdAt, updatedAt, etag]
                           properties:
                             planId: { type: string }
                             creatorId: { type: string }
@@ -2472,7 +2472,13 @@ paths:
                             name: { type: string, minLength: 1, maxLength: 120 }
                             tier: { type: string, minLength: 1, maxLength: 64 }
                             billingInterval: { type: string, enum: [MONTHLY, YEARLY] }
-                            priceMinor: { type: integer, minimum: 0, maximum: 2147483647 }
+                            priceMode: { type: string, enum: [FIXED, FLEXIBLE] }
+                            priceMinor: { type: [integer, 'null'], minimum: 0, maximum: 2147483647 }
+                            minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                            suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                            maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                            offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
+                            foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                             currency: { type: string, pattern: '^[A-Z]{3}$' }
                             benefits: { type: array, items: { type: string, minLength: 1, maxLength: 180 } }
                             trialPeriodDays: { type: integer, minimum: 0, maximum: 30 }
@@ -2503,12 +2509,18 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [name, tier, billingInterval, priceMinor, currency, benefits]
+              required: [name, tier, billingInterval, currency, benefits]
               properties:
                 name: { type: string, minLength: 1, maxLength: 120 }
                 tier: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
                 billingInterval: { type: string, enum: [MONTHLY, YEARLY] }
-                priceMinor: { type: integer, minimum: 0, maximum: 2147483647 }
+                priceMode: { type: string, enum: [FIXED, FLEXIBLE], default: FIXED }
+                priceMinor: { type: [integer, 'null'], minimum: 0, maximum: 2147483647 }
+                minimumPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
+                suggestedPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
+                maximumPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
+                offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
+                foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                 currency: { type: string, pattern: '^[A-Z]{3}$' }
                 benefits:
                   type: array
@@ -2529,7 +2541,7 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [planId, creatorId, planVersion, name, tier, billingInterval, priceMinor, currency, benefits, trialPeriodDays, status, visibility, version, createdAt, updatedAt, etag, replayed]
+                    required: [planId, creatorId, planVersion, name, tier, billingInterval, priceMode, priceMinor, minimumPriceMinor, suggestedPriceMinor, maximumPriceMinor, offerKind, foundingCapacity, currency, benefits, trialPeriodDays, status, visibility, version, createdAt, updatedAt, etag, replayed]
                     properties:
                       planId: { type: string }
                       creatorId: { type: string }
@@ -2537,7 +2549,13 @@ paths:
                       name: { type: string }
                       tier: { type: string }
                       billingInterval: { type: string, enum: [MONTHLY, YEARLY] }
-                      priceMinor: { type: integer, minimum: 0, maximum: 2147483647 }
+                      priceMode: { type: string, enum: [FIXED, FLEXIBLE] }
+                      priceMinor: { type: [integer, 'null'], minimum: 0, maximum: 2147483647 }
+                      minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                      suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                      maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                      offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
+                      foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       currency: { type: string, pattern: '^[A-Z]{3}$' }
                       benefits: { type: array, items: { type: string } }
                       trialPeriodDays: { type: integer, minimum: 0, maximum: 30 }
@@ -4693,7 +4711,7 @@ paths:
                         type: array
                         items:
                           type: object
-                          required: [planId, creatorId, planVersion, name, tier, billingInterval, priceMinor, currency, benefits, createdAt, updatedAt]
+                          required: [planId, creatorId, planVersion, name, tier, billingInterval, priceMode, priceMinor, minimumPriceMinor, suggestedPriceMinor, maximumPriceMinor, offerKind, foundingCapacity, currency, benefits, createdAt, updatedAt]
                           properties:
                             planId: { type: string, minLength: 1, maxLength: 256 }
                             creatorId: { type: string, minLength: 1, maxLength: 256 }
@@ -4701,7 +4719,13 @@ paths:
                             name: { type: string, minLength: 1, maxLength: 120 }
                             tier: { type: string, minLength: 1, maxLength: 64 }
                             billingInterval: { type: string, enum: [MONTHLY, YEARLY] }
-                            priceMinor: { type: integer, minimum: 0, maximum: 2147483647 }
+                            priceMode: { type: string, enum: [FIXED, FLEXIBLE] }
+                            priceMinor: { type: [integer, 'null'], minimum: 0, maximum: 2147483647 }
+                            minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                            suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                            maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                            offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
+                            foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                             currency: { type: string, pattern: '^[A-Z]{3}$' }
                             benefits:
                               type: array
@@ -5508,12 +5532,18 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [name, tier, billingInterval, priceMinor, currency, benefits]
+              required: [name, tier, billingInterval, currency, benefits]
               properties:
                 name: { type: string, minLength: 1, maxLength: 120 }
                 tier: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
                 billingInterval: { type: string, enum: [MONTHLY, YEARLY] }
-                priceMinor: { type: integer, minimum: 0, maximum: 2147483647 }
+                priceMode: { type: string, enum: [FIXED, FLEXIBLE], default: FIXED }
+                priceMinor: { type: [integer, 'null'], minimum: 0, maximum: 2147483647 }
+                minimumPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
+                suggestedPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
+                maximumPriceMinor: { type: integer, minimum: 1, maximum: 2147483647 }
+                offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
+                foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                 currency: { type: string, pattern: '^[A-Z]{3}$' }
                 benefits:
                   type: array
@@ -5537,7 +5567,7 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [planId, creatorId, planVersion, name, tier, billingInterval, priceMinor, currency, benefits, trialPeriodDays, status, visibility, version, etag, replayed, createdAt, updatedAt]
+                    required: [planId, creatorId, planVersion, name, tier, billingInterval, priceMode, priceMinor, minimumPriceMinor, suggestedPriceMinor, maximumPriceMinor, offerKind, foundingCapacity, currency, benefits, trialPeriodDays, status, visibility, version, etag, replayed, createdAt, updatedAt]
                     properties:
                       planId: { type: string, pattern: '^plan_[a-f0-9]{64}$' }
                       creatorId: { $ref: '#/components/schemas/ResourceId' }
@@ -5545,7 +5575,13 @@ paths:
                       name: { type: string, minLength: 1, maxLength: 120 }
                       tier: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
                       billingInterval: { type: string, enum: [MONTHLY, YEARLY] }
-                      priceMinor: { type: integer, minimum: 0, maximum: 2147483647 }
+                      priceMode: { type: string, enum: [FIXED, FLEXIBLE] }
+                      priceMinor: { type: [integer, 'null'], minimum: 0, maximum: 2147483647 }
+                      minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                      suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                      maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                      offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
+                      foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       currency: { type: string, pattern: '^[A-Z]{3}$' }
                       benefits:
                         type: array
@@ -5674,7 +5710,7 @@ paths:
                 properties:
                   data:
                     type: object
-                    required: [planId, creatorId, planVersion, status, visibility, version, etag, replayed, name, tier, billingInterval, priceMinor, currency, benefits, createdAt, updatedAt]
+                    required: [planId, creatorId, planVersion, status, visibility, version, etag, replayed, name, tier, billingInterval, priceMode, priceMinor, minimumPriceMinor, suggestedPriceMinor, maximumPriceMinor, offerKind, foundingCapacity, currency, benefits, createdAt, updatedAt]
                     properties:
                       planId: { type: string, pattern: '^plan_[a-f0-9]{64}$' }
                       creatorId: { $ref: '#/components/schemas/ResourceId' }
@@ -5687,7 +5723,13 @@ paths:
                       name: { type: string, minLength: 1, maxLength: 120 }
                       tier: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
                       billingInterval: { type: string, enum: [MONTHLY, YEARLY] }
-                      priceMinor: { type: integer, minimum: 0, maximum: 2147483647 }
+                      priceMode: { type: string, enum: [FIXED, FLEXIBLE] }
+                      priceMinor: { type: [integer, 'null'], minimum: 0, maximum: 2147483647 }
+                      minimumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                      suggestedPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                      maximumPriceMinor: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
+                      offerKind: { type: string, enum: [STANDARD, FOUNDING], default: STANDARD, description: "FOUNDING requires either a positive FIXED price or valid FLEXIBLE minimum/suggested/maximum bounds, plus immutable positive foundingCapacity." }
+                      foundingCapacity: { type: [integer, 'null'], minimum: 1, maximum: 2147483647 }
                       currency: { type: string, pattern: '^[A-Z]{3}$' }
                       benefits:
                         type: array
@@ -6161,6 +6203,11 @@ components:
                 type: integer
                 minimum: 1
                 maximum: 10000
+              selectedAmountMinor:
+                type: integer
+                minimum: 1
+                maximum: 2147483647
+                description: Buyer-selected amount accepted only for a FLEXIBLE membership offer; W07 validates against the authoritative immutable price range. FIXED offers reject this field.
     CommerceOrderData:
       type: object
       required: [orderId, status, version, currency, subtotalMinor, discountMinor, taxMinor, totalMinor, items, createdAt, updatedAt]

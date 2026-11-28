@@ -16,14 +16,24 @@ import {
   type W07PaymentMethodReadRuntimeEnv,
 } from './neon/payment-method-read-runtime.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
+import {
+  attachFoundingReservationOrder,
+  getFoundingReservationByIdempotency,
+  releaseUnpaidFoundingReservation,
+  reconcileExpiredFoundingReservations,
+  reserveFoundingOfferCapacity,
+} from './founding-offer-reservations-postgres.js';
+import { getW07MembershipPostgresPool } from './neon/membership-database-runtime.js';
 
-type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv;
+
+type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & { HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string } };
 
 type OrderRuntimeDependencies = Readonly<{
   createOrder?: typeof createCommerceOrder;
   getOrder?: typeof getCommerceOrderPostgres;
   issueInvoice?: typeof issueInvoiceForOrderPostgres;
   getPostgresPool?: (env: OrderRuntimeEnv) => W07WebhookPostgresPool | undefined;
+  getMembershipPool?: (env: OrderRuntimeEnv) => W07WebhookPostgresPool | undefined;
   getOrderCreateStore?: (env: OrderRuntimeEnv) => OrderCreatePersistenceStore | undefined;
   /** Must be an admitted pricing authority that returns immutable offer versions, discounts, and tax decisions. */
   resolvePricing?: (request: unknown) => Promise<AuthoritativelyPricedOrder>;
@@ -181,15 +191,120 @@ export async function handleCommerceOrderRequest(
         throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
       }
       const createOrder = dependencies.createOrder ?? createCommerceOrder;
-      const result: CreateOrderResult = await createOrder(
-        orderCreateStore,
-        customerId,
-        request.headers.get('Idempotency-Key'),
-        body,
-        (validatedRequest) => dependencies.resolvePricing!(validatedRequest),
-      );
+      let pricingWasResolved = false;
+      let foundingOfferDetected = false;
+      let foundingReservationId: string | null = null;
+      let foundingReservation: Awaited<ReturnType<typeof reserveFoundingOfferCapacity>> | null = null;
+      let membershipPool: W07WebhookPostgresPool | undefined;
+      const getMembershipPool = () => {
+        membershipPool ??= (dependencies.getMembershipPool ?? getW07MembershipPostgresPool)(env);
+        if (!membershipPool) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
+        return membershipPool;
+      };
+      const reservationKey = keyValidation.value;
+      const resolvePricingWithReservation = async (validatedRequest: unknown): Promise<AuthoritativelyPricedOrder> => {
+        const priced = await dependencies.resolvePricing!(validatedRequest);
+        pricingWasResolved = true;
+        const membershipItem = priced.items.find((item) => item.itemType === 'MEMBERSHIP_PLAN');
+        if (!membershipItem) return priced;
+        let snapshot: unknown;
+        try { snapshot = JSON.parse(membershipItem.itemSnapshotJson) as unknown; }
+        catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500); }
+        if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+          throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
+        }
+        const offer = snapshot as Record<string, unknown>;
+        if (offer.offerKind !== 'FOUNDING') return priced;
+        foundingOfferDetected = true;
+        const planVersion = Number(membershipItem.itemVersion);
+        const validFoundingPrice = offer.priceMode === 'FIXED'
+          ? Number.isSafeInteger(offer.priceMinor) && (offer.priceMinor as number) >= 1 &&
+            membershipItem.unitAmountMinor === offer.priceMinor
+          : offer.priceMode === 'FLEXIBLE' && offer.priceMinor === null &&
+            Number.isSafeInteger(offer.minimumPriceMinor) && (offer.minimumPriceMinor as number) >= 1 &&
+            Number.isSafeInteger(offer.suggestedPriceMinor) &&
+            (offer.suggestedPriceMinor as number) >= (offer.minimumPriceMinor as number) &&
+            Number.isSafeInteger(offer.maximumPriceMinor) &&
+            (offer.maximumPriceMinor as number) >= (offer.suggestedPriceMinor as number) &&
+            (offer.maximumPriceMinor as number) <= 2_147_483_647 &&
+            Number.isSafeInteger(offer.selectedAmountMinor) &&
+            (offer.selectedAmountMinor as number) >= (offer.minimumPriceMinor as number) &&
+            (offer.selectedAmountMinor as number) <= (offer.maximumPriceMinor as number) &&
+            membershipItem.unitAmountMinor === offer.selectedAmountMinor;
+        if (membershipItem.quantity !== 1 || !/^plan_[a-f0-9]{64}$/.test(membershipItem.itemRef) ||
+            !Number.isSafeInteger(planVersion) || planVersion < 1 ||
+            membershipItem.itemVersion !== String(planVersion) ||
+            offer.planId !== membershipItem.itemRef || offer.planVersion !== planVersion ||
+            !Number.isSafeInteger(offer.foundingCapacity) || (offer.foundingCapacity as number) < 1 ||
+            (offer.foundingCapacity as number) > 2_147_483_647 ||
+            !validFoundingPrice || offer.currency !== membershipItem.currency) {
+          throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
+        }
+        await reconcileExpiredFoundingReservations(getMembershipPool(), pool);
+        const reservation = await reserveFoundingOfferCapacity(getMembershipPool(), {
+          planId: membershipItem.itemRef,
+          planVersion,
+          subscriberId: customerId,
+          idempotencyKey: reservationKey,
+        });
+        foundingReservationId = reservation.reservationId;
+        foundingReservation = reservation;
+        const reservedSnapshot = JSON.stringify({ ...offer, foundingReservationId: reservation.reservationId });
+        if (new TextEncoder().encode(reservedSnapshot).byteLength > 65_536) {
+          throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
+        }
+        return {
+          ...priced,
+          items: priced.items.map((item) => item === membershipItem
+            ? { ...item, itemSnapshotJson: reservedSnapshot }
+            : item),
+        };
+      };
+      let result: CreateOrderResult;
+      try {
+        result = await createOrder(
+          orderCreateStore,
+          customerId,
+          request.headers.get('Idempotency-Key'),
+          body,
+          resolvePricingWithReservation,
+        );
+      } catch (error) {
+        // Only release when the persistence layer reports a definite pre-write
+        // validation/reference failure. Ambiguous DB failures retain the short
+        // hold for expiry/reconciliation instead of risking a paid unreserved order.
+        if (foundingReservationId && error instanceof OrderPersistenceError &&
+            (error.code === 'VALIDATION_FAILED' || error.code === 'RESOURCE_NOT_FOUND' ||
+             error.code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT')) {
+          await releaseUnpaidFoundingReservation(getMembershipPool(), foundingReservationId, 'ORDER_CREATE_FAILED')
+            .catch(() => undefined);
+        }
+        throw error;
+      }
+      if (!foundingReservation && (!pricingWasResolved || foundingOfferDetected) && !dependencies.createOrder) {
+        foundingReservation = await getFoundingReservationByIdempotency(
+          getMembershipPool(), customerId, reservationKey,
+        );
+      }
+      if (foundingReservation) {
+        if (foundingReservation.state === 'COMMITTED') {
+          // A completed payment may be followed by an exact order-create retry.
+          // Preserve the original idempotent response only for the same order.
+          if (foundingReservation.orderReference !== result.data.orderId) {
+            throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
+          }
+        } else if (foundingReservation.state === 'HELD') {
+          await attachFoundingReservationOrder(
+            getMembershipPool(),
+            foundingReservation.reservationId,
+            result.data.orderId,
+          );
+        } else {
+          throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+        }
+      }
       // Invoice issuance is replay-safe on (INVOICE, order_id) and runs in the
-      // same D1-04 Neon finance domain as the Order, never through a D1 facade.
+      // same Neon D1-04 finance domain as the Order, never through a D1 facade.
       const issueInvoice = dependencies.issueInvoice ?? issueInvoiceForOrderPostgres;
       await issueInvoice(pool, customerId, result.data.orderId);
       return Response.json(
