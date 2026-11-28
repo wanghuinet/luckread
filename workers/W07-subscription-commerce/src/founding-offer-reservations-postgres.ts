@@ -502,19 +502,51 @@ export async function commitFoundingReservationForVerifiedPayment(
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
   }
   const paidOrder = await financeDb.query<{
-    order_id: string; confirmed_at: string; offer_kind: string | null; reservation_id: string | null;
+    order_id: string; customer_id: string; confirmed_at: string; order_currency: string;
+    order_total_minor: string | number; payment_amount_minor: string | number; payment_currency: string;
+    item_ref: string; item_version: string; quantity: string | number;
+    unit_amount_minor: string | number; line_total_minor: string | number;
+    offer_kind: string | null; reservation_id: string | null; snapshot_plan_id: string | null;
+    snapshot_plan_version: string | null; snapshot_currency: string | null;
+    price_mode: string | null; price_minor: string | null; selected_amount_minor: string | null;
+    minimum_price_minor: string | null; maximum_price_minor: string | null;
   }>(
-    "SELECT p.order_id, o.confirmed_at::text AS confirmed_at, " +
+    "SELECT p.order_id, p.customer_id, o.confirmed_at::text AS confirmed_at, " +
+    "o.currency AS order_currency, o.total_minor::text AS order_total_minor, " +
+    "p.amount_minor::text AS payment_amount_minor, p.currency AS payment_currency, " +
+    "ol.item_ref, ol.item_version, ol.quantity::text AS quantity, " +
+    "ol.unit_amount_minor::text AS unit_amount_minor, ol.line_total_minor::text AS line_total_minor, " +
     "ol.item_snapshot_json::jsonb ->> 'offerKind' AS offer_kind, " +
-    "ol.item_snapshot_json::jsonb ->> 'foundingReservationId' AS reservation_id " +
+    "ol.item_snapshot_json::jsonb ->> 'foundingReservationId' AS reservation_id, " +
+    "ol.item_snapshot_json::jsonb ->> 'planId' AS snapshot_plan_id, " +
+    "ol.item_snapshot_json::jsonb ->> 'planVersion' AS snapshot_plan_version, " +
+    "ol.item_snapshot_json::jsonb ->> 'currency' AS snapshot_currency, " +
+    "ol.item_snapshot_json::jsonb ->> 'priceMode' AS price_mode, " +
+    "ol.item_snapshot_json::jsonb ->> 'priceMinor' AS price_minor, " +
+    "ol.item_snapshot_json::jsonb ->> 'selectedAmountMinor' AS selected_amount_minor, " +
+    "ol.item_snapshot_json::jsonb ->> 'minimumPriceMinor' AS minimum_price_minor, " +
+    "ol.item_snapshot_json::jsonb ->> 'maximumPriceMinor' AS maximum_price_minor " +
     "FROM payments p INNER JOIN orders o ON o.order_id = p.order_id " +
-    "AND o.customer_id = p.customer_id LEFT JOIN order_lines ol ON ol.order_id = o.order_id " +
+    "AND o.customer_id = p.customer_id INNER JOIN order_lines ol ON ol.order_id = o.order_id " +
     "AND ol.item_type = 'MEMBERSHIP_PLAN' WHERE p.payment_id = $1 AND p.merchant_id = $2 " +
-    "AND p.provider = 'hyperswitch' AND p.status = 'succeeded' AND o.status IN ('CONFIRMED', 'COMPLETED') LIMIT 1",
+    "AND p.provider = 'hyperswitch' AND p.status = 'succeeded' AND o.status IN ('CONFIRMED', 'COMPLETED') " +
+    "ORDER BY ol.order_line_id LIMIT 1",
     [paymentId, merchantId],
   );
   const order = paidOrder.rows[0];
-  if (!order?.order_id || !order.confirmed_at || !Number.isFinite(Date.parse(order.confirmed_at))) {
+  const asSafeMinor = (value: string | number): number => {
+    const parsed = typeof value === 'number' ? value : Number(value);
+    return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : -1;
+  };
+  if (!order?.order_id || !order.confirmed_at || !Number.isFinite(Date.parse(order.confirmed_at)) ||
+      !order.customer_id || !/^[A-Z]{3}$/.test(order.order_currency) ||
+      order.payment_currency !== order.order_currency ||
+      asSafeMinor(order.payment_amount_minor) < 1 ||
+      asSafeMinor(order.payment_amount_minor) !== asSafeMinor(order.order_total_minor) ||
+      order.item_ref !== order.snapshot_plan_id || order.item_version !== order.snapshot_plan_version ||
+      asSafeMinor(order.quantity) !== 1 || asSafeMinor(order.unit_amount_minor) < 1 ||
+      asSafeMinor(order.unit_amount_minor) !== asSafeMinor(order.line_total_minor) ||
+      order.snapshot_currency !== order.order_currency) {
     throw new SubscriptionRuntimeError('INVALID_STATE', 409);
   }
   if (order.offer_kind !== null && order.offer_kind !== 'STANDARD' && order.offer_kind !== 'FOUNDING') {
@@ -524,14 +556,34 @@ export async function commitFoundingReservationForVerifiedPayment(
     if (order.reservation_id !== null) throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
     return null;
   }
-  if (typeof order.reservation_id !== 'string' || !/^fres_[a-f0-9]{32}$/.test(order.reservation_id)) {
+  if (typeof order.reservation_id !== 'string' || !/^fres_[a-f0-9]{32}$/.test(order.reservation_id) ||
+      order.price_mode === null || !order.price_mode ||
+      (order.price_mode === 'FIXED'
+        ? asSafeMinor(order.price_minor ?? '') < 1 || asSafeMinor(order.price_minor ?? '') !== asSafeMinor(order.unit_amount_minor)
+        : order.price_mode === 'FLEXIBLE'
+          ? order.price_minor !== null ||
+            asSafeMinor(order.selected_amount_minor ?? '') !== asSafeMinor(order.unit_amount_minor) ||
+            asSafeMinor(order.selected_amount_minor ?? '') < asSafeMinor(order.minimum_price_minor ?? '') ||
+            asSafeMinor(order.selected_amount_minor ?? '') > asSafeMinor(order.maximum_price_minor ?? '')
+          : true)) {
     throw new SubscriptionRuntimeError('INVALID_STATE', 409);
   }
-  const linked = await membershipDb.query<{ reservation_id: string }>(
-    'SELECT reservation_id FROM membership_founding_reservations WHERE reservation_id = $1 AND order_reference = $2 LIMIT 1',
+  const linked = await membershipDb.query<{
+    reservation_id: string; plan_id: string; plan_version: number; subscriber_id: string;
+    order_reference: string | null; state: FoundingReservationState;
+  }>(
+    'SELECT reservation_id, plan_id, plan_version, subscriber_id, order_reference, state ' +
+    'FROM membership_founding_reservations WHERE reservation_id = $1 AND order_reference = $2 LIMIT 1',
     [order.reservation_id, order.order_id],
   );
-  if (!linked.rows[0]) throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+  const reservation = linked.rows[0];
+  if (!reservation || reservation.plan_id !== order.item_ref ||
+      reservation.plan_version !== Number(order.item_version) ||
+      reservation.subscriber_id !== order.customer_id ||
+      reservation.order_reference !== order.order_id ||
+      (reservation.state !== 'HELD' && reservation.state !== 'COMMITTED')) {
+    throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+  }
   return commitFoundingReservationAfterVerifiedPayment(
     membershipDb, order.reservation_id, verifiedPaymentEventId, now, new Date(order.confirmed_at),
   );
