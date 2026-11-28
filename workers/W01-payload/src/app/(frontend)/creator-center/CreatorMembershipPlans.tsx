@@ -316,7 +316,7 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
     const minimumAmount = priceMode === 'FLEXIBLE' ? parseMoneyMinor(minimumPrice) : null
     const suggestedAmount = priceMode === 'FLEXIBLE' ? parseMoneyMinor(suggestedPrice) : null
     const maximumAmount = priceMode === 'FLEXIBLE' ? parseMoneyMinor(maximumPrice) : null
-    if ((offerKind === 'FOUNDING' && (priceMode !== 'FIXED' || !Number.isSafeInteger(parsedFoundingCapacity) || parsedFoundingCapacity! < 1 || parsedFoundingCapacity! > 2_147_483_647)) ||
+    if ((offerKind === 'FOUNDING' && (priceMode !== 'FIXED' || fixedAmount === null || fixedAmount < 1 || !Number.isSafeInteger(parsedFoundingCapacity) || parsedFoundingCapacity! < 1 || parsedFoundingCapacity! > 2_147_483_647)) ||
         (priceMode === 'FIXED' ? fixedAmount === null :
       minimumAmount === null || minimumAmount < 1 || suggestedAmount === null || maximumAmount === null ||
       minimumAmount > suggestedAmount || suggestedAmount > maximumAmount)) {
@@ -397,7 +397,7 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
     const minimumAmount = editPriceMode === 'FLEXIBLE' ? parseMoneyMinor(editMinimumPrice) : null
     const suggestedAmount = editPriceMode === 'FLEXIBLE' ? parseMoneyMinor(editSuggestedPrice) : null
     const maximumAmount = editPriceMode === 'FLEXIBLE' ? parseMoneyMinor(editMaximumPrice) : null
-    if ((editOfferKind === 'FOUNDING' && (editPriceMode !== 'FIXED' || !Number.isSafeInteger(parsedEditFoundingCapacity) || parsedEditFoundingCapacity! < 1 || parsedEditFoundingCapacity! > 2_147_483_647)) ||
+    if ((editOfferKind === 'FOUNDING' && (editPriceMode !== 'FIXED' || fixedAmount === null || fixedAmount < 1 || !Number.isSafeInteger(parsedEditFoundingCapacity) || parsedEditFoundingCapacity! < 1 || parsedEditFoundingCapacity! > 2_147_483_647)) ||
         (editPriceMode === 'FIXED' ? fixedAmount === null :
       minimumAmount === null || minimumAmount < 1 || suggestedAmount === null || maximumAmount === null ||
       minimumAmount > suggestedAmount || suggestedAmount > maximumAmount)) {
