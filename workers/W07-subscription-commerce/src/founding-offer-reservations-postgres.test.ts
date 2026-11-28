@@ -5,6 +5,7 @@ import type {
   W07WebhookPostgresQueryResult,
 } from './payment-webhook-database-postgres.js';
 import {
+  attachFoundingReservationOrder,
   commitFoundingReservationAfterVerifiedPayment,
   commitFoundingReservationForVerifiedPayment,
   getFoundingReservationIdForOrder,
@@ -403,5 +404,47 @@ describe('founding offer capacity reservation', () => {
       idempotencyKey: 'reserve-3',
     })).rejects.toMatchObject({ code: 'INVALID_STATE', status: 409 });
     expect(client.statements.some((entry) => entry.sql.includes('INSERT INTO membership_founding_reservations'))).toBe(false);
+  });
+
+  it('attaches a founding reservation to the same finance order idempotently', async () => {
+    const attached = { ...heldRow, order_reference: 'ord_founding_1' };
+    const client = new FakeClient((sql) => {
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
+      if (sql.includes('UPDATE membership_founding_reservations SET order_reference')) return [attached];
+      return [];
+    });
+    const result = await attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_founding_1');
+    expect(result.orderReference).toBe('ord_founding_1');
+    expect(result.state).toBe('HELD');
+    expect(client.statements.some((entry) => entry.sql.includes(
+      'order_reference IS NULL OR order_reference = $2',
+    ))).toBe(true);
+    expect(client.statements.some((entry) => entry.sql === 'COMMIT')).toBe(true);
+  });
+
+  it('rejects attaching one founding reservation to a different finance order', async () => {
+    const alreadyAttached = { ...heldRow, order_reference: 'ord_original' };
+    const client = new FakeClient((sql) => {
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [alreadyAttached];
+      return [];
+    });
+    await expect(
+      attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_replayed_different'),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSE_CONFLICT', status: 409 });
+    expect(client.statements.some((entry) => entry.sql.includes('UPDATE membership_founding_reservations'))).toBe(false);
+    expect(client.statements.some((entry) => entry.sql === 'ROLLBACK')).toBe(true);
+  });
+
+  it('does not attach a terminal founding reservation to a finance order', async () => {
+    const committed = { ...heldRow, state: 'COMMITTED' };
+    const client = new FakeClient((sql) => {
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [committed];
+      return [];
+    });
+    await expect(
+      attachFoundingReservationOrder(poolFor(client), heldRow.reservation_id, 'ord_late'),
+    ).rejects.toMatchObject({ code: 'INVALID_STATE', status: 409 });
+    expect(client.statements.some((entry) => entry.sql.includes('UPDATE membership_founding_reservations'))).toBe(false);
+    expect(client.statements.some((entry) => entry.sql === 'ROLLBACK')).toBe(true);
   });
 });
