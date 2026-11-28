@@ -167,6 +167,11 @@ describe('W07 internal payment-intent runtime', () => {
     };
     const dependencies: RuntimeDependencies = {
       ...fixture.dependencies,
+      createAttempt: async (...args) => {
+        expect(reservationLocked).toBe(true);
+        fixture.calls.createAttempt.push(args);
+        return { payment: paymentDto, replayed: false, pricingMode: 'live' };
+      },
       getPostgresPool: () => financePool,
       getMembershipPostgresPool: () => membershipPool,
     };
@@ -185,6 +190,7 @@ describe('W07 internal payment-intent runtime', () => {
   it('rechecks the founding hold after payment-attempt persistence before contacting the provider', async () => {
     const fixture = createFixture();
     let membershipReads = 0;
+    let reservationLocked = false;
     const financePool: W07WebhookPostgresPool = {
       async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string) {
         if (sql.includes("foundingReservationId")) {
