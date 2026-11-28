@@ -79,6 +79,38 @@ const requireReservation = async (
 };
 
 /**
+ * Holds the membership reservation row lock while a finance-side payment attempt
+ * is durably created. Reconciliation takes the same lock before its final finance
+ * read, so either the attempt exists before release is considered or release wins
+ * and checkout is rejected. The databases remain separate; this is a short saga
+ * serialization window, not a distributed transaction.
+ */
+export async function withActiveFoundingReservationLock<T>(
+  db: W07WebhookPostgresPool,
+  reservationId: string,
+  orderReference: string,
+  work: () => Promise<T>,
+  now = new Date(),
+): Promise<T> {
+  const outcome = await withTransaction(db, async (client) => {
+    const row = await requireReservation(client, reservationId);
+    if (row.state !== 'HELD' || row.order_reference !== orderReference ||
+        !Number.isFinite(now.getTime()) || Date.parse(row.expires_at) <= now.getTime()) {
+      throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+    }
+    try {
+      return { ok: true as const, value: await work() };
+    } catch (error) {
+      // No membership mutation was made. Commit only to release the row lock,
+      // then propagate the finance error unchanged to its owning HTTP boundary.
+      return { ok: false as const, error };
+    }
+  });
+  if (!outcome.ok) throw outcome.error;
+  return outcome.value;
+}
+
+/**
  * Holds one founding seat. Locking the parent plan row serializes all attempts
  * for that offer; the count is read from authoritative reservation rows, never
  * from cache or analytics. Capacity is checked across every plan version.
@@ -357,34 +389,36 @@ export async function reconcileExpiredFoundingReservations(
       !Number.isSafeInteger(limit) || limit < 1 || limit > 500) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
   }
-  const candidates = await membershipDb.query<{
-    reservation_id: string; order_reference: string | null;
-  }>(
-    "SELECT reservation_id, order_reference FROM membership_founding_reservations " +
+  const candidates = await membershipDb.query<{ reservation_id: string }>(
+    "SELECT reservation_id FROM membership_founding_reservations " +
     "WHERE state = 'HELD' AND expires_at <= $1::timestamptz - INTERVAL '5 minutes' ORDER BY expires_at, reservation_id LIMIT $2",
     [now.toISOString(), limit],
   );
   let released = 0;
   let retained = 0;
   for (const candidate of candidates.rows) {
-    let orderReference = candidate.order_reference;
+    // Fast reads avoid opening a transaction for clearly non-releasable holds.
+    // They are hints only: the authoritative finance decision is repeated after
+    // the membership row lock is acquired.
+    const current = await membershipDb.query<{ order_reference: string | null }>(
+      'SELECT order_reference FROM membership_founding_reservations WHERE reservation_id = $1 LIMIT 1',
+      [candidate.reservation_id],
+    );
+    let orderReference = current.rows[0]?.order_reference ?? null;
     if (!orderReference) {
-      // The order-create saga can commit D1-04 before the membership DB link is
-      // attached. Recover by the immutable snapshot identity; if no order is
-      // visible, retain the hold rather than racing an in-flight order commit.
-      const recoveredOrder = await financeDb.query<{ order_id: string }>(
+      const recovered = await financeDb.query<{ order_id: string }>(
         "SELECT o.order_id FROM orders o INNER JOIN order_lines ol ON ol.order_id = o.order_id " +
         "AND ol.item_type = 'MEMBERSHIP_PLAN' " +
         "WHERE ol.item_snapshot_json::jsonb ->> 'foundingReservationId' = $1 LIMIT 1",
         [candidate.reservation_id],
       );
-      orderReference = recoveredOrder.rows[0]?.order_id ?? null;
-      if (!orderReference) {
-        retained += 1;
-        continue;
-      }
+      orderReference = recovered.rows[0]?.order_id ?? null;
     }
-    const finance = await financeDb.query<{
+    if (!orderReference) {
+      retained += 1;
+      continue;
+    }
+    const preliminary = await financeDb.query<{
       order_status: string; payment_count: number; all_terminal_unpaid: boolean | null;
     }>(
       "SELECT o.status AS order_status, COUNT(p.payment_id)::integer AS payment_count, " +
@@ -394,20 +428,55 @@ export async function reconcileExpiredFoundingReservations(
       "WHERE o.order_id = $1 GROUP BY o.status",
       [orderReference],
     );
-    const order = finance.rows[0];
-    const orderStatus = order?.order_status;
-    const terminalUnpaid = Boolean(order && order.payment_count > 0 && order.all_terminal_unpaid === true);
-    // A missing order is ambiguous, not proof that no payment attempt exists.
-    // Even CANCELLED/FAILED orders retain their seat when any attempt is
-    // succeeded, unknown, or nonterminal; order state never overrides finance.
-    const noPaymentAttempt = Boolean(order && order.payment_count === 0 &&
-      ['CREATED', 'PENDING_PAYMENT', 'CANCELLED', 'FAILED'].includes(orderStatus ?? ''));
-    if (terminalUnpaid || noPaymentAttempt) {
-      await releaseUnpaidFoundingReservation(membershipDb, candidate.reservation_id, 'HOLD_EXPIRED');
-      released += 1;
-    } else {
+    const preliminaryOrder = preliminary.rows[0];
+    const prelimTerminal = Boolean(preliminaryOrder && preliminaryOrder.payment_count > 0 && preliminaryOrder.all_terminal_unpaid === true);
+    const prelimNoAttempt = Boolean(preliminaryOrder && preliminaryOrder.payment_count === 0 &&
+      ['CREATED', 'PENDING_PAYMENT', 'CANCELLED', 'FAILED'].includes(preliminaryOrder.order_status));
+    if (!prelimTerminal && !prelimNoAttempt) {
       retained += 1;
+      continue;
     }
+
+    const didRelease = await withTransaction(membershipDb, async (client) => {
+      const locked = await requireReservation(client, candidate.reservation_id);
+      if (locked.state !== 'HELD' || Date.parse(locked.expires_at) > now.getTime() - 5 * 60 * 1000) return false;
+      let lockedOrderReference = locked.order_reference;
+      if (!lockedOrderReference) {
+        const recovered = await financeDb.query<{ order_id: string }>(
+          "SELECT o.order_id FROM orders o INNER JOIN order_lines ol ON ol.order_id = o.order_id " +
+          "AND ol.item_type = 'MEMBERSHIP_PLAN' " +
+          "WHERE ol.item_snapshot_json::jsonb ->> 'foundingReservationId' = $1 LIMIT 1",
+          [candidate.reservation_id],
+        );
+        lockedOrderReference = recovered.rows[0]?.order_id ?? null;
+      }
+      if (!lockedOrderReference || lockedOrderReference !== orderReference) return false;
+      // Critical: re-read D1-04 only after taking the same D1-01 row lock held
+      // during payment-attempt creation. This closes the stale-read release race.
+      const finance = await financeDb.query<{
+        order_status: string; payment_count: number; all_terminal_unpaid: boolean | null;
+      }>(
+        "SELECT o.status AS order_status, COUNT(p.payment_id)::integer AS payment_count, " +
+        "BOOL_AND(COALESCE(p.status IN ('failed', 'cancelled', 'expired'), false)) " +
+        "FILTER (WHERE p.payment_id IS NOT NULL) AS all_terminal_unpaid " +
+        "FROM orders o LEFT JOIN payments p ON p.order_id = o.order_id AND p.provider = 'hyperswitch' " +
+        "WHERE o.order_id = $1 GROUP BY o.status",
+        [lockedOrderReference],
+      );
+      const order = finance.rows[0];
+      const terminalUnpaid = Boolean(order && order.payment_count > 0 && order.all_terminal_unpaid === true);
+      const noPaymentAttempt = Boolean(order && order.payment_count === 0 &&
+        ['CREATED', 'PENDING_PAYMENT', 'CANCELLED', 'FAILED'].includes(order.order_status));
+      if (!terminalUnpaid && !noPaymentAttempt) return false;
+      const updated = await client.query<ReservationRow>(
+        "UPDATE membership_founding_reservations SET state = 'EXPIRED', released_at = NOW(), updated_at = NOW(), release_reason = 'HOLD_EXPIRED' " +
+        "WHERE reservation_id = $1 AND state = 'HELD' RETURNING reservation_id, plan_id, plan_version, subscriber_id, order_reference, state, expires_at::text AS expires_at",
+        [candidate.reservation_id],
+      );
+      return Boolean(updated.rows[0]);
+    });
+    if (didRelease) released += 1;
+    else retained += 1;
   }
   return { scanned: candidates.rows.length, released, retained };
 }
@@ -447,23 +516,44 @@ export async function releaseFoundingReservationForUnpaidPayment(
   if (!/^pay_[A-Za-z0-9]{26}$/.test(paymentId) || !merchantId || merchantId.length > 256) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
   }
-  const paidOrder = await financeDb.query<{ order_id: string }>(
-    "SELECT p.order_id FROM payments p WHERE p.payment_id = $1 AND p.merchant_id = $2 " +
-    "AND p.provider = 'hyperswitch' AND p.status IN ('failed', 'cancelled', 'expired') " +
-    "AND NOT EXISTS (SELECT 1 FROM payments other WHERE other.order_id = p.order_id " +
-    "AND other.provider = 'hyperswitch' AND (other.status IS NULL OR " +
-    "other.status NOT IN ('failed', 'cancelled', 'expired'))) LIMIT 1",
+  const paymentOrder = await financeDb.query<{ order_id: string }>(
+    "SELECT order_id FROM payments WHERE payment_id = $1 AND merchant_id = $2 AND provider = 'hyperswitch' LIMIT 1",
     [paymentId, merchantId],
   );
-  const orderId = paidOrder.rows[0]?.order_id;
+  const orderId = paymentOrder.rows[0]?.order_id;
   if (!orderId) return null;
-  const reservation = await membershipDb.query<{ reservation_id: string }>(
+  const reservationLookup = await membershipDb.query<{ reservation_id: string }>(
     'SELECT reservation_id FROM membership_founding_reservations WHERE order_reference = $1 LIMIT 1',
     [orderId],
   );
-  const reservationId = reservation.rows[0]?.reservation_id;
+  const reservationId = reservationLookup.rows[0]?.reservation_id;
   if (!reservationId) return null;
-  return releaseUnpaidFoundingReservation(membershipDb, reservationId, 'PAYMENT_FAILED');
+
+  return withTransaction(membershipDb, async (client) => {
+    const row = await requireReservation(client, reservationId);
+    if (row.state === 'RELEASED' || row.state === 'EXPIRED') return toPublic(row, true);
+    if (row.state === 'COMMITTED') throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+    // Recheck terminal payment status while holding the reservation lock also
+    // used by checkout attempt creation. This prevents a concurrent retry from
+    // being created after a stale webhook read but before the seat is released.
+    const terminalPayment = await financeDb.query<{ order_id: string }>(
+      "SELECT p.order_id FROM payments p WHERE p.payment_id = $1 AND p.merchant_id = $2 " +
+      "AND p.provider = 'hyperswitch' AND p.status IN ('failed', 'cancelled', 'expired') " +
+      "AND NOT EXISTS (SELECT 1 FROM payments other WHERE other.order_id = p.order_id " +
+      "AND other.provider = 'hyperswitch' AND (other.status IS NULL OR " +
+      "other.status NOT IN ('failed', 'cancelled', 'expired'))) LIMIT 1",
+      [paymentId, merchantId],
+    );
+    if (terminalPayment.rows[0]?.order_id !== orderId) return null;
+    const updated = await client.query<ReservationRow>(
+      "UPDATE membership_founding_reservations SET state = 'RELEASED', released_at = NOW(), updated_at = NOW(), release_reason = 'PAYMENT_FAILED' " +
+      "WHERE reservation_id = $1 AND state = 'HELD' RETURNING reservation_id, plan_id, plan_version, subscriber_id, order_reference, state, expires_at::text AS expires_at",
+      [reservationId],
+    );
+    const next = updated.rows[0];
+    if (!next) throw new SubscriptionRuntimeError('CONFLICT', 409);
+    return toPublic(next);
+  });
 }
 
 /** Commit the reservation associated with an already verified and durably applied paid order. */
