@@ -131,6 +131,25 @@ describe('v1 subscription adapter', () => {
     expect(w08Casl).toContain("grant('membership.plan.update.own', 'MembershipPlan', selfOwnerCondition(subjectId))")
   })
 
+  it('accepts flexible founding offers only with complete bounded prices and immutable capacity', () => {
+    for (const route of [creatorPlansRoute, updatePlanRoute, publishPlanRoute]) {
+      expect(route).toContain("plan.priceMode === 'FLEXIBLE'")
+      expect(route).toContain('plan.minimumPriceMinor >= 1')
+      expect(route).toContain('plan.suggestedPriceMinor >= plan.minimumPriceMinor')
+      expect(route).toContain('plan.maximumPriceMinor >= plan.suggestedPriceMinor')
+      expect(route).toContain('plan.maximumPriceMinor <= 2_147_483_647')
+      expect(route).toContain('plan.foundingCapacity')
+    }
+    expect(updatePlanRoute).toContain("sameKeys(flexibleWithOfferKeys)")
+    expect(updatePlanRoute).toContain("priceMode === 'FLEXIBLE'")
+    expect(updatePlanRoute).toContain('!validMembershipPlanPrice(priceFields)')
+    expect(updatePlanRoute).toContain('foundingCapacity < 1')
+    expect(updatePlanRoute).toContain('foundingCapacity > 2_147_483_647')
+    expect(creatorMembershipPlans).toContain('<option value="FLEXIBLE">')
+    expect(creatorMembershipPlans).not.toContain("disabled={offerKind === 'FOUNDING'}")
+    expect(creatorMembershipPlans).not.toContain("disabled={editOfferKind === 'FOUNDING'}")
+  })
+
   it('pauses/resumes/retires an owned plan through CASL, W07 lifecycle CAS and W06 audits', () => {
     expect(openapi).toContain('operationId: transitionOwnMembershipPlanLifecycle')
     expect(apiInventory.domains.subscription_entitlement_payment.endpoint_groups)
