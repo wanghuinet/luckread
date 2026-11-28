@@ -13,6 +13,7 @@ const required = [
   "offer_kind IN ('STANDARD', 'FOUNDING')",
   'founding_capacity',
   "price_mode = 'FIXED'",
+  'price_minor BETWEEN 1 AND 2147483647',
   'w07_guard_founding_offer_plan_version',
   'FOR UPDATE',
   'membership_plan_versions_founding_offer_immutable',
