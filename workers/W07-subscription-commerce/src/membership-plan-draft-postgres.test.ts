@@ -190,15 +190,24 @@ describe('native PostgreSQL membership plan draft creation', () => {
     expect(pg.connect).not.toHaveBeenCalled();
   });
 
-  it('rejects flexible pricing for founding offers before opening a database transaction', async () => {
-    const pg = nativePool(async () => emptySelect(), async () => successfulTransaction('BEGIN', []));
-    await expect(createMembershipPlanDraft(pg.pool, actorId, creatorId, {
-      name: 'Founding Flexible', tier: 'founding', billingInterval: 'YEARLY',
-      priceMode: 'FLEXIBLE', minimumPriceMinor: 500, suggestedPriceMinor: 1000,
-      maximumPriceMinor: 2000, offerKind: 'FOUNDING', foundingCapacity: 10,
-      currency: 'USD', benefits: [], trialPeriodDays: 0,
-    }, 'founding-flexible-invalid')).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 });
-    expect(pg.connect).not.toHaveBeenCalled();
+  it('persists flexible founding pricing and lifetime capacity in the immutable plan version', async () => {
+    const founding = {
+      name: 'Founding Flexible', tier: 'founding', billingInterval: 'YEARLY' as const,
+      priceMode: 'FLEXIBLE' as const, minimumPriceMinor: 500, suggestedPriceMinor: 1000,
+      maximumPriceMinor: 2000, offerKind: 'FOUNDING' as const, foundingCapacity: 10,
+      currency: 'USD', benefits: ['founding-badge'], trialPeriodDays: 0,
+    };
+    const pg = nativePool(async () => emptySelect(), async (sql, values) => successfulTransaction(sql, values));
+    const result = await createMembershipPlanDraft(pg.pool, actorId, creatorId, founding, 'founding-flexible-v1');
+    expect(result).toMatchObject({
+      offerKind: 'FOUNDING', foundingCapacity: 10, priceMode: 'FLEXIBLE',
+      priceMinor: null, minimumPriceMinor: 500, suggestedPriceMinor: 1000, maximumPriceMinor: 2000,
+    });
+    expect(pg.transactionCalls[2]?.values).toEqual([
+      result.planId, founding.name, founding.tier, founding.billingInterval,
+      null, 'FLEXIBLE', 500, 1000, 2000, 'FOUNDING', 10,
+      founding.currency, JSON.stringify(founding.benefits), 0, result.createdAt,
+    ]);
   });
 
   it('rejects invalid flexible price boundaries before opening a database transaction', async () => {
