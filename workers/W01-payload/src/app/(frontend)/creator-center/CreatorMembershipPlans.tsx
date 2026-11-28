@@ -49,8 +49,8 @@ const isPlan = (value: unknown): value is MembershipPlan => {
       ? Number.isSafeInteger(plan.priceMinor) && Number(plan.priceMinor) >= 0 && Number(plan.priceMinor) <= 2_147_483_647 && plan.minimumPriceMinor === null && plan.suggestedPriceMinor === null && plan.maximumPriceMinor === null
       : plan.priceMode === 'FLEXIBLE' && plan.priceMinor === null && Number.isSafeInteger(plan.minimumPriceMinor) && Number(plan.minimumPriceMinor) >= 1 && Number.isSafeInteger(plan.suggestedPriceMinor) && Number(plan.suggestedPriceMinor) >= Number(plan.minimumPriceMinor) && Number.isSafeInteger(plan.maximumPriceMinor) && Number(plan.maximumPriceMinor) >= Number(plan.suggestedPriceMinor) && Number(plan.maximumPriceMinor) <= 2_147_483_647) &&
     (plan.offerKind === 'STANDARD' ? plan.foundingCapacity === null :
-      plan.offerKind === 'FOUNDING' && plan.priceMode === 'FIXED' &&
-      Number.isSafeInteger(plan.foundingCapacity) && Number(plan.foundingCapacity) >= 1 && Number(plan.foundingCapacity) <= 2_147_483_647) &&
+      plan.offerKind === 'FOUNDING' && Number.isSafeInteger(plan.foundingCapacity) &&
+      Number(plan.foundingCapacity) >= 1 && Number(plan.foundingCapacity) <= 2_147_483_647) &&
     typeof plan.currency === 'string' && /^[A-Z]{3}$/.test(plan.currency) &&
     Array.isArray(plan.benefits) && plan.benefits.length <= 20 &&
     plan.benefits.every((benefit) => typeof benefit === 'string' && benefit.length > 0 && benefit.length <= 180) &&
@@ -316,7 +316,7 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
     const minimumAmount = priceMode === 'FLEXIBLE' ? parseMoneyMinor(minimumPrice) : null
     const suggestedAmount = priceMode === 'FLEXIBLE' ? parseMoneyMinor(suggestedPrice) : null
     const maximumAmount = priceMode === 'FLEXIBLE' ? parseMoneyMinor(maximumPrice) : null
-    if ((offerKind === 'FOUNDING' && (priceMode !== 'FIXED' || fixedAmount === null || fixedAmount < 1 || !Number.isSafeInteger(parsedFoundingCapacity) || parsedFoundingCapacity! < 1 || parsedFoundingCapacity! > 2_147_483_647)) ||
+    if ((offerKind === 'FOUNDING' && (!Number.isSafeInteger(parsedFoundingCapacity) || parsedFoundingCapacity! < 1 || parsedFoundingCapacity! > 2_147_483_647 || (priceMode === 'FIXED' && (fixedAmount === null || fixedAmount < 1)))) ||
         (priceMode === 'FIXED' ? fixedAmount === null :
       minimumAmount === null || minimumAmount < 1 || suggestedAmount === null || maximumAmount === null ||
       minimumAmount > suggestedAmount || suggestedAmount > maximumAmount)) {
@@ -397,7 +397,7 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
     const minimumAmount = editPriceMode === 'FLEXIBLE' ? parseMoneyMinor(editMinimumPrice) : null
     const suggestedAmount = editPriceMode === 'FLEXIBLE' ? parseMoneyMinor(editSuggestedPrice) : null
     const maximumAmount = editPriceMode === 'FLEXIBLE' ? parseMoneyMinor(editMaximumPrice) : null
-    if ((editOfferKind === 'FOUNDING' && (editPriceMode !== 'FIXED' || fixedAmount === null || fixedAmount < 1 || !Number.isSafeInteger(parsedEditFoundingCapacity) || parsedEditFoundingCapacity! < 1 || parsedEditFoundingCapacity! > 2_147_483_647)) ||
+    if ((editOfferKind === 'FOUNDING' && (!Number.isSafeInteger(parsedEditFoundingCapacity) || parsedEditFoundingCapacity! < 1 || parsedEditFoundingCapacity! > 2_147_483_647 || (editPriceMode === 'FIXED' && (fixedAmount === null || fixedAmount < 1)))) ||
         (editPriceMode === 'FIXED' ? fixedAmount === null :
       minimumAmount === null || minimumAmount < 1 || suggestedAmount === null || maximumAmount === null ||
       minimumAmount > suggestedAmount || suggestedAmount > maximumAmount)) {
@@ -525,7 +525,7 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
           <select value={offerKind} onChange={(event) => {
             const next = event.target.value as 'STANDARD' | 'FOUNDING'
             setOfferKind(next)
-            if (next === 'FOUNDING') setPriceMode('FIXED')
+
           }} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
             <option value="STANDARD">{labels.standardOffer}</option>
             <option value="FOUNDING">{labels.foundingOffer}</option>
@@ -543,7 +543,7 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
           <select value={priceMode} onChange={(event) => setPriceMode(event.target.value as 'FIXED' | 'FLEXIBLE')}
             className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
             <option value="FIXED">{labels.fixedPrice}</option>
-            <option value="FLEXIBLE" disabled={offerKind === 'FOUNDING'}>{labels.flexiblePrice}</option>
+            <option value="FLEXIBLE">{labels.flexiblePrice}</option>
           </select>
         </label>
         {priceMode === 'FIXED' ? (
@@ -626,7 +626,7 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
                     <select value={editOfferKind} disabled={plan.offerKind === 'FOUNDING'} onChange={(event) => {
                       const next = event.target.value as 'STANDARD' | 'FOUNDING'
                       setEditOfferKind(next)
-                      if (next === 'FOUNDING') setEditPriceMode('FIXED')
+
                     }} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
                       <option value="STANDARD">{labels.standardOffer}</option>
                       <option value="FOUNDING">{labels.foundingOffer}</option>
@@ -643,7 +643,7 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
                     {labels.priceMode}
                     <select value={editPriceMode} onChange={(event) => setEditPriceMode(event.target.value as 'FIXED' | 'FLEXIBLE')} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
                       <option value="FIXED">{labels.fixedPrice}</option>
-                      <option value="FLEXIBLE" disabled={editOfferKind === 'FOUNDING'}>{labels.flexiblePrice}</option>
+                      <option value="FLEXIBLE">{labels.flexiblePrice}</option>
                     </select>
                   </label>
                   {editPriceMode === 'FIXED' ? (
