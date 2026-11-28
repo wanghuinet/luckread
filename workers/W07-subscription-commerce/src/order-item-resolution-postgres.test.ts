@@ -71,6 +71,8 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
       billingInterval: 'YEARLY',
       priceMinor: 4900,
       priceMode: 'FIXED',
+      offerKind: 'STANDARD',
+      foundingCapacity: null,
       currency: 'USD',
       benefits: ['Member posts', 'Archive access'],
     })
