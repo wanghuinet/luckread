@@ -16,6 +16,8 @@ Deliver one coherent Phase 2 vertical slice across W07 membership-plan authority
 4. Accept `selectedAmountMinor` only for FLEXIBLE offers at order resolution. It must be a safe integer within the current immutable plan version's inclusive range. Reject client-selected amounts for FIXED offers. The server computes the payable line amount.
 5. Persist the selected amount, price mode, range, currency, plan ID and immutable plan version in the OrderLine item snapshot. Never recalculate an existing order from a later plan version.
 6. Extend creator plan create/update DTO validation, response validation, creator UI and W06 audit payloads consistently. W01 remains the only public API boundary; W07 remains plan/pricing authority.
+7. FOUNDING offers support both FIXED pricing and optional FLEXIBLE minimum/suggested/maximum pricing. Both modes require a positive immutable founding capacity; flexible checkout selection must remain within the plan-version range and be persisted in the immutable order snapshot.
+8. Once a plan becomes FOUNDING, subsequent versions preserve FOUNDING and the exact original capacity. Refund/chargeback/termination seat restoration remains outside this change and unresolved.
 7. Implement bounded founding-offer capacity and a database-serialized reservation lifecycle in W07's existing membership database. Reservation expiry/compensation must be idempotent; no cache counter may be the capacity authority. Do not create a new Worker, database, Queue or Service Binding.
 8. Preserve the current W07 D1-01 / D1-04 database separation. Cross-database work must use a recoverable saga with explicit idempotency and compensation; no claim of a distributed transaction.
 
@@ -43,7 +45,8 @@ Deliver one coherent Phase 2 vertical slice across W07 membership-plan authority
 ## Required tests and evidence
 
 - Fixed-plan create/revise/replay compatibility and historical row mapping.
-- Flexible-plan boundary validation: min, suggested, max, below-min, above-max, non-integer, unsafe integer and currency mismatch.
+- Flexible STANDARD and FOUNDING plan boundary validation: min, suggested, max, below-min, above-max, non-integer, unsafe integer, missing bounds and currency mismatch.
+- FOUNDING FIXED and FLEXIBLE plan creation, revision, publication, selected-amount checkout and immutable capacity preservation across every version.
 - Fixed offers reject `selectedAmountMinor`; flexible offers require a valid selection.
 - Order snapshot records the exact selected amount and plan version and is immutable under later plan revisions.
 - Creator ownership, CAS conflict, idempotency replay and W06 audit failure behavior.
