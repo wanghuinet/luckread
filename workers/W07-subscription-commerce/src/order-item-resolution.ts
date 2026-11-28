@@ -124,6 +124,7 @@ export async function resolveCommerceOrderItems(
         name: plan.name,
         tier: plan.tier,
         billingInterval: plan.billingInterval,
+        priceMinor: null,
         priceMode: 'FLEXIBLE',
         minimumPriceMinor: minimum,
         suggestedPriceMinor: suggested,
