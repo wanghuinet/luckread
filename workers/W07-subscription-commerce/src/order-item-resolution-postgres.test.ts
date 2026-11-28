@@ -101,6 +101,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
     expect(JSON.parse(result.items[0]!.itemSnapshotJson)).toMatchObject({
       planId,
       planVersion: 3,
+      priceMinor: null,
       priceMode: 'FLEXIBLE',
       minimumPriceMinor: 1500,
       suggestedPriceMinor: 2500,
