@@ -30,7 +30,7 @@ ALTER TABLE membership_plan_versions
 CREATE FUNCTION w07_guard_founding_offer_plan_version()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $w07$
 DECLARE
   existing_min_capacity INTEGER;
   existing_max_capacity INTEGER;
@@ -53,7 +53,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$w07$;
 
 CREATE TRIGGER membership_plan_versions_founding_offer_immutable
 BEFORE INSERT ON membership_plan_versions
