@@ -209,6 +209,52 @@ describe('founding offer capacity reservation', () => {
   });
 
 
+
+  it('recovers an order created before the reservation-to-order link was attached', async () => {
+    const membershipDb = {
+      async query<T extends Row = Row>() {
+        return { rows: [{ reservation_id: heldRow.reservation_id, order_reference: null }] as T[], rowCount: 1 };
+      },
+      async connect() { throw new Error('no release transaction expected'); },
+    } as unknown as W07WebhookPostgresPool;
+    let financeQueries = 0;
+    const financeDb = {
+      async query<T extends Row = Row>(sql: string) {
+        financeQueries += 1;
+        if (sql.includes('item_snapshot_json')) {
+          expect(sql).toContain("->> 'foundingReservationId'");
+          return { rows: [{ order_id: 'ord_saga_recovered' }] as T[], rowCount: 1 };
+        }
+        return { rows: [{ order_status: 'CANCELLED', payment_count: 1, all_terminal_unpaid: false }] as T[], rowCount: 1 };
+      },
+      async connect() { throw new Error('finance transaction is not required'); },
+    } as unknown as W07WebhookPostgresPool;
+    const result = await reconcileExpiredFoundingReservations(
+      membershipDb, financeDb, new Date('2026-11-29T12:30:00.000Z'),
+    );
+    expect(result).toEqual({ scanned: 1, released: 0, retained: 1 });
+    expect(financeQueries).toBe(2);
+  });
+
+  it('retains an unattached founding hold when no finance order is visible yet', async () => {
+    const membershipDb = {
+      async query<T extends Row = Row>() {
+        return { rows: [{ reservation_id: heldRow.reservation_id, order_reference: null }] as T[], rowCount: 1 };
+      },
+      async connect() { throw new Error('no release transaction expected'); },
+    } as unknown as W07WebhookPostgresPool;
+    const financeDb = {
+      async query<T extends Row = Row>() {
+        return { rows: [], rowCount: 0 };
+      },
+      async connect() { throw new Error('finance transaction is not required'); },
+    } as unknown as W07WebhookPostgresPool;
+    const result = await reconcileExpiredFoundingReservations(
+      membershipDb, financeDb, new Date('2026-11-29T12:30:00.000Z'),
+    );
+    expect(result).toEqual({ scanned: 1, released: 0, retained: 1 });
+  });
+
   it('retains a cancelled or failed order when finance still has a succeeded or nonterminal payment attempt', async () => {
     const membershipDb = {
       async query<T extends Row = Row>() {
