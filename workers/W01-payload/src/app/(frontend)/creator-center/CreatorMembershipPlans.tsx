@@ -525,7 +525,6 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
           <select value={offerKind} onChange={(event) => {
             const next = event.target.value as 'STANDARD' | 'FOUNDING'
             setOfferKind(next)
-
           }} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
             <option value="STANDARD">{labels.standardOffer}</option>
             <option value="FOUNDING">{labels.foundingOffer}</option>
@@ -626,7 +625,6 @@ export default function CreatorMembershipPlans({ locale = 'zh-CN' }: { locale?: 
                     <select value={editOfferKind} disabled={plan.offerKind === 'FOUNDING'} onChange={(event) => {
                       const next = event.target.value as 'STANDARD' | 'FOUNDING'
                       setEditOfferKind(next)
-
                     }} className="rounded-xl border border-light-border bg-transparent px-3 py-2 font-normal dark:border-dark-border">
                       <option value="STANDARD">{labels.standardOffer}</option>
                       <option value="FOUNDING">{labels.foundingOffer}</option>
