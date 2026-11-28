@@ -91,10 +91,33 @@ describe('founding offer capacity reservation', () => {
     });
     const result = await reserveFoundingOfferCapacity(poolFor(client), {
       planId: 'plan_founder', planVersion: 1, subscriberId: 'subscriber_1',
-      idempotencyKey: 'reserve-1',
+      idempotencyKey: 'reserve-1', now: new Date('2026-11-29T12:00:00.000Z'),
     });
     expect(result.replayed).toBe(true);
     expect(client.statements.some((entry) => entry.sql.includes('COUNT(*)::integer AS occupied'))).toBe(false);
+  });
+
+
+  it('rejects stale or terminal reservation idempotency before a fresh order can be written', async () => {
+    const staleRows = [
+      { ...heldRow, expires_at: '2026-11-29T11:59:59.000Z' },
+      { ...heldRow, state: 'RELEASED' as const },
+      { ...heldRow, state: 'EXPIRED' as const },
+      { ...heldRow, state: 'COMMITTED' as const },
+    ];
+    for (const staleRow of staleRows) {
+      const client = new FakeClient((sql) => {
+        if (sql.includes('SELECT plan_id FROM membership_plans')) return [{ plan_id: 'plan_founder' }];
+        if (sql.includes('WHERE subscriber_id = $1 AND idempotency_key = $2')) return [staleRow];
+        return [];
+      });
+      await expect(reserveFoundingOfferCapacity(poolFor(client), {
+        planId: 'plan_founder', planVersion: 1, subscriberId: 'subscriber_1',
+        idempotencyKey: 'reserve-1', now: new Date('2026-11-29T12:00:00.000Z'),
+      })).rejects.toMatchObject({ code: 'INVALID_STATE', status: 409 });
+      expect(client.statements.some((entry) => entry.sql.includes('INSERT INTO membership_founding_reservations'))).toBe(false);
+      expect(client.statements.some((entry) => entry.sql.includes('COUNT(*)::integer AS occupied'))).toBe(false);
+    }
   });
 
   it('commits a seat using finance payment time even when webhook delivery is delayed', async () => {
