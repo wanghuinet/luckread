@@ -673,7 +673,7 @@
   },
   "phase2FoundingOfferCapacityReservation": {
     "authority": "W07 D1-01 Neon membership database; capacity is not read from cache or analytics.",
-    "eligibility": "Only an authoritative current membership plan version with offerKind FOUNDING and a positive foundingCapacity may reserve a seat. FOUNDING requires FIXED pricing.",
+    "eligibility": "Only an authoritative current membership plan version with offerKind FOUNDING, a positive fixed price and a positive foundingCapacity may reserve a seat.",
     "reservation": "Before the D1-04 order write, W07 serializes on the parent membership_plans row and counts every COMMITTED plus HELD reservation across all versions of the plan. TTL expiry alone never frees a seat; bounded reconciliation releases an expired HELD reservation only when finance proves the order is absent/cancelled/failed or all payment attempts are terminal unpaid.",
     "idempotency": "Reservation identity is scoped to the authenticated subscriber and the order Idempotency-Key. Exact retries reuse the existing reservation; a different plan/version conflicts.",
     "crossDatabaseSaga": "D1-01 membership and D1-04 order/payment remain separate Neon databases with no cross-database transaction or foreign key. W07 attaches the D1-04 order reference after order persistence; a retry repairs an interrupted attach.",
