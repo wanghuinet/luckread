@@ -600,7 +600,7 @@
       "immutableVersioning": "Append plan_version=current_version+1; never update/delete existing membership_plan_versions rows. Existing subscriptions retain the exact prior plan version accepted.",
       "cache": "NO_STORE",
       "auditRequired": true,
-      "successRule": "W01 confirms a durable W06 update-request intent before W07 appends a version and CAS-updates the current pointer in D1-01. W01 validates the full W07 DTO and confirms the immutable W06 membership.plan.updated event before returning success. The immutable version also records offerKind and foundingCapacity; FOUNDING requires FIXED pricing and a positive integer capacity. W01 accepts legacy fixed requests as STANDARD, while explicit FOUNDING requests require a fixed price and positive capacity.",
+      "successRule": "W01 confirms a durable W06 update-request intent before W07 appends a version and CAS-updates the current pointer in D1-01. W01 validates the full W07 DTO and confirms the immutable W06 membership.plan.updated event before returning success. The immutable version also records offerKind and foundingCapacity; FOUNDING supports FIXED pricing or FLEXIBLE minimum/suggested/maximum bounds and always requires a positive integer capacity. W01 accepts legacy fixed requests as STANDARD, while explicit FOUNDING requests require valid fixed or flexible pricing and positive capacity.",
       "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
       "failurePolicy": {
         "missingIfMatch": "428",
@@ -673,7 +673,7 @@
   },
   "phase2FoundingOfferCapacityReservation": {
     "authority": "W07 D1-01 Neon membership database; capacity is not read from cache or analytics.",
-    "eligibility": "Only an authoritative current membership plan version with offerKind FOUNDING, a positive fixed price and a positive foundingCapacity may reserve a seat.",
+    "eligibility": "Only an authoritative current membership plan version with offerKind FOUNDING, a valid positive FIXED price or valid FLEXIBLE price range, and a positive foundingCapacity may reserve a seat.",
     "reservation": "Before the D1-04 order write, W07 serializes on the parent membership_plans row and counts every COMMITTED plus HELD reservation across all versions of the plan. TTL expiry alone never frees a seat; bounded reconciliation releases an expired HELD reservation only when finance proves the order is absent/cancelled/failed or all payment attempts are terminal unpaid.",
     "idempotency": "Reservation identity is scoped to the authenticated subscriber and the order Idempotency-Key. Exact retries reuse the existing reservation; a different plan/version conflicts.",
     "crossDatabaseSaga": "D1-01 membership and D1-04 order/payment remain separate Neon databases with no cross-database transaction or foreign key. W07 attaches the D1-04 order reference after order persistence; a retry repairs an interrupted attach.",
