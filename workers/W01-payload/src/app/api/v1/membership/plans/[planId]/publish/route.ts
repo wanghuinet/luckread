@@ -75,10 +75,17 @@ function validMembershipPlanPrice(plan: Record<string, unknown>): boolean {
 
 function validMembershipPlanOffer(plan: Record<string, unknown>): boolean {
   if (plan.offerKind === 'STANDARD') return plan.foundingCapacity === null
-  return plan.offerKind === 'FOUNDING' && plan.priceMode === 'FIXED' &&
-    typeof plan.priceMinor === 'number' && Number.isSafeInteger(plan.priceMinor) && plan.priceMinor >= 1 &&
-    typeof plan.foundingCapacity === 'number' && Number.isSafeInteger(plan.foundingCapacity) &&
-    plan.foundingCapacity >= 1 && plan.foundingCapacity <= 2_147_483_647
+  if (plan.offerKind !== 'FOUNDING' ||
+      typeof plan.foundingCapacity !== 'number' || !Number.isSafeInteger(plan.foundingCapacity) ||
+      plan.foundingCapacity < 1 || plan.foundingCapacity > 2_147_483_647) return false
+  return plan.priceMode === 'FIXED'
+    ? typeof plan.priceMinor === 'number' && Number.isSafeInteger(plan.priceMinor) && plan.priceMinor >= 1
+    : plan.priceMode === 'FLEXIBLE' && plan.priceMinor === null &&
+      typeof plan.minimumPriceMinor === 'number' && Number.isSafeInteger(plan.minimumPriceMinor) && plan.minimumPriceMinor >= 1 &&
+      typeof plan.suggestedPriceMinor === 'number' && Number.isSafeInteger(plan.suggestedPriceMinor) &&
+      plan.suggestedPriceMinor >= plan.minimumPriceMinor &&
+      typeof plan.maximumPriceMinor === 'number' && Number.isSafeInteger(plan.maximumPriceMinor) &&
+      plan.maximumPriceMinor >= plan.suggestedPriceMinor && plan.maximumPriceMinor <= 2_147_483_647
 }
 
 function validPublishedPlan(value: unknown, expectedPlanId: string, expectedCreatorId: string): value is Record<string, unknown> {
