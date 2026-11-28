@@ -40,6 +40,7 @@ const heldRow = {
   state: 'HELD',
   expires_at: '2026-11-29T12:15:00.000Z',
 };
+const paidHeldRow = { ...heldRow, order_reference: 'ord_paid' };
 
 describe('founding offer capacity reservation', () => {
   it('serializes by parent plan before checking authoritative reservation usage', async () => {
@@ -122,9 +123,9 @@ describe('founding offer capacity reservation', () => {
   });
 
   it('commits a seat using finance payment time even when webhook delivery is delayed', async () => {
-    const committed = { ...heldRow, order_reference: 'ord_paid', state: 'COMMITTED' };
+    const committed = { ...paidHeldRow, state: 'COMMITTED' };
     const client = new FakeClient((sql) => {
-      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [paidHeldRow];
       if (sql.includes("UPDATE membership_founding_reservations SET state = 'COMMITTED'")) return [committed];
       return [];
     });
@@ -144,16 +145,16 @@ describe('founding offer capacity reservation', () => {
   });
 
   it('commits only the reservation referenced by the finance-confirmed paid order snapshot', async () => {
-    const committed = { ...heldRow, order_reference: 'ord_paid', state: 'COMMITTED' };
+    const committed = { ...paidHeldRow, state: 'COMMITTED' };
     const client = new FakeClient((sql) => {
-      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [paidHeldRow];
       if (sql.includes("UPDATE membership_founding_reservations SET state = 'COMMITTED'")) return [committed];
       return [];
     });
     const membershipDb = {
       async query<T extends Row = Row>(sql: string) {
         expect(sql).toContain('reservation_id = $1 AND order_reference = $2');
-        return { rows: [{ reservation_id: heldRow.reservation_id }] as T[], rowCount: 1 };
+        return { rows: [{ reservation_id: heldRow.reservation_id, plan_id: 'plan_founder', plan_version: 1, subscriber_id: 'subscriber_1', order_reference: 'ord_paid', state: 'HELD' }] as T[], rowCount: 1 };
       },
       async connect() { return client; },
     } as unknown as W07WebhookPostgresPool;
@@ -161,10 +162,14 @@ describe('founding offer capacity reservation', () => {
       async query<T extends Row = Row>(sql: string) {
         expect(sql).toContain("item_snapshot_json::jsonb ->> 'foundingReservationId'");
         return { rows: [{
-          order_id: 'ord_paid',
-          confirmed_at: '2026-11-29T12:10:00.000Z',
-          offer_kind: 'FOUNDING',
-          reservation_id: heldRow.reservation_id,
+          order_id: 'ord_paid', customer_id: 'subscriber_1',
+          confirmed_at: '2026-11-29T12:10:00.000Z', order_currency: 'USD', order_total_minor: '500',
+          payment_amount_minor: '500', payment_currency: 'USD', item_ref: 'plan_founder', item_version: '1',
+          quantity: '1', unit_amount_minor: '500', line_total_minor: '500', order_line_count: '1',
+          offer_kind: 'FOUNDING', reservation_id: heldRow.reservation_id,
+          snapshot_plan_id: 'plan_founder', snapshot_plan_version: '1', snapshot_currency: 'USD',
+          price_mode: 'FIXED', price_minor: '500', selected_amount_minor: null,
+          minimum_price_minor: null, maximum_price_minor: null, founding_capacity: '10',
         }] as T[], rowCount: 1 };
       },
       async connect() { throw new Error('finance transaction is not required'); },
