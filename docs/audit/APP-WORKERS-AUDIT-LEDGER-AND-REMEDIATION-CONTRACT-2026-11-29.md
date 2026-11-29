@@ -432,3 +432,42 @@ Inspect the exact W03 delete/restore/purge mutation implementation and all R2 ob
 3. Demonstrate published parent deletion → comments become anonymous or policy-hidden in W05 persistence and every relevant profile/thread/list/notification surface; verify retries and duplicate delivery.
 4. Trace App favorite list hydration for deleted/unavailable items and confirm contract-defined unavailable-state rendering without leaking private content.
 5. Do not bulk-delete likes/favorites/reposts or shared media without an entity-specific approved lifecycle decision.
+
+
+## 17. Phase 11 — lifecycle outbox routing, consumer topology and App stale-content surfaces (2026-11-29)
+
+### Baseline and evidence
+- Rechecked main SHA `285b82651ca0dc7c7fad6fced6723f71ca514371`; PR #2381 remained open/unmerged before this documentation update.
+- Reviewed W03 content outbox persistence contract, W03 manifest/entry/router and PostgreSQL trigger/schema; W04 manifest/queue consumer; W05 manifest/runtime; W06 manifest/cron and moderation drain; W10 manifest/Workflow; W01 bookmark adapter; App bookmark and profile-liked/replies screens.
+- This is repository-source/configuration review only. No Cloudflare account-level deployed-resource inventory, Neon pending-row query, Queue inspection, live request or test runner was used.
+
+### W03 outbox creation versus delivery
+- Persistence contract `contracts/persistence/CONTENT-ARTICLE-d1-02-persistence.v1.json` §content_outbox_events calls this table the authoritative mutation-to-async bridge for projection/search/notification side effects and says outbox rows are asynchronous delivery material. It defines event_id, operation_id, event_type, content_id, aggregate_version, payload_json, created_at and published_at.
+- W03 PostgreSQL schema/triggers and mutation adapters transactionally create events, including content.deleted/content.state_changed/content.updated and relation/collection/series events. This phase does not dispute atomic event creation.
+- Current W03 `wrangler.jsonc` declares only W07 service binding, rate limiters and Neon Hyperdrive; no Queue producer/consumer, Cron, Workflow or scheduled handler. W03 `src/entry.ts` exports the request worker only. W03 internal scheduled-due/publish endpoints are a separate scheduled-content publication feature, not an outbox dispatcher.
+- W04 `wrangler.jsonc` declares one Queue consumer: `luckread-auth013-account-state-projection`; W04 queue handler processes AUTH-013 account-state events only. W04 has W03/W05 service bindings for request-time feed reads, not a content-outbox consumer.
+- W05 manifest has a one-minute notification-push Workflow and Cron; W05 runtime schedules/drains notification push work. No W03 content-outbox binding/consumer or comment-anonymization event handler was located.
+- W06 manifest has AUTH-013 Queue consumer and one-minute Cron; its scheduled handler drains W06 moderation decision outbox to W03. This is the moderation-decision → W03 state-transition direction, not the W03 general lifecycle outbox → W04/W05 projection direction.
+- W10 manifest/entry currently expose membership-renewal Workflow and W07 binding; no W03 lifecycle event consumer was found.
+- Repository-wide source search for `listPendingContent`, `claimContentOutbox`, `content.outbox`, `content.deleted queue`, and updates acknowledging `content_outbox_events.published_at` found no executable general dispatcher/consumer. The persistence contract defines published_at, but reviewed runtime code has no corresponding claim/lease/retry/DLQ/replay/ack path.
+- Result: AUD-LIFECYCLE-001 is now a high-confidence repository-source implementation gap candidate, not merely an unsearched possibility. Production impact remains conditional until external Cloudflare resources or a separately deployed Neon consumer are checked. Do not claim that a live resource is absent based only on repository manifests.
+
+### App stale-content surface cross-check — correction to Phase 10 provisional note
+- W05 Favorite List returns actor-scoped favorite target IDs; its SQL adapter itself does not join W03 state. However, W01 `/api/v1/interactions/bookmarks?list=true` immediately sends those IDs to W03 `/internal/content/bookmarked-items`, which calls `listPublishedContentsByIds` and returns only canonical PUBLISHED content. Therefore the earlier Phase 10 note that App Favorite List W03 hydration remained unverified is now resolved at source level; no finding is raised for stale deleted/unpublished bookmark rows on this route.
+- App `bookmarks.tsx` additionally checks the W05-backed favorite status for the current viewer before removing rows whose bookmark status is no longer true, and scopes/aborts requests on account change.
+- App profile liked-content screen fetches each canonical W03 detail, skips 403/404/410 and rejects any record whose state is not PUBLISHED. Profile replies follow the same canonical detail/state check before display. These source paths provide defense-in-depth for stale social references.
+- This proves the inspected App/W01 request paths' intended filtering logic only; it does not prove runtime behavior or that every alternate surface/cache is covered.
+
+### Findings and disposition
+- `AUD-LIFECYCLE-001` remains P1 VERIFYING, upgraded in evidence quality: transactional W03 outbox generation exists, but no matching general dispatcher/producer/consumer/acknowledgement implementation was located in the complete reviewed repository paths and worker manifests. External infrastructure remains to be ruled out before final production classification.
+- `AUD-LIFECYCLE-005` remains P2 VERIFYING: no W05 comment anonymization handler for content deletion was located; W05 notification push Cron is unrelated.
+- No new finding for bookmark/favorite stale list behavior: W01 canonical W03 PUBLISHED hydration was located and closes that specific source question.
+- App liked-content and reply surfaces revalidate W03 detail state before display. No new defect asserted.
+- Other prior findings retain statuses. No tests executed; no code changed; no production data or deployed resource inventory accessed; no PR merged.
+
+### Required closure
+1. Identify the authoritative owner and deployed runtime for W03 outbox draining. If intentionally external, add an admitted architecture/operations contract with resource identifiers, ownership, SLO and failure/replay procedures.
+2. If repository-owned, implement bounded claiming/lease, ordered aggregate-version delivery, schema-versioned envelope, idempotent destination inbox, retries/backoff, DLQ/replay, poison-event handling and published_at/ack semantics.
+3. Route event side effects explicitly: W04 feed/search, W05 comment anonymization and applicable notifications/cache invalidation; distinguish content lifecycle from moderation and account-state events.
+4. Demonstrate create/update/publish/unpublish/archive/delete/restore and relationship events through each destination, including duplicate delivery, out-of-order versions, transient outage, permanent failure and replay.
+5. Verify all App and H5 content-derived lists/caches at current SHA; retain the already evidenced bookmark and profile-liked/reply canonical filters.
