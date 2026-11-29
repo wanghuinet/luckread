@@ -1,6 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const creatorPlansE2eUrl = 'http://localhost:3000/__e2e/creator-membership-plans'
 const serverReadyUrl = 'http://localhost:3000/twitter-clone/fonts/chirp-regular-web.woff2'
 
 export default defineConfig({
