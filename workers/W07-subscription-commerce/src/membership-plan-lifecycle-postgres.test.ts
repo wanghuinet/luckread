@@ -176,6 +176,32 @@ describe('native PostgreSQL membership plan lifecycle writes', () => {
     expect(connect).not.toHaveBeenCalled()
   })
 
+  it('does not allow a founding offer to revert to a standard offer', async () => {
+    const current = planRow({
+      offer_kind: 'FOUNDING',
+      founding_capacity: 100,
+      price_mode: 'FLEXIBLE',
+      price_minor: null,
+      minimum_price_minor: 500,
+      suggested_price_minor: 1000,
+      maximum_price_minor: 2000,
+    })
+    const connect = vi.fn()
+    const pg = pgPool(async () => ({ rows: [current], rowCount: 1 }), connect as never)
+
+    await expect(reviseMembershipPlan(pg.pool, creatorId, planId, '"lr-plan-v1"', {
+      name: 'Standard Supporter',
+      tier: 'supporter',
+      billingInterval: 'MONTHLY',
+      priceMinor: 1500,
+      currency: 'USD',
+      benefits: ['member-posts'],
+      offerKind: 'STANDARD',
+      foundingCapacity: null,
+    })).rejects.toMatchObject({ code: 'INVALID_STATE', status: 409 })
+    expect(connect).not.toHaveBeenCalled()
+  })
+
   it('rolls back a new immutable version when the main plan version CAS loses', async () => {
     let current = planRow({ status: 'ACTIVE', visibility: 'PUBLIC', version: 2, current_version: 2 })
     const transactionSql: string[] = []
