@@ -107,3 +107,17 @@ This consolidation is a reconstructed index of the available audit history. It i
 - Before each continuation, check current main SHA, open PRs and both documents.
 - New evidence updates finding statuses and this consolidation only where materially necessary.
 - Never equate source existence, PR creation/merge, or static test source with verification.
+
+
+## Latest continuation record — Phases 7–8 (2026-11-29)
+
+These phases extend the lifecycle/access-control audit without claiming that all 33 historical round transcripts have been independently recovered.
+
+- W07 membership authorization for canonical detail is present in W03→W07 source path, fail-closed on service failure, with credentials not forwarded; source tests were inspected but not executed.
+- W05 comment list requires a current W03 PUBLISHED parent context before reading W05 comment rows.
+- W03 shared body-context resolution applies the strictest MEMBERS_ONLY policy across published records sharing the same body reference, with a 51-row bounded fail-closed check.
+- W01 GET/HEAD media delivery validates W03 visibility before public R2 reads; denied member-only media cannot fall back to Payload owner delivery; member media is private/no-store and CDN no-store.
+- W05 share resolution, favorite status, poll reads and related interaction paths use W03 canonical publication context. Repost write and poll write cross-Worker race windows remain documented.
+- W03 post-thread SQL is intentionally public-PUBLISHED-only for non-owners and owner-scoped for drafts; members-only thread traversal is not proven as a product requirement.
+- R2 physical purge, approved PRIV-004 retention durations, downstream content-outbox dispatch and full projection/cache convergence remain unresolved. No production execution or deployment evidence was produced.
+- Finding statuses: AUD-LIFECYCLE-001 VERIFYING; AUD-LIFECYCLE-002 VERIFYING; AUD-MEDIA-001 P3 VERIFYING. No new confirmed functional defect in this phase.
