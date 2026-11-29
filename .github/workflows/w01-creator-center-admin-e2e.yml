@@ -63,6 +63,18 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: pnpm run build
 
+      - name: Install Chromium for local Creator Center browser acceptance
+        working-directory: workers/W01-payload
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run CreatorMembershipPlans browser journey
+        working-directory: workers/W01-payload
+        env:
+          NODE_OPTIONS: --no-deprecation
+          PAYLOAD_SECRET: luckread-creator-center-e2e-secret
+          LUCKREAD_ENABLE_LOCAL_E2E: '1'
+        run: pnpm exec playwright test tests/e2e/creator-membership-plans.spec.ts --config=playwright.config.ts
+
       - name: Verify Creator Center integration contract
         working-directory: workers/W01-payload
         env:
