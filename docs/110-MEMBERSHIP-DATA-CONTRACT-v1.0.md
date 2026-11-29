@@ -7,7 +7,7 @@
 ```text
 MembershipPlan
 Subscription
-Entitlement
+EntitlementGrant
 MembershipPolicy
 ```
 
@@ -51,25 +51,44 @@ updatedAt
 
 A subscription has one authoritative current status. Historical transitions are append-only or auditable state changes.
 
-## 4. Entitlement
+## 4. Entitlement Grant
 
-Required:
+A Grant is an independently traceable authorization record. It is not synonymous with a Subscription and may originate from a subscription, lifetime order, single-content/package order, gift redemption, group-seat assignment, free/trial entitlement, or a time-limited admin/support complimentary grant.
+
+Required fields:
 
 ```text
-entitlementId
-subscriptionId
-entitlementType
-scopeType
-scopeId
-status
+grantId
+subjectId
+beneficiaryId
+ownerType
+ownerId
+sourceType
+sourceId
+planId / offerId (nullable where not applicable)
+sourceVersion (nullable where not applicable)
+entitlementKey
+resourceScopeType
+resourceScopeId
 effectiveAt
-expiresAt
-sourcePlanVersion
+expiresAt (nullable only for source types whose approved policy permits no expiry)
+status
+grantReason
+revokeReason (nullable)
+version
+idempotencyKey
+correlationId
 createdAt
 updatedAt
 ```
 
-Entitlement is derived from valid subscription state but is authoritative for the platform's current access decision state.
+Supported source types must include `SUBSCRIPTION`, `LIFETIME_PURCHASE`, `SINGLE_CONTENT_PURCHASE`, `COLLECTION_PURCHASE`, `GIFT_REDEMPTION`, `GROUP_SEAT`, `FREE_TRIAL`, and `ADMIN_COMPLIMENTARY`. The implementation must retain the source transaction/reference and immutable source version where applicable.
+
+Supported lifecycle states: `PENDING`, `ACTIVE`, `SUSPENDED`, `EXPIRED`, `REVOKED`, `REFUNDED`. State transitions must be source-scoped, idempotent and auditable. A single source may produce multiple grants for different entitlement keys/scopes; a grant identity must not collide across beneficiaries or scopes.
+
+Subscription is one grant source, not the entitlement authority itself. A valid subscription lifecycle may create, suspend, resume, expire or revoke only its own source grants. Revoking one source must never remove another still-valid source grant. Current access is evaluated over all applicable grants and policy; do not collapse the result into a persisted boolean `isMember`.
+
+`ADMIN_COMPLIMENTARY` grants MUST have a finite `expiresAt`; indefinite support grants are not permitted by this contract. Grant/revoke actions require authorized server-side actors, a reason, idempotency, and W06 audit. Clients cannot create, extend, revoke or mutate grants.
 
 ## 5. Privacy / Retention
 
@@ -88,11 +107,11 @@ Subscription state
 → creator/member projections rebuild
 ```
 
-Caches and projections must be reconstructable without treating them as authority.
+Grant rows and source facts are authoritative; caches and projections must be reconstructable without treating them as authority. Rebuild must be deterministic and must not resurrect revoked/refunded/expired source grants.
 
 ## 7. Consistency
 
-Unique keys must prevent duplicate active subscriptions where business policy requires one active subscription per subscriber/plan scope. Upgrades, downgrades and renewals use expected-version checks.
+Unique keys must prevent duplicate source grants for the same source, beneficiary, entitlement key and resource scope. Grant writes use source-scoped idempotency and expected-version checks. Active-subscription uniqueness remains governed by its explicit unresolved product policy and must not be invented by schema code.
 
 ## 8. Creator Offer Pricing (Phase 2 change control)
 
@@ -112,11 +131,11 @@ A MembershipPlan version MUST also retain its immutable offer definition:
 - The first FOUNDING version establishes the lifetime capacity for that plan. Every later version MUST remain FOUNDING and preserve the exact same capacity. Application validation and a PostgreSQL BEFORE INSERT guard enforce this rule; a plan cannot reset seats by publishing a new version.
 - Capacity is counted across all plan versions of the same plan.
 
-W07's `membership_founding_reservations` table is the authoritative mutable operational state. It records reservation ID, plan/version, subscriber, idempotency key, optional D1-04 order reference, state (`HELD`, `COMMITTED`, `RELEASED`, `EXPIRED`), expiry, and lifecycle timestamps/reason. The reservation references an existing immutable plan version in the same D1-01 database. A separate append-only payment-event identity row records the verified provider event used to commit a seat.
+W07's `membership_founding_reservations` table is the authoritative mutable operational state. It records reservation ID, plan/version, subscriber, idempotency key, optional finance-domain order reference, state (`HELD`, `COMMITTED`, `RELEASED`, `EXPIRED`), expiry, and lifecycle timestamps/reason. The reservation references an existing immutable plan version in the same W07 Neon membership database. A separate append-only payment-event identity row records the verified provider event used to commit a seat.
 
-Capacity decisions MUST serialize on the parent plan row and count authoritative reservation rows, never caches or analytics projections. A hold lasts at most 15 minutes; an expired hold is not released merely because its clock elapsed. After a five-minute reconciliation grace period, W07 releases it only when D1-04 proves there is no payment attempt or every payment attempt is terminally unpaid. Any succeeded, unknown or nonterminal payment retains the hold. Payment-intent creation rechecks the hold after persisting its finance attempt.
+Capacity decisions MUST serialize on the parent plan row and count authoritative reservation rows, never caches or analytics projections. A hold lasts at most 15 minutes; an expired hold is not released merely because its clock elapsed. After a five-minute reconciliation grace period, W07 releases it only when the W07 finance database proves there is no payment attempt or every payment attempt is terminally unpaid. Any succeeded, unknown or nonterminal payment retains the hold. Payment-intent creation rechecks the hold after persisting its finance attempt.
 
-Payment/Order records remain in the existing W07 D1-04 authority. No cross-database foreign key or distributed transaction is introduced. W07 creates the D1-01 hold before the D1-04 order write, places the reservation ID in the immutable order-line snapshot, then attaches the order reference. A verified signed success event plus finance-authoritative successful payment/order and the matching order snapshot commits the hold before membership fulfillment. Retries repair interrupted steps; no buyer-supplied reservation ID or capacity is trusted.
+Payment/Order records remain in the existing W07 W07 finance-database authority. No cross-database foreign key or distributed transaction is introduced. W07 creates the Neon membership hold before the finance-database order write, places the reservation ID in the immutable order-line snapshot, then attaches the order reference. A verified signed success event plus finance-authoritative successful payment/order and the matching order snapshot commits the hold before membership fulfillment. Retries repair interrupted steps; no buyer-supplied reservation ID or capacity is trusted.
 
 Unpaid expired/failed reservations may be released. Whether a paid founding seat is restored after refund, chargeback or subscription termination remains an explicit unresolved product policy and MUST NOT be inferred by runtime code.
 
