@@ -175,13 +175,17 @@ export async function handleCommercePaymentIntentRequest(
       return errorResponse(409, 'INVALID_STATE', 'Founding membership reservation has expired or is no longer active');
     }
     const createAttempt = dependencies.createAttempt ?? createPaymentAttemptPostgres;
-    const createAttemptWhileEligible = () => createAttempt(
+    const createAttemptWhileEligible = (reservationExpired = false) => createAttempt(
       pool,
       customerId,
       route.orderId,
       request.headers.get('Idempotency-Key'),
       providerConfig.expectedMerchantId,
-      { paymentEnvironment: providerConfig.environment },
+      {
+        paymentEnvironment: providerConfig.environment,
+        // After hold expiry only the exact existing finance attempt may be replayed.
+        allowCreate: !reservationExpired,
+      },
     );
     const attempt: PaymentAttemptCreation = foundingReservationId && membershipPool
       ? await withActiveFoundingReservationLock(
@@ -189,6 +193,8 @@ export async function handleCommercePaymentIntentRequest(
           foundingReservationId,
           route.orderId,
           createAttemptWhileEligible,
+          new Date(),
+          (result) => result.replayed === true,
         )
       : await createAttemptWhileEligible();
 
