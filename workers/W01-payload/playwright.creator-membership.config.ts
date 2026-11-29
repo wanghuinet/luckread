@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const creatorPlansE2eUrl = 'http://localhost:3000/__e2e/creator-membership-plans'
+const serverReadyUrl = 'http://localhost:3000/twitter-clone/fonts/chirp-regular-web.woff2'
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -21,7 +22,7 @@ export default defineConfig({
     command: 'pnpm exec next dev --webpack',
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
-    url: creatorPlansE2eUrl,
+    url: serverReadyUrl,
     env: { LUCKREAD_ENABLE_LOCAL_E2E: '1' },
   },
 })
