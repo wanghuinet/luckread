@@ -493,6 +493,10 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     expect(refund.postgresPaymentCalls).toHaveLength(0);
     expect(refund.postgresMandateCalls).toHaveLength(0);
     expect(refund.syncCalls).toHaveLength(0);
+    // Refund is a finance lifecycle event, not an admitted founding-seat restoration policy.
+    // Until the product decision is approved, it must never release a committed founding reservation.
+    expect(refund.foundingReleaseCalls).toHaveLength(0);
+    expect(refund.foundingCommitCalls).toHaveLength(0);
   });
 
   it('rejects unknown provider event content and missing Neon pool without any D1 fallback', async () => {
