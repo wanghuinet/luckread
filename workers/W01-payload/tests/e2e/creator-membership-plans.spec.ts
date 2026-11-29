@@ -104,7 +104,7 @@ test('creates and publishes a flexible founding plan, then handles a stale revis
   await expect(page.getByText('方案草稿已创建。')).toBeVisible()
   await expect(page.getByText('Founding Supporter')).toBeVisible()
   await page.getByRole('button', { name: '发布方案' }).click()
-  await expect(page.getByText('会员方案已发布。')).toBeVisible()
+  await expect(page.getByText('方案已发布。')).toBeVisible()
   await expect(page.getByText('已发布 / 公开')).toBeVisible()
 
   await page.getByRole('button', { name: '编辑方案' }).click()
