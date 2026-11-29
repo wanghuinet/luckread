@@ -48,14 +48,15 @@ function validPlan(v: any): v is CreatorPlan {
   const mode = v.priceMode ?? 'FIXED';
   const kind = v.offerKind ?? 'STANDARD';
   const priceValid = mode === 'FIXED'
-    ? Number.isSafeInteger(v.priceMinor) && v.priceMinor >= 0 &&
+    ? Number.isSafeInteger(v.priceMinor) && v.priceMinor >= 0 && v.priceMinor <= 2147483647 &&
       v.minimumPriceMinor == null && v.suggestedPriceMinor == null && v.maximumPriceMinor == null
     : mode === 'FLEXIBLE' && v.priceMinor === null &&
       Number.isSafeInteger(v.minimumPriceMinor) && v.minimumPriceMinor >= 1 &&
       Number.isSafeInteger(v.suggestedPriceMinor) && v.suggestedPriceMinor >= v.minimumPriceMinor &&
-      Number.isSafeInteger(v.maximumPriceMinor) && v.maximumPriceMinor >= v.suggestedPriceMinor;
+      Number.isSafeInteger(v.maximumPriceMinor) && v.maximumPriceMinor >= v.suggestedPriceMinor &&
+      v.maximumPriceMinor <= 2147483647;
   const offerValid = kind === 'STANDARD' ? v.foundingCapacity == null :
-    kind === 'FOUNDING' && Number.isSafeInteger(v.foundingCapacity) && v.foundingCapacity >= 1 &&
+    kind === 'FOUNDING' && Number.isSafeInteger(v.foundingCapacity) && v.foundingCapacity >= 1 && v.foundingCapacity <= 2147483647 &&
     (mode !== 'FIXED' || v.priceMinor >= 1);
   return priceValid && offerValid && v.benefits.length <= 20 &&
     v.benefits.every((b: unknown) => typeof b === 'string' && b.length > 0 && b.length <= 180);
