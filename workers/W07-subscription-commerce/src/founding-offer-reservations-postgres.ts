@@ -89,17 +89,25 @@ export async function withActiveFoundingReservationLock<T>(
   db: W07WebhookPostgresPool,
   reservationId: string,
   orderReference: string,
-  work: () => Promise<T>,
+  work: (reservationExpired: boolean) => Promise<T>,
   now = new Date(),
+  allowExpiredReplay?: (value: T) => boolean,
 ): Promise<T> {
   const outcome = await withTransaction(db, async (client) => {
     const row = await requireReservation(client, reservationId);
+    const expiresAt = Date.parse(row.expires_at);
+    const reservationExpired = Number.isFinite(expiresAt) && expiresAt <= now.getTime();
     if (row.state !== 'HELD' || row.order_reference !== orderReference ||
-        !Number.isFinite(now.getTime()) || Date.parse(row.expires_at) <= now.getTime()) {
+        !Number.isFinite(now.getTime()) || !Number.isFinite(expiresAt) ||
+        (reservationExpired && !allowExpiredReplay)) {
       throw new SubscriptionRuntimeError('INVALID_STATE', 409);
     }
     try {
-      return { ok: true as const, value: await work() };
+      const value = await work(reservationExpired);
+      if (reservationExpired && !allowExpiredReplay?.(value)) {
+        throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+      }
+      return { ok: true as const, value };
     } catch (error) {
       // No membership mutation was made. Commit only to release the row lock,
       // then propagate the finance error unchanged to its owning HTTP boundary.
