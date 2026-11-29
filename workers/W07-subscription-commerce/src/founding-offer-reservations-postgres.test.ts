@@ -552,4 +552,38 @@ describe('founding offer capacity reservation', () => {
     expect(client.statements.at(-1)?.sql).toBe('COMMIT');
   });
 
+  it('rechecks terminal unpaid status under the reservation lock before releasing after a retry starts', async () => {
+    const client = new FakeClient((sql) => {
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) {
+        return [{ ...heldRow, order_reference: 'ord_retry_race' }];
+      }
+      return [];
+    });
+    const membershipDb = {
+      async query<T extends Row = Row>() {
+        return { rows: [{ reservation_id: heldRow.reservation_id }] as T[], rowCount: 1 };
+      },
+      async connect() { return client; },
+    } as unknown as W07WebhookPostgresPool;
+    let financeReads = 0;
+    const financeDb = {
+      async query<T extends Row = Row>(sql: string) {
+        financeReads += 1;
+        expect(sql).toContain('NOT EXISTS (SELECT 1 FROM payments other');
+        // Initial read sees terminal failure; a retry appears before the lock.
+        // The locked finance recheck must prevent releasing the founding seat.
+        return { rows: (financeReads === 1 ? [{ order_id: 'ord_retry_race' }] : []) as T[], rowCount: financeReads === 1 ? 1 : 0 };
+      },
+      async connect() { throw new Error('finance transaction is not required'); },
+    } as unknown as W07WebhookPostgresPool;
+    const result = await releaseFoundingReservationForUnpaidPayment(
+      membershipDb, financeDb, 'pay_' + 'e'.repeat(26), 'merchant_test',
+    );
+    expect(result).toBeNull();
+    expect(financeReads).toBe(2);
+    expect(client.statements.some((entry) => entry.sql.includes('FOR UPDATE'))).toBe(true);
+    expect(client.statements.some((entry) => entry.sql.includes("SET state = 'RELEASED'"))).toBe(false);
+    expect(client.statements.at(-1)?.sql).toBe('COMMIT');
+  });
+
 });
