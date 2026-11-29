@@ -73,7 +73,7 @@ jobs:
           NODE_OPTIONS: --no-deprecation
           PAYLOAD_SECRET: luckread-creator-center-e2e-secret
           LUCKREAD_ENABLE_LOCAL_E2E: '1'
-        run: pnpm exec playwright test tests/e2e/creator-membership-plans.spec.ts --config=playwright.config.ts
+        run: pnpm exec playwright test tests/e2e/creator-membership-plans.spec.ts --config=playwright.creator-membership.config.ts
 
       - name: Verify Creator Center integration contract
         working-directory: workers/W01-payload
