@@ -44,12 +44,47 @@ test('creates, updates, publishes, pauses and resumes plans using server version
     '/membership/plans/' + id + '/lifecycle',
     '/membership/plans/' + id + '/lifecycle',
   ]);
-  expect(JSON.parse(calls[0].options.body)).toMatchObject({ ...terms, trialPeriodDays: 0 });
+  expect(JSON.parse(calls[0].options.body)).toMatchObject({
+    ...terms, priceMode: 'FIXED', minimumPriceMinor: null, suggestedPriceMinor: null,
+    maximumPriceMinor: null, offerKind: 'STANDARD', foundingCapacity: null, trialPeriodDays: 0,
+  });
   expect(calls.every(call => call.options.expectedAccountId === 'viewer_a')).toBe(true);
   expect(calls[1].options.headers).toEqual({ 'If-Match': '"lr-plan-v1"' });
   expect(calls[2].options.headers).toEqual({ 'If-Match': '"lr-plan-v1"' });
   expect(JSON.parse(calls[3].options.body)).toEqual({ action: 'pause' });
   expect(JSON.parse(calls[4].options.body)).toEqual({ action: 'resume' });
+});
+
+test('sends flexible founding offer terms through W01 without client-derived authority', async () => {
+  const flexibleFounding = {
+    name: 'Founding Supporter', tier: 'founding', billingInterval: 'YEARLY',
+    priceMode: 'FLEXIBLE', priceMinor: null,
+    minimumPriceMinor: 500, suggestedPriceMinor: 900, maximumPriceMinor: 2000,
+    offerKind: 'FOUNDING', foundingCapacity: 100,
+    currency: 'USD', benefits: ['Founding posts'],
+  };
+  await api.createMyCreatorPlan(flexibleFounding, 'founding_create_001', 'viewer_a');
+  const body = JSON.parse(calls[0].options.body);
+  expect(body).toMatchObject({
+    ...flexibleFounding,
+    trialPeriodDays: 0,
+  });
+  expect(body).not.toHaveProperty('selectedAmountMinor');
+  expect(body).not.toHaveProperty('reservationId');
+});
+
+test('rejects invalid flexible ranges and founding capacities before transport', () => {
+  const base = {
+    name: 'Founding', tier: 'founding', billingInterval: 'YEARLY',
+    priceMode: 'FLEXIBLE', priceMinor: null,
+    minimumPriceMinor: 500, suggestedPriceMinor: 900, maximumPriceMinor: 2000,
+    offerKind: 'FOUNDING', foundingCapacity: 100, currency: 'USD', benefits: [],
+  };
+  expect(() => api.createMyCreatorPlan({ ...base, suggestedPriceMinor: 400 }, 'key_1')).toThrow('terms are invalid');
+  expect(() => api.createMyCreatorPlan({ ...base, maximumPriceMinor: 2147483648 }, 'key_1')).toThrow('terms are invalid');
+  expect(() => api.createMyCreatorPlan({ ...base, foundingCapacity: 0 }, 'key_1')).toThrow('terms are invalid');
+  expect(() => api.createMyCreatorPlan({ ...base, priceMinor: 500 }, 'key_1')).toThrow('terms are invalid');
+  expect(calls).toHaveLength(0);
 });
 
 test('rejects malformed terms, ids, ETags and idempotency keys before transport', () => {
@@ -72,4 +107,7 @@ test('drawer opens the native creator studio instead of showing an unavailable p
   expect(screen).toContain('createMyCreatorPlan');
   expect(screen).toContain('publishMyCreatorPlan');
   expect(screen).toContain('changeMyCreatorPlanLifecycle');
+  expect(screen).toContain('灵活支持价');
+  expect(screen).toContain('创始会员总名额');
+  expect(screen).toContain('disabled={editing?.offerKind === \'FOUNDING\'}');
 });

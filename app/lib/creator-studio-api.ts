@@ -14,14 +14,20 @@ export type CreatorApplication = {
 };
 export type CreatorPlan = {
   planId: string; creatorId: string; planVersion: number; name: string; tier: string;
-  billingInterval: 'MONTHLY' | 'YEARLY'; priceMinor: number; currency: string;
-  benefits: string[]; status: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'RETIRED';
+  billingInterval: 'MONTHLY' | 'YEARLY';
+  priceMode: 'FIXED' | 'FLEXIBLE'; priceMinor: number | null;
+  minimumPriceMinor: number | null; suggestedPriceMinor: number | null; maximumPriceMinor: number | null;
+  offerKind: 'STANDARD' | 'FOUNDING'; foundingCapacity: number | null;
+  currency: string; benefits: string[]; status: 'DRAFT' | 'ACTIVE' | 'PAUSED' | 'RETIRED';
   visibility: 'PRIVATE' | 'PUBLIC'; version: number; etag: string;
   createdAt: string; updatedAt: string;
 };
 export type CreatorPlanTerms = {
   name: string; tier: string; billingInterval: 'MONTHLY' | 'YEARLY';
-  priceMinor: number; currency: string; benefits: string[];
+  priceMode?: 'FIXED' | 'FLEXIBLE'; priceMinor: number | null;
+  minimumPriceMinor?: number | null; suggestedPriceMinor?: number | null; maximumPriceMinor?: number | null;
+  offerKind?: 'STANDARD' | 'FOUNDING'; foundingCapacity?: number | null;
+  currency: string; benefits: string[];
 };
 const idPattern = /^plan_[a-f0-9]{64}$/;
 const keyPattern = /^[A-Za-z0-9_-]{1,128}$/;
@@ -29,13 +35,42 @@ function validKey(key: string) { if (!keyPattern.test(key)) throw new TypeError(
 function validId(id: string) { if (!idPattern.test(id)) throw new TypeError('Membership plan ID is invalid.'); }
 function validEtag(etag: string) { if (!/^"lr-plan-v[1-9][0-9]*"$/.test(etag)) throw new TypeError('A current membership plan ETag is required.'); }
 function validTerms(t: CreatorPlanTerms) {
+  if (!t || typeof t !== 'object') throw new TypeError('Membership plan terms are invalid.');
+  const priceMode = t?.priceMode ?? 'FIXED';
+  const offerKind = t?.offerKind ?? 'STANDARD';
+  const fixedValid = priceMode === 'FIXED' &&
+    Number.isSafeInteger(t.priceMinor) && (t.priceMinor as number) >= 0 &&
+    (t.priceMinor as number) <= 2147483647 &&
+    (t.minimumPriceMinor == null && t.suggestedPriceMinor == null && t.maximumPriceMinor == null);
+  const flexibleValid = priceMode === 'FLEXIBLE' && t.priceMinor === null &&
+    Number.isSafeInteger(t.minimumPriceMinor) && (t.minimumPriceMinor as number) >= 1 &&
+    Number.isSafeInteger(t.suggestedPriceMinor) && (t.suggestedPriceMinor as number) >= (t.minimumPriceMinor as number) &&
+    Number.isSafeInteger(t.maximumPriceMinor) && (t.maximumPriceMinor as number) >= (t.suggestedPriceMinor as number) &&
+    (t.maximumPriceMinor as number) <= 2147483647;
+  const offerValid = offerKind === 'STANDARD'
+    ? t.foundingCapacity == null
+    : offerKind === 'FOUNDING' && Number.isSafeInteger(t.foundingCapacity) &&
+      (t.foundingCapacity as number) >= 1 && (t.foundingCapacity as number) <= 2147483647 &&
+      (priceMode !== 'FIXED' || (t.priceMinor as number) >= 1);
   if (!t || typeof t.name !== 'string' || t.name.trim() !== t.name || !t.name.length || t.name.length > 120 ||
       typeof t.tier !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(t.tier) ||
       !['MONTHLY', 'YEARLY'].includes(t.billingInterval) ||
-      !Number.isSafeInteger(t.priceMinor) || t.priceMinor < 0 || t.priceMinor > 2147483647 ||
+      !(fixedValid || flexibleValid) || !offerValid ||
       !/^[A-Z]{3}$/.test(t.currency) || !Array.isArray(t.benefits) || t.benefits.length > 20 ||
       !t.benefits.every(x => typeof x === 'string' && x.trim() === x && x.length > 0 && x.length <= 180) ||
       new Set(t.benefits).size !== t.benefits.length) throw new TypeError('Membership plan terms are invalid.');
+}
+function canonicalTerms(t: CreatorPlanTerms) {
+  const priceMode = t.priceMode ?? 'FIXED';
+  return {
+    ...t,
+    priceMode,
+    minimumPriceMinor: priceMode === 'FLEXIBLE' ? t.minimumPriceMinor : null,
+    suggestedPriceMinor: priceMode === 'FLEXIBLE' ? t.suggestedPriceMinor : null,
+    maximumPriceMinor: priceMode === 'FLEXIBLE' ? t.maximumPriceMinor : null,
+    offerKind: t.offerKind ?? 'STANDARD',
+    foundingCapacity: t.offerKind === 'FOUNDING' ? t.foundingCapacity : null,
+  };
 }
 export function fetchMyCreatorApplication(options: { signal?: AbortSignal; expectedAccountId?: string } = {}) {
   return apiRequest<unknown>('/creator-applications', { method: 'GET', signal: options.signal, expectedAccountId: options.expectedAccountId });
@@ -55,11 +90,11 @@ export function fetchMyCreatorPlans(options: { limit?: number; cursor?: string |
 }
 export function createMyCreatorPlan(terms: CreatorPlanTerms, idempotencyKey: string, expectedAccountId?: string) {
   validTerms(terms); validKey(idempotencyKey);
-  return apiRequest<unknown>('/membership/plans', { method: 'POST', idempotencyKey, body: JSON.stringify({ ...terms, trialPeriodDays: 0 }), expectedAccountId });
+  return apiRequest<unknown>('/membership/plans', { method: 'POST', idempotencyKey, body: JSON.stringify({ ...canonicalTerms(terms), trialPeriodDays: 0 }), expectedAccountId });
 }
 export function updateMyCreatorPlan(planId: string, etag: string, terms: CreatorPlanTerms, idempotencyKey: string, expectedAccountId?: string) {
   validId(planId); validEtag(etag); validTerms(terms); validKey(idempotencyKey);
-  return apiRequest<unknown>('/membership/plans/' + encodeURIComponent(planId), { method: 'PUT', headers: { 'If-Match': etag }, idempotencyKey, body: JSON.stringify(terms), expectedAccountId });
+  return apiRequest<unknown>('/membership/plans/' + encodeURIComponent(planId), { method: 'PUT', headers: { 'If-Match': etag }, idempotencyKey, body: JSON.stringify(canonicalTerms(terms)), expectedAccountId });
 }
 export function publishMyCreatorPlan(planId: string, etag: string, expectedAccountId?: string) {
   validId(planId); validEtag(etag);

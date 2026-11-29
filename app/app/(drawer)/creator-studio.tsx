@@ -20,11 +20,11 @@ const TYPES = [
 ] as const;
 const makeKey = (prefix: string) => prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
 const message = (r: any, fallback: string) => r.error?.message || getApiErrorMessage(r.data, fallback, r.response.status);
-function Field({ label, value, onChangeText, placeholder, multiline = false, numeric = false }: any) {
+function Field({ label, value, onChangeText, placeholder, multiline = false, numeric = false, disabled = false }: any) {
   return <View className="mb-3">
     <Text className="mb-1 text-sm font-semibold text-neutral-700 dark:text-neutral-300">{label}</Text>
     <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#888"
-      keyboardType={numeric ? 'numeric' : 'default'} multiline={multiline} maxLength={multiline ? 2000 : 120}
+      editable={!disabled} keyboardType={numeric ? 'numeric' : 'default'} multiline={multiline} maxLength={multiline ? 2000 : 120}
       textAlignVertical={multiline ? 'top' : 'center'}
       className={'rounded-xl border border-neutral-200 bg-white px-3 py-3 text-neutral-900 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white ' + (multiline ? 'min-h-24' : 'min-h-12')} />
   </View>;
@@ -40,11 +40,26 @@ function validApp(v: any): v is CreatorApplication {
     typeof v.grant_state === 'string' && typeof v.version === 'number' && typeof v.created_at === 'string';
 }
 function validPlan(v: any): v is CreatorPlan {
-  return !!v && typeof v.planId === 'string' && /^plan_[a-f0-9]{64}$/.test(v.planId) &&
-    typeof v.creatorId === 'string' && typeof v.name === 'string' && typeof v.tier === 'string' &&
-    ['MONTHLY','YEARLY'].includes(v.billingInterval) && Number.isSafeInteger(v.priceMinor) &&
-    typeof v.currency === 'string' && Array.isArray(v.benefits) &&
-    ['DRAFT','ACTIVE','PAUSED','RETIRED'].includes(v.status) && typeof v.etag === 'string';
+  if (!v || typeof v.planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(v.planId) ||
+      typeof v.creatorId !== 'string' || typeof v.name !== 'string' || typeof v.tier !== 'string' ||
+      !['MONTHLY','YEARLY'].includes(v.billingInterval) || typeof v.currency !== 'string' ||
+      !Array.isArray(v.benefits) || !['DRAFT','ACTIVE','PAUSED','RETIRED'].includes(v.status) ||
+      typeof v.etag !== 'string') return false;
+  const mode = v.priceMode ?? 'FIXED';
+  const kind = v.offerKind ?? 'STANDARD';
+  const priceValid = mode === 'FIXED'
+    ? Number.isSafeInteger(v.priceMinor) && v.priceMinor >= 0 && v.priceMinor <= 2147483647 &&
+      v.minimumPriceMinor == null && v.suggestedPriceMinor == null && v.maximumPriceMinor == null
+    : mode === 'FLEXIBLE' && v.priceMinor === null &&
+      Number.isSafeInteger(v.minimumPriceMinor) && v.minimumPriceMinor >= 1 &&
+      Number.isSafeInteger(v.suggestedPriceMinor) && v.suggestedPriceMinor >= v.minimumPriceMinor &&
+      Number.isSafeInteger(v.maximumPriceMinor) && v.maximumPriceMinor >= v.suggestedPriceMinor &&
+      v.maximumPriceMinor <= 2147483647;
+  const offerValid = kind === 'STANDARD' ? v.foundingCapacity == null :
+    kind === 'FOUNDING' && Number.isSafeInteger(v.foundingCapacity) && v.foundingCapacity >= 1 && v.foundingCapacity <= 2147483647 &&
+    (mode !== 'FIXED' || v.priceMinor >= 1);
+  return priceValid && offerValid && v.benefits.length <= 20 &&
+    v.benefits.every((b: unknown) => typeof b === 'string' && b.length > 0 && b.length <= 180);
 }
 function priceLabel(minor: number, currency: string) {
   try {
@@ -74,7 +89,13 @@ export default function CreatorStudioScreen() {
   const [name, setName] = useState('');
   const [tier, setTier] = useState('supporter');
   const [interval, setInterval] = useState<'MONTHLY'|'YEARLY'>('MONTHLY');
+  const [priceMode, setPriceMode] = useState<'FIXED'|'FLEXIBLE'>('FIXED');
   const [price, setPrice] = useState('900');
+  const [minimumPrice, setMinimumPrice] = useState('500');
+  const [suggestedPrice, setSuggestedPrice] = useState('900');
+  const [maximumPrice, setMaximumPrice] = useState('2000');
+  const [offerKind, setOfferKind] = useState<'STANDARD'|'FOUNDING'>('STANDARD');
+  const [foundingCapacity, setFoundingCapacity] = useState('100');
   const [currency, setCurrency] = useState('USD');
   const [benefits, setBenefits] = useState('会员专属内容');
   const [editing, setEditing] = useState<CreatorPlan | null>(null);
@@ -124,7 +145,13 @@ export default function CreatorStudioScreen() {
       setName('');
       setTier('supporter');
       setInterval('MONTHLY');
+      setPriceMode('FIXED');
       setPrice('900');
+      setMinimumPrice('500');
+      setSuggestedPrice('900');
+      setMaximumPrice('2000');
+      setOfferKind('STANDARD');
+      setFoundingCapacity('100');
       setCurrency('USD');
       setBenefits('会员专属内容');
       setSaving(false);
@@ -151,13 +178,34 @@ export default function CreatorStudioScreen() {
     finally { if (isCurrentViewer(owner)) setSaving(false); }
   }, [creatorType, load, saving, statement, viewerId]);
 
-  const clearEditor = () => { setEditing(null); setName(''); setTier('supporter'); setInterval('MONTHLY'); setPrice('900'); setCurrency('USD'); setBenefits('会员专属内容'); };
-  const editPlan = (p: CreatorPlan) => { setEditing(p); setName(p.name); setTier(p.tier); setInterval(p.billingInterval); setPrice(String(p.priceMinor)); setCurrency(p.currency); setBenefits(p.benefits.join('\n')); };
+  const clearEditor = () => {
+    setEditing(null); setName(''); setTier('supporter'); setInterval('MONTHLY');
+    setPriceMode('FIXED'); setPrice('900'); setMinimumPrice('500'); setSuggestedPrice('900');
+    setMaximumPrice('2000'); setOfferKind('STANDARD'); setFoundingCapacity('100');
+    setCurrency('USD'); setBenefits('会员专属内容');
+  };
+  const editPlan = (p: CreatorPlan) => {
+    const mode = p.priceMode ?? 'FIXED';
+    setEditing(p); setName(p.name); setTier(p.tier); setInterval(p.billingInterval);
+    setPriceMode(mode); setPrice(p.priceMinor == null ? '' : String(p.priceMinor));
+    setMinimumPrice(p.minimumPriceMinor == null ? '500' : String(p.minimumPriceMinor));
+    setSuggestedPrice(p.suggestedPriceMinor == null ? '900' : String(p.suggestedPriceMinor));
+    setMaximumPrice(p.maximumPriceMinor == null ? '2000' : String(p.maximumPriceMinor));
+    setOfferKind(p.offerKind ?? 'STANDARD');
+    setFoundingCapacity(p.foundingCapacity == null ? '100' : String(p.foundingCapacity));
+    setCurrency(p.currency); setBenefits(p.benefits.join('\n'));
+  };
   const savePlan = async () => {
     if (saving) return;
     const terms: CreatorPlanTerms = {
       name: name.trim(), tier: tier.trim().toLowerCase(), billingInterval: interval,
-      priceMinor: Number(price), currency: currency.trim().toUpperCase(),
+      priceMode,
+      priceMinor: priceMode === 'FIXED' ? Number(price) : null,
+      minimumPriceMinor: priceMode === 'FLEXIBLE' ? Number(minimumPrice) : null,
+      suggestedPriceMinor: priceMode === 'FLEXIBLE' ? Number(suggestedPrice) : null,
+      maximumPriceMinor: priceMode === 'FLEXIBLE' ? Number(maximumPrice) : null,
+      offerKind, foundingCapacity: offerKind === 'FOUNDING' ? Number(foundingCapacity) : null,
+      currency: currency.trim().toUpperCase(),
       benefits: benefits.split('\n').map(x => x.trim()).filter(Boolean),
     };
     const owner = viewerId;
@@ -233,14 +281,47 @@ export default function CreatorStudioScreen() {
           <Field label="方案名称" value={name} onChangeText={setName} placeholder="Supporter" />
           <Field label="方案标识（小写）" value={tier} onChangeText={setTier} placeholder="supporter" />
           <View className="mb-3 flex-row gap-2"><Button title={interval === 'MONTHLY' ? '✓ 月付' : '月付'} secondary={interval !== 'MONTHLY'} onPress={() => setInterval('MONTHLY')} /><Button title={interval === 'YEARLY' ? '✓ 年付' : '年付'} secondary={interval !== 'YEARLY'} onPress={() => setInterval('YEARLY')} /></View>
-          <Field label="价格（最小货币单位）" value={price} onChangeText={setPrice} placeholder="900" numeric />
+          <Text className="mb-2 text-sm font-bold text-neutral-800 dark:text-neutral-200">定价方式</Text>
+          <View className="mb-3 flex-row gap-2">
+            <Button title={priceMode === 'FIXED' ? '✓ 固定价格' : '固定价格'} secondary={priceMode !== 'FIXED'} onPress={() => setPriceMode('FIXED')} />
+            <Button title={priceMode === 'FLEXIBLE' ? '✓ 灵活支持价' : '灵活支持价'} secondary={priceMode !== 'FLEXIBLE'} onPress={() => setPriceMode('FLEXIBLE')} />
+          </View>
+          {priceMode === 'FIXED'
+            ? <Field label="价格（最小货币单位）" value={price} onChangeText={setPrice} placeholder="900" numeric />
+            : <>
+                <Field label="最低金额（最小货币单位）" value={minimumPrice} onChangeText={setMinimumPrice} placeholder="500" numeric />
+                <Field label="建议金额（最小货币单位）" value={suggestedPrice} onChangeText={setSuggestedPrice} placeholder="900" numeric />
+                <Field label="最高金额（最小货币单位）" value={maximumPrice} onChangeText={setMaximumPrice} placeholder="2000" numeric />
+                <Text className="mb-3 text-xs text-neutral-500">用户只能在最低与最高金额之间选择；建议金额仅作为默认值。</Text>
+              </>}
+          <Text className="mb-2 text-sm font-bold text-neutral-800 dark:text-neutral-200">方案类型</Text>
+          <View className="mb-3 flex-row gap-2">
+            <Button title={offerKind === 'STANDARD' ? '✓ 标准会员' : '标准会员'} secondary={offerKind !== 'STANDARD'} disabled={editing?.offerKind === 'FOUNDING'} onPress={() => setOfferKind('STANDARD')} />
+            <Button title={offerKind === 'FOUNDING' ? '✓ 创始会员' : '创始会员'} secondary={offerKind !== 'FOUNDING'} onPress={() => setOfferKind('FOUNDING')} />
+          </View>
+          {offerKind === 'FOUNDING' ? <>
+            <Field label="创始会员总名额（创建后不可更改）" value={foundingCapacity} onChangeText={setFoundingCapacity} placeholder="100" numeric disabled={editing?.offerKind === 'FOUNDING'} />
+            {editing?.offerKind === 'FOUNDING' ? <Text className="mb-3 text-xs text-neutral-500">创始会员类型与总名额由服务端永久锁定；编辑不会重置已占用名额。</Text> : null}
+          </> : null}
           <Field label="货币代码" value={currency} onChangeText={setCurrency} placeholder="USD" />
           <Field label="会员权益（每行一项）" value={benefits} onChangeText={setBenefits} placeholder="会员专属内容" multiline />
-          <View className="flex-row gap-2"><View className="flex-1"><Button title={saving ? '保存中…' : editing ? '保存修改' : '创建草稿'} disabled={saving || !name.trim() || !/^\d+$/.test(price)} onPress={() => void savePlan()} /></View>{editing ? <Button title="取消编辑" secondary disabled={saving} onPress={clearEditor} /> : null}</View>
+          <View className="flex-row gap-2"><View className="flex-1"><Button title={saving ? '保存中…' : editing ? '保存修改' : '创建草稿'}
+            disabled={saving || !name.trim() ||
+              (priceMode === 'FIXED' ? !/^\d+$/.test(price) || Number(price) < (offerKind === 'FOUNDING' ? 1 : 0) :
+                !/^\d+$/.test(minimumPrice) || !/^\d+$/.test(suggestedPrice) || !/^\d+$/.test(maximumPrice) ||
+                Number(minimumPrice) < 1 || Number(minimumPrice) > Number(suggestedPrice) || Number(suggestedPrice) > Number(maximumPrice) || Number(maximumPrice) > 2147483647) ||
+              (offerKind === 'FOUNDING' && (!/^\d+$/.test(foundingCapacity) || Number(foundingCapacity) < 1 || Number(foundingCapacity) > 2147483647))}
+            onPress={() => void savePlan()} /></View>{editing ? <Button title="取消编辑" secondary disabled={saving} onPress={clearEditor} /> : null}</View>
         </View>
         {visiblePlans.length ? visiblePlans.map(p => <View key={p.planId} className="mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
           <View className="flex-row items-start justify-between"><View className="flex-1"><Text className="text-lg font-extrabold text-neutral-900 dark:text-white">{p.name}</Text><Text className="mt-1 text-xs text-neutral-500">{p.tier} · {p.billingInterval === 'MONTHLY' ? '月付' : '年付'}</Text></View><Text className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">{({DRAFT:'草稿',ACTIVE:'公开销售中',PAUSED:'已暂停',RETIRED:'已退役'} as const)[p.status]}</Text></View>
-          <Text className="mt-3 text-xl font-extrabold text-neutral-900 dark:text-white">{priceLabel(p.priceMinor, p.currency)}</Text>
+          <Text className="mt-3 text-xl font-extrabold text-neutral-900 dark:text-white">
+            {p.priceMode === 'FLEXIBLE'
+              ? priceLabel(p.minimumPriceMinor ?? 0, p.currency) + ' – ' + priceLabel(p.maximumPriceMinor ?? 0, p.currency)
+              : priceLabel(p.priceMinor ?? 0, p.currency)}
+          </Text>
+          {p.priceMode === 'FLEXIBLE' ? <Text className="mt-1 text-xs text-neutral-500">建议：{priceLabel(p.suggestedPriceMinor ?? 0, p.currency)}</Text> : null}
+          {p.offerKind === 'FOUNDING' ? <Text className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-400">创始会员 · 总名额 {p.foundingCapacity}</Text> : null}
           {p.benefits.map(b => <Text key={b} className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">• {b}</Text>)}
           <View className="mt-4 flex-row flex-wrap gap-2"><Button title="编辑" secondary disabled={busyPlan === p.planId || p.status === 'RETIRED'} onPress={() => editPlan(p)} />{p.status === 'DRAFT' ? <Button title="发布" disabled={busyPlan === p.planId} onPress={() => planAction(p,'publish')} /> : null}{p.status === 'ACTIVE' ? <Button title="暂停销售" secondary disabled={busyPlan === p.planId} onPress={() => planAction(p,'pause')} /> : null}{p.status === 'PAUSED' ? <Button title="恢复销售" disabled={busyPlan === p.planId} onPress={() => planAction(p,'resume')} /> : null}{p.status !== 'RETIRED' ? <Button title="退役" secondary disabled={busyPlan === p.planId} onPress={() => planAction(p,'retire')} /> : null}</View>
         </View>) : <View className="rounded-2xl bg-neutral-50 p-5 dark:bg-neutral-900"><Text className="text-center text-sm text-neutral-500">还没有会员方案。创建第一个草稿开始配置。</Text></View>}
