@@ -134,3 +134,15 @@ These phases extend the lifecycle/access-control audit without claiming that all
 - New findings: `AUD-LIFECYCLE-003` P2 VERIFYING (ordinary detail exposes owner-owned DELETED content); `AUD-LIFECYCLE-004` P2 VERIFYING (missing deletion audit tuple); `AUD-MEDIA-002` P3 VERIFYING (physical R2 erasure not demonstrated by current E2E).
 - `AUD-LIFECYCLE-001` remains VERIFYING for general W03 outbox dispatch and downstream convergence; `AUD-LIFECYCLE-002` remains VERIFYING for content/media retention, legal hold, restore window, shared references, comment anonymization, backup expiry and purge; `AUD-MEDIA-001` remains VERIFYING.
 - Source review only: no tests run, no deployed Cloudflare/Neon/R2 resources queried, no production records accessed, no code changes and no PR merge.
+
+
+## Latest continuation record — Phase 10 (2026-11-29)
+
+- Reviewed W05 comment runtime/mutation/list SQL, favorite runtime/list adapter, repost store, social summary read adapter, W05 schema/README, docs/306, docs/73 and content state machine at main SHA `285b82651ca0dc7c7fad6fced6723f71ca514371`.
+- Content state machine requires `comment.anonymize` as a DELETED side effect; docs/306 says published comments are anonymized to preserve discussion context.
+- W05 author-initiated comment DELETE instead marks a published leaf comment `AUTHOR_DELETED`; its SQL changes state/updated_at but retains body and author_user_id. This author-requested tombstone is distinct from parent-content deletion anonymization and is not independently classified as a defect.
+- W05 comment list filters to PUBLISHED and the route requires current W03 published parent context. This prevents ordinary public reads after parent unpublish/delete but does not anonymize identity-bearing records at rest.
+- Repository source search located no W05 content-deletion anonymization handler or SQL path. New `AUD-LIFECYCLE-005` P2 VERIFYING records the missing source evidence; it is related to but distinct from W03 outbox dispatch finding AUD-LIFECYCLE-001.
+- Favorite List is actor-scoped and bounded, but its read adapter returns target IDs without W03 state hydration. docs/73 requires deleted/unavailable item states for major lists; App hydration path remains to be traced, so no defect is asserted yet.
+- Favorite writes/status and Repost create validate W03 publication; Repost source requires feed/read paths to revalidate visibility. No evidence supports deleting all likes/favorites/reposts on content soft-delete.
+- No tests run, no production DB/deployed resources accessed, no source changes and no PR merge.
