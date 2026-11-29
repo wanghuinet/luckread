@@ -110,5 +110,5 @@ test('creates and publishes a flexible founding plan, then handles a stale revis
   await page.getByRole('button', { name: '编辑方案' }).click()
   await page.getByLabel('方案名称').last().fill('Updated Founding Supporter')
   await page.getByRole('button', { name: '保存新版本' }).click()
-  await expect(page.getByRole('alert')).toContainText('方案已在其他位置变更，请刷新后重试。')
+  await expect(page.locator('p[role="alert"]')).toContainText('方案已在其他位置变更，请刷新后重试。')
 })
