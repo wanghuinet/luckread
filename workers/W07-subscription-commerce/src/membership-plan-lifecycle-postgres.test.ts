@@ -147,6 +147,97 @@ describe('native PostgreSQL membership plan lifecycle writes', () => {
     expect(release).toHaveBeenCalledTimes(1)
   })
 
+  it('creates an immutable flexible founding price revision without changing lifetime capacity', async () => {
+    let current = planRow({
+      status: 'ACTIVE', visibility: 'PUBLIC', version: 2, current_version: 1,
+      offer_kind: 'FOUNDING', founding_capacity: 100,
+      price_mode: 'FLEXIBLE', price_minor: null,
+      minimum_price_minor: 500, suggested_price_minor: 1000, maximum_price_minor: 2000,
+    });
+    const transactionCalls: Array<{ sql: string; values: unknown[] }> = [];
+    const clientQuery = vi.fn(async (sql: string, values: unknown[] = []) => {
+      transactionCalls.push({ sql, values });
+      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') {
+        return { rows: [], rowCount: null };
+      }
+      if (sql.startsWith('INSERT INTO membership_plan_versions')) {
+        return { rows: [{ plan_id: planId }], rowCount: 1 };
+      }
+      if (sql.startsWith('UPDATE membership_plans SET current_version')) {
+        current = {
+          ...current,
+          current_version: 2,
+          name: 'Founding Plus',
+          tier: 'founding_plus',
+          billing_interval: 'YEARLY',
+          price_minor: null,
+          price_mode: 'FLEXIBLE',
+          minimum_price_minor: 600,
+          suggested_price_minor: 1250,
+          maximum_price_minor: 3000,
+          founding_capacity: 100,
+          benefits_json: JSON.stringify(['founding-badge', 'founding-posts']),
+          updated_at: values[1] as string,
+          version: 3,
+        };
+        return { rows: [{ plan_id: planId }], rowCount: 1 };
+      }
+      throw new Error('unexpected PostgreSQL flexible founding revision SQL');
+    });
+    const release = vi.fn();
+    const client = { query: clientQuery, release } as unknown as W07WebhookPostgresClient;
+    const pg = pgPool(async () => ({ rows: [current], rowCount: 1 }), async () => client);
+
+    const result = await reviseMembershipPlan(pg.pool, creatorId, planId, '"lr-plan-v2"', {
+      name: 'Founding Plus',
+      tier: 'founding_plus',
+      billingInterval: 'YEARLY',
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 600,
+      suggestedPriceMinor: 1250,
+      maximumPriceMinor: 3000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+      currency: 'USD',
+      benefits: ['founding-badge', 'founding-posts'],
+    });
+
+    expect(result).toMatchObject({
+      planId,
+      planVersion: 2,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 600,
+      suggestedPriceMinor: 1250,
+      maximumPriceMinor: 3000,
+      version: 3,
+      etag: '"lr-plan-v3"',
+      replayed: false,
+    });
+    expect(transactionCalls.map(x => x.sql)).toEqual([
+      'BEGIN',
+      expect.stringContaining('INSERT INTO membership_plan_versions'),
+      expect.stringContaining('UPDATE membership_plans SET current_version'),
+      'COMMIT',
+    ]);
+    expect(transactionCalls[1]?.values).toEqual([
+      planId, 2, 'Founding Plus', 'founding_plus', 'YEARLY', null, 'FLEXIBLE',
+      600, 1250, 3000, 'FOUNDING', 100, 'USD',
+      JSON.stringify(['founding-badge', 'founding-posts']), 7, expect.any(String),
+      planId, creatorId, 1, 2,
+    ]);
+    expect(transactionCalls[2]?.values).toEqual([
+      2, expect.any(String), planId, creatorId, 1, 2, 2,
+      'Founding Plus', 'founding_plus', 'YEARLY', null, 'FLEXIBLE',
+      600, 1250, 3000, 'FOUNDING', 100, 'USD',
+      JSON.stringify(['founding-badge', 'founding-posts']), 7,
+    ]);
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
   it('does not allow a founding offer capacity to be reset by a later plan version', async () => {
     const current = planRow({
       offer_kind: 'FOUNDING',
