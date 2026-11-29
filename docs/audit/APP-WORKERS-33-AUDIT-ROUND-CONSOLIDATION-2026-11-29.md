@@ -146,3 +146,15 @@ These phases extend the lifecycle/access-control audit without claiming that all
 - Favorite List is actor-scoped and bounded, but its read adapter returns target IDs without W03 state hydration. docs/73 requires deleted/unavailable item states for major lists; App hydration path remains to be traced, so no defect is asserted yet.
 - Favorite writes/status and Repost create validate W03 publication; Repost source requires feed/read paths to revalidate visibility. No evidence supports deleting all likes/favorites/reposts on content soft-delete.
 - No tests run, no production DB/deployed resources accessed, no source changes and no PR merge.
+
+
+## Latest continuation record — Phase 11 (2026-11-29)
+
+- Reviewed W03 outbox persistence contract, W03 schema/triggers/manifest/entry, W04 manifest and Queue consumer, W05 manifest/runtime, W06 manifest and moderation scheduled drain, W10 manifest/Workflow, W01 bookmark adapter, and App bookmark/profile-liked/replies screens at main SHA `285b82651ca0dc7c7fad6fced6723f71ca514371`.
+- W03 transactionally creates content outbox events. Persistence contract defines the outbox as the authoritative async bridge and includes `published_at`, but current W03 manifest/entry has no Queue, Cron, Workflow or scheduled dispatcher. W03 scheduled-due/publish endpoints are not outbox delivery.
+- W04 has only the AUTH-013 account-state Queue consumer; W05's Cron/Workflow handles notification push; W06's Queue handles AUTH-013 and its Cron drains moderation decision outbox toward W03; W10 currently exposes membership-renewal Workflow. None is a W03 general content-outbox consumer.
+- Repository searches found no executable claim/lease/retry/DLQ/replay/acknowledgement path for `content_outbox_events` or update of its `published_at`. AUD-LIFECYCLE-001 remains P1 VERIFYING with a high-confidence repository-source gap candidate; external Cloudflare/Neon infrastructure must be checked before claiming deployed delivery is absent.
+- Correction to Phase 10 provisional note: W05 Favorite List IDs are hydrated by W01 through W03 `/internal/content/bookmarked-items`, which calls `listPublishedContentsByIds`; therefore deleted/unpublished favorite targets are filtered before App receives bookmark items. App bookmarks also reconciles W05 favorite status. No stale-bookmark finding is raised.
+- App profile liked-content and replies fetch canonical W03 detail and skip inaccessible/non-PUBLISHED parent content. No new App stale-content finding asserted.
+- AUD-LIFECYCLE-005 remains P2 VERIFYING for the missing located content-deletion comment anonymization handler; W05 notification push Cron is not that handler.
+- No tests run, no production DB or deployed resource inventory queried, no source code changed and no PR merged.
