@@ -44,7 +44,10 @@ test('creates, updates, publishes, pauses and resumes plans using server version
     '/membership/plans/' + id + '/lifecycle',
     '/membership/plans/' + id + '/lifecycle',
   ]);
-  expect(JSON.parse(calls[0].options.body)).toMatchObject({ ...terms, trialPeriodDays: 0 });
+  expect(JSON.parse(calls[0].options.body)).toMatchObject({
+    ...terms, priceMode: 'FIXED', minimumPriceMinor: null, suggestedPriceMinor: null,
+    maximumPriceMinor: null, offerKind: 'STANDARD', foundingCapacity: null, trialPeriodDays: 0,
+  });
   expect(calls.every(call => call.options.expectedAccountId === 'viewer_a')).toBe(true);
   expect(calls[1].options.headers).toEqual({ 'If-Match': '"lr-plan-v1"' });
   expect(calls[2].options.headers).toEqual({ 'If-Match': '"lr-plan-v1"' });
