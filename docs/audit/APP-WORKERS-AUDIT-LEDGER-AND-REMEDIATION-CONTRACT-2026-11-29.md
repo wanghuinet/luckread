@@ -81,3 +81,21 @@ After the audit phase is sufficiently complete, implement ledger-linked fixes an
 - be reviewed in PR; merge only with explicit user instruction.
 
 This ledger is an evolving audit record and does not claim the full audit is complete.
+
+
+## 7. Phase 2 — Content lifecycle / delete / deindex reconciliation (2026-11-29)
+
+- Audited current `main` snapshot at `f0c20d6c61a31038023b749c8c849626afb61bb5` using current source retrieval. PR #2381 branch is documentation-only and remains unmerged.
+- Examined `workers/W03-content/src/content-runtime.ts`, `workers/W03-content/src/index.ts`, `workers/W03-content/src/public-content-list-read-store-postgres.ts`, `workers/W04-feed-search/src/index.ts`, `contracts/state-machines/content.json`, and `contracts/api/content-operation-policy.v1.json`.
+- Runtime evidence confirmed in source: public list/search adapter restricts reads to `state = 'PUBLISHED'`; mutation runtime contains explicit transition eligibility checks, If-Match/idempotency guards and delete path for owned content; current lifecycle contract describes feed/search/cache removal side-effects for UNPUBLISHED/DELETED/ARCHIVED.
+- **No end-to-end proof yet** that successful state/delete mutation atomically persists or reliably delivers projection/deindex/cache invalidation across W03/W04/W05 and public detail/search/feed surfaces. Search index/queue/outbox consumer evidence and live integration execution remain unverified. This is a proof gap, not an asserted leak or confirmed vulnerability.
+
+| ID | Severity | Status | Finding | Evidence / paths | Closure evidence |
+|---|---|---|---|---|---|
+| AUD-LIFECYCLE-001 | P1 provisional | VERIFYING | Lifecycle mutation → feed/search projection/deindex/cache invalidation delivery and retry/idempotency consistency is not evidenced end-to-end; contract specifies effects, current reviewed source slice does not establish complete consumer delivery. | `workers/W03-content/src/content-runtime.ts`; `workers/W03-content/src/index.ts`; `workers/W04-feed-search/src/index.ts`; `contracts/state-machines/content.json`; `contracts/api/content-operation-policy.v1.json` | Trace authoritative mutation/outbox, consumer routing, projection/index tombstone, cache invalidation and retry/dead-letter; automated integration tests covering publish/unpublish/archive/delete/restore and public list/detail/search/feed stale reads at current SHA. |
+| AUD-LIFECYCLE-002 | P2 provisional | VERIFYING | Contract-to-implementation evidence for delete retention, restore-window, media-reference disposition and comment anonymization remains incomplete; state-machine JSON defines effects/soft-delete variants but source evidence reviewed does not yet establish all of them. | Same contract paths plus W03 delete/restore mutation stores | Confirm persistence schema and transactions, retention policy, restore boundary, media deletion/reference policy and comment anonymization; test boundary and rollback cases. |
+
+### Phase checkpoint
+- Confirmed source-only observations are distinguished from tests executed; **no tests run** in this phase.
+- No code modifications. No PR merge.
+- Next phase: trace W03 mutation-store SQL/Neon transactions, outbox schema and projection consumers (including W04/W05/W06/W08 as applicable), then test source inventory and cache/detail/feed/search consistency. Only add findings after correlation to these IDs.
