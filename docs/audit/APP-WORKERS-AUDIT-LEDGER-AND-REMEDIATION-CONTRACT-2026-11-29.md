@@ -185,3 +185,40 @@ Repository-wide symbol search for `content.deleted`, `content.state_changed`, `c
 - Source tree evidence now distinguishes three independent outboxes: W03 content lifecycle, W05 messaging realtime, W06 moderation enforcement.
 - No tests executed; no deployment resources inspected; no source changes; no PR merge.
 - Next: trace read-side consistency and all W03 mutations against search/detail/feed/profile/social surfaces; separately inspect deployment bindings and migration/runtime rollout evidence before final production severity confirmation.
+
+
+## 11. Phase 5 — current-main Worker deployment topology and content-outbox routing (2026-11-29)
+
+### Exact baseline and repository inventory
+- Current main SHA: `285b82651ca0dc7c7fad6fced6723f71ca514371`.
+- Recursive Git tree retrieval completed with `truncated=false`; 3,951 total tree entries, including 3,435 blob paths. This is the complete path inventory for this commit.
+- PR #2381 remains Open and unmerged. Its head is `f224530f10fd06607940bafe366be01701a05841`, base is still the older `f0c20d6c61a31038023b749c8c849626afb61bb5`; current GitHub PR metadata reports `mergeable=true`. It has not been rebased in this phase.
+
+### Current Worker manifest evidence
+- W03 `workers/W03-content/wrangler.jsonc`: binds W07_SUBSCRIPTION and Hyperdrive `HYPERDRIVE_CONTENT_PG`; no Queue producer/consumer declaration, Cron trigger, Workflow binding, or W04/W05 projection service binding is present in this manifest.
+- W03 deployment entry `workers/W03-content/src/entry.ts` exports the content router from `createW03ContentWorker` with read/mutation store providers; it does not add a scheduled or queue handler.
+- W04 `workers/W04-feed-search/wrangler.jsonc`: service bindings W05_SOCIAL and W03_CONTENT; its only declared Queue consumer is `luckread-auth013-account-state-projection` with AUTH-013 DLQ and serialized batch settings. W04 `src/index.ts` queue handler applies `identity.account_state_changed` projection updates; it is not a content lifecycle consumer.
+- W05 manifest contains messaging realtime Durable Object, notification Workflow and Cron for messaging outbox. No W03 content-outbox binding/consumer is declared.
+- W06 manifest binds W03 moderation service and declares AUTH-013 account-state Queue consumer plus one-minute Cron. W06 scheduled handler calls `drainModerationOutbox`; this is the separate W06 moderation-decision outbox described in Phase 4.
+- W10 manifest contains membership-renewal Workflow and W07 service binding; it does not declare a W03 content lifecycle queue/consumer.
+- Repository-wide GitHub code searches for `content_outbox_events`, `published_at content_outbox_events`, `content.deleted content.state_changed`, `content lifecycle outbox dispatcher`, and `content_outbox_events listReadyOutbox` returned W03 schema/trigger/mutation sources, persistence contract and test sources, but no executable W03 content-outbox dispatcher/consumer. Search is not a substitute for external Cloudflare resource inspection; the repository tree and manifests are the stronger source-boundary evidence here.
+
+### Lifecycle consequence and finding disposition
+- W03's PostgreSQL schema creates content lifecycle and relationship/series/collection outbox rows transactionally. The outbox has `published_at` and a pending index, but the current W03 Worker deployment manifest and entrypoint provide no in-repository scheduled/queue drain implementation or producer binding.
+- The persistence contract `contracts/persistence/CONTENT-ARTICLE-d1-02-persistence.v1.json` describes this outbox as the authoritative mutation-to-async bridge for projection/search/notification side effects. No current-main source path found in this phase demonstrates how pending W03 rows become delivered events or how `published_at` is advanced.
+- W06 moderation delivery is a different, implemented direction: moderation decision outbox → W03 state transition. It does not drain W03 content lifecycle events.
+- W05 messaging outbox and W10 shared Queue helpers are also separate domains and do not prove W03 content event delivery.
+- Therefore `AUD-LIFECYCLE-001` remains `VERIFYING`, but is now a high-confidence repository-source implementation gap: general W03 lifecycle outbox generation exists, while a matching in-repository delivery path, producer/consumer binding, retry/DLQ/replay and acknowledgement update path was not found in the complete current-main tree. Do not claim a deployed Cloudflare resource is absent until account-level deployment inventory is checked. If this async propagation is required by the persistence contract and no external dispatcher is deliberately configured, it is a P1 implementation defect.
+- `AUD-LIFECYCLE-002` remains `VERIFYING`; delete retention, restore window, media disposition and comment anonymization still need separate persistence/API trace.
+
+### Required closure evidence
+1. Establish whether any external Cloudflare Queue producer, Cron Trigger, Workflow, Durable Object or external service reads W03 Neon `content_outbox_events`. If none exists, implement a W03-owned or explicitly assigned dispatcher under a contract-approved ownership boundary.
+2. Define event envelope/schema/version, destination routing, per-aggregate ordering, idempotent consumer behavior, lease/claim concurrency, retry/backoff, terminal failure/DLQ, replay, and `published_at` acknowledgement semantics.
+3. Demonstrate current-SHA integration evidence for create/update/publish/unpublish/archive/delete/restore and relationship/series/collection events through W04/W05 projections and public list/detail/search/feed; verify stale caches and permission filters.
+4. Inspect live Cloudflare bindings/resources and Neon pending-row counts without exposing secrets or raw user data. Source manifests alone do not establish deployed state.
+
+### Phase checkpoint
+- Current-main tree and W03/W04/W05/W06/W10 manifests inspected.
+- W06 moderation, W04 AUTH-013 account-state, W05 messaging and W10 membership renewal paths correctly separated from W03 lifecycle outbox.
+- No source code modified; no tests executed; no deployment/runtime verification performed; PR #2381 not merged.
+- Next large phase: trace public content detail, profile replies/likes, feed and search reads against current W03 lifecycle state, then reconcile delete/restore/media/comment retention and Block/Mute filters. Inspect live Cloudflare resource inventory only where authorized and available.
