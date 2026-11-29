@@ -819,9 +819,14 @@ function validMembershipPlanPrice(body: Record<string, unknown>): boolean {
 
 function validMembershipPlanOffer(body: Record<string, unknown>): boolean {
   if (body.offerKind === 'STANDARD') return body.foundingCapacity === null
-  return body.offerKind === 'FOUNDING' && body.priceMode === 'FIXED' &&
-    typeof body.foundingCapacity === 'number' && Number.isSafeInteger(body.foundingCapacity) &&
-    body.foundingCapacity >= 1 && body.foundingCapacity <= 2_147_483_647
+  if (body.offerKind !== 'FOUNDING' ||
+      typeof body.foundingCapacity !== 'number' || !Number.isSafeInteger(body.foundingCapacity) ||
+      body.foundingCapacity < 1 || body.foundingCapacity > 2_147_483_647) return false
+  if (body.priceMode === 'FIXED') {
+    return typeof body.priceMinor === 'number' && Number.isSafeInteger(body.priceMinor) &&
+      body.priceMinor >= 1 && body.priceMinor <= 2_147_483_647
+  }
+  return body.priceMode === 'FLEXIBLE' && body.priceMinor === null
 }
 
 function parseMembershipPlanAuditInput(value: unknown): MembershipPlanAuditInput {
