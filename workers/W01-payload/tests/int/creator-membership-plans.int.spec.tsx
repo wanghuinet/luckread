@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   fetchJson: vi.fn(),
   getApiErrorMessage: vi.fn((_value: unknown, fallback: string) => fallback),
-  push: vi.fn(),
+  router: { push: vi.fn() },
 }))
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => mocks.router }))
 vi.mock('../../src/lib/client-api.js', () => ({
   fetchJson: mocks.fetchJson,
   getApiErrorMessage: mocks.getApiErrorMessage,
@@ -127,7 +127,7 @@ describe('CreatorMembershipPlans interaction contract', () => {
     render(<CreatorMembershipPlans locale="zh-CN" />)
     await screen.findByText('Founding Supporter')
     fireEvent.click(screen.getByRole('button', { name: '编辑方案' }))
-    fireEvent.change(screen.getByLabelText('方案名称'), { target: { value: 'Updated Founding Supporter' } })
+    fireEvent.change(screen.getAllByLabelText('方案名称')[1], { target: { value: 'Updated Founding Supporter' } })
     const revisionForm = screen.getByText('创建不可变方案版本').closest('form')
     expect(revisionForm).not.toBeNull()
     fireEvent.submit(revisionForm!)
