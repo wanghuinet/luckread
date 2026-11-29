@@ -251,3 +251,53 @@ Repository-wide symbol search for `content.deleted`, `content.state_changed`, `c
 
 ### Next phase
 Trace the public detail service's W07 entitlement check, W03 public list/search and W04 search/feed paths, then W05 comments/thread reads and media resolver behavior after unpublish/delete/restore. Correlate against the content lifecycle state machine and media-operation policy. Keep source evidence, test-source evidence and executed runtime evidence separate.
+
+
+## 13. Phase 7 — W07 entitlement, W05 comment reads and W03 media-reference authorization (2026-11-29)
+
+### Evidence baseline
+- Current main reviewed: `285b82651ca0dc7c7fad6fced6723f71ca514371`.
+- Relevant source files:
+  - `workers/W03-content/src/index.ts`
+  - `workers/W03-content/src/content-runtime.ts`
+  - `workers/W03-content/src/published-media-reference-read-store-postgres.ts`
+  - `workers/W03-content/src/content-runtime.test.ts`
+  - `workers/W05-social/src/comment-runtime.ts`
+  - `workers/W07-subscription-commerce/src/index.ts`
+  - `contracts/transport/W03-W07-content-entitlement-http-binding.v1.json`
+  - `contracts/transport/W05-W03-owned-post-context-http-binding.v1.json`
+  - `docs/176-PRIVACY-DATA-RETENTION-POLICY-v0.1.md`
+- Source and test files were read; no test command, database rehearsal, deployment or runtime request was executed.
+
+### W07 entitlement path — source implementation found
+- W03 GET detail route creates a request-scoped membership decision cache keyed by creatorId and passes the resolver into `getContent`.
+- Resolver calls W07 internal `POST /internal/entitlements/check-creator-membership`, sends caller W03, transport version, correlation ID, principal user ID and layer; it does not forward Authorization/Cookie. Missing binding, malformed response or W07 failure returns 503 (fail closed).
+- W07 route validates POST, W03 transport caller, rejects browser Authorization/Cookie, validates principal/layer and exact one-field creatorId body, then checks active membership through W07 membership PostgreSQL store. It returns only boolean + constrained reason code, not payment/order records.
+- `publicContent` removes title/body/media/cover on denied MEMBERS_ONLY access. Existing source tests cover W07 positive/negative and unavailable behavior, but remain unexecuted in this phase.
+- Search metadata path explicitly omits protected references and requires canonical detail for entitlement check. This is a deliberate authorization boundary, not a missing feature.
+
+### W05 comment list — canonical publication gate found
+- `listComments` requires a W03-provided `PublishedContentSocialContext` whose contentId matches and state is PUBLISHED before querying W05's comment store.
+- W05/W03 transport contract states Comment List GET validates current parent publication through W03 before reading W05-owned comments, likes and Block/Mute relations; it does not join canonical contents in list SQL.
+- Comment PATCH/DELETE runtime validates parent PUBLISHED context before mutation, with an explicit idempotent author-deleted tombstone exception. W05 README documents that create/update/delete write paths are PostgreSQL-backed and keep their final local state/Block/reply-audience guards.
+- The contract explicitly acknowledges a cross-Worker race between W03 validation and W05 read/write. Subsequent requests revalidate. No distributed transaction claim is made.
+
+### W03 media reference authorization
+- PostgreSQL media-reference lookup returns only references attached to `contents.state = 'PUBLISHED'`; it checks body_ref, cover_ref and media_refs_json against normalized canonical LuckRead image/video delivery URLs.
+- Resolver caps lookup at 51 and fails closed for >50, missing rows, malformed/unsupported URL, database errors; a MEMBERS_ONLY reference makes membership the strict policy even when the same URL is also referenced by public content.
+- W07 entitlement is checked for each protected creator reference (except the viewer's own content); anonymous member-only access is denied.
+- Current source test `content-runtime.test.ts` explicitly expects public article and video media references to be allowed when their content is PUBLISHED and PUBLIC. This contradicts a stale explanatory comment in `content-runtime.ts` that says article/video entitlement rules are not represented and the resolver deliberately fails closed for those types. The executable branch and test fixture indicate content accessMode is the actual shared policy; classify as documentation/comment drift, not as a proven authorization bypass. Reconcile the comment with the approved product/contract policy.
+- The W03 lookup checks current publication and accessMode but does not itself prove the underlying R2 object has been physically purged after source deletion. Authorization denial and object erasure are separate controls.
+
+### Retention / purge contract gap
+- `docs/176-PRIVACY-DATA-RETENTION-POLICY-v0.1.md` is explicitly a pre-launch governance baseline. It deliberately does not set concrete durations or a concrete PRIV-004 policy instance; it requires lifecycle convergence across source records, derived data, cache, R2/media, exports and backups, and legal-hold precedence.
+- Consequently, code cannot safely invent a purge delay. The unresolved item is a policy/implementation admission dependency: approve resource-specific retention policy and verify deletion workflow, legal hold, derived projection cleanup, R2 object deletion, backup expiry and purge evidence.
+
+### Findings disposition
+- `AUD-LIFECYCLE-001`: remains VERIFYING. W03/W05 read paths revalidate canonical publication, but general content Outbox dispatch and eventual projection/cache convergence remain unproven.
+- `AUD-LIFECYCLE-002`: remains VERIFYING, now narrowed to the absence of a concrete approved PRIV-004 retention instance and unverified end-to-end purge/object erasure/derived cleanup. Do not invent retention days.
+- New documentation finding `AUD-MEDIA-001` (P3, VERIFYING): stale W03 media resolver comment conflicts with current behavior and tests for public article/video references. Update comment only after contract owner confirms policy; do not alter runtime behavior based on a comment.
+- No confirmed functional defect was established in W07 entitlement or W05 comment-list canonical-state gates from source review.
+
+### Next phase
+Inspect W03 bodyContext multi-reference strictest-policy handling, public media route and W01 media delivery/proxy/cache headers; inspect W05 thread/repost/share/poll/favorite reads for canonical publication revalidation; map delete/restore source transitions against retention workflow and R2 deletion ownership. Separate access denial, cache invalidation, and physical object erasure in findings.
