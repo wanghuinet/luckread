@@ -346,6 +346,6 @@ P0 至少验证：
 
 ```text
 CAPABILITY = COMPLETE
-CONTRACT   = READY (Neon authority + multi-source grant contract alignment required)
+CONTRACT   = READY (Neon authority + multi-source Grant aligned; implementation pending)
 IMPLEMENTATION = PENDING
 ```
