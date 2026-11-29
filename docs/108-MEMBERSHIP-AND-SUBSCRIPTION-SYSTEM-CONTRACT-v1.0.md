@@ -279,15 +279,18 @@ Actor
 
 ## 8. Runtime / Cost
 
-Cloudflare-first：
+当前架构（Neon PostgreSQL 五库）：
 
 ```text
-Workers
-→ D1 authoritative membership state
-→ Queues async renewal/event propagation
-→ Cache/KV hot entitlement checks
-→ DO only when strong per-subscription coordination is required
+APP / H5 / PC
+→ W01 public API
+→ existing Service Bindings
+→ W07 authoritative Neon membership database
+→ W10 Queue for asynchronous event propagation
+→ cache/projections as rebuildable read optimizations
 ```
+
+W03 内容访问只能通过既有领域接口读取权益判定；客户端不得直连 Neon。不得新增 Worker、数据库、Queue 或 Service Binding。
 
 高频 entitlement 检查优先走缓存/派生读取；缓存失效必须可回源到权威状态。
 
@@ -322,7 +325,7 @@ P0 至少验证：
 8. upgrade/downgrade 不产生重复订阅；
 9. creator 只能管理自己拥有的 membership plan；
 10. member-only content 的访问依据 entitlement；
-11. 权益缓存失效后可以从 D1 重建；
+11. 权益缓存失效后必须从 W07 Neon 权威权益/订阅数据重建；
 12. Commerce/Payment/Ledger 故障不会产生伪造的财务事实；
 13. 不修改或复制 Payload Core。
 
@@ -343,6 +346,6 @@ P0 至少验证：
 
 ```text
 CAPABILITY = COMPLETE
-CONTRACT   = READY
+CONTRACT   = READY (Neon authority + multi-source Grant aligned; implementation pending)
 IMPLEMENTATION = PENDING
 ```
