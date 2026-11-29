@@ -121,3 +121,16 @@ These phases extend the lifecycle/access-control audit without claiming that all
 - W03 post-thread SQL is intentionally public-PUBLISHED-only for non-owners and owner-scoped for drafts; members-only thread traversal is not proven as a product requirement.
 - R2 physical purge, approved PRIV-004 retention durations, downstream content-outbox dispatch and full projection/cache convergence remain unresolved. No production execution or deployment evidence was produced.
 - Finding statuses: AUD-LIFECYCLE-001 VERIFYING; AUD-LIFECYCLE-002 VERIFYING; AUD-MEDIA-001 P3 VERIFYING. No new confirmed functional defect in this phase.
+
+
+## Latest continuation record — Phase 9 (2026-11-29)
+
+- Rechecked current main SHA `285b82651ca0dc7c7fad6fced6723f71ca514371` and audit PR #2381; PR remained open and unmerged before this documentation update.
+- W03 `deleteContent` transitions eligible owner content to DELETED with If-Match/idempotency and a trigger-generated transactional outbox event. The reviewed contents schema stores state/version/ETag/updated_at but not `deleted_at`, `deleted_by`, or `delete_reason`, although docs/306 §1.1 requires that tuple.
+- W03 ordinary detail SQL permits `PUBLISHED OR owner_user_id`, so owners can still read their own DELETED records via ordinary detail GET. docs/306 requires soft-deleted content to be hidden from ordinary APIs and accessible only through recycle-bin/restore. No dedicated W03 recycle-bin read route was identified in the inspected route tree/search.
+- DELETED → RESTORED → DRAFT is admitted by the state-transition logic, but the reviewed path did not establish the documented default 30-day restore window.
+- Important correction to prior phases: a production engineering PRIV-004 policy instance does exist, but it is scoped only to `authRegister / ACCOUNT_REGISTRATION / LEGAL_AUDIT` consent records. Its 730-day value is explicitly not a jurisdiction-specific legal requirement and does not authorize content/media retention or purge. AUD-LIFECYCLE-002 is narrowed to those content/media-specific gaps.
+- W01 media DELETE delegates to Payload's owner-scoped Media delete access and configured R2 storage adapter. The current media lifecycle E2E verifies API detail/list disappearance, but not direct R2 object absence or post-delete delivery failure. This is an evidence gap, not proof that the adapter fails to delete.
+- New findings: `AUD-LIFECYCLE-003` P2 VERIFYING (ordinary detail exposes owner-owned DELETED content); `AUD-LIFECYCLE-004` P2 VERIFYING (missing deletion audit tuple); `AUD-MEDIA-002` P3 VERIFYING (physical R2 erasure not demonstrated by current E2E).
+- `AUD-LIFECYCLE-001` remains VERIFYING for general W03 outbox dispatch and downstream convergence; `AUD-LIFECYCLE-002` remains VERIFYING for content/media retention, legal hold, restore window, shared references, comment anonymization, backup expiry and purge; `AUD-MEDIA-001` remains VERIFYING.
+- Source review only: no tests run, no deployed Cloudflare/Neon/R2 resources queried, no production records accessed, no code changes and no PR merge.
