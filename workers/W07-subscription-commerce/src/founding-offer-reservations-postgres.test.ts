@@ -519,10 +519,10 @@ describe('founding offer capacity reservation', () => {
   });
 
   it('allows an expired hold only when the locked callback replays an existing finance attempt', async () => {
-    const expiredAt = new Date('2026-11-29T12:16:00.000Z');
+    const expiredAt = new Date('2026-11-29T10:16:00.000Z');
     const client = new FakeClient((sql) => {
       if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) {
-        return [{ ...paidHeldRow, expires_at: '2026-11-29T12:15:00.000Z' }];
+        return [{ ...paidHeldRow, expires_at: '2026-11-29T10:15:00.000Z' }];
       }
       return [];
     });
@@ -542,7 +542,7 @@ describe('founding offer capacity reservation', () => {
 
     const rejectedClient = new FakeClient((sql) => {
       if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) {
-        return [{ ...paidHeldRow, expires_at: '2026-11-29T12:15:00.000Z' }];
+        return [{ ...paidHeldRow, expires_at: '2026-11-29T10:15:00.000Z' }];
       }
       return [];
     });
