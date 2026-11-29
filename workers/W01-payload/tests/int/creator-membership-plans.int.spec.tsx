@@ -23,7 +23,7 @@ const makePlan = (overrides: Record<string, unknown> = {}) => ({
   tier: 'founding_supporter',
   billingInterval: 'MONTHLY',
   priceMode: 'FLEXIBLE',
-  priceMinor: null,
+  priceMinor: null as number | null,
   minimumPriceMinor: 500,
   suggestedPriceMinor: 1000,
   maximumPriceMinor: 2000,
