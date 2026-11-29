@@ -155,7 +155,7 @@ test('rejects malformed creator filters before transport', () => {
   expect(calls).toHaveLength(0);
 });
 
-test('creates a server-priced membership order using only the selected plan reference', async () => {
+test('creates a fixed-price membership order without client price assertions', async () => {
   const planId = 'plan_' + 'a'.repeat(64);
   await createMembershipOrder(planId);
 
@@ -165,6 +165,25 @@ test('creates a server-priced membership order using only the selected plan refe
   expect(JSON.parse(calls[0]?.options.body)).toEqual({
     items: [{ itemRef: planId, quantity: 1 }],
   });
+});
+
+test('passes only a bounded selected minor-unit amount for flexible membership checkout', async () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  await createMembershipOrder(planId, { selectedAmountMinor: 1250, expectedAccountId: 'viewer-a' });
+
+  expect(calls).toHaveLength(1);
+  expect(JSON.parse(calls[0]?.options.body)).toEqual({
+    items: [{ itemRef: planId, quantity: 1, selectedAmountMinor: 1250 }],
+  });
+  expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
+});
+
+test('rejects invalid flexible membership selections before transport', () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  for (const selectedAmountMinor of [0, -1, 1.5, Number.MAX_SAFE_INTEGER, '1250']) {
+    expect(() => createMembershipOrder(planId, { selectedAmountMinor })).toThrow('positive safe integer');
+  }
+  expect(calls).toHaveLength(0);
 });
 
 test('creates a customer-owned payment intent using only the server-created order ID', async () => {
