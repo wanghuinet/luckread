@@ -184,7 +184,7 @@ export async function handleCommercePaymentIntentRequest(
       {
         paymentEnvironment: providerConfig.environment,
         // After hold expiry only the exact existing finance attempt may be replayed.
-        allowCreate: !reservationExpired,
+        ...(reservationExpired ? { allowCreate: false } : {}),
       },
     );
     const attempt: PaymentAttemptCreation = foundingReservationId && membershipPool
