@@ -150,6 +150,28 @@ describe('W07 native PostgreSQL payment-intent persistence', () => {
     expect(f.statements.filter((entry) => entry.sql.startsWith('INSERT INTO payments'))).toHaveLength(1);
   });
 
+  it('replays an existing payment after hold expiry but blocks creating another attempt', async () => {
+    const f = fixture();
+    const dependencies = {
+      now: () => new Date(NOW),
+      createPaymentId: () => PAYMENT,
+      paymentEnvironment: 'sandbox' as const,
+    };
+    await createPaymentAttemptPostgres(f.pool, CUSTOMER, ORDER, IDEMPOTENCY, MERCHANT, dependencies);
+
+    const replay = await createPaymentAttemptPostgres(
+      f.pool, CUSTOMER, ORDER, IDEMPOTENCY, MERCHANT,
+      { ...dependencies, allowCreate: false },
+    );
+    expect(replay).toMatchObject({ replayed: true, payment: { paymentId: PAYMENT } });
+
+    await expect(createPaymentAttemptPostgres(
+      f.pool, CUSTOMER, ORDER, 'checkout_new', MERCHANT,
+      { ...dependencies, allowCreate: false },
+    )).rejects.toMatchObject({ code: 'CONFLICT', status: 409 });
+    expect(f.statements.filter((entry) => entry.sql.startsWith('INSERT INTO payments'))).toHaveLength(1);
+  });
+
   it('records only the validated non-secret provider state with a version-checked PostgreSQL update', async () => {
     const f = fixture();
     await createPaymentAttemptPostgres(f.pool, CUSTOMER, ORDER, IDEMPOTENCY, MERCHANT, {
