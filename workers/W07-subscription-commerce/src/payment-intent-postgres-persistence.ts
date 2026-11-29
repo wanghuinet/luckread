@@ -17,6 +17,8 @@ type PaymentIntentPostgresDependencies = Readonly<{
   now?: () => Date;
   createPaymentId?: () => string;
   paymentEnvironment?: 'sandbox' | 'production';
+  /** For an expired founding hold, replay an existing attempt but never insert a new one. */
+  allowCreate?: boolean;
 }>;
 
 type PaymentPostgresClockDependencies = Readonly<{
@@ -226,6 +228,9 @@ export async function createPaymentAttemptPostgres(
       amountMinor: existing.amount_minor, currency: existing.currency,
     });
     return replayOrConflict(existing, hashes, pricingMode);
+  }
+  if (dependencies.allowCreate === false) {
+    throw new PaymentPersistenceError('CONFLICT', 409);
   }
 
   if (!['CREATED', 'PENDING_PAYMENT'].includes(order.status) ||
