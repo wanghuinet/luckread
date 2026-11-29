@@ -18,10 +18,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm dev',
+    command: 'pnpm start',
     reuseExistingServer: true,
     timeout: 180_000,
     url: 'http://localhost:3000',
-    env: { LUCKREAD_ENABLE_LOCAL_E2E: '1' },
   },
 })
