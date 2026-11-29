@@ -124,3 +124,8 @@ Paths additionally reviewed/search-confirmed: `workers/W03-content/src/content-m
 - W04 queue code examined is account-state projection consumer only (AUTH-013), not a content lifecycle outbox consumer.
 - No tests executed; no source changes; no PR merge.
 - Next phase: repository-wide file inventory and contract/event schema reconciliation for content outbox, projection/cache/index consumer routes, then profile/detail/search/feed surface lifecycle enforcement.
+
+
+### Phase 3 search cross-check
+
+Repository-wide symbol search for `content.deleted`, `content.state_changed`, `content.updated`, `content_outbox_events`, and `published_at content_outbox_events` mostly returns lifecycle contracts, W03 trigger/schema/migration sources, tests and change-control records; it did not identify a content-event queue dispatcher in those search results. The persistence contract describes the outbox as the authoritative mutation-to-async bridge for projection/search/notification side-effects. This strengthens the unresolved dispatcher-path gap but does not prove absence (GitHub search is incomplete and runtime infrastructure may be configured separately). Continue with exact file tree and CI/Worker binding inventory before raising severity or authorizing fixes.
