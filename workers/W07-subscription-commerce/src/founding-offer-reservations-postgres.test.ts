@@ -12,6 +12,7 @@ import {
   releaseFoundingReservationForUnpaidPayment,
   reconcileExpiredFoundingReservations,
   reserveFoundingOfferCapacity,
+  withActiveFoundingReservationLock,
 } from './founding-offer-reservations-postgres.js';
 
 type Row = Record<string, unknown>;
@@ -213,8 +214,8 @@ describe('founding offer capacity reservation', () => {
 
   it('releases an expired unpaid order after finance confirms there is no payment attempt', async () => {
     const client = new FakeClient((sql) => {
-      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
-      if (sql.includes("UPDATE membership_founding_reservations SET state = $2")) return [{ ...heldRow, state: 'EXPIRED' }];
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [{ ...heldRow, order_reference: 'ord_abandoned' }];
+      if (sql.includes("UPDATE membership_founding_reservations SET state = 'EXPIRED'")) return [{ ...heldRow, state: 'EXPIRED' }];
       return [];
     });
     const membershipDb = {
@@ -234,7 +235,7 @@ describe('founding offer capacity reservation', () => {
       membershipDb, financeDb, new Date('2026-11-29T12:30:00.000Z'),
     );
     expect(result).toEqual({ scanned: 1, released: 1, retained: 0 });
-    expect(client.statements.some((entry) => entry.sql.includes("UPDATE membership_founding_reservations SET state = $2"))).toBe(true);
+    expect(client.statements.some((entry) => entry.sql.includes("UPDATE membership_founding_reservations SET state = 'EXPIRED'"))).toBe(true);
   });
 
 
@@ -344,8 +345,8 @@ describe('founding offer capacity reservation', () => {
   it('releases a held seat only after the finance database confirms a terminal unpaid payment', async () => {
     const released = { ...heldRow, state: 'RELEASED' };
     const client = new FakeClient((sql) => {
-      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
-      if (sql.includes("UPDATE membership_founding_reservations SET state = $2")) return [released];
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [{ ...heldRow, order_reference: 'ord_failed' }];
+      if (sql.includes("UPDATE membership_founding_reservations SET state = 'RELEASED'")) return [released];
       return [];
     });
     const membershipDb = {
@@ -366,7 +367,7 @@ describe('founding offer capacity reservation', () => {
       membershipDb, financeDb, 'pay_' + 'e'.repeat(26), 'merchant_test',
     );
     expect(result?.state).toBe('RELEASED');
-    expect(client.statements.some((entry) => entry.sql.includes("UPDATE membership_founding_reservations SET state = $2"))).toBe(true);
+    expect(client.statements.some((entry) => entry.sql.includes("UPDATE membership_founding_reservations SET state = 'RELEASED'"))).toBe(true);
   });
 
   it('does not release a founding hold when another payment attempt for the same order is active or succeeded', async () => {
@@ -490,4 +491,65 @@ describe('founding offer capacity reservation', () => {
     expect(client.statements.some((entry) => entry.sql.includes('UPDATE membership_founding_reservations'))).toBe(false);
     expect(client.statements.some((entry) => entry.sql === 'ROLLBACK')).toBe(true);
   });
+  it('holds the reservation row lock while a finance payment attempt is persisted', async () => {
+    const client = new FakeClient((sql) => {
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) {
+        return [{ ...paidHeldRow, expires_at: '2099-11-29T12:15:00.000Z' }];
+      }
+      return [];
+    });
+    let callbackRan = false;
+    const result = await withActiveFoundingReservationLock(
+      poolFor(client),
+      heldRow.reservation_id,
+      'ord_paid',
+      async () => {
+        callbackRan = true;
+        expect(client.statements.some((entry) =>
+          entry.sql.includes('FROM membership_founding_reservations WHERE reservation_id') &&
+          entry.sql.includes('FOR UPDATE'),
+        )).toBe(true);
+        return 'attempt-persisted';
+      },
+      new Date('2026-11-29T12:00:00.000Z'),
+    );
+    expect(result).toBe('attempt-persisted');
+    expect(callbackRan).toBe(true);
+    expect(client.statements.at(-1)?.sql).toBe('COMMIT');
+  });
+
+  it('rechecks finance attempts under the reservation lock before expiring an unpaid-looking hold', async () => {
+    const client = new FakeClient((sql) => {
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) {
+        return [{ ...heldRow, order_reference: 'ord_race' }];
+      }
+      return [];
+    });
+    const membershipDb = {
+      async query<T extends Row = Row>() {
+        return { rows: [{ reservation_id: heldRow.reservation_id, order_reference: 'ord_race' }] as T[], rowCount: 1 };
+      },
+      async connect() { return client; },
+    } as unknown as W07WebhookPostgresPool;
+    let financeReads = 0;
+    const financeDb = {
+      async query<T extends Row = Row>() {
+        financeReads += 1;
+        return { rows: [financeReads === 1
+          ? { order_status: 'CREATED', payment_count: 0, all_terminal_unpaid: null }
+          : { order_status: 'PENDING_PAYMENT', payment_count: 1, all_terminal_unpaid: false }] as T[], rowCount: 1 };
+      },
+      async connect() { throw new Error('finance transaction is not required'); },
+    } as unknown as W07WebhookPostgresPool;
+    const result = await reconcileExpiredFoundingReservations(
+      membershipDb, financeDb, new Date('2026-11-29T12:30:00.000Z'),
+    );
+    expect(result).toEqual({ scanned: 1, released: 0, retained: 1 });
+    expect(financeReads).toBe(2);
+    const lockIndex = client.statements.findIndex((entry) =>
+      entry.sql.includes('FROM membership_founding_reservations WHERE reservation_id') && entry.sql.includes('FOR UPDATE'));
+    expect(lockIndex).toBeGreaterThanOrEqual(0);
+    expect(client.statements.at(-1)?.sql).toBe('COMMIT');
+  });
+
 });
