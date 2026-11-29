@@ -609,7 +609,122 @@ describe('W06 runtime', () => {
     })
   })
 
-  it('rejects founding offers without a fixed price or positive capacity before persistence', async () => {
+  it('accepts and immutably records a flexible founding offer and its capacity', async () => {
+    const { db, rows, append } = createPlanAuditDb()
+    const runtime = await import('./index')
+    const foundingInput = {
+      ...planAuditInput,
+      name: 'Flexible Founding Member',
+      tier: 'founding',
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1200,
+      maximumPriceMinor: 5000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+    }
+    const response = await runtime.default.fetch(planAuditRequest(foundingInput), auditStoreTestEnv(db))
+    expect(response.status).toBe(201)
+    expect(append).toHaveBeenCalledTimes(1)
+    expect(rows.get(planAuditInput.eventId)?.after).toMatchObject({
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1200,
+      maximumPriceMinor: 5000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+    })
+  })
+
+  it('accepts flexible founding terms in the durable plan-update intent audit', async () => {
+    const { db, rows, append } = createPlanAuditDb()
+    const runtime = await import('./index')
+    const input = {
+      ...planUpdateRequestAuditInput,
+      name: 'Flexible Founding Member',
+      tier: 'founding',
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1200,
+      maximumPriceMinor: 5000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+    }
+    const response = await runtime.default.fetch(planUpdateRequestAuditRequest(input), auditStoreTestEnv(db))
+    expect(response.status).toBe(201)
+    expect(append).toHaveBeenCalledTimes(1)
+    expect(rows.get(input.eventId)?.after).toMatchObject({
+      priceMode: 'FLEXIBLE',
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1200,
+      maximumPriceMinor: 5000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+    })
+  })
+
+  it('accepts flexible founding terms in the immutable plan-update audit', async () => {
+    const { db, rows, append } = createPlanAuditDb()
+    const runtime = await import('./index')
+    const input = {
+      ...planUpdatedAuditInput,
+      name: 'Flexible Founding Member',
+      tier: 'founding',
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1200,
+      maximumPriceMinor: 5000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+    }
+    const response = await runtime.default.fetch(planUpdatedAuditRequest(input), auditStoreTestEnv(db))
+    expect(response.status).toBe(201)
+    expect(append).toHaveBeenCalledTimes(1)
+    expect(rows.get(input.eventId)?.after).toMatchObject({
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1200,
+      maximumPriceMinor: 5000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+    })
+  })
+
+  it('accepts flexible founding terms in the immutable plan-publication audit', async () => {
+    const { db, rows, append } = createPlanAuditDb()
+    const runtime = await import('./index')
+    const input = {
+      ...publishAuditInput,
+      name: 'Flexible Founding Member',
+      tier: 'founding',
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1200,
+      maximumPriceMinor: 5000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+    }
+    const response = await runtime.default.fetch(planPublishAuditRequest(input), auditStoreTestEnv(db))
+    expect(response.status).toBe(201)
+    expect(append).toHaveBeenCalledTimes(1)
+    expect(rows.get(input.eventId)?.after).toMatchObject({
+      priceMode: 'FLEXIBLE',
+      priceMinor: null,
+      minimumPriceMinor: 500,
+      suggestedPriceMinor: 1200,
+      maximumPriceMinor: 5000,
+      offerKind: 'FOUNDING',
+      foundingCapacity: 100,
+    })
+  })
+
+  it('rejects founding offers without a valid positive price or positive capacity before persistence', async () => {
     const { db, append } = createPlanAuditDb()
     const runtime = await import('./index')
     const response = await runtime.default.fetch(planAuditRequest({
