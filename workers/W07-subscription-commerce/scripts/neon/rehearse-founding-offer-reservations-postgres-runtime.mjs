@@ -27,6 +27,7 @@ const planId = 'plan_' + randomBytes(32).toString('hex')
 const ownerId = 'creator_' + randomUUID().replaceAll('-', '')
 const createdAt = new Date().toISOString()
 const checks = {
+  startsFromEmptySchema: false,
   concurrentFinalSeatHasExactlyOneWinner: false,
   losingConcurrentAttemptIsCapacityExhausted: false,
   capacityCountsReservationsAcrossPlanVersions: false,
@@ -36,6 +37,10 @@ const checks = {
 let failure
 
 try {
+  const initialPlans = await pool.query('SELECT COUNT(*)::integer AS count FROM membership_plans')
+  assert.equal(Number(initialPlans.rows[0]?.count), 0, 'disposable PostgreSQL schema must start without membership plans')
+  checks.startsFromEmptySchema = true
+
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
@@ -131,18 +136,23 @@ try {
 } catch (error) {
   failure = error
 } finally {
-  await pool.query('DELETE FROM membership_founding_reservations WHERE plan_id = $1', [planId]).catch(() => undefined)
-  await pool.query('DELETE FROM membership_plan_versions WHERE plan_id = $1', [planId]).catch(() => undefined)
-  await pool.query('DELETE FROM membership_plans WHERE plan_id = $1', [planId]).catch(() => undefined)
-  const [plans, versions, reservations] = await Promise.all([
-    pool.query('SELECT COUNT(*)::integer AS count FROM membership_plans WHERE plan_id = $1', [planId]),
-    pool.query('SELECT COUNT(*)::integer AS count FROM membership_plan_versions WHERE plan_id = $1', [planId]),
-    pool.query('SELECT COUNT(*)::integer AS count FROM membership_founding_reservations WHERE plan_id = $1', [planId]),
-  ])
-  checks.fixtureRowsRemoved =
-    Number(plans.rows[0]?.count) === 0 &&
-    Number(versions.rows[0]?.count) === 0 &&
-    Number(reservations.rows[0]?.count) === 0
+  try {
+    // Plan versions are intentionally immutable, including DELETE. This is a
+    // fresh disposable schema, so TRUNCATE CASCADE is the correct fixture reset
+    // and leaves the later strict empty-table verifier meaningful.
+    await pool.query('TRUNCATE TABLE membership_plans CASCADE')
+    const [plans, versions, reservations] = await Promise.all([
+      pool.query('SELECT COUNT(*)::integer AS count FROM membership_plans'),
+      pool.query('SELECT COUNT(*)::integer AS count FROM membership_plan_versions'),
+      pool.query('SELECT COUNT(*)::integer AS count FROM membership_founding_reservations'),
+    ])
+    checks.fixtureRowsRemoved =
+      Number(plans.rows[0]?.count) === 0 &&
+      Number(versions.rows[0]?.count) === 0 &&
+      Number(reservations.rows[0]?.count) === 0
+  } catch (cleanupError) {
+    if (!failure) failure = cleanupError
+  }
   await pool.end()
 }
 
