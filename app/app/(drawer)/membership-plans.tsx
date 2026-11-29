@@ -6,6 +6,7 @@ import {
   Pressable,
   RefreshControl,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
@@ -36,8 +37,18 @@ function isMembershipPlan(value: unknown): value is ActiveMembershipPlan {
     typeof item.name === 'string' && item.name.trim().length > 0 && item.name.length <= 120 &&
     typeof item.tier === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(item.tier) &&
     (item.billingInterval === 'MONTHLY' || item.billingInterval === 'YEARLY') &&
-    typeof item.priceMinor === 'number' && Number.isSafeInteger(item.priceMinor) &&
-    item.priceMinor >= 0 && item.priceMinor <= 2_147_483_647 &&
+    (item.priceMode === 'FIXED'
+      ? Number.isSafeInteger(item.priceMinor) && Number(item.priceMinor) >= 0 &&
+        Number(item.priceMinor) <= 2_147_483_647 && item.minimumPriceMinor === null &&
+        item.suggestedPriceMinor === null && item.maximumPriceMinor === null
+      : item.priceMode === 'FLEXIBLE' && item.priceMinor === null &&
+        Number.isSafeInteger(item.minimumPriceMinor) && Number(item.minimumPriceMinor) >= 1 &&
+        Number.isSafeInteger(item.suggestedPriceMinor) && Number(item.suggestedPriceMinor) >= Number(item.minimumPriceMinor) &&
+        Number.isSafeInteger(item.maximumPriceMinor) && Number(item.maximumPriceMinor) >= Number(item.suggestedPriceMinor) &&
+        Number(item.maximumPriceMinor) <= 2_147_483_647) &&
+    (item.offerKind === 'STANDARD' ? item.foundingCapacity === null :
+      item.offerKind === 'FOUNDING' && Number.isSafeInteger(item.foundingCapacity) &&
+      Number(item.foundingCapacity) >= 1 && Number(item.foundingCapacity) <= 2_147_483_647) &&
     typeof item.currency === 'string' && /^[A-Z]{3}$/.test(item.currency) &&
     Array.isArray(item.benefits) && item.benefits.length <= 20 &&
     item.benefits.every((benefit) => typeof benefit === 'string' && benefit.trim() === benefit &&
@@ -74,12 +85,59 @@ function formatPrice(priceMinor: number, currency: string): string {
   }
 }
 
+function currencyFractionDigits(currency: string): number {
+  try {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency })
+      .resolvedOptions().maximumFractionDigits ?? 2;
+  } catch {
+    return 2;
+  }
+}
+
+function parseMinorAmount(value: string, currency: string): number | null {
+  const digits = currencyFractionDigits(currency);
+  const pattern = digits === 0
+    ? /^(0|[1-9]\d*)$/
+    : new RegExp('^(0|[1-9]\\d*)(?:\\.(\\d{1,' + digits + '}))?$');
+  const match = pattern.exec(value.trim());
+  if (!match) return null;
+  const scale = 10 ** digits;
+  const fraction = digits === 0 ? '' : (match[2] ?? '').padEnd(digits, '0');
+  const amount = Number(match[1]) * scale + (fraction ? Number(fraction) : 0);
+  return Number.isSafeInteger(amount) && amount <= 2_147_483_647 ? amount : null;
+}
+
+function formatMinorInput(value: number, currency: string): string {
+  const digits = currencyFractionDigits(currency);
+  const scale = 10 ** digits;
+  const whole = Math.floor(value / scale);
+  if (digits === 0) return String(whole);
+  return String(whole) + '.' + String(value % scale).padStart(digits, '0');
+}
+
 function PlanCard({ item, onPurchase, busy }: {
   item: ActiveMembershipPlan;
-  onPurchase: (item: ActiveMembershipPlan) => void;
+  onPurchase: (item: ActiveMembershipPlan, selectedAmountMinor?: number) => void;
   busy: boolean;
 }) {
+  const flexible = item.priceMode === 'FLEXIBLE';
+  const [amountText, setAmountText] = useState(() => formatMinorInput(
+    item.suggestedPriceMinor ?? item.minimumPriceMinor ?? 0, item.currency,
+  ));
+  useEffect(() => {
+    if (flexible) setAmountText(formatMinorInput(
+      item.suggestedPriceMinor ?? item.minimumPriceMinor ?? 0, item.currency,
+    ));
+  }, [flexible, item.planVersion, item.suggestedPriceMinor, item.minimumPriceMinor, item.currency]);
+  const selectedAmountMinor = flexible ? parseMinorAmount(amountText, item.currency) : undefined;
+  const selectionValid = !flexible || (
+    selectedAmountMinor !== null && selectedAmountMinor !== undefined &&
+    selectedAmountMinor >= (item.minimumPriceMinor ?? 1) &&
+    selectedAmountMinor <= (item.maximumPriceMinor ?? 0)
+  );
+  const canPurchase = flexible ? selectionValid : (item.priceMinor ?? 0) > 0;
   const interval = item.billingInterval === 'MONTHLY' ? '每月' : '每年';
+
   return (
     <View className="mx-4 mb-3 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
       <View className="flex-row items-start justify-between gap-3">
@@ -88,6 +146,11 @@ function PlanCard({ item, onPurchase, busy }: {
           <Text className="mt-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">
             {item.tier} · 创作者会员
           </Text>
+          {item.offerKind === 'FOUNDING' ? (
+            <Text className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+              创始会员 · 限量 {item.foundingCapacity}
+            </Text>
+          ) : null}
         </View>
         <View className="rounded-full bg-sky-50 px-3 py-1 dark:bg-sky-950/40">
           <Text className="text-xs font-bold text-sky-700 dark:text-sky-300">
@@ -96,12 +159,37 @@ function PlanCard({ item, onPurchase, busy }: {
         </View>
       </View>
 
-      <View className="mt-4 flex-row items-baseline gap-2">
-        <Text className="text-2xl font-extrabold text-neutral-900 dark:text-white">
-          {formatPrice(item.priceMinor, item.currency)}
-        </Text>
-        <Text className="text-sm text-neutral-500">{interval}</Text>
-      </View>
+      {flexible ? (
+        <View className="mt-4">
+          <Text className="text-sm font-semibold text-neutral-700 dark:text-neutral-200">
+            自定义支持金额 · {interval}
+          </Text>
+          <Text className="mt-1 text-xs text-neutral-500">
+            最低 {formatPrice(item.minimumPriceMinor ?? 0, item.currency)} · 建议 {formatPrice(item.suggestedPriceMinor ?? 0, item.currency)} · 最高 {formatPrice(item.maximumPriceMinor ?? 0, item.currency)}
+          </Text>
+          <TextInput
+            accessibilityLabel={'选择 ' + item.name + ' 的付款金额'}
+            keyboardType="decimal-pad"
+            value={amountText}
+            onChangeText={setAmountText}
+            editable={!busy}
+            placeholder={formatMinorInput(item.suggestedPriceMinor ?? item.minimumPriceMinor ?? 0, item.currency)}
+            className="mt-3 min-h-11 rounded-xl border border-neutral-300 px-3 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+          />
+          {!selectionValid ? (
+            <Text className="mt-1 text-xs text-red-600 dark:text-red-400">
+              请输入最低金额至最高金额之间的有效金额。
+            </Text>
+          ) : null}
+        </View>
+      ) : (
+        <View className="mt-4 flex-row items-baseline gap-2">
+          <Text className="text-2xl font-extrabold text-neutral-900 dark:text-white">
+            {formatPrice(item.priceMinor ?? 0, item.currency)}
+          </Text>
+          <Text className="text-sm text-neutral-500">{interval}</Text>
+        </View>
+      )}
 
       {item.benefits.length > 0 ? (
         <View className="mt-4 border-t border-neutral-100 pt-3 dark:border-neutral-800">
@@ -122,17 +210,17 @@ function PlanCard({ item, onPurchase, busy }: {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={'订阅 ' + item.name}
-        accessibilityState={{ disabled: busy || item.priceMinor === 0 }}
-        disabled={busy || item.priceMinor === 0}
-        onPress={() => onPurchase(item)}
+        accessibilityState={{ disabled: busy || !canPurchase }}
+        disabled={busy || !canPurchase}
+        onPress={() => onPurchase(item, selectedAmountMinor ?? undefined)}
         className={'mt-5 min-h-11 items-center justify-center rounded-full px-5 py-3 ' +
-          (busy || item.priceMinor === 0 ? 'bg-neutral-300 dark:bg-neutral-800' : 'bg-sky-500')}
+          (busy || !canPurchase ? 'bg-neutral-300 dark:bg-neutral-800' : 'bg-sky-500')}
       >
         <Text className="font-bold text-white">
-          {busy ? '正在准备支付…' : item.priceMinor === 0 ? '免费方案暂未开放' : '订阅并付款'}
+          {busy ? '正在准备支付…' : flexible ? '按所选金额订阅' : (item.priceMinor ?? 0) === 0 ? '免费方案暂未开放' : '订阅并付款'}
         </Text>
       </Pressable>
-      {item.priceMinor === 0 ? (
+      {!flexible && (item.priceMinor ?? 0) === 0 ? (
         <Text className="mt-2 text-xs leading-5 text-neutral-500">免费方案需使用独立试用或零金额开通流程，当前不创建付费订单。</Text>
       ) : null}
     </View>
@@ -268,12 +356,18 @@ export default function MembershipPlansScreen() {
     router.push(('/login?returnTo=' + encodeURIComponent(membershipPlansPath)) as never);
   }, [membershipPlansPath, router]);
 
-  const handlePurchase = useCallback(async (item: ActiveMembershipPlan) => {
+  const handlePurchase = useCallback(async (item: ActiveMembershipPlan, selectedAmountMinor?: number) => {
     if (authStatus !== 'authenticated') {
       openLogin();
       return;
     }
-    if (item.priceMinor <= 0 || busyPlanId !== null) return;
+    if ((item.priceMode === 'FIXED' && (item.priceMinor ?? 0) <= 0) || busyPlanId !== null) return;
+    if (item.priceMode === 'FLEXIBLE' && (
+      selectedAmountMinor === undefined ||
+      !Number.isSafeInteger(selectedAmountMinor) ||
+      selectedAmountMinor < (item.minimumPriceMinor ?? 1) ||
+      selectedAmountMinor > (item.maximumPriceMinor ?? 0)
+    )) return;
 
     const purchaseViewerId = useAuthStore.getState().user?.id;
     if (!purchaseViewerId) {
@@ -292,7 +386,10 @@ export default function MembershipPlansScreen() {
       assertNativeHyperswitchConfigured();
       if (!isPurchaseViewerCurrent()) return;
 
-      const orderResult = await createMembershipOrder(item.planId, { expectedAccountId: purchaseViewerId });
+      const orderResult = await createMembershipOrder(item.planId, {
+        ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
+        expectedAccountId: purchaseViewerId,
+      });
       if (!isPurchaseViewerCurrent()) return;
       if (!orderResult.response.ok) {
         throw new Error(orderResult.error?.message || getApiErrorMessage(

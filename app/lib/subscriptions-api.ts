@@ -65,7 +65,13 @@ export type ActiveMembershipPlan = {
   name: string;
   tier: string;
   billingInterval: 'MONTHLY' | 'YEARLY';
-  priceMinor: number;
+  priceMode: 'FIXED' | 'FLEXIBLE';
+  priceMinor: number | null;
+  minimumPriceMinor: number | null;
+  suggestedPriceMinor: number | null;
+  maximumPriceMinor: number | null;
+  offerKind: 'STANDARD' | 'FOUNDING';
+  foundingCapacity: number | null;
   currency: string;
   benefits: string[];
   createdAt: string;
@@ -170,13 +176,28 @@ export function revokeSavedPaymentMethod(
 }
 
 /** Create a customer-owned order for one immutable membership plan version. Price and tax remain server-resolved. */
-export function createMembershipOrder(planId: string, options: { expectedAccountId?: string } = {}) {
+export function createMembershipOrder(
+  planId: string,
+  options: { selectedAmountMinor?: number; expectedAccountId?: string } = {},
+) {
   if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId)) {
     throw new TypeError('A valid published membership plan ID is required.');
   }
+  const selectedAmountMinor = options.selectedAmountMinor;
+  if (selectedAmountMinor !== undefined &&
+      (!Number.isSafeInteger(selectedAmountMinor) || selectedAmountMinor < 1 ||
+       selectedAmountMinor > 2_147_483_647)) {
+    throw new RangeError('Selected membership amount must be a positive safe integer minor-unit value.');
+  }
   return apiRequest<unknown>('/commerce/orders', {
     method: 'POST',
-    body: JSON.stringify({ items: [{ itemRef: planId, quantity: 1 }] }),
+    body: JSON.stringify({
+      items: [{
+        itemRef: planId,
+        quantity: 1,
+        ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
+      }],
+    }),
     expectedAccountId: options.expectedAccountId,
   });
 }

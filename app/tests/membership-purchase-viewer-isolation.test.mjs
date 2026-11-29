@@ -4,6 +4,28 @@ import test from 'node:test';
 
 const screenPath = new URL('../app/(drawer)/membership-plans.tsx', import.meta.url);
 
+test('renders flexible offer ranges and requires a valid buyer-selected amount', async () => {
+  const screen = await readFile(screenPath, 'utf8');
+  const apiPath = new URL('../lib/subscriptions-api.ts', import.meta.url);
+  const api = await readFile(apiPath, 'utf8');
+  assert.match(screen, /item\.priceMode === 'FLEXIBLE'/);
+  assert.match(screen, /item\.minimumPriceMinor/);
+  assert.match(screen, /item\.suggestedPriceMinor/);
+  assert.match(screen, /item\.maximumPriceMinor/);
+  assert.match(screen, /<TextInput/);
+  assert.match(screen, /disabled=\{busy \|\| !canPurchase\}/);
+  assert.match(screen, /createMembershipOrder\(item\.planId, \{[\s\S]{0,180}selectedAmountMinor/);
+  assert.match(api, /selectedAmountMinor\?: number/);
+  assert.match(api, /Number\.isSafeInteger\(selectedAmountMinor\)/);
+});
+
+test('flexible offers remain visible in plan catalogs but are excluded from fixed-price plan changes', async () => {
+  const path = new URL('../app/(drawer)/subscription-change.tsx', import.meta.url);
+  const source = await readFile(path, 'utf8');
+  assert.match(source, /value\.priceMode === 'FLEXIBLE'/);
+  assert.match(source, /plan\.priceMode === 'FIXED' &&\s*plan\.priceMinor !== null/);
+});
+
 test('membership purchase is bound to the account that initiated it', async () => {
   const source = await readFile(screenPath, 'utf8');
   assert.match(source, /const purchaseViewerId = useAuthStore\.getState\(\)\.user\?\.id/);
