@@ -146,6 +146,8 @@ describe('v1 subscription adapter', () => {
     expect(updatePlanRoute).toContain('foundingCapacity < 1')
     expect(updatePlanRoute).toContain('foundingCapacity > 2_147_483_647')
     expect(creatorMembershipPlans).toContain('<option value="FLEXIBLE">')
+    expect(creatorMembershipPlans).toContain("disabled={plan.offerKind === 'FOUNDING'}")
+    expect(creatorMembershipPlans).toContain("value={editFoundingCapacity} disabled={plan.offerKind === 'FOUNDING'}")
     expect(creatorMembershipPlans).not.toContain("disabled={offerKind === 'FOUNDING'}")
     expect(creatorMembershipPlans).not.toContain("disabled={editOfferKind === 'FOUNDING'}")
   })
