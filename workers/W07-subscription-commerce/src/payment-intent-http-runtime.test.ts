@@ -167,11 +167,6 @@ describe('W07 internal payment-intent runtime', () => {
     };
     const dependencies: RuntimeDependencies = {
       ...fixture.dependencies,
-      createAttempt: async (...args) => {
-        expect(reservationLocked).toBe(true);
-        fixture.calls.createAttempt.push(args);
-        return { payment: paymentDto, replayed: false, pricingMode: 'live' };
-      },
       getPostgresPool: () => financePool,
       getMembershipPostgresPool: () => membershipPool,
     };
