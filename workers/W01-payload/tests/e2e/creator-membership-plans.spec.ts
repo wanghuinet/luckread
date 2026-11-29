@@ -99,7 +99,7 @@ test('creates and publishes a flexible founding plan, then handles a stale revis
   await page.getByLabel('建议价格（USD）').fill('10.00')
   await page.getByLabel('最高价格（USD）').fill('20.00')
   await page.getByLabel('会员权益（每行一项）').fill('Member-only posts')
-  await page.getByRole('button', { name: '创建草稿' }).click()
+  await page.getByRole('button', { name: '创建方案草稿' }).click()
 
   await expect(page.getByText('方案草稿已创建。')).toBeVisible()
   await expect(page.getByText('Founding Supporter')).toBeVisible()
@@ -109,6 +109,6 @@ test('creates and publishes a flexible founding plan, then handles a stale revis
 
   await page.getByRole('button', { name: '编辑方案' }).click()
   await page.getByLabel('方案名称').last().fill('Updated Founding Supporter')
-  await page.getByRole('button', { name: '创建不可变方案版本' }).click()
+  await page.getByRole('button', { name: '保存新版本' }).click()
   await expect(page.getByRole('alert')).toContainText('方案已在其他位置变更，请刷新后重试。')
 })
