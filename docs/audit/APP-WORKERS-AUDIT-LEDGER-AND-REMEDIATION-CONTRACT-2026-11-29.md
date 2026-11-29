@@ -99,3 +99,10 @@ This ledger is an evolving audit record and does not claim the full audit is com
 - Confirmed source-only observations are distinguished from tests executed; **no tests run** in this phase.
 - No code modifications. No PR merge.
 - Next phase: trace W03 mutation-store SQL/Neon transactions, outbox schema and projection consumers (including W04/W05/W06/W08 as applicable), then test source inventory and cache/detail/feed/search consistency. Only add findings after correlation to these IDs.
+
+
+### Evidence refinement (same phase; after initial checkpoint)
+
+Further source search identified `workers/W03-content/src/content-mutation-store-postgres.ts` and Neon migration/template evidence. The content mutation store wraps writes in PostgreSQL transactions; update/delete/state-change code relies on the `contents_after_update_outbox` trigger to record lifecycle events in the same transaction. Schema/migration source includes `content_outbox_events` and the trigger functions. Therefore the initial concern is **narrowed**: atomic persistence of mutation plus outbox event is evidenced in source (not runtime deployment proof); the remaining gap is outbox dispatch/consumer processing, projection/search/feed/cache invalidation completion, retry/recovery and cross-surface stale-read behavior. Do not treat transactional outbox creation as a confirmed defect.
+
+Paths additionally reviewed/search-confirmed: `workers/W03-content/src/content-mutation-store-postgres.ts`, `workers/W03-content/src/neon-postgres-migrations/0001_w03_d1_02_content_schema.sql`, `workers/W03-content/scripts/neon/templates/d1-02-content-postgres.sql`. Tests found in source inventory, but not executed in this audit phase.
