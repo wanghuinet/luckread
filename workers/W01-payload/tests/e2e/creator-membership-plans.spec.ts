@@ -87,7 +87,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test('creates and publishes a flexible founding plan, then handles a stale revision in the browser', async ({ page }) => {
-  await page.goto('/__e2e/creator-membership-plans')
+  await page.goto('/e2e/creator-membership-plans')
 
   await expect(page.getByText('还没有会员方案，先创建一个草稿。')).toBeVisible()
   await page.getByLabel('方案名称').fill('Founding Supporter')
