@@ -47,8 +47,18 @@ function isPlan(value: unknown): value is ActiveMembershipPlan {
     typeof value.name === 'string' && value.name.trim().length > 0 && value.name.length <= 120 &&
     typeof value.tier === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(value.tier) &&
     (value.billingInterval === 'MONTHLY' || value.billingInterval === 'YEARLY') &&
-    typeof value.priceMinor === 'number' && Number.isSafeInteger(value.priceMinor) &&
-    value.priceMinor > 0 && value.priceMinor <= 2_147_483_647 &&
+    (value.priceMode === 'FIXED'
+      ? Number.isSafeInteger(value.priceMinor) && Number(value.priceMinor) > 0 &&
+        Number(value.priceMinor) <= 2_147_483_647 && value.minimumPriceMinor === null &&
+        value.suggestedPriceMinor === null && value.maximumPriceMinor === null
+      : value.priceMode === 'FLEXIBLE' && value.priceMinor === null &&
+        Number.isSafeInteger(value.minimumPriceMinor) && Number(value.minimumPriceMinor) >= 1 &&
+        Number.isSafeInteger(value.suggestedPriceMinor) && Number(value.suggestedPriceMinor) >= Number(value.minimumPriceMinor) &&
+        Number.isSafeInteger(value.maximumPriceMinor) && Number(value.maximumPriceMinor) >= Number(value.suggestedPriceMinor) &&
+        Number(value.maximumPriceMinor) <= 2_147_483_647) &&
+    (value.offerKind === 'STANDARD' ? value.foundingCapacity === null :
+      value.offerKind === 'FOUNDING' && Number.isSafeInteger(value.foundingCapacity) &&
+      Number(value.foundingCapacity) >= 1 && Number(value.foundingCapacity) <= 2_147_483_647) &&
     typeof value.currency === 'string' && /^[A-Z]{3}$/.test(value.currency) &&
     Array.isArray(value.benefits) && value.benefits.length <= 20 &&
     value.benefits.every((benefit) => typeof benefit === 'string' && benefit.trim() === benefit &&
@@ -221,6 +231,8 @@ export default function SubscriptionChangeScreen() {
     subscription.creatorId !== null &&
     plan.creatorId === subscription.creatorId &&
     plan.planId !== subscription.planId &&
+    plan.priceMode === 'FIXED' &&
+    plan.priceMinor !== null &&
     plan.priceMinor > 0
   ), [plans, subscription?.creatorId, subscription?.planId]);
 
@@ -590,7 +602,7 @@ export default function SubscriptionChangeScreen() {
                   <Text className="text-base font-extrabold text-neutral-900 dark:text-white">{plan.name}</Text>
                   <Text className="mt-1 text-xs text-neutral-500">{plan.tier} · {planInterval(plan.billingInterval)}</Text>
                 </View>
-                <Text className="font-bold text-neutral-900 dark:text-white">{formatPrice(plan.priceMinor, plan.currency)}</Text>
+                <Text className="font-bold text-neutral-900 dark:text-white">{formatPrice(plan.priceMinor ?? 0, plan.currency)}</Text>
               </View>
               {plan.benefits.length > 0 ? (
                 <Text className="mt-2 text-xs leading-5 text-neutral-500">{plan.benefits.join(' · ')}</Text>
