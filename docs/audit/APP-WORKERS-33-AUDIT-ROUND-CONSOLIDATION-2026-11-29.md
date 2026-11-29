@@ -1,0 +1,109 @@
+# LuckRead App + Workers — 33 Audit-Round Consolidation (Reconstructed)
+
+- Date: 2026-11-29
+- Scope requested: `app/` and `workers/`
+- Purpose: consolidate prior audit-round conclusions into a GitHub record to reduce context loss and duplicated audit work.
+- Evidence limitation: the conversation context provides recurring audit conclusions and selected source reviews, but not a complete, independently verifiable transcript/source inventory for every numbered round 1–33. This record therefore consolidates recoverable findings and explicitly does **not** fabricate 33 distinct round-by-round summaries. The round count is the user's requested consolidation scope, not a claim that all 33 transcripts have been recovered.
+- Base repository SHA checked during this consolidation: acceptance matrix reported historical baseline `270a0522637dc31f047bfd7a3a2034d9e38e355c`; GitHub PR creation later returned current base SHA `f0c20d6c61a31038023b749c8c849626afb61bb5`. The audit must refresh main SHA before further conclusions.
+
+## 1. Scope and constraints retained
+
+- Audit and remediation scope: App and Workers; read contract documents as needed for requirements and traceability.
+- Do not claim runtime/device validation from source review or static test source.
+- Avoid repeating completed review unless current source SHA changed or new evidence invalidates the prior conclusion.
+- During audit, document evidence and gaps; after audit consolidation, remediate according to ledger and contracts.
+- Do not merge PRs without explicit user instruction.
+
+## 2. Reconstructed themes from the audit history
+
+These themes are derived from available context and selected source reviews, not a full export of all 33 chat sessions.
+
+### App feed, cache, pagination and interactions
+- Interaction stores reviewed: content bookmark, like, repost and user-follow state stores use snapshot/listener patterns, pruning/eviction limits, account guards and optimistic state/request reconciliation.
+- Store caps noted in review: Like 1024, Bookmark 1024, Repost 400, Follow 1024. These are bounded, not the previously suspected unbounded-cache issue.
+- Identity normalization across stores is not uniform; this is a consistency/maintainability issue, not a justification for merging domain stores.
+- Feed cursor invalidation and recovery, scope change handling, stale page clearing, retry loops and account switching remain verification focus. The App has abort/request generation/dedupe/error retry mechanisms in reviewed source, but invalid-cursor recovery is not fully established.
+- Acceptance matrix levels distinguish source, executed automation, build, device, and runtime/data evidence. No L3/L4 pass is claimed here.
+
+### Following Feed and cross-worker serving
+- Reviewed flow: W05 follow-owner candidates; W04 projection filtering; W03 published-content query/read store.
+- W05 PostgreSQL query uses bounded candidate handling and block filtering; mute filtering, candidate truncation semantics and write concurrency remain verification targets.
+- W04 candidate handling has a 500-author bound; this can affect recall for accounts following more authors and requires explicit product behavior and tests.
+- W03 feed query uses published state, bounded keyset paging, stable ordering and cursor scope binding; cursor is bound to viewer and author scope.
+- Cursor invalidation after scope changes is a safety behavior; App recovery must be tested.
+- Internal service caller/header validation was reviewed, but deployed service-binding configuration remains a distinct verification requirement.
+
+### Search
+- W01 public search route was reviewed for parameter validation, public rate limiting, W04 service binding, credential stripping and no shared cached response.
+- W04 routes search to W03; W03 internal caller validation and search handler were reviewed.
+- Search read store performs parameterized substring matching against published title/slug using stable keyset paging. It is not evidence of full text, Chinese tokenization, semantic search, spelling correction or ranking capability.
+- Search Block/Mute, deletion/unpublish/moderation propagation, deindexing, detail permission consistency and App stale-result cleanup remain incompletely proven end-to-end.
+- Search integration test source is static/source-oriented evidence; test execution is not claimed.
+
+### Trending
+- Reviewed implementation: Cache API-based approximate aggregation; retention/TTL 24 hours; capped terms/count; normalization and validation.
+- It counts successful nonempty first-page search requests, not unique users, clicks or engagement.
+- Cache read-modify-write is non-atomic, potentially lossy and POP/cache-eviction dependent. Treat as approximate discovery, not durable analytics or business evidence.
+- If durable global metrics become product requirements, redesign using a durable statistical store and abuse controls.
+
+### Webhook and structural duplication
+- W01 and W07 provider-webhook body-reader implementations were reviewed as substantially duplicated: size/content-length validation, streaming limit, empty body rejection, stream cancellation, exception handling and raw-byte retention.
+- Any extraction must preserve signature raw bytes, limits, cancellation semantics and build compatibility across worker boundaries.
+- Series and Collections implementations have similar CRUD/protocol validation patterns, but distinct domain state machines. Extract only proven shared helpers; avoid over-generalization.
+
+### Profile channels / social privacy
+- Profile Replies: Profile-level Block/Mute, W03 published context, owner blocking and cursor binding were reviewed; viewer mute/block against reply owner remained uncertain.
+- Profile Likes: Block and muted-owner filters were reviewed in source/test evidence; W03 published context, profile/viewer cursor binding and fail-closed behavior noted.
+- Do not classify the Replies filter gap as a confirmed vulnerability without end-to-end evidence.
+
+### Settings / privacy / account lifecycle
+- Prior context indicates Settings has theme, notifications, push, block/mute management, autoplay, cache controls and legal pages, but not every journey was runtime verified.
+- Session-management code/entry was reported as hidden behind a safety/admission switch in earlier review; privacy/account lifecycle, export, deactivation/deletion and session revoke paths were not fully verified.
+- Android/iOS builds, device testing, signed artifacts and store submission were not demonstrated in the prior audit context. Beta/release readiness must not be inferred.
+
+### Migration and test environment consistency
+- Previous context identified a media acceptance workflow using D1 despite the backend transition to Neon, causing test/evidence configuration mismatch. A historical PR reference was PR #2247, but its current state and code must be rechecked.
+- A D1 cleanup/migration review was ongoing. Current-main verification is required before treating old migration findings as open/closed.
+
+## 3. Consolidated findings and status linkage
+
+Use the current audit ledger `docs/audit/APP-WORKERS-AUDIT-LEDGER-AND-REMEDIATION-CONTRACT-2026-11-29.md` as the stable-ID register. Consolidated categories below must be mapped to those IDs or newly created IDs; avoid creating duplicates.
+
+| Category | Consolidated conclusion | Current treatment |
+|---|---|---|
+| App feed cursor recovery | invalid-cursor/scope reset behavior needs focused evidence | VERIFYING |
+| Interaction stores | bounded stores and account guards observed; normalization differences remain | CONFIRMED design observations / further checks |
+| Following-feed candidate cap | 500-author bound and recall semantics | VERIFYING |
+| Search permission filtering | Block/Mute and lifecycle filtering not fully proven end-to-end | VERIFYING |
+| Search capability | title/slug substring is narrower than advanced search capabilities | contract alignment |
+| Trending | approximate, non-atomic cache counter semantics | CONFIRMED |
+| W01/W07 webhook reader | substantive duplication | CONFIRMED |
+| Series/Collections | similar structures but separate domain semantics | CONFIRMED boundary |
+| Profile Replies filters | viewer relation filtering not fully verified | VERIFYING |
+| Profile Likes filters | reviewed tests/source provide evidence, runtime remains unverified | source evidence only |
+| Settings/privacy/account | partial implementation; important journeys remain unverified | VERIFYING |
+| Build/device/release | no current evidence for full build/device/store readiness | NOT_VERIFIED |
+| D1-to-Neon acceptance drift | historical test workflow inconsistency noted | VERIFYING current state |
+
+## 4. Next consolidated audit phases
+
+1. Refresh main SHA and ledger against current code.
+2. Complete Search lifecycle / Block-Mute / delete / unpublish / moderation / deindex / cursor recovery.
+3. Finish cross-worker feed, permissions, candidate cap and stale App cache checks.
+4. Review remaining App/Workers file coverage with explicit denominator and exclusions.
+5. Reconcile Settings/session/privacy, media upload/recovery, notifications, interactions and release acceptance evidence without duplicating verified prior checks.
+6. Consolidate all findings, contracts and acceptance criteria before remediation.
+7. Remediate in large cohesive stages, mapped to stable finding IDs, and run current-SHA verification.
+8. Produce a final coverage report with confirmed fixed, verified, blocked, not-run and remaining risk statuses.
+
+## 5. Historical completeness
+
+This consolidation is a reconstructed index of the available audit history. It is **not** an authenticated transcript-by-transcript register for 33 distinct rounds. Recover the full round-specific evidence from prior chats or repository audit artifacts as available, append individual round entries and cross-reference IDs, without replacing this document or fabricating missing records.
+
+## 6. Durable checkpoint
+
+- Ledger document is the canonical active status register.
+- This 33-round consolidation is the historical thematic index.
+- Before each continuation, check current main SHA, open PRs and both documents.
+- New evidence updates finding statuses and this consolidation only where materially necessary.
+- Never equate source existence, PR creation/merge, or static test source with verification.
