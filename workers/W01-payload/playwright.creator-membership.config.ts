@@ -15,6 +15,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     ...devices['Desktop Chrome'],
+    baseURL: 'http://localhost:3000',
     channel: 'chromium',
     trace: 'on-first-retry',
   },
