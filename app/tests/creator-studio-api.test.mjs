@@ -109,4 +109,5 @@ test('drawer opens the native creator studio instead of showing an unavailable p
   expect(screen).toContain('changeMyCreatorPlanLifecycle');
   expect(screen).toContain('灵活支持价');
   expect(screen).toContain('创始会员总名额');
+  expect(screen).toContain('disabled={editing?.offerKind === \'FOUNDING\'}');
 });
