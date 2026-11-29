@@ -102,7 +102,7 @@ describe('CreatorMembershipPlans interaction contract', () => {
       foundingCapacity: 10,
     })
 
-    fireEvent.click(screen.getByRole('button', { name: '发布' }))
+    fireEvent.click(screen.getByRole('button', { name: '发布方案' }))
     await screen.findByText('会员方案已发布。')
     expect(mocks.fetchJson).toHaveBeenNthCalledWith(
       3,
@@ -112,7 +112,7 @@ describe('CreatorMembershipPlans interaction contract', () => {
         headers: expect.objectContaining({ 'If-Match': '"lr-plan-v1"' }),
       }),
     )
-    expect(await screen.findByText('公开销售中')).toBeTruthy()
+    expect(await screen.findByText('已发布 / 公开')).toBeTruthy()
   })
 
   it('shows a stable stale-version error when an edit loses the If-Match race', async () => {
@@ -132,7 +132,7 @@ describe('CreatorMembershipPlans interaction contract', () => {
     expect(revisionForm).not.toBeNull()
     fireEvent.submit(revisionForm!)
 
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('方案已在其他位置更新，请刷新后重试。'))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('方案已在其他位置变更，请刷新后重试。'))
     expect(mocks.fetchJson).toHaveBeenNthCalledWith(
       2,
       '/api/v1/membership/plans/' + draft.planId,
