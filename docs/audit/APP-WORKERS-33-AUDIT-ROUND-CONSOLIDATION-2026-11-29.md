@@ -208,3 +208,42 @@ These phases extend the lifecycle/access-control audit without claiming that all
 - Correction: Phase 15 wording that the generic account-state route used a moderator/admin-only adapter was inaccurate. The production adapter supports self-service; the actual gap is that it does not atomically persist AUTH-015 lifecycle timestamps or implement dedicated reauthentication/idempotency/legal-hold policy.
 - `AUD-ACCOUNT-001` remains P1 for missing dedicated request/cancel and scheduled progression; `AUD-ACCOUNT-002` P1 cross-domain cleanup; `AUD-ACCOUNT-003` P2 lifecycle/retention/legal-hold/dependency tracking.
 - No tests or local rehearsal executed; no Neon production rows or deployed resources queried; no source code changed; no PR merged.
+
+## 23. Phase 17 — subscription, push endpoint and credential deletion integration (2026-11-29)
+
+### W07 subscription / recurring payment
+- `docs/306` §3 requires subscriptions to terminate/stop renewal immediately while retaining financial records. W07's `readDueRenewalMembershipsPostgres` selects due membership rows by subscription status, current-period end and `cancel_at`; it does not join W02 user/account state. `readRenewalChargeSubscriptionPostgres` also scopes by subscriber ID but does not read W02 account state.
+- W07 has a real subscription lifecycle state machine (subscriber cancel/pause/resume) and a durable payment-method revocation process: revocation blocks MIT, provider mandates are revoked and terminal state is finalized by signed mandate webhooks. Those are separate user-initiated operations; no AUTH-015 account-deletion integration or account-wide W07 task was located.
+- W10's membership-renewal workflow calls only W07 `/internal/renewals/w10/scheduled-batch`; it has no W02 account-deletion consumer. `workers/W10-async/wrangler.jsonc` sets `MEMBERSHIP_RENEWAL_ENABLED=false` by default. Therefore no current charge after deletion is claimed. The missing integration must be closed before enabling the renewal workflow together with account deletion.
+- `AUD-ACCOUNT-005` P1 VERIFYING records this cross-domain stop-renewal / mandate-revocation gap. Finance/order/refund/ledger facts must be retained as `docs/306` specifies; do not cascade-delete financial history.
+
+### W09 push endpoint
+- W09 README establishes W09 as owner of `NotificationPushEndpoint`; W05/T14 has only self-service endpoint PUT/DELETE and owner-scoped delivery read/invalid-token clearing delegation.
+- W09 schema `notification_push_endpoints.owner_user_id` is an opaque identifier; schema comment explicitly prohibits user/identity FK. W05 `deletePushEndpoint` deletes only one owner-scoped `(owner_user_id, installation_id)` and explicitly states it does not revoke an auth session/device. No account-wide W09 deletion handler or AUTH-015 consumer was located.
+- `AUD-ACCOUNT-006` P2 VERIFYING records the endpoint cleanup gap. No production endpoint rows were queried; no live orphaned push token is claimed.
+
+### AUTH-003 identity and credentials
+- `docs/306` §3 requires Identity/Credential hard deletion immediately. AUTH-003 D1 and Neon schema define `auth_identities.user_id` as unique but not a foreign key to Better Auth `user`; `auth_credentials.identity_id` cascades only when the parent `auth_identities` row is explicitly deleted.
+- Exact source search found AUTH-003 identity/credential deletion only in schema-verification or username-change rehearsal cleanup, not in an account-deletion runtime. Neon migration states schema-only and no backfill; do not infer production Neon data.
+- `AUD-ACCOUNT-007` P1 VERIFYING records that deleting the Better Auth user row alone does not establish credential erasure. W02 must own immediate identity/credential erasure while retaining only permitted audit/security facts.
+
+### Cross-domain contract decisions
+- Preserve W07 financial facts, payment/order/refund history, immutable W09/W06 audit events and legally retained evidence. Account deletion must revoke future access and recurring authorization without destroying financial/audit records.
+- W09 push tokens must be disabled/removed independently because no FK cascade exists. W02 AUTH-003 credentials must be explicitly erased independently because the user relation is opaque.
+- W07, W09 and W02 must each acknowledge their own completion state under an AUTH-015 workflow; W10 may coordinate only after explicit Worker/Task/Queue/Workflow contracts are admitted and must not write domain facts directly.
+
+### Findings
+- `AUD-ACCOUNT-005` P1 VERIFYING: W07 subscription/renewal/mandate termination is not integrated with account deletion. Renewal workflow currently defaults disabled; no production charge incident is claimed.
+- `AUD-ACCOUNT-006` P2 VERIFYING: W09 push endpoint table has no user FK and no account-wide deletion handler.
+- `AUD-ACCOUNT-007` P1 VERIFYING: AUTH-003 identity/credential deletion is not wired to account deletion; Better Auth user deletion alone cannot cascade to `auth_identities`.
+
+### Verification boundary
+- Reviewed main SHA `1a61ce5b561dc2d52c53ef5ab21225bc41d3d522`. Source-only inspection and exact repository searches; no tests executed, no W07/W09/W02 production databases or provider state queried, no account/endpoint/credential rows inspected, no source code changed and no PR merged.
+- PR #2381 was open/unmerged at phase start. Audit-only documentation changes are recorded in this phase.
+
+### Required closure evidence
+1. W02 deletion admission must publish a durable, versioned AUTH-015 operation with per-domain tasks and completion receipts.
+2. W07 must stop future renewals before any next charge can be submitted; provider mandate revocation must be idempotent and reconcile signed provider callbacks; financial facts remain retained.
+3. W09 must revoke all push endpoint tokens for the account and reject re-registration while account deletion is pending/deleted.
+4. W02 must erase AUTH-003 credentials/identity immediately, independent of Better Auth user-row deletion, with rollback/retry safety.
+5. End-to-end tests must race deletion with W07 renewal scan/charge, W09 registration/delivery and W02 credential/session use; prove final completion only after all domain-owned acknowledgements.
