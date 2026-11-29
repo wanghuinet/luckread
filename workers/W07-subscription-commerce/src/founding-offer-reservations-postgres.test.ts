@@ -214,7 +214,7 @@ describe('founding offer capacity reservation', () => {
 
   it('releases an expired unpaid order after finance confirms there is no payment attempt', async () => {
     const client = new FakeClient((sql) => {
-      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];
+      if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [{ ...heldRow, order_reference: 'ord_abandoned' }];
       if (sql.includes("UPDATE membership_founding_reservations SET state = 'EXPIRED'")) return [{ ...heldRow, state: 'EXPIRED' }];
       return [];
     });
