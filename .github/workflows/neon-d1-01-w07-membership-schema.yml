@@ -10,6 +10,10 @@ on:
       - 'contracts/persistence/SUBSCRIPTION-D1-01-persistence.v1.json'
       - 'workers/W07-subscription-commerce/migrations/**'
       - 'workers/W07-subscription-commerce/src/order-item-resolution.ts'
+      - 'workers/W07-subscription-commerce/src/founding-offer-reservations-postgres.ts'
+      - 'workers/W07-subscription-commerce/src/order-http-runtime.ts'
+      - 'workers/W07-subscription-commerce/src/paid-membership-order-fulfillment.ts'
+      - 'workers/W07-subscription-commerce/src/subscription-runtime.ts'
       - 'workers/W07-subscription-commerce/scripts/neon/rehearse-order-item-resolution-postgres-runtime.mjs'
       - 'workers/W07-subscription-commerce/scripts/neon/**'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations/**'
@@ -99,6 +103,13 @@ jobs:
           W07_ORDER_ITEM_RESOLUTION_POSTGRES_REPORT: ../../workers/W07-subscription-commerce/artifacts/neon/w07-order-item-resolution-postgres-runtime-postflight.json
         run: node --import=tsx/esm ../../workers/W07-subscription-commerce/scripts/neon/rehearse-order-item-resolution-postgres-runtime.mjs
 
+      - name: Rehearse concurrent founding reservations and cross-version capacity on PostgreSQL 18
+        working-directory: workers/W02-identity
+        env:
+          W07_FOUNDING_RESERVATION_POSTGRES_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_schema
+          W07_FOUNDING_RESERVATION_POSTGRES_REPORT: ../../workers/W07-subscription-commerce/artifacts/neon/w07-founding-reservation-postgres-runtime-postflight.json
+        run: node --import=tsx/esm ../../workers/W07-subscription-commerce/scripts/neon/rehearse-founding-offer-reservations-postgres-runtime.mjs
+
       - name: Verify W07 constraints, indexes, triggers, transaction rollback and empty tables
         env:
           PGPASSWORD: schema_generator_local_only
@@ -117,5 +128,6 @@ jobs:
           path: |
             workers/W07-subscription-commerce/artifacts/neon/w07-d1-01-membership-postgres-schema-postflight.json
             workers/W07-subscription-commerce/artifacts/neon/w07-order-item-resolution-postgres-runtime-postflight.json
+            workers/W07-subscription-commerce/artifacts/neon/w07-founding-reservation-postgres-runtime-postflight.json
           if-no-files-found: error
           retention-days: 90
