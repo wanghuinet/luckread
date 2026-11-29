@@ -35,6 +35,7 @@ function validKey(key: string) { if (!keyPattern.test(key)) throw new TypeError(
 function validId(id: string) { if (!idPattern.test(id)) throw new TypeError('Membership plan ID is invalid.'); }
 function validEtag(etag: string) { if (!/^"lr-plan-v[1-9][0-9]*"$/.test(etag)) throw new TypeError('A current membership plan ETag is required.'); }
 function validTerms(t: CreatorPlanTerms) {
+  if (!t || typeof t !== 'object') throw new TypeError('Membership plan terms are invalid.');
   const priceMode = t?.priceMode ?? 'FIXED';
   const offerKind = t?.offerKind ?? 'STANDARD';
   const fixedValid = priceMode === 'FIXED' &&
