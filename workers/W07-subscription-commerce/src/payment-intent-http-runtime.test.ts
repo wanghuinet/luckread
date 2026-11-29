@@ -182,6 +182,66 @@ describe('W07 internal payment-intent runtime', () => {
     expect(fixture.calls.createProviderIntent).toHaveLength(0);
   });
 
+  it('replays an existing nonterminal payment after founding hold expiry without creating a new attempt', async () => {
+    const fixture = createFixture({ attempt: { payment: paymentDto, replayed: true, pricingMode: 'live' } });
+    const reservationId = 'fres_0123456789abcdef0123456789abcdef';
+    const financePool: W07WebhookPostgresPool = {
+      async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string) {
+        if (sql.includes("foundingReservationId")) {
+          return { rows: [{ offer_kind: 'FOUNDING', reservation_id: reservationId }] as Row[], rowCount: 1 };
+        }
+        if (sql.includes('SELECT status FROM payments')) {
+          return { rows: [{ status: 'requires_payment_method' }] as Row[], rowCount: 1 };
+        }
+        throw new Error('unexpected finance query: ' + sql);
+      },
+      async connect() { throw new Error('no finance transaction expected'); },
+    };
+    const membershipPool: W07WebhookPostgresPool = {
+      async query<Row extends Record<string, unknown> = Record<string, unknown>>() {
+        return { rows: [{
+          reservation_id: reservationId,
+          expires_at: '2026-10-28T09:00:00.000Z',
+        }] as Row[], rowCount: 1 };
+      },
+      async connect() {
+        return {
+          async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string) {
+            if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) {
+              return { rows: [{
+                reservation_id: reservationId,
+                plan_id: 'plan_founder', plan_version: 1, subscriber_id: CUSTOMER_ID,
+                order_reference: ORDER_ID, state: 'HELD',
+                expires_at: '2026-10-28T09:00:00.000Z',
+              }] as Row[], rowCount: 1 };
+            }
+            return { rows: [] as Row[], rowCount: 0 };
+          },
+          release() {},
+        };
+      },
+    };
+    const dependencies: RuntimeDependencies = {
+      ...fixture.dependencies,
+      getPostgresPool: () => financePool,
+      getMembershipPostgresPool: () => membershipPool,
+    };
+    const response = await handleCommercePaymentIntentRequest(
+      request({ idempotencyKey: CLIENT_IDEMPOTENCY_KEY }),
+      CUSTOMER_ID,
+      fixture.env,
+      dependencies,
+    );
+    expect(response?.status).toBe(200);
+    expect(fixture.calls.createAttempt).toHaveLength(1);
+    expect(fixture.calls.createAttempt[0]?.[5]).toMatchObject({
+      paymentEnvironment: 'sandbox',
+      allowCreate: false,
+    });
+    expect(fixture.calls.createProviderIntent).toHaveLength(1);
+    expect(fixture.calls.recordIntent).toHaveLength(1);
+  });
+
   it('rechecks the founding hold after payment-attempt persistence before contacting the provider', async () => {
     const fixture = createFixture();
     let membershipReads = 0;

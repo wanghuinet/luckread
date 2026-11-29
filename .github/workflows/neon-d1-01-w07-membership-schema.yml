@@ -92,6 +92,85 @@ jobs:
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql
 
+      - name: Rehearse populated legacy fixed-price plan upgrade on PostgreSQL 18
+        env:
+          PGPASSWORD: schema_generator_local_only
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: schema_generator
+          PGDATABASE: luckread_schema
+        run: |
+          set -euo pipefail
+          psql --set ON_ERROR_STOP=1 --no-psqlrc <<'SQL'
+          CREATE SCHEMA phase2_legacy_upgrade;
+          SQL
+          export PGOPTIONS='-c search_path=phase2_legacy_upgrade,public'
+          psql --set ON_ERROR_STOP=1 --no-psqlrc --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql
+          psql --set ON_ERROR_STOP=1 --no-psqlrc --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql
+          psql --set ON_ERROR_STOP=1 --no-psqlrc <<'SQL'
+          INSERT INTO membership_plans (
+            plan_id, owner_type, owner_id, current_version, status, visibility,
+            version, created_at, updated_at
+          ) VALUES (
+            'legacy_fixed_plan', 'CREATOR', 'legacy_creator', 1, 'ACTIVE', 'PUBLIC',
+            1, TIMESTAMPTZ '2026-01-01 00:00:00+00', TIMESTAMPTZ '2026-01-01 00:00:00+00'
+          );
+          INSERT INTO membership_plan_versions (
+            plan_id, plan_version, name, tier, billing_interval, price_minor,
+            currency, benefits_json, created_at, trial_period_days
+          ) VALUES (
+            'legacy_fixed_plan', 1, 'Legacy Supporter', 'supporter', 'MONTHLY', 990,
+            'USD', '["legacy benefit"]', TIMESTAMPTZ '2026-01-01 00:00:00+00', 0
+          );
+          INSERT INTO membership_subscriptions (
+            subscription_id, subscriber_id, plan_id, plan_version, creator_id, status,
+            started_at, current_period_start, current_period_end, created_at, updated_at, version
+          ) VALUES (
+            'legacy_subscription', 'legacy_subscriber', 'legacy_fixed_plan', 1, 'legacy_creator', 'ACTIVE',
+            TIMESTAMPTZ '2026-01-01 00:00:00+00', TIMESTAMPTZ '2026-01-01 00:00:00+00',
+            TIMESTAMPTZ '2026-02-01 00:00:00+00', TIMESTAMPTZ '2026-01-01 00:00:00+00',
+            TIMESTAMPTZ '2026-01-01 00:00:00+00', 1
+          );
+          SQL
+          psql --set ON_ERROR_STOP=1 --no-psqlrc --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql
+          psql --set ON_ERROR_STOP=1 --no-psqlrc --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql
+          psql --set ON_ERROR_STOP=1 --no-psqlrc <<'SQL'
+          DO $legacy$
+          DECLARE
+            legacy_plan RECORD;
+            legacy_subscription RECORD;
+          BEGIN
+            SELECT price_mode, price_minor, minimum_price_minor, suggested_price_minor,
+                   maximum_price_minor, offer_kind, founding_capacity
+              INTO legacy_plan
+              FROM membership_plan_versions
+             WHERE plan_id = 'legacy_fixed_plan' AND plan_version = 1;
+            IF NOT FOUND
+               OR legacy_plan.price_mode <> 'FIXED'
+               OR legacy_plan.price_minor <> 990
+               OR legacy_plan.minimum_price_minor IS NOT NULL
+               OR legacy_plan.suggested_price_minor IS NOT NULL
+               OR legacy_plan.maximum_price_minor IS NOT NULL
+               OR legacy_plan.offer_kind <> 'STANDARD'
+               OR legacy_plan.founding_capacity IS NOT NULL THEN
+              RAISE EXCEPTION 'legacy fixed-price plan was not preserved as FIXED/STANDARD';
+            END IF;
+            SELECT plan_id, plan_version, status, current_period_end
+              INTO legacy_subscription
+              FROM membership_subscriptions
+             WHERE subscription_id = 'legacy_subscription';
+            IF NOT FOUND
+               OR legacy_subscription.plan_id <> 'legacy_fixed_plan'
+               OR legacy_subscription.plan_version <> 1
+               OR legacy_subscription.status <> 'ACTIVE'
+               OR legacy_subscription.current_period_end <> TIMESTAMPTZ '2026-02-01 00:00:00+00' THEN
+              RAISE EXCEPTION 'legacy subscription reference or period changed during upgrade';
+            END IF;
+          END;
+          $legacy$;
+          SELECT 'W07_PG18_POPULATED_LEGACY_FIXED_PLAN_UPGRADE_PASS' AS evidence;
+          SQL
+
       - name: Install W02 PostgreSQL driver and TypeScript runtime for W07 offer-resolution rehearsal
         working-directory: workers/W02-identity
         run: npm install --ignore-scripts --no-audit --no-fund
