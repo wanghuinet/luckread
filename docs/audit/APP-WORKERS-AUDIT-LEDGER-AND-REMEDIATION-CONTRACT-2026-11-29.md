@@ -151,3 +151,37 @@ Repository-wide symbol search for `content.deleted`, `content.state_changed`, `c
 - W03 general content outbox consumer still not located in current search/source evidence.
 - No tests executed; no source changes; no PR merge.
 - Next: inspect W03/W04/W05/W06/W10 runtime configs and bindings, W04 projection refresh/read paths and W05 owner/context paths; compare all state-changing entrypoints against lifecycle events and stale-read enforcement.
+
+
+## 10. Phase 5 — current-main tree and Worker binding cross-check (2026-11-29)
+
+### Audit baseline correction
+- At this phase, repository `main` is `285b82651ca0dc7c7fad6fced6723f71ca514371`, while PR #2381 remains based on older `f0c20d6c61a31038023b749c8c849626afb61bb5`. All observations below are from current `main` unless explicitly noted. PR branch is documentation-only and has not been rebased or merged.
+- Retrieved recursive Git tree: 3,435 blob paths; GitHub reported `truncated=false`. This is a complete repository path inventory for that commit.
+
+### W03 event generation confirmed, but no W03 delivery runtime found in current tree
+- Current W03 Neon migration `workers/W03-content/src/neon-postgres-migrations/0001_w03_d1_02_content_schema.sql` defines `content_outbox_events`, pending index on `published_at, created_at`, and trigger families for contents, relationships, series and collections. Content event families include `content.created`, `content.updated`, `content.state_changed`, `content.deleted`, relationship and series/collection events.
+- Current W03 Worker manifest `workers/W03-content/wrangler.jsonc` declares service binding W07_SUBSCRIPTION, Hyperdrive and rate limits; it declares no queue consumer or cron trigger. Its deploy entry is `src/entry.ts`.
+- Recursive tree inventory contains no W03 outbox dispatcher/consumer source file. Exact repository searches for `content_outbox_events`, `content.created`, `content.state_changed`, `content.relationship.revoked`, and `content.series.attached` returned schema/migration/contracts/tests and mutation references, but no runtime consumer implementation.
+- This is strong current-source evidence that W03's outbox is generated and indexed but its publication/dispatch path is not implemented in the inspected repository tree. It does not prove that an external, separately deployed process exists; deployment and external infrastructure remain uninspected.
+
+### W04 queue scope confirmed as account-state projection only
+- `workers/W04-feed-search/wrangler.jsonc` declares only `luckread-auth013-account-state-projection` queue consumer, with max batch size 10, timeout 5s, max retries 5, max concurrency 1 and DLQ `luckread-auth013-account-state-projection-dlq`.
+- `workers/W04-feed-search/src/index.ts` queue handler parses AUTH-013 account-state events and writes the account eligibility projection. It does not consume W03 content lifecycle events.
+- W04 has W03_CONTENT and W05_SOCIAL service bindings for synchronous read orchestration; these bindings do not constitute asynchronous content-outbox consumption.
+
+### Other outbox is not a substitute
+- W05 has a separately implemented `social_messaging_outbox` for message/realtime events. `workers/W05-social/src/entry.ts` performs immediate dispatch after successful messaging mutations and scheduled batch dispatch/retention cleanup. Its schema, event types and consumer target are messaging realtime hub, not W03 content projections.
+- W06 moderation enforcement outbox (Phase 4) remains a separate W06-owned path for moderation decisions → W03 state transition.
+- W10 provides queue-batch/retry helpers and has its own async execution schema, but no W03 content event producer-to-consumer wiring was found in W03/W04/W05/W06/W10 manifests or exact code searches.
+
+### Finding update
+- `AUD-LIFECYCLE-001` is upgraded from a generic unlocated-path question to a source-backed **P1 OPEN / implementation gap candidate**: W03 transactionally inserts lifecycle events, but current repository has no W03 dispatcher/queue publisher/consumer or cron in W03 manifest, and W04's only queue consumer is AUTH-013. Before marking as confirmed production defect, inspect deployed Cloudflare resources/queues and any external Neon consumer infrastructure.
+- Consequence/risk: downstream search/feed/profile/cache/index/notification projections may not converge after content create/update/delete/state/relationship mutations unless another untracked runtime handles these rows. Do not assert that every projection is currently stale; the missing bridge is the confirmed source gap, production impact requires runtime evidence.
+- `AUD-LIFECYCLE-002` remains VERIFYING: retention/restore/media disposition/comment handling need a separate trace.
+
+### Phase 5 checkpoint
+- Complete current-main recursive tree inventory (3,435 paths, not truncated) and inspected W03/W04/W05/W10 manifests/entrypoints plus W03 and W05 Neon outbox migrations.
+- Source tree evidence now distinguishes three independent outboxes: W03 content lifecycle, W05 messaging realtime, W06 moderation enforcement.
+- No tests executed; no deployment resources inspected; no source changes; no PR merge.
+- Next: trace read-side consistency and all W03 mutations against search/detail/feed/profile/social surfaces; separately inspect deployment bindings and migration/runtime rollout evidence before final production severity confirmation.
