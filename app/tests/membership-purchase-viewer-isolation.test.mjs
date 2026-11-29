@@ -19,6 +19,13 @@ test('renders flexible offer ranges and requires a valid buyer-selected amount',
   assert.match(api, /Number\.isSafeInteger\(selectedAmountMinor\)/);
 });
 
+test('flexible offers remain visible in plan catalogs but are excluded from fixed-price plan changes', async () => {
+  const path = new URL('../app/(drawer)/subscription-change.tsx', import.meta.url);
+  const source = await readFile(path, 'utf8');
+  assert.match(source, /value\.priceMode === 'FLEXIBLE'/);
+  assert.match(source, /plan\.priceMode === 'FIXED' &&\s*plan\.priceMinor !== null/);
+});
+
 test('membership purchase is bound to the account that initiated it', async () => {
   const source = await readFile(screenPath, 'utf8');
   assert.match(source, /const purchaseViewerId = useAuthStore\.getState\(\)\.user\?\.id/);
