@@ -20,11 +20,11 @@ const TYPES = [
 ] as const;
 const makeKey = (prefix: string) => prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
 const message = (r: any, fallback: string) => r.error?.message || getApiErrorMessage(r.data, fallback, r.response.status);
-function Field({ label, value, onChangeText, placeholder, multiline = false, numeric = false }: any) {
+function Field({ label, value, onChangeText, placeholder, multiline = false, numeric = false, disabled = false }: any) {
   return <View className="mb-3">
     <Text className="mb-1 text-sm font-semibold text-neutral-700 dark:text-neutral-300">{label}</Text>
     <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#888"
-      keyboardType={numeric ? 'numeric' : 'default'} multiline={multiline} maxLength={multiline ? 2000 : 120}
+      editable={!disabled} keyboardType={numeric ? 'numeric' : 'default'} multiline={multiline} maxLength={multiline ? 2000 : 120}
       textAlignVertical={multiline ? 'top' : 'center'}
       className={'rounded-xl border border-neutral-200 bg-white px-3 py-3 text-neutral-900 dark:border-neutral-800 dark:bg-neutral-950 dark:text-white ' + (multiline ? 'min-h-24' : 'min-h-12')} />
   </View>;
@@ -300,7 +300,7 @@ export default function CreatorStudioScreen() {
             <Button title={offerKind === 'FOUNDING' ? '✓ 创始会员' : '创始会员'} secondary={offerKind !== 'FOUNDING'} onPress={() => setOfferKind('FOUNDING')} />
           </View>
           {offerKind === 'FOUNDING' ? <>
-            <Field label="创始会员总名额（创建后不可更改）" value={foundingCapacity} onChangeText={setFoundingCapacity} placeholder="100" numeric />
+            <Field label="创始会员总名额（创建后不可更改）" value={foundingCapacity} onChangeText={setFoundingCapacity} placeholder="100" numeric disabled={editing?.offerKind === 'FOUNDING'} />
             {editing?.offerKind === 'FOUNDING' ? <Text className="mb-3 text-xs text-neutral-500">创始会员类型与总名额由服务端永久锁定；编辑不会重置已占用名额。</Text> : null}
           </> : null}
           <Field label="货币代码" value={currency} onChangeText={setCurrency} placeholder="USD" />
