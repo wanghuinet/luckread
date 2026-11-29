@@ -222,3 +222,32 @@ Repository-wide symbol search for `content.deleted`, `content.state_changed`, `c
 - W06 moderation, W04 AUTH-013 account-state, W05 messaging and W10 membership renewal paths correctly separated from W03 lifecycle outbox.
 - No source code modified; no tests executed; no deployment/runtime verification performed; PR #2381 not merged.
 - Next large phase: trace public content detail, profile replies/likes, feed and search reads against current W03 lifecycle state, then reconcile delete/restore/media/comment retention and Block/Mute filters. Inspect live Cloudflare resource inventory only where authorized and available.
+
+
+## 12. Phase 6 — W03 canonical detail and W05 profile-channel lifecycle enforcement (2026-11-29)
+
+### Baseline
+- Rechecked main at `285b82651ca0dc7c7fad6fced6723f71ca514371`; PR #2381 remains Open/unmerged, based on `f0c20d6c61a31038023b749c8c849626afb61bb5`, head before this update `1bc6e8cbe06e270285307cd9c101018b882d0b37`.
+- Read current source for W03 detail/context stores and W05 profile channel runtime/PostgreSQL store. This is source review only; tests and live services were not executed.
+
+### W03 canonical content detail
+- `workers/W03-content/src/content-detail-read-store-postgres.ts` resolves ID or slug and applies SQL visibility predicate `state = 'PUBLISHED' OR owner_user_id = principalUserId`. Anonymous callers pass an empty owner ID, so only PUBLISHED content is returned. Authenticated owners can retrieve their own non-PUBLISHED state, including recoverable DELETED/ARCHIVED states; this aligns with the personal content contract's `DELETED / RECOVERABLE → PURGED` lifecycle and is not evidence of public disclosure.
+- W03 context readers in `content-context-read-store-postgres.ts` consistently require `state = 'PUBLISHED'` for public author/social contexts and batch social summaries. Owned-post context is separately owner-scoped and limited to DRAFT/PUBLISHED/UNPUBLISHED.
+- The detail adapter test `content-detail-read-store-postgres.test.ts` asserts the ID-or-slug lookup, PUBLISHED-or-owner SQL predicate, anonymous owner sentinel, and fail-closed database error mapping. Test source exists; it was not executed.
+- Important remaining boundary: the detail adapter intentionally does not evaluate W07 membership entitlement; its own module comment assigns entitlement authorization to the service layer. The full route/service entitlement path still requires separate tracing before declaring detail access complete.
+
+### W05 Profile Replies and Likes
+- `profile-channel-runtime.ts` revalidates every bounded page's candidate content IDs through W03's canonical PUBLISHED social-context batch endpoint. Missing/unpublished parent content is excluded before response serialization.
+- Replies: viewer/profile bidirectional Block and viewer-directed Mute are checked at profile visibility; parent content owners are additionally filtered for Block relations with the profile author. Cursor is bound to channel/profile/viewer; page scan is bounded to limit+1.
+- Likes: candidate relationships are read from W05; W03 validates canonical PUBLISHED content and owner context; Block relations are checked for both profile author and viewer against content owners; viewer-directed Mute filters content owners. Cursor is channel/profile/viewer-bound and uses stable relationship timestamp/id ordering.
+- PostgreSQL adapter uses bounded keyset queries, published comment state for replies, parameterized filters and microsecond timestamp precision. Rehearsal and test source exist, including muted-profile and unpublished-content cases, but were not run.
+- W05 README explicitly documents the intended difference: profile-level Block/Mute visibility, reply-owner Block filtering, liked-content Block filtering for profile and viewer, and viewer Mute filtering. Thus no mismatch finding is opened solely because the Replies and Likes channels have different owner-level mute rules.
+
+### Findings disposition
+- No new confirmed defect was established in this phase.
+- `AUD-LIFECYCLE-001` remains `VERIFYING`: W03 canonical read gates are evidenced, but general W03 lifecycle outbox delivery and downstream cache/index/feed convergence remain unproven.
+- `AUD-LIFECYCLE-002` remains `VERIFYING`: recoverable owner detail access is evidenced, but purge timing, media-object deletion/reference cleanup and comment anonymization are not yet traced.
+- Existing Block/Mute behavior in profile channels is supported by source evidence; actual current-SHA test execution and two-account runtime behavior remain unverified.
+
+### Next phase
+Trace the public detail service's W07 entitlement check, W03 public list/search and W04 search/feed paths, then W05 comments/thread reads and media resolver behavior after unpublish/delete/restore. Correlate against the content lifecycle state machine and media-operation policy. Keep source evidence, test-source evidence and executed runtime evidence separate.
