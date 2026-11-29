@@ -301,3 +301,54 @@ Trace the public detail service's W07 entitlement check, W03 public list/search 
 
 ### Next phase
 Inspect W03 bodyContext multi-reference strictest-policy handling, public media route and W01 media delivery/proxy/cache headers; inspect W05 thread/repost/share/poll/favorite reads for canonical publication revalidation; map delete/restore source transitions against retention workflow and R2 deletion ownership. Separate access denial, cache invalidation, and physical object erasure in findings.
+
+
+## 14. Phase 8 — body-context shared references, W01 media delivery and W05 interaction visibility (2026-11-29)
+
+### Evidence baseline
+- Current main remains `285b82651ca0dc7c7fad6fced6723f71ca514371`; PR branch prior head was `6b93954404decad7da595eb6e131514cddc3c7b3`.
+- Read:
+  - `workers/W03-content/src/index.ts`
+  - `workers/W03-content/src/content-context-read-store-postgres.ts`
+  - `workers/W03-content/src/post-thread-read-store-postgres.ts`
+  - `workers/W05-social/src/share-runtime.ts`
+  - `workers/W05-social/src/repost-runtime.ts`
+  - `workers/W05-social/src/favorite-runtime.ts`
+  - `workers/W05-social/src/poll-runtime.ts`
+  - `workers/W01-payload/src/app/api/media-delivery/[...key]/route.ts`
+  - `workers/W01-payload/tests/int/media-delivery-access.int.spec.ts`
+  - `contracts/transport/W05-W03-owned-post-context-http-binding.v1.json`
+- Source/test inspection only. No test runner, R2 operation, live Cloudflare request, deployment inventory or production DB query was executed.
+
+### Shared body reference / strictest membership policy
+- W03 `?bodyContext=1` first resolves canonical content detail, then queries all PUBLISHED MEMBERS_ONLY content records referencing the same `body_ref`, bounded to 51.
+- If more than 50 protected references exist, W03 returns 503 rather than silently authorizing a partial set.
+- Every non-owner protected reference requires a valid W07 membership check for its creator. Anonymous viewers, missing creator IDs, missing resolver, or failed membership checks prevent the body reference from being returned.
+- The effective result is the conjunction of the canonical content's own access decision and the shared-body protected-reference decision. The SQL is parameterized and only selects owner/creator IDs.
+- This closes the obvious public-record side door for a body object reused by a MEMBERS_ONLY record. It does not establish physical R2 erasure or cache invalidation.
+
+### W01 media delivery route
+- GET and HEAD delivery both call W03 `/internal/content/public-media-reference` before public R2 reads. W03 errors, malformed envelopes or missing bindings return 503; they do not fall through to public R2.
+- Denied MEMBERS_ONLY references return 404 and never fall back to Payload's owner-only media route.
+- Allowed member-only delivery uses `Cache-Control: private, no-store` and `CDN-Cache-Control: no-store`.
+- Public media uses `Cache-Control: public, max-age=0, must-revalidate` and `CDN-Cache-Control: no-store`; this deliberately avoids edge CDN caching while requiring revalidation at the HTTP cache layer.
+- Unreferenced/private assets use the existing Payload owner delivery path and are wrapped with `private, no-store`; this is a separate private-upload path, not an authorization bypass for a known denied member-only reference.
+- R2 GET/HEAD only reads object metadata/body. No deletion call or lifecycle purge worker was found in this route. The route cannot prove object erasure after content deletion.
+
+### W05 interaction visibility
+- Share creation and every share resolution call W03 canonical published-content context; share records contain references only.
+- Repost creation resolves W03 published content/owner before checking W05 Block state and storing the relation. The source explicitly delegates later disclosure to feed/read-path canonical revalidation.
+- Favorite status validates W03 publication before consulting its short-lived local cache or W05 store; if W03 returns 404 it clears the cached status and returns false.
+- Poll GET receives W03 published-social context (or owner-scoped draft context for the owner), requires content type post and rejects non-owner unpublished reads. It also checks Block state.
+- W05 transport contract explicitly records the cross-Worker unpublish race for repost writes and poll reads/votes. The public read paths are designed to revalidate canonical visibility; a narrow write race cannot be atomically eliminated across W03/W05.
+- The W03 post-thread SQL permits published PUBLIC content for public viewers and DRAFT/PUBLISHED content for its owner. It filters each recursive next item with the same rule, checks same-owner relationships, cycle guards and a 50-item bound. This is an explicit published-public thread policy; it does not grant non-owner MEMBERS_ONLY thread access. Confirm product contract expects members-only thread traversal to be excluded rather than membership-aware before changing it.
+
+### Findings / disposition
+- `AUD-LIFECYCLE-001`: remains VERIFYING. Read paths examined here revalidate W03 visibility, but the general W03 content-outbox dispatcher and end-to-end convergence of every feed/search/cache projection remain unproven.
+- `AUD-LIFECYCLE-002`: remains VERIFYING. This phase found no R2 deletion/purge execution in the media delivery route. Concrete PRIV-004 retention policy, R2 object deletion ownership, derived-data cleanup, backup expiry and auditable purge evidence remain unresolved.
+- `AUD-MEDIA-001`: remains VERIFYING; the stale media resolver comment versus article/video behavior remains a documentation inconsistency pending contract-owner confirmation.
+- No new confirmed access-control defect was established in the inspected body-context, media-delivery, share, repost, favorite-status, poll-read or post-thread code.
+- Important distinction: source tests and SQL inspection are not successful test execution or production verification.
+
+### Next phase
+Inspect the exact W03 delete/restore/purge mutation implementation and all R2 object ownership/deletion adapters; trace media reference creation and object-key mapping from W01 Payload upload through content publication; inspect W04/W05 feed disclosure of reposts and W05 favorite/like list paths for canonical visibility, block/mute and cursor behavior. Then compare the implementation with PRIV-004 and the machine-admission contract; do not create a purge schedule without an approved retention decision.
