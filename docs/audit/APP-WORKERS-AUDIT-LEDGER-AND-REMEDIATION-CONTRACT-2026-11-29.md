@@ -129,3 +129,25 @@ Paths additionally reviewed/search-confirmed: `workers/W03-content/src/content-m
 ### Phase 3 search cross-check
 
 Repository-wide symbol search for `content.deleted`, `content.state_changed`, `content.updated`, `content_outbox_events`, and `published_at content_outbox_events` mostly returns lifecycle contracts, W03 trigger/schema/migration sources, tests and change-control records; it did not identify a content-event queue dispatcher in those search results. The persistence contract describes the outbox as the authoritative mutation-to-async bridge for projection/search/notification side-effects. This strengthens the unresolved dispatcher-path gap but does not prove absence (GitHub search is incomplete and runtime infrastructure may be configured separately). Continue with exact file tree and CI/Worker binding inventory before raising severity or authorizing fixes.
+
+
+## 9. Phase 4 — W06 moderation delivery path and W10 boundary (2026-11-29)
+
+### Newly located real consumer path
+- Repository search located a distinct, concrete W06 → W03 moderation enforcement delivery path. `workers/W06-governance/src/moderation-runtime.ts` implements `deliverModerationOutbox` and `drainModerationOutbox`; it calls W03 internal `/internal/content/contents/{id}/state` with moderation provenance, If-Match and Idempotency-Key, marks delivered on validated success, and persists bounded exponential retry metadata on failure.
+- `workers/W06-governance/src/index.ts` invokes the drain in its scheduled handler; `workers/W06-governance/wrangler.jsonc` declares a one-minute cron. The transport contract `contracts/transport/W06-W03-content-moderation-http-binding.v1.json` and decision `docs/change-control/CC-1.3-MODERATION-TRANSACTIONAL-OUTBOX-DELIVERY-DECISION-2026-10-01.md` define this as a W06-owned transactional outbox and W03 state transition side effect.
+- `workers/W06-governance/scripts/rehearse-moderation-write-postgres-runtime.mjs` contains rehearsal assertions for initial delivery, missing-actor retry, and due retry delivery. This is test/rehearsal source evidence only; not executed in this audit phase.
+
+### Important distinction
+- This W06-owned moderation enforcement outbox is **not** the W03-owned `content_outbox_events` table. Its event direction and responsibility are moderation decision → W03 content state transition, not general W03 content lifecycle event → W04/W05 derived projections.
+- W06 queue consumers using W10 shared queue helpers process AUTH-013/MFA/session audit event families. Search did not locate W03 content lifecycle event routing through W10. W10 schema rehearsal for `async.operation.completed` is not evidence of W03 event dispatch.
+
+### Finding refinement
+- `AUD-LIFECYCLE-001` remains VERIFYING, narrowed to general W03 content outbox dispatch/projection propagation. Do not classify the moderation transition path as missing: that path is implemented under W06's own outbox and scheduled drain.
+- Moderation path still needs runtime/rehearsal evidence at current SHA, and consistency checks after W03 transition across W04/W05 projections and caches.
+
+### Phase checkpoint
+- Located W06 moderation delivery implementation, cron trigger, transport contract and rehearsal assertions.
+- W03 general content outbox consumer still not located in current search/source evidence.
+- No tests executed; no source changes; no PR merge.
+- Next: inspect W03/W04/W05/W06/W10 runtime configs and bindings, W04 projection refresh/read paths and W05 owner/context paths; compare all state-changing entrypoints against lifecycle events and stale-read enforcement.
