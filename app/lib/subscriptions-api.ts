@@ -65,7 +65,13 @@ export type ActiveMembershipPlan = {
   name: string;
   tier: string;
   billingInterval: 'MONTHLY' | 'YEARLY';
-  priceMinor: number;
+  priceMode: 'FIXED' | 'FLEXIBLE';
+  priceMinor: number | null;
+  minimumPriceMinor: number | null;
+  suggestedPriceMinor: number | null;
+  maximumPriceMinor: number | null;
+  offerKind: 'STANDARD' | 'FOUNDING';
+  foundingCapacity: number | null;
   currency: string;
   benefits: string[];
   createdAt: string;
