@@ -16,7 +16,7 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   webServer: {
-    command: 'pnpm dev',
+    command: 'pnpm exec next dev --webpack',
     reuseExistingServer: true,
     timeout: 180_000,
     url: 'http://localhost:3000',
