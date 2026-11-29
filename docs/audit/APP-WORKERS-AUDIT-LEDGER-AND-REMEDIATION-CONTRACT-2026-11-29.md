@@ -106,3 +106,21 @@ This ledger is an evolving audit record and does not claim the full audit is com
 Further source search identified `workers/W03-content/src/content-mutation-store-postgres.ts` and Neon migration/template evidence. The content mutation store wraps writes in PostgreSQL transactions; update/delete/state-change code relies on the `contents_after_update_outbox` trigger to record lifecycle events in the same transaction. Schema/migration source includes `content_outbox_events` and the trigger functions. Therefore the initial concern is **narrowed**: atomic persistence of mutation plus outbox event is evidenced in source (not runtime deployment proof); the remaining gap is outbox dispatch/consumer processing, projection/search/feed/cache invalidation completion, retry/recovery and cross-surface stale-read behavior. Do not treat transactional outbox creation as a confirmed defect.
 
 Paths additionally reviewed/search-confirmed: `workers/W03-content/src/content-mutation-store-postgres.ts`, `workers/W03-content/src/neon-postgres-migrations/0001_w03_d1_02_content_schema.sql`, `workers/W03-content/scripts/neon/templates/d1-02-content-postgres.sql`. Tests found in source inventory, but not executed in this audit phase.
+
+
+## 8. Phase 3 — Outbox delivery and W04 consumers (2026-11-29)
+
+- Source inventory confirms W03 content mutation creates transactional outbox events via PostgreSQL triggers for `content.created`, `content.updated`, `content.deleted`, and `content.state_changed`; relationship/series/collection event trigger families also exist. The outbox schema includes `published_at` and an unpublished index.
+- W04 `workers/W04-feed-search/src/index.ts` contains an active queue consumer for AUTH-013 `identity.account_state_changed` events, with parse/validation, version guard, KV derived projection and bounded retry integration. This consumer is **not** evidence of a W03 content-event consumer.
+- Search of current source paths and symbol queries in W03/W04 did not locate an executable dispatcher/consumer for the W03 content outbox lifecycle event families, nor delivery/replay/dead-letter evidence for them. This is a narrowed source-inventory gap, not a statement that no consumer exists anywhere in the repo or deployed infrastructure. Further repository-wide tree/path tracing is required before final disposition.
+
+| ID | Severity | Status | Finding | Evidence / paths | Closure evidence |
+|---|---|---|---|---|---|
+| AUD-LIFECYCLE-001 | P1 provisional | VERIFYING | W03 content outbox dispatch/consumer path for lifecycle events (publish/unpublish/delete/moderation/archive) has not been located in current source evidence. Database transactional event creation exists; downstream propagation is unproven. | W03 mutation store, W03 Neon schema trigger source; W04 index has AUTH-013 account-state consumer but no identified content lifecycle consumer. | Locate canonical consumer/dispatch, destinations, event contract, version/idempotency/retry/DLQ/replay and feed/search/detail/cache projection; run controlled end-to-end evidence. |
+| AUD-LIFECYCLE-002 | P2 provisional | VERIFYING | Delete-retention/restore-window/media disposition/comment anonymization not yet traced across persistence and consumer boundaries. | lifecycle contracts and W03 mutation paths | Inspect retention schema and actual mutation APIs, media lifecycle, restore policy and boundary tests. |
+
+### Phase checkpoint
+- Evidence narrowed: W03 mutation and trigger-generated outbox events are transactionally persisted in source. The identified uncertainty is downstream delivery and convergence.
+- W04 queue code examined is account-state projection consumer only (AUTH-013), not a content lifecycle outbox consumer.
+- No tests executed; no source changes; no PR merge.
+- Next phase: repository-wide file inventory and contract/event schema reconciliation for content outbox, projection/cache/index consumer routes, then profile/detail/search/feed surface lifecycle enforcement.
