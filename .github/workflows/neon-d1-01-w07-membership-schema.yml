@@ -135,7 +135,7 @@ jobs:
           psql --set ON_ERROR_STOP=1 --no-psqlrc --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql
           psql --set ON_ERROR_STOP=1 --no-psqlrc --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql
           psql --set ON_ERROR_STOP=1 --no-psqlrc <<'SQL'
-          DO $
+          DO $legacy$
           DECLARE
             legacy_plan RECORD;
             legacy_subscription RECORD;
@@ -167,7 +167,7 @@ jobs:
               RAISE EXCEPTION 'legacy subscription reference or period changed during upgrade';
             END IF;
           END;
-          $;
+          $legacy$;
           SELECT 'W07_PG18_POPULATED_LEGACY_FIXED_PLAN_UPGRADE_PASS' AS evidence;
           SQL
 
