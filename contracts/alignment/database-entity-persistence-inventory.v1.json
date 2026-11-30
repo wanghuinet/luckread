@@ -355,7 +355,7 @@
       "entityName": "Payment",
       "domainId": "D1-04",
       "entityStatus": "PROPOSED",
-      "implementationRef": "workers/W07-subscription-commerce/src/payment-intent-http-runtime.ts; workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts; workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
+      "implementationRef": "workers/W07-subscription-commerce/src/payment-intent-http-runtime.ts; workers/W07-subscription-commerce/src/payment-intent-postgres-persistence.ts; workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts; workers/W07-subscription-commerce/src/payment-webhook-payment-postgres.ts; workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
       "persistenceStatus": "NOT_VERIFIED",
       "adapter": "W07 Neon PostgreSQL finance Hyperdrive schema candidate; current PAYMENT persistence contract records D1-04 migration as not applied and remote runtime evidence as required",
       "migrationRefs": [
@@ -370,7 +370,11 @@
         "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts",
         "workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
         "workers/W07-subscription-commerce/wrangler.jsonc",
-        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql",
+        "workers/W07-subscription-commerce/src/payment-intent-postgres-persistence.test.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-payment-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.test.ts"
       ]
     },
     {
