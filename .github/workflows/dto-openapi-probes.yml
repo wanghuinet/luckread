@@ -31,4 +31,22 @@ jobs:
       - name: Generate recursive schema inventory
         run: python scripts/openapi-recursive-schema-inventory.py > /tmp/schema-inventory.json
       - name: Run DTO reconciliation probe
-        run: python scripts/reconcile-dto-openapi-fields.py > /tmp/dto-reconciliation.json
+        shell: bash
+        run: |
+          set +e
+          python scripts/reconcile-dto-openapi-fields.py > dto-reconciliation.json 2> dto-reconciliation.stderr
+          code=$?
+          cat dto-reconciliation.json
+          cat dto-reconciliation.json >> "$GITHUB_STEP_SUMMARY"
+          if [ -s dto-reconciliation.stderr ]; then cat dto-reconciliation.stderr; fi
+          exit "$code"
+      - name: Preserve probe outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dto-openapi-probe-output
+          path: |
+            dto-reconciliation.json
+            dto-reconciliation.stderr
+            /tmp/schema-inventory.json
+          if-no-files-found: warn
