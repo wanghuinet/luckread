@@ -32,7 +32,8 @@ def resolve_ref(doc,ref):
  if not target.is_file():raise FileNotFoundError(str(target.relative_to(R)))
  raw=target.read_text(encoding="utf8")
  external=json.loads(raw) if target.suffix.lower()==".json" else yaml.load(raw,Loader=L)
- return external,ptr(external,"#/"+fragment.lstrip("/")) if fragment else external
+ if fragment:return external,ptr(external,"#/"+fragment.lstrip("/"))
+ return external,external
 def fs(doc,s,seen=None):
  seen=set() if seen is None else seen
  if not isinstance(s,dict):return set(),[]
