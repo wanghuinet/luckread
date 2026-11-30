@@ -64,11 +64,22 @@
       "entityStatus": "PROPOSED",
       "implementationRef": "",
       "persistenceStatus": "NOT_VERIFIED",
-      "adapter": "",
-      "migrationRefs": [],
+      "adapter": "Neon PostgreSQL schema baseline via W02 Hyperdrive; AUTH-003 creates auth_identities but current identity materializer/registration write integration is absent and production persistence is NOT_VERIFIED",
+      "migrationRefs": [
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs"
+      ],
       "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
       "evidenceRefs": [
-        "contracts/entity/entity-catalog.v1.json"
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/AUTH-003-identity-field-contract.v1.json",
+        "contracts/entity/AUTH-003-credential-field-contract.v1.json",
+        "contracts/api/AUTH-003-credential-management-contract.v1.json",
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs",
+        "contracts/alignment/mapping-batches/AUTH-003-real-evidence-reconciliation.v1.md"
       ]
     },
     {
@@ -118,9 +129,9 @@
       "entityStatus": "PROPOSED",
       "implementationRef": "workers/W05-social/src/push-endpoint-runtime.ts",
       "persistenceStatus": "NOT_VERIFIED",
-      "adapter": "Neon PostgreSQL via W05 HYPERDRIVE_NEON_GOVERNANCE; separately scoped W09-owned push endpoint registry",
+      "adapter": "Neon PostgreSQL via W05 HYPERDRIVE_NEON_GOVERNANCE to W09-owned D1-03 logical domain; remote schema/readback remains NOT_VERIFIED",
       "migrationRefs": [
-        "workers/W09-platform/migrations-d1-03/0001_notification_push_endpoints.sql"
+        "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql"
       ],
       "fieldContractRef": "contracts/entity/NOTIFICATION-PUSH-ENDPOINT-CONTRACT.v1.json",
       "evidenceRefs": [
@@ -226,13 +237,16 @@
       "entityStatus": "VERIFIED",
       "implementationRef": "workers/W01-payload/src/collections/Users.ts",
       "persistenceStatus": "NOT_VERIFIED",
-      "adapter": "@payloadcms/db-d1-sqlite",
-      "migrationRefs": [],
+      "adapter": "Payload PostgreSQL adapter (@payloadcms/db-postgres) via W01 Neon Hyperdrive; D1/SQLite fallback is explicitly disabled",
+      "migrationRefs": [
+        "workers/W01-payload/src/neon-postgres-migrations/20261107_202531_neon_d1_01_payload_baseline.ts"
+      ],
       "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
       "evidenceRefs": [
         "contracts/entity/entity-catalog.v1.json",
         "workers/W01-payload/src/collections/Users.ts",
-        "workers/W01-payload/src/payload.config.ts"
+        "workers/W01-payload/src/payload.config.ts",
+        "workers/W01-payload/src/neon-postgres-migrations/20261107_202531_neon_d1_01_payload_baseline.ts"
       ]
     },
     {
@@ -297,7 +311,7 @@
       "entityName": "Order",
       "domainId": "D1-04",
       "entityStatus": "PROPOSED",
-      "implementationRef": "workers/W07-subscription-commerce/src/order-http-runtime.ts; workers/W07-subscription-commerce/src/subscription-runtime.ts",
+      "implementationRef": "workers/W07-subscription-commerce/src/index.ts; workers/W07-subscription-commerce/src/order-http-runtime.ts; workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
       "persistenceStatus": "NOT_VERIFIED",
       "adapter": "W07 Neon PostgreSQL finance Hyperdrive schema candidate; current ORDER persistence contract records the D1-04 remote schema snapshot as empty and migration not applied",
       "migrationRefs": [
@@ -310,7 +324,10 @@
         "contracts/persistence/ORDER-D1-04-persistence.v1.json",
         "workers/W07-subscription-commerce/src/order-http-runtime.ts",
         "workers/W07-subscription-commerce/wrangler.jsonc",
-        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.test.ts"
       ]
     },
     {
@@ -338,7 +355,7 @@
       "entityName": "Payment",
       "domainId": "D1-04",
       "entityStatus": "PROPOSED",
-      "implementationRef": "workers/W07-subscription-commerce/src/payment-intent-http-runtime.ts; workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts; workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
+      "implementationRef": "workers/W07-subscription-commerce/src/payment-intent-http-runtime.ts; workers/W07-subscription-commerce/src/payment-intent-postgres-persistence.ts; workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts; workers/W07-subscription-commerce/src/payment-webhook-payment-postgres.ts; workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
       "persistenceStatus": "NOT_VERIFIED",
       "adapter": "W07 Neon PostgreSQL finance Hyperdrive schema candidate; current PAYMENT persistence contract records D1-04 migration as not applied and remote runtime evidence as required",
       "migrationRefs": [
@@ -353,7 +370,11 @@
         "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts",
         "workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
         "workers/W07-subscription-commerce/wrangler.jsonc",
-        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql",
+        "workers/W07-subscription-commerce/src/payment-intent-postgres-persistence.test.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-payment-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.test.ts"
       ]
     },
     {
@@ -361,7 +382,7 @@
       "entityName": "SocialFollowRelationship",
       "domainId": "D1-02",
       "entityStatus": "PROPOSED",
-      "implementationRef": "workers/W05-social/src/follow-runtime.ts; workers/W05-social/src/relationship-graph-runtime.ts; workers/W05-social/src/neon/runtime.ts",
+      "implementationRef": "workers/W05-social/src/follow-runtime.ts; workers/W05-social/src/follow-store-postgres.ts; workers/W05-social/src/neon/runtime.ts; workers/W05-social/src/entry.ts",
       "persistenceStatus": "NOT_VERIFIED",
       "adapter": "W05 Neon PostgreSQL via HYPERDRIVE_NEON_SOCIAL; D1-02 migration evidence is historical and Neon physical schema/runtime parity is not admitted",
       "migrationRefs": [
@@ -376,7 +397,14 @@
         "workers/W05-social/src/neon/runtime.ts",
         "workers/W05-social/wrangler.jsonc",
         "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql",
-        "contracts/persistence/SOCIAL-001-follow-relationship-migration-contract.v1.json"
+        "contracts/persistence/SOCIAL-001-follow-relationship-migration-contract.v1.json",
+        "workers/W05-social/src/follow-store-postgres.ts",
+        "workers/W05-social/src/entry.ts",
+        "workers/W05-social/src/follow-neon-runtime.test.ts",
+        "workers/W05-social/src/follow-store-postgres.test.ts",
+        "workers/W05-social/src/neon/runtime.test.ts",
+        "workers/W05-social/scripts/neon/templates/d1-02-social-postgres.sql",
+        "workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.mjs"
       ]
     }
   ],

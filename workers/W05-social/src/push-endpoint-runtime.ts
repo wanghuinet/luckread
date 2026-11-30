@@ -16,7 +16,7 @@ type PushEndpointRow = Readonly<{
   permission_status: string
 }>
 
-/** D1-03 scoped PostgreSQL executor; supplied from the dedicated Hyperdrive binding. */
+/** W09-owned D1-03 logical-domain PostgreSQL executor; supplied from its dedicated Neon Hyperdrive binding. */
 export interface PushEndpointPostgresExecutor {
   query<Row extends Record<string, unknown> = Record<string, unknown>>(
     sql: string,
@@ -118,7 +118,7 @@ const parseRegistration = (value: unknown): PushEndpointRegistrationInput => {
 /**
  * W09 owns the notification_push_endpoints entity in the D1-03 logical domain.
  * W05 remains only the delegated T14 writer for self-service registration/deletion.
- * The existing D1-03 Hyperdrive binding supplies the Neon PostgreSQL executor;
+ * The W09-owned D1-03 logical-domain Hyperdrive binding supplies the Neon PostgreSQL executor;
  * this path has no D1 adapter or fallback. W01 transport supplies the principal.
  */
 export async function upsertPushEndpoint(

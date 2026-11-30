@@ -1,8 +1,9 @@
-name: DTO OpenAPI probes
+name: Cross-layer contract probes
 on:
   push:
     branches:
       - 'remediation/dto-probe-ci-20261130'
+      - 'remediation/entity-persistence-worker-reconciliation-20261130'
     paths:
       - 'scripts/**'
       - 'contracts/openapi/**'
@@ -22,6 +23,17 @@ on:
       - 'scripts/**'
       - 'contracts/openapi/**'
       - 'contracts/dto/**'
+      - 'contracts/entity/**'
+      - 'contracts/persistence/**'
+      - 'contracts/alignment/**'
+      - 'contracts/capability/**'
+      - 'contracts/api/**'
+      - 'workers/W01-payload/**'
+      - 'workers/W02-identity/**'
+      - 'workers/W05-social/**'
+      - 'workers/W06-governance/**'
+      - 'workers/W07-subscription-commerce/**'
+      - 'workers/W09-platform/**'
       - '.github/workflows/dto-openapi-probes.yml'
   workflow_dispatch:
 permissions:
@@ -58,6 +70,11 @@ jobs:
           node scripts/entity-persistence-cross-inventory-audit.mjs > entity-persistence-audit.json
           cat entity-persistence-audit.json
           cat entity-persistence-audit.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify W05 Neon migration authority and generated schema determinism
+        run: |
+          node --test workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.test.mjs
+          node workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.mjs
+          git diff --exit-code -- workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql
       - name: Verify AUTH-003 Neon migration generator is deterministic
         run: |
           node workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs

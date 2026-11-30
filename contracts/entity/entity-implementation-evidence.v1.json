@@ -142,14 +142,14 @@
       ],
       "schemaEvidenceRefs": [
         "contracts/entity/NOTIFICATION-PUSH-ENDPOINT-CONTRACT.v1.json",
-        "workers/W09-platform/migrations-d1-03/0001_notification_push_endpoints.sql"
+        "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql"
       ],
       "migrationEvidenceRefs": [
-        "workers/W09-platform/migrations-d1-03/0001_notification_push_endpoints.sql"
+        "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql"
       ],
       "payloadNativeEvidenceRefs": [],
       "blockers": [
-        "W09 D1-03 remote migration and W05 delegated runtime binding deployment are pending."
+        "W09 Neon D1-03 remote migration/readback and W05 delegated runtime binding deployment are pending."
       ],
       "status": "BLOCKED",
       "extensionEvidenceRefs": [
@@ -163,18 +163,29 @@
       "entityId": "ENT-ORDER",
       "catalogStatus": "PROPOSED",
       "implementationStatus": "CONTRACT_ONLY",
-      "implementationRefs": [],
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.test.ts"
+      ],
       "schemaEvidenceRefs": [
         "contracts/entity/ORDER-ENTITY-CONTRACT.v1.json",
         "contracts/persistence/ORDER-D1-04-persistence.v1.json",
         "contracts/state-machines/order.json",
-        "docs/change-control/CC-PAY-002-ORDER-ENTITY-MODEL-2026-10-27.md"
+        "docs/change-control/CC-PAY-002-ORDER-ENTITY-MODEL-2026-10-27.md",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
       ],
-      "migrationEvidenceRefs": [],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ],
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "Contract candidate only: no canonical API/DTO, physical migration, runtime handler, deployed schema, or exact-commit runtime evidence has been admitted."
+        "W07 has a current POST/GET order HTTP handler and a PostgreSQL order-create Store with transaction/idempotency tests; source-level presence is not proof of remote schema application or deployed runtime parity.",
+        "The production entrypoint only injects resolvePricing when isDemoPricingEnabled(...) is true; without that demo-only gate the order handler deliberately returns 503 and disables order creation. An admitted production authoritative offer/discount/tax pricing integration is missing.",
+        "D1-04 remote schema/readback and exact-commit deployed runtime evidence remain NOT_VERIFIED; no production order create should be represented as enabled."
       ],
       "status": "BLOCKED"
     },
@@ -215,19 +226,33 @@
       "entityId": "ENT-PAYMENT",
       "catalogStatus": "PROPOSED",
       "implementationStatus": "CONTRACT_ONLY",
-      "implementationRefs": [],
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-postgres-persistence.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-payment-postgres.ts",
+        "workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-postgres-persistence.test.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-payment-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.test.ts"
+      ],
       "schemaEvidenceRefs": [
         "contracts/entity/PAYMENT-ENTITY-CONTRACT.v1.json",
         "contracts/persistence/PAYMENT-D1-04-persistence.v1.json",
-        "contracts/state-machines/payment.json"
+        "contracts/state-machines/payment.json",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
       ],
-      "migrationEvidenceRefs": [],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ],
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "D1-04 payment migration is a reviewed source candidate only; remote schema and exact postflight evidence have not been collected.",
-        "Payment-intent persistence, provider retry/reconciliation, verified webhook deduplication, and exact-commit security/runtime evidence are not yet implemented/admitted.",
-        "No ledger posting, Order confirmation, or entitlement grant is authorized by this candidate."
+        "Current W07 source contains PostgreSQL payment-attempt persistence, payment-intent HTTP handling, provider webhook signature/receipt processing, and focused unit tests. These source/test artifacts do not prove the D1-04 migration has been applied to the remote Neon database or that deployed runtime matches this commit.",
+        "Payment-intent provider configuration currently admits only HYPERSWITCH_ENVIRONMENT='sandbox'; production provider mode is not enabled by this runtime path.",
+        "Remote schema/readback, exact-commit deployment evidence, production provider/security verification, and cross-domain order/ledger/entitlement reconciliation admission remain required. This entity candidate does not authorize ledger posting or entitlement grant."
       ],
       "status": "BLOCKED"
     },
@@ -435,7 +460,12 @@
       "implementationRefs": [
         "workers/W05-social/src/follow-runtime.ts",
         "workers/W05-social/src/relationship-graph-runtime.ts",
-        "workers/W05-social/src/neon/runtime.ts"
+        "workers/W05-social/src/neon/runtime.ts",
+        "workers/W05-social/src/follow-store-postgres.ts",
+        "workers/W05-social/src/entry.ts",
+        "workers/W05-social/src/follow-neon-runtime.test.ts",
+        "workers/W05-social/src/follow-store-postgres.test.ts",
+        "workers/W05-social/src/neon/runtime.test.ts"
       ],
       "schemaEvidenceRefs": [
         "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql"
@@ -447,9 +477,9 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "W05 follow runtime and Neon Hyperdrive composition exist, but the current follow handler-to-Neon store wiring and physical migration/runtime parity have not been admitted as current-source evidence for this entity.",
-        "Historical D1-02 migration evidence does not prove the current Neon schema was applied or that production runtime uses the same physical relation semantics.",
-        "Security-negative, concurrency and Mapping 0 evidence remain required."
+        "W05 production entrypoint composes getW05SocialWorkerDependencies from the Neon runtime; that composition supplies createPostgresFollowStore and the Follow route consumes the injected Store. Current-source route, adapter and composition tests cover this wiring, so the previous handler-to-Neon wiring admission gap is closed at source/test level.",
+        "Neon D1-02 migration is a schema-only candidate and current remote schema/readback plus production migration application evidence have not been admitted; source file presence and CI structural tests do not prove deployed physical parity.",
+        "Security-negative, concurrency under real PostgreSQL, cross-layer Mapping 0 and exact deployed-commit evidence remain required."
       ],
       "status": "BLOCKED"
     }

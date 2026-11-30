@@ -87,6 +87,8 @@ export function buildW05PostgresMigration({ inventory, socialContract, readSourc
 
   const sql = template.trim()
   if (!sql.startsWith('-- W05 / D1-02 PostgreSQL 18 schema-only bootstrap.') ||
+      !sql.includes('-- Neon PostgreSQL via HYPERDRIVE_NEON_SOCIAL is the only production runtime authority; no D1 fallback exists.') ||
+      /runtime authority remains Cloudflare D1|Cloudflare D1 remains the current runtime authority/i.test(sql) ||
       !sql.includes('BEGIN;') || !sql.endsWith('COMMIT;')) {
     fail('native PostgreSQL template must be transaction-wrapped and explicitly W05/D1-02 scoped')
   }
@@ -168,7 +170,7 @@ export function buildW05PostgresMigration({ inventory, socialContract, readSourc
     '-- GENERATED FILE. Do not hand-edit.',
     '-- Regenerate with workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.mjs.',
     '-- Template: workers/W05-social/scripts/neon/templates/d1-02-social-postgres.sql.',
-    '-- Source authority: W05 / D1-02; Cloudflare D1 remains the current runtime authority.',
+    '-- Source authority: W05 / D1-02 logical domain; Neon PostgreSQL via HYPERDRIVE_NEON_SOCIAL is the current runtime authority.',
     ''
   ].join('\n')
 
