@@ -40,6 +40,15 @@ jobs:
           cat dto-reconciliation.json >> "$GITHUB_STEP_SUMMARY"
           if [ -s dto-reconciliation.stderr ]; then cat dto-reconciliation.stderr; fi
           exit "$code"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit Entity and Persistence cross-inventory
+        shell: bash
+        run: |
+          node scripts/entity-persistence-cross-inventory-audit.mjs > entity-persistence-audit.json
+          cat entity-persistence-audit.json
+          cat entity-persistence-audit.json >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve probe outputs
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,4 +58,5 @@ jobs:
             dto-reconciliation.json
             dto-reconciliation.stderr
             /tmp/schema-inventory.json
+            entity-persistence-audit.json
           if-no-files-found: warn
