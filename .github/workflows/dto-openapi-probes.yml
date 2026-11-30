@@ -7,6 +7,15 @@ on:
       - 'scripts/**'
       - 'contracts/openapi/**'
       - 'contracts/dto/**'
+      - 'contracts/entity/**'
+      - 'contracts/alignment/**'
+      - 'contracts/capability/**'
+      - 'contracts/api/**'
+      - 'workers/W02-identity/**'
+      - 'workers/W05-social/**'
+      - 'workers/W06-governance/**'
+      - 'workers/W07-subscription-commerce/**'
+      - 'workers/W09-platform/**'
       - '.github/workflows/dto-openapi-probes.yml'
   pull_request:
     paths:
