@@ -163,18 +163,29 @@
       "entityId": "ENT-ORDER",
       "catalogStatus": "PROPOSED",
       "implementationStatus": "CONTRACT_ONLY",
-      "implementationRefs": [],
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.test.ts"
+      ],
       "schemaEvidenceRefs": [
         "contracts/entity/ORDER-ENTITY-CONTRACT.v1.json",
         "contracts/persistence/ORDER-D1-04-persistence.v1.json",
         "contracts/state-machines/order.json",
-        "docs/change-control/CC-PAY-002-ORDER-ENTITY-MODEL-2026-10-27.md"
+        "docs/change-control/CC-PAY-002-ORDER-ENTITY-MODEL-2026-10-27.md",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
       ],
-      "migrationEvidenceRefs": [],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ],
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "Contract candidate only: no canonical API/DTO, physical migration, runtime handler, deployed schema, or exact-commit runtime evidence has been admitted."
+        "W07 has a current POST/GET order HTTP handler and a PostgreSQL order-create Store with transaction/idempotency tests; source-level presence is not proof of remote schema application or deployed runtime parity.",
+        "The production entrypoint only injects resolvePricing when isDemoPricingEnabled(...) is true; without that demo-only gate the order handler deliberately returns 503 and disables order creation. An admitted production authoritative offer/discount/tax pricing integration is missing.",
+        "D1-04 remote schema/readback and exact-commit deployed runtime evidence remain NOT_VERIFIED; no production order create should be represented as enabled."
       ],
       "status": "BLOCKED"
     },
