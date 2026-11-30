@@ -348,7 +348,7 @@ async function processRefundInTransaction(
   // the end of the commerce lifecycle. Until the source-scoped entitlement and
   // founding-seat restoration policy is admitted, do not acknowledge the refund
   // event as fully applied. Keep the refund fact, and leave the provider receipt
-  // in a retryable/manual reconciliation state rather than silently preserving
+  // in a manual reconciliation-required state rather than silently preserving
   // or revoking membership access.
   const refundNeedsEntitlementPolicy = expectedStatus === 'SUCCEEDED';
   const stored = updated.rows[0]
