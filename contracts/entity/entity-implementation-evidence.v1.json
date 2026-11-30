@@ -226,19 +226,33 @@
       "entityId": "ENT-PAYMENT",
       "catalogStatus": "PROPOSED",
       "implementationStatus": "CONTRACT_ONLY",
-      "implementationRefs": [],
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-postgres-persistence.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-payment-postgres.ts",
+        "workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-postgres-persistence.test.ts",
+        "workers/W07-subscription-commerce/src/payment-intent-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-payment-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.test.ts"
+      ],
       "schemaEvidenceRefs": [
         "contracts/entity/PAYMENT-ENTITY-CONTRACT.v1.json",
         "contracts/persistence/PAYMENT-D1-04-persistence.v1.json",
-        "contracts/state-machines/payment.json"
+        "contracts/state-machines/payment.json",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
       ],
-      "migrationEvidenceRefs": [],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ],
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "D1-04 payment migration is a reviewed source candidate only; remote schema and exact postflight evidence have not been collected.",
-        "Payment-intent persistence, provider retry/reconciliation, verified webhook deduplication, and exact-commit security/runtime evidence are not yet implemented/admitted.",
-        "No ledger posting, Order confirmation, or entitlement grant is authorized by this candidate."
+        "Current W07 source contains PostgreSQL payment-attempt persistence, payment-intent HTTP handling, provider webhook signature/receipt processing, and focused unit tests. These source/test artifacts do not prove the D1-04 migration has been applied to the remote Neon database or that deployed runtime matches this commit.",
+        "Payment-intent provider configuration currently admits only HYPERSWITCH_ENVIRONMENT='sandbox'; production provider mode is not enabled by this runtime path.",
+        "Remote schema/readback, exact-commit deployment evidence, production provider/security verification, and cross-domain order/ledger/entitlement reconciliation admission remain required. This entity candidate does not authorize ledger posting or entitlement grant."
       ],
       "status": "BLOCKED"
     },
