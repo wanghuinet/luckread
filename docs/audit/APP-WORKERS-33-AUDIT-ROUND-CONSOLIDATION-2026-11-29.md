@@ -311,3 +311,16 @@ These phases extend the lifecycle/access-control audit without claiming that all
 - No new exploit established and no duplicate finding ID created. Scope isolation remains NOT GREEN where runtime route-to-resource ownership and org/IP/delegation checks lack evidence; no blanket bypass assertion.
 - Required per-route evidence: actor principal, account state, permission, self/own/org/IP scope, resource owner, membership/grant status/version, delegation expiry, entitlement, resource state, field allowlist, cross-scope deny, revoked/stale authorization, and audit/correlation. Negative tests for guessed IDs, altered owner/scope, inactive membership, revoked grant, expired delegation, restricted accounts and cross-scope access.
 - No tests executed, live data/routes queried, source code changed or PR merged. Phase 23 is contract/source reconciliation, not runtime acceptance.
+
+
+## Phase 24 — Privacy, cache freshness and stale projection review (2026-11-30)
+
+- Selected review baseline main: `1a61ce5b561dc2d52c53ef5ab21225bc41d3d522`; PR #2381 open/unmerged.
+- Reviewed selected W04 search trend Cache API projection, W03 public content list/search PostgreSQL adapter, W04 AUTH-013 projection handler, W01 notification-preference authorization/audit route, and W05 Social entry/rate-key handling.
+- Search-trend implementation bounds normalized aggregates and retention, rejects numeric-only/identifier-like/punctuation-heavy/long input, limits terms and suppresses low-count terms. Edge cache is explicitly approximate/non-authoritative. Non-atomic read-modify-write and POP-local/evictable behavior corroborate AUD-W04-001/002; no duplicate finding.
+- W03 selected public-content list/search adapter filters PUBLISHED and parameterizes query/cursor/limit, but does not itself enforce block/mute or viewer-specific audience filtering. AUD-W03-001/002 remain VERIFYING because other layers may supply filtering; no exposure claim is made.
+- AUTH-013 KV projection version guards and deindexes selected restricted states, but projection is not authoritative W02 privacy/authorization and is subject to freshness limits.
+- W01 notification-preference route resolves principal, checks W08 permission with exact response validation, and requires durable W06 audit confirmation before delegated W05 mutation. This is selected route evidence, not complete privacy/settings route acceptance.
+- W05 rate-key helper accepts supplied rate-key/principal headers in this reviewed location; resistance to spoofing depends on caller boundary and route composition. Insufficient evidence for exploit claim; Phase22 matrix prerequisite.
+- No new finding ID. Required verification: sensitive cache headers/key scopes and no-store; viewer-aware cache key; deletion/restriction invalidation; block/mute/audience cross-layer tests; stale projection fail-safe under queue delay; forged rate-key/principal headers on public routes; POP behavior; query privacy and trend re-identification thresholds.
+- No tests/live cache/POP/database/routes queried, no source code changed and no PR merged. Phase24 is selected source review, not runtime privacy/security acceptance.
