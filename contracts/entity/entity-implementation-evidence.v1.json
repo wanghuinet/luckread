@@ -142,14 +142,14 @@
       ],
       "schemaEvidenceRefs": [
         "contracts/entity/NOTIFICATION-PUSH-ENDPOINT-CONTRACT.v1.json",
-        "workers/W09-platform/migrations-d1-03/0001_notification_push_endpoints.sql"
+        "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql"
       ],
       "migrationEvidenceRefs": [
-        "workers/W09-platform/migrations-d1-03/0001_notification_push_endpoints.sql"
+        "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql"
       ],
       "payloadNativeEvidenceRefs": [],
       "blockers": [
-        "W09 D1-03 remote migration and W05 delegated runtime binding deployment are pending."
+        "W09 Neon D1-03 remote migration/readback and W05 delegated runtime binding deployment are pending."
       ],
       "status": "BLOCKED",
       "extensionEvidenceRefs": [
