@@ -63,3 +63,12 @@ Commerce verifies merchant eligibility before commercial mutations. Rights verif
 ## 6. Runtime Enforcement Boundary
 
 W01 is the only public ingress and invokes W08/CASL for action and resource scope before forwarding a trusted principal to W07. W07 independently enforces merchant/store ownership, qualification state and expected-version constraints before any persistence mutation. Missing authorization context, stale principal, unresolved scope or database authority failure must fail closed. Client-supplied merchant/seller IDs, legal status, qualification state or tax evidence never establish authority.
+
+## 7. Global Market Security, Privacy and Governance
+
+Creators may declare or withdraw requested markets only within their verified merchant ownership scope. They cannot set ACTIVE, approve their own qualification, alter policy versions, choose the legally binding seller role or supply authoritative tax amounts. W06/governance reviewers require least-privilege scoped permissions, separation of duties and immutable audit records for market activation/suspension and policy approval.
+
+Buyer jurisdiction evidence must be collected minimally, transparently and only where lawful/necessary. IP-derived location is a risk/input signal, not universal proof of tax residence or place of supply. Tax IDs, identity documents, addresses and KYC/KYB evidence must be protected, access-logged, purpose-limited and excluded from public DTOs and ordinary logs. Policy registry changes require provenance, effective dates, reviewer approval, versioning and rollback controls.
+
+Missing, stale, conflicting or untrusted jurisdiction, seller qualification, tax or PSP data must fail closed for the affected market/transaction. Do not leak internal fraud/risk signals or another creator's private evidence.
+

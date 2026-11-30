@@ -52,3 +52,17 @@ Create/update/invite/role/fulfillment mutations must be safe under retries. Pagi
 ## 6. Public / Internal Routing and Persistence
 
 APP/H5/PC access Merchant/Seller only through W01 public APIs. W01 invokes W08/CASL and forwards a trusted principal through the existing W01→W07 Service Binding. W07 performs ownership, qualification, version and idempotency checks before persistence. No client-supplied seller/merchant status is trusted. Physical persistence follows the approved D1-04 schema target and separately evidenced production cutover state; this contract does not authorize remote DDL, deployment or production traffic changes.
+
+## 7. Global Market Management APIs
+
+The public API surface must support creator market declaration and per-market qualification without allowing clients to self-approve:
+- GET /v1/merchants/:id/markets
+- PUT /v1/merchants/:id/markets (idempotent declaration update; returns per-market state)
+- GET /v1/merchants/:id/markets/:countryCode/qualification
+- POST /v1/merchants/:id/markets/:countryCode/qualification (submit evidence references for review)
+- GET /v1/commerce/market-eligibility (server-derived eligibility for a proposed offer/buyer context; advisory until checkout revalidation)
+
+Market activation, suspension and policy approval are governance-controlled operations, not creator-writable fields. W07 must re-evaluate the market and tax/seller-role decision during order creation and each renewal; a prior eligibility response or client-supplied country, tax rate, seller role or qualification state is never authoritative. API responses expose safe state and actionable requirements, not raw evidence or internal risk rules.
+
+All routes remain W01-only public ingress with W08 authorization and W07 authoritative validation/persistence. No new Worker or Service Binding is introduced.
+

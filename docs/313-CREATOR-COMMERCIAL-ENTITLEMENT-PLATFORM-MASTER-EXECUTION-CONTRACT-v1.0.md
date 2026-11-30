@@ -544,7 +544,9 @@ W07 Neon membership schema 至少需要支持以下信息（具体字段名可�
 9. 已取消、已过期、退款冻结的订阅不能被 resume。
 10. APP/H5/PC 从 W01 获得相同状态、到期时间和错误语义。
 
-**本决策不授权生产真实扣款、退款或税务启用。销售方归属仍是独立待确认事项，不得从 PAUSE-A 推断。**
+**本决策不授权生产真实扣款、退款或税务启用。销售方产品决策已由用户确认：创作者是付费内容卖方；但每笔交易仍须依据当地强制法律判断是否触发平台视同供应商、代征或申报义务。**
+
+
 
 ## 21. 已确认的订阅取消规则（Decision: CANCEL-A）
 
@@ -560,4 +562,41 @@ W07 Neon membership schema 至少需要支持以下信息（具体字段名可�
 - 重复取消请求必须幂等；与暂停、恢复、续费并发时必须使用版本 CAS/事务保护，取消成功后普通 resume 不得复活订阅。
 - 若订阅已处于 PAUSED，取消必须清除未来续费意图并标记为不可恢复的取消状态；不得因恢复操作重新激活或顺延权益。若现有数据模型无法无歧义表达该状态，必须先补齐状态迁移与测试，不得用前端标记代替。
 
-本决策只定义订阅取消与权益时间边界，不授权生产真实扣款、退款、税务或 payout。销售方归属仍独立待确认。
+本决策只定义订阅取消与权益时间边界，不授权生产真实扣款、退款、税务或 payout。创作者 Seller of Record 是产品默认决策；当地强制法律对特定交易的角色认定优先，必须由市场规则引擎逐笔判断。
+
+## 22. Global Market Selection and Compliance Adaptation (Decision: GLOBAL-MARKET-ADAPTATION-2026-12-01)
+
+**Product decision:** LuckRead supports creator-declared, multi-market commercial expansion. A creator may select the country/territory where the business is established, its legal form and tax residence, and the countries/territories it intends to sell into. LuckRead owns the platform capability to evaluate and adapt each proposed market to applicable legal, tax, consumer-protection, privacy and payment requirements. A creator's selection is a declaration and request for market activation; it is never, by itself, proof of eligibility or permission to sell.
+
+### Market and transaction decision inputs
+- Creator establishment country/territory, legal form, verified identity and seller qualification status.
+- Creator tax residence and relevant tax-registration references, held as protected evidence references rather than public profile data.
+- Each requested destination market and any applicable local registrations, permits or restrictions.
+- Buyer jurisdiction at the legally relevant place/time of supply, based on admissible transaction evidence and the applicable jurisdiction's rules; IP geolocation alone must not be treated as conclusive where stronger evidence is required.
+- Product/offer classification (paid article, video, membership/subscription, digital service), transaction type, currency, billing cadence, refund/credit-note state and business/consumer status where relevant.
+- The legally applicable seller-of-record / deemed-supplier / marketplace-facilitator role for that transaction. The creator-as-seller product decision remains the default commercial model, but mandatory local law may impose collection, reporting or deemed-supplier obligations on LuckRead; contract labels cannot override law.
+
+### Per-market lifecycle
+Each creator-market combination must have an independently versioned state:
+- SELECTED: creator has declared the market; no sale permission is implied.
+- REVIEW_REQUIRED: evidence, local legal/tax interpretation, PSP coverage or operational capability is incomplete.
+- ACTIVE: all applicable seller qualification, legal policy, tax calculation, consumer disclosures, payment route and operational obligations have been approved and tested.
+- SUSPENDED: a previously active market is temporarily blocked because a rule, registration, provider, risk or compliance condition changed or expired.
+- UNSUPPORTED: LuckRead has determined it cannot lawfully or operationally support the market.
+
+Only ACTIVE market combinations may create new paid orders or renewals. The platform must fail closed for missing, stale, contradictory or unapproved jurisdiction decisions. A market may be active for one creator and unavailable for another; global target-market scope does not mean blanket worldwide activation.
+
+### Platform-owned adaptation
+- Maintain a versioned jurisdiction policy registry with country/territory scope, product and transaction coverage, effective dates, source references, reviewer/approval evidence, tax treatment, seller-role treatment, mandatory disclosures, refund/consumer rules, record-retention requirements and supported PSP routes.
+- Use qualified legal/tax review and approved local data/service providers for market-specific interpretations. Do not generate legal conclusions or tax rates from model guesses, creator declarations, IP-only location, demo providers or static fallback tables.
+- Resolve seller role, taxability, tax jurisdiction, rate, currency, rounding, invoicing/receipt and reporting obligations for each transaction before order persistence and payment authorization.
+- Re-evaluate recurring subscription renewals using the legally relevant facts and policy effective at each new supply/charge. Preserve each historical order's original immutable policy and tax snapshot; never rewrite prior financial facts when rules change.
+- Handle refunds, disputes and credit notes against the original transaction's jurisdiction, tax and policy snapshots, with separately admitted entitlement and founding-seat policies.
+- Notify creators when a market is pending, activated, suspended or requires updated evidence; show the reason and requested next action without exposing internal risk signals or another seller's evidence.
+
+### Phase 2 Commercial Dependency
+
+The current Phase 2 pricing/order work must consume the per-market admission and transaction-time jurisdiction decision before any production order can be priced or submitted for payment. The W07 order snapshot must bind the applicable seller role, creator-market qualification version, jurisdiction policy version, tax decision/calculation reference, currency and amount. If these facts or an admitted production tax/PSP route are unavailable, formal production checkout remains disabled for that market; demo/sandbox pricing is not a substitute. This is a contract dependency, not authorization to enable production services.
+
+### Non-goals and fail-closed rules
+Creator self-selection does not replace KYB/KYC, seller qualification, local licensing, tax registration, legal advice, consumer-law review, sanctions/risk screening or PSP underwriting. LuckRead must not claim universal legal compliance. If local seller role, tax treatment, tax calculation, required disclosures, refund handling, reporting capability or PSP route cannot be established, block paid checkout and renewal for the affected market while preserving unaffected ACTIVE markets. This decision does not authorize production tax collection, PSP activation, remote DDL, data import or production cutover.
