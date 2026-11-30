@@ -6,13 +6,13 @@ Disposition: `NOT_GREEN`
 
 ## 1. Executed evidence
 
-The latest GitHub Actions run at https://github.com/wanghuinet/luckread/actions/runs/46344988592 executed:
+The latest GitHub Actions run at https://github.com/wanghuinet/luckread/actions/runs/46345418636 executed:
 - DTO helper regression test: PASS
 - Recursive OpenAPI schema inventory: PASS
 - DTO/OpenAPI structural reconciliation: PASS (`STRUCTURAL_ONLY`)
 - Entity/Persistence cross-inventory audit: PASS as a report generator, disposition `NOT_GREEN`
 
-The audit output reports 19 catalog entities, 19 field-contract records, 16 implementation-evidence records, 13 persistence-inventory records and 6 feature-persistence mappings. The latest result reports 3 missing implementation-evidence rows and 6 missing persistence-inventory rows. The five remaining adapter descriptions were individually reconciled to their owning Workers' Neon Hyperdrive runtimes; the audit now reports zero D1-labelled adapters and zero missing implementation source paths. Missing rows remain warnings, not proof that each missing item is a runtime defect.
+The audit output reports 19 catalog entities, 19 field-contract records, 16 implementation-evidence records, 13 persistence-inventory records and 6 feature-persistence mappings. The latest result reports complete row coverage: 19 catalog entities, 19 field-contract rows, 19 implementation-evidence rows and 19 persistence-inventory rows. The audit reports zero missing evidence rows, zero missing persistence rows, zero missing source paths and zero stale D1 adapter labels. Six previously omitted implementation-evidence rows and persistence rows were added as explicitly BLOCKED / NOT_VERIFIED rather than promoted.
 
 ## 2. Confirmed AUTH-003 source state
 
@@ -54,23 +54,25 @@ No production migration was applied, no database rows were modified, no D1/Neon 
 ## 5. Latest cross-inventory status
 
 - Entity catalog: 19 records; field contracts: 19.
-- Implementation evidence: 16 records (8 CONTRACT_ONLY, 3 BLOCKED, 5 IMPLEMENTED).
-- Persistence inventory: 13 records.
+- Implementation evidence: 19 records (8 CONTRACT_ONLY, 6 BLOCKED, 5 IMPLEMENTED).
+- Persistence inventory: 19 records; 16 remain `NOT_VERIFIED`.
 - Feature → Entity → Persistence registry: 6 records.
-- D1-labelled adapter descriptions: 0.
+- Missing implementation-evidence rows: 0.
+- Missing persistence-inventory rows: 0.
 - Missing implementation source paths: 0.
-- Missing implementation-evidence rows: 3 (`ENT-MODERATION-CASE`, `ENT-MODERATION-DECISION`, `ENT-SOCIAL-FOLLOW`).
-- Missing persistence-inventory rows: 6 (`ENT-CONSENT`, `ENT-MFA-FACTOR`, `ENT-ORDER`, `ENT-ORDER-LINE`, `ENT-PAYMENT`, `ENT-SOCIAL-FOLLOW`).
-- Entity/Persistence audit disposition remains `NOT_GREEN`.
+- Stale D1 adapter labels: 0. This corrects adapter descriptions only; it does not prove all physical data has been migrated from D1 to Neon.
+- `ENT-CONSENT` now has an explicit no-physical-binding row, because its contract does not authorize a table or migration.
+- The six newly added entity records remain explicitly blocked or not verified. Full entity persistence and Mapping 0 disposition remains `NOT_GREEN`.
 
 ## 6. Remaining work / gate
 
 1. Implement or explicitly defer AUTH-003 List/Add/Replace/Remove in W02 Neon runtime, with self-scope, authorization-before-mutation, idempotency, normalization, uniqueness race handling and safe last-login-method protection.
-2. Add current-source unit/integration tests and Neon schema/runtime rehearsals; retain exact commit provenance.
-3. Reconcile `ENT-IDENTITY` production materialization before promoting `ENT-CREDENTIAL`.
-4. Add evidence rows or explicit N/A/blocked records for all missing entities without inventing persistence mappings.
-5. Reconcile each remaining D1 adapter label against the owning Worker's deployed configuration, actual runtime adapter, migration and backfill evidence.
-6. Keep entity catalog, persistence inventory, Feature Registry and Mapping 0 `NOT_GREEN` until all independent gates pass.
+2. Resolve the 16 unverified persistence rows against actual Neon schema readback, applied migrations, current Worker runtime and data backfill evidence; do not equate schema candidate files with deployed schema.
+3. Add current-source unit/integration tests and Neon schema/runtime rehearsals; retain exact commit provenance.
+4. Reconcile `ENT-IDENTITY` production materialization before promoting `ENT-CREDENTIAL`.
+5. Maintain explicit evidence rows for all entities; close blocked implementation gaps without inventing persistence mappings.
+6. Reconcile each Worker's physical migration/backfill evidence against its current Neon runtime, including historical D1 domains and schema candidate migrations.
+7. Keep entity catalog, persistence inventory, Feature Registry and Mapping 0 `NOT_GREEN` until all independent gates pass.
 
 ## 7. Non-goals of this change
 
