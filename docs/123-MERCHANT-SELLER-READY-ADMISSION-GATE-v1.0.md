@@ -1,6 +1,6 @@
 # LuckRead Merchant / Seller Ready Admission Gate v1.0
 
-**状态：ADMISSION-CONTRACT-COMPLETE / IMPLEMENTATION BLOCKED UNTIL UNIFIED CL**
+**状态：ADMISSION-CONTRACT-COMPLETE / RUNTIME IMPLEMENTATION BLOCKED PENDING CHANGE-CONTROL ADMISSION AND RELEASE AUTHORIZATION**
 
 ## 1. Contract Chain
 
@@ -75,7 +75,7 @@ Must reconcile with:
 
 ### G6 Runtime
 
-The logical owner is W07 in D1-04; Neon `luckread_finance` is the approved PostgreSQL schema target. The shared D1-04 remote migration runner is NOT_IMPLEMENTED and remoteApplyReady=false; the current schema manifest contains order/payment tables only, not Merchant/Seller entities. Production persistence authority must be established from deployed Worker/environment evidence and a separately approved cutover record; source config or local rehearsal alone is insufficient. W01 is public ingress, W08/CASL authorizes, W07 owns Merchant/Seller facts, and W10 executes only admitted asynchronous work. No dual-write, second Merchant store, new D1 binding/fallback, Worker, database, Queue or Service Binding. External engines remain replaceable adapters.
+The logical owner is W07 in D1-04; Neon `luckread_finance` is the approved PostgreSQL schema target. The shared D1-04 schema runner and seven-entry local migration manifest exist; the manifest includes the additive W07 Merchant/Seller schema as entry 7. The combined PostgreSQL 18.6 local rehearsal and independent source-pin review have historical passing evidence, but that evidence does not authorize remote apply. `remoteApplyReady=false` remains mandatory. Production persistence authority must be established from deployed Worker/environment evidence and a separately approved cutover record; source config or local rehearsal alone is insufficient. W01 is public ingress, W08/CASL authorizes, W07 owns Merchant/Seller facts, and W10 executes only admitted asynchronous work. No dual-write, second Merchant store, new D1 binding/fallback, Worker, database, Queue or Service Binding. External engines remain replaceable adapters.
 
 ### G7 Acceptance
 
@@ -113,6 +113,8 @@ EVENT             = COMPLETE
 SECURITY          = COMPLETE
 TEST / ACCEPTANCE = COMPLETE
 FINAL GATE        = DEFINED
-IMPLEMENTATION    = BLOCKED UNTIL UNIFIED CL
-CL / CI           = NOT RUN
+SCHEMA / LOCAL REHEARSAL = EVIDENCE PRESENT; REMOTE APPLY BLOCKED
+CONTRACT ADMISSION CI    = PASS (run 46400168434; DEVELOPMENT mode)
+UNIFIED CL / FULL ACCEPTANCE = PENDING
+RUNTIME IMPLEMENTATION  = BLOCKED PENDING CHANGE-CONTROL ADMISSION
 ```
