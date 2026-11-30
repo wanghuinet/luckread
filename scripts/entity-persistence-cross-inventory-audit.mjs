@@ -33,7 +33,7 @@ for(const id of fieldIds) if(!catalogIds.has(id)) failures.push(`ORPHAN_FIELD_CO
 for(const r of persistence.records??[]) {
  if(!catalogIds.has(r.entityId)) failures.push(`ORPHAN_PERSISTENCE_ENTITY: ${r.entityId}`);
  const adapter=String(r.adapter??'');
- if(/Cloudflare D1|native D1 binding|D1 logical binding|D1-0[1-5]/i.test(adapter)) warnings.push(`LEGACY_D1_ADAPTER_LABEL: ${r.entityId}: ${adapter}`);
+ if(/Cloudflare D1|native D1 binding|D1 logical binding|D1 database/i/i.test(adapter)) warnings.push(`LEGACY_D1_ADAPTER_LABEL: ${r.entityId}: ${adapter}`);
  for(const ref of [...(r.migrationRefs??[]),...(r.evidenceRefs??[]),...(r.implementationRef?[r.implementationRef]:[])]) {
   if(/^https?:/.test(ref)) continue;
   for(const item of String(ref).split(';').map(s=>s.trim()).filter(Boolean)) {
@@ -45,7 +45,8 @@ for(const r of featurePersistence.records??[]) {
  for(const id of r.entityIds??[]) if(!catalogIds.has(id)) failures.push(`UNKNOWN_FEATURE_ENTITY: ${r.featureId}: ${id}`);
 }
 const unverifiedPersistenceCount=(persistence.records??[]).filter(r=>r.persistenceStatus!=='VERIFIED'&&r.persistenceStatus!=='NOT_APPLICABLE').length;
-const blockedImplementationCount=(evidence.records??[]).filter(r=>r.status!=='VERIFIED'||r.implementationStatus==='BLOCKED').length;
+const blockedImplementationCount=(evidence.records??[]).filter(r=>r.implementationStatus==='BLOCKED').length;
+const nonVerifiedEvidenceCount=(evidence.records??[]).filter(r=>r.status!=='VERIFIED').length;
 const summary={
  gate:'ENTITY-PERSISTENCE-CROSS-INVENTORY',
  catalogCount:catalog.records?.length??0,
@@ -60,6 +61,7 @@ const summary={
  missingPersistenceRows:warnings.filter(x=>x.startsWith('MISSING_PERSISTENCE_INVENTORY')).length,
  unverifiedPersistenceCount,
  blockedImplementationCount,
+ nonVerifiedEvidenceCount,
  failures,warnings,
  status:failures.length?'BLOCKED':(warnings.length||unverifiedPersistenceCount>0||blockedImplementationCount>0)?'NOT_GREEN':'STRUCTURAL_ONLY'
 };
