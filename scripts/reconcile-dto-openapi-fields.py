@@ -23,18 +23,32 @@ def ptr(doc,s):
 def fs(doc,s,seen=None):
  seen=set() if seen is None else seen
  if not isinstance(s,dict):return set(),[]
+ z=set((s.get("properties") or {}).keys());issues=[]
  if "$ref" in s:
   r=s["$ref"]
-  if r in seen:return set(),["cycle "+r]
-  try:return fs(doc,ptr(doc,r),seen|{r})
-  except Exception as e:return set(),["unresolved "+r+" "+str(e)]
- z=set((s.get("properties") or {}).keys());issues=[]
+  if r in seen:issues.append("cycle "+r)
+  else:
+   try:
+    f,b=fs(doc,ptr(doc,r),seen|{r});z|=f;issues+=b
+   except Exception as e:issues.append("unresolved "+r+" "+str(e))
+ for sub in (s.get("properties") or {}).values():
+  f,b=fs(doc,sub,seen.copy());z|=f;issues+=b
  for k in ("allOf","oneOf","anyOf"):
   for a in s.get(k,[]) or []:
    f,b=fs(doc,a,seen.copy());z|=f;issues+=b
  if "items" in s:
   f,b=fs(doc,s["items"],seen.copy());z|=f;issues+=b
  return z,issues
+def root_fields(doc,s,seen=None):
+ seen=set() if seen is None else seen
+ if not isinstance(s,dict):return set()
+ out=set((s.get("properties") or {}).keys())
+ if "$ref" in s and s["$ref"] not in seen:
+  try:out|=root_fields(doc,ptr(doc,s["$ref"]),seen|{s["$ref"]})
+  except Exception:pass
+ for k in ("allOf","oneOf","anyOf"):
+  for sub in s.get(k,[]) or []:out|=root_fields(doc,sub,seen.copy())
+ return out
 def main():
  try:o=yaml.load(O.read_text(),Loader=L);d=json.loads(D.read_text());b=json.loads(B.read_text())
  except Exception as e:print(json.dumps({"status":"BLOCKED","loadError":str(e)}));sys.exit(2)
@@ -67,7 +81,7 @@ def main():
   if br and br!=ref:find.append({"code":"BINDING_REF_MISMATCH","dtoId":id,"bindingRef":br,"registryRef":ref})
   find.extend({"code":"SCHEMA_BLOCKED","dtoId":id,"detail":i} for i in issues)
   sem=(bm.get(oid) or {}).get("wireSemantics",{})
-  if kind=="request" and isinstance(sem.get("requestFields"),list) and sem["requestFields"] and set(sem["requestFields"])!=fields:find.append({"code":"WIRE_FIELD_LIST_MISMATCH","dtoId":id,"schemaFields":sorted(fields),"wireFields":sorted(set(sem["requestFields"]))})
+  if kind=="request" and isinstance(sem.get("requestFields"),list) and sem["requestFields"] and set(sem["requestFields"])!=root_fields(o,s):find.append({"code":"WIRE_FIELD_LIST_MISMATCH","dtoId":id,"schemaRootFields":sorted(root_fields(o,s)),"wireFields":sorted(set(sem["requestFields"]))})
  result={"status":"NOT_GREEN" if find else "STRUCTURAL_ONLY","operationCount":len(ops),"registryRecordCount":len(d.get("records",[])),"checked":checked,"findingCount":len(find),"findings":find,"limitations":["Only JSON application schemas","Union of composition fields is non-semantic","No runtime/entity/persistence/security verification"]}
  print(json.dumps(result,indent=2,ensure_ascii=False))
  if find:sys.exit(1)
