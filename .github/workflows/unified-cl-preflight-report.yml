@@ -1,0 +1,56 @@
+name: Unified CL Read-only Preflight Report
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/unified-cl-preflight.mjs'
+      - 'scripts/unified-cl-preflight.test.mjs'
+      - 'package.json'
+      - '.github/workflows/unified-cl-preflight-report.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/unified-cl-preflight.mjs'
+      - 'scripts/unified-cl-preflight.test.mjs'
+      - 'package.json'
+      - '.github/workflows/unified-cl-preflight-report.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-report:
+    name: Read-only preflight report (not implementation admission)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test fail-closed classification
+        run: node --test scripts/unified-cl-preflight.test.mjs
+      - name: Generate preflight inventory report
+        id: preflight
+        continue-on-error: true
+        run: |
+          node scripts/unified-cl-preflight.mjs > unified-cl-preflight-report.json
+          node -e "const r=require('./unified-cl-preflight-report.json'); console.log('PRECHECK_DECISION=' + r.decision); console.log('OVERALL_STATUS=' + r.overallStatus); console.log('PASS=' + r.gates.filter(x=>x.status==='PASS').length); console.log('FAIL=' + r.gates.filter(x=>x.status==='FAIL').length); console.log('BLOCKED=' + r.gates.filter(x=>x.status==='BLOCKED').length);" >> "$GITHUB_STEP_SUMMARY"
+      - name: Explain report boundary
+        if: always()
+        run: |
+          {
+            echo 'This workflow reports read-only preflight coverage only.'
+            echo 'A successful workflow run does not mean Unified CL PASS or implementation admission.'
+            echo 'The JSON report records any FAIL/BLOCKED states and the exact checked commit.'
+            echo 'No deployment, remote DDL, production cutover, or payment action is performed.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload preflight report
+        if: always() && hashFiles('unified-cl-preflight-report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-cl-preflight-report-\${{ github.sha }}
+          path: unified-cl-preflight-report.json
+          if-no-files-found: error
+          retention-days: 14
