@@ -59,3 +59,18 @@ Commerce, Payment, Ledger, Risk, Creator and Analytics consumers receive referen
 ## 6. Producer / Delivery Authority
 
 W07 is the authoritative producer for Merchant/Seller state-change events. Any Merchant-specific transport to W10 must be separately admitted against the existing Queue/Service Binding inventory before implementation; this contract does not claim that such a transport is deployed. W10 executes delivery/retry only and never becomes the Merchant data owner. Event payloads carry stable Merchant/Store references and versions, not raw KYC/tax evidence. No new Queue or Service Binding is introduced.
+
+## 7. Global Market Lifecycle Events
+
+The event vocabulary must cover:
+- merchant.market_selected
+- merchant.market_declaration_updated
+- merchant.market_qualification_submitted
+- merchant.market_activated
+- merchant.market_review_required
+- merchant.market_suspended
+- merchant.market_unsupported
+- merchant.market_policy_version_changed
+
+Events carry merchant reference, market code, market-state version, policy version/reference, effective timestamp, idempotency key and safe reason code. They must not carry raw KYC/KYB/tax evidence, buyer personal data or provider secrets. Event consumers are idempotent; event delivery never itself grants checkout permission. W07 re-reads authoritative current state before commercial action. W10 delivery uses only existing, separately admitted transport capacity.
+
