@@ -36,6 +36,8 @@ test('W05 schema source provenance remains pinned while the production runtime u
   assert.equal(sourceReport.migrationCount, 15)
   assert.equal(sourceReport.safety.d1_03SchemaImported, false)
   assert.equal(sourceReport.safety.productionCutoverAuthorized, false)
+  assert.match(artifact, /Neon PostgreSQL via HYPERDRIVE_NEON_SOCIAL is the only production runtime authority; no D1 fallback exists\\./)
+  assert.doesNotMatch(artifact, /Cloudflare D1 remains the current runtime authority|runtime authority remains Cloudflare D1/)
 })
 
 test('W05 migration source set is frozen and fully readable', () => {
