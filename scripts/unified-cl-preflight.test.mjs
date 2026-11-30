@@ -51,3 +51,8 @@ test('overall status is fail-closed: FAIL outranks BLOCKED, and BLOCKED outranks
   assert.equal(summarizeOverallStatus([{ status: 'BLOCKED' }, { status: 'FAIL' }]), 'FAIL');
   assert.equal(summarizeOverallStatus([{ status: 'PASS' }, { status: 'NOT-APPLICABLE' }]), 'PASS');
 });
+
+test('empty and unknown status sets fail closed', () => {
+  assert.equal(summarizeOverallStatus([]), 'BLOCKED');
+  assert.equal(summarizeOverallStatus([{ status: 'UNKNOWN' }]), 'FAIL');
+});
