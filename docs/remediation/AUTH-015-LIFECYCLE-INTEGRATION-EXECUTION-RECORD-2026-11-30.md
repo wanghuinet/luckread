@@ -48,3 +48,22 @@ No source code changed in this record. No tests, build, live Neon, deployed rout
 ### Concrete gap to resolve before implementation
 
 The existing PostgreSQL lifecycle adapter is a test-only persistence slice, not a complete workflow. Wiring it directly to a public route would be unsafe/incomplete because durable idempotency receipts, reauthentication/step-up, authorization admission, deletion operation orchestration and fan-out acknowledgement/recovery remain contract requirements. The next code stage must first resolve the state machine, API/DTO, operation-receipt and outbox ownership, and store/runtime composition without duplicating AUTH-013 journal or existing transition authority.
+
+
+## Formal implementation-admission correction (2026-11-30)
+
+**This workstream is not implementation-authorized.** Repository canonical reconciliation on main explicitly states:
+- AUTH-015 `BLOCKED_NOT_GREEN`, `implementationAuthorized: false`;
+- B01 `NOT_GREEN`, AUTH-015 `apiRefs`, `workerRefs`, `testRefs`, and `evidenceRefs` remain empty;
+- the deletion-request and restoration OpenAPI candidates are discovery-only and must not be promoted;
+- request/cancel API policy entries are MISSING;
+- no implementation, Worker, Queue, binding, persistence schema or feature API promotion is admitted by the reconciliation.
+
+Canonical decision documents reviewed:
+- `contracts/alignment/mapping-batches/AUTH-015-real-evidence-reconciliation.v1.md`
+- `docs/change-control/CC-MAPPING-0-AUTH-015-SELF-DELETION-AUTHORIZATION-RECONCILIATION-2026-11-06.md`
+- `docs/change-control/CC-MAPPING-0-AUTH-015-W08-W10-DELETION-EXECUTION-OWNERSHIP-RECONCILIATION-2026-11-06.md`
+
+The earlier sections of this record are source-gap reconnaissance only; references to potential implementation stages are not an admission or authorization to implement. Correct next step is contract admission/reconciliation, not code implementation. Do not modify runtime source, API/OpenAPI bindings, entity/field catalogs, Worker refs, D1/Queue/bindings or migrations until the canonical authorization is formally changed through the required repository process. The exact main SHA reviewed is `1a61ce5b561dc2d52c53ef5ab21225bc41d3d522`.
+
+This correction supersedes any implication in the earlier record that AUTH-015 implementation could begin immediately.
