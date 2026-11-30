@@ -51,9 +51,11 @@ The immediate subscription dependency is limited to a verified Merchant/Seller i
 - Contract Admission CI run `46400168434` passed in DEVELOPMENT mode. This is not the full Five-Way / unified acceptance gate; the full gate remains pending.
 - Runtime implementation remains blocked until this change-control is reviewed/admitted and the schema/data/API/event, seller qualification, jurisdiction, tax and PSP prerequisites are separately approved.
 
-## 7. Hybrid Seller-of-Record Relationship
+## 7. Creator Seller-of-Record Relationship (Supersedes the Hybrid Decision)
 
-This change supplies only the Merchant/Seller authority prerequisite referenced by the hybrid seller-of-record decision. It does not define jurisdiction-specific legal rules or establish seller qualification. The seller policy resolver must fail closed until a verified Merchant/Seller record, approved policy version, tax decision and PSP route are all available.
+For paid creator content, the creator is the seller; LuckRead provides transaction and payment technology services. This user-confirmed product decision supersedes the earlier hybrid seller-of-record direction. W07 order-item resolution snapshots `sellerRole=CREATOR` and `sellerId=creatorId` for fixed-price and flexible-price creator offers (main implementation commit `09fc7f4769b6aa6e397d3d0593d359478f27a6aa`).
+
+This product decision does not establish a creator's legal eligibility to sell, jurisdiction-specific permissions, tax treatment, KYB/verification, or production PSP connected-account capability. The seller policy resolver and production order/payment path must remain fail-closed until the relevant seller qualification, jurisdiction, tax and PSP prerequisites are separately reviewed and admitted. This change does not authorize production charges, automatic renewals, tax collection, refunds, payouts or settlement.
 
 ## 8. Rollback
 
