@@ -66,7 +66,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
       planId,
       planVersion: 3,
       creatorId: 'creator_01',
-      sellerRole: 'CREATOR_MERCHANT_SELLER',
+      sellerRole: 'CREATOR',
       sellerId: 'creator_01',
       name: 'Supporter',
       tier: 'supporter',
@@ -106,7 +106,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
       planId,
       planVersion: 3,
       creatorId: 'creator_01',
-      sellerRole: 'CREATOR_MERCHANT_SELLER',
+      sellerRole: 'CREATOR',
       sellerId: 'creator_01',
       priceMinor: null,
       priceMode: 'FLEXIBLE',
@@ -141,7 +141,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
       selectedAmountMinor: 3200,
       offerKind: 'FOUNDING',
       foundingCapacity: 25,
-      sellerRole: 'CREATOR_MERCHANT_SELLER',
+      sellerRole: 'CREATOR',
       sellerId: 'creator_01',
     })
   })
