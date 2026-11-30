@@ -3,6 +3,7 @@
 import {
   createHyperswitchCustomerInitiatedSetupIntent,
   HyperswitchClientError,
+  retrieveHyperswitchPayment,
 } from './hyperswitch-client.js';
 import {
   PaymentPersistenceError,
@@ -44,6 +45,7 @@ type PaymentIntentRuntimeEnv = W07PaymentMethodReadRuntimeEnv & W07MembershipDat
 type PaymentIntentRuntimeDependencies = Readonly<{
   createAttempt?: typeof createPaymentAttemptPostgres;
   createProviderIntent?: typeof createHyperswitchCustomerInitiatedSetupIntent;
+  retrieveProviderIntent?: typeof retrieveHyperswitchPayment;
   recordIntent?: typeof recordUnconfirmedHyperswitchIntentPostgres;
   getPostgresPool?: (env: PaymentIntentRuntimeEnv) => W07WebhookPostgresPool | undefined;
   getMembershipPostgresPool?: (env: PaymentIntentRuntimeEnv) => W07WebhookPostgresPool | undefined;
@@ -216,13 +218,28 @@ export async function handleCommercePaymentIntentRequest(
     // retry of this persisted attempt exactly the same upstream key.
     const providerIdempotencyKey = 'lr_' + attempt.payment.paymentId;
     const createProviderIntent = dependencies.createProviderIntent ?? createHyperswitchCustomerInitiatedSetupIntent;
-    const providerPayment = await createProviderIntent(providerConfig, {
+    const retrieveProviderIntent = dependencies.retrieveProviderIntent ?? retrieveHyperswitchPayment;
+    const providerInput = {
       paymentId: attempt.payment.paymentId,
       amount: attempt.payment.amountMinor,
       currency: attempt.payment.currency,
       idempotencyKey: providerIdempotencyKey,
       customerId,
-    });
+    };
+    // A retry may follow a lost HTTP response after Hyperswitch created the
+    // intent. Retrieve the stable provider payment first so we can recover its
+    // checkout secret without issuing another create request. Only an explicit
+    // provider 404 proves that no resource is currently addressable; in that
+    // case retry creation with the exact same provider idempotency key.
+    const providerPayment = attempt.replayed
+      ? await retrieveProviderIntent(providerConfig, attempt.payment.paymentId).catch((error: unknown) => {
+          if (error instanceof HyperswitchClientError &&
+              error.code === 'UPSTREAM_REJECTED' && error.upstreamStatus === 404) {
+            return createProviderIntent(providerConfig, providerInput);
+          }
+          throw error;
+        })
+      : await createProviderIntent(providerConfig, providerInput);
 
     const recordIntent = dependencies.recordIntent ?? recordUnconfirmedHyperswitchIntentPostgres;
     const persisted: PaymentAttemptDto = await recordIntent(
