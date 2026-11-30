@@ -13,13 +13,13 @@ const refs={
  permission:{file:'contracts/authz/permissions.json',keys:['name']},
  event:{file:'contracts/events/domain-completion.v1.json',keys:['name','eventId']},
 };
-const catalogs={}, missingCatalogs=[], findings=[];
+const catalogs={}, missingCatalogs=[], findings=[], persistenceRecords=[];
 for(const [kind,def] of Object.entries(refs)){
  try{
   const doc=JSON.parse(fs.readFileSync(def.file,'utf8'));
   const vals=[];
   const walk=(x)=>{if(Array.isArray(x)){x.forEach(walk);return;}if(x&&typeof x==='object'){for(const k of def.keys)if(typeof x[k]==='string')vals.push(x[k]);for(const v of Object.values(x))walk(v);}};
-  walk(doc);catalogs[kind]=new Set(vals);
+  walk(doc);catalogs[kind]=new Set(vals);if(kind==='persistence')persistenceRecords=doc.records??[];
  }catch(e){missingCatalogs.push({kind,file:def.file,error:e.message});catalogs[kind]=new Set();}
 }
 const mappingFile='contracts/alignment/cross-system-mapping.v1.json';
