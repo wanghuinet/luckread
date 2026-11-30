@@ -594,5 +594,9 @@ Only ACTIVE market combinations may create new paid orders or renewals. The plat
 - Handle refunds, disputes and credit notes against the original transaction's jurisdiction, tax and policy snapshots, with separately admitted entitlement and founding-seat policies.
 - Notify creators when a market is pending, activated, suspended or requires updated evidence; show the reason and requested next action without exposing internal risk signals or another seller's evidence.
 
+### Phase 2 Commercial Dependency
+
+The current Phase 2 pricing/order work must consume the per-market admission and transaction-time jurisdiction decision before any production order can be priced or submitted for payment. The W07 order snapshot must bind the applicable seller role, creator-market qualification version, jurisdiction policy version, tax decision/calculation reference, currency and amount. If these facts or an admitted production tax/PSP route are unavailable, formal production checkout remains disabled for that market; demo/sandbox pricing is not a substitute. This is a contract dependency, not authorization to enable production services.
+
 ### Non-goals and fail-closed rules
 Creator self-selection does not replace KYB/KYC, seller qualification, local licensing, tax registration, legal advice, consumer-law review, sanctions/risk screening or PSP underwriting. LuckRead must not claim universal legal compliance. If local seller role, tax treatment, tax calculation, required disclosures, refund handling, reporting capability or PSP route cannot be established, block paid checkout and renewal for the affected market while preserving unaffected ACTIVE markets. This decision does not authorize production tax collection, PSP activation, remote DDL, data import or production cutover.
