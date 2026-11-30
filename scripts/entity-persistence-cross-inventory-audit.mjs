@@ -22,6 +22,13 @@ for(const id of catalogIds) {
  if(!evidenceIds.has(id)) warnings.push(`MISSING_IMPLEMENTATION_EVIDENCE: ${id}`);
 }
 for(const id of evidenceIds) if(!catalogIds.has(id)) failures.push(`ORPHAN_IMPLEMENTATION_EVIDENCE: ${id}`);
+for(const r of evidence.records??[]) {
+ if(r.implementationStatus==='IMPLEMENTED' && !(r.implementationRefs??[]).length) failures.push(`IMPLEMENTED_WITHOUT_SOURCE_REFS: ${r.entityId}`);
+ for(const ref of r.implementationRefs??[]) {
+  if(/^https?:/.test(ref)) continue;
+  if(ref && !fs.existsSync(path.join(root,ref))) warnings.push(`MISSING_IMPLEMENTATION_SOURCE_PATH: ${r.entityId}: ${ref}`);
+ }
+}
 for(const id of fieldIds) if(!catalogIds.has(id)) failures.push(`ORPHAN_FIELD_CONTRACT: ${id}`);
 for(const r of persistence.records??[]) {
  if(!catalogIds.has(r.entityId)) failures.push(`ORPHAN_PERSISTENCE_ENTITY: ${r.entityId}`);
