@@ -68,6 +68,7 @@ function fixture(options: {
   nativeRefundResult?: WebhookReceiptResult;
   nativePaymentResult?: WebhookReceiptResult;
   nativeMandateResult?: WebhookReceiptResult;
+  nativeDisputeResult?: WebhookReceiptResult;
 } = {}) {
   const syncCalls: Array<{ env: OutcomeEnv; paymentId: string; merchantId: string }> = [];
   const pendingRecoveryCalls: Array<{ env: OutcomeEnv; options?: Readonly<{ limit?: number }> }> = [];
@@ -75,6 +76,7 @@ function fixture(options: {
   const postgresCalls: Array<{ pool: unknown; input: ReceiveHyperswitchWebhookInput }> = [];
   const postgresPaymentCalls: Array<{ pool: unknown; input: ReceiveHyperswitchWebhookInput }> = [];
   const postgresMandateCalls: Array<{ pool: unknown; input: ReceiveHyperswitchWebhookInput }> = [];
+  const postgresDisputeCalls: Array<{ pool: unknown; input: ReceiveHyperswitchWebhookInput }> = [];
   const postgresReceiptCalls: Array<{ pool: unknown; paymentId: string; merchantId: string }> = [];
   const postgresPool = {} as W07WebhookPostgresPool;
   const membershipPostgresPool = { marker: 'neon-membership-pool' } as unknown as W07WebhookPostgresPool;
@@ -147,6 +149,15 @@ function fixture(options: {
       if (options.error) throw options.error;
       return options.nativeMandateResult ?? options.result ?? receipt();
     },
+    receiveDisputeWebhookPostgres: async (
+      pool: W07WebhookPostgresPool,
+      input: ReceiveHyperswitchWebhookInput,
+    ) => {
+      if (eventContentType(input) !== 'dispute_details') return null;
+      postgresDisputeCalls.push({ pool, input });
+      if (options.error) throw options.error;
+      return options.nativeDisputeResult ?? options.result ?? receipt('RECONCILIATION_REQUIRED');
+    },
     issueReceiptPostgres: async (
       pool: W07WebhookPostgresPool,
       paymentId: string,
@@ -198,6 +209,7 @@ function fixture(options: {
     postgresCalls,
     postgresPaymentCalls,
     postgresMandateCalls,
+    postgresDisputeCalls,
     postgresReceiptCalls,
     nativeUpgradeExpiryCalls,
     foundingCommitCalls,
@@ -289,6 +301,31 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     expect(input.webhookSecret).toBe(SECRET);
     expect(input.expectedMerchantId).toBe(MERCHANT);
     expect(f.postgresMandateCalls[0]!.pool).toBe(f.postgresPool);
+  });
+
+  it('persists signed dispute events as reconciliation work without payment or entitlement side effects', async () => {
+    const f = fixture({ nativeDisputeResult: receipt('RECONCILIATION_REQUIRED') });
+    const paymentId = 'pay_' + 'e'.repeat(26);
+    const body = JSON.stringify({
+      event_id: 'evt_dispute_http_test',
+      event_type: 'dispute_opened',
+      merchant_id: MERCHANT,
+      content: { type: 'dispute_details', object: { payment_id: paymentId, dispute_id: 'dp_test' } },
+    });
+    const response = await handleHyperswitchWebhookRequest(
+      request({ body, signature: 'signed-provider-event' }), f.env, f.dependencies,
+    );
+    expect(response?.status).toBe(202);
+    expect(f.postgresDisputeCalls).toHaveLength(1);
+    expect(f.postgresDisputeCalls[0]?.pool).toBe(f.postgresPool);
+    expect(f.postgresPaymentCalls).toHaveLength(0);
+    expect(f.syncCalls).toHaveLength(0);
+    expect(f.purchaseFulfillmentCalls).toHaveLength(0);
+    expect(f.foundingCommitCalls).toHaveLength(0);
+    expect(f.foundingReleaseCalls).toHaveLength(0);
+    expect(await response?.json()).toMatchObject({
+      data: { outcome: 'RECONCILIATION_REQUIRED', state: 'RECONCILIATION_REQUIRED' },
+    });
   });
 
   it('synchronizes signed renewal payments using independent finance and membership Neon pools', async () => {
