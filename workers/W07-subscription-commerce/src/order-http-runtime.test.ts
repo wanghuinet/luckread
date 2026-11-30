@@ -143,7 +143,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       subscriber_id: 'user_42',
       order_reference: null,
       state: 'HELD',
-      expires_at: 'new Date(Date.now() + 60 * 60 * 1000).toISOString()',
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     };
     const attachedRow = { ...reservationRow, order_reference: orderData.orderId };
     const transactionSql: string[] = [];
@@ -233,7 +233,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       subscriber_id: 'user_42',
       order_reference: null,
       state: 'HELD',
-      expires_at: 'new Date(Date.now() + 60 * 60 * 1000).toISOString()',
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     };
     const attachedRow = { ...reservationRow, order_reference: orderData.orderId };
     const transactionSql: string[] = [];
