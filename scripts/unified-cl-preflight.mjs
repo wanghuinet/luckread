@@ -194,6 +194,8 @@ export function classifyGateStatus(gate, validatorResults, presenceStatus = null
 
 export function summarizeOverallStatus(gates) {
   const statuses = gates.map((gate) => gate.status);
+  if (statuses.length === 0) return 'BLOCKED';
+  if (statuses.some((status) => !ALLOWED_STATES.has(status))) return 'FAIL';
   if (statuses.some((status) => status === 'FAIL')) return 'FAIL';
   if (statuses.some((status) => status === 'BLOCKED')) return 'BLOCKED';
   if (statuses.every((status) => status === 'PASS' || status === 'NOT-APPLICABLE')) return 'PASS';
