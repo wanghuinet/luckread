@@ -33,6 +33,21 @@ This change reconciles contracts only. It does not implement Merchant onboarding
 
 The immediate subscription dependency is limited to a verified Merchant/Seller identity and qualification reference for per-transaction seller policy. The wider Merchant Platform remains implementation-pending.
 
+### 4.1 Global commercial target market
+
+The product's intended sales market is global, including (without limitation) the Americas, Europe, Japan, South Korea and Southeast Asia, with additional markets not excluded by this list. This is a product-market scope decision only; it is not a declaration that every country is legally serviceable or that creator onboarding, tax collection, payment processing, refunds, payouts or settlement are enabled in every market.
+
+Implementation must use a versioned country/territory-level admission matrix rather than a single global allow flag or one regional tax/payment assumption. At minimum, each country/territory decision must separately represent:
+- whether creator sellers may be onboarded and which legal-person types are eligible;
+- required identity/KYB and seller qualification evidence/status;
+- buyer and seller location inputs and applicable digital-content tax treatment, including tax registration/collection responsibility;
+- currency and supported presentment/settlement currencies, pricing precision and rounding;
+- production PSP/connected-account capability for charge, recurring mandate, refund, dispute, payout and reconciliation;
+- product/category restrictions, consumer cancellation/refund rules and required disclosures;
+- policy version, effective time, evidence references and an auditable fail-closed reason.
+
+A market may be enabled only when all applicable seller, tax, consumer-law and PSP gates are approved for that market and creator/product combination. Unsupported or unreviewed markets must be rejected before order/payment creation; do not silently route them through another country, use a fixed tax rate, or fall back to sandbox/demo providers. No country-level legal or tax conclusion is implied by naming a target region.
+
 ## 5. Safety Invariants
 
 1. No new Worker, database, Queue, Service Binding or D1 binding/fallback.
@@ -49,13 +64,13 @@ The immediate subscription dependency is limited to a verified Merchant/Seller i
 - W01→W08→W07 routing is confirmed against current transport contracts/configuration.
 - The local D1-04 shared runner and independent source-pin review are implemented; remote apply remains blocked pending separate release approval and exact production evidence.
 - Contract Admission CI run `46400168434` passed in DEVELOPMENT mode. This is not the full Five-Way / unified acceptance gate; the full gate remains pending.
-- Runtime implementation remains blocked until this change-control is reviewed/admitted and the schema/data/API/event, seller qualification, jurisdiction, tax and PSP prerequisites are separately approved.
+- Runtime implementation remains blocked until this change-control is reviewed/admitted and the schema/data/API/event, seller qualification, country/territory-specific jurisdiction, tax and PSP prerequisites are separately approved.
 
 ## 7. Creator Seller-of-Record Relationship (Supersedes the Hybrid Decision)
 
 For paid creator content, the creator is the seller; LuckRead provides transaction and payment technology services. This user-confirmed product decision supersedes the earlier hybrid seller-of-record direction. W07 order-item resolution snapshots `sellerRole=CREATOR` and `sellerId=creatorId` for fixed-price and flexible-price creator offers (main implementation commit `09fc7f4769b6aa6e397d3d0593d359478f27a6aa`).
 
-This product decision does not establish a creator's legal eligibility to sell, jurisdiction-specific permissions, tax treatment, KYB/verification, or production PSP connected-account capability. The seller policy resolver and production order/payment path must remain fail-closed until the relevant seller qualification, jurisdiction, tax and PSP prerequisites are separately reviewed and admitted. This change does not authorize production charges, automatic renewals, tax collection, refunds, payouts or settlement.
+This product decision does not establish a creator's legal eligibility to sell, jurisdiction-specific permissions, tax treatment, KYB/verification, or production PSP connected-account capability. The seller policy resolver and production order/payment path must remain fail-closed until the relevant seller qualification, country/territory policy, tax and PSP prerequisites are separately reviewed and admitted. This change does not authorize production charges, automatic renewals, tax collection, refunds, payouts or settlement.
 
 ## 8. Rollback
 
