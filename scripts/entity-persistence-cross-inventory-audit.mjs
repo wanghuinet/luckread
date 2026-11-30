@@ -33,7 +33,7 @@ for(const id of fieldIds) if(!catalogIds.has(id)) failures.push(`ORPHAN_FIELD_CO
 for(const r of persistence.records??[]) {
  if(!catalogIds.has(r.entityId)) failures.push(`ORPHAN_PERSISTENCE_ENTITY: ${r.entityId}`);
  const adapter=String(r.adapter??'');
- if(/Cloudflare D1|native D1 binding|D1 logical binding|D1 database/i/i.test(adapter)) warnings.push(`LEGACY_D1_ADAPTER_LABEL: ${r.entityId}: ${adapter}`);
+ if(/Cloudflare D1|native D1 binding|D1 logical binding|D1 database/i.test(adapter)) warnings.push(`LEGACY_D1_ADAPTER_LABEL: ${r.entityId}: ${adapter}`);
  for(const ref of [...(r.migrationRefs??[]),...(r.evidenceRefs??[]),...(r.implementationRef?[r.implementationRef]:[])]) {
   if(/^https?:/.test(ref)) continue;
   for(const item of String(ref).split(';').map(s=>s.trim()).filter(Boolean)) {
