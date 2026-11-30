@@ -44,6 +44,8 @@ for(const r of persistence.records??[]) {
 for(const r of featurePersistence.records??[]) {
  for(const id of r.entityIds??[]) if(!catalogIds.has(id)) failures.push(`UNKNOWN_FEATURE_ENTITY: ${r.featureId}: ${id}`);
 }
+const unverifiedPersistenceCount=(persistence.records??[]).filter(r=>r.persistenceStatus!=='VERIFIED'&&r.persistenceStatus!=='NOT_APPLICABLE').length;
+const blockedImplementationCount=(evidence.records??[]).filter(r=>r.status!=='VERIFIED'||r.implementationStatus==='BLOCKED').length;
 const summary={
  gate:'ENTITY-PERSISTENCE-CROSS-INVENTORY',
  catalogCount:catalog.records?.length??0,
@@ -56,8 +58,10 @@ const summary={
  legacyD1AdapterLabels:warnings.filter(x=>x.startsWith('LEGACY_D1_ADAPTER_LABEL')).length,
  missingEvidenceRows:warnings.filter(x=>x.startsWith('MISSING_IMPLEMENTATION_EVIDENCE')).length,
  missingPersistenceRows:warnings.filter(x=>x.startsWith('MISSING_PERSISTENCE_INVENTORY')).length,
+ unverifiedPersistenceCount,
+ blockedImplementationCount,
  failures,warnings,
- status:failures.length?'BLOCKED':warnings.length?'NOT_GREEN':'STRUCTURAL_ONLY'
+ status:failures.length?'BLOCKED':(warnings.length||unverifiedPersistenceCount>0||blockedImplementationCount>0)?'NOT_GREEN':'STRUCTURAL_ONLY'
 };
 console.log(JSON.stringify(summary,null,2));
 if(failures.length) process.exitCode=1;
