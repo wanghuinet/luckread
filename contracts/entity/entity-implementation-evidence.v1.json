@@ -435,7 +435,12 @@
       "implementationRefs": [
         "workers/W05-social/src/follow-runtime.ts",
         "workers/W05-social/src/relationship-graph-runtime.ts",
-        "workers/W05-social/src/neon/runtime.ts"
+        "workers/W05-social/src/neon/runtime.ts",
+        "workers/W05-social/src/follow-store-postgres.ts",
+        "workers/W05-social/src/entry.ts",
+        "workers/W05-social/src/follow-neon-runtime.test.ts",
+        "workers/W05-social/src/follow-store-postgres.test.ts",
+        "workers/W05-social/src/neon/runtime.test.ts"
       ],
       "schemaEvidenceRefs": [
         "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql"
@@ -447,9 +452,9 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "W05 follow runtime and Neon Hyperdrive composition exist, but the current follow handler-to-Neon store wiring and physical migration/runtime parity have not been admitted as current-source evidence for this entity.",
-        "Historical D1-02 migration evidence does not prove the current Neon schema was applied or that production runtime uses the same physical relation semantics.",
-        "Security-negative, concurrency and Mapping 0 evidence remain required."
+        "W05 production entrypoint composes getW05SocialWorkerDependencies from the Neon runtime; that composition supplies createPostgresFollowStore and the Follow route consumes the injected Store. Current-source route, adapter and composition tests cover this wiring, so the previous handler-to-Neon wiring admission gap is closed at source/test level.",
+        "Neon D1-02 migration is a schema-only candidate and current remote schema/readback plus production migration application evidence have not been admitted; source file presence and CI structural tests do not prove deployed physical parity.",
+        "Security-negative, concurrency under real PostgreSQL, cross-layer Mapping 0 and exact deployed-commit evidence remain required."
       ],
       "status": "BLOCKED"
     }
