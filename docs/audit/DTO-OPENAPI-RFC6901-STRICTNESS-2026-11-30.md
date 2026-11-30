@@ -1,0 +1,1 @@
+# RFC 6901 strict token validation\n\nThe pointer probe now rejects malformed tilde escape sequences (only `~0` and `~1` are permitted) and invalid array index tokens, including `-` and non-numeric tokens. This is parser hygiene only; not a DTO/runtime conformance assertion. Tests are added but not executed in this PR.\n
