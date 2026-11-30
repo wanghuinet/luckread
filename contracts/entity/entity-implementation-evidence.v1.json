@@ -383,6 +383,75 @@
         "No concrete implementation evidence recorded."
       ],
       "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-MODERATION-CASE",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W06-governance/src/moderation-runtime.ts",
+        "workers/W06-governance/src/neon/moderation-database-runtime.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "W06 moderation handler and Neon database runtime sources exist, but this entity's current schema/column mapping, applied Neon migration, and positive/negative runtime evidence have not been admitted to the entity evidence registry.",
+        "No entity promotion or persistence verification is inferred from the presence of handler or candidate migration files."
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-MODERATION-DECISION",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W06-governance/src/moderation-runtime.ts",
+        "workers/W06-governance/src/neon/moderation-database-runtime.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "W06 moderation handler and Neon database runtime sources exist, but this entity's current schema/column mapping, applied Neon migration, and positive/negative runtime evidence have not been admitted to the entity evidence registry.",
+        "No entity promotion or persistence verification is inferred from the presence of handler or candidate migration files."
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-SOCIAL-FOLLOW",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W05-social/src/follow-runtime.ts",
+        "workers/W05-social/src/relationship-graph-runtime.ts",
+        "workers/W05-social/src/neon/runtime.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql",
+        "contracts/persistence/SOCIAL-001-follow-relationship-migration-contract.v1.json"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "W05 follow runtime and Neon Hyperdrive composition exist, but the current follow handler-to-Neon store wiring and physical migration/runtime parity have not been admitted as current-source evidence for this entity.",
+        "Historical D1-02 migration evidence does not prove the current Neon schema was applied or that production runtime uses the same physical relation semantics.",
+        "Security-negative, concurrency and Mapping 0 evidence remain required."
+      ],
+      "status": "BLOCKED"
     }
   ]
 }
