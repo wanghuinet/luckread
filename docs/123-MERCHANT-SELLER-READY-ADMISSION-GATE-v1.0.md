@@ -120,3 +120,17 @@ PRODUCTION RELEASE / REMOTE DDL / DATA IMPORT = NOT AUTHORIZED
 CHANGE-CONTROL          = APPROVED (LOGICAL OWNERSHIP + CREATOR SELLER-OF-RECORD ONLY; 2026-12-01)
 RUNTIME IMPLEMENTATION  = BLOCKED PENDING SELLER QUALIFICATION, JURISDICTION, TAX/PSP AND RELEASE ADMISSION
 ```
+
+## 6. Global Market Admission Gate
+
+For every creator-market pair, admission requires all applicable evidence:
+1. Verified creator/entity identity and seller qualification.
+2. Approved country/territory legal and consumer-protection assessment for the relevant digital product and transaction type.
+3. Approved seller/deemed-supplier/marketplace role determination.
+4. Production-grade tax classification/calculation, invoice/receipt and reporting capability, with effective policy version and auditable references.
+5. Supported and approved PSP onboarding, payment, refund and dispute route.
+6. Required privacy, data-retention, disclosure and operational support controls.
+7. Exact-commit tests and unified admission evidence for the relevant market capability.
+
+A market is ACTIVE only after all applicable gates pass. SELECTED or REVIEW_REQUIRED never permits checkout. If any required gate expires, becomes stale or fails, suspend the affected market and block new paid orders/renewals there; do not silently fall back to demo/sandbox/static tax or guessed seller role. Global market target scope is not blanket production authorization. Remote DDL, business-data import, production payment/tax enablement and production cutover remain separately controlled.
+
