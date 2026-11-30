@@ -36,8 +36,9 @@ jobs:
         continue-on-error: true
         run: |
           set +e
-          node scripts/unified-cl-preflight.mjs > unified-cl-preflight-report.json
+          node scripts/unified-cl-preflight.mjs > /tmp/unified-cl-preflight-report.json
           preflight_exit=$?
+          cp /tmp/unified-cl-preflight-report.json unified-cl-preflight-report.json
           set -e
           node - <<'NODE' | tee -a "$GITHUB_STEP_SUMMARY"
           const fs = require('node:fs');
