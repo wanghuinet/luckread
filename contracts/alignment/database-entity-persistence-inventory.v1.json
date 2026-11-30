@@ -375,7 +375,7 @@
       "entityName": "SocialFollowRelationship",
       "domainId": "D1-02",
       "entityStatus": "PROPOSED",
-      "implementationRef": "workers/W05-social/src/follow-runtime.ts; workers/W05-social/src/relationship-graph-runtime.ts; workers/W05-social/src/neon/runtime.ts",
+      "implementationRef": "workers/W05-social/src/follow-runtime.ts; workers/W05-social/src/follow-store-postgres.ts; workers/W05-social/src/neon/runtime.ts; workers/W05-social/src/entry.ts",
       "persistenceStatus": "NOT_VERIFIED",
       "adapter": "W05 Neon PostgreSQL via HYPERDRIVE_NEON_SOCIAL; D1-02 migration evidence is historical and Neon physical schema/runtime parity is not admitted",
       "migrationRefs": [
@@ -390,7 +390,14 @@
         "workers/W05-social/src/neon/runtime.ts",
         "workers/W05-social/wrangler.jsonc",
         "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql",
-        "contracts/persistence/SOCIAL-001-follow-relationship-migration-contract.v1.json"
+        "contracts/persistence/SOCIAL-001-follow-relationship-migration-contract.v1.json",
+        "workers/W05-social/src/follow-store-postgres.ts",
+        "workers/W05-social/src/entry.ts",
+        "workers/W05-social/src/follow-neon-runtime.test.ts",
+        "workers/W05-social/src/follow-store-postgres.test.ts",
+        "workers/W05-social/src/neon/runtime.test.ts",
+        "workers/W05-social/scripts/neon/templates/d1-02-social-postgres.sql",
+        "workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.mjs"
       ]
     }
   ],
