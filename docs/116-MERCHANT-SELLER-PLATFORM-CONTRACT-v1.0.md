@@ -287,7 +287,7 @@ Qualification must reference verified identity/entity evidence, seller capabilit
 
 The platform must separately resolve the legally applicable seller, deemed-supplier or marketplace-facilitator role for each transaction. Creator-as-seller remains the default product model, but mandatory jurisdiction rules prevail. Merchant qualification is not a legal opinion and cannot independently approve a market without the required legal/tax, consumer-protection and PSP admission evidence.
 
-## 10. Status
+## 11. Status
 
 ```text
 CAPABILITY = COMPLETE
