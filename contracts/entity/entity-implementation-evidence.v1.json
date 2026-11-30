@@ -74,29 +74,26 @@
     {
       "entityId": "ENT-IDENTITY",
       "catalogStatus": "PROPOSED",
-      "implementationStatus": "IMPLEMENTED",
-      "implementationRefs": [
-        "workers/W02-identity/src/account/registration-materializer.ts"
-      ],
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [],
       "schemaEvidenceRefs": [
-        "https://github.com/wanghuinet/luckread/actions/runs/36298629648"
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs"
       ],
       "migrationEvidenceRefs": [
-        "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
-        "https://github.com/wanghuinet/luckread/actions/runs/36296831559"
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs"
       ],
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [
-        "workers/W02-identity/src/credentials/credential-add.ts",
-        "https://github.com/wanghuinet/luckread/actions/runs/36299334577",
-        "https://github.com/wanghuinet/luckread/actions/runs/36307891924",
-        "https://github.com/wanghuinet/luckread/actions/runs/36308120758",
         "https://github.com/wanghuinet/luckread/actions/runs/36377880967",
         "docs/change-control/CC-MAPPING-0-AUTH-003-IDENTITY-MATERIALIZATION-EVIDENCE-ADMISSION-2026-09-28.md"
       ],
       "blockers": [
-        "AUTH-001 W02 scheduled registration materializer now provides exact-SHA executable identity materialization evidence; no independent public identity CRUD lifecycle is claimed by this admission.",
-        "Canonical entity catalog promotion remains blocked because ENT-IDENTITY is still PROPOSED and global Mapping 0 / Five-Way remains NOT_GREEN."
+        "Historical AUTH-001 identity materialization evidence refers to workers/W02-identity/src/account/registration-materializer.ts, which is absent from the current source tree.",
+        "The current W02 Neon runtime exposes registration rollback and email-verification activation stores, but no current registration identity materializer implementation was located in the audited source tree.",
+        "The Neon AUTH-003 migration creates auth_identities schema only and explicitly performs no identity or credential backfill; seeded rehearsal rows do not prove production identity materialization.",
+        "ENT-IDENTITY remains PROPOSED; historical exact-SHA workflow evidence is retained as history but cannot substitute for current-source and production runtime evidence."
       ],
       "status": "BLOCKED"
     },
@@ -267,7 +264,13 @@
       "catalogStatus": "PROPOSED",
       "implementationStatus": "IMPLEMENTED",
       "implementationRefs": [
-        "workers/W02-identity/src/session/session-runtime.ts",
+        "workers/W02-identity/src/auth/session-list.ts",
+        "workers/W02-identity/src/auth/session-list-store.ts",
+        "workers/W02-identity/src/neon/session-list-postgres.ts",
+        "workers/W02-identity/src/auth/session-revoke.ts",
+        "workers/W02-identity/src/neon/session-revocation-postgres-store.ts",
+        "workers/W02-identity/src/auth/session-logout.ts",
+        "workers/W02-identity/src/neon/session-logout-postgres-store.ts",
         "workers/W02-identity/src/index.ts",
         "workers/W01-payload/src/app/auth/login/route.ts",
         "workers/W01-payload/src/app/auth/refresh/route.ts",
@@ -284,19 +287,25 @@
         "https://github.com/wanghuinet/luckread/actions/runs/36219132123",
         "artifacts/mapping-0/auth-002-historical-migration-evidence-admission-2026-09-28.json",
         "docs/change-control/CC-MAPPING-0-AUTH-002-HISTORICAL-MIGRATION-EVIDENCE-ADMISSION-2026-09-28.md",
-        "https://github.com/wanghuinet/luckread/actions/runs/35552919573/artifacts/10618729380"
+        "https://github.com/wanghuinet/luckread/actions/runs/35552919573/artifacts/10618729380",
+        "workers/W02-identity/src/neon-postgres-migrations/0006_auth_010_session_revocation_journal.sql"
       ],
       "payloadNativeEvidenceRefs": [
         "https://github.com/wanghuinet/luckread/actions/runs/36219132123"
       ],
       "extensionEvidenceRefs": [
-        "workers/W02-identity/src/session/session-runtime.ts",
-        "workers/W02-identity/src/session/session-runtime.test.ts",
+        "workers/W02-identity/src/auth/session-list.test.ts",
+        "workers/W02-identity/src/auth/session-revoke.test.ts",
+        "workers/W02-identity/src/auth/session-logout.test.ts",
+        "workers/W02-identity/src/neon/session-list-postgres.ts",
+        "workers/W02-identity/src/neon/session-revocation-postgres-store.ts",
         "https://github.com/wanghuinet/luckread/actions/runs/36219132123"
       ],
       "blockers": [
-        "Gate-1 schema, native session runtime, security-negative, concurrency and extension-correlation evidence are now VERIFIED at the exact tested source 5c3b7830b146f8bd998a0fab52bb1fb6ddeb0f55.",
-        "ENT-SESSION catalog promotion remains blocked pending final Mapping 0 / Five-Way admission."
+        "Current session list/revoke/logout handlers and Neon PostgreSQL stores are present and wired through the W02 entrypoint; historical session-runtime source paths were replaced with current files.",
+        "Historical Gate-1 evidence remains tied to exact tested source SHA and is retained as historical evidence.",
+        "Session entity persistence remains unverified across the W01 Payload native session contract, W02 Better Auth PostgreSQL session table and auth_session_state extension; do not infer a single canonical physical mapping.",
+        "ENT-SESSION catalog promotion remains blocked pending current schema/migration/adapter reconciliation and final Mapping 0 / Five-Way admission."
       ],
       "status": "BLOCKED"
     },
