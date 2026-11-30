@@ -45,11 +45,14 @@ Therefore the historical D1 rehearsal links cannot be used as evidence that the 
 
 No production migration was applied, no database rows were modified, no D1/Neon data was backfilled, and no runtime behavior was claimed as fixed.
 
-## 4. Other open inventory findings
+## 4. Entity rows added with explicit blocked / unverified disposition
 
-- Missing persistence inventory rows: `ENT-CONSENT`, `ENT-MFA-FACTOR`, `ENT-ORDER`, `ENT-ORDER-LINE`, `ENT-PAYMENT`, `ENT-SOCIAL-FOLLOW`.
-- Missing implementation evidence rows: `ENT-MODERATION-CASE`, `ENT-MODERATION-DECISION`, `ENT-SOCIAL-FOLLOW`.
-- Other D1-labelled adapter entries remain to be individually reconciled against each owning Worker's actual configuration/runtime and current Neon migration evidence. They were not bulk-renamed because that would infer a database migration from W02's Neon configuration.
+- `ENT-CONSENT`: no physical table or migration is authorized yet by PRIV-002; inventory records `NOT_VERIFIED` and no binding.
+- `ENT-MFA-FACTOR`: W02 Better Auth factor stores and Neon candidate migrations are present; the AUTH-007 contract still carries D1-01 authority and Neon parity/readback remains unadmitted.
+- `ENT-ORDER`, `ENT-ORDER-LINE`, `ENT-PAYMENT`: W07 Neon finance migration candidates and handler sources are referenced, but their persistence contracts record the D1-04 migration as not applied / remote runtime evidence outstanding.
+- `ENT-SOCIAL-FOLLOW`: W05 Neon runtime and candidate schema are referenced; historical D1-02 migration execution is not proof of Neon schema deployment or current Neon runtime parity.
+- `ENT-MODERATION-CASE`, `ENT-MODERATION-DECISION`: W06 handler and Neon database runtime sources are recorded, but schema/column mapping and runtime admission remain blocked.
+- These rows make the inventory complete as a register, not complete as an implementation. The five remaining entity-level gates remain NOT_GREEN.
 
 ## 5. Latest cross-inventory status
 
