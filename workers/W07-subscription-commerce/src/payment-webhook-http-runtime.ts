@@ -25,7 +25,8 @@ import {
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
 import { receiveHyperswitchRefundWebhookPostgres } from './refund-webhook-postgres-persistence.js';
 import { receiveHyperswitchPaymentWebhookPostgres } from './payment-webhook-payment-postgres.js';
-import { receiveHyperswitchMandateWebhookPostgres } from './mandate-webhook-postgres-persistence.js';
+import { receiveHyperswitchMandateWebhookPostgres } from './mandate-webhook-postgres-persistence.js'
+import { receiveHyperswitchDisputeWebhookPostgres } from './dispute-webhook-postgres-persistence.js';
 import { issueReceiptForPaidPaymentPostgres } from './billing-document-postgres-persistence.js';
 import { expirePendingSubscriptionPlanUpgradeForPaymentPostgres } from './subscription-plan-upgrade-expiry-postgres.js';
 import { commitFoundingReservationForVerifiedPayment, releaseFoundingReservationForUnpaidPayment } from './founding-offer-reservations-postgres.js';
@@ -52,6 +53,7 @@ type HyperswitchWebhookRuntimeDependencies = Readonly<{
   receiveRefundWebhookPostgres?: typeof receiveHyperswitchRefundWebhookPostgres;
   receivePaymentWebhookPostgres?: typeof receiveHyperswitchPaymentWebhookPostgres;
   receiveMandateWebhookPostgres?: typeof receiveHyperswitchMandateWebhookPostgres;
+  receiveDisputeWebhookPostgres?: typeof receiveHyperswitchDisputeWebhookPostgres;
   issueReceiptPostgres?: typeof issueReceiptForPaidPaymentPostgres;
   syncRenewalOutcome?: typeof syncRenewalCycleOutcomeForPayment;
   syncPendingOutcomes?: typeof syncPendingRenewalOutcomes;
@@ -227,7 +229,13 @@ export async function handleHyperswitchWebhookRequest(
         postgresPool,
         webhookInput,
       );
-    const nativePayment = nativeRefund || nativeMandate
+    const nativeDispute = nativeRefund || nativeMandate
+      ? null
+      : await (dependencies.receiveDisputeWebhookPostgres ?? receiveHyperswitchDisputeWebhookPostgres)(
+        postgresPool,
+        webhookInput,
+      );
+    const nativePayment = nativeRefund || nativeMandate || nativeDispute
       ? null
       : await (dependencies.receivePaymentWebhookPostgres ?? receiveHyperswitchPaymentWebhookPostgres)(
         postgresPool,
@@ -239,6 +247,8 @@ export async function handleHyperswitchWebhookRequest(
       result = nativeRefund;
     } else if (nativeMandate) {
       result = nativeMandate;
+    } else if (nativeDispute) {
+      result = nativeDispute;
     } else if (nativePayment) {
       result = nativePayment;
     } else {
