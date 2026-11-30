@@ -64,11 +64,22 @@
       "entityStatus": "PROPOSED",
       "implementationRef": "",
       "persistenceStatus": "NOT_VERIFIED",
-      "adapter": "",
-      "migrationRefs": [],
+      "adapter": "Neon PostgreSQL schema baseline via W02 Hyperdrive; AUTH-003 creates auth_identities but current identity materializer/registration write integration is absent and production persistence is NOT_VERIFIED",
+      "migrationRefs": [
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs"
+      ],
       "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
       "evidenceRefs": [
-        "contracts/entity/entity-catalog.v1.json"
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/AUTH-003-identity-field-contract.v1.json",
+        "contracts/entity/AUTH-003-credential-field-contract.v1.json",
+        "contracts/api/AUTH-003-credential-management-contract.v1.json",
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs",
+        "contracts/alignment/mapping-batches/AUTH-003-real-evidence-reconciliation.v1.md"
       ]
     },
     {
