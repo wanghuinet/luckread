@@ -97,3 +97,17 @@ W10 = admitted asynchronous execution only
 ```
 
 No new D1 binding/fallback, database, Worker, Queue or Service Binding may be introduced.
+
+## 7. Global Market and Jurisdiction Data
+
+The logical model must represent:
+- Creator market declaration: establishment country/territory, legal form, tax residence, requested destination market and declaration version.
+- Merchant market qualification: per-merchant/per-market state (SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED, UNSUPPORTED), effective dates, expected version, reviewer and decision references, reason code and expiry.
+- Protected evidence references: identity/entity verification, tax registration, licence/permit and PSP onboarding references; never duplicate raw KYC/KYB/tax documents in ordinary Merchant rows, order snapshots, DTOs or logs.
+- Jurisdiction policy version: jurisdiction, product/transaction scope, seller-role rule, tax classification/rule reference, effective interval, source references, approval/reviewer evidence, mandatory disclosure and refund/reporting policy references.
+- Transaction jurisdiction snapshot: seller establishment and applicable seller role, buyer jurisdiction evidence basis, place/time of supply, product classification, policy version, tax calculation provider/reference, tax amount/currency, invoice reference and decision timestamp.
+
+Historical order and tax snapshots are immutable. Renewal creates a new transaction-time snapshot under the then-effective policy. Policy changes never rewrite old orders or ledger facts. Raw evidence and personal data must follow approved privacy, retention and access controls.
+
+No market may be inferred ACTIVE merely because a country code or tax number is present. W07 remains the authoritative owner of commercial snapshots; Ledger remains the financial fact authority.
+
