@@ -51,7 +51,7 @@ Every L4 must map to one authoritative fact or an explicitly identified projecti
 ## 5. Physical Runtime / Authority Mapping
 
 - Merchant, Store, Qualification, Staff and Merchant Scope map to logical D1-04, owned by W07.
-- Neon `luckread_finance` is the approved schema target. D1-04 shared remote runner is currently recorded as NOT_IMPLEMENTED / remoteApplyReady=false; this is a schema migration gate, not evidence of production cutover.
+- Neon `luckread_finance` is the approved schema target. The shared D1-04 local schema runner and seven-entry migration manifest exist, including the additive W07 Merchant/Seller schema as entry 7. The combined PostgreSQL 18.6 local rehearsal and independent source-pin review have historical passing evidence; these do not authorize remote apply. `remoteApplyReady=false`, `businessDataImport=false` and `productionCutoverAuthorized=false` remain in force.
 - Production authority is UNKNOWN until current deployment/environment evidence and an approved cutover record are reconciled. Do not infer it from Wrangler source configuration or local rehearsal.
 - W01 is public ingress; W08/CASL authorizes; W07 enforces ownership and writes; W10 only executes admitted async work.
 - No dual-write, second Merchant store, new D1 binding/fallback, Worker, database, Queue or Service Binding.
