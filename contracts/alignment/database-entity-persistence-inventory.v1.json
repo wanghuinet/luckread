@@ -10,24 +10,23 @@
       "entityName": "Credential",
       "domainId": "D1-01",
       "entityStatus": "PROPOSED",
-      "implementationRef": "workers/W02-identity/src/credentials/credential-add.ts; workers/W02-identity/src/credentials/credential-list.ts; workers/W02-identity/src/credentials/credential-lifecycle.ts",
-      "persistenceStatus": "VERIFIED",
-      "adapter": "Cloudflare D1 (D1-01) / W02 native D1 binding",
+      "implementationRef": "",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "Neon PostgreSQL schema baseline via W02 Hyperdrive; AUTH-003 credential CRUD runtime is not present/admitted in current source",
       "migrationRefs": [
-        "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
-        "https://github.com/wanghuinet/luckread/actions/runs/36296831559",
-        "https://github.com/wanghuinet/luckread/actions/runs/36298629648"
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs"
       ],
       "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
       "evidenceRefs": [
         "contracts/entity/entity-catalog.v1.json",
         "contracts/entity/AUTH-003-credential-field-contract.v1.json",
-        "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
-        "https://github.com/wanghuinet/luckread/actions/runs/36298629648",
-        "https://github.com/wanghuinet/luckread/actions/runs/36299334577",
-        "https://github.com/wanghuinet/luckread/actions/runs/36307891924",
-        "https://github.com/wanghuinet/luckread/actions/runs/36308120758",
-        "docs/change-control/CC-MAPPING-0-AUTH-003-ENTITY-FIELD-OWNERSHIP-RECONCILIATION-2026-09-27.md"
+        "contracts/api/AUTH-003-credential-management-contract.v1.json",
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs",
+        "contracts/alignment/mapping-batches/AUTH-003-real-evidence-reconciliation.v1.md"
       ]
     },
     {
@@ -249,6 +248,7 @@
     "Entity completeness against the full Blueprint v2.0 domain inventory is not yet reconciled.",
     "Step 03 remains NOT_GREEN until implementation, migration, authority and completeness evidence are reconciled.",
     "ENT-IDENTITY remains PROPOSED because no production identity materialization/ownership implementation is independently evidenced; AUTH-003 credential runtime consumes pre-existing auth_identities rows.",
-    "ModerationCase/ModerationDecision persistence is contract-defined but remains unexecuted and unverified until migration and runtime evidence are admitted."
+    "ModerationCase/ModerationDecision persistence is contract-defined but remains unexecuted and unverified until migration and runtime evidence are admitted.",
+    "ENT-CREDENTIAL was downgraded from VERIFIED persistence to NOT_VERIFIED: current W02 is Neon-only, but AUTH-003 has a Neon schema baseline only and no current credential CRUD runtime; historical D1 test runs do not prove current-source or production implementation."
   ]
 }
