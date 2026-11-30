@@ -1,5 +1,13 @@
 name: DTO OpenAPI probes
 on:
+  push:
+    branches:
+      - 'remediation/dto-probe-ci-20261130'
+    paths:
+      - 'scripts/**'
+      - 'contracts/openapi/**'
+      - 'contracts/dto/**'
+      - '.github/workflows/dto-openapi-probes.yml'
   pull_request:
     paths:
       - 'scripts/**'
