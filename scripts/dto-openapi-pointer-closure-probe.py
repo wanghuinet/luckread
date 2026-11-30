@@ -21,8 +21,11 @@ def pointer(doc,ref):
  if not isinstance(ref,str) or not ref.startswith("#/"): raise ValueError("only local JSON Pointer refs beginning #/ supported")
  cur=doc
  for raw in ref[2:].split("/"):
+  if "~" in raw and __import__("re").search(r"~(?![01])", raw): raise ValueError(f"invalid RFC 6901 escape in token {raw!r}")
   token=raw.replace("~1","/").replace("~0","~")
-  if isinstance(cur,list): cur=cur[int(token)]
+  if isinstance(cur,list):
+   if token == "-" or not token.isdigit(): raise ValueError(f"invalid array index token {token!r}")
+   cur=cur[int(token)]
   elif isinstance(cur,dict): cur=cur[token]
   else: raise KeyError(f"cannot traverse token {token!r}")
  return cur
