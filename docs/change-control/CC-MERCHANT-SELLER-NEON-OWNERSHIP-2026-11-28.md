@@ -1,7 +1,8 @@
 # Change Control: Merchant/Seller Neon Authority Reconciliation
 
 - Change ID: CC-MERCHANT-SELLER-NEON-OWNERSHIP-2026-11-28
-- Status: PROPOSED / REVIEW REQUIRED
+- Status: APPROVED — LOGICAL OWNERSHIP AND CREATOR SELLER-OF-RECORD DECISION ONLY
+- Approval record: Repository owner `wanghuinet` explicitly approved this change-control scope in the ChatGPT conversation on 2026-12-01. This records the product/architecture decision; it is not a GitHub PR review, merge, legal opinion, seller qualification, jurisdiction approval, tax approval, PSP production approval or production release authorization.
 - Date: 2026-11-28
 - Scope: Reconcile Merchant/Seller contracts 116–123 with the approved five-Neon-database and 12-Worker architecture.
 
@@ -59,6 +60,8 @@ A market may be enabled only when all applicable seller, tax, consumer-law and P
 7. No remote DDL, production DB mutation, payment, tax collection, payout or deployment is authorized.
 
 ## 6. Admission Requirements
+
+**Approval boundary (2026-12-01):** The repository owner has approved the logical ownership mapping (D1-04 / W07 / Neon `luckread_finance`) and the creator-as-seller-of-record product rule in Section 7. This change-control is approved for those decisions only. The separate runtime, seller qualification, country/territory, tax, PSP, unified acceptance and production release gates below remain mandatory and are not waived.
 
 - Contracts 116–123 align with D1-04/W07 logical ownership and the Neon schema target.
 - W01→W08→W07 routing is confirmed against current transport contracts/configuration.
