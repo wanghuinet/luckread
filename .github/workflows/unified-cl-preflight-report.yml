@@ -35,8 +35,27 @@ jobs:
         id: preflight
         continue-on-error: true
         run: |
+          set +e
           node scripts/unified-cl-preflight.mjs > unified-cl-preflight-report.json
-          node -e "const r=require('./unified-cl-preflight-report.json'); console.log('PRECHECK_DECISION=' + r.decision); console.log('OVERALL_STATUS=' + r.overallStatus); console.log('PASS=' + r.gates.filter(x=>x.status==='PASS').length); console.log('FAIL=' + r.gates.filter(x=>x.status==='FAIL').length); console.log('BLOCKED=' + r.gates.filter(x=>x.status==='BLOCKED').length);" >> "$GITHUB_STEP_SUMMARY"
+          preflight_exit=$?
+          set -e
+          node - <<'NODE' | tee -a "$GITHUB_STEP_SUMMARY"
+          const fs = require('node:fs');
+          const r = JSON.parse(fs.readFileSync('unified-cl-preflight-report.json', 'utf8'));
+          console.log('PRECHECK_DECISION=' + r.decision);
+          console.log('OVERALL_STATUS=' + r.overallStatus);
+          console.log('PASS=' + r.gates.filter(x => x.status === 'PASS').length);
+          console.log('FAIL=' + r.gates.filter(x => x.status === 'FAIL').length);
+          console.log('BLOCKED=' + r.gates.filter(x => x.status === 'BLOCKED').length);
+          console.log('PREFLIGHT_EXIT_CODE=' + process.env.PREFLIGHT_EXIT_CODE);
+          console.log('Validator results other than PASS:');
+          for (const [id, value] of Object.entries(r.validatorResults)) {
+            if (value.status !== 'PASS') {
+              console.log('- ' + id + ': ' + value.status + ' ' + (value.reason || value.stderr || ''));
+            }
+          }
+          NODE
+          echo "preflight_exit_code=$preflight_exit" >> "$GITHUB_OUTPUT"
       - name: Explain report boundary
         if: always()
         run: |
@@ -50,7 +69,7 @@ jobs:
         if: always() && hashFiles('unified-cl-preflight-report.json') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: unified-cl-preflight-report-\${{ github.sha }}
+          name: unified-cl-preflight-report-${{ github.sha }}
           path: unified-cl-preflight-report.json
           if-no-files-found: error
           retention-days: 14
