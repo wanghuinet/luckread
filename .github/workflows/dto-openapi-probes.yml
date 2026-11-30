@@ -49,6 +49,10 @@ jobs:
           node scripts/entity-persistence-cross-inventory-audit.mjs > entity-persistence-audit.json
           cat entity-persistence-audit.json
           cat entity-persistence-audit.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify AUTH-003 Neon migration generator is deterministic
+        run: |
+          node workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs
+          git diff --exit-code -- workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql
       - name: Preserve probe outputs
         if: always()
         uses: actions/upload-artifact@v4
