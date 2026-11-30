@@ -67,7 +67,7 @@ A market may be enabled only when all applicable seller, tax, consumer-law and P
 - W01→W08→W07 routing is confirmed against current transport contracts/configuration.
 - The local D1-04 shared runner and independent source-pin review are implemented; remote apply remains blocked pending separate release approval and exact production evidence.
 - Contract Admission CI run `46400168434` passed in DEVELOPMENT mode. This is not the full Five-Way / unified acceptance gate; the full gate remains pending.
-- Runtime implementation remains blocked until this change-control is reviewed/admitted and the schema/data/API/event, seller qualification, country/territory-specific jurisdiction, tax and PSP prerequisites are separately approved.
+- The logical ownership and creator Seller-of-Record product decisions in this Change Control are approved. Runtime implementation and each market's activation remain blocked until schema/data/API/event implementation, seller qualification, country/territory-specific legal/tax policy, production tax capability and PSP prerequisites are separately approved.
 
 ## 7. Creator Seller-of-Record Relationship (Supersedes the Hybrid Decision)
 
@@ -75,6 +75,15 @@ For paid creator content, the creator is the seller; LuckRead provides transacti
 
 This product decision does not establish a creator's legal eligibility to sell, jurisdiction-specific permissions, tax treatment, KYB/verification, or production PSP connected-account capability. The seller policy resolver and production order/payment path must remain fail-closed until the relevant seller qualification, country/territory policy, tax and PSP prerequisites are separately reviewed and admitted. This change does not authorize production charges, automatic renewals, tax collection, refunds, payouts or settlement.
 
-## 8. Rollback
+## 10. Rollback
 
 Contract-only. Revert this branch if review rejects the ownership mapping. No production rollback is needed.
+
+## 9. Global Market Selection and Compliance Adaptation (Product Decision Added 2026-12-01)
+
+The platform product direction is creator-declared multi-market expansion with platform-owned jurisdiction, tax, consumer-protection, privacy and PSP adaptation. Creators may select multiple target markets and provide establishment, legal-form, tax-residence and qualification information. LuckRead must evaluate each creator-market pair independently and expose actionable states: SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED or UNSUPPORTED.
+
+Selection is not approval. Only ACTIVE markets may create paid orders or renewals. W07 must resolve transaction-time buyer jurisdiction, place/time of supply, product classification, legally applicable seller/deemed-supplier role, tax decision, invoice/reporting obligations and PSP route. Creator-as-seller remains the default commercial model but cannot override mandatory local law. Missing, stale or unapproved legal/tax/PSP capability fails closed for the affected market.
+
+This records a product/architecture requirement only. It does not approve any country/territory, provide legal or tax advice, qualify any creator, admit a tax/PSP provider, or authorize production payment/tax activation, remote DDL, business-data import or production cutover. Detailed data/API/event/security/test/admission requirements are defined in contracts 116–123.
+
