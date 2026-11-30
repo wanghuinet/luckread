@@ -276,6 +276,17 @@ P0 must verify:
 - non-idempotent staff/merchant mutations
 - sensitive evidence leakage
 
+
+## 10. Global Market Selection and Seller Market Qualification
+
+Merchant/Seller records the creator's declared establishment, legal form, tax residence and requested sales markets. A selected market is only a declaration/request, not an approval or proof of legal selling authority.
+
+Each creator-market relationship must be independently qualified and versioned as SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED or UNSUPPORTED. Only ACTIVE relationships may be used by W07 to create paid orders or renewals. A creator may have multiple requested markets with different states; one blocked market must not silently block unrelated ACTIVE markets.
+
+Qualification must reference verified identity/entity evidence, seller capability, applicable registrations/permits, tax-registration references and required PSP onboarding status. Raw KYC/KYB/tax evidence remains in its approved protected evidence system; Merchant stores only scoped references, status, expiry, verification source and version.
+
+The platform must separately resolve the legally applicable seller, deemed-supplier or marketplace-facilitator role for each transaction. Creator-as-seller remains the default product model, but mandatory jurisdiction rules prevail. Merchant qualification is not a legal opinion and cannot independently approve a market without the required legal/tax, consumer-protection and PSP admission evidence.
+
 ## 10. Status
 
 ```text
