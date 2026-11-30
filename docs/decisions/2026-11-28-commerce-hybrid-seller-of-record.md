@@ -1,12 +1,16 @@
-# Decision: Hybrid Seller of Record for Creator Commerce
+# Superseded Decision: Hybrid Seller of Record for Creator Commerce
 
 - Decision ID: COMMERCE-SELLER-OF-RECORD-2026-11-28
-- Status: CONFIRMED PRODUCT DIRECTION / JURISDICTION MATRIX PENDING
+- Status: SUPERSEDED BY `2026-11-30-creator-is-seller-of-record.md`
 - Confirmed by: User
 - Repository: wanghuinet/luckread
 - Scope: Creator subscriptions and related digital commerce orders
 
-## Decision
+## Supersession Notice
+
+This 2026-11-28 hybrid seller-of-record decision is superseded for LuckRead creator-paid-content commerce by the user-confirmed 2026-11-30 rule: the creator is the seller and LuckRead provides transaction/payment technology services. Do not use the former PLATFORM_SELLER fallback for these creator-paid-content orders. Jurisdiction-specific tax, qualification and PSP compliance requirements remain separate fail-closed gates; this notice does not authorize production payment or tax collection.
+
+## Historical Decision (Retained for Audit)
 
 LuckRead will use a hybrid Seller-of-Record model. Depending on the creator/merchant's verified legal domicile and business type, the offer category, buyer jurisdiction and applicable law, a transaction may be sold by:
 
