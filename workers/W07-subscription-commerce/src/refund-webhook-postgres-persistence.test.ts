@@ -213,15 +213,15 @@ const dependencies = {
 const PAYLOAD_HASH = 'a'.repeat(64)
 
 describe('W07 native PostgreSQL Hyperswitch refund webhook', () => {
-  it('applies a matching refund and receipt in one transaction with version CAS', async () => {
+  it('persists a successful refund but requires entitlement-policy reconciliation before acknowledging completion', async () => {
     const parsed = envelope()
     const fake = fakePool()
     const result = await persistHyperswitchRefundEnvelopePostgres(
       fake.pool, parsed.value, PAYLOAD_HASH, dependencies,
     )
     expect(result).toMatchObject({
-      outcome: 'APPLIED',
-      state: 'APPLIED',
+      outcome: 'RECONCILIATION_REQUIRED',
+      state: 'RECONCILIATION_REQUIRED',
       eventId: parsed.value.eventId,
       receiptId: 'evtrow_test',
       payloadSha256: PAYLOAD_HASH,
@@ -231,7 +231,9 @@ describe('W07 native PostgreSQL Hyperswitch refund webhook', () => {
     expect(update?.values).toEqual([
       'SUCCEEDED', PROVIDER_UPDATED, NOW, REFUND_ID, 2, MERCHANT, PAYMENT_ID, 300, 'USD',
     ])
-    expect(fake.receipt?.state).toBe('APPLIED')
+    expect(fake.receipt?.state).toBe('RECONCILIATION_REQUIRED')
+    expect(fake.receipt?.outcome_code).toBe('REFUND_ENTITLEMENT_POLICY_NOT_ADMITTED')
+    expect(fake.refund?.status).toBe('SUCCEEDED')
     expect(fake.refund?.version).toBe('3')
     expect(fake.calls.at(-1)?.sql).toBe('COMMIT')
     expect(fake.client.release).toHaveBeenCalledOnce()
