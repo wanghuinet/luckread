@@ -37,3 +37,14 @@ Do not close or downgrade existing finding IDs based on this record. Keep AUTH-0
 ## Explicit non-claims
 
 No source code changed in this record. No tests, build, live Neon, deployed routes, production data, Cloudflare cache/POP, providers or device/store verification were executed. No PR merged. This branch is based on current main and does not incorporate, revert or merge another engineer's changes.
+
+## Additional source/contract reconciliation (main SHA above)
+
+- The lifecycle adapter defines request, cancel, advance-to-pending, completion, deleted-account reactivation and reactivation completion transitions, with row locking/version checks and AUTH-013 journal persistence in the same transaction. Session rows are deleted when transition targets are in the adapter's invalidation set. This does not establish deployed API wiring or downstream cleanup.
+- The adapter policy includes a 15-day cancellation/advance window and a 30-day reactivation window, and requires a global effective role granting `user.reactivate`. The canonical state enum in `src/account/account-state-transition.ts` includes `RESTORED` and `REACTIVATED`, whereas the selected adapter uses `REACTIVATED` then `ACTIVE`; reconcile the complete state machine before wiring.
+- `contracts/api/user-account-operation-policy.v1.json` explicitly records `requestAccountDeletion` and `cancelAccountDeletion` as MISSING, with idempotency, reauthentication, grace-period, cancellation-window, audit, retention, anti-abuse, integration and security-E2E evidence required. The generic `transitionAccountState` operation is CONTRACTED_PARTIAL and not a substitute for the deletion workflow.
+- Runtime composition in `workers/W02-identity/src/neon/runtime.ts` currently composes the account-state transition store and other W02 stores; the selected composition does not show an AUTH-015 lifecycle store being wired into deployed runtime. This is source-excerpt evidence, not a full import/route graph assertion.
+
+### Concrete gap to resolve before implementation
+
+The existing PostgreSQL lifecycle adapter is a test-only persistence slice, not a complete workflow. Wiring it directly to a public route would be unsafe/incomplete because durable idempotency receipts, reauthentication/step-up, authorization admission, deletion operation orchestration and fan-out acknowledgement/recovery remain contract requirements. The next code stage must first resolve the state machine, API/DTO, operation-receipt and outbox ownership, and store/runtime composition without duplicating AUTH-013 journal or existing transition authority.
