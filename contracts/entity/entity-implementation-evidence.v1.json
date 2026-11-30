@@ -23,31 +23,23 @@
     {
       "entityId": "ENT-CREDENTIAL",
       "catalogStatus": "PROPOSED",
-      "implementationStatus": "IMPLEMENTED",
-      "implementationRefs": [
-        "workers/W02-identity/src/credentials/credential-add.ts",
-        "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
-        "workers/W02-identity/src/credentials/credential-list.ts",
-        "workers/W02-identity/src/credentials/credential-lifecycle.ts"
-      ],
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [],
       "schemaEvidenceRefs": [
-        "https://github.com/wanghuinet/luckread/actions/runs/36298629648"
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs"
       ],
       "migrationEvidenceRefs": [
-        "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
-        "https://github.com/wanghuinet/luckread/actions/runs/36296831559"
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs"
       ],
       "payloadNativeEvidenceRefs": [],
-      "extensionEvidenceRefs": [
-        "workers/W02-identity/src/credentials/credential-add.ts",
-        "https://github.com/wanghuinet/luckread/actions/runs/36299334577",
-        "https://github.com/wanghuinet/luckread/actions/runs/36307891924",
-        "https://github.com/wanghuinet/luckread/actions/runs/36308120758"
-      ],
+      "extensionEvidenceRefs": [],
       "blockers": [
-        "ENT-CREDENTIAL runtime/persistence evidence is complete for the admitted AUTH-003 List/Add/Replace/Remove slice.",
-        "Canonical catalog promotion remains blocked because ENT-IDENTITY is still PROPOSED and final Mapping 0 / Five-Way reconciliation is NOT_GREEN.",
-        "No promotion is inferred from the credential entity's dependency on auth_identities."
+        "Current W02 source tree contains the Neon schema migration and schema generator, but no authCredentialList/Add/Replace/Remove runtime handlers or credential Store adapters.",
+        "The previous implementationRefs credential-add.ts, credential-list.ts and credential-lifecycle.ts do not exist in the current repository tree and cannot support a current IMPLEMENTED claim.",
+        "AUTH-003 contract evidenceStatus explicitly records persistence/runtime/integration/securityE2E/Mapping0 as MISSING; historical D1 runtime rehearsals are not current-source or production-deployment evidence.",
+        "ENT-IDENTITY remains PROPOSED; controlled seed rows in schema rehearsals do not establish production identity materialization."
       ],
       "status": "BLOCKED"
     },
