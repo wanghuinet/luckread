@@ -20,6 +20,20 @@ def ptr(doc,s):
   t=t.replace("~1","/").replace("~0","~")
   x=x[int(t)] if isinstance(x,list) and t.isdigit() else x[t]
  return x
+def resolve_ref(doc,ref):
+ if not isinstance(ref,str):raise ValueError("reference must be a string")
+ if ref.startswith("#/"):return doc,ptr(doc,ref)
+ file_part,sep,fragment=ref.partition("#")
+ if not file_part:raise ValueError("unsupported external reference")
+ target=(O.parent/pathlib.PurePosixPath(file_part))
+ target=pathlib.Path(__import__("os").path.normpath(str(target)))
+ root=R/"contracts"
+ if not target.is_relative_to(root):raise ValueError("reference escapes contracts root")
+ if not target.is_file():raise FileNotFoundError(str(target.relative_to(R)))
+ raw=target.read_text(encoding="utf8")
+ external=json.loads(raw) if target.suffix.lower()==".json" else yaml.load(raw,Loader=L)
+ if fragment:return external,ptr(external,"#/"+fragment.lstrip("/"))
+ return external,external
 def fs(doc,s,seen=None):
  seen=set() if seen is None else seen
  if not isinstance(s,dict):return set(),[]
@@ -29,7 +43,7 @@ def fs(doc,s,seen=None):
   if r in seen:issues.append("cycle "+r)
   else:
    try:
-    f,b=fs(doc,ptr(doc,r),seen|{r});z|=f;issues+=b
+    rd,rs=resolve_ref(doc,r);f,b=fs(rd,rs,seen|{r});z|=f;issues+=b
    except Exception as e:issues.append("unresolved "+r+" "+str(e))
  for sub in (s.get("properties") or {}).values():
   f,b=fs(doc,sub,seen.copy());z|=f;issues+=b
@@ -44,7 +58,8 @@ def root_fields(doc,s,seen=None):
  if not isinstance(s,dict):return set()
  out=set((s.get("properties") or {}).keys())
  if "$ref" in s and s["$ref"] not in seen:
-  try:out|=root_fields(doc,ptr(doc,s["$ref"]),seen|{s["$ref"]})
+  try:
+   rd,rs=resolve_ref(doc,s["$ref"]);out|=root_fields(rd,rs,seen|{s["$ref"]})
   except Exception:pass
  for k in ("allOf","oneOf","anyOf"):
   for sub in s.get(k,[]) or []:out|=root_fields(doc,sub,seen.copy())
@@ -73,10 +88,12 @@ def main():
   else:
    bits=ref.split("/");code=bits[5] if len(bits)>5 and bits[4]=="responses" else None
    schema=((op.get("responses") or {}).get(code) or {}).get("content",{}).get("application/json",{}).get("schema") if code else None
-   br=(bm.get(oid) or {}).get("responseSchemaRef")
-   if not br:
-    for v in (bm.get(oid) or {}).get("responseVariants",[]) or []:
-     if v.get("responseSchemaRef")==ref:br=ref
+   binding=(bm.get(oid) or {})
+   br=binding.get("responseSchemaRef")
+   for v in binding.get("responseVariants",[]) or []:
+    if v.get("responseDtoId")==id:
+     br=v.get("responseSchemaRef")
+     break
   if schema is None:find.append({"code":"ROLE_SCHEMA_MISSING","dtoId":id,"kind":kind})
   if br and br!=ref:find.append({"code":"BINDING_REF_MISMATCH","dtoId":id,"bindingRef":br,"registryRef":ref})
   find.extend({"code":"SCHEMA_BLOCKED","dtoId":id,"detail":i} for i in issues)

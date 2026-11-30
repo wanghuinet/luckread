@@ -10,24 +10,23 @@
       "entityName": "Credential",
       "domainId": "D1-01",
       "entityStatus": "PROPOSED",
-      "implementationRef": "workers/W02-identity/src/credentials/credential-add.ts; workers/W02-identity/src/credentials/credential-list.ts; workers/W02-identity/src/credentials/credential-lifecycle.ts",
-      "persistenceStatus": "VERIFIED",
-      "adapter": "Cloudflare D1 (D1-01) / W02 native D1 binding",
+      "implementationRef": "",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "Neon PostgreSQL schema baseline via W02 Hyperdrive; AUTH-003 credential CRUD runtime is not present/admitted in current source",
       "migrationRefs": [
-        "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
-        "https://github.com/wanghuinet/luckread/actions/runs/36296831559",
-        "https://github.com/wanghuinet/luckread/actions/runs/36298629648"
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs"
       ],
       "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
       "evidenceRefs": [
         "contracts/entity/entity-catalog.v1.json",
         "contracts/entity/AUTH-003-credential-field-contract.v1.json",
-        "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
-        "https://github.com/wanghuinet/luckread/actions/runs/36298629648",
-        "https://github.com/wanghuinet/luckread/actions/runs/36299334577",
-        "https://github.com/wanghuinet/luckread/actions/runs/36307891924",
-        "https://github.com/wanghuinet/luckread/actions/runs/36308120758",
-        "docs/change-control/CC-MAPPING-0-AUTH-003-ENTITY-FIELD-OWNERSHIP-RECONCILIATION-2026-09-27.md"
+        "contracts/api/AUTH-003-credential-management-contract.v1.json",
+        "workers/W02-identity/src/neon-postgres-migrations/0003_auth_003_credentials.sql",
+        "workers/W02-identity/scripts/neon/generate-auth003-credentials-postgres-migration.mjs",
+        "workers/W02-identity/scripts/neon/verify-auth003-credentials-postgres-schema.mjs",
+        "contracts/alignment/mapping-batches/AUTH-003-real-evidence-reconciliation.v1.md"
       ]
     },
     {
@@ -79,14 +78,17 @@
       "entityStatus": "PROPOSED",
       "implementationRef": "",
       "persistenceStatus": "CONTRACTED_NOT_VERIFIED",
-      "adapter": "Cloudflare D1 (D1-03) / W06 logical binding",
+      "adapter": "Neon PostgreSQL via W06 HYPERDRIVE_NEON_GOVERNANCE; moderation database runtime",
       "migrationRefs": [],
       "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
       "persistenceContractRef": "contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json",
       "evidenceRefs": [
         "contracts/entity/entity-catalog.v1.json",
         "contracts/entity/MODERATION-CASE-CONTRACT.v1.json",
-        "contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json"
+        "contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json",
+        "workers/W06-governance/src/neon/moderation-database-runtime.ts",
+        "workers/W06-governance/wrangler.jsonc",
+        "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql"
       ]
     },
     {
@@ -96,14 +98,17 @@
       "entityStatus": "PROPOSED",
       "implementationRef": "",
       "persistenceStatus": "CONTRACTED_NOT_VERIFIED",
-      "adapter": "Cloudflare D1 (D1-03) / W06 logical binding",
+      "adapter": "Neon PostgreSQL via W06 HYPERDRIVE_NEON_GOVERNANCE; moderation database runtime",
       "migrationRefs": [],
       "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
       "persistenceContractRef": "contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json",
       "evidenceRefs": [
         "contracts/entity/entity-catalog.v1.json",
         "contracts/entity/MODERATION-DECISION-CONTRACT.v1.json",
-        "contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json"
+        "contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json",
+        "workers/W06-governance/src/neon/moderation-database-runtime.ts",
+        "workers/W06-governance/wrangler.jsonc",
+        "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql"
       ]
     },
     {
@@ -113,7 +118,7 @@
       "entityStatus": "PROPOSED",
       "implementationRef": "workers/W05-social/src/push-endpoint-runtime.ts",
       "persistenceStatus": "NOT_VERIFIED",
-      "adapter": "Cloudflare D1 / W09 D1-03 schema owner; W05 scoped D1_03 writer delegation",
+      "adapter": "Neon PostgreSQL via W05 HYPERDRIVE_NEON_GOVERNANCE; separately scoped W09-owned push endpoint registry",
       "migrationRefs": [
         "workers/W09-platform/migrations-d1-03/0001_notification_push_endpoints.sql"
       ],
@@ -121,7 +126,10 @@
       "evidenceRefs": [
         "contracts/entity/NOTIFICATION-PUSH-ENDPOINT-CONTRACT.v1.json",
         "contracts/persistence/NOTIFY-002-W05-D1-03-PUSH-ENDPOINT-PERSISTENCE.v1.json",
-        "docs/change-control/CC-T14-W05-D1-03-PUSH-ENDPOINT-REGISTRATION-2026-11-04.md"
+        "docs/change-control/CC-T14-W05-D1-03-PUSH-ENDPOINT-REGISTRATION-2026-11-04.md",
+        "workers/W05-social/src/neon/runtime.ts",
+        "workers/W05-social/wrangler.jsonc",
+        "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql"
       ],
       "primaryOwner": {
         "worker": "W09",
@@ -153,7 +161,7 @@
       "entityStatus": "PROPOSED",
       "implementationRef": "workers/W02-identity/src/authz/role-assignment.ts",
       "persistenceStatus": "CONTRACTED_NOT_VERIFIED",
-      "adapter": "Cloudflare D1 (D1-01 primary) / W02 native D1 binding",
+      "adapter": "Neon PostgreSQL via W02 HYPERDRIVE; W02 PostgreSQL role-assignment stores",
       "migrationRefs": [
         "workers/W02-identity/migrations/0001_role_assignments.sql",
         "scripts/generate-role-assignment-migration.mjs"
@@ -163,7 +171,10 @@
         "contracts/entity/entity-catalog.v1.json",
         "contracts/entity/AUTHZ-role-assignment-authority.v1.json",
         "workers/W02-identity/wrangler.jsonc",
-        "workers/W02-identity/migrations/0001_role_assignments.sql"
+        "workers/W02-identity/migrations/0001_role_assignments.sql",
+        "workers/W02-identity/src/neon/runtime.ts",
+        "workers/W02-identity/wrangler.jsonc",
+        "workers/W02-identity/src/neon-postgres-migrations/0001_role_assignments.sql"
       ]
     },
     {
@@ -171,7 +182,7 @@
       "entityName": "Session",
       "domainId": "D1-01",
       "entityStatus": "PROPOSED",
-      "implementationRef": "workers/W02-identity/src/session/session-runtime.ts",
+      "implementationRef": "workers/W02-identity/src/auth/session-list.ts; workers/W02-identity/src/auth/session-list-store.ts; workers/W02-identity/src/neon/session-list-postgres.ts; workers/W02-identity/src/auth/session-revoke.ts; workers/W02-identity/src/neon/session-revocation-postgres-store.ts; workers/W02-identity/src/auth/session-logout.ts; workers/W02-identity/src/neon/session-logout-postgres-store.ts",
       "persistenceStatus": "CONTRACTED_NOT_VERIFIED",
       "adapter": "Payload native users.sessions[] + auth_session_state extension through W01/W02 E6 bridge",
       "migrationRefs": [
@@ -183,7 +194,10 @@
       "evidenceRefs": [
         "contracts/persistence/AUTH-002-minimum-session-extension-persistence-contract.v1.1.json",
         "artifacts/mapping-0/auth-002-e6-runtime-evidence-reconciliation-2026-09-26.json",
-        "https://github.com/wanghuinet/luckread/actions/runs/36219132123"
+        "https://github.com/wanghuinet/luckread/actions/runs/36219132123",
+        "workers/W02-identity/src/neon/runtime.ts",
+        "workers/W02-identity/src/neon-postgres-migrations/0006_auth_010_session_revocation_journal.sql",
+        "workers/W02-identity/wrangler.jsonc"
       ]
     },
     {
@@ -193,13 +207,16 @@
       "entityStatus": "PROPOSED",
       "implementationRef": "contracts/entity/SUBSCRIPTION-ENTITY-CONTRACT.v1.json",
       "persistenceStatus": "CONTRACTED_NOT_VERIFIED",
-      "adapter": "Cloudflare D1 (D1-01) / W07 T16 scoped membership access transition",
+      "adapter": "Neon PostgreSQL via W07 HYPERDRIVE_MEMBERSHIP_DB; W07 membership database runtime",
       "migrationRefs": [],
       "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
       "evidenceRefs": [
         "contracts/entity/entity-catalog.v1.json",
         "contracts/entity/SUBSCRIPTION-ENTITY-CONTRACT.v1.json",
-        "contracts/persistence/SUBSCRIPTION-D1-01-persistence.v1.json"
+        "contracts/persistence/SUBSCRIPTION-D1-01-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/neon/membership-database-runtime.ts",
+        "workers/W07-subscription-commerce/wrangler.jsonc",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql"
       ],
       "persistenceContractRef": "contracts/persistence/SUBSCRIPTION-D1-01-persistence.v1.json"
     },
@@ -231,6 +248,136 @@
       "evidenceRefs": [
         "contracts/entity/entity-catalog.v1.json"
       ]
+    },
+    {
+      "entityId": "ENT-CONSENT",
+      "entityName": "Consent",
+      "domainId": "D01 Core",
+      "entityStatus": "PROPOSED",
+      "implementationRef": "",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "NO_PHYSICAL_BINDING_AUTHORIZED; PRIV-002 contract explicitly prohibits assigning a table or migration before runtime evidence",
+      "migrationRefs": [],
+      "fieldContractRef": "contracts/entity/PRIV-002-consent-field-contract.v1.json",
+      "persistenceContractRef": "contracts/persistence/PRIV-002-consent-persistence-contract.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/PRIV-002-consent-field-contract.v1.json",
+        "contracts/persistence/PRIV-002-consent-persistence-contract.v1.json",
+        "contracts/events/privacy-consent-withdrawn.v1.json"
+      ]
+    },
+    {
+      "entityId": "ENT-MFA-FACTOR",
+      "entityName": "MfaFactor",
+      "domainId": "D01 Core",
+      "entityStatus": "PROPOSED",
+      "implementationRef": "workers/W02-identity/src/auth/mfa-status.ts; workers/W02-identity/src/auth/mfa-enrollment-start.ts; workers/W02-identity/src/auth/mfa-enrollment-confirm.ts; workers/W02-identity/src/neon/mfa-factor-state-postgres.ts",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "Better Auth native twoFactor plus W02 Neon PostgreSQL via Hyperdrive; AUTH-007 persistence authority still references D1-01 and Neon parity/readback is not admitted",
+      "migrationRefs": [
+        "workers/W02-identity/src/neon-postgres-migrations/0007_auth_007_mfa_lifecycle.sql",
+        "workers/W02-identity/src/neon-postgres-migrations/0009_auth_007_mfa_publication_journal.sql",
+        "workers/W02-identity/src/neon-postgres-migrations/0010_auth_007_mfa_operation_receipts.sql",
+        "workers/W02-identity/scripts/neon/verify-auth007-mfa-lifecycle-postgres-schema.mjs"
+      ],
+      "fieldContractRef": "contracts/entity/AUTH-007-mfa-factor-field-contract.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/AUTH-007-mfa-factor-field-contract.v1.json",
+        "workers/W02-identity/src/auth/better-auth.ts",
+        "workers/W02-identity/src/neon/mfa-factor-state-postgres.ts",
+        "workers/W02-identity/src/neon/runtime.ts",
+        "workers/W02-identity/wrangler.jsonc",
+        "contracts/alignment/mapping-batches/AUTH-007-real-evidence-reconciliation.v1.md"
+      ]
+    },
+    {
+      "entityId": "ENT-ORDER",
+      "entityName": "Order",
+      "domainId": "D1-04",
+      "entityStatus": "PROPOSED",
+      "implementationRef": "workers/W07-subscription-commerce/src/order-http-runtime.ts; workers/W07-subscription-commerce/src/subscription-runtime.ts",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "W07 Neon PostgreSQL finance Hyperdrive schema candidate; current ORDER persistence contract records the D1-04 remote schema snapshot as empty and migration not applied",
+      "migrationRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ],
+      "fieldContractRef": "contracts/entity/ORDER-ENTITY-CONTRACT.v1.json",
+      "persistenceContractRef": "contracts/persistence/ORDER-D1-04-persistence.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/ORDER-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/ORDER-D1-04-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/wrangler.jsonc",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ]
+    },
+    {
+      "entityId": "ENT-ORDER-LINE",
+      "entityName": "OrderLine",
+      "domainId": "D1-04",
+      "entityStatus": "PROPOSED",
+      "implementationRef": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "W07 Neon PostgreSQL finance Hyperdrive schema candidate shared with ENT-ORDER; no independent remote migration/runtime admission",
+      "migrationRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ],
+      "fieldContractRef": "contracts/entity/ORDER-LINE-ENTITY-CONTRACT.v1.json",
+      "persistenceContractRef": "contracts/persistence/ORDER-D1-04-persistence.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/ORDER-LINE-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/ORDER-D1-04-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ]
+    },
+    {
+      "entityId": "ENT-PAYMENT",
+      "entityName": "Payment",
+      "domainId": "D1-04",
+      "entityStatus": "PROPOSED",
+      "implementationRef": "workers/W07-subscription-commerce/src/payment-intent-http-runtime.ts; workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts; workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "W07 Neon PostgreSQL finance Hyperdrive schema candidate; current PAYMENT persistence contract records D1-04 migration as not applied and remote runtime evidence as required",
+      "migrationRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ],
+      "fieldContractRef": "contracts/entity/PAYMENT-ENTITY-CONTRACT.v1.json",
+      "persistenceContractRef": "contracts/persistence/PAYMENT-D1-04-persistence.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/PAYMENT-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/PAYMENT-D1-04-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/payment-intent-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts",
+        "workers/W07-subscription-commerce/wrangler.jsonc",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+      ]
+    },
+    {
+      "entityId": "ENT-SOCIAL-FOLLOW",
+      "entityName": "SocialFollowRelationship",
+      "domainId": "D1-02",
+      "entityStatus": "PROPOSED",
+      "implementationRef": "workers/W05-social/src/follow-runtime.ts; workers/W05-social/src/relationship-graph-runtime.ts; workers/W05-social/src/neon/runtime.ts",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "W05 Neon PostgreSQL via HYPERDRIVE_NEON_SOCIAL; D1-02 migration evidence is historical and Neon physical schema/runtime parity is not admitted",
+      "migrationRefs": [
+        "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql"
+      ],
+      "fieldContractRef": "contracts/entity/SOCIAL-001-follow-relationship-contract.v1.json",
+      "persistenceContractRef": "contracts/persistence/SOCIAL-001-follow-relationship-persistence-contract.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/SOCIAL-001-follow-relationship-contract.v1.json",
+        "contracts/persistence/SOCIAL-001-follow-relationship-persistence-contract.v1.json",
+        "workers/W05-social/src/follow-runtime.ts",
+        "workers/W05-social/src/neon/runtime.ts",
+        "workers/W05-social/wrangler.jsonc",
+        "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql",
+        "contracts/persistence/SOCIAL-001-follow-relationship-migration-contract.v1.json"
+      ]
     }
   ],
   "rules": {
@@ -249,6 +396,9 @@
     "Entity completeness against the full Blueprint v2.0 domain inventory is not yet reconciled.",
     "Step 03 remains NOT_GREEN until implementation, migration, authority and completeness evidence are reconciled.",
     "ENT-IDENTITY remains PROPOSED because no production identity materialization/ownership implementation is independently evidenced; AUTH-003 credential runtime consumes pre-existing auth_identities rows.",
-    "ModerationCase/ModerationDecision persistence is contract-defined but remains unexecuted and unverified until migration and runtime evidence are admitted."
+    "ModerationCase/ModerationDecision persistence is contract-defined but remains unexecuted and unverified until migration and runtime evidence are admitted.",
+    "ENT-CREDENTIAL was downgraded from VERIFIED persistence to NOT_VERIFIED: current W02 is Neon-only, but AUTH-003 has a Neon schema baseline only and no current credential CRUD runtime; historical D1 test runs do not prove current-source or production implementation.",
+    "Six previously omitted entity rows have now been added with NOT_VERIFIED persistence status; these rows document explicit contracts and current candidate sources, not verified deployment or runtime parity.",
+    "PRIV-002 consent intentionally has no physical table or migration mapping because its contract explicitly prohibits inventing one."
   ]
 }
