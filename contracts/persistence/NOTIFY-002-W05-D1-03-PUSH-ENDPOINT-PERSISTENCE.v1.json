@@ -29,26 +29,27 @@
     }
   },
   "persistence": {
-    "adapter": "Cloudflare D1",
+    "adapter": "Neon PostgreSQL via the W09-owned D1-03 logical domain; W05 accesses it only through HYPERDRIVE_NEON_GOVERNANCE",
     "table": "notification_push_endpoints",
-    "migrationRef": "workers/W09-platform/migrations-d1-03/0001_notification_push_endpoints.sql",
-    "migrationId": "MIG-NOTIFY-002-PUSH-ENDPOINTS-V1",
-    "executionStatus": "NOT_EXECUTED",
+    "migrationRef": "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql",
+    "migrationId": "0001_w09_d1_03_platform_schema",
+    "executionStatus": "NOT_VERIFIED",
     "forwardOnly": true,
     "idempotent": true,
-    "transactionBoundary": "single D1-03 migration",
+    "transactionBoundary": "single W09-owned PostgreSQL migration",
     "constraints": [
       "installation_id is unique and represents an app installation identifier, not a trusted device identity.",
       "provider is fixed to expo.",
       "provider + push_token is unique when push_token is present.",
       "permissionStatus=granted requires a token; denied/undetermined requires a null token.",
       "owner_user_id is derived from the W01-authenticated W02 principal and is never accepted in request data.",
-      "No cross-D1 foreign key to identity/session/account records is permitted."
+      "No cross-domain foreign key to identity/session/account records is permitted."
     ],
     "indexes": [
       "uq_notification_push_endpoints_provider_token UNIQUE (provider, push_token) WHERE push_token IS NOT NULL",
       "ix_notification_push_endpoints_owner_status (owner_user_id, permission_status, updated_at)"
-    ]
+    ],
+    "legacyD1MigrationRef": "workers/W09-platform/migrations-d1-03/0001_notification_push_endpoints.sql"
   },
   "apiOperations": [
     {
@@ -82,8 +83,8 @@
     "No new Worker, D1 database, Queue, public direct Worker route, or Service Binding."
   ],
   "evidenceRequired": [
-    "W05 D1-03 scoped binding and exact Worker source SHA",
-    "Remote migration ledger entry and D1-03 schema/index readback",
+    "W05 D1-03 logical-domain scoped Neon Hyperdrive binding and exact Worker source SHA",
+    "Remote migration ledger entry and Neon D1-03 schema/index readback",
     "W05 registration and owner-scoped deletion runtime tests",
     "W01 bearer-session adapter contract tests",
     "Negative tests for caller spoofing, token collision, denied permission, missing D1-03 binding, and unauthorized deletion",
