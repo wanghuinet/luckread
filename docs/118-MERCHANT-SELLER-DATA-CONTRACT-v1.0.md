@@ -81,7 +81,7 @@ Operational read models may be rebuilt from authoritative Merchant/Store/Staff s
 
 Logical owner: W07 / D1-04. Approved PostgreSQL schema target: Neon `luckread_finance`.
 
-The shared migration ledger currently records D1-04 runner status as NOT_IMPLEMENTED and remoteApplyReady=false. The existing D1-04 manifest contains order/payment schema only; Merchant/Seller entities are not yet present. Do not infer Merchant/Seller runtime persistence or production authority from the presence of W07 Neon configuration.
+The shared D1-04 schema runner and seven-entry local migration manifest exist; entry 7 is the additive W07 Merchant/Seller PostgreSQL schema. The combined PostgreSQL 18.6 local rehearsal and independent source-pin review have historical passing evidence. These are local schema/code-path evidence only and do not prove remote schema application, production connection selection, business-data migration or traffic cutover. `remoteApplyReady=false`, `businessDataImport=false` and `productionCutoverAuthorized=false` remain the controlling release state. Do not infer Merchant/Seller runtime persistence or production authority from the presence of W07 Neon configuration.
 
 Production storage authority remains an evidence-controlled deployment fact. Until separately verified and approved, no production data mutation, remote DDL, cutover or dual-write is authorized.
 
