@@ -547,7 +547,24 @@ W07 Neon membership schema 至少需要支持以下信息（具体字段名可�
 **本决策不授权生产真实扣款、退款或税务启用。销售方产品决策已由用户确认：创作者是付费内容卖方；但每笔交易仍须依据当地强制法律判断是否触发平台视同供应商、代征或申报义务。**
 
 
-## Global Market Selection and Compliance Adaptation (Decision: GLOBAL-MARKET-ADAPTATION-2026-12-01)
+
+## 21. 已确认的订阅取消规则（Decision: CANCEL-A）
+
+**用户确认日期：2026-11-27**  
+**决策状态：CONFIRMED / REQUIRED FOR IMPLEMENTATION**
+
+采用 **A：周期结束取消（Cancel at period end）**。
+
+- 用户发起取消后，立即清除未来自动续费意图；不得再为该订阅创建新的续费扣款。
+- 用户在当前已付费周期结束前，继续享有该订阅来源的既有付费权益；到期后由 W03 拒绝该来源的访问。
+- 取消请求必须通过 W01 → W07，验证订阅所有权、expected version 和 idempotency key，并记录不可变生命周期审计。
+- 取消不等于退款，不得自动退款、撤销当前周期权益或修改已确认的财务事实。
+- 重复取消请求必须幂等；与暂停、恢复、续费并发时必须使用版本 CAS/事务保护，取消成功后普通 resume 不得复活订阅。
+- 若订阅已处于 PAUSED，取消必须清除未来续费意图并标记为不可恢复的取消状态；不得因恢复操作重新激活或顺延权益。若现有数据模型无法无歧义表达该状态，必须先补齐状态迁移与测试，不得用前端标记代替。
+
+本决策只定义订阅取消与权益时间边界，不授权生产真实扣款、退款、税务或 payout。创作者 Seller of Record 是产品默认决策；当地强制法律对特定交易的角色认定优先，必须由市场规则引擎逐笔判断。
+
+## 22. Global Market Selection and Compliance Adaptation (Decision: GLOBAL-MARKET-ADAPTATION-2026-12-01)
 
 **Product decision:** LuckRead supports creator-declared, multi-market commercial expansion. A creator may select the country/territory where the business is established, its legal form and tax residence, and the countries/territories it intends to sell into. LuckRead owns the platform capability to evaluate and adapt each proposed market to applicable legal, tax, consumer-protection, privacy and payment requirements. A creator's selection is a declaration and request for market activation; it is never, by itself, proof of eligibility or permission to sell.
 
@@ -579,19 +596,3 @@ Only ACTIVE market combinations may create new paid orders or renewals. The plat
 
 ### Non-goals and fail-closed rules
 Creator self-selection does not replace KYB/KYC, seller qualification, local licensing, tax registration, legal advice, consumer-law review, sanctions/risk screening or PSP underwriting. LuckRead must not claim universal legal compliance. If local seller role, tax treatment, tax calculation, required disclosures, refund handling, reporting capability or PSP route cannot be established, block paid checkout and renewal for the affected market while preserving unaffected ACTIVE markets. This decision does not authorize production tax collection, PSP activation, remote DDL, data import or production cutover.
-
-## 21. 已确认的订阅取消规则（Decision: CANCEL-A）
-
-**用户确认日期：2026-11-27**  
-**决策状态：CONFIRMED / REQUIRED FOR IMPLEMENTATION**
-
-采用 **A：周期结束取消（Cancel at period end）**。
-
-- 用户发起取消后，立即清除未来自动续费意图；不得再为该订阅创建新的续费扣款。
-- 用户在当前已付费周期结束前，继续享有该订阅来源的既有付费权益；到期后由 W03 拒绝该来源的访问。
-- 取消请求必须通过 W01 → W07，验证订阅所有权、expected version 和 idempotency key，并记录不可变生命周期审计。
-- 取消不等于退款，不得自动退款、撤销当前周期权益或修改已确认的财务事实。
-- 重复取消请求必须幂等；与暂停、恢复、续费并发时必须使用版本 CAS/事务保护，取消成功后普通 resume 不得复活订阅。
-- 若订阅已处于 PAUSED，取消必须清除未来续费意图并标记为不可恢复的取消状态；不得因恢复操作重新激活或顺延权益。若现有数据模型无法无歧义表达该状态，必须先补齐状态迁移与测试，不得用前端标记代替。
-
-本决策只定义订阅取消与权益时间边界，不授权生产真实扣款、退款、税务或 payout。创作者 Seller of Record 是产品默认决策；当地强制法律对特定交易的角色认定优先，必须由市场规则引擎逐笔判断。
