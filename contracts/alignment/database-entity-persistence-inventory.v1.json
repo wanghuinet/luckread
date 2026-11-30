@@ -311,7 +311,7 @@
       "entityName": "Order",
       "domainId": "D1-04",
       "entityStatus": "PROPOSED",
-      "implementationRef": "workers/W07-subscription-commerce/src/order-http-runtime.ts; workers/W07-subscription-commerce/src/subscription-runtime.ts",
+      "implementationRef": "workers/W07-subscription-commerce/src/index.ts; workers/W07-subscription-commerce/src/order-http-runtime.ts; workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
       "persistenceStatus": "NOT_VERIFIED",
       "adapter": "W07 Neon PostgreSQL finance Hyperdrive schema candidate; current ORDER persistence contract records the D1-04 remote schema snapshot as empty and migration not applied",
       "migrationRefs": [
@@ -324,7 +324,10 @@
         "contracts/persistence/ORDER-D1-04-persistence.v1.json",
         "workers/W07-subscription-commerce/src/order-http-runtime.ts",
         "workers/W07-subscription-commerce/wrangler.jsonc",
-        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql"
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.test.ts"
       ]
     },
     {
