@@ -344,8 +344,22 @@ async function processRefundInTransaction(
     'RETURNING refund_id',
     [expectedStatus, providerUpdatedAt, now, refund.refund_id, version, envelope.merchantId, paymentId, amount, currency],
   )
+  // A provider-confirmed refund is a durable money movement, but it is not
+  // the end of the commerce lifecycle. Until the source-scoped entitlement and
+  // founding-seat restoration policy is admitted, do not acknowledge the refund
+  // event as fully applied. Keep the refund fact, and leave the provider receipt
+  // in a retryable/manual reconciliation state rather than silently preserving
+  // or revoking membership access.
+  const refundNeedsEntitlementPolicy = expectedStatus === 'SUCCEEDED';
   const stored = updated.rows[0]
-    ? await finalizeReceipt(client, envelope, payloadHash, 'APPLIED', null, now)
+    ? await finalizeReceipt(
+      client,
+      envelope,
+      payloadHash,
+      refundNeedsEntitlementPolicy ? 'RECONCILIATION_REQUIRED' : 'APPLIED',
+      refundNeedsEntitlementPolicy ? 'REFUND_ENTITLEMENT_POLICY_NOT_ADMITTED' : null,
+      now,
+    )
     : await finalizeReceipt(
       client, envelope, payloadHash, 'RECONCILIATION_REQUIRED', 'REFUND_VERSION_CAS_MISMATCH', now,
     )
