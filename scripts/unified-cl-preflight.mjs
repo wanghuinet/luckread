@@ -181,6 +181,8 @@ export const CHECKS = [
   },
 ];
 
+const ALLOWED_STATES = new Set(['PASS', 'FAIL', 'BLOCKED', 'NOT-APPLICABLE']);
+
 export function classifyGateStatus(gate, validatorResults, presenceStatus = null) {
   if (presenceStatus === 'FAIL') return 'FAIL';
   const results = (gate.validatorIds ?? []).map((id) => validatorResults[id]?.status ?? 'BLOCKED');
