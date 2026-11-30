@@ -77,20 +77,12 @@ This product decision does not establish a creator's legal eligibility to sell, 
 
 ## 8. Global Market Selection and Compliance Adaptation (Product Decision Added 2026-12-01)
 
-The platform product direction is creator-declared multi-market expansion with platform-owned jurisdiction, tax, consumer-protection, privacy and PSP adaptation. Creators may select multiple target markets and provide establishment, legal-form, tax-residence and qualification information. LuckRead must evaluate each creator-market pair independently and expose actionable states: SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED or UNSUPPORTED.
+LuckRead adopts creator-declared multi-market expansion with platform-owned jurisdiction, tax, consumer-protection, privacy and PSP adaptation. Creators may select multiple target countries/territories and declare establishment, legal form and tax residence. Each creator-market pair is independently evaluated and versioned as SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED or UNSUPPORTED.
 
-Selection is not approval. Only ACTIVE markets may create paid orders or renewals. W07 must resolve transaction-time buyer jurisdiction, place/time of supply, product classification, legally applicable seller/deemed-supplier role, tax decision, invoice/reporting obligations and PSP route. Creator-as-seller remains the default commercial model but cannot override mandatory local law. Missing, stale or unapproved legal/tax/PSP capability fails closed for the affected market.
+Selection is a declaration, not approval or proof of selling eligibility. Only ACTIVE markets may create paid orders or renewals. W07 must resolve transaction-time buyer jurisdiction and place/time of supply, product classification, legally applicable seller/deemed-supplier role, tax decision, invoice/reporting obligations and PSP route. Creator-as-seller remains the default commercial model but cannot override mandatory local law. Missing, stale or unapproved legal/tax/PSP capability fails closed for the affected market.
 
 This records a product/architecture requirement only. It does not approve any country/territory, provide legal or tax advice, qualify any creator, admit a tax/PSP provider, or authorize production payment/tax activation, remote DDL, business-data import or production cutover. Detailed data/API/event/security/test/admission requirements are defined in contracts 116–123.
 
 ## 9. Rollback
 
 Contract-only. Revert this branch if review rejects the ownership mapping. No production rollback is needed.
-
-## 8. Global Market Selection and Compliance Adaptation (Product Decision Added 2026-12-01)
-
-The platform product direction is creator-declared multi-market expansion with platform-owned jurisdiction, tax, consumer-protection, privacy and PSP adaptation. Creators may select multiple target markets and provide establishment, legal-form, tax-residence and qualification information. LuckRead must evaluate each creator-market pair independently and expose actionable states: SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED or UNSUPPORTED.
-
-Selection is not approval. Only ACTIVE markets may create paid orders or renewals. W07 must resolve transaction-time buyer jurisdiction, place/time of supply, product classification, legally applicable seller/deemed-supplier role, tax decision, invoice/reporting obligations and PSP route. Creator-as-seller remains the default commercial model but cannot override mandatory local law. Missing, stale or unapproved legal/tax/PSP capability fails closed for the affected market.
-
-This records a product/architecture requirement only. It does not approve any country/territory, provide legal or tax advice, qualify any creator, admit a tax/PSP provider, or authorize production payment/tax activation, remote DDL, business-data import or production cutover. Detailed data/API/event/security/test/admission requirements are defined in contracts 116–123.
