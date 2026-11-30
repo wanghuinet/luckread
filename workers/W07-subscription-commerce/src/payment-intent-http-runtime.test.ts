@@ -51,12 +51,14 @@ function createFixture(options: {
   providerPayment?: HyperswitchPayment;
   createAttemptError?: Error;
   createProviderError?: Error;
+  retrieveProviderError?: Error;
   recordIntentError?: Error;
   env?: Record<string, unknown>;
 } = {}) {
   const calls = {
     createAttempt: [] as unknown[][],
     createProviderIntent: [] as unknown[][],
+    retrieveProviderIntent: [] as unknown[][],
     recordIntent: [] as unknown[][],
   };
 
@@ -89,6 +91,11 @@ function createFixture(options: {
     createProviderIntent: async (...args) => {
       calls.createProviderIntent.push(args);
       if (options.createProviderError) throw options.createProviderError;
+      return remotePayment;
+    },
+    retrieveProviderIntent: async (...args) => {
+      calls.retrieveProviderIntent.push(args);
+      if (options.retrieveProviderError) throw options.retrieveProviderError;
       return remotePayment;
     },
     recordIntent: async (...args) => {
@@ -238,7 +245,8 @@ describe('W07 internal payment-intent runtime', () => {
       paymentEnvironment: 'sandbox',
       allowCreate: false,
     });
-    expect(fixture.calls.createProviderIntent).toHaveLength(1);
+    expect(fixture.calls.retrieveProviderIntent).toHaveLength(1);
+    expect(fixture.calls.createProviderIntent).toHaveLength(0);
     expect(fixture.calls.recordIntent).toHaveLength(1);
   });
 
@@ -363,7 +371,7 @@ describe('W07 internal payment-intent runtime', () => {
     expect(fixture.calls.recordIntent[0]?.[0]).toBe(fixture.pool);
   });
 
-  it('uses the same provider idempotency key on a client retry and returns HTTP 200 for replay', async () => {
+  it('retrieves the existing provider intent on a client retry and returns HTTP 200 for replay', async () => {
     const fixture = createFixture({
       attempt: {
         payment: { ...paymentDto, status: 'requires_payment_method', version: 2 },
@@ -378,11 +386,52 @@ describe('W07 internal payment-intent runtime', () => {
       fixture.dependencies,
     );
     expect(response?.status).toBe(200);
+    expect(fixture.calls.retrieveProviderIntent[0]).toEqual([
+      {
+        environment: 'sandbox',
+        apiKey: 'sandbox-api-key',
+        expectedMerchantId: MERCHANT_ID,
+      },
+      PAYMENT_ID,
+    ]);
+    expect(fixture.calls.createProviderIntent).toHaveLength(0);
+  });
+
+  it('recreates a replayed provider intent only after an explicit provider 404, reusing its idempotency key', async () => {
+    const fixture = createFixture({
+      attempt: { payment: paymentDto, replayed: true, pricingMode: 'live' },
+      retrieveProviderError: new HyperswitchClientError('UPSTREAM_REJECTED', 'not found', 404),
+    });
+    const response = await handleCommercePaymentIntentRequest(
+      request({ idempotencyKey: CLIENT_IDEMPOTENCY_KEY }),
+      CUSTOMER_ID,
+      fixture.env,
+      fixture.dependencies,
+    );
+    expect(response?.status).toBe(200);
+    expect(fixture.calls.retrieveProviderIntent).toHaveLength(1);
     expect(fixture.calls.createProviderIntent[0]?.[1]).toMatchObject({
       paymentId: PAYMENT_ID,
       idempotencyKey: 'lr_' + PAYMENT_ID,
       customerId: CUSTOMER_ID,
     });
+  });
+
+  it('does not create a second provider intent when replay reconciliation is temporarily unavailable', async () => {
+    const fixture = createFixture({
+      attempt: { payment: paymentDto, replayed: true, pricingMode: 'live' },
+      retrieveProviderError: new HyperswitchClientError('UPSTREAM_UNAVAILABLE', 'temporary outage'),
+    });
+    const response = await handleCommercePaymentIntentRequest(
+      request({ idempotencyKey: CLIENT_IDEMPOTENCY_KEY }),
+      CUSTOMER_ID,
+      fixture.env,
+      fixture.dependencies,
+    );
+    expect(response?.status).toBe(503);
+    expect(fixture.calls.retrieveProviderIntent).toHaveLength(1);
+    expect(fixture.calls.createProviderIntent).toHaveLength(0);
+    expect(fixture.calls.recordIntent).toHaveLength(0);
   });
 
   it('does not re-open a payment attempt whose state has advanced', async () => {
