@@ -18,9 +18,9 @@
 ## 2. Verified Repository Evidence
 
 - The canonical domain master assigns Merchant/Seller to D1-04 and D1-04 to W07.
-- The shared Neon schema migration ledger currently records D1-04 runnerStatus=NOT_IMPLEMENTED and remoteApplyReady=false.
-- The W07 D1-04 schema manifest currently contains order/payment schema only; Merchant/Seller tables are absent.
-- Local PostgreSQL rehearsals and source Wrangler configuration do not prove production deployment, remote schema application, production connection selection, business-data migration or traffic cutover.
+- The shared D1-04 schema runner and seven-entry migration manifest exist; the manifest includes the W07 Merchant/Seller PostgreSQL schema as entry 7, following the six existing order/payment, saved-method, renewal, webhook, refund and revocation slices.
+- The combined D1-04 PostgreSQL 18.6 local rehearsal and independent source-pin review have historical passing evidence. These are local schema/code-path evidence only; they do not prove remote schema application, production connection selection, business-data migration or traffic cutover.
+- `remoteApplyReady=false`, `businessDataImport=false` and `productionCutoverAuthorized=false` remain the controlling release state. No remote Neon DDL or production cutover is authorized by this change.
 - No production cutover evidence is admitted by this change.
 
 ## 3. Required Runtime Rule
@@ -47,9 +47,9 @@ The immediate subscription dependency is limited to a verified Merchant/Seller i
 
 - Contracts 116–123 align with D1-04/W07 logical ownership and the Neon schema target.
 - W01→W08→W07 routing is confirmed against current transport contracts/configuration.
-- D1-04 migration tooling remains blocked until its shared runner is implemented and independently reviewed.
-- Exact-commit Contract Admission, Worker boundary, Security Hardening and relevant W07 CI pass.
-- Runtime implementation remains blocked until schema/data/API/event contracts and the required migration gates are separately admitted.
+- The local D1-04 shared runner and independent source-pin review are implemented; remote apply remains blocked pending separate release approval and exact production evidence.
+- Contract Admission CI run `46400168434` passed in DEVELOPMENT mode. This is not the full Five-Way / unified acceptance gate; the full gate remains pending.
+- Runtime implementation remains blocked until this change-control is reviewed/admitted and the schema/data/API/event, seller qualification, jurisdiction, tax and PSP prerequisites are separately approved.
 
 ## 7. Hybrid Seller-of-Record Relationship
 
