@@ -47,7 +47,7 @@ jobs:
           console.log('PASS=' + r.gates.filter(x => x.status === 'PASS').length);
           console.log('FAIL=' + r.gates.filter(x => x.status === 'FAIL').length);
           console.log('BLOCKED=' + r.gates.filter(x => x.status === 'BLOCKED').length);
-          console.log('PREFLIGHT_EXIT_CODE=' + process.env.PREFLIGHT_EXIT_CODE);
+          console.log('PREFLIGHT_EXIT_CODE=' + r.exitCode);
           console.log('Validator results other than PASS:');
           for (const [id, value] of Object.entries(r.validatorResults)) {
             if (value.status !== 'PASS') {
