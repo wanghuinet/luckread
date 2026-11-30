@@ -75,11 +75,11 @@ For paid creator content, the creator is the seller; LuckRead provides transacti
 
 This product decision does not establish a creator's legal eligibility to sell, jurisdiction-specific permissions, tax treatment, KYB/verification, or production PSP connected-account capability. The seller policy resolver and production order/payment path must remain fail-closed until the relevant seller qualification, country/territory policy, tax and PSP prerequisites are separately reviewed and admitted. This change does not authorize production charges, automatic renewals, tax collection, refunds, payouts or settlement.
 
-## 10. Rollback
+## 9. Rollback
 
 Contract-only. Revert this branch if review rejects the ownership mapping. No production rollback is needed.
 
-## 9. Global Market Selection and Compliance Adaptation (Product Decision Added 2026-12-01)
+## 8. Global Market Selection and Compliance Adaptation (Product Decision Added 2026-12-01)
 
 The platform product direction is creator-declared multi-market expansion with platform-owned jurisdiction, tax, consumer-protection, privacy and PSP adaptation. Creators may select multiple target markets and provide establishment, legal-form, tax-residence and qualification information. LuckRead must evaluate each creator-market pair independently and expose actionable states: SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED or UNSUPPORTED.
 
