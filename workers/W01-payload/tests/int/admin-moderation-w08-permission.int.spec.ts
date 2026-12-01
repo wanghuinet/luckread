@@ -186,11 +186,12 @@ describe('W01 moderation CASL admission boundary', () => {
     })
     expect(mocks.callW07Subscription).toHaveBeenCalledOnce()
     const w07Call = mocks.callW07Subscription.mock.calls[0]?.[0] as {
-      pathname: string; method: string; body: unknown
+      pathname: string; method: string; body: unknown; request: Request
     }
     expect(w07Call.pathname).toBe('/internal/jurisdiction-policy/review-approvals/consume')
     expect(w07Call.method).toBe('POST')
     expect(w07Call.body).toEqual(approval)
+    expect(w07Call.request.headers.get('Idempotency-Key')).toBe('consume-approval-1')
     expect(mocks.callW06Moderation).not.toHaveBeenCalled()
   })
 
