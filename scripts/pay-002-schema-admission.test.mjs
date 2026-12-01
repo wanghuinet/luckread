@@ -117,6 +117,15 @@ test('D1-04 schema admission accepts complete source review, PG18 and historical
   assert.equal(result.valid, true, result.errors.join('; '))
 })
 
+test('D1-04 schema admission does not treat historical 20-table review as extension rehearsal', () => {
+  const fixture = validFixture()
+  fixture.sharedRunnerReview.review.admissionExtensionRehearsal.status = 'PENDING'
+  fixture.sharedRunnerReview.review.admissionExtensionRehearsal.workflowRunId = null
+  const result = validatePay002D104SchemaEvidence(fixture)
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => /separate exact-commit PostgreSQL 18 rehearsal/.test(error)))
+})
+
 test('D1-04 schema admission rejects missing source pin matches', () => {
   const fixture = validFixture()
   fixture.schemaEvidence.evidence.sourceReview.currentMainPinAudit.driftedFiles = 1
