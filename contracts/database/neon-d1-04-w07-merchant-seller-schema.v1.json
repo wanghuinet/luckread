@@ -301,7 +301,36 @@
           "MARKETPLACE_FACILITATOR",
           "REQUIRES_REVIEW"
         ],
-        "roleSeparation": "product seller-of-record is independent from tax collection/deemed-supplier role"
+        "roleSeparation": "product seller-of-record is independent from tax collection/deemed-supplier role",
+        "columns": [
+          "policy_hash"
+        ],
+        "policyHash": {
+          "column": "policy_hash",
+          "algorithm": "SHA-256",
+          "format": "lowercase-hex-64",
+          "canonicalPayload": [
+            "policyId",
+            "marketCode",
+            "productType",
+            "transactionType",
+            "policyVersion",
+            "productSellerRole",
+            "taxCollectionRole",
+            "taxClassificationRef",
+            "consumerPolicyRef",
+            "sourceReferences",
+            "effectiveFrom",
+            "effectiveUntil"
+          ],
+          "purpose": "Binds the W06 review request and immutable W07 policy content to the exact policy version; W06 decision must match this hash."
+        },
+        "reviewLifecycle": {
+          "draftPersistence": "W07 creates an immutable DRAFT version and computes policy_hash from canonical content.",
+          "reviewAuthority": "W06 owns review requests and append-only decisions; W07 remains owner of policy content.",
+          "publication": "A W06 approval alone is not sufficient to enable a market. W07 must additionally verify admitted tax-calculation and PSP-route capabilities before a policy can be consumed by market admission.",
+          "safety": "Opaque evidence references do not establish legal, tax or provider capability verification."
+        }
       }
     },
     "explicitIndexNames": [
