@@ -28,6 +28,7 @@ import { resolveDemoCommercePricing, resolveDemoRenewalPricing } from './demo-co
 import { runRenewalScheduledBatch } from './renewal-scheduler.js'
 import { getW07RenewalCycleStore } from './renewal-cycle-postgres.js'
 import { transitionSubscriptionLifecycle } from './subscription-lifecycle-runtime.js'
+import { createJurisdictionPolicyDraftPostgres, type CreateJurisdictionPolicyDraftInput } from './jurisdiction-policy-registry-postgres.js'
 
 interface RateLimitBinding { limit(input: { key: string }): Promise<{ success: boolean }> }
 interface Env {
@@ -280,6 +281,113 @@ export default {
           data: { allowed, reason: allowed ? 'ACTIVE_CREATOR_MEMBERSHIP' : 'MEMBERSHIP_REQUIRED' },
           requestId: crypto.randomUUID(),
         })
+      }
+
+      if (new URL(request.url).pathname === '/internal/jurisdiction-policy/drafts') {
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const principal = requirePrincipal(request)
+        const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+        if (!['L7', 'L8'].includes(layer)) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey)) {
+          throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED', 428)
+        }
+        const w06 = runtimeEnv.W06_GOVERNANCE
+        if (!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const body = input as Record<string, unknown>
+        const allowedKeys = new Set([
+          'marketCode', 'productType', 'transactionType', 'taxCollectionRole',
+          'taxClassificationRef', 'consumerPolicyRef', 'sourceReferences',
+          'effectiveFrom', 'effectiveUntil',
+        ])
+        if (Object.keys(body).some((key) => !allowedKeys.has(key)) ||
+            Object.keys(body).length !== allowedKeys.size ||
+            typeof body.marketCode !== 'string' || typeof body.productType !== 'string' ||
+            typeof body.transactionType !== 'string' || typeof body.taxCollectionRole !== 'string' ||
+            typeof body.taxClassificationRef !== 'string' || typeof body.consumerPolicyRef !== 'string' ||
+            !Array.isArray(body.sourceReferences) || typeof body.effectiveFrom !== 'string' ||
+            !(body.effectiveUntil === null || typeof body.effectiveUntil === 'string')) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const policyIdentityDigest = await crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(principal + '\u0000' + idempotencyKey),
+        )
+        const policyId = 'jpv_' + Array.from(new Uint8Array(policyIdentityDigest).slice(0, 16),
+          (byte) => byte.toString(16).padStart(2, '0')).join('')
+        const draftInput = {
+          ...body,
+          policyId,
+          actorUserId: principal,
+          requestId: 'req_' + crypto.randomUUID().replaceAll('-', ''),
+          createdAt: new Date().toISOString(),
+        } as CreateJurisdictionPolicyDraftInput
+        const policy = await createJurisdictionPolicyDraftPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          draftInput,
+        )
+        const evidenceKinds = new Map<string, string>()
+        for (const source of body.sourceReferences as Array<Record<string, unknown>>) {
+          const kind = source.sourceType === 'LEGAL_REVIEW' ? 'LEGAL_REVIEW'
+            : source.sourceType === 'TAX_REVIEW' ? 'TAX_REVIEW'
+            : source.sourceType === 'PROVIDER_CAPABILITY' ? 'PROVIDER_CAPABILITY' : null
+          if (kind && typeof source.evidenceRef === 'string' && !evidenceKinds.has(kind)) {
+            evidenceKinds.set(kind, source.evidenceRef)
+          }
+        }
+        const evidenceRefs = Array.from(evidenceKinds, ([kind, reference]) => ({ kind, reference }))
+        if (evidenceRefs.length === 0) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        const reviewRequestId = 'jpr_' + policyId.slice(4)
+        const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID()
+        const reviewResponse = await w06.fetch(new Request(
+          'https://luckread-w06.internal/internal/jurisdiction-policy-reviews/submit',
+          {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'X-LuckRead-Caller': 'W07',
+              'X-LuckRead-Transport-Version': '1.0',
+              'X-LuckRead-Principal-User-Id': principal,
+              'X-LuckRead-Principal-Layer': layer,
+              'X-LuckRead-Correlation-Id': correlationId,
+              'X-LuckRead-Request-Id': draftInput.requestId,
+            },
+            body: JSON.stringify({
+              policyId: policy.policyId,
+              policyVersion: policy.policyVersion,
+              marketCode: policy.marketCode,
+              productType: policy.productType,
+              transactionType: policy.transactionType,
+              policyHash: policy.policyHash,
+              reviewRequestId,
+              evidenceRefs,
+            }),
+          },
+        ))
+        if (!reviewResponse.ok) {
+          if (reviewResponse.status === 400) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+          if (reviewResponse.status === 403) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+          if (reviewResponse.status === 409) throw new SubscriptionRuntimeError('CONFLICT', 409)
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        const reviewEnvelope: unknown = await reviewResponse.json().catch(() => null)
+        if (!reviewEnvelope || typeof reviewEnvelope !== 'object' || Array.isArray(reviewEnvelope) ||
+            !(reviewEnvelope as Record<string, unknown>).data) {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        return json({
+          data: { policy, review: (reviewEnvelope as { data: unknown }).data },
+          requestId: draftInput.requestId,
+        }, policy.replayed ? 200 : 201)
       }
 
       await enforceRateLimit(request, runtimeEnv)
