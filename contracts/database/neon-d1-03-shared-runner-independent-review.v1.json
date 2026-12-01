@@ -41,7 +41,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
-        "gitBlobSha1": "d5e378f3390cf1506df165fea81a2e81228900e6"
+        "gitBlobSha1": "95a87eba380dfdf7f809b4dd3eb08c8ad86ecd60"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-moderation-schema.v1.json",
@@ -85,7 +85,7 @@
       },
       {
         "path": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
-        "gitBlobSha1": "0ea9b95049a7651e525c060b2050455a8546fb84"
+        "gitBlobSha1": "62f32e0f10b00cd81416e91110d057052163c6c0"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql",
@@ -93,7 +93,7 @@
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql",
-        "gitBlobSha1": "fd683ceb7448a6750bdcde154d76a7066c60b53c"
+        "gitBlobSha1": "4bc80923eb48a6ed790ddf99cc677dd3f0aba2ea"
       },
       {
         "path": "workers/W06-governance/wrangler.jsonc",
