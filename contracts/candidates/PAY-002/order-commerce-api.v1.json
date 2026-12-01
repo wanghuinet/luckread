@@ -508,7 +508,8 @@
     "D1-04 is the Order and financial-fact domain; D1-01 remains subscription and entitlement authority.",
     "Provider references, raw webhook payloads, customerId, internal D1 columns, ledger rows and entitlement snapshots never appear in public DTOs.",
     "No order is marked paid from client input. A paid state requires the admitted PAY-001 provider reconciliation contract.",
-    "No order create is admitted until W07 can resolve an authoritative purchasable item/offer and immutable price version."
+    "No order create is admitted until W07 can resolve an authoritative purchasable item/offer and immutable price version.",
+    "Before a paid membership order can be persisted, W07 must resolve the latest ACTIVE creator-market admission, exact association version, approved subscription qualification, current jurisdiction/tax policy and PSP route. W01 must supply the buyer market from a verified transaction-jurisdiction source; untrusted client fields, locale and IP alone are not acceptable. Missing evidence fails closed before order persistence."
   ],
   "greenEvidence": {
     "canonicalOpenAPI": "required",
