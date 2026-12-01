@@ -168,7 +168,7 @@ test('manifest rejects unapproved ledger owner, path traversal, and remote enabl
 
 test('shared ledger accepts only an exact ordered prefix and fails closed on checksum drift', () => {
   const manifest = loadManifest('D1-04')
-  const plan = buildDomainPlan(manifest, { readSource, readBytes })
+  const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingAdmissionFixture, readBytes })
   const item = plan.entries[0]
   const row = {
     domain_id: manifest.domainId,
