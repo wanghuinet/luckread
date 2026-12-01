@@ -9,7 +9,8 @@
     "listModerationQueue",
     "getModerationCase",
     "decideModerationCase",
-    "reviewMerchantMarket"
+    "reviewMerchantMarket",
+    "listMerchantMarketReviews"
   ],
   "canonicalOwnership": {
     "domain": "MODERATION",
@@ -31,7 +32,8 @@
       "clientWritable": false,
       "requiredFor": [
         "decideModerationCase",
-        "reviewMerchantMarket"
+        "reviewMerchantMarket",
+        "listMerchantMarketReviews"
       ],
       "currentTransportEvidence": "CONTRACTED_PENDING_RUNTIME_EVIDENCE",
       "status": "CONTRACTED_NOT_VERIFIED"
@@ -44,7 +46,8 @@
         "listModerationQueue",
         "getModerationCase",
         "decideModerationCase",
-        "reviewMerchantMarket"
+        "reviewMerchantMarket",
+        "listMerchantMarketReviews"
       ],
       "currentTransportEvidence": "CONTRACTED_PENDING_RUNTIME_EVIDENCE",
       "status": "CONTRACTED_NOT_VERIFIED"
@@ -59,6 +62,7 @@
         "X-LuckRead-Authz-Policy-Version",
         "X-LuckRead-Authz-Subject-Id",
         "X-LuckRead-Authz-Layer",
+        "X-LuckRead-Authz-Resource-Scope",
         "X-LuckRead-Authz-Resource-Scope"
       ],
       "clientWritable": false,
@@ -121,7 +125,8 @@
       "header": "X-LuckRead-Authz-Resource-Scope",
       "clientWritable": false,
       "requiredFor": [
-        "reviewMerchantMarket"
+        "reviewMerchantMarket",
+        "listMerchantMarketReviews"
       ],
       "rule": "W06 rejects missing scope and never accepts reviewer scope from request body."
     }

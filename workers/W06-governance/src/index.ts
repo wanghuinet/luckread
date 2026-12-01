@@ -182,6 +182,7 @@ const MODERATION_OPERATION_PERMISSIONS = {
   getModerationCase: { permission: 'moderation.case.read', resourceType: 'ModerationCase' },
   decideModerationCase: { permission: 'moderation.decide', resourceType: 'ModerationCase' },
   reviewMerchantMarket: { permission: 'merchant.market.review', resourceType: 'MerchantMarketReview' },
+  listMerchantMarketReviews: { permission: 'merchant.market.review', resourceType: 'MerchantMarketReview' },
 } as const
 
 type ModerationOperationId = keyof typeof MODERATION_OPERATION_PERMISSIONS
@@ -195,7 +196,7 @@ const requireModerationPermission = (
   const required = MODERATION_OPERATION_PERMISSIONS[operationId]
   if (
     !/^L[0-8]$/.test(principal.layer) ||
-    Number(principal.layer.slice(1)) < (operationId === 'reviewMerchantMarket' ? 7 : 6) ||
+    Number(principal.layer.slice(1)) < (operationId === 'reviewMerchantMarket' || operationId === 'listMerchantMarketReviews' ? 7 : 6) ||
     !required ||
     request.headers.get('X-LuckRead-Authz-Decision') !== 'ALLOW' ||
     request.headers.get('X-LuckRead-Authz-Permission') !== required.permission ||
@@ -1237,7 +1238,7 @@ export default {
     if (request.method === 'GET' && url.pathname === '/admin/merchant-market/reviews') {
       try {
         const principal = requireW01Transport(request)
-        requireModerationPermission('reviewMerchantMarket', principal, request)
+        requireModerationPermission('listMerchantMarketReviews', principal, request)
         if (request.headers.get('X-LuckRead-Authz-Resource-Scope') !== 'platform') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
         const rawLimit = url.searchParams.get('limit')
         const limit = rawLimit === null ? 25 : Number(rawLimit)

@@ -436,6 +436,19 @@
         "REJECTED",
         "NEEDS_INFORMATION"
       ]
+    },
+    {
+      "operationId": "listMerchantMarketReviews",
+      "method": "GET",
+      "publicPath": "/api/v1/admin/merchant-market/reviews",
+      "internalPath": "/admin/merchant-market/reviews",
+      "principalRequired": true,
+      "permission": "merchant.market.review",
+      "resourceType": "MerchantMarketReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "platform",
+      "cache": "PRIVATE_NO_SHARED_CACHE",
+      "auditRequired": true
     }
   ],
   "headers": {
