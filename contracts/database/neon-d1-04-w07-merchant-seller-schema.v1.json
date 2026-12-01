@@ -240,8 +240,18 @@
           "approval_ref",
           "approved_by_user_id",
           "tax_calculation_provider_ref",
-          "psp_route_policy_ref"
-        ]
+          "psp_route_policy_ref",
+          "product_seller_role=CREATOR",
+          "resolved tax_collection_role other than REQUIRES_REVIEW"
+        ],
+        "productSellerRole": "CREATOR",
+        "taxCollectionRole": [
+          "CREATOR_COLLECTS",
+          "PLATFORM_DEEMED_SUPPLIER",
+          "MARKETPLACE_FACILITATOR",
+          "REQUIRES_REVIEW"
+        ],
+        "roleSeparation": "product seller-of-record is independent from tax collection/deemed-supplier role"
       }
     },
     "explicitIndexNames": [
