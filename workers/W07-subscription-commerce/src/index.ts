@@ -13,7 +13,8 @@ import { handleCommercePaymentIntentRequest } from './payment-intent-http-runtim
 import { handleCommerceRefundRequest } from './refund-http-runtime.js'
 import { handleCommerceBillingReadRequest } from './billing-read-http-runtime.js'
 import { handleHyperswitchWebhookRequest } from './payment-webhook-http-runtime.js'
-import { handleRevenueCatWebhookRequest } from './revenuecat-webhook-http-runtime.js'\nimport { handleSumsubBuyerJurisdictionWebhookRequest } from './sumsub-webhook-http-runtime.js'
+import { handleRevenueCatWebhookRequest } from './revenuecat-webhook-http-runtime.js'
+import { handleSumsubBuyerJurisdictionWebhookRequest } from './sumsub-webhook-http-runtime.js'
 import { handleSumsubBuyerVerificationSessionRequest } from './sumsub-verification-session-http-runtime.js'
 import { handleRevenueCatSubscriberReconciliationRequest } from './revenuecat-subscriber-reconciliation-runtime.js'
 import { previewSubscriptionPlanChange } from './subscription-plan-change-preview.js'
@@ -47,7 +48,8 @@ interface Env {
   SUMSUB_WEBHOOK_SECRET?: string
   SUMSUB_APP_TOKEN?: string
   SUMSUB_SECRET_KEY?: string
-  SUMSUB_VERIFICATION_LEVEL?: string\n  REVENUECAT_WEBHOOK_AUTHORIZATION?: string
+  SUMSUB_VERIFICATION_LEVEL?: string
+  REVENUECAT_WEBHOOK_AUTHORIZATION?: string
   REVENUECAT_WEBHOOK_SIGNING_SECRET?: string
   REVENUECAT_ALLOWED_APP_IDS?: string
   REVENUECAT_SECRET_API_KEY?: string
