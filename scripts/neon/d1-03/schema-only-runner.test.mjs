@@ -92,9 +92,9 @@ test('general shared executor remains local-only for every domain', () => {
   })
 })
 
-test('D1-03 remote release fails closed while shared-runner source pins require recertification', () => {
+test('D1-03 remote release stays blocked because the expanded four-entry candidate is outside the previously reviewed three-entry partial scope', () => {
   assert.throws(
     () => assertD103RemoteApplyReady({ currentHead: process.env.GITHUB_SHA || undefined }),
-    /source-pinned D1-03 release review is invalid/,
+    /manifest\/release record do not bind the exact three-entry partial schema scope/,
   )
 })
