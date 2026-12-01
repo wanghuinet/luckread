@@ -13,6 +13,7 @@ const paths = {
   accessBoundary: 'contracts/transport/worker-d1-access-boundary.v1.json',
   w06Schema: 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json',
   w06MarketSchema: 'contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json',
+  w06JurisdictionSchema: 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json',
   w09Schema: 'contracts/database/neon-d1-03-w09-platform-schema.v1.json',
   w10Schema: 'contracts/database/neon-d1-03-w10-execution-schema.v1.json',
   w09Reconciliation: 'contracts/database/neon-d1-03-w09-owner-reconciliation.v1.json',
@@ -26,6 +27,8 @@ const paths = {
   sharedRunner: 'scripts/neon/shared-domain-schema-runner.mjs',
   w06Artifact: 'workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql',
   w06MarketArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql',
+  w06JurisdictionArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql',
+  w06JurisdictionSource: 'workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql',
   w06MarketSource: 'workers/W06-governance/migrations/0004_merchant_market_review_v1.sql',
   w09Artifact: 'workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql',
   w10Artifact: 'workers/W10-async/src/neon-postgres-migrations/0001_w10_d1_03_async_execution.sql',
@@ -80,6 +83,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   const accessBoundary = readJson(paths.accessBoundary, readSource)
   const w06Schema = readJson(paths.w06Schema, readSource)
   const w06MarketSchema = readJson(paths.w06MarketSchema, readSource)
+  const w06JurisdictionSchema = readJson(paths.w06JurisdictionSchema, readSource)
   const w09Schema = readJson(paths.w09Schema, readSource)
   const w10Schema = readJson(paths.w10Schema, readSource)
   const w09Reconciliation = readJson(paths.w09Reconciliation, readSource)
@@ -127,8 +131,8 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   }
   for (const requiredPath of [
     paths.sharedRunner, paths.manifest, paths.entityBoundary, paths.accessBoundary,
-    paths.w06Schema, paths.w06MarketSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
-    paths.w06MarketArtifact, paths.w06MarketSource,
+    paths.w06Schema, paths.w06MarketSchema, paths.w06JurisdictionSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
+    paths.w06MarketArtifact, paths.w06MarketSource, paths.w06JurisdictionArtifact, paths.w06JurisdictionSource,
     paths.w09Artifact, paths.w10Artifact,
   ]) {
     if (!pinnedPaths.has(requiredPath)) fail('review does not pin required source: ' + requiredPath)
@@ -167,6 +171,12 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
       dependsOn: ['d1-03-w06-moderation-schema-v1'],
     },
     {
+      migrationId: 'd1-03-w06-jurisdiction-policy-review-v1',
+      ownerWorker: 'W06', logicalOwnerWorker: 'W06', order: 175,
+      artifact: paths.w06JurisdictionArtifact, contract: paths.w06JurisdictionSchema,
+      dependsOn: ['d1-03-w06-moderation-schema-v1'],
+    },
+    {
       migrationId: 'd1-03-w09-platform-schema-v1',
       ownerWorker: 'W09',
       logicalOwnerWorker: 'W09',
@@ -187,7 +197,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     },
   ]
   if (!Array.isArray(manifest.entries) || manifest.entries.length !== expectedEntries.length) {
-    fail('D1-03 must have exactly four ordered W06 moderation, W06 market review, W09 and W10 schema entries')
+    fail('D1-03 must have exactly five ordered W06 moderation, W06 merchant-market review, W06 jurisdiction-policy review, W09 and W10 schema entries')
   }
   for (let index = 0; index < expectedEntries.length; index++) {
     const actual = manifest.entries[index]
@@ -295,6 +305,25 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
       w06MarketSchema.verification?.remoteNeonTouched !== false) {
     fail('W06 merchant market review schema must have exact three-table inventory and passed append-only PG18 evidence')
   }
+  assertD103Target(w06JurisdictionSchema,'W06 jurisdiction policy review')
+  if (w06JurisdictionSchema.primaryOwner?.worker !== 'W06' ||
+      !String(w06JurisdictionSchema.status ?? '').includes('REHEARSAL_PASSED') ||
+      !sameSet(w06JurisdictionSchema.scope?.includedTables ?? [], [
+        'jurisdiction_policy_review_requests','jurisdiction_policy_review_decisions','jurisdiction_policy_review_idempotency',
+      ]) ||
+      w06JurisdictionSchema.totals?.tables !== 3 ||
+      w06JurisdictionSchema.totals?.explicitIndexes !== 3 ||
+      w06JurisdictionSchema.totals?.constraintIndexes !== 5 ||
+      w06JurisdictionSchema.totals?.triggers !== 2 ||
+      w06JurisdictionSchema.totals?.triggerFunctions !== 1 ||
+      w06JurisdictionSchema.totals?.foreignKeys !== 0 ||
+      w06JurisdictionSchema.primaryOwner?.postgresArtifact !== paths.w06JurisdictionArtifact ||
+      w06JurisdictionSchema.verification?.updateRejected !== true ||
+      w06JurisdictionSchema.verification?.deleteRejected !== true ||
+      w06JurisdictionSchema.verification?.remainingFixtureRows !== 0 ||
+      w06JurisdictionSchema.verification?.remoteNeonTouched !== false) {
+    fail('W06 jurisdiction policy review schema must have exact three-table inventory and passed append-only PG18 evidence')
+  }
   if (!sameSet(w09Schema.primaryOwner?.entities ?? [], ['AuditEvent','NotificationPushEndpoint']) ||
       !sameSet(Object.keys(w09Schema.schema?.tables ?? []), ['audit_events','notification_push_endpoints'])) {
     fail('W09 schema must own only AuditEvent and NotificationPushEndpoint physical tables in this slice')
@@ -350,6 +379,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   const sqlByOwner = [
     {owner:'W06',path:paths.w06Artifact,sql:readSource(paths.w06Artifact),tables:w06Schema.scope.includedTables},
     {owner:'W06',path:paths.w06MarketArtifact,sql:readSource(paths.w06MarketArtifact),tables:w06MarketSchema.scope.includedTables},
+    {owner:'W06',path:paths.w06JurisdictionArtifact,sql:readSource(paths.w06JurisdictionArtifact),tables:w06JurisdictionSchema.scope.includedTables},
     {owner:'W09',path:paths.w09Artifact,sql:readSource(paths.w09Artifact),tables:Object.keys(w09Schema.schema.tables)},
     {owner:'W10',path:paths.w10Artifact,sql:readSource(paths.w10Artifact),tables:Object.keys(w10Schema.schema.tables)},
   ]
@@ -384,12 +414,12 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     ownerTableCounts[item.owner] = (ownerTableCounts[item.owner] ?? 0) + tables.length
   }
 
-  if (new Set(allTables).size !== 18 ||
-      new Set(allIndexes).size !== 25 ||
-      allTriggers.length !== 4 ||
-      allFunctions.length !== 2 ||
+  if (new Set(allTables).size !== 21 ||
+      new Set(allIndexes).size !== 28 ||
+      allTriggers.length !== 6 ||
+      allFunctions.length !== 3 ||
       allReferences.length !== 2) {
-    fail('D1-03 SQL bundle catalog totals differ from 18 tables / 25 indexes / 4 triggers / 2 functions / 2 FKs')
+    fail('D1-03 SQL bundle catalog totals differ from 21 tables / 28 indexes / 6 triggers / 3 functions / 2 FKs')
   }
   if (!runner.includes("if (argv.includes('--remote-neon'))") ||
       !runner.includes("remote Neon execution is deliberately unavailable") ||
