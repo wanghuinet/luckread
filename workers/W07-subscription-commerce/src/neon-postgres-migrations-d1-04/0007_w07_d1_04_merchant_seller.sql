@@ -340,8 +340,8 @@ BEGIN
       END IF;
       IF NOT EXISTS (SELECT 1 FROM public.creator_merchant_associations a
         WHERE a.creator_id=NEW.creator_id AND a.merchant_id=NEW.merchant_id
-          AND a.version=NEW.association_version) THEN
-        RAISE EXCEPTION 'market admission requires the exact existing creator/merchant association version' USING ERRCODE='23514';
+          AND a.version>=NEW.association_version) THEN
+        RAISE EXCEPTION 'market admission requires its existing creator/merchant association version' USING ERRCODE='23514';
       END IF;
       IF NEW.state IN ('SELECTED','REVIEW_REQUIRED','ACTIVE') AND NOT EXISTS (
         SELECT 1 FROM public.merchant_profiles m
