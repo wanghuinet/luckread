@@ -38,6 +38,7 @@ export type JurisdictionPolicyDraftResult = Readonly<{
   policyVersion: number
   policyHash: string
   status: 'DRAFT'
+  replayed: boolean
 }>
 
 export class JurisdictionPolicyRegistryError extends Error {
@@ -148,7 +149,7 @@ export async function createJurisdictionPolicyDraftPostgres(
       await client.query('COMMIT')
       inTransaction = false
       return { policyId: input.policyId, marketCode: input.marketCode, productType: input.productType,
-        transactionType: input.transactionType, policyVersion, policyHash, status: 'DRAFT' }
+        transactionType: input.transactionType, policyVersion, policyHash, status: 'DRAFT', replayed: true }
     }
     const existing = await client.query<{ policy_version: number | string }>(
       `SELECT policy_version FROM jurisdiction_policy_versions
@@ -184,7 +185,7 @@ export async function createJurisdictionPolicyDraftPostgres(
     )
     await client.query('COMMIT')
     inTransaction = false
-    return {policyId:input.policyId,marketCode:input.marketCode,productType:input.productType,transactionType:input.transactionType,policyVersion,policyHash,status:'DRAFT'}
+    return {policyId:input.policyId,marketCode:input.marketCode,productType:input.productType,transactionType:input.transactionType,policyVersion,policyHash,status:'DRAFT',replayed:false}
   } catch (error) {
     if (inTransaction) await client.query('ROLLBACK').catch(() => undefined)
     if (error instanceof JurisdictionPolicyRegistryError) throw error
