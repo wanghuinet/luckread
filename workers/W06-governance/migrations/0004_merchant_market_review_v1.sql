@@ -35,7 +35,8 @@ CREATE TABLE IF NOT EXISTS merchant_market_review_decisions (
   effective_at TEXT NOT NULL,
   expires_at TEXT,
   created_at TEXT NOT NULL,
-  CHECK (expires_at IS NULL OR expires_at > effective_at)
+  CHECK (expires_at IS NULL OR expires_at > effective_at),
+  UNIQUE (review_request_id, decision_id)
 );
 CREATE INDEX IF NOT EXISTS ix_merchant_market_review_decisions_subject
   ON merchant_market_review_decisions(merchant_id, creator_id, market_code, declaration_version, created_at);

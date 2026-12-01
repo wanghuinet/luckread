@@ -41,7 +41,8 @@
         "listModerationQueue": "moderation.queue.read",
         "getModerationCase": "moderation.case.read",
         "decideModerationCase": "moderation.decide",
-        "reviewMerchantMarket": "merchant.market.review"
+        "reviewMerchantMarket": "merchant.market.review",
+        "listMerchantMarketReviews": "merchant.market.review"
       },
       "authorizationContextHeaders": [
         "X-LuckRead-Authz-Decision",
@@ -54,7 +55,7 @@
       ]
     },
     "reviewerScope": {
-      "source": "W06 authoritative case/reviewer scope state",
+      "source": "W08 CASL permission policy resolved by W01 for the fixed merchant-market review operation; current scope is platform and W06 validates the exact scope header and records it with every decision.",
       "clientWritable": false,
       "rule": "A valid principal and L6 layer do not by themselves grant access outside the reviewer scope."
     }
