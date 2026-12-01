@@ -9,7 +9,7 @@ import { unwrapApiData } from '~/lib/content-adapter';
 import {
   changeMyCreatorPlanLifecycle, createMyCreatorPlan, fetchMyCreatorApplication, fetchMyCreatorPlans,
   publishMyCreatorPlan, submitCreatorApplication, updateMyCreatorPlan,
-  createMyMerchantProfile, declareMyCreatorMarkets,
+  createMyMerchantProfile, declareMyCreatorMarkets, fetchMyCreatorMarkets, submitMyCreatorMarketQualification,
   type CreatorApplication, type CreatorPlan, type CreatorPlanTerms,
 } from '~/lib/creator-studio-api';
 import { useAuthStore } from '~/store/auth-store';
@@ -115,6 +115,8 @@ export default function CreatorStudioScreen() {
   const [taxResidenceCountry, setTaxResidenceCountry] = useState('');
   const [marketCodes, setMarketCodes] = useState('');
   const [marketSaving, setMarketSaving] = useState(false);
+  const [marketDeclarations, setMarketDeclarations] = useState<Array<{ marketCode: string; declarationVersion: number; state: 'SELECTED'|'REVIEW_REQUIRED'|'ACTIVE'|'SUSPENDED'|'UNSUPPORTED' }>>([]);
+  const [qualificationEvidenceRefs, setQualificationEvidenceRefs] = useState('');
 
   const load = useCallback(async (refresh = false) => {
     if (authStatus === 'loading') return;
@@ -170,6 +172,7 @@ export default function CreatorStudioScreen() {
       setNotice('');
       setMarketMerchantId(''); setMerchantType('INDIVIDUAL'); setMerchantDisplayName(''); setIdentityRef('');
       setEstablishmentCountry(''); setSellerLegalForm('INDIVIDUAL'); setTaxResidenceCountry(''); setMarketCodes(''); setMarketSaving(false);
+      setMarketDeclarations([]); setQualificationEvidenceRefs('');
     }
     if (authStatus !== 'loading') void load();
     return () => { /* account identity guards late responses */ };
@@ -224,8 +227,63 @@ export default function CreatorStudioScreen() {
       }, makeKey('market_declare'), owner);
       if (!isCurrentViewer(owner)) return;
       if (!r.response.ok) throw new Error(message(r, '市场声明提交失败。'));
-      setNotice('市场声明已记录。各市场仍需完成资格审核、税务政策和 PSP 路由准入；当前不会因此开放销售或收款。');
+      const declared = unwrapApiData<{ markets: Array<{ marketCode: string; declarationVersion: number; state: 'SELECTED'|'REVIEW_REQUIRED'|'ACTIVE'|'SUSPENDED'|'UNSUPPORTED' }> }>(r.data);
+      if (!declared || !Array.isArray(declared.markets) || !declared.markets.every(m =>
+          m && typeof m.marketCode === 'string' && Number.isSafeInteger(m.declarationVersion) && m.declarationVersion > 0 &&
+          ['SELECTED','REVIEW_REQUIRED','ACTIVE','SUSPENDED','UNSUPPORTED'].includes(m.state))) {
+        throw new Error('市场声明响应格式无效，请读取服务端状态确认结果。');
+      }
+      setMarketDeclarations(declared.markets);
+      setNotice('市场声明已记录。请为需要申请的市场提交外部服务签发的证据引用；提交后由审核流程处理，不会立即开放销售或收款。');
     } catch (e) { if (isCurrentViewer(owner)) setError(e instanceof Error ? e.message : '市场声明提交失败。'); }
+    finally { if (isCurrentViewer(owner)) setMarketSaving(false); }
+  };
+
+  const refreshMarketDeclarations = async () => {
+    if (marketSaving) return;
+    const owner = viewerId;
+    const merchantId = marketMerchantId.trim();
+    if (!owner || !isCurrentViewer(owner) || !/^mrc_[A-Za-z0-9]{26}$/.test(merchantId)) {
+      setError('请填写有效的商家编号。'); return;
+    }
+    setMarketSaving(true); setError(''); setNotice('');
+    try {
+      const r = await fetchMyCreatorMarkets(merchantId, owner);
+      if (!isCurrentViewer(owner)) return;
+      if (!r.response.ok) throw new Error(message(r, '市场声明读取失败。'));
+      const data = unwrapApiData<{ markets: Array<{ marketCode: string; declarationVersion: number; state: 'SELECTED'|'REVIEW_REQUIRED'|'ACTIVE'|'SUSPENDED'|'UNSUPPORTED' }> }>(r.data);
+      if (!data || !Array.isArray(data.markets) || !data.markets.every(m =>
+          m && typeof m.marketCode === 'string' && Number.isSafeInteger(m.declarationVersion) && m.declarationVersion > 0 &&
+          ['SELECTED','REVIEW_REQUIRED','ACTIVE','SUSPENDED','UNSUPPORTED'].includes(m.state))) {
+        throw new Error('市场状态响应格式无效。');
+      }
+      setMarketDeclarations(data.markets);
+      setNotice('已读取服务端市场状态。');
+    } catch (e) { if (isCurrentViewer(owner)) setError(e instanceof Error ? e.message : '市场声明读取失败。'); }
+    finally { if (isCurrentViewer(owner)) setMarketSaving(false); }
+  };
+
+  const submitMarketQualification = async (marketCode: string, declarationVersion: number) => {
+    if (marketSaving) return;
+    const owner = viewerId;
+    if (!owner || !isCurrentViewer(owner)) return;
+    const evidenceRefs = [...new Set(qualificationEvidenceRefs.split(/[,，\\n\\s]+/).map(x => x.trim()).filter(Boolean))];
+    if (!evidenceRefs.length || evidenceRefs.length > 50 ||
+        !evidenceRefs.every(ref => ref.length <= 512 && /^evidence:[A-Za-z0-9:_-]+$/.test(ref))) {
+      setError('请填写 1–50 个由外部服务签发的 evidence: 引用编号；不要填写网址、证件号码或银行卡资料。'); return;
+    }
+    setMarketSaving(true); setError(''); setNotice('');
+    try {
+      const r = await submitMyCreatorMarketQualification(
+        marketMerchantId.trim(), marketCode, { declarationVersion, evidenceRefs },
+        makeKey('market_qualification'), owner,
+      );
+      if (!isCurrentViewer(owner)) return;
+      if (!r.response.ok) throw new Error(message(r, '市场资格申请提交失败。'));
+      setMarketDeclarations(current => current.map(m => m.marketCode === marketCode
+        ? { ...m, state: 'REVIEW_REQUIRED' } : m));
+      setNotice(marketCode + ' 资格申请已提交审核。提交不代表审核通过或市场已开放。');
+    } catch (e) { if (isCurrentViewer(owner)) setError(e instanceof Error ? e.message : '市场资格申请提交失败。'); }
     finally { if (isCurrentViewer(owner)) setMarketSaving(false); }
   };
 
@@ -343,6 +401,23 @@ export default function CreatorStudioScreen() {
           <Field label="计划经营的国家/地区代码（逗号分隔，最多 50 项）" value={marketCodes} onChangeText={setMarketCodes} placeholder="SG, US, US-CA, GB, AU" multiline />
           <Text className="mb-3 text-xs leading-5 text-neutral-500">市场选择仅为申请意向。每个市场仍须有适用法律政策、税务服务、PSP 路由并完成审核后才可能开放。</Text>
           <Button title={marketSaving ? '提交中…' : '提交多市场声明'} disabled={marketSaving || !marketMerchantId.trim() || !establishmentCountry.trim() || !taxResidenceCountry.trim() || !marketCodes.trim()} onPress={() => void submitMarketDeclaration()} />
+          <View className="mt-3">
+            <Button title={marketSaving ? '读取中…' : '读取已声明市场状态'} secondary disabled={marketSaving || !marketMerchantId.trim()} onPress={() => void refreshMarketDeclarations()} />
+          </View>
+          {marketDeclarations.length ? <>
+            <Text className="mb-2 mt-4 text-sm font-bold text-neutral-800 dark:text-neutral-200">市场资格申请</Text>
+            <Text className="mb-2 text-xs leading-5 text-neutral-500">仅填写已接入的身份、税务或合规服务签发的 opaque evidence 引用。这里不上传原始证件，也不接受普通网址；没有正式引用时请先完成对应服务的核验。</Text>
+            <Field label="外部证据引用（每行一项，最多 50 项）" value={qualificationEvidenceRefs} onChangeText={setQualificationEvidenceRefs} placeholder="evidence:provider:case-reference" multiline />
+            {marketDeclarations.map(m => <View key={m.marketCode} className="mb-2 rounded-xl border border-neutral-200 p-3 dark:border-neutral-800">
+              <View className="mb-2 flex-row items-center justify-between">
+                <Text className="text-sm font-bold text-neutral-900 dark:text-white">{m.marketCode}</Text>
+                <Text className="text-xs text-neutral-500">{({SELECTED:'待提交资格审核',REVIEW_REQUIRED:'审核处理中',ACTIVE:'已获准',SUSPENDED:'已暂停',UNSUPPORTED:'暂不支持'} as const)[m.state]}</Text>
+              </View>
+              <Button title={marketSaving ? '提交中…' : '提交该市场资格审核'}
+                disabled={marketSaving || m.state !== 'SELECTED' || !qualificationEvidenceRefs.trim()}
+                onPress={() => void submitMarketQualification(m.marketCode, m.declarationVersion)} />
+            </View>)}
+          </> : null}
         </View>
         <Text className="mb-1 text-lg font-extrabold text-neutral-900 dark:text-white">会员方案</Text>
         <Text className="mb-4 text-xs leading-5 text-neutral-500">价格使用最小货币单位（例如 USD 分）。发布、版本与审计均由服务端校验。</Text>
