@@ -263,6 +263,7 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
     transactionType: input.transactionType,
     policyHash: input.policyHash,
     decisionId: input.decisionId,
+    idempotencyKey: input.idempotencyKey,
     status: reviewApprovalStatus,
     admissionReady: false,
     providerCapabilitiesVerified: false,
@@ -303,6 +304,7 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
           !previousAfter || typeof previousAfter !== 'object' ||
           (previousAfter as Record<string, unknown>).policyHash !== input.policyHash ||
           (previousAfter as Record<string, unknown>).decisionId !== input.decisionId ||
+          (previousAfter as Record<string, unknown>).idempotencyKey !== input.idempotencyKey ||
           Number((previousAfter as Record<string, unknown>).policyVersion) !== input.policyVersion) {
         throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
       }
