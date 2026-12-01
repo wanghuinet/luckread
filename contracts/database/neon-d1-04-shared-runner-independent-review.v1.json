@@ -245,7 +245,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
-        "gitBlobSha1": "b077d3f643375ae567adde1d127e8d8175e33364"
+        "gitBlobSha1": "42e17aa3f3a31a9ca1dc2e6a0cbf6b6b0ad4574e"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
