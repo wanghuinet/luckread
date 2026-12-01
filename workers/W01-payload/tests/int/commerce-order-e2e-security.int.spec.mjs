@@ -246,15 +246,19 @@ function createHarness() {
         transportVersion !== '1.0' ||
         !customerId ||
         !request.headers.get('X-LuckRead-Principal-Layer') ||
-        request.headers.get('X-LuckRead-Resolved-Buyer-Market') !== 'US-CA' ||
         request.headers.has('cookie') ||
         request.headers.has('authorization')
       ) {
         return Response.json({ error: { code: 'TRANSPORT_REJECTED' } }, { status: 403 })
       }
-      const orderBody = await request.clone().json()
-      if (!orderBody || typeof orderBody !== 'object' || 'buyerMarketCode' in orderBody) {
-        return Response.json({ error: { code: 'TRANSPORT_REJECTED' } }, { status: 403 })
+      if (request.method === 'POST' && new URL(request.url).pathname === '/commerce/orders') {
+        if (request.headers.get('X-LuckRead-Resolved-Buyer-Market') !== 'US-CA') {
+          return Response.json({ error: { code: 'TRANSPORT_REJECTED' } }, { status: 403 })
+        }
+        const orderBody = await request.clone().json()
+        if (!orderBody || typeof orderBody !== 'object' || 'buyerMarketCode' in orderBody) {
+          return Response.json({ error: { code: 'TRANSPORT_REJECTED' } }, { status: 403 })
+        }
       }
       return (await handleCommerceOrderRequest(request, customerId, {}, dependencies)) ??
         Response.json({ error: { code: 'ROUTE_NOT_FOUND' } }, { status: 404 })
@@ -446,7 +450,7 @@ describe('PAY-002 W01 -> W07 -> W06 create/read security E2E', () => {
     expect(harness.orders.size).toBe(0)
     expect(harness.auditEvents.size).toBe(0)
     expect(harness.w06Requests).toHaveLength(0)
-    expect(harness.w07Requests).toHaveLength(4)
+    expect(harness.w07Requests).toHaveLength(3)
   })
 
   it('replays the same semantic request and rejects reuse of its key for a different basket', async () => {
