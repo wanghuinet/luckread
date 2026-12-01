@@ -245,15 +245,15 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
-        "gitBlobSha1": "c72541ad28bd1725020625e7d308ef94fd960a6c"
+        "gitBlobSha1": "ed1e49aca092bcbaa870930d1c9abb98d76e4909"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
-        "gitBlobSha1": "3b39c47900be76054c5266598381235953d5d43d"
+        "gitBlobSha1": "f88e06c03c51be980ac0c2e1478fc968e0c1e98c"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
-        "gitBlobSha1": "0d5ee0508a0ca47affa860489b1417279b55fc41"
+        "gitBlobSha1": "11c1754bc043ce9cbf9ea74dbb6284ceb3be3dab"
       },
       {
         "path": ".github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml",
@@ -265,7 +265,7 @@
       },
       {
         "path": "docs/118-MERCHANT-SELLER-DATA-CONTRACT-v1.0.md",
-        "gitBlobSha1": "a07fe053dc73cae9edd29703696f2b93ca0f918f"
+        "gitBlobSha1": "f66c1d5873232fe0a6af36b217026d295e8c0d20"
       },
       {
         "path": "docs/121-MERCHANT-SELLER-PERMISSION-AND-SECURITY-CONTRACT-v1.0.md",
