@@ -341,15 +341,15 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
       manifest.remoteApplyReady !== false ||
       manifest.businessDataImport !== false ||
       manifest.productionCutoverAuthorized !== false ||
-      manifest.entries.length !== 3 ||
-      manifest.expected?.tables !== 15 ||
-      manifest.expected?.explicitIndexes !== 22 ||
-      manifest.expected?.triggers !== 2 ||
-      manifest.expected?.triggerFunctions !== 1 ||
+      manifest.entries.length !== 4 ||
+      manifest.expected?.tables !== 18 ||
+      manifest.expected?.explicitIndexes !== 25 ||
+      manifest.expected?.triggers !== 4 ||
+      manifest.expected?.triggerFunctions !== 2 ||
       manifest.expected?.foreignKeys !== 2 ||
       manifest.expected?.businessRows !== 0 ||
       manifest.expected?.controlSeedRows !== 0) {
-    fail('manifest must remain exactly the three admitted W06/W09/W10 schema entries and their 15-table object inventory')
+    fail('manifest must remain exactly four admitted W06 moderation, W06 market-review, W09 and W10 schema entries and their 18-table object inventory')
   }
 
   let connectionString
