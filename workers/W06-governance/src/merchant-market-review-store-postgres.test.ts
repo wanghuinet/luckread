@@ -12,7 +12,7 @@ const command = (overrides: Partial<MerchantMarketReviewCommand> = {}): Merchant
   idempotencyExpiresAt:'2026-12-02T00:00:00.000Z', ...overrides,
 })
 
-function poolFor(input: { applicantUserId?: string; idempotency?: Record<string, unknown> } = {}) {
+function poolFor(input: { applicantUserId?: string; idempotency?: Record<string, unknown>; status?: string } = {}) {
   const statements: string[] = []
   const client = {
     query: vi.fn(async (sql: string) => {
@@ -20,7 +20,7 @@ function poolFor(input: { applicantUserId?: string; idempotency?: Record<string,
       if (sql.startsWith('SELECT review_request_id')) return { rows: [{
         review_request_id:'mmr_request_01', merchant_id:'mrc_01', creator_id:'creator_01',
         market_code:'US-CA', association_version:2, declaration_version:1, policy_version:'policy_us_ca_v1',
-        applicant_user_id:input.applicantUserId??'creator_user_01', status:'PENDING', version:1,
+        applicant_user_id:input.applicantUserId??'creator_user_01', status:input.status??'PENDING', version:1,
       }], rowCount:1 }
       if (sql.startsWith('SELECT request_hash')) return { rows:input.idempotency?[input.idempotency]:[], rowCount:input.idempotency?1:0 }
       if (sql.startsWith('UPDATE merchant_market_review_requests')) return { rows:[], rowCount:1 }
@@ -120,4 +120,21 @@ describe('W06 merchant market review PostgreSQL store', () => {
     await expect(store.verifyApprovedDecision({...input,decisionId:'not-a-decision'})).resolves.toBe(false)
     expect(query).toHaveBeenCalledOnce()
   })
+
+  it('revokes a previously approved market request with a new append-only decision and audit', async () => {
+    const f=poolFor({status:'APPROVED'}),store=createPostgresMerchantMarketReviewStore(f.pool)
+    await expect(store.decide(command({outcome:'REVOKED',reasonCode:'MARKET_QUALIFICATION_REVOKED'})))
+      .resolves.toMatchObject({outcome:'REVOKED',version:2,replayed:false})
+    expect(f.statements.some(x=>x.startsWith('INSERT INTO merchant_market_review_decisions'))).toBe(true)
+    expect(f.statements.some(x=>x.startsWith('UPDATE merchant_market_review_requests'))).toBe(true)
+    expect(f.statements.some(x=>x.startsWith('INSERT INTO audit_events'))).toBe(true)
+    expect(f.statements).toContain('COMMIT')
+  })
+
+  it('does not allow revocation of a request that is not currently approved', async () => {
+    const f=poolFor(),store=createPostgresMerchantMarketReviewStore(f.pool)
+    await expect(store.decide(command({outcome:'REVOKED'}))).rejects.toMatchObject({code:'INVALID_STATE',status:409})
+    expect(f.statements.some(x=>x.startsWith('INSERT INTO merchant_market_review_decisions'))).toBe(false)
+  })
+
 })
