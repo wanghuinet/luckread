@@ -255,7 +255,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
-        "gitBlobSha1": "1d77eacbd533eb56f82bf088caff0c21abd889ae"
+        "gitBlobSha1": "5a83718cf93e7edd55d0da5d3324e5aa90869562"
       },
       {
         "path": ".github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml",
