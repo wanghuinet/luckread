@@ -55,6 +55,7 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
       productType: 'SUBSCRIPTION',
       transactionType: 'INITIAL',
       policyVersion: 5,
+      policyHash: expect.stringMatching(/^[a-f0-9]{64}$/),
       status: 'DRAFT',
     })
     expect(f.calls.map((call) => call.sql)).toEqual(expect.arrayContaining([
@@ -65,8 +66,22 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
       'COMMIT',
     ]))
     expect(f.client.release).toHaveBeenCalledOnce()
-    expect(f.query.mock.calls.find(([sql]) => sql.includes('INSERT INTO jurisdiction_policy_versions'))?.[1])
-      .toContain('REQUIRES_REVIEW')
+    const insert = f.query.mock.calls.find(([sql]) => sql.includes('INSERT INTO jurisdiction_policy_versions'))
+    expect(insert?.[0]).toContain('policy_hash')
+    expect(insert?.[1]).toContain('REQUIRES_REVIEW')
+    expect(insert?.[1]?.[5]).toMatch(/^[a-f0-9]{64}$/)
+  })
+
+  it('hashes the complete canonical policy payload and changes the hash when policy content changes', async () => {
+    const first = await createJurisdictionPolicyDraftPostgres(poolWith().pool, input)
+    const replayShape = await createJurisdictionPolicyDraftPostgres(poolWith().pool, input)
+    const changed = await createJurisdictionPolicyDraftPostgres(poolWith().pool, {
+      ...input,
+      consumerPolicyRef: 'consumer-policy:version-2',
+    })
+    expect(first.policyHash).toMatch(/^[a-f0-9]{64}$/)
+    expect(replayShape.policyHash).toBe(first.policyHash)
+    expect(changed.policyHash).not.toBe(first.policyHash)
   })
 
   it('rejects non-HTTPS provenance before opening a database connection', async () => {
