@@ -61,3 +61,12 @@ This config sample does not verify the deployed config actually selected, deploy
 - The credential verifier targets PostgreSQL 18 and allows database target `luckread_schema` or `luckread`, with the latter described as D1-01 Neon; the verifier is not itself proof of production schema application.
 - These are documentation/provenance comments and target naming contradictions, not evidence that a Cloudflare D1 runtime is active. Resolve source authority, migration admission, deployment configuration and actual Neon schema evidence before declaring W02 migration completeness.
 - This contradiction is a high-priority Phase 1/Phase 2 blocker because it can cause future agents to misinterpret whether the PostgreSQL migrations are production schema authority or only rehearsal.
+
+## W06/W09 boundary contradiction: README comparison
+
+- W06 README explicitly states the production W06 runtime is PostgreSQL-native and no D1 compatibility bridge/fallback remains; both `wrangler.jsonc` and `wrangler.neon.jsonc` selected configs expose the Neon governance Hyperdrive binding and no D1 binding.
+- W09 README still says W06 retains a D1 fallback and refers to a PostgreSQL compatibility bridge, which conflicts with W06's current README and selected W06 runtime configs. This is confirmed document drift; source code tracing is still required before modifying either authority.
+- W09's `wrangler.d1-03-migrations.jsonc` is explicitly migration-only for the historic `secondary` D1 database; it is not a Worker deployment config. Its presence alone does not imply an active Worker runtime uses D1.
+- W09 README and generated schema artifacts retain historical D1-03 naming for domain lineage. Do not globally rename this terminology; distinguish logical lineage from physical runtime and admitted schema authority.
+
+Next source verification must inspect W06 AuditEvent adapter call paths, W09 schema owner admission, W05 delegation and database target/role evidence before accepting or changing the architecture contract.
