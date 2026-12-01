@@ -175,6 +175,10 @@ BEGIN
         OR NEW.processed_at IS NULL THEN
         RAISE EXCEPTION 'buyer jurisdiction webhook receipt state is immutable after processing' USING ERRCODE='23514';
       END IF;
+    WHEN 'webhook_inbox_retained' THEN
+      RAISE EXCEPTION 'buyer jurisdiction webhook receipts are retained for reconciliation' USING ERRCODE='23514';
+    WHEN 'webhook_conflicts_retained' THEN
+      RAISE EXCEPTION 'buyer jurisdiction webhook conflicts are retained for reconciliation' USING ERRCODE='23514';
     WHEN 'webhook_conflict_identity_immutable' THEN
       IF NEW.conflict_id IS DISTINCT FROM OLD.conflict_id
         OR NEW.provider IS DISTINCT FROM OLD.provider
