@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS merchant_market_review_requests (
   declaration_version INTEGER NOT NULL CHECK (declaration_version >= 1),
   policy_version TEXT NOT NULL,
   applicant_user_id TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('PENDING','APPROVED','REJECTED','NEEDS_INFORMATION','WITHDRAWN')),
+  status TEXT NOT NULL CHECK (status IN ('PENDING','APPROVED','REJECTED','NEEDS_INFORMATION','WITHDRAWN','REVOKED')),
   evidence_refs_json TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(evidence_refs_json) AND json_type(evidence_refs_json)='array'),
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
