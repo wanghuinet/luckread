@@ -9,7 +9,7 @@ import type { OrderCreatePersistenceStore } from '../order-persistence.js'
 import type { PaymentMethodReadStore } from '../payment-method-read-store.js'
 import type { W07WebhookPostgresPool } from '../payment-webhook-database-postgres.js'
 import { createPostgresRevenueCatWebhookReceiptStore } from '../revenuecat-webhook-postgres-persistence.js'
-import type { RevenueCatWebhookReceiptStore } from '../revenuecat-webhook-contracts.js'
+import type { RevenueCatWebhookReceiptStore } from '../revenuecat-webhook-contracts.js'\nimport type { BuyerJurisdictionWebhookReceipt } from '../buyer-jurisdiction-evidence-postgres.js'
 
 export type W07PaymentMethodReadRuntimeEnv = Readonly<{
   W07_DATABASE_DRIVER?: string
@@ -167,4 +167,13 @@ export function getW07OrderCreatePersistenceStore(
   )
   orderCreateStores.set(binding, store)
   return store
+}
+
+
+/** Shared finance Neon pool for signed buyer-jurisdiction evidence inbox persistence. */
+export function getW07BuyerJurisdictionWebhookPool(
+  env: W07PaymentMethodReadRuntimeEnv,
+  poolFactory: W07PoolFactory = (config) => new Pool(config),
+): W07WebhookPostgresPool {
+  return getW07PostgresPool(env, poolFactory) as unknown as W07WebhookPostgresPool
 }
