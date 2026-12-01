@@ -246,9 +246,14 @@ function createHarness() {
         transportVersion !== '1.0' ||
         !customerId ||
         !request.headers.get('X-LuckRead-Principal-Layer') ||
+        request.headers.get('X-LuckRead-Resolved-Buyer-Market') !== 'US-CA' ||
         request.headers.has('cookie') ||
         request.headers.has('authorization')
       ) {
+        return Response.json({ error: { code: 'TRANSPORT_REJECTED' } }, { status: 403 })
+      }
+      const orderBody = await request.clone().json()
+      if (!orderBody || typeof orderBody !== 'object' || 'buyerMarketCode' in orderBody) {
         return Response.json({ error: { code: 'TRANSPORT_REJECTED' } }, { status: 403 })
       }
       return (await handleCommerceOrderRequest(request, customerId, {}, dependencies)) ??
@@ -315,10 +320,13 @@ function postRequest(body, key) {
     cookie: 'better-auth.session_token=e2e-session',
   })
   if (key !== undefined) headers.set('Idempotency-Key', key)
+  const checkoutBody = body && typeof body === 'object' && !Array.isArray(body)
+    ? { buyerMarketCode: 'US-CA', ...body }
+    : body
   return new Request('https://www.luckread.com/api/v1/commerce/orders', {
     method: 'POST',
     headers,
-    body: JSON.stringify(body),
+    body: JSON.stringify(checkoutBody),
   })
 }
 
@@ -368,6 +376,8 @@ describe('PAY-002 W01 -> W07 -> W06 create/read security E2E', () => {
     expect(harness.w07Requests).toHaveLength(1)
     expect(harness.w07Requests[0]?.headers.get('X-LuckRead-Caller')).toBe('W01')
     expect(harness.w07Requests[0]?.headers.get('X-LuckRead-Principal-User-Id')).toBe('user_e2e_owner')
+    expect(harness.w07Requests[0]?.headers.get('X-LuckRead-Resolved-Buyer-Market')).toBe('US-CA')
+    expect(await harness.w07Requests[0]?.clone().json()).not.toHaveProperty('buyerMarketCode')
     expect(harness.w07Requests[0]?.headers.has('cookie')).toBe(false)
     expect(harness.w07Requests[0]?.headers.has('authorization')).toBe(false)
     expect(harness.w06Requests[0]?.headers.get('X-LuckRead-Caller')).toBe('W01')
@@ -404,6 +414,13 @@ describe('PAY-002 W01 -> W07 -> W06 create/read security E2E', () => {
     expect((await POST(malformed)).status).toBe(400)
 
     expect((await POST(postRequest({ items: [{ itemRef: planA, quantity: 1 }] }))).status).toBe(428)
+
+    const missingBuyerMarket = await POST(postRequest({
+      buyerMarketCode: undefined,
+      items: [{ itemRef: planA, quantity: 1 }],
+    }, 'e2e_missing_market_001'))
+    expect(missingBuyerMarket.status).toBe(400)
+    expect(harness.w07Requests).toHaveLength(0)
 
     const unknownField = await POST(postRequest({
       customerId: 'user_e2e_other',
