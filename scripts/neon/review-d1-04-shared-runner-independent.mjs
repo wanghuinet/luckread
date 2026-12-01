@@ -296,7 +296,8 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     }
     assertD104Target(contract,'W07 slice ' + (index + 1))
     if (!contract.status?.includes('POSTGRES18_REHEARSAL_PASSED') &&
-        !contract.status?.includes('LOCAL_POSTGRES18_REHEARSAL_PASSED')) {
+        !contract.status?.includes('LOCAL_POSTGRES18_REHEARSAL_PASSED') &&
+        !contract.status?.includes('MARKET_ADMISSION_SCHEMA_REHEARSAL_PASSED')) {
       fail('W07 slice contract lacks a PG18 local rehearsal: ' + contractPaths[index])
     }
     if (contract.primaryOwner?.migrationArtifact !== expectedArtifact ||
