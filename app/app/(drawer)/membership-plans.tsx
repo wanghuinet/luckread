@@ -30,13 +30,8 @@ const PAGE_SIZE = 20;
 
 function isValidBuyerMarketCode(value: string): boolean {
   if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(value)) return false;
-  const countryCode = value.split('-')[0]!;
-  try {
-    const countryName = new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode);
-    return typeof countryName === 'string' && countryName.length > 0 && countryName !== countryCode && countryName !== 'Unknown Region';
-  } catch {
-    return false;
-  }
+  // W01 owns authoritative ISO-country validation; APP validates syntax only.
+  return true;
 }
 
 function isMembershipPlan(value: unknown): value is ActiveMembershipPlan {
