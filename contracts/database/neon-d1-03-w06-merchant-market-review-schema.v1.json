@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
   "title": "LuckRead D1-03 W06 Merchant Market Review PostgreSQL Schema Slice",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "status": "W06_MERCHANT_MARKET_REVIEW_SCHEMA_REHEARSAL_PASSED",
   "target": {
     "domainId": "D1-03",
@@ -99,6 +99,7 @@
           "Append-only decision ledger enforced by PostgreSQL UPDATE and DELETE triggers.",
           "Unique review request and decision identifier.",
           "Applicant self-review is rejected by W06 runtime before decision or audit writes.",
+          "An approved request may be revoked only through a new append-only REVOKED decision; the prior approval remains in the ledger and is no longer valid for admission.",
           "No cross-domain foreign keys."
         ]
       },
