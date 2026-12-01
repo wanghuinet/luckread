@@ -14,12 +14,12 @@
     "sharedPostgres18WorkflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/42509822425",
     "admissionExtensionRehearsal": {
       "status": "PASSED",
-      "commitSha": "d7840d5da0a5d12c5fe82aa4d9fa1607e2844e77",
+      "commitSha": "dee860a90e7727a3810ab7ccac18b6a5aeb8f339",
       "postgresMajor": 18,
-      "workflowRunId": 46563879250,
-      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46563879250",
-      "artifactId": 15447411527,
-      "artifactZipSha256": "sha256:045fedb240a6665d688fea13decbb7713ba8c0fb247583a1953fcb3eda88516e",
+      "workflowRunId": 46569387160,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46569387160",
+      "artifactId": 15450185604,
+      "artifactZipSha256": "sha256:869951604f36f821e68e23c8684a6e529a74288a1dc27adc4910f7203dad72a9",
       "catalog": {
         "tables": 23,
         "explicitIndexes": 43,
@@ -32,7 +32,7 @@
       "fixtureRowsAfterRollback": 0,
       "remoteNeonTouched": false,
       "remoteApplyReady": false,
-      "note": "Exact source commit d7840d5da0a5d12c5fe82aa4d9fa1607e2844e77 passed PostgreSQL 18.6 local rehearsal. The reviewed source pin points to the evidence-bearing schema contract; historical d1Postflight is preserved."
+      "note": "Exact PR head dee860a90e7727a3810ab7ccac18b6a5aeb8f339 passed PostgreSQL 18.6 local rehearsal. The reviewed source pin points to the evidence-bearing schema contract; historical d1Postflight is preserved."
     },
     "d1Postflight": {
       "domainId": "D1-04",
