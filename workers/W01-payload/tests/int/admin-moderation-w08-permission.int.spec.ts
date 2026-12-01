@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => {
       { status: 503, headers: { 'cache-control': 'no-store' } },
     )),
     callW06Moderation: vi.fn(async (_input: unknown) => Response.json({ data: { ok: true } }, { status: 200 })),
+    callW07Subscription: vi.fn(async (_input: unknown) => Response.json({ data: { ok: true } }, { status: 201 })),
   }
 })
 
@@ -25,6 +26,13 @@ vi.mock('../../src/auth/w08-creator-client.js', () => ({
 vi.mock('../../src/moderation/w06-moderation-client.js', () => ({
   callW06Moderation: mocks.callW06Moderation,
   W06ModerationClientError: mocks.MockW06ModerationClientError,
+}))
+vi.mock('../../src/subscription/w07-subscription-client.js', () => ({
+  callW07Subscription: mocks.callW07Subscription,
+  W07SubscriptionClientError: class MockW07SubscriptionClientError extends Error {
+    status = 503
+    code = 'SERVICE_UNAVAILABLE'
+  },
 }))
 vi.mock('../../src/content/w03-content-client.js', () => ({
   resolveCookieContentPrincipal: mocks.resolvePrincipal,
@@ -67,6 +75,8 @@ beforeEach(() => {
   mocks.creatorServiceUnavailable.mockClear()
   mocks.callW06Moderation.mockReset()
   mocks.callW06Moderation.mockResolvedValue(Response.json({ data: { ok: true } }, { status: 200 }))
+  mocks.callW07Subscription.mockReset()
+  mocks.callW07Subscription.mockResolvedValue(Response.json({ data: { ok: true } }, { status: 201 }))
 })
 
 describe('W01 moderation CASL admission boundary', () => {
@@ -144,4 +154,51 @@ describe('W01 moderation CASL admission boundary', () => {
     expect(mocks.creatorServiceUnavailable).toHaveBeenCalled()
     expect(mocks.callW06Moderation).not.toHaveBeenCalled()
   })
+
+  it('routes policy approval consumption through existing W08 CASL and W07 service binding', async () => {
+    mocks.resolvePrincipal.mockResolvedValueOnce({ userId: 'platform_admin', layer: 'L7', verified: true })
+    const approval = {
+      policyId: 'jpv_abcdefghijkl',
+      policyVersion: 2,
+      marketCode: 'SG',
+      productType: 'SUBSCRIPTION',
+      transactionType: 'INITIAL',
+      policyHash: 'a'.repeat(64),
+      decisionId: 'jprd_abcdefghijkl',
+    }
+    const response = await POST(
+      new Request('https://www.luckread.com/api/v1/admin/moderation/jurisdiction-policy/approvals/consume', {
+        method: 'POST',
+        headers: { ...headers, 'content-type': 'application/json', 'Idempotency-Key': 'consume-approval-1' },
+        body: JSON.stringify(approval),
+      }),
+      { params: Promise.resolve({ path: ['jurisdiction-policy', 'approvals', 'consume'] }) },
+    )
+    expect(response.status).toBe(201)
+    const permissionRequest = mocks.callW08Creator.mock.calls.at(-1)?.[0] as unknown as Request
+    await expect(permissionRequest.clone().json()).resolves.toEqual({
+      action: 'jurisdiction.policy.manage',
+      resourceType: 'JurisdictionPolicy',
+    })
+    expect(mocks.callW07Subscription).toHaveBeenCalledOnce()
+    const w07Call = mocks.callW07Subscription.mock.calls[0]?.[0] as {
+      pathname: string; method: string; body: unknown
+    }
+    expect(w07Call.pathname).toBe('/internal/jurisdiction-policy/review-approvals/consume')
+    expect(w07Call.method).toBe('POST')
+    expect(w07Call.body).toEqual(approval)
+    expect(mocks.callW06Moderation).not.toHaveBeenCalled()
+  })
+
+  it('rejects GET to policy approval consumption without invoking authorization or a Worker', async () => {
+    const response = await GET(
+      new Request('https://www.luckread.com/api/v1/admin/moderation/jurisdiction-policy/approvals/consume', { headers }),
+      { params: Promise.resolve({ path: ['jurisdiction-policy', 'approvals', 'consume'] }) },
+    )
+    expect(response.status).toBe(405)
+    expect(response.headers.get('Allow')).toBe('POST')
+    expect(mocks.callW08Creator).not.toHaveBeenCalled()
+    expect(mocks.callW07Subscription).not.toHaveBeenCalled()
+  })
+
 })
