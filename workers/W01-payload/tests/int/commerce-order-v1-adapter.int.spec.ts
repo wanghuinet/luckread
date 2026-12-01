@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readBoundedOrderBody } from '../../src/commerce/w07-commerce-client.js'
+import { readBoundedOrderBody, validateBuyerMarketCode } from '../../src/commerce/w07-commerce-client.js'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -20,6 +20,14 @@ const orderPersistence = read('../W07-subscription-commerce/src/order-persistenc
 const wrangler = read('wrangler.jsonc')
 
 describe('v1 commerce order adapter', () => {
+  it('accepts canonical ISO country codes with an optional market region suffix only', () => {
+    expect(validateBuyerMarketCode('SG')).toBe('SG')
+    expect(validateBuyerMarketCode('US-CA')).toBe('US-CA')
+    expect(validateBuyerMarketCode('sg')).toBeNull()
+    expect(validateBuyerMarketCode('ZZ')).toBeNull()
+    expect(validateBuyerMarketCode('US-')).toBeNull()
+  })
+
   it('accepts a valid decimal Content-Length for a bounded JSON order request', async () => {
     const body = JSON.stringify({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] })
     const request = new Request('https://luckread.example/api/v1/commerce/orders', {
@@ -118,6 +126,11 @@ describe('v1 commerce order adapter', () => {
     expect(orderOperation.trustedServerContext.missingOrUnverified).toContain('503')
     expect(client).not.toContain('X-LuckRead-Resolved-Buyer-Market')
     expect(createRoute).not.toContain('X-LuckRead-Resolved-Buyer-Market')
+    expect(subscriptionClient).toContain("headers.set('X-LuckRead-Resolved-Buyer-Market', marketCode)")
+    expect(subscriptionClient).toContain('input.resolvedBuyerMarketCode !== undefined')
+    expect(createRoute).toContain('validateBuyerMarketCode(checkoutInput.buyerMarketCode)')
+    expect(createRoute).toContain('body: { items: checkoutInput.items }')
+    expect(createRoute).toContain('resolvedBuyerMarketCode: buyerMarketCode')
     expect(w07Index).toContain("request.headers.get('X-LuckRead-Resolved-Buyer-Market')")
     expect(w07Index).toContain('resolveActiveCreatorMarketAdmission')
     expect(w07Index).toContain('const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)')
