@@ -41,19 +41,19 @@ try {
   checks.noForeignKeys = c.foreign_keys === 0
   checks.emptyBusinessTables = c.business_rows === 0
   assert.deepEqual(checks,{exactThreeTables:true,threeExplicitIndexes:true,sixConstraintIndexes:true,twoAppendOnlyTriggers:true,oneTriggerFunction:true,noForeignKeys:true,emptyBusinessTables:true,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false})
-  await pool.query('BEGIN')
-  await pool.query(`INSERT INTO merchant_market_review_decisions
+  await client.query('BEGIN')
+  await client.query(`INSERT INTO merchant_market_review_decisions
     (decision_id,review_request_id,merchant_id,creator_id,market_code,association_version,declaration_version,policy_version,outcome,reviewer_user_id,reviewer_scope,reason_code,evidence_refs_json,effective_at,expires_at,created_at)
     VALUES ($1,$2,$3,$4,'US-CA',1,1,'policy-v1','APPROVED','reviewer-v1','platform','MARKET_VERIFIED','[]'::jsonb,now(),NULL,now())`,
     [marker+'-decision',marker+'-request',marker+'-merchant',marker+'-creator'])
-  await pool.query('SAVEPOINT before_update')
-  try { await pool.query('UPDATE merchant_market_review_decisions SET reason_code=$1 WHERE decision_id=$2',['ALTERED',marker+'-decision']) }
-  catch { checks.updateRejected=true; await pool.query('ROLLBACK TO SAVEPOINT before_update') }
-  await pool.query('SAVEPOINT before_delete')
-  try { await pool.query('DELETE FROM merchant_market_review_decisions WHERE decision_id=$1',[marker+'-decision']) }
-  catch { checks.deleteRejected=true; await pool.query('ROLLBACK TO SAVEPOINT before_delete') }
-  await pool.query('ROLLBACK')
-  const remaining = await pool.query(`SELECT
+  await client.query('SAVEPOINT before_update')
+  try { await client.query('UPDATE merchant_market_review_decisions SET reason_code=$1 WHERE decision_id=$2',['ALTERED',marker+'-decision']) }
+  catch { checks.updateRejected=true; await client.query('ROLLBACK TO SAVEPOINT before_update') }
+  await client.query('SAVEPOINT before_delete')
+  try { await client.query('DELETE FROM merchant_market_review_decisions WHERE decision_id=$1',[marker+'-decision']) }
+  catch { checks.deleteRejected=true; await client.query('ROLLBACK TO SAVEPOINT before_delete') }
+  await client.query('ROLLBACK')
+  const remaining = await client.query(`SELECT
     (SELECT count(*)::int FROM merchant_market_review_requests WHERE review_request_id LIKE $1) +
     (SELECT count(*)::int FROM merchant_market_review_decisions WHERE decision_id LIKE $1) +
     (SELECT count(*)::int FROM merchant_market_review_idempotency WHERE id LIKE $1) AS rows`,[marker+'%'])
@@ -63,7 +63,7 @@ try {
     status:'W06_MERCHANT_MARKET_REVIEW_SCHEMA_REHEARSAL_PASSED',
     sourceCommitSha:process.env.REHEARSAL_SOURCE_COMMIT_SHA ?? null,
     databaseName:target.pathname.slice(1),
-    postgresMajor:Number((await pool.query('SHOW server_version_num')).rows[0].server_version_num.toString().slice(0,2)),
+    postgresMajor:Number((await client.query('SHOW server_version_num')).rows[0].server_version_num.toString().slice(0,2)),
     migrationArtifact:artifactPath,
     migrationArtifactSha256:artifactSha256,
     sourceMigration:sourcePath,
