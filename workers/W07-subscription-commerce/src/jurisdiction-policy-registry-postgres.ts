@@ -36,6 +36,7 @@ export type JurisdictionPolicyDraftResult = Readonly<{
   productType: JurisdictionPolicyProduct
   transactionType: JurisdictionPolicyTransaction
   policyVersion: number
+  policyHash: string
   status: 'DRAFT'
 }>
 
@@ -114,6 +115,33 @@ export async function createJurisdictionPolicyDraftPostgres(
       [input.marketCode, input.productType, input.transactionType],
     )
     const policyVersion = existing.rows.length ? Number(existing.rows[0]!.policy_version) + 1 : 1
+    const canonicalPolicy = {
+      policyId: input.policyId,
+      marketCode: input.marketCode,
+      productType: input.productType,
+      transactionType: input.transactionType,
+      policyVersion,
+      productSellerRole: 'CREATOR' as const,
+      taxCollectionRole: input.taxCollectionRole,
+      taxClassificationRef: input.taxClassificationRef,
+      consumerPolicyRef: input.consumerPolicyRef,
+      sourceReferences: input.sourceReferences.map((source) => ({
+        sourceType: source.sourceType,
+        jurisdiction: source.jurisdiction,
+        title: source.title,
+        url: source.url,
+        provision: source.provision,
+        retrievedAt: source.retrievedAt,
+        evidenceRef: source.evidenceRef ?? null,
+      })),
+      effectiveFrom: new Date(input.effectiveFrom).toISOString(),
+      effectiveUntil: input.effectiveUntil === null ? null : new Date(input.effectiveUntil).toISOString(),
+    }
+    const policyDigest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(JSON.stringify(canonicalPolicy)),
+    )
+    const policyHash = Array.from(new Uint8Array(policyDigest), (byte) => byte.toString(16).padStart(2, '0')).join('')
     if (!Number.isSafeInteger(policyVersion) || policyVersion < 1) {
       throw new JurisdictionPolicyRegistryError('SERVICE_UNAVAILABLE', 503)
     }
@@ -122,7 +150,7 @@ export async function createJurisdictionPolicyDraftPostgres(
        (policy_id,market_code,product_type,transaction_type,policy_version,status,
         product_seller_role,tax_collection_role,tax_classification_ref,
         consumer_policy_ref,source_references,effective_from,effective_until,created_at)
-       VALUES ($1,$2,$3,$4,$5,'DRAFT','CREATOR',$6,$7,$8,$9::jsonb,$10,$11,$12)`,
+       VALUES ($1,$2,$3,$4,$5,$6,'DRAFT','CREATOR',$7,$8,$9,$10::jsonb,$11,$12,$13)`,
       [input.policyId,input.marketCode,input.productType,input.transactionType,policyVersion,
        input.taxCollectionRole,input.taxClassificationRef,input.consumerPolicyRef,
        JSON.stringify(input.sourceReferences),input.effectiveFrom,input.effectiveUntil,input.createdAt],
@@ -140,7 +168,7 @@ export async function createJurisdictionPolicyDraftPostgres(
     )
     await client.query('COMMIT')
     inTransaction = false
-    return {policyId:input.policyId,marketCode:input.marketCode,productType:input.productType,transactionType:input.transactionType,policyVersion,status:'DRAFT'}
+    return {policyId:input.policyId,marketCode:input.marketCode,productType:input.productType,transactionType:input.transactionType,policyVersion,policyHash,status:'DRAFT'}
   } catch (error) {
     if (inTransaction) await client.query('ROLLBACK').catch(() => undefined)
     if (error instanceof JurisdictionPolicyRegistryError) throw error
