@@ -100,7 +100,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log('D1_03_PARTIAL_REMOTE_SCHEMA_APPLY_BLOCKED_AS_EXPECTED ' + JSON.stringify(result))
   } else if (mode === '--validate-current-state') {
     const review = readJson(root, D103_REVIEW_REF)
-    if (review?.status === 'REMOTE_PARTIAL_SCHEMA_RELEASE_PENDING' &&
+    const manifest = readJson(root, 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json')
+    if (!validateD103PartialReleaseState({ manifest, review })) {
+      console.log('D1_03_PARTIAL_REMOTE_SCHEMA_APPLY_BLOCKED_PENDING_SCOPE_RECERTIFICATION ' + JSON.stringify({
+        blocked: true, remoteNeonDdlExecuted: false,
+        reason: 'candidate manifest no longer matches the previously reviewed three-entry partial schema scope',
+      }))
+    } else if (review?.status === 'REMOTE_PARTIAL_SCHEMA_RELEASE_PENDING' &&
         review?.partialRemoteApplyReady === false) {
       const result = assertD103RemoteApplyBlocked()
       console.log('D1_03_PARTIAL_REMOTE_SCHEMA_APPLY_BLOCKED_AS_EXPECTED ' + JSON.stringify(result))

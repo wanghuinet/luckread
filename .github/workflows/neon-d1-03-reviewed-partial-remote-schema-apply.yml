@@ -101,6 +101,7 @@ jobs:
             scripts/neon/shared-domain-schema-runner.test.mjs \
             scripts/neon/d1-03/schema-only-runner.test.mjs \
             scripts/neon/d1-03/remote-runner-review.test.mjs \
+            scripts/neon/d1-03/assert-remote-apply-release.test.mjs \
             scripts/neon/review-d1-03-shared-runner-independent.test.mjs \
             workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.test.mjs \
             workers/W09-platform/scripts/neon/generate-d1-03-w09-postgres-migration.test.mjs \
