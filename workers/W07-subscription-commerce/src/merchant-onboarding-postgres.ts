@@ -21,7 +21,6 @@ export class MerchantOnboardingError extends Error {
   }
 }
 type Row = Record<string, unknown>
-type Client = Awaited<ReturnType<W07WebhookPostgresPool['connect']>>
 
 const MERCHANT_TYPES = new Set(['INDIVIDUAL','BUSINESS','BRAND','ORGANIZATION','SERVICE_PROVIDER'])
 const clean = (value: unknown, max: number): value is string =>

@@ -10,6 +10,41 @@ const errorResponse = (status: number, code: string, message: string) =>
     status, headers: { 'cache-control': 'no-store' },
   })
 
+type BodyReadResult = { ok: true; value: unknown } | { ok: false; response: Response }
+
+async function readBoundedBody(request: Request): Promise<BodyReadResult> {
+  const declaredLength = Number(request.headers.get('content-length') ?? '0')
+  if (Number.isFinite(declaredLength) && declaredLength > 16_384) {
+    return { ok: false, response: errorResponse(400, 'VALIDATION_FAILED', 'Merchant onboarding body is too large') }
+  }
+  if (!request.body) return { ok: false, response: errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON body is required') }
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let byteLength = 0
+  try {
+    while (true) {
+      const part = await reader.read()
+      if (part.done) break
+      byteLength += part.value.byteLength
+      if (byteLength > 16_384) {
+        await reader.cancel()
+        return { ok: false, response: errorResponse(400, 'VALIDATION_FAILED', 'Merchant onboarding body is too large') }
+      }
+      chunks.push(part.value)
+    }
+  } catch {
+    return { ok: false, response: errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON body is required') }
+  }
+  const bytes = new Uint8Array(byteLength)
+  let offset = 0
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown }
+  } catch {
+    return { ok: false, response: errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON body is required') }
+  }
+}
+
 export async function POST(request: Request): Promise<Response> {
   try {
     const principal = await resolveCookieSubscriptionPrincipal(request)
@@ -17,10 +52,9 @@ export async function POST(request: Request): Promise<Response> {
     if (!request.headers.get('Idempotency-Key')?.trim()) {
       return errorResponse(428, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key is required')
     }
-    let body: unknown
-    try { body = await request.json() as unknown } catch {
-      return errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON body is required')
-    }
+    const bodyResult = await readBoundedBody(request)
+    if (!bodyResult.ok) return bodyResult.response
+    const body = bodyResult.value
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return errorResponse(400, 'VALIDATION_FAILED', 'A valid merchant profile is required')
     }
