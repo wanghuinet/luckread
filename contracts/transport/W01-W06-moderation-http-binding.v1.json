@@ -435,7 +435,8 @@
       "outcome": [
         "APPROVED",
         "REJECTED",
-        "NEEDS_INFORMATION"
+        "NEEDS_INFORMATION",
+        "REVOKED"
       ]
     },
     {
