@@ -87,4 +87,34 @@ describe('W06 merchant market review PostgreSQL store', () => {
     await expect(store.listPending(500)).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
     expect(query).not.toHaveBeenCalled()
   })
+
+  it('verifies only a current approved W06 decision bound to the exact W07 admission snapshot', async () => {
+    const query=vi.fn(async()=>({rows:[{decision_id:'mmrd_decision_01'}],rowCount:1}))
+    const pool={query,connect:vi.fn()} as unknown as W06ModerationPostgresPool
+    const store=createPostgresMerchantMarketReviewStore(pool)
+    await expect(store.verifyApprovedDecision({
+      decisionId:'mmrd_decision_01',creatorId:'creator_01',merchantId:'mrc_01',marketCode:'US-CA',
+      associationVersion:2,declarationVersion:1,policyVersion:'jurisdiction:us-ca:subscription:v4',
+      now:'2026-12-01T00:00:00.000Z',
+    })).resolves.toBe(true)
+    const [sql,values]=query.mock.calls[0]!
+    expect(sql).toContain("d.outcome='APPROVED'")
+    expect(sql).toContain("r.status='APPROVED'")
+    expect(sql).toContain('d.association_version=$5')
+    expect(sql).toContain('d.declaration_version=$6')
+    expect(sql).toContain('d.policy_version=$7')
+    expect(sql).toContain('d.effective_at<=$8::timestamptz')
+    expect(values).toEqual(['mmrd_decision_01','creator_01','mrc_01','US-CA',2,1,'jurisdiction:us-ca:subscription:v4','2026-12-01T00:00:00.000Z'])
+  })
+
+  it('does not accept a missing, malformed or mismatched W06 decision reference', async () => {
+    const query=vi.fn(async()=>({rows:[],rowCount:0}))
+    const pool={query,connect:vi.fn()} as unknown as W06ModerationPostgresPool
+    const store=createPostgresMerchantMarketReviewStore(pool)
+    const input={decisionId:'mmrd_missing',creatorId:'creator_01',merchantId:'mrc_01',marketCode:'US',
+      associationVersion:1,declarationVersion:1,policyVersion:'policy_us_v1',now:'2026-12-01T00:00:00.000Z'}
+    await expect(store.verifyApprovedDecision(input)).resolves.toBe(false)
+    await expect(store.verifyApprovedDecision({...input,decisionId:'not-a-decision'})).resolves.toBe(false)
+    expect(query).toHaveBeenCalledOnce()
+  })
 })
