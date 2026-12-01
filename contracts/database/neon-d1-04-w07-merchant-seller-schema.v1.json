@@ -152,7 +152,8 @@
             "REVOKED"
           ]
         },
-        "retained": true
+        "retained": true,
+        "revocationAllowedWhenMerchantRestricted": true
       },
       "merchant_market_admissions": {
         "primaryKey": "admission_id",
@@ -373,7 +374,10 @@
       "businessDataImported": false,
       "productionCutoverAuthorized": false
     },
-    "newSliceTriggers": 29
+    "newSliceTriggers": 29,
+    "admissionGuardCases": [
+      "association revocation remains possible after merchant restriction"
+    ]
   },
   "scope": {
     "includedTables": [
