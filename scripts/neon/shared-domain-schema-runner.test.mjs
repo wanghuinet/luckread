@@ -51,7 +51,7 @@ test('D1-04 combines seven admitted source migrations and a native Merchant/Sell
   assert.equal(plan.entries.length, 7)
   assert.equal(plan.tables.length, 23)
   assert.equal(plan.indexes.length, 43)
-  assert.equal(plan.triggers.length, 99)
+  assert.equal(plan.triggers.length, 103)
   assert.equal(plan.functions.length, 8)
   assert.equal(plan.references.length, 0)
   assert.equal(plan.controlSeedRows, 1)
