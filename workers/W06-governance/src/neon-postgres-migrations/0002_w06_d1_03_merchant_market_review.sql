@@ -9,7 +9,7 @@ CREATE TABLE merchant_market_review_requests (
   declaration_version BIGINT NOT NULL CHECK (declaration_version >= 1),
   policy_version TEXT NOT NULL,
   applicant_user_id TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('PENDING','APPROVED','REJECTED','NEEDS_INFORMATION','WITHDRAWN')),
+  status TEXT NOT NULL CHECK (status IN ('PENDING','APPROVED','REJECTED','NEEDS_INFORMATION','WITHDRAWN','REVOKED')),
   evidence_refs_json JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(evidence_refs_json) = 'array'),
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
