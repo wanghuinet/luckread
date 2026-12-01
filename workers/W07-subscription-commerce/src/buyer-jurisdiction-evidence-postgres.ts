@@ -33,7 +33,7 @@ export class BuyerJurisdictionPersistenceError extends Error {
 }
 
 const HASH = /^[0-9a-f]{64}$/
-const ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,119}$/
+const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,254}$/
 
 function validDate(value: string): boolean {
   return Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value
@@ -144,8 +144,10 @@ export async function persistVerifiedBuyerJurisdictionEvidencePostgres(
       'provider_event_created_at,evidence_method,evidence_status,verified_country_code,verified_at,expires_at,' +
       'provider_payload_sha256,version,created_at,updated_at' +
       ') SELECT $1,$2,a.address_id,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,1,$14,$14 ' +
-      'FROM buyer_billing_addresses a WHERE a.address_id=$15 AND a.buyer_user_id=$2 ' +
-      "AND a.declaration_status='DECLARED_UNVERIFIED' " +
+      'FROM buyer_billing_addresses a JOIN buyer_jurisdiction_webhook_inbox i ' +
+      'ON i.provider=$3 AND i.provider_event_ref=$6 AND i.payload_sha256=$13 ' +
+      'WHERE a.address_id=$15 AND a.buyer_user_id=$2 AND a.declaration_status=\'DECLARED_UNVERIFIED\' ' +
+      "AND i.signature_verified=TRUE AND i.sandbox_mode=FALSE AND i.processing_status IN ('RECEIVED','APPLIED') " +
       'ON CONFLICT (provider,provider_check_ref,provider_event_ref) DO NOTHING RETURNING evidence_id',
       [
         input.evidenceId, input.buyerUserId, input.evidence.provider,
@@ -159,5 +161,68 @@ export async function persistVerifiedBuyerJurisdictionEvidencePostgres(
   } catch (error) {
     if (error instanceof BuyerJurisdictionPersistenceError) throw error
     throw new BuyerJurisdictionPersistenceError('SERVICE_UNAVAILABLE')
+  }
+}
+
+export type SaveBuyerBillingAddressInput = Readonly<{
+  addressId: string
+  buyerUserId: string
+  countryCode: string
+  encryptedAddress: Uint8Array
+  encryptionKeyVersion: string
+  now: string
+}>
+
+/** Persist only application-encrypted address bytes; plaintext is never accepted by this Store. */
+export async function saveBuyerBillingAddressPostgres(
+  pool: W07WebhookPostgresPool,
+  input: SaveBuyerBillingAddressInput,
+): Promise<{ addressId: string; addressVersion: number }> {
+  if (
+    !/^baddr_[A-Za-z0-9-]{1,120}$/.test(input.addressId) ||
+    typeof input.buyerUserId !== 'string' || input.buyerUserId.trim().length < 1 || input.buyerUserId.length > 256 ||
+    !/^[A-Z]{2}$/.test(input.countryCode) ||
+    !(input.encryptedAddress instanceof Uint8Array) ||
+    input.encryptedAddress.byteLength < 29 || input.encryptedAddress.byteLength > 16_384 ||
+    typeof input.encryptionKeyVersion !== 'string' || input.encryptionKeyVersion.trim().length < 1 || input.encryptionKeyVersion.length > 128 ||
+    !validDate(input.now)
+  ) throw new BuyerJurisdictionPersistenceError('VALIDATION_FAILED')
+
+  const client = await pool.connect()
+  let transactionOpen = false
+  try {
+    await client.query('BEGIN')
+    transactionOpen = true
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [input.buyerUserId])
+    const versionResult = await client.query<{ next_version: string }>(
+      'SELECT (COALESCE(MAX(address_version),0)+1)::text AS next_version FROM buyer_billing_addresses WHERE buyer_user_id=$1',
+      [input.buyerUserId],
+    )
+    const addressVersion = Number(versionResult.rows[0]?.next_version)
+    if (!Number.isSafeInteger(addressVersion) || addressVersion < 1) {
+      throw new BuyerJurisdictionPersistenceError('INTEGRITY_VIOLATION')
+    }
+    await client.query(
+      "UPDATE buyer_billing_addresses SET declaration_status='SUPERSEDED',updated_at=$2 " +
+      "WHERE buyer_user_id=$1 AND declaration_status='DECLARED_UNVERIFIED'",
+      [input.buyerUserId, input.now],
+    )
+    await client.query(
+      'INSERT INTO buyer_billing_addresses ' +
+      '(address_id,buyer_user_id,address_version,country_code,encrypted_address,encryption_key_version,declaration_status,created_at,updated_at) ' +
+      "VALUES ($1,$2,$3,$4,$5,$6,'DECLARED_UNVERIFIED',$7,$7)",
+      [input.addressId, input.buyerUserId, addressVersion, input.countryCode, input.encryptedAddress, input.encryptionKeyVersion, input.now],
+    )
+    await client.query('COMMIT')
+    transactionOpen = false
+    return { addressId: input.addressId, addressVersion }
+  } catch (error) {
+    if (transactionOpen) {
+      try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
+    }
+    if (error instanceof BuyerJurisdictionPersistenceError) throw error
+    throw new BuyerJurisdictionPersistenceError('SERVICE_UNAVAILABLE')
+  } finally {
+    client.release()
   }
 }
