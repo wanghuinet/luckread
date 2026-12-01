@@ -132,6 +132,23 @@ jobs:
           psql "$D1_03_W06_LOCAL_DATABASE_URL" \
             --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
             --file workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql
+      - name: Apply W06 merchant market review extension to disposable PostgreSQL 18
+        env:
+          D1_03_W06_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_d1_03_w06_rehearsal
+        run: |
+          set -euo pipefail
+          psql "$D1_03_W06_LOCAL_DATABASE_URL" \
+            --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
+            --file workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql
+
+      - name: Verify merchant market review extension catalog and append-only guards
+        working-directory: workers/W02-identity
+        env:
+          D1_03_W06_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_d1_03_w06_rehearsal
+          D1_03_W06_MARKET_REVIEW_POSTGRES_REPORT: ../../artifacts/neon/d1-03-w06-merchant-market-review-postflight.json
+          REHEARSAL_SOURCE_COMMIT_SHA: ${{ github.sha }}
+        run: node ../../workers/W06-governance/scripts/neon/verify-merchant-market-review-schema-rehearsal.mjs
+
 
       - name: Verify catalog, constraints and rollback-only fixture semantics
         env:
