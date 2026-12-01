@@ -82,7 +82,9 @@ function validateInput(input: CreateJurisdictionPolicyDraftInput): void {
         !validText(source.retrievedAt, 64) ||
         !Number.isFinite(Date.parse(source.retrievedAt)) ||
         url.protocol !== 'https:' ||
-        (source.evidenceRef !== undefined && !validText(source.evidenceRef, 512))) {
+        (source.evidenceRef !== undefined && !validText(source.evidenceRef, 512)) ||
+        (['LEGAL_REVIEW', 'TAX_REVIEW', 'PROVIDER_CAPABILITY'].includes(source.sourceType) &&
+          !validText(source.evidenceRef, 512))) {
       throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400)
     }
   }
