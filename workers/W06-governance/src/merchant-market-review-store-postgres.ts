@@ -9,6 +9,7 @@ type Idem={request_hash:string;response_json:string;expires_at:string|Date}
 type QR<R extends Record<string,unknown>>={rows:R[];rowCount:number|null}
 const AUDIT_SQL='INSERT INTO audit_events (event_id,request_id,trace_id,actor_json,action,target_type,target_id,before_json,after_json,reason,ip,user_agent,occurred_at) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb,$9::jsonb,$10,NULL,NULL,$11)'
 function count<R extends Record<string,unknown>>(r:QR<R>){return r.rowCount??r.rows.length}
+function validEvidenceRefs(values:unknown,minimum=0):values is string[]{return Array.isArray(values)&&values.length>=minimum&&values.length<=50&&values.every(v=>typeof v==='string'&&v.trim().length>0&&v.length<=512&&!/[\u0000-\u001f\u007f]/.test(v))}
 function decode(v:unknown):Omit<MerchantMarketReviewResult,'replayed'>{try{if(typeof v!=='string')throw 0;const x=JSON.parse(v);if(typeof x.reviewRequestId!=='string'||typeof x.decisionId!=='string'||!['APPROVED','REJECTED','NEEDS_INFORMATION','REVOKED'].includes(x.outcome)||!Number.isInteger(x.version)||typeof x.effectiveAt!=='string')throw 0;return x}catch{throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}}
 export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgresPool){
  if(!assertW09AuditEventStatement(AUDIT_SQL))throw new Error('W09_AUDIT_EVENT_APPEND_ONLY_STATEMENT_REQUIRED')
@@ -72,6 +73,7 @@ export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgr
    }catch{throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}
   },
   async decide(c:MerchantMarketReviewCommand):Promise<MerchantMarketReviewResult>{
+  if(!validEvidenceRefs(c.evidenceRefs,c.outcome==='APPROVED'?1:0))throw new MerchantMarketReviewStoreError('VALIDATION_FAILED',400)
   const db=await pool.connect();let open=false
   try{
    await db.query('BEGIN');open=true
