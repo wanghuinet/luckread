@@ -106,6 +106,20 @@ VALUES ('mma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','
 DO $$
 BEGIN
   BEGIN
+    INSERT INTO merchant_market_admissions
+      (admission_id,creator_id,merchant_id,market_code,state,association_version,declaration_version,
+       seller_establishment_country,seller_legal_form,seller_tax_residence_country,declared_by_user_id,
+       declaration_submitted_at,version,created_at,updated_at)
+    VALUES ('mma_invalid_association','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','CA','SELECTED',99,1,
+            'US','LLC','US','w02-user-1',now(),1,now(),now());
+    RAISE EXCEPTION 'expected market declaration to require an exact existing creator/merchant association version';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $$;
+
+DO $$
+BEGIN
+  BEGIN
     UPDATE merchant_market_admissions
     SET state='ACTIVE',seller_qualification_ref='mql_CCCCCCCCCCCCCCCCCCCCCCCCCC',
         legal_policy_ref='jpv_US_MEMBERSHIP_INITIAL_V1',tax_policy_version='1',
