@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
   "title": "LuckRead D1-04 Shared Schema Runner Independent Review",
   "version": "1.0.0",
-  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PENDING_REHEARSAL_REMOTE_APPLY_BLOCKED",
+  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
     "description": "Independent read-only review of W07 D1-04 ownership, seven existing D1 source-to-PG18 translations, the additive Merchant/Seller PostgreSQL-native slice, final trigger/catalog state, exact scheduler control metadata and shared-ledger local-only execution. This is not remote apply approval.",
@@ -19,22 +19,22 @@
       "postgresMajor": 18,
       "migrations": 7,
       "sourceMigrations": 7,
-      "tables": 23,
-      "explicitIndexes": 43,
-      "triggers": 99,
-      "triggerFunctions": 8,
+      "tables": 20,
+      "explicitIndexes": 39,
+      "triggers": 97,
+      "triggerFunctions": 7,
       "foreignKeys": 0,
       "controlSeedRows": 1,
       "businessRows": 0,
       "remoteNeonTouched": false,
       "cloudflareD1Touched": false,
       "remoteApplyReady": false,
-      "workflowRunId": null,
-      "workflowUrl": null,
-      "verifiedHeadSha": null,
-      "artifactId": null,
-      "artifactName": null,
-      "artifactZipSha256": null
+      "workflowRunId": 46159151653,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46159151653",
+      "verifiedHeadSha": "71d4ba13e15985b280f62758f42797e2a7070617",
+      "artifactId": 15268753390,
+      "artifactName": "neon-D1-04-shared-schema-postflight-ddb1bcd543d683dc588897d89e3b65d1bb923269",
+      "artifactZipSha256": "sha256:599890a3f7ce1731728eb5c94d364d43b6861e482763384037e810278c52efde"
     },
     "wranglerD1Config": {
       "worker": "W07",
@@ -225,7 +225,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
-        "gitBlobSha1": "036141d47f060ecaebb0dbf194a85983bf621162"
+        "gitBlobSha1": "24e2cc439f5403addec6478784c41f7cf9025aa3"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
@@ -241,7 +241,7 @@
       },
       {
         "path": "docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md",
-        "gitBlobSha1": "d4a32ba1bf283afb1df5acf30569446185ac4299"
+        "gitBlobSha1": "a8fe3b5f88e9d9450688cf45bce514deb113dc9d"
       },
       {
         "path": "docs/118-MERCHANT-SELLER-DATA-CONTRACT-v1.0.md",
