@@ -211,7 +211,7 @@ export default function CreatorStudioScreen() {
     if (marketSaving) return;
     const owner = viewerId;
     if (!owner || !isCurrentViewer(owner)) return;
-    const markets = [...new Set(marketCodes.split(/[,，\\n\\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean))];
+    const markets = [...new Set(marketCodes.split(/[,，\n\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean))];
     if (!/^[A-Z]{2}$/.test(establishmentCountry.trim().toUpperCase()) || !/^[A-Z]{2}$/.test(taxResidenceCountry.trim().toUpperCase()) ||
         markets.length < 1 || markets.length > 50 || !markets.every(code => /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(code))) {
       setError('请填写有效的 ISO 国家/地区代码；市场列表最多 50 项，例如 SG、US、US-CA。'); return;
