@@ -98,16 +98,16 @@ export function validatePay002D104SchemaEvidence({
   }
 
   const currentManifestExpected = {
-    tables: 20, explicitIndexes: 39, constraintIndexes: 34, triggers: 97,
-    triggerFunctions: 7, foreignKeys: 0, businessRows: 0, controlSeedRows: 1,
+    tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 99,
+    triggerFunctions: 8, foreignKeys: 0, businessRows: 0, controlSeedRows: 1,
   }
   for (const [key, value] of Object.entries(currentManifestExpected)) {
     if (!isCount(expected[key], value)) fail('current seven-slice D1-04 manifest catalog mismatch for ' + key)
   }
   const reviewedLocal = sharedRunnerReview?.review?.d1Postflight ?? {}
   if (!isCount(reviewedLocal.migrations, 7) || !isCount(reviewedLocal.sourceMigrations, 7) ||
-      !isCount(reviewedLocal.tables, 20) || !isCount(reviewedLocal.explicitIndexes, 39) ||
-      !isCount(reviewedLocal.triggers, 97) || !isCount(reviewedLocal.triggerFunctions, 7) ||
+      !isCount(reviewedLocal.tables, 23) || !isCount(reviewedLocal.explicitIndexes, 43) ||
+      !isCount(reviewedLocal.triggers, 99) || !isCount(reviewedLocal.triggerFunctions, 8) ||
       reviewedLocal.remoteNeonTouched !== false || reviewedLocal.remoteApplyReady !== false) {
     fail('D1-04 shared-runner review must record the seven-slice local-only PostgreSQL 18 catalog separately from historical remote evidence')
   }
