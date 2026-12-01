@@ -233,6 +233,12 @@ UPDATE creator_merchant_associations
 SET status='REVOKED',version=3,updated_at=now()+interval '5 seconds'
 WHERE association_id='cma_test_0001';
 
+-- A retained market row can still move to a blocked terminal state after the
+-- association version advances and is revoked; it cannot remain ACTIVE.
+UPDATE merchant_market_admissions
+SET state='UNSUPPORTED',version=5,updated_at=now()+interval '6 seconds'
+WHERE admission_id='mma_test_0001';
+
 ROLLBACK;
 
 DO $$
