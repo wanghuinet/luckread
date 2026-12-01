@@ -267,7 +267,7 @@ export default function CreatorStudioScreen() {
     if (marketSaving) return;
     const owner = viewerId;
     if (!owner || !isCurrentViewer(owner)) return;
-    const evidenceRefs = [...new Set(qualificationEvidenceRefs.split(/[,，\\n\\s]+/).map(x => x.trim()).filter(Boolean))];
+    const evidenceRefs = [...new Set(qualificationEvidenceRefs.split(/[,，\n\s]+/).map(x => x.trim()).filter(Boolean))];
     if (!evidenceRefs.length || evidenceRefs.length > 50 ||
         !evidenceRefs.every(ref => ref.length <= 512 && /^evidence:[A-Za-z0-9:_-]+$/.test(ref))) {
       setError('请填写 1–50 个由外部服务签发的 evidence: 引用编号；不要填写网址、证件号码或银行卡资料。'); return;
