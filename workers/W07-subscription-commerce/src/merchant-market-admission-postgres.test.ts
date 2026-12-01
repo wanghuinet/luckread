@@ -36,7 +36,7 @@ function poolWith(rows: Array<Record<string, unknown>> = [row], failure?: Error)
 describe('W07 active Creator market admission resolver', () => {
   it('returns a server-owned active admission with separate product seller and tax collection roles', async () => {
     const f = poolWith()
-    const result = await resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA')
+    const result = await resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true)
     expect(result).toEqual({
       creatorId: 'creator_01',
       merchantId: 'mrc_' + 'A'.repeat(26),
@@ -70,31 +70,43 @@ describe('W07 active Creator market admission resolver', () => {
     expect(sql).toContain('p.psp_route_policy_ref = a.psp_route_ref')
   })
 
+  it('fails closed when W06 cannot confirm the exact approved decision snapshot', async () => {
+    const f=poolWith()
+    await expect(resolveActiveCreatorMarketAdmission(f.db,'creator_01','US-CA',async()=>false))
+      .rejects.toMatchObject({code:'RESOURCE_NOT_FOUND',status:404})
+  })
+
+  it('fails closed when the W06 decision verifier is unavailable', async () => {
+    const f=poolWith()
+    await expect(resolveActiveCreatorMarketAdmission(f.db,'creator_01','US-CA',async()=>{throw new Error('unavailable')}))
+      .rejects.toMatchObject({code:'SERVICE_UNAVAILABLE',status:503})
+  })
+
   it('does not fall back to an older ACTIVE row when the latest market admission is not ACTIVE', async () => {
     const f = poolWith([])
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA'))
+    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true))
       .rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', status: 404 })
     expect(f.query).toHaveBeenCalledTimes(1)
   })
 
   it('rejects invalid market codes before database access', async () => {
     const f = poolWith()
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'us-ca'))
+    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'us-ca', async () => true))
       .rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 })
     expect(f.query).not.toHaveBeenCalled()
   })
 
   it('sanitizes Neon query failures', async () => {
     const f = poolWith([], new Error('private Neon credentials'))
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US'))
+    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US', async () => true))
       .rejects.toBeInstanceOf(SubscriptionRuntimeError)
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US'))
+    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US', async () => true))
       .rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 })
   })
 
   it('fails integrity checks for missing tax or PSP decisions', async () => {
     const f = poolWith([{ ...row, tax_decision_ref: null }])
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA'))
+    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true))
       .rejects.toMatchObject({ code: 'INTEGRITY_VIOLATION', status: 500 })
   })
 })
