@@ -27,7 +27,7 @@ BEGIN
     JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
     JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
     WHERE n.nspname='public' AND c.contype='f';
-  IF table_count<>20 OR index_count<>39 OR trigger_count<>97 OR trigger_function_count<>7 OR foreign_key_count<>0 THEN
+  IF table_count<>23 OR index_count<>43 OR trigger_count<>99 OR trigger_function_count<>8 OR foreign_key_count<>0 THEN
     RAISE EXCEPTION 'D1-04 cumulative catalog mismatch: tables %, explicit indexes %, triggers %, functions %, foreign keys %',
       table_count,index_count,trigger_count,trigger_function_count,foreign_key_count;
   END IF;
@@ -35,8 +35,10 @@ BEGIN
     'ix_merchant_profiles_status_created','ix_merchant_stores_merchant_status_created',
     'ux_merchant_qualifications_jurisdiction','ix_merchant_qualifications_status_expiry',
     'ux_merchant_staff_active_user','ux_merchant_staff_active_owner',
-    'ux_merchant_scopes_active_resource','ix_merchant_scopes_staff_status'
-  ))<>8 THEN RAISE EXCEPTION 'Merchant/Seller explicit index inventory mismatch'; END IF;
+    'ux_merchant_scopes_active_resource','ix_merchant_scopes_staff_status',
+    'ix_creator_merchant_associations_creator_state','ux_merchant_market_admissions_creator_market_version',
+    'ix_merchant_market_admissions_market_state','ix_jurisdiction_policy_market_effective'
+  ))<>12 THEN RAISE EXCEPTION 'Merchant/Seller explicit index inventory mismatch'; END IF;
 END $$;
 
 INSERT INTO merchant_profiles
@@ -117,6 +119,9 @@ BEGIN
        + (SELECT count(*) FROM merchant_qualifications)
        + (SELECT count(*) FROM merchant_staff)
        + (SELECT count(*) FROM merchant_scopes)
+       + (SELECT count(*) FROM creator_merchant_associations)
+       + (SELECT count(*) FROM merchant_market_admissions)
+       + (SELECT count(*) FROM jurisdiction_policy_versions)
     INTO remaining;
   IF remaining<>0 THEN RAISE EXCEPTION 'Merchant/Seller schema rehearsal left % fixture rows',remaining; END IF;
 END $$;
