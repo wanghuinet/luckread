@@ -142,3 +142,20 @@ A targeted inspection of nine W02 PostgreSQL migration generator entrypoints (ro
 - Confirm all verifier scripts have explicit cleanup/rollback and fail safely when the baseline is not empty.
 
 No live database writes, DDL, generator execution or rehearsal test was performed.
+
+## Phase 2: Verifier and generator behavior review
+
+### DB-A6 — Username verifier is sequential, not a concurrency proof
+The selected username PostgreSQL verifier requires PostgreSQL 18, checks the target database and empty user/identity/state baseline, runs synthetic inserts/guards in a transaction, then rolls back and verifies the tables remain empty. Its demonstrated probes cover active reservation blocking and expiry/reuse sequentially; this does not establish safety under concurrent cross-user claims, Unicode normalization equivalence, isolation anomalies, or runtime API parity. Treat the verifier PASS report (if actually executed) as narrow schema-rehearsal evidence only.
+
+### DB-A7 — MFA receipt verifier has explicit rollback and negative probes
+The selected receipt verifier checks target/version and baseline emptiness, performs synthetic receipt lifecycle/constraint probes including malformed JSON and invalid values, then rolls back and verifies the table is empty. It is a disposable baseline verifier and should never be pointed at a non-empty/live DB. No execution evidence was obtained during this audit.
+
+### DB-A8 — Generator validation is source-token cross-checking, not compiler/runtime validation
+The inspected receipt generator checks selected tokens and vocabulary against migration/runtime/reconciler/contracts, then writes generated SQL to a fixed path. This is useful drift detection but token-presence validation cannot prove SQL syntax, semantic equivalence, deterministic output under differing environments, safe reruns, or runtime behavior. Output path side effects and reproducibility still need disposable execution and hash/diff tests.
+
+### DB-A9 — Username verifier demonstrates intended trigger coverage but no concurrency/Unicode probes
+The verifier's synthetic lifecycle probes exercise reservation blocking, expired reservation reuse, username projection synchronization and integrity constraints within a rollback transaction. Its source does not visibly include simultaneous writers or Unicode normalization test vectors. The generator emits the same lower(username) projection/reservation logic seen in migration 0008, so DB-A2/DB-A3 remain open rather than resolved.
+
+### Phase 2 evidence and next gate
+The selected generator/verifier source inspection narrows test design but cannot be promoted to runtime GREEN. The immediate acceptance gate is a safe PostgreSQL 18 disposable environment with controlled connection target and baseline, executing the generators twice and comparing output hashes, running verifier/rehearsal suites, and collecting concurrent/Unicode tests. No execution, production access, deployment, or database write occurred in this turn.
