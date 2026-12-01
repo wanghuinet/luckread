@@ -330,7 +330,7 @@ export default {
           // Merchant/Seller and market-admission tables are owned by the D1-04
           // finance domain, not the D1-01 membership-plan database.
           const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
-          await resolveActiveCreatorMarketAdmission(
+          return resolveActiveCreatorMarketAdmission(
             financePool,
             (snapshot as { creatorId: string }).creatorId,
             marketCode,
