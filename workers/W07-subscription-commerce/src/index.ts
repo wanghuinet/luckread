@@ -4,6 +4,7 @@ import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, hasAc
 import { handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
+import { createMerchantOnboardingPostgres, MerchantOnboardingError } from './merchant-onboarding-postgres.js'
 import { applyDemoTaxPricing, isDemoPricingEnabled } from './demo-tax-pricing.js'
 import { applyTaxJarSandboxPricing } from './taxjar-sandbox-pricing.js'
 import { handleCommercePaymentIntentRequest } from './payment-intent-http-runtime.js'
@@ -284,6 +285,26 @@ export default {
       const principal = requirePrincipal(request)
       requireLayer(request)
       const paymentMethodPath = new URL(request.url).pathname
+      if (request.method === 'POST' && paymentMethodPath === '/merchant/onboarding') {
+        requireCreatorLayer(request)
+        const creatorId = requireVerifiedCreatorId(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const input = await readJsonBody(request)
+        const result = await createMerchantOnboardingPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          {
+            creatorId,
+            requestedByUserId: principal,
+            idempotencyKey,
+            input,
+            now: new Date().toISOString(),
+          },
+        )
+        return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
+      }
       if (request.method === 'GET' && paymentMethodPath === '/payment-methods') {
         const docs = await listOwnedSavedPaymentMethods(
           runtimeEnv, principal, requirePaymentMethodReadStore(runtimeEnv),
@@ -638,6 +659,9 @@ export default {
       const result = await getSubscription(membershipReadStore, principal, operation.subscriptionId)
       return json({ data: result, requestId: crypto.randomUUID() }, 200, result.etag)
     } catch (error) {
+      if (error instanceof MerchantOnboardingError) {
+        return json({ error: { code: error.code, message: error.code === 'VALIDATION_FAILED' ? 'validation failed' : error.code === 'CONFLICT' ? 'merchant onboarding conflict' : 'service unavailable', details: {} }, requestId: crypto.randomUUID() }, error.status)
+      }
       if (error instanceof PaymentMethodRuntimeError) {
         return new Response(JSON.stringify({
           error: { code: error.code, message: error.code === 'PRECONDITION_REQUIRED' ? 'precondition required' :
