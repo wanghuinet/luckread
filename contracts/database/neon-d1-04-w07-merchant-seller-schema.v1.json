@@ -121,7 +121,38 @@
           "reviewed_by_user_id",
           "effective_at"
         ],
-        "crossDomainForeignKeys": 0
+        "crossDomainForeignKeys": 0,
+        "immutable": [
+          "association_id",
+          "creator_id",
+          "merchant_id",
+          "creator_identity_authority",
+          "creator_identity_ref",
+          "requested_by_user_id",
+          "created_at"
+        ],
+        "optimisticConcurrency": "version increments exactly one per update and updated_at strictly increases",
+        "transitions": {
+          "PENDING_REVIEW": [
+            "PENDING_REVIEW",
+            "ACTIVE",
+            "REVOKED"
+          ],
+          "ACTIVE": [
+            "ACTIVE",
+            "SUSPENDED",
+            "REVOKED"
+          ],
+          "SUSPENDED": [
+            "SUSPENDED",
+            "ACTIVE",
+            "REVOKED"
+          ],
+          "REVOKED": [
+            "REVOKED"
+          ]
+        },
+        "retained": true
       },
       "merchant_market_admissions": {
         "primaryKey": "admission_id",
@@ -145,7 +176,50 @@
           "psp_route_ref",
           "review_decision_ref",
           "effective_at"
-        ]
+        ],
+        "immutable": [
+          "admission_id",
+          "creator_id",
+          "merchant_id",
+          "market_code",
+          "association_version",
+          "declaration_version",
+          "created_at"
+        ],
+        "optimisticConcurrency": "version increments exactly one per update and updated_at strictly increases",
+        "transitions": {
+          "SELECTED": [
+            "SELECTED",
+            "REVIEW_REQUIRED",
+            "UNSUPPORTED"
+          ],
+          "REVIEW_REQUIRED": [
+            "REVIEW_REQUIRED",
+            "ACTIVE",
+            "UNSUPPORTED"
+          ],
+          "ACTIVE": [
+            "ACTIVE",
+            "SUSPENDED",
+            "UNSUPPORTED"
+          ],
+          "SUSPENDED": [
+            "SUSPENDED",
+            "ACTIVE",
+            "UNSUPPORTED"
+          ],
+          "UNSUPPORTED": [
+            "UNSUPPORTED"
+          ]
+        },
+        "activePolicyChecks": [
+          "exact active creator/merchant association version",
+          "approved SUBSCRIPTION qualification for selected country and region",
+          "approved MEMBERSHIP or SUBSCRIPTION jurisdiction policy",
+          "tax policy version matches approved jurisdiction policy",
+          "PSP route matches approved jurisdiction policy"
+        ],
+        "retained": true
       },
       "jurisdiction_policy_versions": {
         "primaryKey": "policy_id",
