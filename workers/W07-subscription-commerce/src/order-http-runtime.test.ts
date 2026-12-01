@@ -11,6 +11,7 @@ import { handleCommerceOrderRequest } from './order-http-runtime.js'
 import { getCommerceOrderPostgres } from './order-read-postgres.js'
 import { issueInvoiceForOrderPostgres } from './billing-document-postgres-persistence.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 
 const env: Parameters<typeof handleCommerceOrderRequest>[2] = {}
 
@@ -165,7 +166,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       capturedSnapshot = JSON.parse(priced.items[0]!.itemSnapshotJson) as Record<string, unknown>
       return createResult
     }) as typeof createCommerceOrder
-    const resolvePricing = vi.fn(async (_request: unknown, admission: typeof explicitMarketAdmission) => {
+    const resolvePricing = vi.fn(async (_request: unknown, admission: ActiveCreatorMarketAdmission) => {
       capturedAdmission = admission
       return explicitTestPricing
     })
