@@ -263,6 +263,25 @@ describe('W07 jurisdiction policy review approval consumption', () => {
     expect(f.calls.map((call) => call.sql)).toContain('ROLLBACK')
   })
 
+  it('does not replay another administrator’s approval receipt', async () => {
+    const f = approvalPool({
+      previous: {
+        action: 'jurisdiction.policy.review_approval_consumed',
+        actor_json: { actorId: 'another-admin', actorType: 'user' },
+        after_json: {
+          policyId: approvedInput.policyId,
+          policyVersion: approvedInput.policyVersion,
+          policyHash: approvedInput.policyHash,
+          decisionId: approvedInput.decisionId,
+          idempotencyKey: approvedInput.idempotencyKey,
+        },
+      },
+    })
+    await expect(consumeJurisdictionPolicyReviewApprovalPostgres(f.pool, approvedInput))
+      .rejects.toMatchObject({ code: 'CONFLICT', status: 409 })
+    expect(f.calls.map((call) => call.sql)).toContain('ROLLBACK')
+  })
+
   it('rejects a different idempotency key for the same policy receipt', async () => {
     const f = approvalPool({
       previous: {
