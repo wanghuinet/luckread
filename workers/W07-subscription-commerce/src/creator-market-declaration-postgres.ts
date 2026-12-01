@@ -36,7 +36,7 @@ const clean = (value: unknown, max: number): value is string =>
 function knownCountryCode(code: string): boolean {
   try {
     const display = new Intl.DisplayNames(['en'], { type: 'region' }).of(code)
-    return typeof display === 'string' && display.length > 0 && display !== code
+    return typeof display === 'string' && display.length > 0 && display !== code && display !== 'Unknown Region'
   } catch {
     return false
   }
