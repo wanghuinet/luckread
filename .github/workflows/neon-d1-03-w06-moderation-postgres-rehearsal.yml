@@ -1,4 +1,4 @@
-name: Neon D1-03 W06 Moderation PostgreSQL 18 Local Rehearsal
+name: Neon D1-03 W06 Moderation and Merchant Market Review PostgreSQL 18 Local Rehearsal
 
 on:
   pull_request:
