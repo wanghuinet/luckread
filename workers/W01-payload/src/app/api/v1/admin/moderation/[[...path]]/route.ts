@@ -15,8 +15,9 @@ const jsonError = (status: number, code: string, message: string) =>
   )
 
 type RequiredModerationPermission = Readonly<{
-  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide'
-  resourceType: 'ModerationQueue' | 'ModerationCase'
+  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review'
+  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview'
+  reviewerScope?: 'platform'
 }>
 
 const resolvePath = (segments: string[] | undefined): {
@@ -46,6 +47,13 @@ const resolvePath = (segments: string[] | undefined): {
       permission: { permission: 'moderation.decide', resourceType: 'ModerationCase' },
     }
   }
+  if (parts.length === 4 && parts[0] === 'merchant-market' && parts[1] === 'reviews' && parts[3] === 'decision') {
+    return {
+      pathname: `/admin/merchant-market/reviews/${encodeURIComponent(parts[2])}/decision`,
+      needsBody: true,
+      permission: { permission: 'merchant.market.review', resourceType: 'MerchantMarketReview', reviewerScope: 'platform' },
+    }
+  }
   return null
 }
 
@@ -56,6 +64,7 @@ type VerifiedModerationPermission = Readonly<{
   policyVersion: 'casl-l0-l8-v1'
   subjectId: string
   layer: string
+  reviewerScope?: 'platform'
 }>
 
 async function authorizeModerationRequest(
@@ -99,7 +108,8 @@ async function authorizeModerationRequest(
     result.action !== required.permission ||
     result.resourceType !== required.resourceType ||
     result.policyVersion !== 'casl-l0-l8-v1' ||
-    result.layer !== principal.layer
+    result.layer !== principal.layer ||
+    (required.permission === 'merchant.market.review' && !['L7','L8'].includes(principal.layer))
   ) {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
@@ -111,6 +121,7 @@ async function authorizeModerationRequest(
     policyVersion: 'casl-l0-l8-v1',
     subjectId: principal.userId,
     layer: principal.layer,
+    ...(required.reviewerScope ? { reviewerScope: required.reviewerScope } : {}),
   }
 }
 
@@ -159,7 +170,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
 
 export async function POST(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const parts = (await context.params).path ?? []
-  if (!(parts.length === 3 && parts[2] === 'decision')) {
+  if (!((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && parts[0] === 'merchant-market' && parts[1] === 'reviews' && parts[3] === 'decision'))) {
     return jsonError(404, 'NOT_FOUND', 'Moderation route not found')
   }
   return run(request, { params: Promise.resolve({ path: parts }) })

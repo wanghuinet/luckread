@@ -62,6 +62,7 @@ export const SUPPORTED_AUTHZ_SUBJECTS = [
   'Analytics',
   'ModerationQueue',
   'ModerationCase',
+  'MerchantMarketReview',
   'Appeal',
   'RoleAssignment',
   'Subscription',
@@ -120,6 +121,7 @@ const ADMIN_ONLY_ACTIONS = new Set([
   'moderation.queue.read',
   'moderation.case.read',
   'moderation.decide',
+  'merchant.market.review',
   'content.unpublish.any',
   'content.hide',
   'comment.moderate',
@@ -278,6 +280,7 @@ function addL7Rules(
   subjectId: string,
 ): void {
   grant('creator.application.review', 'CreatorApplication')
+  grant('merchant.market.review', 'MerchantMarketReview')
   grant('user.read.any', 'User')
   grant('user.restrict.any', 'User', {
     id: { $ne: subjectId },

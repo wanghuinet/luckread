@@ -1240,7 +1240,7 @@ export default {
         const principal = requireW01Transport(request)
         requireModerationPermission('reviewMerchantMarket', principal, request)
         const reviewerScope = request.headers.get('X-LuckRead-Authz-Resource-Scope')?.trim() ?? ''
-        if (!reviewerScope || reviewerScope.length > 256) throw new ModerationRuntimeError('PERMISSION_DENIED', 403)
+        if (reviewerScope !== 'platform') throw new ModerationRuntimeError('PERMISSION_DENIED', 403)
         const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         const ifMatch = request.headers.get('If-Match')?.trim() ?? ''
         if (!idempotencyKey || idempotencyKey.length > 128 || !ifMatch) throw new ModerationRuntimeError('PRECONDITION_REQUIRED', 428)
