@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
   "title": "LuckRead D1-03 W06 Jurisdiction Policy Review PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "W06_JURISDICTION_POLICY_REVIEW_SCHEMA_REHEARSAL_PENDING",
+  "status": "W06_JURISDICTION_POLICY_REVIEW_SCHEMA_REHEARSAL_PASSED_STAGED_NOT_MANIFEST_ADMITTED",
   "target": {
     "domainId": "D1-03",
     "databaseName": "luckread_governance",
@@ -142,7 +142,7 @@
     }
   ],
   "verification": {
-    "status": "PENDING",
+    "status": "PASSED",
     "postgresMajor": 18,
     "databaseName": "luckread_d1_03_w06_rehearsal",
     "catalog": {
@@ -154,10 +154,22 @@
       "foreignKeys": 0,
       "businessRows": 0
     },
-    "updateRejected": false,
-    "deleteRejected": false,
-    "fixtureRollbackVerified": false,
-    "remainingFixtureRows": null,
+    "updateRejected": true,
+    "deleteRejected": true,
+    "fixtureRollbackVerified": true,
+    "remainingFixtureRows": 0,
+    "evidence": {
+      "workflowRunId": 46692548187,
+      "workflowRunUrl": "https://github.com/wanghuinet/luckread/actions/runs/46692548187",
+      "jobId": 142804700686,
+      "artifactId": 15512776264,
+      "artifactName": "neon-d1-03-w06-moderation-postgres18-588c74d6fccc4da5f3614c730d3e656e1068fd58",
+      "artifactSha256": "dac73423195dcf5620fdc00eb78c14f89fef3b8dbbd6f6b53582e61a762b962a",
+      "rehearsalMergeSha": "588c74d6fccc4da5f3614c730d3e656e1068fd58",
+      "currentMainShaAtEvidenceReconciliation": "496df701581c2b39dbdd3c0627a95a94b0855a48",
+      "verifiedAt": "2026-12-01T16:36:04Z",
+      "exactSourcePinsUnchangedOnMain": true
+    },
     "remoteNeonTouched": false,
     "cloudflareD1Touched": false,
     "businessDataImported": false,
