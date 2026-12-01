@@ -226,7 +226,7 @@ function PlanCard({ item, onPurchase, busy, marketValid }: {
         disabled={busy || !canPurchase || !marketValid}
         onPress={() => onPurchase(item, selectedAmountMinor ?? undefined)}
         className={'mt-5 min-h-11 items-center justify-center rounded-full px-5 py-3 ' +
-          (busy || !canPurchase ? 'bg-neutral-300 dark:bg-neutral-800' : 'bg-sky-500')}
+          (busy || !canPurchase || !marketValid ? 'bg-neutral-300 dark:bg-neutral-800' : 'bg-sky-500')}
       >
         <Text className="font-bold text-white">
           {busy ? '正在准备支付…' : !marketValid ? '先选择账单国家/地区' : flexible ? '按所选金额订阅' : (item.priceMinor ?? 0) === 0 ? '免费方案暂未开放' : '订阅并付款'}
