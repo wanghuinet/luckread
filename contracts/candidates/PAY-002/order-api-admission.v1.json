@@ -115,6 +115,20 @@
       }
     },
     {
+      "id": "MARKET-ADMISSION-01",
+      "requirement": "Before any paid membership Order write, W07 must resolve the latest ACTIVE Creator/merchant/market admission, exact active association version, approved subscription qualification for the exact country/region, current approved INITIAL subscription jurisdiction policy, Creator product-seller role, resolved tax-collection role and approved PSP route. W01 must supply buyer market only from verified transaction-jurisdiction evidence; browser headers/body, locale and IP geolocation alone are forbidden.",
+      "status": "PENDING",
+      "evidence": {
+        "implementation": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
+        "test": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
+        "orderRuntime": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workerIndex": "workers/W07-subscription-commerce/src/index.ts",
+        "transportContract": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "limitation": "W01 currently does not inject a trusted buyer market header because no admitted verified billing/payment-instrument jurisdiction source has yet been wired. W07 therefore fails closed with 503 before order persistence."
+      },
+      "scopeLimit": "Read-only W07 eligibility resolution is implemented, but this gate remains PENDING until W01 trusted buyer-jurisdiction resolution, exact-commit tests and current-main source evidence are admitted. No order, payment or entitlement is enabled by this evidence."
+    },
+    {
       "id": "IDEMPOTENCY-01",
       "requirement": "Same key and same semantic request replays the original response; same key with a different request hash is rejected atomically with order creation.",
       "status": "ADMITTED",
@@ -433,5 +447,5 @@
     }
   ],
   "greenRule": "This gate cannot be GREEN while any implementation evidence is PENDING; canonical contract admission is distinct from runtime/production admission, and PAY-002 remains unresolved.",
-  "nextAction": "Complete EVIDENCE-REGISTRY-01 by aggregating all admitted schema, migration, security and runtime proofs against the exact current main tree. The hybrid seller-of-record product direction is confirmed, but the jurisdiction/product tax matrix, merchant qualification, PSP capability and live discount/tax authority remain pending. Keep production order writes, real charges, refunds, payouts and settlements fail-closed until those downstream gates are separately admitted."
+  "nextAction": "Implement W01 trusted buyer-jurisdiction resolution from a verified billing/payment instrument source; inject the server-only market context into W07, then admit the W07 market gate, exact-commit runtime tests, and remaining PAY-002 evidence. Keep order writes and real charging fail-closed until all gates are admitted."
 }
