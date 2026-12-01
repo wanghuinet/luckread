@@ -162,7 +162,7 @@
     "foreignKeys": 0,
     "businessRows": 0,
     "controlSeedRows": 1,
-    "constraintIndexes": 37,
+    "constraintIndexes": 38,
     "constraintIndexNames": [
       "billing_documents_pkey",
       "creator_merchant_associations_pkey",
@@ -196,6 +196,7 @@
       "subscription_renewal_scheduler_state_pkey",
       "uq_billing_documents_number",
       "uq_billing_documents_type_order",
+      "uq_jurisdiction_policy_version",
       "uq_payment_method_revocation_saved_method",
       "uq_refunds_customer_idempotency",
       "uq_refunds_provider_merchant_refund",
