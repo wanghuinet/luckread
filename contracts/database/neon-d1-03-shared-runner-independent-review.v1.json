@@ -37,7 +37,7 @@
     "reviewedSourcePins": [
       {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "4d5192c4baf140f2b9c3a76db401c894b8b45288"
+        "gitBlobSha1": "75e4c6c0c74e890485aa7bd3166be4ab50e69454"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
