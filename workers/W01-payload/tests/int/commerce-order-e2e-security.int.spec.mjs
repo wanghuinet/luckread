@@ -122,6 +122,7 @@ function createHarness() {
     failNextAudit: false,
     pricingCalls: 0,
     persistCalls: 0,
+    marketAdmissionCalls: 0,
   }
 
   const pool = {
@@ -189,7 +190,10 @@ function createHarness() {
     getOrderCreateStore: () => store,
     // This legacy order-security harness isolates W01/W07/W06 order behavior;
     // market admission is covered by its dedicated W07 resolver tests.
-    resolveMarketAdmission: async () => marketAdmission,
+    resolveMarketAdmission: async () => {
+      state.marketAdmissionCalls += 1
+      return marketAdmission
+    },
     resolvePricing: async (request) => {
       state.pricingCalls += 1
       const resolved = await resolveCommerceOrderItems(pool, request)
@@ -445,6 +449,9 @@ describe('PAY-002 W01 -> W07 -> W06 create/read security E2E', () => {
     expect(harness.orders.size).toBe(1)
     expect(harness.auditEvents.size).toBe(1)
     expect(harness.auditAttempts).toHaveLength(2)
+    // Exact replay and conflicting reuse are resolved from the durable
+    // idempotency record; they do not re-evaluate a later market suspension.
+    expect(harness.state.marketAdmissionCalls).toBe(1)
   })
 
   it('converges concurrent same-key creates to one Order and one immutable audit fact', async () => {
