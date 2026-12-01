@@ -164,11 +164,11 @@ export async function createJurisdictionPolicyDraftPostgres(
     }
     await client.query(
       `INSERT INTO jurisdiction_policy_versions
-       (policy_id,market_code,product_type,transaction_type,policy_version,status,
+       (policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,status,
         product_seller_role,tax_collection_role,tax_classification_ref,
         consumer_policy_ref,source_references,effective_from,effective_until,created_at)
        VALUES ($1,$2,$3,$4,$5,$6,'DRAFT','CREATOR',$7,$8,$9,$10::jsonb,$11,$12,$13)`,
-      [input.policyId,input.marketCode,input.productType,input.transactionType,policyVersion,
+      [input.policyId,input.marketCode,input.productType,input.transactionType,policyVersion,policyHash,
        input.taxCollectionRole,input.taxClassificationRef,input.consumerPolicyRef,
        JSON.stringify(input.sourceReferences),input.effectiveFrom,input.effectiveUntil,input.createdAt],
     )
