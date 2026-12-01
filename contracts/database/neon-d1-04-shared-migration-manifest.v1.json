@@ -157,7 +157,7 @@
   "expected": {
     "tables": 23,
     "explicitIndexes": 43,
-    "triggers": 99,
+    "triggers": 103,
     "triggerFunctions": 8,
     "foreignKeys": 0,
     "businessRows": 0,
