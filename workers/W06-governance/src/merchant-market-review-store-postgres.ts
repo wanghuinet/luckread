@@ -1,6 +1,6 @@
 import { assertW09AuditEventStatement } from '../../W09-platform/src/audit-event-postgres-adapter.js'
 import type { W06ModerationPostgresPool } from './moderation-postgres-pool.js'
-export type MerchantMarketReviewOutcome = 'APPROVED' | 'REJECTED' | 'NEEDS_INFORMATION'
+export type MerchantMarketReviewOutcome = 'APPROVED' | 'REJECTED' | 'NEEDS_INFORMATION' | 'REVOKED'
 export type MerchantMarketReviewCommand = Readonly<{ reviewRequestId:string; reviewerUserId:string; reviewerLayer:string; reviewerScope:string; decisionId:string; outcome:MerchantMarketReviewOutcome; reasonCode:string; evidenceRefs:string[]; expectedVersion:number; ifMatch:string; idempotencyKey:string; requestHash:string; requestId:string; correlationId:string; effectiveAt:string; expiresAt:string|null; now:string; idempotencyExpiresAt:string }>
 export type MerchantMarketReviewResult = Readonly<{ reviewRequestId:string; decisionId:string; outcome:MerchantMarketReviewOutcome; version:number; effectiveAt:string; replayed:boolean }>
 export class MerchantMarketReviewStoreError extends Error { constructor(readonly code:string,readonly status:number){super(code)} }
@@ -9,7 +9,7 @@ type Idem={request_hash:string;response_json:string;expires_at:string|Date}
 type QR<R extends Record<string,unknown>>={rows:R[];rowCount:number|null}
 const AUDIT_SQL='INSERT INTO audit_events (event_id,request_id,trace_id,actor_json,action,target_type,target_id,before_json,after_json,reason,ip,user_agent,occurred_at) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb,$9::jsonb,$10,NULL,NULL,$11)'
 function count<R extends Record<string,unknown>>(r:QR<R>){return r.rowCount??r.rows.length}
-function decode(v:unknown):Omit<MerchantMarketReviewResult,'replayed'>{try{if(typeof v!=='string')throw 0;const x=JSON.parse(v);if(typeof x.reviewRequestId!=='string'||typeof x.decisionId!=='string'||!['APPROVED','REJECTED','NEEDS_INFORMATION'].includes(x.outcome)||!Number.isInteger(x.version)||typeof x.effectiveAt!=='string')throw 0;return x}catch{throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}}
+function decode(v:unknown):Omit<MerchantMarketReviewResult,'replayed'>{try{if(typeof v!=='string')throw 0;const x=JSON.parse(v);if(typeof x.reviewRequestId!=='string'||typeof x.decisionId!=='string'||!['APPROVED','REJECTED','NEEDS_INFORMATION','REVOKED'].includes(x.outcome)||!Number.isInteger(x.version)||typeof x.effectiveAt!=='string')throw 0;return x}catch{throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}}
 export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgresPool){
  if(!assertW09AuditEventStatement(AUDIT_SQL))throw new Error('W09_AUDIT_EVENT_APPEND_ONLY_STATEMENT_REQUIRED')
  return {
@@ -63,7 +63,7 @@ export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgr
    if(old)await db.query('DELETE FROM merchant_market_review_idempotency WHERE reviewer_user_id=$1 AND review_request_id=$2 AND idempotency_key=$3 AND expires_at<=$4',[c.reviewerUserId,r.review_request_id,c.idempotencyKey,c.now])
     const version=Number(r.version),m=/^(?:W\/)?"?v?(\d+)"?$/.exec(c.ifMatch.trim())
    if(!m||Number(m[1])!==version||c.expectedVersion!==version)throw new MerchantMarketReviewStoreError('PRECONDITION_FAILED',412)
-   if(!['PENDING','NEEDS_INFORMATION'].includes(r.status))throw new MerchantMarketReviewStoreError('INVALID_STATE',409)
+   if(c.outcome==='REVOKED' ? r.status!=='APPROVED' : !['PENDING','NEEDS_INFORMATION'].includes(r.status))throw new MerchantMarketReviewStoreError('INVALID_STATE',409)
    const exp=c.expiresAt===null?null:Date.parse(c.expiresAt),eff=Date.parse(c.effectiveAt)
    if(!Number.isSafeInteger(version)||version<1||!Number.isFinite(eff)||(exp!==null&&(!Number.isFinite(exp)||exp<=eff)))throw new MerchantMarketReviewStoreError('VALIDATION_FAILED',400)
    const response={reviewRequestId:r.review_request_id,decisionId:c.decisionId,outcome:c.outcome,version:version+1,effectiveAt:new Date(eff).toISOString()}
