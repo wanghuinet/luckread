@@ -40,6 +40,7 @@ on:
       - '.github/workflows/neon-d1-03-shared-runner-independent-review.yml'
       - 'contracts/database/neon-d1-03-shared-runner-independent-review.v1.json'
       - 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json'
+      - 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json'
       - 'contracts/transport/d1-03-entity-owner-boundary.v1.json'
       - 'contracts/transport/worker-d1-access-boundary.v1.json'
       - 'scripts/neon/shared-domain-schema-runner.mjs'
