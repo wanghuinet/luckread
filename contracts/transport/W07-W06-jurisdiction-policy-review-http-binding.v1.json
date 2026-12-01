@@ -48,6 +48,35 @@
         "conflictingPolicyTuple": "409",
         "databaseUnavailable": "503"
       }
+    },
+    {
+      "operationId": "verifyApprovedJurisdictionPolicyDecision",
+      "method": "POST",
+      "internalPath": "/internal/jurisdiction-policy-reviews/verify-approved-decision",
+      "principalRequired": true,
+      "requestFields": [
+        "policyId",
+        "policyVersion",
+        "marketCode",
+        "productType",
+        "transactionType",
+        "policyHash",
+        "decisionId"
+      ],
+      "responseFields": [
+        "verified",
+        "requestId"
+      ],
+      "workflow": "W06 compares the supplied tuple/hash and decisionId with the append-only decision record, requires outcome APPROVED and effective_at not in the future, requires the review request to remain APPROVED, and rejects a later decision (including revocation or replacement). W07 may persist only a review-approval receipt after verified=true; false is a closed result, and W06 database failure is 503.",
+      "ownerBoundary": "W06 remains the sole authority for approval/revocation decisions. W07 consumes the boolean result but does not copy W06 decision rows or mutate immutable W07 policy content.",
+      "cache": "NO_STORE",
+      "auditRequired": false,
+      "failurePolicy": {
+        "invalidTransport": "403",
+        "invalidTuple": "400",
+        "notCurrentlyApproved": "verified=false",
+        "databaseUnavailable": "503"
+      }
     }
   ],
   "security": {
