@@ -88,12 +88,14 @@ jobs:
         env:
           W07_D104_SCHEMA_DATABASE_URL: postgresql://schema_generator:schema_local_only@127.0.0.1:5432/luckread_finance_schema
         run: |
+          set -euo pipefail
           psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql
       - name: Verify catalog, merchant ownership, qualification, staff scope and rollback semantics
         env:
           W07_D104_SCHEMA_DATABASE_URL: postgresql://schema_generator:schema_local_only@127.0.0.1:5432/luckread_finance_schema
         run: |
+          set -euo pipefail
           psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql \
             | tee merchant-seller-postgres18-postflight.txt
