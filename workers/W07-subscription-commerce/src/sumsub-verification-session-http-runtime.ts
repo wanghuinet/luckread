@@ -4,6 +4,7 @@ type Env = Readonly<{
   SUMSUB_APP_TOKEN?: string
   SUMSUB_SECRET_KEY?: string
   SUMSUB_VERIFICATION_LEVEL?: string
+  SUMSUB_ENVIRONMENT?: string
 }>
 
 function jsonError(status: number, code: string): Response {
