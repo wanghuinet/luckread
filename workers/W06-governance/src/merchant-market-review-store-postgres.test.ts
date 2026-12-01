@@ -42,6 +42,18 @@ describe('W06 merchant market review PostgreSQL store', () => {
     expect(f.client.release).toHaveBeenCalledOnce()
   })
 
+  it('rejects approval without evidence references before opening a database connection', async () => {
+    const f=poolFor(),store=createPostgresMerchantMarketReviewStore(f.pool)
+    await expect(store.decide(command({evidenceRefs:[]}))).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+    expect(f.pool.connect).not.toHaveBeenCalled()
+  })
+
+  it('rejects control characters in decision evidence references before opening a database connection', async () => {
+    const f=poolFor(),store=createPostgresMerchantMarketReviewStore(f.pool)
+    await expect(store.decide(command({evidenceRefs:['legal-review:\u0000invalid']}))).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+    expect(f.pool.connect).not.toHaveBeenCalled()
+  })
+
   it('commits decision, request state, audit and idempotency in one transaction', async () => {
     const f=poolFor(),store=createPostgresMerchantMarketReviewStore(f.pool)
     await expect(store.decide(command())).resolves.toMatchObject({reviewRequestId:'mmr_request_01',decisionId:'mmrd_decision_01',outcome:'APPROVED',version:2,replayed:false})
