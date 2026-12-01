@@ -1234,6 +1234,18 @@ export default {
       }
     }
 
+    if (request.method === 'GET' && url.pathname === '/admin/merchant-market/reviews') {
+      try {
+        const principal = requireW01Transport(request)
+        requireModerationPermission('reviewMerchantMarket', principal, request)
+        if (request.headers.get('X-LuckRead-Authz-Resource-Scope') !== 'platform') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        const rawLimit = url.searchParams.get('limit')
+        const limit = rawLimit === null ? 25 : Number(rawLimit)
+        const data = await createPostgresMerchantMarketReviewStore(getW06ModerationPostgresPool(env)).listPending(limit)
+        return json({data,limit,requestId:principal.requestId})
+      } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+    }
+
     const marketReviewMatch = /^\/admin\/merchant-market\/reviews\/([^/]+)\/decision$/.exec(url.pathname)
     if (request.method === 'POST' && marketReviewMatch) {
       try {

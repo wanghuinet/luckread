@@ -12,7 +12,26 @@ function count<R extends Record<string,unknown>>(r:QR<R>){return r.rowCount??r.r
 function decode(v:unknown):Omit<MerchantMarketReviewResult,'replayed'>{try{if(typeof v!=='string')throw 0;const x=JSON.parse(v);if(typeof x.reviewRequestId!=='string'||typeof x.decisionId!=='string'||!['APPROVED','REJECTED','NEEDS_INFORMATION'].includes(x.outcome)||!Number.isInteger(x.version)||typeof x.effectiveAt!=='string')throw 0;return x}catch{throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}}
 export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgresPool){
  if(!assertW09AuditEventStatement(AUDIT_SQL))throw new Error('W09_AUDIT_EVENT_APPEND_ONLY_STATEMENT_REQUIRED')
- return {async decide(c:MerchantMarketReviewCommand):Promise<MerchantMarketReviewResult>{
+ return {
+  async listPending(limit:number){
+   if(!Number.isSafeInteger(limit)||limit<1||limit>50)throw new MerchantMarketReviewStoreError('VALIDATION_FAILED',400)
+   try{
+    const result=await pool.query<Record<string,unknown>>(
+     "SELECT review_request_id,merchant_id,creator_id,market_code,association_version::text AS association_version,declaration_version::text AS declaration_version,policy_version,status,evidence_refs_json,created_at,updated_at,version::text AS version FROM merchant_market_review_requests WHERE status IN ('PENDING','NEEDS_INFORMATION') ORDER BY created_at ASC,review_request_id ASC LIMIT $1",
+     [limit])
+    return result.rows.map(row=>({
+     reviewRequestId:String(row.review_request_id),merchantId:String(row.merchant_id),creatorId:String(row.creator_id),
+     marketCode:String(row.market_code),associationVersion:Number(row.association_version),
+     declarationVersion:Number(row.declaration_version),policyVersion:String(row.policy_version),
+     status:String(row.status),evidenceRefs:Array.isArray(row.evidence_refs_json)?row.evidence_refs_json:
+       typeof row.evidence_refs_json==='string'?JSON.parse(row.evidence_refs_json):[],
+     createdAt:row.created_at instanceof Date?row.created_at.toISOString():String(row.created_at),
+     updatedAt:row.updated_at instanceof Date?row.updated_at.toISOString():String(row.updated_at),
+     version:Number(row.version)
+    }))
+   }catch(e){if(e instanceof MerchantMarketReviewStoreError)throw e;throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}
+  },
+  async decide(c:MerchantMarketReviewCommand):Promise<MerchantMarketReviewResult>{
   const db=await pool.connect();let open=false
   try{
    await db.query('BEGIN');open=true

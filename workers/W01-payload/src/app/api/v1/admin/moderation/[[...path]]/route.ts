@@ -47,6 +47,13 @@ const resolvePath = (segments: string[] | undefined): {
       permission: { permission: 'moderation.decide', resourceType: 'ModerationCase' },
     }
   }
+  if (parts.length === 2 && parts[0] === 'merchant-market' && parts[1] === 'reviews') {
+    return {
+      pathname: '/admin/merchant-market/reviews',
+      needsBody: false,
+      permission: { permission: 'merchant.market.review', resourceType: 'MerchantMarketReview', reviewerScope: 'platform' },
+    }
+  }
   if (parts.length === 4 && parts[0] === 'merchant-market' && parts[1] === 'reviews' && parts[3] === 'decision') {
     return {
       pathname: `/admin/merchant-market/reviews/${encodeURIComponent(parts[2])}/decision`,
