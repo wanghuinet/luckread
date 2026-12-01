@@ -64,7 +64,7 @@ const requestFor = () => new Request('https://www.luckread.com/api/v1/commerce/o
     'Idempotency-Key': 'order-rate-limit-test-0001',
     Cookie: 'better-auth.session_token=test-session-cookie',
   },
-  body: JSON.stringify({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }),
+  body: JSON.stringify({ buyerMarketCode: 'SG', items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }),
 })
 
 beforeEach(() => {
