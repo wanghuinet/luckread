@@ -77,6 +77,21 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
     expect(f.pool.connect).not.toHaveBeenCalled()
   })
 
+  it('requires a durable evidence reference for legal, tax and provider capability attestations', async () => {
+    const f = poolWith()
+    const invalid = {
+      ...input,
+      sourceReferences: [{
+        ...input.sourceReferences[0]!,
+        sourceType: 'TAX_REVIEW' as const,
+        evidenceRef: undefined,
+      }],
+    }
+    await expect(createJurisdictionPolicyDraftPostgres(f.pool, invalid))
+      .rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 })
+    expect(f.pool.connect).not.toHaveBeenCalled()
+  })
+
   it('rejects control characters in policy references before database access', async () => {
     const f = poolWith()
     const invalid = { ...input, consumerPolicyRef: 'consumer-policy:\u0000injected' }
