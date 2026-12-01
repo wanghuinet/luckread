@@ -122,7 +122,7 @@ describe('v1 commerce order adapter', () => {
     expect(w07Index).toContain('const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)')
     expect(w07Index).toContain('resolveActiveCreatorMarketAdmission(\n            financePool,')
     expect(w07Index).toContain('const membershipPool = getW07MembershipPostgresPool(runtimeEnv)')
-    expect(w07MarketAdmission).toContain('ORDER BY creator_id, market_code, version DESC')
+    expect(w07MarketAdmission).toContain('ORDER BY creator_id, market_code, declaration_version DESC, version DESC')
     expect(w07MarketAdmission).toContain("p.tax_collection_role IN")
     expect(w07MarketAdmission).toContain("c.status = 'ACTIVE'")
   })
