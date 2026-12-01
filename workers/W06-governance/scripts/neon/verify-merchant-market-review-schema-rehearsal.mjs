@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
@@ -19,7 +19,7 @@ const artifactSha256 = createHash('sha256').update(await readFile(new URL('../..
 const sourceSha256 = createHash('sha256').update(await readFile(new URL('../../../../'+sourcePath,import.meta.url))).digest('hex')
 const pool = new Pool({connectionString,max:2,connectionTimeoutMillis:5000})
 const checks = {exactThreeTables:false,threeExplicitIndexes:false,sixConstraintIndexes:false,twoAppendOnlyTriggers:false,oneTriggerFunction:false,noForeignKeys:false,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false,emptyBusinessTables:false}
-const marker = 'mmr-pg18-' + crypto.randomUUID().replaceAll('-','')
+const marker = 'mmr-pg18-' + randomUUID().replaceAll('-','')
 try {
   const catalog = await pool.query(`
     SELECT
