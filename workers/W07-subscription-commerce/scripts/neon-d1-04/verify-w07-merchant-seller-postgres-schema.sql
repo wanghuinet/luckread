@@ -39,7 +39,12 @@ BEGIN
     'ix_creator_merchant_associations_creator_state','ux_merchant_market_admissions_creator_market_version',
     'ix_merchant_market_admissions_market_state','ix_jurisdiction_policy_market_effective'
   ))<>12 THEN RAISE EXCEPTION 'Merchant/Seller explicit index inventory mismatch'; END IF;
-END $$;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_indexes
+    WHERE schemaname='public' AND indexname='ux_merchant_market_admissions_creator_market_version'
+      AND indexdef LIKE '%(creator_id, market_code, declaration_version)%'
+  ) THEN RAISE EXCEPTION 'Market admission uniqueness must be scoped to declaration_version, not row version'; END IF;
+END $;
 
 INSERT INTO merchant_profiles
 (merchant_id,merchant_type,status,display_name,identity_ref,version,created_at,updated_at)
@@ -103,7 +108,16 @@ INSERT INTO merchant_market_admissions
 VALUES ('mma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','SELECTED',2,1,
         'US','LLC','US','w02-user-1',now(),1,now(),now());
 
-DO $$
+-- A second immutable declaration version for the same creator/market starts
+-- its own row-version counter at one; the unique key must use declaration_version.
+INSERT INTO merchant_market_admissions
+(admission_id,creator_id,merchant_id,market_code,state,association_version,declaration_version,
+ seller_establishment_country,seller_legal_form,seller_tax_residence_country,declared_by_user_id,
+ declaration_submitted_at,version,created_at,updated_at)
+VALUES ('mma_test_0002','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','SELECTED',2,2,
+        'US','LLC','US','w02-user-1',now()+interval '1 second',1,now()+interval '1 second',now()+interval '1 second');
+
+DO $
 BEGIN
   BEGIN
     INSERT INTO merchant_market_admissions
