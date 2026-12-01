@@ -28,7 +28,7 @@ async function authorize(request: Request, userId: string, layer: string): Promi
     return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization unavailable')
   }
   if (!response.ok) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization unavailable')
-  const value: unknown = await response.json().catch(() => null)
+  const value: unknown = await response.json().catch((): null => null)
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization unavailable')
   }
@@ -113,7 +113,7 @@ export async function POST(
 
     const creatorResponse = await callW08Creator(request, '/internal/creator/self', 'GET')
     if (!creatorResponse.ok) return errorResponse(503, 'CREATOR_IDENTITY_UNAVAILABLE', 'Creator identity unavailable')
-    const envelope: unknown = await creatorResponse.json().catch(() => null)
+    const envelope: unknown = await creatorResponse.json().catch((): null => null)
     const creatorId =
       envelope && typeof envelope === 'object' && !Array.isArray(envelope)
         ? (envelope as { data?: { creatorId?: unknown } }).data?.creatorId
