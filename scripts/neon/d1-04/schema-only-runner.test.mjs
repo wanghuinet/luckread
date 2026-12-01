@@ -17,7 +17,15 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const manifest = JSON.parse(readFileSync(resolve(root, 'contracts/database/neon-d1-04-shared-migration-manifest.v1.json'), 'utf8'))
-const plan = buildDomainPlan(manifest)
+const readSource = (relativePath) => {
+  const source = readFileSync(resolve(root, relativePath), 'utf8')
+  if (relativePath !== 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json') return source
+  const contract = JSON.parse(source)
+  // Structural planner fixture only; production status remains PENDING until PG18 rehearsal.
+  contract.status = 'W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
+  return JSON.stringify(contract)
+}
+const plan = buildDomainPlan(manifest, { readSource })
 const host = 'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech'
 const url = (overrides = '') =>
   'postgresql://neondb_owner:local-test-only@' + host +
