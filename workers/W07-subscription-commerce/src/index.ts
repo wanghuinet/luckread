@@ -14,6 +14,8 @@ import { handleCommerceRefundRequest } from './refund-http-runtime.js'
 import { handleCommerceBillingReadRequest } from './billing-read-http-runtime.js'
 import { handleHyperswitchWebhookRequest } from './payment-webhook-http-runtime.js'
 import { handleRevenueCatWebhookRequest } from './revenuecat-webhook-http-runtime.js'
+import { handleSumsubBuyerJurisdictionWebhookRequest } from './sumsub-webhook-http-runtime.js'
+import { handleSumsubBuyerVerificationSessionRequest } from './sumsub-verification-session-http-runtime.js'
 import { handleRevenueCatSubscriberReconciliationRequest } from './revenuecat-subscriber-reconciliation-runtime.js'
 import { previewSubscriptionPlanChange } from './subscription-plan-change-preview.js'
 import { createSubscriptionPlanUpgradeCheckout } from './subscription-plan-change-checkout.js'
@@ -43,6 +45,11 @@ interface Env {
   HYPERSWITCH_API_KEY?: string
   HYPERSWITCH_MERCHANT_ID?: string
   HYPERSWITCH_WEBHOOK_SECRET?: string
+  SUMSUB_WEBHOOK_SECRET?: string
+  SUMSUB_APP_TOKEN?: string
+  SUMSUB_SECRET_KEY?: string
+  SUMSUB_VERIFICATION_LEVEL?: string
+  SUMSUB_ENVIRONMENT?: string
   REVENUECAT_WEBHOOK_AUTHORIZATION?: string
   REVENUECAT_WEBHOOK_SIGNING_SECRET?: string
   REVENUECAT_ALLOWED_APP_IDS?: string
@@ -241,6 +248,29 @@ export default {
         await applyRateLimit(originLimiter, 'origin:webhook')
         const webhookResponse = await handleRevenueCatWebhookRequest(request, runtimeEnv)
         if (webhookResponse) return webhookResponse
+      }
+
+      if (new URL(request.url).pathname === '/internal/webhooks/sumsub/buyer-jurisdiction') {
+        const originLimiter = runtimeEnv.SUBSCRIPTION_ORIGIN_GLOBAL_LIMITER
+        if (!originLimiter) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        await applyRateLimit(originLimiter, 'origin:webhook')
+        const webhookResponse = await handleSumsubBuyerJurisdictionWebhookRequest(request, runtimeEnv)
+        if (webhookResponse) return webhookResponse
+      }
+
+      if (new URL(request.url).pathname === '/internal/buyer-jurisdiction/verification-session') {
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const buyerUserId = requirePrincipal(request)
+        const sessionRequest = new Request(request, {
+          headers: new Headers(request.headers),
+        })
+        sessionRequest.headers.set('X-LuckRead-Principal-User-Id', buyerUserId)
+        const sessionResponse = await handleSumsubBuyerVerificationSessionRequest(sessionRequest, runtimeEnv)
+        if (sessionResponse) return sessionResponse
       }
 
       if (new URL(request.url).pathname === '/internal/subscriptions/reconcile-revenuecat') {

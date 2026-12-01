@@ -2387,6 +2387,21 @@
       ]
     },
     {
+      "operationId": "createBuyerJurisdictionVerificationSession",
+      "method": "POST",
+      "path": "/v1/buyer/jurisdiction/verification-session",
+      "openapiPath": "/buyer/jurisdiction/verification-session",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/buyer/jurisdiction/verification-session",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
       "operationId": "postCommentsCommentIdLikes",
       "method": "POST",
       "path": "/v1/comments/{commentId}/likes",
@@ -3450,6 +3465,21 @@
       "featureIds": [],
       "schemaRef": "",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/webhooks/revenuecat",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "receiveSumsubBuyerJurisdictionWebhook",
+      "method": "POST",
+      "path": "/v1/webhooks/sumsub/buyer-jurisdiction",
+      "openapiPath": "/webhooks/sumsub/buyer-jurisdiction",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/webhooks/sumsub/buyer-jurisdiction",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
         "contracts/api/api-inventory.v1.json"

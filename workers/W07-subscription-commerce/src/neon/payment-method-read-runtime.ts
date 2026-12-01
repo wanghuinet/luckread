@@ -168,3 +168,12 @@ export function getW07OrderCreatePersistenceStore(
   orderCreateStores.set(binding, store)
   return store
 }
+
+
+/** Shared finance Neon pool for signed buyer-jurisdiction evidence inbox persistence. */
+export function getW07BuyerJurisdictionWebhookPool(
+  env: W07PaymentMethodReadRuntimeEnv,
+  poolFactory: W07PoolFactory = (config) => new Pool(config),
+): W07WebhookPostgresPool {
+  return getW07PostgresPool(env, poolFactory) as unknown as W07WebhookPostgresPool
+}
