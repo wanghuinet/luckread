@@ -195,7 +195,7 @@ const requireModerationPermission = (
   const required = MODERATION_OPERATION_PERMISSIONS[operationId]
   if (
     !/^L[0-8]$/.test(principal.layer) ||
-    Number(principal.layer.slice(1)) < 6 ||
+    Number(principal.layer.slice(1)) < (operationId === 'reviewMerchantMarket' ? 7 : 6) ||
     !required ||
     request.headers.get('X-LuckRead-Authz-Decision') !== 'ALLOW' ||
     request.headers.get('X-LuckRead-Authz-Permission') !== required.permission ||
@@ -1243,8 +1243,10 @@ export default {
         if (reviewerScope !== 'platform') throw new ModerationRuntimeError('PERMISSION_DENIED', 403)
         const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         const ifMatch = request.headers.get('If-Match')?.trim() ?? ''
-        if (!idempotencyKey || idempotencyKey.length > 128 || !ifMatch) throw new ModerationRuntimeError('PRECONDITION_REQUIRED', 428)
-        const body = await request.json() as Record<string, unknown>
+        if (!/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey) || !ifMatch) throw new ModerationRuntimeError('PRECONDITION_REQUIRED', 428)
+        const reviewRequestId = decodeURIComponent(marketReviewMatch[1])
+        if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(reviewRequestId)) throw new ModerationRuntimeError('VALIDATION_FAILED', 400)
+        const body = await readBoundedAuditJson(request, 16_384) as Record<string, unknown>
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
           !['APPROVED','REJECTED','NEEDS_INFORMATION'].includes(String(body.outcome)) ||
           typeof body.expectedVersion !== 'number' || !Number.isSafeInteger(body.expectedVersion) ||
@@ -1257,7 +1259,7 @@ export default {
         const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical))
         const requestHash = Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
         const result = await createPostgresMerchantMarketReviewStore(getW06ModerationPostgresPool(env)).decide({
-          reviewRequestId:decodeURIComponent(marketReviewMatch[1]),reviewerUserId:principal.userId,reviewerLayer:principal.layer,
+          reviewRequestId,reviewerUserId:principal.userId,reviewerLayer:principal.layer,
           reviewerScope,decisionId:'mmrd_'+crypto.randomUUID().replaceAll('-',''),
           outcome:body.outcome as 'APPROVED'|'REJECTED'|'NEEDS_INFORMATION',reasonCode:body.reasonCode,
           evidenceRefs:body.evidenceRefs as string[],expectedVersion:body.expectedVersion,ifMatch,idempotencyKey,requestHash,
