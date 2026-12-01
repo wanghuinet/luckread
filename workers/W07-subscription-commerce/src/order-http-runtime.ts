@@ -37,6 +37,8 @@ type OrderRuntimeDependencies = Readonly<{
   getOrderCreateStore?: (env: OrderRuntimeEnv) => OrderCreatePersistenceStore | undefined;
   /** Must be an admitted pricing authority that returns immutable offer versions, discounts, and tax decisions. */
   resolvePricing?: (request: unknown) => Promise<AuthoritativelyPricedOrder>;
+  /** Must verify the latest active W07 Creator/market admission before any price or order write. */
+  resolveMarketAdmission?: (request: unknown) => Promise<void>;
 }>;
 
 type OrderRoute =
@@ -177,6 +179,14 @@ export async function handleCommerceOrderRequest(
           : 'Idempotency-Key is invalid';
         return errorResponse(keyValidation.error.status, keyValidation.error.code, message);
       }
+
+      // Market eligibility is a mandatory precondition for every paid membership
+      // order. The trusted market is resolved by W01; browser country, locale and IP
+      // are not accepted as transaction jurisdiction evidence.
+      if (!dependencies.resolveMarketAdmission) {
+        return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Order creation is disabled until the trusted market admission check is available');
+      }
+      await dependencies.resolveMarketAdmission(body);
 
       // No admitted discount/tax assessment integration is wired into the production
       // handler yet. Never silently synthesize zero discount or zero tax, even
