@@ -170,7 +170,7 @@ export async function createJurisdictionPolicyDraftPostgres(
        VALUES ($1,$2,$3,$4,$5,$6,'DRAFT','CREATOR',$7,$8,$9,$10::jsonb,$11,$12,$13)`,
       [input.policyId,input.marketCode,input.productType,input.transactionType,policyVersion,policyHash,
        input.taxCollectionRole,input.taxClassificationRef,input.consumerPolicyRef,
-       JSON.stringify(input.sourceReferences),input.effectiveFrom,input.effectiveUntil,input.createdAt],
+       JSON.stringify(input.sourceReferences.map((source) => ({ ...source, evidenceRef: source.evidenceRef ?? null }))),input.effectiveFrom,input.effectiveUntil,input.createdAt],
     )
     await client.query(
       `INSERT INTO audit_events
