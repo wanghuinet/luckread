@@ -24,6 +24,12 @@ describe('Sumsub buyer verification access token', () => {
       .rejects.toBeInstanceOf(SumsubAccessTokenError)
   })
 
+  it('refuses production credentials until the production gate is explicitly admitted', async () => {
+    await expect(createSumsubBuyerVerificationSession('user-123', {
+      ...env, SUMSUB_ENVIRONMENT: 'production',
+    }, vi.fn())).rejects.toMatchObject({ code: 'CONFIGURATION_MISSING' })
+  })
+
   it('does not return a token if provider responds for a different applicant', async () => {
     await expect(createSumsubBuyerVerificationSession('user-123', env, vi.fn(async () =>
       Response.json({ token: 'wrong-user-token', userId: 'user-456' }),
