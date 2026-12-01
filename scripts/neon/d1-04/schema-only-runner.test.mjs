@@ -33,7 +33,7 @@ test('D1-04 plan includes six translated slices and the native W07 Merchant/Sell
   assert.equal(plan.indexes.length, 43)
   assert.equal(manifest.expected.constraintIndexes, 38)
   assert.equal(manifest.expected.constraintIndexNames.length, manifest.expected.constraintIndexes)
-  assert.equal(plan.triggers.length, 99)
+  assert.equal(plan.triggers.length, 103)
   assert.equal(plan.functions.length, 8)
   assert.deepEqual(plan.entries[6].entry.sourceMigrations, [])
   assert.equal(plan.references.length, 0)
