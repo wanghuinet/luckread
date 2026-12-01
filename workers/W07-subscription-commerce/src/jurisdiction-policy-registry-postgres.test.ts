@@ -57,6 +57,7 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
       policyVersion: 5,
       policyHash: expect.stringMatching(/^[a-f0-9]{64}$/),
       status: 'DRAFT',
+      replayed: false,
     })
     expect(f.calls.map((call) => call.sql)).toEqual(expect.arrayContaining([
       'BEGIN',
@@ -93,7 +94,7 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
       status: 'DRAFT',
     } })
     const replay = await createJurisdictionPolicyDraftPostgres(retryPool.pool, input)
-    expect(replay).toEqual(first)
+    expect(replay).toEqual({ ...first, replayed: true })
     expect(retryPool.calls.some((call) => call.sql.includes('INSERT INTO jurisdiction_policy_versions'))).toBe(false)
     expect(retryPool.calls.some((call) => call.sql.includes('INSERT INTO audit_events'))).toBe(false)
     expect(retryPool.calls).toContainEqual({ sql: 'COMMIT', values: undefined })
