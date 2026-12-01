@@ -276,6 +276,9 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
       'jurisdiction-policy-review-approval:' + input.policyId,
     ])
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+      'jurisdiction-policy-review-approval:idempotency:' + input.actorUserId + ':' + input.idempotencyKey,
+    ])
     const selected = await client.query<Record<string, unknown>>(
       'SELECT policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,status ' +
       'FROM jurisdiction_policy_versions WHERE policy_id=$1 FOR SHARE',
@@ -293,15 +296,30 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
     }
 
     const previous = await client.query<Record<string, unknown>>(
-      'SELECT action,after_json FROM audit_events WHERE event_id=$1 FOR UPDATE',
-      [eventId],
+      `SELECT event_id,action,actor_json,after_json FROM audit_events
+       WHERE event_id=$1 OR (
+         action='jurisdiction.policy.review_approval_consumed'
+         AND actor_json->>'actorId'=$2
+         AND after_json->>'idempotencyKey'=$3
+       )
+       FOR UPDATE`,
+      [eventId, input.actorUserId, input.idempotencyKey],
     )
     if (previous.rows.length) {
-      const previousAfter = typeof previous.rows[0]!.after_json === 'string'
-        ? JSON.parse(String(previous.rows[0]!.after_json))
-        : previous.rows[0]!.after_json
-      if (previous.rows[0]!.action !== 'jurisdiction.policy.review_approval_consumed' ||
+      const prior = previous.rows[0]!
+      const previousActor = typeof prior.actor_json === 'string'
+        ? JSON.parse(String(prior.actor_json))
+        : prior.actor_json
+      const previousAfter = typeof prior.after_json === 'string'
+        ? JSON.parse(String(prior.after_json))
+        : prior.after_json
+      if (previous.rows.length !== 1 ||
+          prior.event_id !== eventId ||
+          prior.action !== 'jurisdiction.policy.review_approval_consumed' ||
+          !previousActor || typeof previousActor !== 'object' ||
+          (previousActor as Record<string, unknown>).actorId !== input.actorUserId ||
           !previousAfter || typeof previousAfter !== 'object' ||
+          (previousAfter as Record<string, unknown>).policyId !== input.policyId ||
           (previousAfter as Record<string, unknown>).policyHash !== input.policyHash ||
           (previousAfter as Record<string, unknown>).decisionId !== input.decisionId ||
           (previousAfter as Record<string, unknown>).idempotencyKey !== input.idempotencyKey ||
