@@ -84,7 +84,15 @@ test('D1-04 combines seven admitted source migrations and a native Merchant/Sell
 
 test('shared schema executor refuses a pending Merchant/Seller rehearsal contract', () => {
   const manifest = loadManifest('D1-04')
-  assert.throws(() => buildDomainPlan(manifest, { readSource, readBytes }),
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json') {
+      return readSource(relativePath)
+    }
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
     /source schema contract does not record a completed local rehearsal/)
 })
 
