@@ -101,7 +101,7 @@ No new D1 binding/fallback, database, Worker, Queue or Service Binding may be in
 ## 7. Global Market and Jurisdiction Data
 
 The logical model must represent:
-- Creator market declaration: establishment country/territory, legal form, tax residence, requested destination market and declaration version.
+- Creator market declaration: each creator/merchant/market admission stores the declared establishment country, legal form, tax-residence country, requesting W02 user reference, submission time and declaration version as an immutable snapshot. These are self-declared facts only, not qualification or approval.
 - Merchant market qualification: per-merchant/per-market state (SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED, UNSUPPORTED), effective dates, expected version, reviewer and decision references, reason code and expiry.
 - Protected evidence references: identity/entity verification, tax registration, licence/permit and PSP onboarding references; never duplicate raw KYC/KYB/tax documents in ordinary Merchant rows, order snapshots, DTOs or logs.
 - Jurisdiction policy version: jurisdiction, product/transaction scope, seller-role rule, tax classification/rule reference, effective interval, source references, approval/reviewer evidence, mandatory disclosure and refund/reporting policy references.
