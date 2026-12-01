@@ -177,7 +177,7 @@ export async function forwardW07SumsubBuyerJurisdictionWebhook(input: {
   const service = await getW07Service()
   const suppliedCorrelation = input.request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
   const correlationId = suppliedCorrelation.length > 0 && suppliedCorrelation.length <= 128 &&
-    !/[\\u0000-\\u001f\\u007f]/.test(suppliedCorrelation) ? suppliedCorrelation : crypto.randomUUID()
+    !/[\u0000-\u001f\u007f]/.test(suppliedCorrelation) ? suppliedCorrelation : crypto.randomUUID()
   const headers = new Headers({
     'X-LuckRead-Caller': 'W01',
     'X-LuckRead-Transport-Version': '1.0',
