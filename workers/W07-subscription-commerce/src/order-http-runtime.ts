@@ -256,7 +256,19 @@ export async function handleCommerceOrderRequest(
         if (!dependencies.resolveMarketAdmission) {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
         }
+        const buyerMarketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? '';
+        if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
+        }
         const marketAdmission = await dependencies.resolveMarketAdmission(validatedRequest);
+        // Defense in depth: the admission and its immutable declaration snapshot
+        // must be for the exact server-injected W01 market, never a body/browser value.
+        if (marketAdmission.marketCode !== buyerMarketCode ||
+            marketAdmission.buyerMarketDeclaration?.marketCode !== buyerMarketCode ||
+            marketAdmission.buyerMarketDeclaration.evidenceType !== 'BUYER_DECLARATION' ||
+            marketAdmission.buyerMarketDeclaration.evidenceStatus !== 'DECLARED_UNVERIFIED') {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
+        }
         if (!dependencies.resolvePricing) {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
         }
