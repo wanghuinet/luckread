@@ -19,6 +19,11 @@ Official provider documentation reviewed:
 - PoA results API: https://docs.sumsub.com/reference/get-poa-check-results — latest active PoA check.
 - Webhook results: https://docs.sumsub.com/docs/receive-and-interpret-results-via-api — GREEN/RED outcomes and rejection types.
 - Non-document residency checks: https://docs.sumsub.com/docs/handle-results-address-verification — government-database residency result flow.
+- SDK access token: https://docs.sumsub.com/reference/generate-access-token — 600-second buyer-bound token, with `userId` correlated to the integrator's external user ID.
+- API request authentication: https://docs.sumsub.com/reference/authentication — HMAC-SHA256 over timestamp + uppercase method + URI + exact request body.
+- Applicant proof-step status: https://docs.sumsub.com/reference/get-status-of-verification-steps — check-level result and document type/country; a generic applicant GREEN is not enough to infer PoA.
+
+The current implementation adds only the authenticated W01 → W07 token-issuance path and backend request signing. It does not yet initialize the Sumsub WebSDK in APP/H5/PC, reconcile applicant/document proof results, or promote a buyer address to trusted evidence.
 
 No SDK/runtime dependency is added by this foundation. No Sumsub account, credentials, commercial terms, DPA, hosting region, retention schedule, or production coverage is assumed. Those require procurement/privacy/security review. Sandbox results are never production evidence.
 
