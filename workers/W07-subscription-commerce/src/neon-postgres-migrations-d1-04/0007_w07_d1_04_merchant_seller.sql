@@ -332,6 +332,30 @@ BEGIN
           RAISE EXCEPTION 'forbidden market admission transition' USING ERRCODE='23514';
         END IF;
       END IF;
+      -- Every admission row, including SELECTED, must be anchored to the
+      -- exact non-revoked creator/merchant association and a retained merchant.
+      IF NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
+        WHERE m.merchant_id=NEW.merchant_id AND m.status<>'CLOSED') THEN
+        RAISE EXCEPTION 'market admission requires an existing non-closed merchant' USING ERRCODE='23514';
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM public.creator_merchant_associations a
+        WHERE a.creator_id=NEW.creator_id AND a.merchant_id=NEW.merchant_id
+          AND a.version=NEW.association_version AND a.status IN ('PENDING_REVIEW','ACTIVE','SUSPENDED')) THEN
+        RAISE EXCEPTION 'market admission requires the exact existing non-revoked creator/merchant association version' USING ERRCODE='23514';
+      END IF;
+      IF NEW.state IN ('SELECTED','REVIEW_REQUIRED','ACTIVE') AND NOT EXISTS (
+        SELECT 1 FROM public.merchant_profiles m
+        WHERE m.merchant_id=NEW.merchant_id AND m.status IN ('PENDING','ACTIVE')
+      ) THEN
+        RAISE EXCEPTION 'market admission cannot progress while merchant is restricted or suspended' USING ERRCODE='23514';
+      END IF;
+      IF NEW.state IN ('SELECTED','REVIEW_REQUIRED','ACTIVE') AND NOT EXISTS (
+        SELECT 1 FROM public.creator_merchant_associations a
+        WHERE a.creator_id=NEW.creator_id AND a.merchant_id=NEW.merchant_id
+          AND a.version=NEW.association_version AND a.status IN ('PENDING_REVIEW','ACTIVE')
+      ) THEN
+        RAISE EXCEPTION 'market admission cannot progress while creator/merchant association is suspended' USING ERRCODE='23514';
+      END IF;
       IF NEW.state='ACTIVE' THEN
         IF NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
           WHERE m.merchant_id=NEW.merchant_id AND m.status='ACTIVE') THEN
