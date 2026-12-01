@@ -12,7 +12,6 @@ const paths = {
   entityBoundary: 'contracts/transport/d1-03-entity-owner-boundary.v1.json',
   accessBoundary: 'contracts/transport/worker-d1-access-boundary.v1.json',
   w06Schema: 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json',
-  w06MarketSchema: 'contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json',
   w09Schema: 'contracts/database/neon-d1-03-w09-platform-schema.v1.json',
   w10Schema: 'contracts/database/neon-d1-03-w10-execution-schema.v1.json',
   w09Reconciliation: 'contracts/database/neon-d1-03-w09-owner-reconciliation.v1.json',
@@ -25,8 +24,6 @@ const paths = {
   w11Wrangler: 'workers/W11-growth-campaign-analytics-operations/wrangler.jsonc',
   sharedRunner: 'scripts/neon/shared-domain-schema-runner.mjs',
   w06Artifact: 'workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql',
-  w06MarketArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql',
-  w06MarketSource: 'workers/W06-governance/migrations/0004_merchant_market_review_v1.sql',
   w09Artifact: 'workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql',
   w10Artifact: 'workers/W10-async/src/neon-postgres-migrations/0001_w10_d1_03_async_execution.sql',
 }
@@ -79,7 +76,6 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   const entityBoundary = readJson(paths.entityBoundary, readSource)
   const accessBoundary = readJson(paths.accessBoundary, readSource)
   const w06Schema = readJson(paths.w06Schema, readSource)
-  const w06MarketSchema = readJson(paths.w06MarketSchema, readSource)
   const w09Schema = readJson(paths.w09Schema, readSource)
   const w10Schema = readJson(paths.w10Schema, readSource)
   const w09Reconciliation = readJson(paths.w09Reconciliation, readSource)
@@ -114,7 +110,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const pins = review.review?.reviewedSourcePins
-  if (!Array.isArray(pins) || pins.length < 18) fail('review must pin every ownership, runner and D1-03 SQL source file')
+  if (!Array.isArray(pins) || pins.length < 15) fail('review must pin every ownership, runner and D1-03 SQL source file')
   const pinnedPaths = new Set()
   for (const pin of pins) {
     if (!pin || typeof pin.path !== 'string' || pinnedPaths.has(pin.path) ||
@@ -127,8 +123,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   }
   for (const requiredPath of [
     paths.sharedRunner, paths.manifest, paths.entityBoundary, paths.accessBoundary,
-    paths.w06Schema, paths.w06MarketSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
-    paths.w06MarketArtifact, paths.w06MarketSource,
+    paths.w06Schema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
     paths.w09Artifact, paths.w10Artifact,
   ]) {
     if (!pinnedPaths.has(requiredPath)) fail('review does not pin required source: ' + requiredPath)
@@ -161,15 +156,6 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
       dependsOn: [],
     },
     {
-      migrationId: 'd1-03-w06-merchant-market-review-v1',
-      ownerWorker: 'W06',
-      logicalOwnerWorker: 'W06',
-      order: 150,
-      artifact: paths.w06MarketArtifact,
-      contract: paths.w06MarketSchema,
-      dependsOn: ['d1-03-w06-moderation-schema-v1'],
-    },
-    {
       migrationId: 'd1-03-w09-platform-schema-v1',
       ownerWorker: 'W09',
       logicalOwnerWorker: 'W09',
@@ -190,7 +176,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     },
   ]
   if (!Array.isArray(manifest.entries) || manifest.entries.length !== expectedEntries.length) {
-    fail('D1-03 must have exactly four admitted W06 base, W06 market-review, W09 and W10 schema entries')
+    fail('D1-03 must have exactly the three admitted W06/W09/W10 schema entries')
   }
   for (let index = 0; index < expectedEntries.length; index++) {
     const actual = manifest.entries[index]
@@ -279,21 +265,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
       !w06Schema.scope?.excludedEntities?.some((item) => item.entity === 'AuditEvent')) {
     fail('W06 schema must keep seven admitted tables and exclude Appeal/AuditEvent')
   }
-  assertD103Target(w06MarketSchema,'W06 merchant market review')
-  if (w06MarketSchema.primaryOwner?.worker !== 'W06' ||
-      !String(w06MarketSchema.status ?? '').includes('REHEARSAL_PASSED') ||
-      !sameSet(w06MarketSchema.scope?.includedTables ?? [], [
-        'merchant_market_review_requests','merchant_market_review_decisions','merchant_market_review_idempotency',
-      ]) ||
-      w06MarketSchema.totals?.tables !== 3 ||
-      w06MarketSchema.totals?.explicitIndexes !== 3 ||
-      w06MarketSchema.totals?.triggers !== 2 ||
-      w06MarketSchema.totals?.triggerFunctions !== 1 ||
-      w06MarketSchema.totals?.foreignKeys !== 0 ||
-      w06MarketSchema.primaryOwner?.postgresArtifact !== paths.w06MarketArtifact) {
-    fail('W06 merchant market review schema must have a passed PG18 rehearsal and exact three-table append-only inventory')
-  }
-    if (!sameSet(w09Schema.primaryOwner?.entities ?? [], ['AuditEvent','NotificationPushEndpoint']) ||
+  if (!sameSet(w09Schema.primaryOwner?.entities ?? [], ['AuditEvent','NotificationPushEndpoint']) ||
       !sameSet(Object.keys(w09Schema.schema?.tables ?? []), ['audit_events','notification_push_endpoints'])) {
     fail('W09 schema must own only AuditEvent and NotificationPushEndpoint physical tables in this slice')
   }
@@ -347,7 +319,6 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
 
   const sqlByOwner = [
     {owner:'W06',path:paths.w06Artifact,sql:readSource(paths.w06Artifact),tables:w06Schema.scope.includedTables},
-    {owner:'W06',path:paths.w06MarketArtifact,sql:readSource(paths.w06MarketArtifact),tables:w06MarketSchema.scope.includedTables},
     {owner:'W09',path:paths.w09Artifact,sql:readSource(paths.w09Artifact),tables:Object.keys(w09Schema.schema.tables)},
     {owner:'W10',path:paths.w10Artifact,sql:readSource(paths.w10Artifact),tables:Object.keys(w10Schema.schema.tables)},
   ]
@@ -379,15 +350,15 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     allTriggers.push(...triggers)
     allFunctions.push(...functions)
     allReferences.push(...refs)
-    ownerTableCounts[item.owner] = (ownerTableCounts[item.owner] ?? 0) + tables.length
+    ownerTableCounts[item.owner] = tables.length
   }
 
-  if (new Set(allTables).size !== 18 ||
-      new Set(allIndexes).size !== 25 ||
-      allTriggers.length !== 4 ||
-      allFunctions.length !== 2 ||
+  if (new Set(allTables).size !== 15 ||
+      new Set(allIndexes).size !== 22 ||
+      allTriggers.length !== 2 ||
+      allFunctions.length !== 1 ||
       allReferences.length !== 2) {
-    fail('D1-03 SQL bundle catalog totals differ from 18 tables / 25 indexes / 4 triggers / 2 functions / 2 FKs')
+    fail('D1-03 SQL bundle catalog totals differ from 15 tables / 22 indexes / 2 triggers / 1 function / 2 FKs')
   }
   if (!runner.includes("if (argv.includes('--remote-neon'))") ||
       !runner.includes("remote Neon execution is deliberately unavailable") ||
@@ -407,22 +378,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
       review.review.d1Postflight.remoteNeonTouched !== false ||
       review.review.d1Postflight.cloudflareD1Touched !== false ||
       review.review.d1Postflight.remoteApplyReady !== false) {
-    fail('review evidence does not match the completed historical D1-03 PostgreSQL 18 postflight')
-  }
-  const extension = review.review.admissionExtensionRehearsal
-  if (!extension ||
-      extension.domainId !== 'D1-03' ||
-      extension.databaseName !== 'luckread_governance' ||
-      extension.tables !== 3 ||
-      extension.explicitIndexes !== 3 ||
-      extension.triggers !== 2 ||
-      extension.triggerFunctions !== 1 ||
-      extension.foreignKeys !== 0 ||
-      extension.businessRows !== 0 ||
-      extension.remoteNeonTouched !== false ||
-      extension.cloudflareD1Touched !== false ||
-      extension.remoteApplyReady !== false) {
-    fail('W06 merchant market review extension evidence does not match the completed local PostgreSQL 18 rehearsal')
+    fail('review evidence does not match the completed D1-03 PostgreSQL 18 postflight')
   }
 
   const result = {

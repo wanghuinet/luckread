@@ -118,6 +118,7 @@ jobs:
           set -euo pipefail
           node --check workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs
           node --check workers/W06-governance/scripts/neon/rehearse-moderation-queue-postgres-runtime.mjs
+          node --check workers/W06-governance/scripts/neon/verify-merchant-market-review-schema-rehearsal.mjs
           node --check workers/W06-governance/scripts/rehearse-moderation-write-postgres-runtime.mjs
           node --test workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.test.mjs
           node workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs
