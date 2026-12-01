@@ -74,3 +74,11 @@ No raw address or identity-document data belongs in order snapshots or analytics
 ## 8. Non-negotiable prohibitions
 
 Do not infer legal/tax residence from a buyer's country selector. Do not silently fall back to IP, GPS, locale, card BIN, creator country or a payment profile. Do not weaken creator admission, payment safety, authorization, idempotency, order/entitlement consistency or any market-specific legal requirement to simplify implementation.
+
+
+## 9. Checkout buyer-market declaration implementation slice
+
+- Checkout request includes `buyerMarketCode` (ISO country plus optional region). W01 validates it, authenticates the buyer, strips it from the W07 order body, and injects only the trusted `X-LuckRead-Resolved-Buyer-Market` service-binding header.
+- W07 matches the exact market code against the existing active creator-market admission, approved jurisdiction policy, seller qualification, PSP route and W06 decision. No fallback to country-only, creator country, IP, locale, GPS, card BIN or profile fields is allowed.
+- The immutable order-line snapshot records `BUYER_DECLARATION`, `DECLARED_UNVERIFIED`, the declared market and server resolution timestamp alongside the existing creator-market/policy snapshot. This does not assert verified residence or tax residence.
+- No separate buyer address, KYC, identity document or Sumsub SDK is required for this declaration-only checkout path. A market remains unavailable unless its existing reviewed admission and provider/tax decisions are active.

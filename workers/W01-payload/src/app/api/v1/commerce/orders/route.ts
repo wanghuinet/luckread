@@ -10,6 +10,7 @@ import {
   mapOrderAdapterError,
   orderAdapterError,
   readBoundedOrderBody,
+  validateBuyerMarketCode,
   validateCreatedCommerceOrderEnvelope,
   validateOrderIdempotencyKey,
 } from '../../../../../commerce/w07-commerce-client.js'
@@ -35,13 +36,19 @@ export async function POST(request: Request): Promise<Response> {
 
     const parsed = await readBoundedOrderBody(request)
     if (parsed.ok === false) return parsed.response
+    if (!parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) return orderAdapterError(400, 'VALIDATION_FAILED', 'Buyer market and order items are required')
+    const checkoutInput = parsed.value as Record<string, unknown>
+    if (Object.keys(checkoutInput).some((key) => !['buyerMarketCode', 'items'].includes(key))) return orderAdapterError(400, 'VALIDATION_FAILED', 'Order request contains unsupported fields')
+    const buyerMarketCode = validateBuyerMarketCode(checkoutInput.buyerMarketCode)
+    if (!buyerMarketCode || !Array.isArray(checkoutInput.items)) return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid buyer billing country/region and order items are required')
 
     const w07Response = await callW07Subscription({
       request,
       pathname: '/commerce/orders',
       method: 'POST',
       principal,
-      body: parsed.value,
+      resolvedBuyerMarketCode: buyerMarketCode,
+      body: { items: checkoutInput.items },
     })
     if (!w07Response.ok) return w07Response
     if (w07Response.status !== 200 && w07Response.status !== 201) {
