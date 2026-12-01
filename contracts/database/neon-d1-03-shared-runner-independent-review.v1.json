@@ -85,7 +85,7 @@
       },
       {
         "path": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
-        "gitBlobSha1": "62f32e0f10b00cd81416e91110d057052163c6c0"
+        "gitBlobSha1": "37f88d89b85c63ee4e6558d423354aaf1c9311fd"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql",
