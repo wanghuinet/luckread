@@ -7,6 +7,7 @@ on:
       - '.github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml'
       - '.github/workflows/d1-03-entity-owner-boundary-gate.yml'
       - 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json'
+      - 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json'
       - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
       - 'contracts/transport/d1-03-entity-owner-boundary.v1.json'
       - 'contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json'
@@ -45,6 +46,7 @@ on:
       - '.github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml'
       - '.github/workflows/d1-03-entity-owner-boundary-gate.yml'
       - 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json'
+      - 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json'
       - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
       - 'contracts/transport/d1-03-entity-owner-boundary.v1.json'
       - 'contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json'
@@ -119,6 +121,7 @@ jobs:
           node --check workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs
           node --check workers/W06-governance/scripts/neon/rehearse-moderation-queue-postgres-runtime.mjs
           node --check workers/W06-governance/scripts/neon/verify-merchant-market-review-schema-rehearsal.mjs
+          node --check workers/W06-governance/scripts/neon/verify-jurisdiction-policy-review-schema-rehearsal.mjs
           node --check workers/W06-governance/scripts/rehearse-moderation-write-postgres-runtime.mjs
           node --test workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.test.mjs
           node workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs
@@ -142,6 +145,15 @@ jobs:
             --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
             --file workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql
 
+      - name: Apply W06 jurisdiction policy review extension to disposable PostgreSQL 18
+        env:
+          D1_03_W06_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_d1_03_w06_rehearsal
+        run: |
+          set -euo pipefail
+          psql "$D1_03_W06_LOCAL_DATABASE_URL" \
+            --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
+            --file workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql
+
       - name: Install pinned W02 PostgreSQL driver and TypeScript runner
         working-directory: workers/W02-identity
         run: npm install --ignore-scripts --no-audit --no-fund
@@ -154,6 +166,14 @@ jobs:
           REHEARSAL_SOURCE_COMMIT_SHA: ${{ github.sha }}
         run: node ../../workers/W06-governance/scripts/neon/verify-merchant-market-review-schema-rehearsal.mjs
 
+
+      - name: Verify jurisdiction policy review catalog and append-only guards
+        working-directory: workers/W02-identity
+        env:
+          D1_03_W06_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_d1_03_w06_rehearsal
+          D1_03_W06_POLICY_REVIEW_POSTGRES_REPORT: ../../artifacts/neon/d1-03-w06-jurisdiction-policy-review-postflight.json
+          REHEARSAL_SOURCE_COMMIT_SHA: ${{ github.sha }}
+        run: node ../../workers/W06-governance/scripts/neon/verify-jurisdiction-policy-review-schema-rehearsal.mjs
 
       - name: Verify catalog, constraints and rollback-only fixture semantics
         env:
@@ -198,5 +218,6 @@ jobs:
             artifacts/neon/d1-03-w06-moderation-queue-postgres-runtime-postflight.json
             artifacts/neon/d1-03-w06-moderation-write-postgres-runtime-postflight.json
             artifacts/neon/d1-03-w06-merchant-market-review-postflight.json
+            artifacts/neon/d1-03-w06-jurisdiction-policy-review-postflight.json
           if-no-files-found: error
           retention-days: 90
