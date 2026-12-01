@@ -37,7 +37,7 @@
     "reviewedSourcePins": [
       {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "75e4c6c0c74e890485aa7bd3166be4ab50e69454"
+        "gitBlobSha1": "0b415075499a1a46401c6c9f97da217423270535"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
@@ -200,7 +200,7 @@
     }
   },
   "reviewChecks": [
-    "The D1-03 manifest has exactly four ordered migrations: W06 moderation, W06 merchant market review, W09 platform, and W10 logical async execution.",
+    "The D1-03 manifest has exactly five ordered migrations: W06 moderation, W06 merchant market review, W06 jurisdiction policy review, W09 platform, and W10 logical async execution.",
     "The W10 migration is recorded in the shared ledger as W09 because W09 is the sole D1-03 Wrangler migration-config owner; the logical entity owner remains W10.",
     "W06 owns the seven admitted moderation/report tables. Appeal and AuditEvent are excluded from the W06 physical artifact.",
     "W09 owns audit_events and notification_push_endpoints. W05 retains only its exact scoped NotificationPushEndpoint delegation.",
