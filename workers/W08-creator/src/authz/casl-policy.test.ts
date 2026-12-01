@@ -625,3 +625,12 @@ describe('creator market declaration authorization', () => {
     })).toMatchObject({ decision: 'DENY' })
   })
 })
+
+describe('creator market read authorization', () => {
+  it('allows only an active L3+ creator to read their own market declarations', () => {
+    expect(evaluate({ layer:'L3', action:'merchant.market.read.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('ALLOW')
+    expect(evaluate({ layer:'L3', action:'merchant.market.read.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-2'} }).decision).toBe('DENY')
+    expect(evaluate({ layer:'L2', action:'merchant.market.read.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
+    expect(evaluate({ layer:'L3', accountState:'RESTRICTED', action:'merchant.market.read.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
+  })
+})

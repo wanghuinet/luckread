@@ -208,3 +208,112 @@ export async function declareCreatorMarketsPostgres(
     client.release()
   }
 }
+
+
+export type CreatorMarketReadResult = Readonly<{
+  merchantId: string
+  creatorId: string
+  associationVersion: number
+  markets: ReadonlyArray<{
+    marketCode: string
+    admissionId: string
+    declarationVersion: number
+    state: 'SELECTED' | 'REVIEW_REQUIRED' | 'ACTIVE' | 'SUSPENDED' | 'UNSUPPORTED'
+    sellerEstablishmentCountry: string
+    sellerLegalForm: string
+    sellerTaxResidenceCountry: string
+    submittedAt: string
+    effectiveAt: string | null
+    expiresAt: string | null
+    version: number
+  }>
+}>
+
+/** Return only the caller-owned merchant's latest safe market snapshots. */
+export async function listCreatorMarketsPostgres(
+  pool: W07WebhookPostgresPool,
+  creatorId: string,
+  merchantId: string,
+): Promise<CreatorMarketReadResult> {
+  if (!clean(creatorId, 128) || !clean(merchantId, 128) || !/^mrc_[A-Za-z0-9]{26}$/.test(merchantId)) {
+    throw new CreatorMarketDeclarationError('VALIDATION_FAILED', 400)
+  }
+  let result: { rows: Row[] }
+  try {
+    result = await pool.query<Row>(
+      `WITH current_association AS (
+         SELECT DISTINCT ON (creator_id, merchant_id)
+                creator_id, merchant_id, status, version
+           FROM creator_merchant_associations
+          WHERE creator_id=$1 AND merchant_id=$2
+          ORDER BY creator_id, merchant_id, version DESC
+       )
+       SELECT a.creator_id, a.merchant_id, a.version::text AS association_version,
+              m.status AS merchant_status,
+              latest.admission_id, latest.market_code, latest.state,
+              latest.declaration_version::text AS declaration_version,
+              latest.seller_establishment_country, latest.seller_legal_form,
+              latest.seller_tax_residence_country,
+              latest.declaration_submitted_at, latest.effective_at, latest.expires_at,
+              latest.version::text AS admission_version
+         FROM current_association a
+         JOIN merchant_profiles m ON m.merchant_id=a.merchant_id
+         LEFT JOIN LATERAL (
+           SELECT admission_id, market_code, state, declaration_version,
+                  seller_establishment_country, seller_legal_form,
+                  seller_tax_residence_country, declaration_submitted_at,
+                  effective_at, expires_at, version
+             FROM merchant_market_admissions
+            WHERE creator_id=a.creator_id AND merchant_id=a.merchant_id
+            ORDER BY market_code, declaration_version DESC, version DESC
+         ) latest ON true
+        WHERE a.status IN ('PENDING_REVIEW','ACTIVE')
+          AND m.status IN ('PENDING','ACTIVE')
+        ORDER BY latest.market_code NULLS LAST`,
+      [creatorId, merchantId],
+    )
+  } catch {
+    throw new CreatorMarketDeclarationError('SERVICE_UNAVAILABLE', 503)
+  }
+  const first = result.rows[0]
+  if (!first) throw new CreatorMarketDeclarationError('RESOURCE_NOT_FOUND', 404)
+  const associationVersion = Number(first.association_version)
+  if (!Number.isSafeInteger(associationVersion) || associationVersion < 1) {
+    throw new CreatorMarketDeclarationError('SERVICE_UNAVAILABLE', 503)
+  }
+  const markets = result.rows.filter((row) => typeof row.admission_id === 'string').map((row) => {
+    const state = String(row.state)
+    const declarationVersion = Number(row.declaration_version)
+    const version = Number(row.admission_version)
+    const submittedAt = row.declaration_submitted_at instanceof Date
+      ? row.declaration_submitted_at.toISOString() : String(row.declaration_submitted_at)
+    const effectiveAt = row.effective_at == null ? null :
+      row.effective_at instanceof Date ? row.effective_at.toISOString() : String(row.effective_at)
+    const expiresAt = row.expires_at == null ? null :
+      row.expires_at instanceof Date ? row.expires_at.toISOString() : String(row.expires_at)
+    if (!['SELECTED','REVIEW_REQUIRED','ACTIVE','SUSPENDED','UNSUPPORTED'].includes(state) ||
+        !Number.isSafeInteger(declarationVersion) || declarationVersion < 1 ||
+        !Number.isSafeInteger(version) || version < 1 ||
+        typeof row.market_code !== 'string' ||
+        typeof row.seller_establishment_country !== 'string' ||
+        typeof row.seller_legal_form !== 'string' ||
+        typeof row.seller_tax_residence_country !== 'string' ||
+        !Number.isFinite(Date.parse(submittedAt))) {
+      throw new CreatorMarketDeclarationError('SERVICE_UNAVAILABLE', 503)
+    }
+    return {
+      marketCode: row.market_code,
+      admissionId: String(row.admission_id),
+      declarationVersion,
+      state: state as CreatorMarketReadResult['markets'][number]['state'],
+      sellerEstablishmentCountry: row.seller_establishment_country,
+      sellerLegalForm: row.seller_legal_form,
+      sellerTaxResidenceCountry: row.seller_tax_residence_country,
+      submittedAt,
+      effectiveAt,
+      expiresAt,
+      version,
+    }
+  })
+  return { merchantId, creatorId, associationVersion, markets }
+}

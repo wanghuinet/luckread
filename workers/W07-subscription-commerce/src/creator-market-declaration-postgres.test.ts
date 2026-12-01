@@ -116,3 +116,41 @@ describe('W07 creator multi-market declaration', () => {
     expect(f.calls.some((call) => call.sql === 'ROLLBACK')).toBe(true)
   })
 })
+
+
+describe('W07 creator market declaration read model', () => {
+  it('returns only latest per-market state for the verified owner', async () => {
+    const query = vi.fn(async () => ({ rows: [
+      { creator_id:'creator_01', merchant_id:command.merchantId, association_version:'3', merchant_status:'ACTIVE',
+        admission_id:'mma_latest_gb', market_code:'GB', state:'REVIEW_REQUIRED', declaration_version:'4',
+        seller_establishment_country:'US', seller_legal_form:'LLC', seller_tax_residence_country:'US',
+        declaration_submitted_at:new Date('2026-12-01T10:00:00.000Z'), effective_at:null, expires_at:null, admission_version:'2' },
+      { creator_id:'creator_01', merchant_id:command.merchantId, association_version:'3', merchant_status:'ACTIVE',
+        admission_id:'mma_latest_us', market_code:'US', state:'SELECTED', declaration_version:'2',
+        seller_establishment_country:'US', seller_legal_form:'LLC', seller_tax_residence_country:'US',
+        declaration_submitted_at:new Date('2026-12-01T10:00:00.000Z'), effective_at:null, expires_at:null, admission_version:'1' },
+    ] }))
+    const result = await listCreatorMarketsPostgres({ query } as unknown as W07WebhookPostgresPool, command.creatorId, command.merchantId)
+    expect(result.associationVersion).toBe(3)
+    expect(result.markets.map(m => [m.marketCode,m.declarationVersion,m.state])).toEqual([
+      ['GB',4,'REVIEW_REQUIRED'],['US',2,'SELECTED'],
+    ])
+    expect(query.mock.calls[0]![1]).toEqual([command.creatorId,command.merchantId])
+    expect(query.mock.calls[0]![0]).toContain('ORDER BY market_code, declaration_version DESC, version DESC')
+  })
+
+  it('returns an empty market list for a valid owner with no declarations', async () => {
+    const query = vi.fn(async () => ({ rows: [{
+      creator_id:'creator_01',merchant_id:command.merchantId,association_version:'1',merchant_status:'PENDING',
+      admission_id:null,market_code:null,state:null,declaration_version:null,
+    }] }))
+    const result = await listCreatorMarketsPostgres({ query } as unknown as W07WebhookPostgresPool, command.creatorId, command.merchantId)
+    expect(result.markets).toEqual([])
+  })
+
+  it('does not reveal merchants outside the current allowed association state', async () => {
+    const query = vi.fn(async () => ({ rows: [] }))
+    await expect(listCreatorMarketsPostgres({ query } as unknown as W07WebhookPostgresPool, command.creatorId, command.merchantId))
+      .rejects.toMatchObject({ code:'RESOURCE_NOT_FOUND',status:404 })
+  })
+})

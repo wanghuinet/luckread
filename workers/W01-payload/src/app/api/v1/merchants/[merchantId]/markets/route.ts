@@ -45,14 +45,14 @@ async function readBoundedBody(request: Request): Promise<BodyReadResult> {
   }
 }
 
-async function authorizeMarketDeclaration(request: Request, userId: string, layer: string): Promise<Response | null> {
+async function authorizeMarketAccess(request: Request, userId: string, layer: string, action: 'merchant.market.declare.own' | 'merchant.market.read.own'): Promise<Response | null> {
   let response: Response
   try {
     const authorizationRequest = new Request(request.url, {
       method: 'POST',
       headers: new Headers(request.headers),
       body: JSON.stringify({
-        action: 'merchant.market.declare.own',
+        action,
         resourceType: 'MerchantMarket',
         resourceAttributes: { ownerId: userId },
       }),
@@ -67,8 +67,8 @@ async function authorizeMarketDeclaration(request: Request, userId: string, laye
     return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization unavailable')
   }
   const decision = value as { decision?: unknown; action?: unknown; resourceType?: unknown; policyVersion?: unknown; layer?: unknown }
-  if (decision.decision !== 'ALLOW') return errorResponse(403, 'PERMISSION_DENIED', 'Market declaration permission required')
-  if (decision.action !== 'merchant.market.declare.own' ||
+  if (decision.decision !== 'ALLOW') return errorResponse(403, 'PERMISSION_DENIED', 'Market access permission required')
+  if (decision.action !== action ||
       decision.resourceType !== 'MerchantMarket' ||
       decision.policyVersion !== 'casl-l0-l8-v1' || decision.layer !== layer) {
     return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization unavailable')
@@ -84,10 +84,13 @@ export async function PUT(request: Request, context: { params: Promise<{ merchan
     if (!/^mrc_[A-Za-z0-9]{26}$/.test(merchantId)) {
       return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Merchant not found')
     }
-    if (!request.headers.get('Idempotency-Key')?.trim()) {
+    if (request.method === 'PUT' && !request.headers.get('Idempotency-Key')?.trim()) {
       return errorResponse(428, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key is required')
     }
-    const denied = await authorizeMarketDeclaration(request, principal.userId, principal.layer ?? '')
+    if (request.method !== 'GET' && request.method !== 'PUT') {
+      return new Response(null, { status: 405, headers: { Allow: 'GET, PUT' } })
+    }
+    const denied = await authorizeMarketAccess(request, principal.userId, principal.layer ?? '', request.method === 'GET' ? 'merchant.market.read.own' : 'merchant.market.declare.own')
     if (denied) return denied
     const creatorResponse = await callW08Creator(request, '/internal/creator/self', 'GET')
     if (!creatorResponse.ok) return errorResponse(503, 'CREATOR_IDENTITY_UNAVAILABLE', 'Creator identity unavailable')

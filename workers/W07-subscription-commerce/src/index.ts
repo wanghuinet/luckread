@@ -5,7 +5,7 @@ import { handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 import { createMerchantOnboardingPostgres, MerchantOnboardingError } from './merchant-onboarding-postgres.js'
-import { declareCreatorMarketsPostgres, CreatorMarketDeclarationError } from './creator-market-declaration-postgres.js'
+import { declareCreatorMarketsPostgres, listCreatorMarketsPostgres, CreatorMarketDeclarationError } from './creator-market-declaration-postgres.js'
 import { applyDemoTaxPricing, isDemoPricingEnabled } from './demo-tax-pricing.js'
 import { applyTaxJarSandboxPricing } from './taxjar-sandbox-pricing.js'
 import { handleCommercePaymentIntentRequest } from './payment-intent-http-runtime.js'
@@ -307,6 +307,16 @@ export default {
         return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
       }
       const merchantMarketsMatch = /^\/merchant\/(mrc_[A-Za-z0-9]{26})\/markets$/.exec(paymentMethodPath)
+      if (request.method === 'GET' && merchantMarketsMatch) {
+        requireCreatorLayer(request)
+        const creatorId = requireVerifiedCreatorId(request)
+        const result = await listCreatorMarketsPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          creatorId,
+          merchantMarketsMatch[1]!,
+        )
+        return json({ data: result, requestId: crypto.randomUUID() })
+      }
       if (request.method === 'PUT' && merchantMarketsMatch) {
         requireCreatorLayer(request)
         const creatorId = requireVerifiedCreatorId(request)
