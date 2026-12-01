@@ -65,6 +65,7 @@ export const SUPPORTED_AUTHZ_SUBJECTS = [
   'MerchantMarketReview',
   'MerchantMarket',
   'JurisdictionPolicyReview',
+  'JurisdictionPolicy',
   'Appeal',
   'RoleAssignment',
   'Subscription',
@@ -112,6 +113,7 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'membership.plan.lifecycle.own',
   'merchant.market.review',
   'jurisdiction.policy.review',
+  'jurisdiction.policy.manage',
   'merchant.market.declare.own',
   'merchant.market.read.own',
   'merchant.market.qualify.own',
@@ -130,6 +132,7 @@ const ADMIN_ONLY_ACTIONS = new Set([
   'moderation.decide',
   'merchant.market.review',
   'jurisdiction.policy.review',
+  'jurisdiction.policy.manage',
   'content.unpublish.any',
   'content.hide',
   'comment.moderate',
@@ -293,6 +296,7 @@ function addL7Rules(
   grant('creator.application.review', 'CreatorApplication')
   grant('merchant.market.review', 'MerchantMarketReview')
   grant('jurisdiction.policy.review', 'JurisdictionPolicyReview')
+  grant('jurisdiction.policy.manage', 'JurisdictionPolicy')
   grant('user.read.any', 'User')
   grant('user.restrict.any', 'User', {
     id: { $ne: subjectId },
