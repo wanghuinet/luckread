@@ -24,6 +24,7 @@ Official provider documentation reviewed:
 - Applicant proof-step status: https://docs.sumsub.com/reference/get-status-of-verification-steps — check-level result and document type/country; a generic applicant GREEN is not enough to infer PoA.
 
 The current implementation adds only the authenticated W01 → W07 token-issuance path and backend request signing. It does not yet initialize the Sumsub WebSDK in APP/H5/PC, reconcile applicant/document proof results, or promote a buyer address to trusted evidence.
+The token endpoint currently requires `SUMSUB_ENVIRONMENT=sandbox`; production credentials are rejected. Removing this guard requires a separate explicit production-admission decision after the rollout gates below are evidenced.
 
 No SDK/runtime dependency is added by this foundation. No Sumsub account, credentials, commercial terms, DPA, hosting region, retention schedule, or production coverage is assumed. Those require procurement/privacy/security review. Sandbox results are never production evidence.
 
