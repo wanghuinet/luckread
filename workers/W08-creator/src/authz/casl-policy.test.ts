@@ -556,6 +556,14 @@ describe('CASL L0-L8 authorization policy', () => {
       resourceAttributes: { '$where': 'malformed' },
     }).decision).toBe('DENY')
   })
+  it('restricts jurisdiction policy review to explicitly granted L7/L8 platform administrators', () => {
+    expect(evaluate({layer:'L7',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'ALLOW'})
+    expect(evaluate({layer:'L8',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'ALLOW'})
+    expect(evaluate({layer:'L6',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'DENY'})
+    expect(evaluate({layer:'L7',accountState:'RESTRICTED',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'DENY'})
+    expect(evaluate({layer:'L7',accountState:'FROZEN',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'DENY'})
+  })
+
   it('restricts merchant-market review to explicitly granted L7/L8 administrators', () => {
     expect(evaluate({layer:'L7',action:'merchant.market.review',resourceType:'MerchantMarketReview'})).toMatchObject({decision:'ALLOW'})
     expect(evaluate({layer:'L8',action:'merchant.market.review',resourceType:'MerchantMarketReview'})).toMatchObject({decision:'ALLOW'})
