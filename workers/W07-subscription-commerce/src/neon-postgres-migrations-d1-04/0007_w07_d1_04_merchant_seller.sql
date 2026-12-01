@@ -345,3 +345,106 @@ COMMENT ON TABLE merchant_stores IS 'W07 merchant-owned store records; ownership
 COMMENT ON TABLE merchant_qualifications IS 'W07 seller capability qualification by jurisdiction; evidence is stored by reference only.';
 COMMENT ON TABLE merchant_staff IS 'W07 merchant staff membership; user identity remains owned by W02.';
 COMMENT ON TABLE merchant_scopes IS 'W07 explicit deny-by-default staff resource scopes; settlement scope is read-only.';
+
+-- Creator identity is resolved by W08; W02 user identity remains an opaque
+-- authenticated actor reference. W06 supplies the independent review decision.
+CREATE TABLE creator_merchant_associations (
+  association_id TEXT PRIMARY KEY NOT NULL,
+  creator_id TEXT NOT NULL CHECK (char_length(creator_id) BETWEEN 1 AND 128),
+  merchant_id TEXT NOT NULL CHECK (char_length(merchant_id)=30 AND merchant_id ~ '^mrc_[A-Za-z0-9]{26}$'),
+  creator_identity_authority TEXT NOT NULL DEFAULT 'W08' CHECK (creator_identity_authority='W08'),
+  creator_identity_ref TEXT NOT NULL CHECK (char_length(creator_identity_ref) BETWEEN 1 AND 512),
+  requested_by_user_id TEXT NOT NULL CHECK (char_length(requested_by_user_id) BETWEEN 1 AND 128),
+  status TEXT NOT NULL CHECK (status IN ('PENDING_REVIEW','ACTIVE','SUSPENDED','REVOKED')),
+  review_decision_ref TEXT CHECK (review_decision_ref IS NULL OR char_length(review_decision_ref) BETWEEN 1 AND 512),
+  reviewed_by_user_id TEXT CHECK (reviewed_by_user_id IS NULL OR char_length(reviewed_by_user_id) BETWEEN 1 AND 128),
+  effective_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
+  version BIGINT NOT NULL DEFAULT 1 CHECK (version>=1),
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL CHECK (updated_at>=created_at),
+  CHECK (expires_at IS NULL OR effective_at IS NULL OR expires_at>effective_at),
+  CHECK (status<>'ACTIVE' OR (review_decision_ref IS NOT NULL AND reviewed_by_user_id IS NOT NULL AND effective_at IS NOT NULL))
+);
+CREATE INDEX ix_creator_merchant_associations_creator_state
+  ON creator_merchant_associations (creator_id,status,updated_at DESC);
+
+CREATE TABLE merchant_market_admissions (
+  admission_id TEXT PRIMARY KEY NOT NULL,
+  creator_id TEXT NOT NULL CHECK (char_length(creator_id) BETWEEN 1 AND 128),
+  merchant_id TEXT NOT NULL CHECK (char_length(merchant_id)=30 AND merchant_id ~ '^mrc_[A-Za-z0-9]{26}$'),
+  market_code TEXT NOT NULL CHECK (market_code ~ '^[A-Z]{2}(-[A-Z0-9]{1,8})?$'),
+  state TEXT NOT NULL CHECK (state IN ('SELECTED','REVIEW_REQUIRED','ACTIVE','SUSPENDED','UNSUPPORTED')),
+  association_version BIGINT NOT NULL CHECK (association_version>=1),
+  declaration_version BIGINT NOT NULL CHECK (declaration_version>=1),
+  seller_qualification_ref TEXT,
+  legal_policy_ref TEXT,
+  tax_policy_version TEXT,
+  tax_decision_ref TEXT,
+  psp_route_ref TEXT,
+  review_decision_ref TEXT,
+  reason_code TEXT,
+  effective_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
+  version BIGINT NOT NULL DEFAULT 1 CHECK (version>=1),
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL CHECK (updated_at>=created_at),
+  CHECK (expires_at IS NULL OR effective_at IS NULL OR expires_at>effective_at),
+  CHECK (state<>'ACTIVE' OR (
+    seller_qualification_ref IS NOT NULL AND legal_policy_ref IS NOT NULL
+    AND tax_policy_version IS NOT NULL AND tax_decision_ref IS NOT NULL
+    AND psp_route_ref IS NOT NULL AND review_decision_ref IS NOT NULL
+    AND effective_at IS NOT NULL
+  ))
+);
+CREATE UNIQUE INDEX ux_merchant_market_admissions_creator_market_version
+  ON merchant_market_admissions (creator_id,market_code,version);
+CREATE INDEX ix_merchant_market_admissions_market_state
+  ON merchant_market_admissions (market_code,state,expires_at);
+
+CREATE TABLE jurisdiction_policy_versions (
+  policy_id TEXT PRIMARY KEY NOT NULL,
+  market_code TEXT NOT NULL CHECK (market_code ~ '^[A-Z]{2}(-[A-Z0-9]{1,8})?$'),
+  product_type TEXT NOT NULL CHECK (product_type IN ('PAID_ARTICLE','PAID_VIDEO','MEMBERSHIP','SUBSCRIPTION')),
+  transaction_type TEXT NOT NULL CHECK (transaction_type IN ('INITIAL','RENEWAL','UPGRADE','DOWNGRADE','REFUND','DISPUTE')),
+  policy_version BIGINT NOT NULL CHECK (policy_version>=1),
+  status TEXT NOT NULL CHECK (status IN ('DRAFT','REVIEW_REQUIRED','APPROVED','RETIRED')),
+  seller_role_rule TEXT NOT NULL CHECK (seller_role_rule IN ('CREATOR','PLATFORM_DEEMED_SUPPLIER','REQUIRES_REVIEW')),
+  tax_classification_ref TEXT NOT NULL,
+  tax_calculation_provider_ref TEXT,
+  psp_route_policy_ref TEXT,
+  consumer_policy_ref TEXT,
+  source_references JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(source_references)='array'),
+  approval_ref TEXT,
+  approved_by_user_id TEXT,
+  effective_from TIMESTAMPTZ NOT NULL,
+  effective_until TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL,
+  CHECK (effective_until IS NULL OR effective_until>effective_from),
+  CHECK (status<>'APPROVED' OR (
+    approval_ref IS NOT NULL AND approved_by_user_id IS NOT NULL
+    AND tax_calculation_provider_ref IS NOT NULL AND psp_route_policy_ref IS NOT NULL
+  )),
+  UNIQUE (market_code,product_type,transaction_type,policy_version)
+);
+CREATE INDEX ix_jurisdiction_policy_market_effective
+  ON jurisdiction_policy_versions (market_code,product_type,transaction_type,effective_from DESC);
+
+CREATE FUNCTION w07_d104_jurisdiction_policy_immutable() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'jurisdiction policy versions are immutable; publish a new version'
+    USING ERRCODE='23514';
+END;
+$$;
+CREATE TRIGGER jurisdiction_policy_no_update
+BEFORE UPDATE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+CREATE TRIGGER jurisdiction_policy_no_delete
+BEFORE DELETE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+
+COMMENT ON TABLE creator_merchant_associations IS 'Reviewed W08 creator identity to W07 merchant association; no cross-domain identity copy or client authority.';
+COMMENT ON TABLE merchant_market_admissions IS 'Versioned creator/merchant destination-market admission; only ACTIVE with complete seller, legal, tax and PSP references is eligible for checkout.';
+COMMENT ON TABLE jurisdiction_policy_versions IS 'Append-only, approved jurisdiction policy versions used to resolve transaction-time seller, tax and PSP decisions.';
+
