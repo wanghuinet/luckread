@@ -61,6 +61,27 @@ const planA = 'plan_' + 'a'.repeat(64)
 const planB = 'plan_' + 'b'.repeat(64)
 const unavailablePlan = 'plan_' + 'f'.repeat(64)
 const privatePlan = 'plan_' + 'c'.repeat(64)
+const marketAdmission = {
+  creatorId: 'creator_e2e_01',
+  merchantId: 'mrc_' + 'A'.repeat(26),
+  marketCode: 'US-CA',
+  admissionId: 'mma_e2e_01',
+  admissionVersion: 1,
+  associationVersion: 1,
+  declarationVersion: 1,
+  productSellerRole: 'CREATOR',
+  taxCollectionRole: 'CREATOR_COLLECTS',
+  taxPolicyVersion: 1,
+  taxDecisionRef: 'tax-decision:e2e',
+  taxCalculationProviderRef: 'tax-provider:e2e',
+  pspRouteRef: 'psp-route:e2e',
+  pspRoutePolicyRef: 'psp-policy:e2e',
+  legalPolicyRef: 'jurisdiction:e2e',
+  reviewDecisionRef: 'w06:decision:e2e',
+  sellerEstablishmentCountry: 'US',
+  sellerLegalForm: 'LLC',
+  sellerTaxResidenceCountry: 'US',
+}
 
 function membershipPlanRow(planId, priceMinor) {
   const timestamp = '2026-11-28T12:00:00.000Z'
@@ -168,7 +189,7 @@ function createHarness() {
     getOrderCreateStore: () => store,
     // This legacy order-security harness isolates W01/W07/W06 order behavior;
     // market admission is covered by its dedicated W07 resolver tests.
-    resolveMarketAdmission: async () => undefined,
+    resolveMarketAdmission: async () => marketAdmission,
     resolvePricing: async (request) => {
       state.pricingCalls += 1
       const resolved = await resolveCommerceOrderItems(pool, request)
