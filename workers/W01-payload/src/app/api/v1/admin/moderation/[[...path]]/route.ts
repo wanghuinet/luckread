@@ -84,6 +84,15 @@ const resolvePath = (segments: string[] | undefined): {
       permission: { permission: 'moderation.decide', resourceType: 'ModerationCase' },
     }
   }
+  if (parts.length === 3 && parts[0] === 'jurisdiction-policy' &&
+      parts[1] === 'approvals' && parts[2] === 'consume') {
+    return {
+      pathname: '/internal/jurisdiction-policy/review-approvals/consume',
+      needsBody: true,
+      permission: { permission: 'jurisdiction.policy.manage', resourceType: 'JurisdictionPolicy' },
+      service: 'W07',
+    }
+  }
   if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') {
     return {
       pathname: '/internal/jurisdiction-policy/drafts',
