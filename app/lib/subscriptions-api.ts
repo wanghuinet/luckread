@@ -188,15 +188,7 @@ export function createMembershipOrder(
       !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
     throw new TypeError('A valid buyer billing country/region is required.');
   }
-  const countryCode = buyerMarketCode.split('-')[0]!;
-  try {
-    const countryName = new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode);
-    if (typeof countryName !== 'string' || !countryName || countryName === countryCode || countryName === 'Unknown Region') {
-      throw new TypeError('A valid buyer billing country/region is required.');
-    }
-  } catch {
-    throw new TypeError('A valid buyer billing country/region is required.');
-  }
+  // W01 owns authoritative ISO-country validation; APP validates syntax only.
   const selectedAmountMinor = options.selectedAmountMinor;
   if (selectedAmountMinor !== undefined &&
       (!Number.isSafeInteger(selectedAmountMinor) || selectedAmountMinor < 1 ||
