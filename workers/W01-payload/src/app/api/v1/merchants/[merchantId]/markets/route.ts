@@ -45,7 +45,7 @@ async function readBoundedBody(request: Request): Promise<BodyReadResult> {
   }
 }
 
-async function authorizeMarketDeclaration(request: Request, userId: string): Promise<Response | null> {
+async function authorizeMarketDeclaration(request: Request, userId: string, layer: string): Promise<Response | null> {
   let response: Response
   try {
     const authorizationRequest = new Request(request.url, {
@@ -66,11 +66,11 @@ async function authorizeMarketDeclaration(request: Request, userId: string): Pro
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization unavailable')
   }
-  const decision = value as { decision?: unknown; action?: unknown; resourceType?: unknown; policyVersion?: unknown }
+  const decision = value as { decision?: unknown; action?: unknown; resourceType?: unknown; policyVersion?: unknown; layer?: unknown }
   if (decision.decision !== 'ALLOW') return errorResponse(403, 'PERMISSION_DENIED', 'Market declaration permission required')
   if (decision.action !== 'merchant.market.declare.own' ||
       decision.resourceType !== 'MerchantMarket' ||
-      decision.policyVersion !== 'casl-l0-l8-v1') {
+      decision.policyVersion !== 'casl-l0-l8-v1' || decision.layer !== layer) {
     return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization unavailable')
   }
   return null
@@ -87,7 +87,7 @@ export async function PUT(request: Request, context: { params: Promise<{ merchan
     if (!request.headers.get('Idempotency-Key')?.trim()) {
       return errorResponse(428, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key is required')
     }
-    const denied = await authorizeMarketDeclaration(request, principal.userId)
+    const denied = await authorizeMarketDeclaration(request, principal.userId, principal.layer ?? '')
     if (denied) return denied
     const creatorResponse = await callW08Creator(request, '/internal/creator/self', 'GET')
     if (!creatorResponse.ok) return errorResponse(503, 'CREATOR_IDENTITY_UNAVAILABLE', 'Creator identity unavailable')
