@@ -1,7 +1,7 @@
 import {
   forwardW07SumsubBuyerJurisdictionWebhook,
   W07SubscriptionClientError,
-} from '../../../../../subscription/w07-subscription-client.js'
+} from '../../../../../../subscription/w07-subscription-client.js'
 import { readBoundedProviderWebhookBody } from '../../../../../subscription/provider-webhook-body.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
