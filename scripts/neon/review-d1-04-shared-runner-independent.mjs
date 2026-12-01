@@ -490,10 +490,10 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       evidence.postgresMajor !== 18 ||
       evidence.migrations !== 7 ||
       evidence.sourceMigrations !== 7 ||
-      evidence.tables !== 23 ||
-      evidence.explicitIndexes !== 43 ||
-      evidence.triggers !== 99 ||
-      evidence.triggerFunctions !== 8 ||
+      evidence.tables !== 20 ||
+      evidence.explicitIndexes !== 39 ||
+      evidence.triggers !== 97 ||
+      evidence.triggerFunctions !== 7 ||
       evidence.foreignKeys !== 0 ||
       evidence.controlSeedRows !== 1 ||
       evidence.businessRows !== 0 ||
