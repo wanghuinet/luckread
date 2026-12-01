@@ -293,14 +293,19 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
     }
 
     const previous = await client.query<Record<string, unknown>>(
-      'SELECT action,after_json FROM audit_events WHERE event_id=$1 FOR UPDATE',
+      'SELECT action,actor_json,after_json FROM audit_events WHERE event_id=$1 FOR UPDATE',
       [eventId],
     )
     if (previous.rows.length) {
+      const previousActor = typeof previous.rows[0]!.actor_json === 'string'
+        ? JSON.parse(String(previous.rows[0]!.actor_json))
+        : previous.rows[0]!.actor_json
       const previousAfter = typeof previous.rows[0]!.after_json === 'string'
         ? JSON.parse(String(previous.rows[0]!.after_json))
         : previous.rows[0]!.after_json
-      if (previous.rows[0]!.action !== 'jurisdiction.policy.review_approval_consumed' ||
+      if (!previousActor || typeof previousActor !== 'object' ||
+          (previousActor as Record<string, unknown>).actorId !== input.actorUserId ||
+          previous.rows[0]!.action !== 'jurisdiction.policy.review_approval_consumed' ||
           !previousAfter || typeof previousAfter !== 'object' ||
           (previousAfter as Record<string, unknown>).policyId !== input.policyId ||
           (previousAfter as Record<string, unknown>).policyHash !== input.policyHash ||
