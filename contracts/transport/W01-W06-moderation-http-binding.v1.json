@@ -493,6 +493,19 @@
         "NEEDS_INFORMATION",
         "REVOKED"
       ]
+    },
+    {
+      "operationId": "submitJurisdictionPolicyReview",
+      "method": "POST",
+      "caller": "W07",
+      "publicPath": null,
+      "internalPath": "/internal/jurisdiction-policy-reviews/submit",
+      "principalRequired": true,
+      "trustBoundary": "W07 submits the exact immutable policy tuple and SHA-256 content hash; W06 derives applicantUserId from authenticated W07 transport, never from request body.",
+      "idempotency": "Deterministic reviewRequestId derived from W07 policyId; duplicate exact tuple/hash/evidence replays the existing request, differing content conflicts.",
+      "auditRequired": true,
+      "cache": "NO_STORE",
+      "sourceOfTruth": "W06 owns review request and append-only decisions; W07 owns policy content and versions."
     }
   ],
   "headers": {
