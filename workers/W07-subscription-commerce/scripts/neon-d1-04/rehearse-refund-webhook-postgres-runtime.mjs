@@ -36,7 +36,7 @@ const checks = {
   concurrentDistinctEventsPreserveNewestProviderTimestamp: false,
   staleTimestampRequiresReconciliation: false,
   amountMismatchRequiresReconciliation: false,
-  terminalStateCannotRegress: false,
+  terminalSuccessRequiresEntitlementReconciliationAndCannotRegress: false,
   transactionRollbackAndConnectionRelease: false,
   fixtureRowsCleaned: false,
 }
@@ -171,12 +171,17 @@ try {
   // REVIEW -> SUCCEEDED, then a later FAILED event must not reverse the terminal fact.
   const terminalTime = new Date(baseProviderTime.getTime()+6000).toISOString()
   const terminal = await receive(body({eventId:marker+'-terminal-success',updatedAt:terminalTime}))
-  assert.equal(terminal?.outcome,'APPLIED')
-  const regression = await receive(body({eventId:marker+'-terminal-regression',status:'failed',updatedAt:new Date(baseProviderTime.getTime()+7000).toISOString()}))
-  assert.equal(regression?.outcome,'RECONCILIATION_REQUIRED')
+  // A provider-confirmed money movement is persisted, but entitlement
+  // effects remain blocked until the refund entitlement policy is admitted.
+  assert.equal(terminal?.outcome,'RECONCILIATION_REQUIRED')
+  assert.equal(terminal?.state,'RECONCILIATION_REQUIRED')
   const terminalState = await pool.query('SELECT status FROM refunds WHERE refund_id=$1',[refundId])
   assert.equal(terminalState.rows[0]?.status,'SUCCEEDED')
-  checks.terminalStateCannotRegress = true
+  const regression = await receive(body({eventId:marker+'-terminal-regression',status:'failed',updatedAt:new Date(baseProviderTime.getTime()+7000).toISOString()}))
+  assert.equal(regression?.outcome,'RECONCILIATION_REQUIRED')
+  const afterRegression = await pool.query('SELECT status FROM refunds WHERE refund_id=$1',[refundId])
+  assert.equal(afterRegression.rows[0]?.status,'SUCCEEDED')
+  checks.terminalSuccessRequiresEntitlementReconciliationAndCannotRegress = true
 
 
   passed = true
