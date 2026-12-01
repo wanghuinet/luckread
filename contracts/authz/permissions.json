@@ -467,6 +467,15 @@
       "auditRequired": true
     },
     {
+      "name": "jurisdiction.policy.manage",
+      "resource": "jurisdiction_policy",
+      "action": "manage",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
+      "auditRequired": true
+    },
+    {
       "name": "jurisdiction.policy.review",
       "resource": "jurisdiction_policy_review",
       "action": "review",
