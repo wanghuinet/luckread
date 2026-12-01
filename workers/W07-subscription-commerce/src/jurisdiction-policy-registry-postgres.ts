@@ -56,6 +56,33 @@ function validText(value: unknown, max: number): value is string {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value)
 }
 
+async function computePolicyHash(input: CreateJurisdictionPolicyDraftInput, policyVersion: number): Promise<string> {
+  const canonicalPolicy = {
+    policyId: input.policyId,
+    marketCode: input.marketCode,
+    productType: input.productType,
+    transactionType: input.transactionType,
+    policyVersion,
+    productSellerRole: 'CREATOR' as const,
+    taxCollectionRole: input.taxCollectionRole,
+    taxClassificationRef: input.taxClassificationRef,
+    consumerPolicyRef: input.consumerPolicyRef,
+    sourceReferences: input.sourceReferences.map((source) => ({
+      sourceType: source.sourceType,
+      jurisdiction: source.jurisdiction,
+      title: source.title,
+      url: source.url,
+      provision: source.provision,
+      retrievedAt: source.retrievedAt,
+      evidenceRef: source.evidenceRef ?? null,
+    })),
+    effectiveFrom: new Date(input.effectiveFrom).toISOString(),
+    effectiveUntil: input.effectiveUntil === null ? null : new Date(input.effectiveUntil).toISOString(),
+  }
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(canonicalPolicy)))
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 function validateInput(input: CreateJurisdictionPolicyDraftInput): void {
   if (!/^jpv_[A-Za-z0-9_-]{12,100}$/.test(input.policyId) ||
       !marketPattern.test(input.marketCode) ||
@@ -108,6 +135,21 @@ export async function createJurisdictionPolicyDraftPostgres(
     inTransaction = true
     const lockKey = [input.marketCode, input.productType, input.transactionType].join(':')
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey])
+    const prior = await client.query<{ policy_version: number | string; policy_hash: string; status: string }>(
+      'SELECT policy_version,policy_hash,status FROM jurisdiction_policy_versions WHERE policy_id=$1 FOR UPDATE',
+      [input.policyId],
+    )
+    if (prior.rows.length) {
+      const policyVersion = Number(prior.rows[0]!.policy_version)
+      const policyHash = await computePolicyHash(input, policyVersion)
+      if (prior.rows[0]!.policy_hash !== policyHash || prior.rows[0]!.status !== 'DRAFT') {
+        throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
+      }
+      await client.query('COMMIT')
+      inTransaction = false
+      return { policyId: input.policyId, marketCode: input.marketCode, productType: input.productType,
+        transactionType: input.transactionType, policyVersion, policyHash, status: 'DRAFT' }
+    }
     const existing = await client.query<{ policy_version: number | string }>(
       `SELECT policy_version FROM jurisdiction_policy_versions
        WHERE market_code=$1 AND product_type=$2 AND transaction_type=$3
@@ -115,33 +157,7 @@ export async function createJurisdictionPolicyDraftPostgres(
       [input.marketCode, input.productType, input.transactionType],
     )
     const policyVersion = existing.rows.length ? Number(existing.rows[0]!.policy_version) + 1 : 1
-    const canonicalPolicy = {
-      policyId: input.policyId,
-      marketCode: input.marketCode,
-      productType: input.productType,
-      transactionType: input.transactionType,
-      policyVersion,
-      productSellerRole: 'CREATOR' as const,
-      taxCollectionRole: input.taxCollectionRole,
-      taxClassificationRef: input.taxClassificationRef,
-      consumerPolicyRef: input.consumerPolicyRef,
-      sourceReferences: input.sourceReferences.map((source) => ({
-        sourceType: source.sourceType,
-        jurisdiction: source.jurisdiction,
-        title: source.title,
-        url: source.url,
-        provision: source.provision,
-        retrievedAt: source.retrievedAt,
-        evidenceRef: source.evidenceRef ?? null,
-      })),
-      effectiveFrom: new Date(input.effectiveFrom).toISOString(),
-      effectiveUntil: input.effectiveUntil === null ? null : new Date(input.effectiveUntil).toISOString(),
-    }
-    const policyDigest = await crypto.subtle.digest(
-      'SHA-256',
-      new TextEncoder().encode(JSON.stringify(canonicalPolicy)),
-    )
-    const policyHash = Array.from(new Uint8Array(policyDigest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+    const policyHash = await computePolicyHash(input, policyVersion)
     if (!Number.isSafeInteger(policyVersion) || policyVersion < 1) {
       throw new JurisdictionPolicyRegistryError('SERVICE_UNAVAILABLE', 503)
     }
