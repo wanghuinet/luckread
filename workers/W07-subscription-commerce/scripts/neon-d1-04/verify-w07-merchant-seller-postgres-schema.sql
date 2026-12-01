@@ -80,7 +80,7 @@ INSERT INTO creator_merchant_associations
 VALUES ('cma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','W08',
         'w08-creator-ref:test','w02-user-1','PENDING_REVIEW',1,now(),now());
 
-DO $
+DO $$
 BEGIN
   BEGIN
     UPDATE creator_merchant_associations SET creator_id='creator-forged',version=2,updated_at=now()+interval '1 second'
@@ -103,7 +103,7 @@ INSERT INTO merchant_market_admissions
 VALUES ('mma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','SELECTED',2,1,
         'US','LLC','US','w02-user-1',now(),1,now(),now());
 
-DO $
+DO $$
 BEGIN
   BEGIN
     UPDATE merchant_market_admissions
@@ -130,7 +130,7 @@ SET state='ACTIVE',seller_qualification_ref='mql_CCCCCCCCCCCCCCCCCCCCCCCCCC',
     version=3,updated_at=now()+interval '2 seconds'
 WHERE admission_id='mma_test_0001';
 
-DO $
+DO $$
 BEGIN
   BEGIN
     UPDATE merchant_market_admissions SET seller_tax_residence_country='CA',version=4,updated_at=now()+interval '3 seconds'
@@ -162,7 +162,7 @@ BEGIN
   END;
 END $;
 
-DO $
+DO $$
 BEGIN
   BEGIN
     UPDATE merchant_profiles SET primary_store_id='str_ZZZZZZZZZZZZZZZZZZZZZZZZZZ',version=3,updated_at=now()+interval '2 seconds'
