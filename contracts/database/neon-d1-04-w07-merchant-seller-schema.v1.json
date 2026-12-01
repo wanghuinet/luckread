@@ -176,7 +176,12 @@
           "tax_decision_ref",
           "psp_route_ref",
           "review_decision_ref",
-          "effective_at"
+          "effective_at",
+          "seller_establishment_country",
+          "seller_legal_form",
+          "seller_tax_residence_country",
+          "declared_by_user_id",
+          "declaration_submitted_at"
         ],
         "immutable": [
           "admission_id",
@@ -185,7 +190,12 @@
           "market_code",
           "association_version",
           "declaration_version",
-          "created_at"
+          "created_at",
+          "seller_establishment_country",
+          "seller_legal_form",
+          "seller_tax_residence_country",
+          "declared_by_user_id",
+          "declaration_submitted_at"
         ],
         "optimisticConcurrency": "version increments exactly one per update and updated_at strictly increases",
         "transitions": {
@@ -220,7 +230,27 @@
           "tax policy version matches approved jurisdiction policy",
           "PSP route matches approved jurisdiction policy"
         ],
-        "retained": true
+        "retained": true,
+        "declarationSnapshot": {
+          "required": [
+            "seller_establishment_country",
+            "seller_legal_form",
+            "seller_tax_residence_country",
+            "declared_by_user_id",
+            "declaration_submitted_at"
+          ],
+          "legalForms": [
+            "INDIVIDUAL",
+            "SOLE_PROPRIETOR",
+            "CORPORATION",
+            "LLC",
+            "PARTNERSHIP",
+            "NONPROFIT",
+            "OTHER"
+          ],
+          "immutable": true,
+          "purpose": "Creator-declared facts only; not seller qualification, legal approval, tax registration or market activation"
+        }
       },
       "jurisdiction_policy_versions": {
         "primaryKey": "policy_id",
