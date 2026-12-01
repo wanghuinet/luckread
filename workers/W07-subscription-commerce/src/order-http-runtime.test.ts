@@ -92,6 +92,25 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     ).resolves.toBeNull()
   })
 
+  it('fails closed before order persistence when trusted market admission is unavailable', async () => {
+    const createOrder = vi.fn()
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }, {
+        'Idempotency-Key': 'market_gate_missing_01',
+      }),
+      'user_42',
+      env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder: createOrder as unknown as typeof createCommerceOrder,
+        resolvePricing: async () => explicitTestPricing,
+      },
+    )
+    expect(response?.status).toBe(503)
+    expect(createOrder).not.toHaveBeenCalled()
+  })
+
   it('creates an order using the authenticated principal, Neon order store and idempotent PostgreSQL invoice issuance', async () => {
     let captured: Parameters<typeof createCommerceOrder> | undefined
     let invoiceCall: Parameters<typeof issueInvoiceForOrderPostgres> | undefined
@@ -117,6 +136,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getOrderCreateStore: () => postgresStore,
         createOrder: mockCreate,
         issueInvoice: mockInvoice,
+        resolveMarketAdmission: async () => undefined,
         resolvePricing: async () => explicitTestPricing,
       },
     )
@@ -209,6 +229,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getOrderCreateStore: () => orderCreateStore(),
         createOrder: mockCreate,
         issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
+        resolveMarketAdmission: async () => undefined,
         resolvePricing: async () => foundingPricing,
       },
     );
@@ -304,6 +325,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getOrderCreateStore: () => orderCreateStore(),
         createOrder: mockCreate,
         issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
+        resolveMarketAdmission: async () => undefined,
         resolvePricing: async () => foundingPricing,
       },
     );
@@ -344,6 +366,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getPostgresPool: () => ({} as W07WebhookPostgresPool),
         getOrderCreateStore: () => undefined,
         createOrder: mockCreate,
+        resolveMarketAdmission: async () => undefined,
         resolvePricing: async () => explicitTestPricing,
       },
     )
@@ -357,6 +380,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getPostgresPool: () => undefined,
         getOrderCreateStore: () => orderCreateStore(),
         createOrder: mockCreate,
+        resolveMarketAdmission: async () => undefined,
         resolvePricing: async () => explicitTestPricing,
       },
     )
