@@ -162,7 +162,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
   function approvalPool(options: {
     policyStatus?: string
     policyHash?: string
-    previous?: { event_id: string; action: string; actor_json: unknown; after_json: unknown }
+    previous?: { action: string; after_json: unknown }
   } = {}) {
     const calls: Array<{ sql: string; values?: unknown[] }> = []
     const query = vi.fn(async (sql: string, values?: unknown[]) => {
@@ -181,7 +181,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
           rowCount: 1,
         }
       }
-      if (sql.includes('FROM audit_events')) {
+      if (sql.includes('FROM audit_events WHERE event_id=$1 FOR UPDATE')) {
         return { rows: options.previous ? [options.previous] : [], rowCount: options.previous ? 1 : 0 }
       }
       return { rows: [], rowCount: 1 }
@@ -235,12 +235,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
       providerCapabilitiesVerified: false,
     }
     const f = approvalPool({
-      previous: {
-        event_id: 'evt_jurisdiction_policy_review_approval_' + approvedInput.policyId,
-        action: 'jurisdiction.policy.review_approval_consumed',
-        actor_json: { actorId: approvedInput.actorUserId, actorType: 'user' },
-        after_json: after,
-      },
+      previous: { action: 'jurisdiction.policy.review_approval_consumed', after_json: after },
     })
     const result = await consumeJurisdictionPolicyReviewApprovalPostgres(f.pool, approvedInput)
     expect(result.replayed).toBe(true)
@@ -250,9 +245,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
   it('rejects a different decision for the same immutable policy version', async () => {
     const f = approvalPool({
       previous: {
-        event_id: 'evt_jurisdiction_policy_review_approval_' + approvedInput.policyId,
         action: 'jurisdiction.policy.review_approval_consumed',
-        actor_json: { actorId: approvedInput.actorUserId, actorType: 'user' },
         after_json: {
           policyHash: approvedInput.policyHash,
           policyVersion: approvedInput.policyVersion,
@@ -265,18 +258,16 @@ describe('W07 jurisdiction policy review approval consumption', () => {
     expect(f.calls.map((call) => call.sql)).toContain('ROLLBACK')
   })
 
-  it('rejects reuse of the same actor-scoped idempotency key for a different policy', async () => {
+  it('rejects a different idempotency key for the same policy receipt', async () => {
     const f = approvalPool({
       previous: {
-        event_id: 'evt_jurisdiction_policy_review_approval_jpv_otherpolicy',
         action: 'jurisdiction.policy.review_approval_consumed',
-        actor_json: { actorId: approvedInput.actorUserId, actorType: 'user' },
         after_json: {
-          policyId: 'jpv_otherpolicy1234',
-          policyVersion: 1,
-          policyHash: 'b'.repeat(64),
-          decisionId: 'jprd_otherdecision',
-          idempotencyKey: approvedInput.idempotencyKey,
+          policyId: approvedInput.policyId,
+          policyVersion: approvedInput.policyVersion,
+          policyHash: approvedInput.policyHash,
+          decisionId: approvedInput.decisionId,
+          idempotencyKey: 'different-key',
         },
       },
     })
