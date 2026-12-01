@@ -199,3 +199,17 @@ export async function forwardW07SumsubBuyerJurisdictionWebhook(input: {
     },
   })
 }
+
+
+/** Create a short-lived Sumsub verification token for the authenticated buyer only. */
+export async function createBuyerJurisdictionVerificationSession(input: {
+  request: Request
+  principal: ContentPrincipal
+}): Promise<Response> {
+  return callW07Subscription({
+    request: input.request,
+    pathname: '/internal/buyer-jurisdiction/verification-session',
+    method: 'POST',
+    principal: input.principal,
+  })
+}
