@@ -230,21 +230,6 @@ export async function handleCommerceOrderRequest(
         return errorResponse(keyValidation.error.status, keyValidation.error.code, message);
       }
 
-      // Market eligibility is a mandatory precondition for every paid membership
-      // order. The trusted market is resolved by W01; browser country, locale and IP
-      // are not accepted as transaction jurisdiction evidence.
-      if (!dependencies.resolveMarketAdmission) {
-        return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Order creation is disabled until the trusted market admission check is available');
-      }
-      const marketAdmission = await dependencies.resolveMarketAdmission(body);
-
-      // No admitted discount/tax assessment integration is wired into the production
-      // handler yet. Never silently synthesize zero discount or zero tax, even
-      // though the generic persistence helper requires those explicit decisions.
-      if (!dependencies.resolvePricing) {
-        return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Order creation is disabled until the authoritative pricing and tax decision is admitted');
-      }
-
       const orderCreateStore = (dependencies.getOrderCreateStore ?? getW07OrderCreatePersistenceStore)(env);
       const pool = (dependencies.getPostgresPool ?? getW07PaymentWebhookPostgresPool)(env);
       if (!orderCreateStore || !pool) {
@@ -263,8 +248,19 @@ export async function handleCommerceOrderRequest(
       };
       const reservationKey = keyValidation.value;
       const resolvePricingWithReservation = async (validatedRequest: unknown): Promise<AuthoritativelyPricedOrder> => {
+        // createCommerceOrder checks an existing idempotency record before invoking
+        // this resolver. Exact replays must return their immutable original Order
+        // even if a market is later suspended or a pricing provider is unavailable.
+        // New orders resolve the current market before pricing and persistence.
+        if (!dependencies.resolveMarketAdmission) {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
+        }
+        const marketAdmission = await dependencies.resolveMarketAdmission(validatedRequest);
+        if (!dependencies.resolvePricing) {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
+        }
         const priced = attachMarketAdmissionSnapshot(
-          await dependencies.resolvePricing!(validatedRequest, marketAdmission),
+          await dependencies.resolvePricing(validatedRequest, marketAdmission),
           marketAdmission,
         );
         pricingWasResolved = true;
