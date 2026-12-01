@@ -634,3 +634,12 @@ describe('creator market read authorization', () => {
     expect(evaluate({ layer:'L3', accountState:'RESTRICTED', action:'merchant.market.read.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
   })
 })
+
+describe('creator market qualification authorization', () => {
+  it('allows only an active L3+ creator to submit evidence for their own market', () => {
+    expect(evaluate({ layer:'L3', action:'merchant.market.qualify.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('ALLOW')
+    expect(evaluate({ layer:'L3', action:'merchant.market.qualify.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-2'} }).decision).toBe('DENY')
+    expect(evaluate({ layer:'L2', action:'merchant.market.qualify.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
+    expect(evaluate({ layer:'L3', accountState:'RESTRICTED', action:'merchant.market.qualify.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
+  })
+})

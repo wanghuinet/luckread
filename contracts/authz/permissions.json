@@ -534,6 +534,14 @@
       "auditRequired": true
     },
     {
+      "name": "merchant.market.qualify.own",
+      "resource": "merchant_market",
+      "action": "qualify",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
       "name": "merchant.market.read.own",
       "resource": "merchant_market",
       "action": "read",
@@ -1143,6 +1151,7 @@
           "media.read.own",
           "media.upload",
           "merchant.market.declare.own",
+          "merchant.market.qualify.own",
           "merchant.market.read.own",
           "payment_method.read.self",
           "payment_method.revoke.self",

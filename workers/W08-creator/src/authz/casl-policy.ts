@@ -112,6 +112,7 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'merchant.market.review',
   'merchant.market.declare.own',
   'merchant.market.read.own',
+  'merchant.market.qualify.own',
   'org.billing.read.scope',
 ])
 
@@ -251,6 +252,7 @@ function addL3Rules(
   grant('membership.plan.lifecycle.own', 'MembershipPlan', selfOwnerCondition(subjectId))
   grant('merchant.market.declare.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.read.own', 'MerchantMarket', selfOwnerCondition(subjectId))
+  grant('merchant.market.qualify.own', 'MerchantMarket', selfOwnerCondition(subjectId))
 }
 
 function addL5Rules(grant: (action: string, subject: string, conditions?: Record<string, unknown>) => void): void {
