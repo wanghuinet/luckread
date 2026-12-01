@@ -157,3 +157,16 @@ test('rejects malformed merchant and market declaration inputs before transport'
   }, 'key_1')).toThrow('declaration terms are invalid');
   expect(calls).toHaveLength(0);
 });
+
+
+test('creator studio exposes market onboarding and clears market draft state on account changes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const screen = readFileSync(new URL('../app/(drawer)/creator-studio.tsx', import.meta.url), 'utf8');
+  expect(screen).toContain('创作者市场入驻');
+  expect(screen).toContain('createMyMerchantProfile');
+  expect(screen).toContain('declareMyCreatorMarkets');
+  expect(screen).toContain('setMarketMerchantId(\'\')');
+  expect(screen).toContain('setIdentityRef(\'\')');
+  expect(screen).toContain('setMarketCodes(\'\')');
+  expect(screen).toContain('不会因此开放销售或收款');
+});
