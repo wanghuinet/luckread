@@ -37,7 +37,7 @@ test('independently verifies W07 D1-04 owners, seven source migrations, seven PG
   assert.deepEqual(result.catalog, {
     tables: 23,
     explicitIndexes: 43,
-    finalTriggers: 99,
+    finalTriggers: 103,
     triggerFunctions: 8,
     foreignKeys: 0,
     controlSeedRows: 1,
