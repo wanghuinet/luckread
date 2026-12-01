@@ -125,7 +125,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
-        "gitBlobSha1": "15fdec5e80fae784604c6784f3031b2d15ce597b"
+        "gitBlobSha1": "18256a759898468ccb3bba87baaee4a4c96d0b18"
       },
       {
         "path": "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql",
