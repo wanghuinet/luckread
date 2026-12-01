@@ -425,7 +425,7 @@ CREATE TABLE jurisdiction_policy_versions (
     approval_ref IS NOT NULL AND approved_by_user_id IS NOT NULL
     AND tax_calculation_provider_ref IS NOT NULL AND psp_route_policy_ref IS NOT NULL
   )),
-  UNIQUE (market_code,product_type,transaction_type,policy_version)
+  CONSTRAINT uq_jurisdiction_policy_version UNIQUE (market_code,product_type,transaction_type,policy_version)
 );
 CREATE INDEX ix_jurisdiction_policy_market_effective
   ON jurisdiction_policy_versions (market_code,product_type,transaction_type,effective_from DESC);
