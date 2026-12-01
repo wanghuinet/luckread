@@ -681,6 +681,53 @@
         "crossD1Transactions": 0
       },
       "idempotency": "Idempotency-Key"
+    },
+    {
+      "operationId": "consumeJurisdictionPolicyReviewApproval",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/jurisdiction-policy/approvals/consume",
+      "internalPath": "/internal/jurisdiction-policy/review-approvals/consume",
+      "principalRequired": true,
+      "permission": "jurisdiction.policy.manage",
+      "minimumGlobalLayer": "L7",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 16384,
+      "requestFields": [
+        "policyId",
+        "policyVersion",
+        "marketCode",
+        "productType",
+        "transactionType",
+        "policyHash",
+        "decisionId"
+      ],
+      "serverControlledFields": [
+        "actorUserId",
+        "requestId",
+        "correlationId",
+        "approvalReceiptId",
+        "admissionReady"
+      ],
+      "workflow": "W01 applies the existing jurisdiction.policy.manage CASL permission, then calls W07 through the existing W07_SUBSCRIPTION binding. W07 verifies the exact immutable W07 policy tuple/hash and asks W06 through the existing W06_GOVERNANCE binding to verify that the supplied decision is the current, non-revoked APPROVED decision. W07 appends an idempotent review-approval receipt to its existing audit_events store. The receipt state is REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION; policy content is not updated and no market/order gate is opened.",
+      "successRule": "A successful response proves only that W06 verified this exact decision and W07 durably recorded the receipt. It does not mean tax calculation, PSP routing, seller qualification, consumer disclosures, refunds or market activation are admitted. Existing order admission continues to require a separately approved/effective policy and all existing operational gates.",
+      "failurePolicy": {
+        "missingPrincipal": "401",
+        "CASLDeny": "403",
+        "missingIdempotencyKey": "428",
+        "policyOrDecisionHashMismatch": "409",
+        "revokedOrSupersededDecision": "409",
+        "W06Unavailable": "503",
+        "W07DatabaseUnavailable": "503"
+      },
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
     }
   ],
   "trustBoundary": {
