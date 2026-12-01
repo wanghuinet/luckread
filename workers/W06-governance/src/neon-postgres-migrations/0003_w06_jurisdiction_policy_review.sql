@@ -1,5 +1,8 @@
--- W06-owned, additive jurisdiction-policy governance ledger.
--- Policy content remains W07-owned; W06 stores review evidence and decisions only.
+-- NEON_D1_03_W06_JURISDICTION_POLICY_REVIEW_SCHEMA_V1
+-- Target: luckread_governance (D1-03), PostgreSQL 18; logical owner W06.
+-- Policy content remains W07-owned. W06 stores review references and append-only decisions only.
+-- Generated PostgreSQL target artifact from the W06 jurisdiction-policy review source contract.
+-- Local PostgreSQL 18 rehearsal required before shared manifest admission.
 CREATE TABLE jurisdiction_policy_review_requests (
   review_request_id TEXT PRIMARY KEY NOT NULL,
   policy_id TEXT NOT NULL,
