@@ -245,15 +245,15 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
-        "gitBlobSha1": "74af2ba614a302477f8a3a1ba5a4e0685d762071"
+        "gitBlobSha1": "c72541ad28bd1725020625e7d308ef94fd960a6c"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
-        "gitBlobSha1": "beb5fec9d941ea178bdfefe9ddedecca935d538a"
+        "gitBlobSha1": "3b39c47900be76054c5266598381235953d5d43d"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
-        "gitBlobSha1": "797d6aac297d6d66130befbd32c2a9924a5c253f"
+        "gitBlobSha1": "0d5ee0508a0ca47affa860489b1417279b55fc41"
       },
       {
         "path": ".github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml",
