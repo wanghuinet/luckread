@@ -14,12 +14,12 @@
     "sharedPostgres18WorkflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/42509822425",
     "admissionExtensionRehearsal": {
       "status": "PASSED",
-      "commitSha": "d7840d5da0a5d12c5fe82aa4d9fa1607e2844e77",
+      "commitSha": "2ec19af01576174f5bb33440abcd23486c22e895",
       "postgresMajor": 18,
-      "workflowRunId": 46563879250,
-      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46563879250",
-      "artifactId": 15447411527,
-      "artifactZipSha256": "sha256:045fedb240a6665d688fea13decbb7713ba8c0fb247583a1953fcb3eda88516e",
+      "workflowRunId": 46564293059,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46564293059",
+      "artifactId": 15446648587,
+      "artifactZipSha256": "sha256:d4881fb07da776377a3e84f341265c6322d1211ecf2b89dbfe2fde4caf9a401e",
       "catalog": {
         "tables": 23,
         "explicitIndexes": 43,
@@ -31,7 +31,7 @@
       },
       "remoteNeonTouched": false,
       "remoteApplyReady": false,
-      "note": "Exact source commit d7840d5da0a5d12c5fe82aa4d9fa1607e2844e77 passed the PostgreSQL 18.6 local rehearsal with strict shell pipefail and ON_ERROR_STOP. Historical d1Postflight remains unchanged."
+      "note": "Exact source commit 2ec19af01576174f5bb33440abcd23486c22e895 passed PostgreSQL 18.6 local rehearsal with strict shell pipefail and ON_ERROR_STOP. Historical d1Postflight remains unchanged."
     },
     "d1Postflight": {
       "domainId": "D1-04",
@@ -246,7 +246,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
-        "gitBlobSha1": "25d5e69d3fd98662c99be07409a95e95acf1a7bf"
+        "gitBlobSha1": "f068693ea9839d917b85f89026028e83746dede1"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
