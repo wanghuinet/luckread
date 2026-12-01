@@ -759,6 +759,34 @@
         "crossD1Transactions": 0
       },
       "idempotencyScope": "Authenticated platform administrator + immutable policy ID/version; the same administrator, policy tuple/hash, decision ID and Idempotency-Key replays the original receipt. Reusing a different key or decision for that same policy conflicts. The deterministic audit event is the existing per-policy deduplication boundary; no table or JSONB-wide scan is added."
+    },
+    {
+      "operationId": "createBuyerJurisdictionVerificationSession",
+      "method": "POST",
+      "publicPath": "/api/v1/buyer/jurisdiction/verification-session",
+      "internalPath": "/internal/buyer-jurisdiction/verification-session",
+      "principalRequired": true,
+      "authentication": "W01 resolves the W02 cookie session and forwards only the authenticated buyer principal. W07 rejects browser Authorization/Cookie headers and never accepts a buyer ID in the request body.",
+      "provider": "sumsub",
+      "requestBody": "EMPTY",
+      "responseFields": [
+        "token",
+        "expiresInSeconds"
+      ],
+      "tokenTtlSeconds": 600,
+      "cache": "NO_STORE",
+      "successRule": "W07 signs the Sumsub SDK access-token request using HMAC-SHA256, binds userId to the authenticated LuckRead principal, verifies the provider response userId matches, and returns only the short-lived token. Token issuance is not address evidence or market eligibility.",
+      "failurePolicy": {
+        "missingSumsubConfiguration": "503",
+        "providerFailure": "502",
+        "missingPrincipal": "401"
+      },
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false
+      }
     }
   ],
   "trustBoundary": {
