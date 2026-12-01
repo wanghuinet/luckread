@@ -544,7 +544,7 @@ CREATE TABLE merchant_market_admissions (
   ))
 );
 CREATE UNIQUE INDEX ux_merchant_market_admissions_creator_market_version
-  ON merchant_market_admissions (creator_id,market_code,version);
+  ON merchant_market_admissions (creator_id,market_code,declaration_version);
 CREATE INDEX ix_merchant_market_admissions_market_state
   ON merchant_market_admissions (market_code,state,expires_at);
 
