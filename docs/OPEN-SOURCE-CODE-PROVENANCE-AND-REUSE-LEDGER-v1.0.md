@@ -181,3 +181,40 @@
 7. 补齐每条记录对应的引入 PR/commit、测试结果和许可证复核日期。
 
 **重要状态：** 本台账是已有证据的汇总和后续查找入口，不宣称已经完成全仓逐文件版权审计。未完成项必须保留，不能因文档存在而自动关闭。
+
+## 10. Phase 2 reuse decisions — existing Worker capability reuse (2026-12-01)
+
+本节登记阶段二本轮实际采用的仓库内部复用，不把内部模块误记为外部开源代码，也不新增版权/许可证归属。
+
+### 10.1 W06 已批准政策决议核验
+
+- 复用分类：`REUSE_EXISTING`
+- 源实现：`workers/W06-governance/src/jurisdiction-policy-review-store-postgres.ts` — `verifyApprovedDecision`
+- 既有调用入口：`workers/W06-governance/src/index.ts` — `POST /internal/jurisdiction-policy-reviews/verify-approved-decision`
+- 既有传输合同：`contracts/transport/W07-W06-jurisdiction-policy-review-http-binding.v1.json`
+- 本次使用方：`workers/W07-subscription-commerce/src/index.ts`
+- 复用行为：让 W06 继续拥有审核决议；核对 policy ID、version、market、product、transaction、hash、决议 ID、当前 APPROVED 状态及是否有后续撤销/替代决议。
+- 避免的重复实现：没有在 W07 新建第二份审核决议表、第二套审核状态机或第二个审核验证器。
+- 边界：验证通过只代表该次审核决议当前有效，不等同于税务、PSP、消费者披露或市场交易能力准入。
+
+### 10.2 W07 既有审计存储
+
+- 复用分类：`REUSE_EXISTING`
+- 源存储：W07 D1-04 Neon PostgreSQL 既有 `audit_events` 表；现有迁移/Schema 以 `workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql` 和既有 W07 audit 写入为准。
+- 本次使用方：`workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.ts`
+- 复用行为：将已由 W06 核验的决议作为 append-only 审计回执记录；用确定性 event ID、精确政策哈希、decision ID 和 Idempotency-Key 处理重放/冲突。
+- 避免的重复实现：不新增 approval receipt table、outbox table 或第二套审计基础设施；不修改不可变的 `jurisdiction_policy_versions` 正文。
+- 当前回执状态：`REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION`，`admissionReady=false`；该记录不是市场激活。
+
+### 10.3 复用既有 API、权限和 Service Binding
+
+- W01：复用 `workers/W01-payload/src/app/api/v1/admin/moderation/[[...path]]/route.ts` 中的 `resolvePath`、`authorizeModerationRequest`、`callW07Subscription` 及现有 request-body 限额处理。
+- W08：复用既有 CASL `jurisdiction.policy.manage` 权限，不创建第二套权限规则。
+- W07→W06：复用现有 `W06_GOVERNANCE` Service Binding 和既有 W07 transport headers；未新增 Binding。
+- W01→W07：复用现有 `W07_SUBSCRIPTION` Service Binding 和 `callW07Subscription` 客户端；未新增 Binding。
+- 复用分类：以上全部为 `REUSE_EXISTING`；本次没有从外部仓库复制或 vendor 任何新源码，没有新增第三方 package dependency，因此不产生新的外部 SPDX/NOTICE 条目。
+- 本次最小自研范围：只增加 W07 对既有核验结果的审计消费逻辑、W01/W07 入口接线及针对性测试；不自建通用工作流或审批平台。
+- 引入 PR：`wanghuinet/luckread#2420`；具体落地 commit 以该 PR 最新 HEAD 与对应文件历史为准。
+
+后续人员查找政策审批消费时，先从本节的 W06 verifier 和 W07 audit receipt 两个现有所有者入口进入；不要重复开发同类 store 或状态机。
+
