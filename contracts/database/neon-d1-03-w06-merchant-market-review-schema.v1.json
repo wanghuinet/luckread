@@ -131,14 +131,6 @@
       "created_at_updated_at_effective_at_expires_at": "PostgreSQL TIMESTAMPTZ.",
       "version_fields": "BIGINT with positive-value checks.",
       "opaque_identifiers": "TEXT; no cross-domain foreign keys."
-    },
-    "totals": {
-      "tables": 3,
-      "explicitIndexes": 3,
-      "constraintIndexes": 6,
-      "triggers": 2,
-      "triggerFunctions": 1,
-      "foreignKeys": 0
     }
   },
   "sourceInventory": [
@@ -180,5 +172,13 @@
     "sourceCommitSha": "3355c112ebe60b0ddef21e45a122c28929d0b9b4",
     "migrationArtifactSha256": "e94ffb8fd40ed9a796cd98195db7fb206b5fa814300fd7ce9641d7cd16c3b648",
     "sourceMigrationSha256": "d27a5899c812e8fa0ff0b2fb2e6e9b748d34903bd5f749a596e4133087cbac27"
+  },
+  "totals": {
+    "tables": 3,
+    "explicitIndexes": 3,
+    "constraintIndexes": 6,
+    "triggers": 2,
+    "triggerFunctions": 1,
+    "foreignKeys": 0
   }
 }

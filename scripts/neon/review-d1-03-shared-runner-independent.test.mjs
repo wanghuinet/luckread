@@ -60,8 +60,8 @@ test('fails closed if W10 is promoted from logical owner to shared-ledger owner'
   const manifestPath = 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json'
   const source = overrideSource(manifestPath, (text) => {
     const manifest = JSON.parse(text)
-    manifest.entries[2].ownerWorker = 'W10'
-    manifest.entries[2].migrationConfigOwner = 'W10'
+    manifest.entries[3].ownerWorker = 'W10'
+    manifest.entries[3].migrationConfigOwner = 'W10'
     return JSON.stringify(manifest)
   })
   assert.throws(
@@ -117,7 +117,7 @@ test('fails closed if Campaign/GrowthOperation are promoted into D1-03 migration
   })
   assert.throws(
     () => verifyD103SharedRunnerReview({ readSource: source }),
-    /exactly the three admitted W06\/W09\/W10 schema entries/,
+    /exactly four ordered W06 moderation, W06 market review, W09 and W10 schema entries/,
   )
 })
 
