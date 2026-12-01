@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
   "title": "LuckRead W07 Merchant Seller PostgreSQL 18 Schema Contract",
-  "version": "1.0.1",
-  "status": "LOCAL_PG18_REHEARSAL_PENDING",
+  "version": "1.0.2",
+  "status": "LOCAL_PG18_REHEARSAL_PASSED",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -415,11 +415,11 @@
     "admissionExtensionRehearsal": {
       "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
       "postgresVersion": "18.6",
-      "workflowRunId": 46563879250,
-      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46563879250",
-      "verifiedHeadSha": "d7840d5da0a5d12c5fe82aa4d9fa1607e2844e77",
-      "artifactId": 15447411527,
-      "artifactSha256": "sha256:045fedb240a6665d688fea13decbb7713ba8c0fb247583a1953fcb3eda88516e",
+      "workflowRunId": 46604300301,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46604300301",
+      "verifiedHeadSha": "2fa4e55313fac5d5b1ae31277a2f41c433891154",
+      "artifactId": 15464698402,
+      "artifactSha256": "sha256:39ad29e7674182d3e0ad7e766bbcd8cd3b3de958ec08bc9a79a5e236432eccd8",
       "catalog": {
         "tables": 23,
         "explicitIndexes": 43,
@@ -441,7 +441,7 @@
       "SELECTED declaration cannot be inserted without the exact existing creator/merchant association version",
       "market admission can transition to UNSUPPORTED after association revocation and version advance"
     ],
-    "status": "LOCAL_PG18_REHEARSAL_PENDING",
+    "status": "LOCAL_PG18_REHEARSAL_PASSED",
     "pendingReason": "The admission uniqueness key and latest-declaration ordering were corrected to use declaration_version; the previous PostgreSQL 18 artifact evidence predates this exact schema change and is not reusable."
   },
   "scope": {
