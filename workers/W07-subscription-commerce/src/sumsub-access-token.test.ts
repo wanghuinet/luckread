@@ -30,6 +30,12 @@ describe('Sumsub buyer verification access token', () => {
     ))).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' })
   })
 
+  it('rejects provider tokens larger than Sumsub SDK limits', async () => {
+    await expect(createSumsubBuyerVerificationSession('user-123', env, vi.fn(async () =>
+      Response.json({ token: 'x'.repeat(1025), userId: 'user-123' }),
+    ))).rejects.toMatchObject({ code: 'PROVIDER_UNAVAILABLE' })
+  })
+
   it('rejects provider failures and invalid principals', async () => {
     await expect(createSumsubBuyerVerificationSession('user-123', env, vi.fn(async () =>
       new Response(null, { status: 500 }),
