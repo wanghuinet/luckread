@@ -595,3 +595,33 @@ describe('saved payment method authorization', () => {
     }
   });
 });
+
+describe('creator market declaration authorization', () => {
+  it('allows only an active L3+ creator to declare markets in their own scope', () => {
+    expect(evaluate({
+      layer: 'L3',
+      action: 'merchant.market.declare.own',
+      resourceType: 'MerchantMarket',
+      resourceAttributes: { ownerId: 'user-1' },
+    })).toMatchObject({ decision: 'ALLOW' })
+    expect(evaluate({
+      layer: 'L3',
+      action: 'merchant.market.declare.own',
+      resourceType: 'MerchantMarket',
+      resourceAttributes: { ownerId: 'user-2' },
+    })).toMatchObject({ decision: 'DENY' })
+    expect(evaluate({
+      layer: 'L2',
+      action: 'merchant.market.declare.own',
+      resourceType: 'MerchantMarket',
+      resourceAttributes: { ownerId: 'user-1' },
+    })).toMatchObject({ decision: 'DENY' })
+    expect(evaluate({
+      layer: 'L3',
+      accountState: 'RESTRICTED',
+      action: 'merchant.market.declare.own',
+      resourceType: 'MerchantMarket',
+      resourceAttributes: { ownerId: 'user-1' },
+    })).toMatchObject({ decision: 'DENY' })
+  })
+})

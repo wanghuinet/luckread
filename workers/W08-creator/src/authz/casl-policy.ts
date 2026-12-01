@@ -63,6 +63,7 @@ export const SUPPORTED_AUTHZ_SUBJECTS = [
   'ModerationQueue',
   'ModerationCase',
   'MerchantMarketReview',
+  'MerchantMarket',
   'Appeal',
   'RoleAssignment',
   'Subscription',
@@ -109,6 +110,7 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'membership.plan.update.own',
   'membership.plan.lifecycle.own',
   'merchant.market.review',
+  'merchant.market.declare.own',
   'org.billing.read.scope',
 ])
 
@@ -246,6 +248,7 @@ function addL3Rules(
   grant('membership.plan.publish.own', 'MembershipPlan', selfOwnerCondition(subjectId))
   grant('membership.plan.update.own', 'MembershipPlan', selfOwnerCondition(subjectId))
   grant('membership.plan.lifecycle.own', 'MembershipPlan', selfOwnerCondition(subjectId))
+  grant('merchant.market.declare.own', 'MerchantMarket', selfOwnerCondition(subjectId))
 }
 
 function addL5Rules(grant: (action: string, subject: string, conditions?: Record<string, unknown>) => void): void {
