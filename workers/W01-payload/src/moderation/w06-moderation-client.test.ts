@@ -14,6 +14,41 @@ const contextMock = vi.mocked(getCloudflareContext)
 
 afterEach(() => {
   vi.clearAllMocks()
+  it('forwards the platform reviewer scope only from the verified permission context', async () => {
+    let forwarded: Request | null = null
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
+      forwarded = input instanceof Request ? input : new Request(input)
+      return Response.json({ data: { ok: true } }, { status: 201 })
+    })
+    contextMock.mockResolvedValue({ env: { W06_MODERATION: { fetch } } } as never)
+    const permissionContext: W06ModerationPermissionContext = {
+      decision: 'ALLOW',
+      permission: 'merchant.market.review',
+      resourceType: 'MerchantMarketReview',
+      policyVersion: 'casl-l0-l8-v1',
+      subjectId: 'admin_1',
+      layer: 'L7',
+      reviewerScope: 'platform',
+    }
+    await callW06Moderation({
+      request: new Request('https://www.luckread.com/api/v1/admin/merchant-market/reviews/mmr_1/decision', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': 'market-review-1', 'If-Match': '"1"' },
+      }),
+      pathname: '/admin/merchant-market/reviews/mmr_1/decision',
+      method: 'POST',
+      principal: { userId: 'admin_1', layer: 'L7' } as never,
+      body: { outcome: 'APPROVED', expectedVersion: 1, reasonCode: 'MARKET_VERIFIED', evidenceRefs: [] },
+      permissionContext,
+    })
+    expect(forwarded).not.toBeNull()
+    expect((forwarded as Request).headers.get('X-LuckRead-Authz-Permission')).toBe('merchant.market.review')
+    expect((forwarded as Request).headers.get('X-LuckRead-Authz-Resource-Type')).toBe('MerchantMarketReview')
+    expect((forwarded as Request).headers.get('X-LuckRead-Authz-Resource-Scope')).toBe('platform')
+    expect((forwarded as Request).headers.get('Idempotency-Key')).toBe('market-review-1')
+    expect((forwarded as Request).headers.get('If-Match')).toBe('"1"')
+  })
+
 })
 
 describe('W01-to-W06 moderation authorization context', () => {
