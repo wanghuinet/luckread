@@ -727,7 +727,8 @@
         "newQueue": false,
         "newServiceBinding": false,
         "crossD1Transactions": 0
-      }
+      },
+      "idempotencyScope": "Authenticated platform administrator + immutable policy ID/version; the same administrator, policy tuple/hash, decision ID and Idempotency-Key replays the original receipt. Reusing a different key or decision for that same policy conflicts. The deterministic audit event is the existing per-policy deduplication boundary; no table or JSONB-wide scan is added."
     }
   ],
   "trustBoundary": {
