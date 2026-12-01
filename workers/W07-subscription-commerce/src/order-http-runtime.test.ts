@@ -320,7 +320,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getOrderCreateStore: () => orderCreateStore(),
         createOrder: mockCreate,
         issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
-        resolveMarketAdmission: async () => undefined,
+        resolveMarketAdmission: async () => explicitMarketAdmission,
         resolvePricing: async () => foundingPricing,
       },
     );
@@ -416,7 +416,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getOrderCreateStore: () => orderCreateStore(),
         createOrder: mockCreate,
         issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
-        resolveMarketAdmission: async () => undefined,
+        resolveMarketAdmission: async () => explicitMarketAdmission,
         resolvePricing: async () => foundingPricing,
       },
     );
@@ -457,7 +457,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getPostgresPool: () => ({} as W07WebhookPostgresPool),
         getOrderCreateStore: () => undefined,
         createOrder: mockCreate,
-        resolveMarketAdmission: async () => undefined,
+        resolveMarketAdmission: async () => explicitMarketAdmission,
         resolvePricing: async () => explicitTestPricing,
       },
     )
@@ -471,7 +471,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getPostgresPool: () => undefined,
         getOrderCreateStore: () => orderCreateStore(),
         createOrder: mockCreate,
-        resolveMarketAdmission: async () => undefined,
+        resolveMarketAdmission: async () => explicitMarketAdmission,
         resolvePricing: async () => explicitTestPricing,
       },
     )
