@@ -157,6 +157,10 @@ describe('W01 moderation CASL admission boundary', () => {
 
   it('routes policy approval consumption through existing W08 CASL and W07 service binding', async () => {
     mocks.resolvePrincipal.mockResolvedValueOnce({ userId: 'platform_admin', layer: 'L7', verified: true })
+    mocks.callW08Creator.mockImplementationOnce(async (permissionRequest) => {
+      const permission = await permissionRequest.clone().json() as { action: string; resourceType: string }
+      return Response.json({ decision: 'ALLOW', policyVersion: 'casl-l0-l8-v1', layer: 'L7', ...permission })
+    })
     const approval = {
       policyId: 'jpv_abcdefghijkl',
       policyVersion: 2,
