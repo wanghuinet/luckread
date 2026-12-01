@@ -104,3 +104,113 @@ CREATE TABLE buyer_jurisdiction_webhook_conflicts (
 
 CREATE INDEX ix_buyer_jurisdiction_webhook_conflicts_event
   ON buyer_jurisdiction_webhook_conflicts(provider,provider_event_ref,last_seen_at);
+
+
+-- Preserve source identity, ciphertext, provider receipts and adverse decisions.
+CREATE FUNCTION w07_d104_buyer_jurisdiction_guard()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path=pg_catalog,public
+AS $$
+BEGIN
+  CASE TG_ARGV[0]
+    WHEN 'billing_address_identity_immutable' THEN
+      IF NEW.address_id IS DISTINCT FROM OLD.address_id
+        OR NEW.buyer_user_id IS DISTINCT FROM OLD.buyer_user_id
+        OR NEW.address_version IS DISTINCT FROM OLD.address_version
+        OR NEW.country_code IS DISTINCT FROM OLD.country_code
+        OR NEW.encrypted_address IS DISTINCT FROM OLD.encrypted_address
+        OR NEW.encryption_key_version IS DISTINCT FROM OLD.encryption_key_version
+        OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+        RAISE EXCEPTION 'buyer billing address identity and ciphertext are immutable' USING ERRCODE='23514';
+      END IF;
+      IF NOT (
+        (OLD.declaration_status='DECLARED_UNVERIFIED' AND NEW.declaration_status IN ('DECLARED_UNVERIFIED','SUPERSEDED','DELETED'))
+        OR (OLD.declaration_status='SUPERSEDED' AND NEW.declaration_status IN ('SUPERSEDED','DELETED'))
+        OR (OLD.declaration_status='DELETED' AND NEW.declaration_status='DELETED')
+      ) OR NEW.updated_at<=OLD.updated_at THEN
+        RAISE EXCEPTION 'invalid buyer billing address state transition' USING ERRCODE='23514';
+      END IF;
+    WHEN 'jurisdiction_evidence_identity_immutable' THEN
+      IF NEW.evidence_id IS DISTINCT FROM OLD.evidence_id
+        OR NEW.buyer_user_id IS DISTINCT FROM OLD.buyer_user_id
+        OR NEW.address_id IS DISTINCT FROM OLD.address_id
+        OR NEW.provider IS DISTINCT FROM OLD.provider
+        OR NEW.provider_applicant_ref IS DISTINCT FROM OLD.provider_applicant_ref
+        OR NEW.provider_check_ref IS DISTINCT FROM OLD.provider_check_ref
+        OR NEW.provider_event_ref IS DISTINCT FROM OLD.provider_event_ref
+        OR NEW.provider_event_created_at IS DISTINCT FROM OLD.provider_event_created_at
+        OR NEW.evidence_method IS DISTINCT FROM OLD.evidence_method
+        OR NEW.verified_country_code IS DISTINCT FROM OLD.verified_country_code
+        OR NEW.verified_at IS DISTINCT FROM OLD.verified_at
+        OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
+        OR NEW.provider_payload_sha256 IS DISTINCT FROM OLD.provider_payload_sha256
+        OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+        RAISE EXCEPTION 'buyer jurisdiction evidence source facts are immutable' USING ERRCODE='23514';
+      END IF;
+      IF NOT (
+        (OLD.evidence_status='VERIFIED_DOCUMENT' AND NEW.evidence_status IN ('VERIFIED_DOCUMENT','EXPIRED','REVOKED','MANUAL_REVIEW'))
+        OR (OLD.evidence_status='VERIFIED_NON_DOCUMENT' AND NEW.evidence_status IN ('VERIFIED_NON_DOCUMENT','EXPIRED','REVOKED','MANUAL_REVIEW'))
+        OR (OLD.evidence_status='MANUAL_REVIEW' AND NEW.evidence_status IN ('MANUAL_REVIEW','REVOKED','EXPIRED'))
+        OR (OLD.evidence_status=NEW.evidence_status AND OLD.evidence_status IN ('VERIFICATION_PENDING','REJECTED','EXPIRED','REVOKED'))
+      ) OR NEW.version<>OLD.version+1 OR NEW.updated_at<=OLD.updated_at THEN
+        RAISE EXCEPTION 'invalid buyer jurisdiction evidence state transition' USING ERRCODE='23514';
+      END IF;
+      IF (NEW.evidence_status='REVOKED') <> (NEW.revoked_at IS NOT NULL) THEN
+        RAISE EXCEPTION 'revoked evidence requires revoked_at' USING ERRCODE='23514';
+      END IF;
+    WHEN 'webhook_inbox_identity_immutable' THEN
+      IF NEW.inbox_id IS DISTINCT FROM OLD.inbox_id
+        OR NEW.provider IS DISTINCT FROM OLD.provider
+        OR NEW.provider_event_ref IS DISTINCT FROM OLD.provider_event_ref
+        OR NEW.provider_event_created_at IS DISTINCT FROM OLD.provider_event_created_at
+        OR NEW.payload_sha256 IS DISTINCT FROM OLD.payload_sha256
+        OR NEW.signature_verified IS DISTINCT FROM OLD.signature_verified
+        OR NEW.sandbox_mode IS DISTINCT FROM OLD.sandbox_mode
+        OR NEW.received_at IS DISTINCT FROM OLD.received_at THEN
+        RAISE EXCEPTION 'buyer jurisdiction webhook receipt is immutable' USING ERRCODE='23514';
+      END IF;
+      IF OLD.processing_status<>'RECEIVED'
+        OR NEW.processing_status NOT IN ('APPLIED','REJECTED','RECONCILIATION_REQUIRED')
+        OR NEW.processed_at IS NULL THEN
+        RAISE EXCEPTION 'buyer jurisdiction webhook receipt state is immutable after processing' USING ERRCODE='23514';
+      END IF;
+    WHEN 'webhook_conflict_identity_immutable' THEN
+      IF NEW.conflict_id IS DISTINCT FROM OLD.conflict_id
+        OR NEW.provider IS DISTINCT FROM OLD.provider
+        OR NEW.provider_event_ref IS DISTINCT FROM OLD.provider_event_ref
+        OR NEW.first_payload_sha256 IS DISTINCT FROM OLD.first_payload_sha256
+        OR NEW.incoming_payload_sha256 IS DISTINCT FROM OLD.incoming_payload_sha256
+        OR NEW.first_seen_at IS DISTINCT FROM OLD.first_seen_at
+        OR NEW.occurrence_count<>OLD.occurrence_count+1
+        OR NEW.last_seen_at<OLD.last_seen_at THEN
+        RAISE EXCEPTION 'buyer jurisdiction webhook conflict must be retained and incremented' USING ERRCODE='23514';
+      END IF;
+  END CASE;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_buyer_billing_addresses_identity
+BEFORE UPDATE ON buyer_billing_addresses
+FOR EACH ROW EXECUTE FUNCTION w07_d104_buyer_jurisdiction_guard('billing_address_identity_immutable');
+
+CREATE TRIGGER trg_buyer_jurisdiction_evidence_identity
+BEFORE UPDATE ON buyer_jurisdiction_evidence
+FOR EACH ROW EXECUTE FUNCTION w07_d104_buyer_jurisdiction_guard('jurisdiction_evidence_identity_immutable');
+
+CREATE TRIGGER trg_buyer_jurisdiction_webhook_inbox_identity
+BEFORE UPDATE ON buyer_jurisdiction_webhook_inbox
+FOR EACH ROW EXECUTE FUNCTION w07_d104_buyer_jurisdiction_guard('webhook_inbox_identity_immutable');
+
+CREATE TRIGGER trg_buyer_jurisdiction_webhook_conflicts_identity
+BEFORE UPDATE ON buyer_jurisdiction_webhook_conflicts
+FOR EACH ROW EXECUTE FUNCTION w07_d104_buyer_jurisdiction_guard('webhook_conflict_identity_immutable');
+
+CREATE TRIGGER trg_buyer_jurisdiction_webhook_inbox_retained
+BEFORE DELETE ON buyer_jurisdiction_webhook_inbox
+FOR EACH ROW EXECUTE FUNCTION w07_d104_buyer_jurisdiction_guard('webhook_inbox_retained');
+
+CREATE TRIGGER trg_buyer_jurisdiction_webhook_conflicts_retained
+BEFORE DELETE ON buyer_jurisdiction_webhook_conflicts
+FOR EACH ROW EXECUTE FUNCTION w07_d104_buyer_jurisdiction_guard('webhook_conflicts_retained');
