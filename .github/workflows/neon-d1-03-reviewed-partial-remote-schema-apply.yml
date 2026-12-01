@@ -12,6 +12,7 @@ on:
       - 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json'
       - 'contracts/database/neon-d1-03-shared-runner-independent-review.v1.json'
       - 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json'
+      - 'contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json'
       - 'contracts/database/neon-d1-03-w09-platform-schema.v1.json'
       - 'contracts/database/neon-d1-03-w10-execution-schema.v1.json'
       - 'contracts/transport/d1-03-entity-owner-boundary.v1.json'
@@ -43,7 +44,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_target:
-        description: Apply only the three admitted D1-03 W06/W09/W10 schema migrations. No data import or production cutover.
+        description: Apply only the admitted D1-03 W06/W09/W10 schema migrations. No data import or production cutover.
         required: true
         type: choice
         options:
@@ -100,6 +101,7 @@ jobs:
             scripts/neon/shared-domain-schema-runner.test.mjs \
             scripts/neon/d1-03/schema-only-runner.test.mjs \
             scripts/neon/d1-03/remote-runner-review.test.mjs \
+            scripts/neon/d1-03/assert-remote-apply-release.test.mjs \
             scripts/neon/review-d1-03-shared-runner-independent.test.mjs \
             workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.test.mjs \
             workers/W09-platform/scripts/neon/generate-d1-03-w09-postgres-migration.test.mjs \
@@ -123,7 +125,7 @@ jobs:
           node workers/W09-platform/scripts/neon/verify-d1-03-w09-owner-reconciliation.mjs
           node workers/W11-growth-campaign-analytics-operations/scripts/neon/verify-d1-03-w11-owner-reconciliation.mjs
           node scripts/verify-d1-03-entity-owner-boundary.mjs
-      - name: Rehearse the exact 15-table D1-03 schema on disposable PostgreSQL 18
+      - name: Rehearse the exact 18-table D1-03 schema on disposable PostgreSQL 18
         env:
           D1_SHARED_LOCAL_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_d1_03_shared
           GITHUB_SHA: ${{ github.sha }}

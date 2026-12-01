@@ -252,6 +252,147 @@ BEGIN
       END IF;
     WHEN 'scope_retained' THEN
       RAISE EXCEPTION 'merchant scope grants are retained' USING ERRCODE='23514';
+
+    WHEN 'association_write_guard' THEN
+      IF TG_OP='INSERT' THEN
+        IF NEW.version<>1 THEN
+          RAISE EXCEPTION 'creator/merchant association must start at version one' USING ERRCODE='23514';
+        END IF;
+      ELSE
+        IF NEW.association_id IS DISTINCT FROM OLD.association_id
+          OR NEW.creator_id IS DISTINCT FROM OLD.creator_id
+          OR NEW.merchant_id IS DISTINCT FROM OLD.merchant_id
+          OR NEW.creator_identity_authority IS DISTINCT FROM OLD.creator_identity_authority
+          OR NEW.creator_identity_ref IS DISTINCT FROM OLD.creator_identity_ref
+          OR NEW.requested_by_user_id IS DISTINCT FROM OLD.requested_by_user_id
+          OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+          RAISE EXCEPTION 'creator/merchant association identity is immutable' USING ERRCODE='23514';
+        END IF;
+        IF NEW.version<>OLD.version+1 OR NEW.updated_at<=OLD.updated_at THEN
+          RAISE EXCEPTION 'association update requires one-step version CAS and increasing updated_at' USING ERRCODE='23514';
+        END IF;
+        IF NOT (
+          (OLD.status='PENDING_REVIEW' AND NEW.status IN ('PENDING_REVIEW','ACTIVE','REVOKED'))
+          OR (OLD.status='ACTIVE' AND NEW.status IN ('ACTIVE','SUSPENDED','REVOKED'))
+          OR (OLD.status='SUSPENDED' AND NEW.status IN ('SUSPENDED','ACTIVE','REVOKED'))
+          OR (OLD.status='REVOKED' AND NEW.status='REVOKED')
+        ) THEN
+          RAISE EXCEPTION 'forbidden creator/merchant association transition' USING ERRCODE='23514';
+        END IF;
+      END IF;
+      IF NEW.status<>'REVOKED' AND NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
+        WHERE m.merchant_id=NEW.merchant_id AND m.status IN ('PENDING','ACTIVE')) THEN
+        RAISE EXCEPTION 'non-revoked creator association requires a non-restricted, non-closed merchant' USING ERRCODE='23514';
+      END IF;
+      IF NEW.status='ACTIVE' AND NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
+        WHERE m.merchant_id=NEW.merchant_id AND m.status='ACTIVE') THEN
+        RAISE EXCEPTION 'creator association cannot become active before merchant approval' USING ERRCODE='23514';
+      END IF;
+      IF NEW.status='ACTIVE' AND (
+        NEW.review_decision_ref IS NULL OR NEW.reviewed_by_user_id IS NULL
+        OR NEW.effective_at IS NULL OR NEW.effective_at>now()
+        OR (NEW.expires_at IS NOT NULL AND NEW.expires_at<=now())
+      ) THEN
+        RAISE EXCEPTION 'active creator association requires effective W06 review evidence and a current validity interval' USING ERRCODE='23514';
+      END IF;
+
+    WHEN 'association_retained' THEN
+      RAISE EXCEPTION 'creator/merchant association records are retained' USING ERRCODE='23514';
+
+    WHEN 'market_admission_write_guard' THEN
+      IF TG_OP='INSERT' THEN
+        IF NEW.version<>1 THEN
+          RAISE EXCEPTION 'market admission must start at version one' USING ERRCODE='23514';
+        END IF;
+      ELSE
+        IF NEW.admission_id IS DISTINCT FROM OLD.admission_id
+          OR NEW.creator_id IS DISTINCT FROM OLD.creator_id
+          OR NEW.merchant_id IS DISTINCT FROM OLD.merchant_id
+          OR NEW.market_code IS DISTINCT FROM OLD.market_code
+          OR NEW.association_version IS DISTINCT FROM OLD.association_version
+          OR NEW.declaration_version IS DISTINCT FROM OLD.declaration_version
+          OR NEW.seller_establishment_country IS DISTINCT FROM OLD.seller_establishment_country
+          OR NEW.seller_legal_form IS DISTINCT FROM OLD.seller_legal_form
+          OR NEW.seller_tax_residence_country IS DISTINCT FROM OLD.seller_tax_residence_country
+          OR NEW.declared_by_user_id IS DISTINCT FROM OLD.declared_by_user_id
+          OR NEW.declaration_submitted_at IS DISTINCT FROM OLD.declaration_submitted_at
+          OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+          RAISE EXCEPTION 'market admission identity and submitted declaration versions are immutable' USING ERRCODE='23514';
+        END IF;
+        IF NEW.version<>OLD.version+1 OR NEW.updated_at<=OLD.updated_at THEN
+          RAISE EXCEPTION 'market admission update requires one-step version CAS and increasing updated_at' USING ERRCODE='23514';
+        END IF;
+        IF NOT (
+          (OLD.state='SELECTED' AND NEW.state IN ('SELECTED','REVIEW_REQUIRED','UNSUPPORTED'))
+          OR (OLD.state='REVIEW_REQUIRED' AND NEW.state IN ('REVIEW_REQUIRED','ACTIVE','UNSUPPORTED'))
+          OR (OLD.state='ACTIVE' AND NEW.state IN ('ACTIVE','SUSPENDED','UNSUPPORTED'))
+          OR (OLD.state='SUSPENDED' AND NEW.state IN ('SUSPENDED','ACTIVE','UNSUPPORTED'))
+          OR (OLD.state='UNSUPPORTED' AND NEW.state='UNSUPPORTED')
+        ) THEN
+          RAISE EXCEPTION 'forbidden market admission transition' USING ERRCODE='23514';
+        END IF;
+      END IF;
+      -- Every admission row, including SELECTED, must be anchored to the
+      -- exact non-revoked creator/merchant association and a retained merchant.
+      IF NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
+        WHERE m.merchant_id=NEW.merchant_id) THEN
+        RAISE EXCEPTION 'market admission requires an existing merchant' USING ERRCODE='23514';
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM public.creator_merchant_associations a
+        WHERE a.creator_id=NEW.creator_id AND a.merchant_id=NEW.merchant_id
+          AND a.version>=NEW.association_version) THEN
+        RAISE EXCEPTION 'market admission requires its existing creator/merchant association version' USING ERRCODE='23514';
+      END IF;
+      IF NEW.state IN ('SELECTED','REVIEW_REQUIRED','ACTIVE') AND NOT EXISTS (
+        SELECT 1 FROM public.merchant_profiles m
+        WHERE m.merchant_id=NEW.merchant_id AND m.status IN ('PENDING','ACTIVE')
+      ) THEN
+        RAISE EXCEPTION 'market admission cannot progress while merchant is restricted or suspended' USING ERRCODE='23514';
+      END IF;
+      IF NEW.state IN ('SELECTED','REVIEW_REQUIRED','ACTIVE') AND NOT EXISTS (
+        SELECT 1 FROM public.creator_merchant_associations a
+        WHERE a.creator_id=NEW.creator_id AND a.merchant_id=NEW.merchant_id
+          AND a.version=NEW.association_version AND a.status IN ('PENDING_REVIEW','ACTIVE')
+      ) THEN
+        RAISE EXCEPTION 'market admission cannot progress while creator/merchant association is suspended' USING ERRCODE='23514';
+      END IF;
+      IF NEW.state='ACTIVE' THEN
+        IF NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
+          WHERE m.merchant_id=NEW.merchant_id AND m.status='ACTIVE') THEN
+          RAISE EXCEPTION 'active market admission requires an active merchant' USING ERRCODE='23514';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM public.creator_merchant_associations a
+          WHERE a.creator_id=NEW.creator_id AND a.merchant_id=NEW.merchant_id
+            AND a.status='ACTIVE' AND a.version=NEW.association_version) THEN
+          RAISE EXCEPTION 'active market admission requires the exact active creator/merchant association version' USING ERRCODE='23514';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM public.merchant_qualifications q
+          WHERE q.qualification_id=NEW.seller_qualification_ref
+            AND q.merchant_id=NEW.merchant_id AND q.capability='SUBSCRIPTION'
+            AND q.jurisdiction_country=split_part(NEW.market_code,'-',1)
+            AND q.jurisdiction_region IS NOT DISTINCT FROM NULLIF(split_part(NEW.market_code,'-',2),'')
+            AND q.status='APPROVED'
+            AND (q.expires_at IS NULL OR q.expires_at>now())) THEN
+          RAISE EXCEPTION 'active market admission requires an approved subscription seller qualification for its market' USING ERRCODE='23514';
+        END IF;
+        IF NEW.effective_at IS NULL OR NEW.effective_at>now()
+          OR (NEW.expires_at IS NOT NULL AND NEW.expires_at<=now()) THEN
+          RAISE EXCEPTION 'active market admission requires a current effective interval' USING ERRCODE='23514';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM public.jurisdiction_policy_versions p
+          WHERE p.policy_id=NEW.legal_policy_ref AND p.market_code=NEW.market_code
+            AND p.product_type IN ('MEMBERSHIP','SUBSCRIPTION') AND p.status='APPROVED'
+            AND p.product_seller_role='CREATOR'
+            AND p.tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR')
+            AND p.policy_version::text=NEW.tax_policy_version
+            AND p.psp_route_policy_ref=NEW.psp_route_ref
+            AND p.effective_from<=now() AND (p.effective_until IS NULL OR p.effective_until>now())) THEN
+          RAISE EXCEPTION 'active market admission requires the currently effective approved seller, jurisdiction, tax and PSP policy version' USING ERRCODE='23514';
+        END IF;
+      END IF;
+
+    WHEN 'market_admission_retained' THEN
+      RAISE EXCEPTION 'market admission records are retained; publish a new version' USING ERRCODE='23514';
     ELSE
       RAISE EXCEPTION 'unknown W07 merchant/seller guard action %',TG_ARGV[0] USING ERRCODE='55000';
   END CASE;
@@ -345,3 +486,126 @@ COMMENT ON TABLE merchant_stores IS 'W07 merchant-owned store records; ownership
 COMMENT ON TABLE merchant_qualifications IS 'W07 seller capability qualification by jurisdiction; evidence is stored by reference only.';
 COMMENT ON TABLE merchant_staff IS 'W07 merchant staff membership; user identity remains owned by W02.';
 COMMENT ON TABLE merchant_scopes IS 'W07 explicit deny-by-default staff resource scopes; settlement scope is read-only.';
+
+-- Creator identity is resolved by W08; W02 user identity remains an opaque
+-- authenticated actor reference. W06 supplies the independent review decision.
+CREATE TABLE creator_merchant_associations (
+  association_id TEXT PRIMARY KEY NOT NULL,
+  creator_id TEXT NOT NULL CHECK (char_length(creator_id) BETWEEN 1 AND 128),
+  merchant_id TEXT NOT NULL CHECK (char_length(merchant_id)=30 AND merchant_id ~ '^mrc_[A-Za-z0-9]{26}$'),
+  creator_identity_authority TEXT NOT NULL DEFAULT 'W08' CHECK (creator_identity_authority='W08'),
+  creator_identity_ref TEXT NOT NULL CHECK (char_length(creator_identity_ref) BETWEEN 1 AND 512),
+  requested_by_user_id TEXT NOT NULL CHECK (char_length(requested_by_user_id) BETWEEN 1 AND 128),
+  status TEXT NOT NULL CHECK (status IN ('PENDING_REVIEW','ACTIVE','SUSPENDED','REVOKED')),
+  review_decision_ref TEXT CHECK (review_decision_ref IS NULL OR char_length(review_decision_ref) BETWEEN 1 AND 512),
+  reviewed_by_user_id TEXT CHECK (reviewed_by_user_id IS NULL OR char_length(reviewed_by_user_id) BETWEEN 1 AND 128),
+  effective_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
+  version BIGINT NOT NULL DEFAULT 1 CHECK (version>=1),
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL CHECK (updated_at>=created_at),
+  CHECK (expires_at IS NULL OR effective_at IS NULL OR expires_at>effective_at),
+  CHECK (status<>'ACTIVE' OR (review_decision_ref IS NOT NULL AND reviewed_by_user_id IS NOT NULL AND effective_at IS NOT NULL))
+);
+CREATE INDEX ix_creator_merchant_associations_creator_state
+  ON creator_merchant_associations (creator_id,status,updated_at DESC);
+
+CREATE TABLE merchant_market_admissions (
+  admission_id TEXT PRIMARY KEY NOT NULL,
+  creator_id TEXT NOT NULL CHECK (char_length(creator_id) BETWEEN 1 AND 128),
+  merchant_id TEXT NOT NULL CHECK (char_length(merchant_id)=30 AND merchant_id ~ '^mrc_[A-Za-z0-9]{26}$'),
+  market_code TEXT NOT NULL CHECK (market_code ~ '^[A-Z]{2}(-[A-Z0-9]{1,8})?$'),
+  state TEXT NOT NULL CHECK (state IN ('SELECTED','REVIEW_REQUIRED','ACTIVE','SUSPENDED','UNSUPPORTED')),
+  association_version BIGINT NOT NULL CHECK (association_version>=1),
+  declaration_version BIGINT NOT NULL CHECK (declaration_version>=1),
+  seller_establishment_country CHAR(2) NOT NULL CHECK (seller_establishment_country ~ '^[A-Z]{2}$'),
+  seller_legal_form TEXT NOT NULL CHECK (seller_legal_form IN ('INDIVIDUAL','SOLE_PROPRIETOR','CORPORATION','LLC','PARTNERSHIP','NONPROFIT','OTHER')),
+  seller_tax_residence_country CHAR(2) NOT NULL CHECK (seller_tax_residence_country ~ '^[A-Z]{2}$'),
+  declared_by_user_id TEXT NOT NULL CHECK (char_length(declared_by_user_id) BETWEEN 1 AND 128),
+  declaration_submitted_at TIMESTAMPTZ NOT NULL,
+  seller_qualification_ref TEXT,
+  legal_policy_ref TEXT,
+  tax_policy_version TEXT,
+  tax_decision_ref TEXT,
+  psp_route_ref TEXT,
+  review_decision_ref TEXT,
+  reason_code TEXT,
+  effective_at TIMESTAMPTZ,
+  expires_at TIMESTAMPTZ,
+  version BIGINT NOT NULL DEFAULT 1 CHECK (version>=1),
+  created_at TIMESTAMPTZ NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL CHECK (updated_at>=created_at),
+  CHECK (expires_at IS NULL OR effective_at IS NULL OR expires_at>effective_at),
+  CHECK (state<>'ACTIVE' OR (
+    seller_qualification_ref IS NOT NULL AND legal_policy_ref IS NOT NULL
+    AND tax_policy_version IS NOT NULL AND tax_decision_ref IS NOT NULL
+    AND psp_route_ref IS NOT NULL AND review_decision_ref IS NOT NULL
+    AND effective_at IS NOT NULL
+  ))
+);
+CREATE UNIQUE INDEX ux_merchant_market_admissions_creator_market_version
+  ON merchant_market_admissions (creator_id,market_code,declaration_version);
+CREATE INDEX ix_merchant_market_admissions_market_state
+  ON merchant_market_admissions (market_code,state,expires_at);
+
+CREATE TABLE jurisdiction_policy_versions (
+  policy_id TEXT PRIMARY KEY NOT NULL,
+  market_code TEXT NOT NULL CHECK (market_code ~ '^[A-Z]{2}(-[A-Z0-9]{1,8})?$'),
+  product_type TEXT NOT NULL CHECK (product_type IN ('PAID_ARTICLE','PAID_VIDEO','MEMBERSHIP','SUBSCRIPTION')),
+  transaction_type TEXT NOT NULL CHECK (transaction_type IN ('INITIAL','RENEWAL','UPGRADE','DOWNGRADE','REFUND','DISPUTE')),
+  policy_version BIGINT NOT NULL CHECK (policy_version>=1),
+  policy_hash TEXT NOT NULL CHECK (policy_hash ~ '^[a-f0-9]{64}$'),
+  status TEXT NOT NULL CHECK (status IN ('DRAFT','REVIEW_REQUIRED','APPROVED','RETIRED')),
+  product_seller_role TEXT NOT NULL DEFAULT 'CREATOR' CHECK (product_seller_role='CREATOR'),
+  tax_collection_role TEXT NOT NULL
+    CHECK (tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR','REQUIRES_REVIEW')),
+  tax_classification_ref TEXT NOT NULL,
+  tax_calculation_provider_ref TEXT,
+  psp_route_policy_ref TEXT,
+  consumer_policy_ref TEXT,
+  source_references JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(source_references)='array'),
+  approval_ref TEXT,
+  approved_by_user_id TEXT,
+  effective_from TIMESTAMPTZ NOT NULL,
+  effective_until TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL,
+  CHECK (effective_until IS NULL OR effective_until>effective_from),
+  CHECK (status<>'APPROVED' OR (
+    approval_ref IS NOT NULL AND approved_by_user_id IS NOT NULL
+    AND tax_calculation_provider_ref IS NOT NULL AND psp_route_policy_ref IS NOT NULL
+  )),
+  CONSTRAINT uq_jurisdiction_policy_version UNIQUE (market_code,product_type,transaction_type,policy_version)
+);
+CREATE INDEX ix_jurisdiction_policy_market_effective
+  ON jurisdiction_policy_versions (market_code,product_type,transaction_type,effective_from DESC);
+
+CREATE FUNCTION w07_d104_jurisdiction_policy_immutable() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'jurisdiction policy versions are immutable; publish a new version'
+    USING ERRCODE='23514';
+END;
+$$;
+CREATE TRIGGER jurisdiction_policy_no_update
+BEFORE UPDATE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+CREATE TRIGGER jurisdiction_policy_no_delete
+BEFORE DELETE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+
+CREATE TRIGGER creator_merchant_association_write_guard
+BEFORE INSERT OR UPDATE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_write_guard');
+CREATE TRIGGER creator_merchant_association_retained
+BEFORE DELETE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_retained');
+CREATE TRIGGER merchant_market_admission_write_guard
+BEFORE INSERT OR UPDATE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_write_guard');
+CREATE TRIGGER merchant_market_admission_retained
+BEFORE DELETE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_retained');
+
+COMMENT ON TABLE creator_merchant_associations IS 'Reviewed W08 creator identity to W07 merchant association; no cross-domain identity copy or client authority.';
+COMMENT ON TABLE merchant_market_admissions IS 'Versioned creator/merchant destination-market admission; only ACTIVE with complete seller, legal, tax and PSP references is eligible for checkout.';
+COMMENT ON TABLE jurisdiction_policy_versions IS 'Append-only, approved jurisdiction policy versions used to resolve transaction-time seller, tax and PSP decisions.';

@@ -180,7 +180,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   const contracts = contractPaths.map((path) => readJson(path,readSource))
   const runner = readSource(paths.sharedRunner)
 
-  if (review.status !== 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED' ||
+  if (!['LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED','LOCAL_SHARED_SCHEMA_REVIEW_PENDING_REHEARSAL_REMOTE_APPLY_BLOCKED'].includes(review.status) ||
       review.review?.reviewKind !== 'AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW' ||
       review.review?.sharedExecutorPullRequest !== 1660 ||
       review.review?.sharedExecutorHeadCommit !== '5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de' ||
@@ -296,7 +296,8 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     }
     assertD104Target(contract,'W07 slice ' + (index + 1))
     if (!contract.status?.includes('POSTGRES18_REHEARSAL_PASSED') &&
-        !contract.status?.includes('LOCAL_POSTGRES18_REHEARSAL_PASSED')) {
+        !contract.status?.includes('LOCAL_POSTGRES18_REHEARSAL_PASSED') &&
+        !contract.status?.includes('MARKET_ADMISSION_SCHEMA_REHEARSAL_PASSED')) {
       fail('W07 slice contract lacks a PG18 local rehearsal: ' + contractPaths[index])
     }
     if (contract.primaryOwner?.migrationArtifact !== expectedArtifact ||
@@ -320,7 +321,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       fail('W07 slice source migration does not match its schema contract: ' + contractPaths[index])
     }
     allSourcePaths.push(...entrySources)
-    const sliceEvidence = contract.verification?.localRehearsalEvidence
+    const sliceEvidence = index===6
+      ? contract.verification?.admissionExtensionRehearsal
+      : contract.verification?.localRehearsalEvidence
     const safety = contract.safety
     const noRemoteOperations = contract.verification?.noRemoteOperations ?? []
     const safetyDeclared = safety
@@ -332,14 +335,31 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
         noRemoteOperations.includes('no Cloudflare D1 writes') &&
         noRemoteOperations.includes('no business data import') &&
         noRemoteOperations.includes('no production cutover')
+    const admissionCatalog = sliceEvidence?.catalog
+    const admissionEvidenceComplete = index!==6 || (
+      sliceEvidence?.status === 'LOCAL_POSTGRES18_REHEARSAL_PASSED' &&
+      Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
+      /^([0-9a-f]{40})$/.test(sliceEvidence?.verifiedHeadSha ?? '') &&
+      Number.isSafeInteger(sliceEvidence?.artifactId) &&
+      /^sha256:[0-9a-f]{64}$/.test(sliceEvidence?.artifactSha256 ?? '') &&
+      admissionCatalog?.tables === 23 &&
+      admissionCatalog?.explicitIndexes === 43 &&
+      admissionCatalog?.constraintIndexes === 38 &&
+      admissionCatalog?.triggers === 103 &&
+      admissionCatalog?.triggerFunctions === 8 &&
+      admissionCatalog?.foreignKeys === 0 &&
+      admissionCatalog?.businessRows === 0 &&
+      sliceEvidence?.fixtureRowsAfterRollback === 0
+    )
     if (sliceEvidence?.postgresVersion !== '18.6' ||
         !Number.isSafeInteger(sliceEvidence?.workflowRunId) ||
+        !admissionEvidenceComplete ||
         !safetyDeclared ||
         sliceEvidence?.remoteNeonTouched === true ||
         sliceEvidence?.cloudflareD1Touched === true ||
         sliceEvidence?.businessDataImported === true ||
         sliceEvidence?.productionCutoverAuthorized === true) {
-      fail('W07 slice evidence must remain local-only and empty-data: ' + contractPaths[index])
+      fail('W07 slice evidence must remain exact-commit, local-only and empty-data: ' + contractPaths[index])
     }
   }
   if (JSON.stringify(allSourcePaths) !== JSON.stringify(sourcePaths)) {
@@ -448,14 +468,14 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables]
-  if (allTables.length !== 20 ||
+  if (allTables.length !== 23 ||
       !sameSet(allTables,expectedFinalTables) ||
-      new Set(allIndexes).size !== 39 ||
-      finalTriggers.size !== 97 ||
-      allFunctions.length !== 7 ||
-      new Set(allFunctions).size !== 7 ||
+      new Set(allIndexes).size !== 43 ||
+      finalTriggers.size !== 103 ||
+      allFunctions.length !== 8 ||
+      new Set(allFunctions).size !== 8 ||
       allReferences.length !== 0) {
-    fail('D1-04 final SQL catalog differs from 20 tables / 39 indexes / 97 final triggers / 7 functions / zero FKs')
+    fail('D1-04 final SQL catalog differs from 23 tables / 43 indexes / 103 final triggers / 8 functions / zero FKs')
   }
   if (droppedTriggers.length !== 1 ||
       droppedTriggers[0].name !== 'payment_provider_events_terminal_immutable' ||

@@ -123,8 +123,10 @@ describe('public Hyperswitch payment intent adapter', () => {
     })
   })
 
-  it('does not bypass the existing closed order-pricing admission gate', () => {
+  it('does not bypass the trusted market and authoritative order-pricing admission gates', () => {
+    expect(w07OrderRuntime).toContain('if (!dependencies.resolveMarketAdmission)')
+    expect(w07OrderRuntime).toContain('await dependencies.resolveMarketAdmission(validatedRequest)')
     expect(w07OrderRuntime).toContain('if (!dependencies.resolvePricing)')
-    expect(w07OrderRuntime).toContain('Order creation is disabled until the authoritative pricing and tax decision is admitted')
+    expect(w07OrderRuntime).toContain('await dependencies.resolvePricing(validatedRequest, marketAdmission)')
   })
 })

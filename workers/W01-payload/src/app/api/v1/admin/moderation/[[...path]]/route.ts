@@ -7,6 +7,7 @@ import {
   creatorServiceUnavailable,
 } from '../../../../../../auth/w08-creator-client.js'
 import { resolveCookieContentPrincipal } from '../../../../../../content/w03-content-client.js'
+import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../subscription/w07-subscription-client.js'
 
 const jsonError = (status: number, code: string, message: string) =>
   Response.json(
@@ -14,15 +15,52 @@ const jsonError = (status: number, code: string, message: string) =>
     { status, headers: { 'cache-control': 'no-store' } },
   )
 
+type BoundedBodyResult = { ok: true; value: unknown } | { ok: false; response: Response }
+
+async function readBoundedJson(request: Request, maxBytes: number): Promise<BoundedBodyResult> {
+  const declaredLength = Number(request.headers.get('content-length') ?? '0')
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'Request body is too large') }
+  }
+  if (!request.body) return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'A JSON body is required') }
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let byteLength = 0
+  try {
+    while (true) {
+      const part = await reader.read()
+      if (part.done) break
+      byteLength += part.value.byteLength
+      if (byteLength > maxBytes) {
+        await reader.cancel()
+        return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'Request body is too large') }
+      }
+      chunks.push(part.value)
+    }
+  } catch {
+    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'A valid JSON body is required') }
+  }
+  const bytes = new Uint8Array(byteLength)
+  let offset = 0
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown }
+  } catch {
+    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'A valid JSON body is required') }
+  }
+}
+
 type RequiredModerationPermission = Readonly<{
-  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide'
-  resourceType: 'ModerationQueue' | 'ModerationCase'
+  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'jurisdiction.policy.manage'
+  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'JurisdictionPolicy'
+  reviewerScope?: 'platform'
 }>
 
 const resolvePath = (segments: string[] | undefined): {
   pathname: string
   needsBody: boolean
   permission: RequiredModerationPermission
+  service?: 'W07'
 } | null => {
   const parts = (segments ?? []).map((segment) => decodeURIComponent(segment))
   if (parts.length === 1 && parts[0] === 'queue') {
@@ -46,6 +84,51 @@ const resolvePath = (segments: string[] | undefined): {
       permission: { permission: 'moderation.decide', resourceType: 'ModerationCase' },
     }
   }
+  if (parts.length === 3 && parts[0] === 'jurisdiction-policy' &&
+      parts[1] === 'approvals' && parts[2] === 'consume') {
+    return {
+      pathname: '/internal/jurisdiction-policy/review-approvals/consume',
+      needsBody: true,
+      permission: { permission: 'jurisdiction.policy.manage', resourceType: 'JurisdictionPolicy' },
+      service: 'W07',
+    }
+  }
+  if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') {
+    return {
+      pathname: '/internal/jurisdiction-policy/drafts',
+      needsBody: true,
+      permission: { permission: 'jurisdiction.policy.manage', resourceType: 'JurisdictionPolicy' },
+      service: 'W07',
+    }
+  }
+  if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'reviews') {
+    return {
+      pathname: '/admin/jurisdiction-policy/reviews',
+      needsBody: false,
+      permission: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview', reviewerScope: 'platform' },
+    }
+  }
+  if (parts.length === 4 && parts[0] === 'jurisdiction-policy' && parts[1] === 'reviews' && parts[3] === 'decision') {
+    return {
+      pathname: `/admin/jurisdiction-policy/reviews/${encodeURIComponent(parts[2])}/decision`,
+      needsBody: true,
+      permission: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview', reviewerScope: 'platform' },
+    }
+  }
+  if (parts.length === 2 && parts[0] === 'merchant-market' && parts[1] === 'reviews') {
+    return {
+      pathname: '/admin/merchant-market/reviews',
+      needsBody: false,
+      permission: { permission: 'merchant.market.review', resourceType: 'MerchantMarketReview', reviewerScope: 'platform' },
+    }
+  }
+  if (parts.length === 4 && parts[0] === 'merchant-market' && parts[1] === 'reviews' && parts[3] === 'decision') {
+    return {
+      pathname: `/admin/merchant-market/reviews/${encodeURIComponent(parts[2])}/decision`,
+      needsBody: true,
+      permission: { permission: 'merchant.market.review', resourceType: 'MerchantMarketReview', reviewerScope: 'platform' },
+    }
+  }
   return null
 }
 
@@ -56,6 +139,7 @@ type VerifiedModerationPermission = Readonly<{
   policyVersion: 'casl-l0-l8-v1'
   subjectId: string
   layer: string
+  reviewerScope?: 'platform'
 }>
 
 async function authorizeModerationRequest(
@@ -99,7 +183,8 @@ async function authorizeModerationRequest(
     result.action !== required.permission ||
     result.resourceType !== required.resourceType ||
     result.policyVersion !== 'casl-l0-l8-v1' ||
-    result.layer !== principal.layer
+    result.layer !== principal.layer ||
+    (['merchant.market.review', 'jurisdiction.policy.review', 'jurisdiction.policy.manage'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
   ) {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
@@ -111,6 +196,7 @@ async function authorizeModerationRequest(
     policyVersion: 'casl-l0-l8-v1',
     subjectId: principal.userId,
     layer: principal.layer,
+    ...(required.reviewerScope ? { reviewerScope: required.reviewerScope } : {}),
   }
 }
 
@@ -129,10 +215,33 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
 
   let body: unknown = undefined
   if (resolved.needsBody) {
+    if (resolved.service === 'W07') {
+      const parsed = await readBoundedJson(request, 16_384)
+      if (parsed.ok === false) return parsed.response
+      body = parsed.value
+    } else {
+      try {
+        body = await request.json()
+      } catch {
+        return jsonError(422, 'VALIDATION_FAILED', 'Invalid moderation request')
+      }
+    }
+  }
+
+  if (resolved.service === 'W07') {
     try {
-      body = await request.json()
-    } catch {
-      return jsonError(422, 'VALIDATION_FAILED', 'Invalid moderation request')
+      return await callW07Subscription({
+        request,
+        pathname: resolved.pathname,
+        method: request.method,
+        principal,
+        body,
+      })
+    } catch (error) {
+      if (error instanceof W07SubscriptionClientError) {
+        return jsonError(error.status, error.code, 'Jurisdiction policy service unavailable')
+      }
+      return jsonError(503, 'SERVICE_UNAVAILABLE', 'Jurisdiction policy service unavailable')
     }
   }
 
@@ -143,7 +252,7 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
       method: request.method,
       principal,
       body,
-      permissionContext,
+      permissionContext: permissionContext as Parameters<typeof callW06Moderation>[0]['permissionContext'],
     })
   } catch (error) {
     if (error instanceof W06ModerationClientError) {
@@ -154,12 +263,23 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
 }
 
 export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
+  const parts = (await context.params).path ?? []
+  if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') {
+    return new Response(null, { status: 405, headers: { Allow: 'POST', 'cache-control': 'no-store' } })
+  }
+
+  if (parts.length === 3 && parts[0] === 'jurisdiction-policy' &&
+      parts[1] === 'approvals' && parts[2] === 'consume') {
+    return new Response(null, { status: 405, headers: { Allow: 'POST', 'cache-control': 'no-store' } })
+  }
   return run(request, context)
 }
 
 export async function POST(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const parts = (await context.params).path ?? []
-  if (!(parts.length === 3 && parts[2] === 'decision')) {
+  if (!(parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') &&
+      !(parts.length === 3 && parts[0] === 'jurisdiction-policy' && parts[1] === 'approvals' && parts[2] === 'consume') &&
+      !((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && ((parts[0] === 'merchant-market' || parts[0] === 'jurisdiction-policy') && parts[1] === 'reviews' && parts[3] === 'decision')))) {
     return jsonError(404, 'NOT_FOUND', 'Moderation route not found')
   }
   return run(request, { params: Promise.resolve({ path: parts }) })

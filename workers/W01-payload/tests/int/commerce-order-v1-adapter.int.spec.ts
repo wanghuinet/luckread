@@ -13,6 +13,8 @@ const client = read('src/commerce/w07-commerce-client.ts')
 const w06Client = read('src/moderation/w06-moderation-client.ts')
 const w06Runtime = read('../W06-governance/src/index.ts')
 const w07OrderRuntime = read('../W07-subscription-commerce/src/order-http-runtime.ts')
+const w07Index = read('../W07-subscription-commerce/src/index.ts')
+const w07MarketAdmission = read('../W07-subscription-commerce/src/merchant-market-admission-postgres.ts')
 const orderPersistence = read('../W07-subscription-commerce/src/order-persistence.ts')
 const wrangler = read('wrangler.jsonc')
 
@@ -109,9 +111,27 @@ describe('v1 commerce order adapter', () => {
     expect(w06Runtime).toContain('AUDIT_EVENT_PERSISTENCE_FAILED')
   })
 
-  it('keeps order writes fail-closed while authoritative discount/tax pricing is not admitted', () => {
+  it('does not trust browser-supplied market headers and requires W07 active market admission', () => {
+    const orderOperation = w07Binding.operations.find((x: { operationId: string }) => x.operationId === 'createCommerceOrder')
+    expect(orderOperation.trustedServerContext.header).toBe('X-LuckRead-Resolved-Buyer-Market')
+    expect(orderOperation.trustedServerContext.missingOrUnverified).toContain('503')
+    expect(client).not.toContain('X-LuckRead-Resolved-Buyer-Market')
+    expect(createRoute).not.toContain('X-LuckRead-Resolved-Buyer-Market')
+    expect(w07Index).toContain("request.headers.get('X-LuckRead-Resolved-Buyer-Market')")
+    expect(w07Index).toContain('resolveActiveCreatorMarketAdmission')
+    expect(w07Index).toContain('const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)')
+    expect(w07Index).toContain('resolveActiveCreatorMarketAdmission(\n            financePool,')
+    expect(w07Index).toContain('const membershipPool = getW07MembershipPostgresPool(runtimeEnv)')
+    expect(w07MarketAdmission).toContain('ORDER BY creator_id, market_code, declaration_version DESC, version DESC')
+    expect(w07MarketAdmission).toContain("p.tax_collection_role IN")
+    expect(w07MarketAdmission).toContain("c.status = 'ACTIVE'")
+  })
+
+  it('keeps paid order creation fail-closed until trusted buyer market and authoritative pricing/tax are admitted', () => {
+    expect(w07OrderRuntime).toContain('if (!dependencies.resolveMarketAdmission)')
+    expect(w07OrderRuntime).toContain('await dependencies.resolveMarketAdmission(validatedRequest)')
     expect(w07OrderRuntime).toContain('if (!dependencies.resolvePricing)')
-    expect(w07OrderRuntime).toContain('Order creation is disabled until the authoritative pricing and tax decision is admitted')
+    expect(w07OrderRuntime).toContain('await dependencies.resolvePricing(validatedRequest, marketAdmission)')
     expect(w07Binding.operations.find((x: { operationId: string }) => x.operationId === 'createCommerceOrder')?.successRule)
       .toContain('must return 503 without order writes')
     expect(wrangler).toContain('"binding": "W07_SUBSCRIPTION"')

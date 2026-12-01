@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
   "title": "LuckRead W07 Merchant Seller PostgreSQL 18 Schema Contract",
-  "version": "1.0.0",
-  "status": "W07_MERCHANT_SELLER_LOCAL_POSTGRES18_REHEARSAL_PASSED",
+  "version": "1.0.3",
+  "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -23,9 +23,12 @@
       "Store",
       "MerchantQualification",
       "MerchantStaff",
-      "MerchantScope"
+      "MerchantScope",
+      "CreatorMerchantAssociation",
+      "MerchantMarketAdmission",
+      "JurisdictionPolicyVersion"
     ],
-    "identityAuthority": "W02",
+    "identityAuthority": "W02_USER_IDENTITY_AND_W08_CREATOR_IDENTITY",
     "auditAuthority": "W06",
     "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql"
   },
@@ -101,6 +104,233 @@
           "ACTIVE",
           "REVOKED"
         ]
+      },
+      "creator_merchant_associations": {
+        "primaryKey": "association_id",
+        "creatorIdentityAuthority": "W08",
+        "requestingActorIdentityAuthority": "W02",
+        "reviewAuthority": "W06",
+        "status": [
+          "PENDING_REVIEW",
+          "ACTIVE",
+          "SUSPENDED",
+          "REVOKED"
+        ],
+        "activeRequires": [
+          "review_decision_ref",
+          "reviewed_by_user_id",
+          "effective_at"
+        ],
+        "crossDomainForeignKeys": 0,
+        "immutable": [
+          "association_id",
+          "creator_id",
+          "merchant_id",
+          "creator_identity_authority",
+          "creator_identity_ref",
+          "requested_by_user_id",
+          "created_at"
+        ],
+        "optimisticConcurrency": "version increments exactly one per update and updated_at strictly increases",
+        "transitions": {
+          "PENDING_REVIEW": [
+            "PENDING_REVIEW",
+            "ACTIVE",
+            "REVOKED"
+          ],
+          "ACTIVE": [
+            "ACTIVE",
+            "SUSPENDED",
+            "REVOKED"
+          ],
+          "SUSPENDED": [
+            "SUSPENDED",
+            "ACTIVE",
+            "REVOKED"
+          ],
+          "REVOKED": [
+            "REVOKED"
+          ]
+        },
+        "retained": true,
+        "revocationAllowedWhenMerchantRestricted": true
+      },
+      "merchant_market_admissions": {
+        "primaryKey": "admission_id",
+        "unique": [
+          "creator_id",
+          "market_code",
+          "declaration_version"
+        ],
+        "state": [
+          "SELECTED",
+          "REVIEW_REQUIRED",
+          "ACTIVE",
+          "SUSPENDED",
+          "UNSUPPORTED"
+        ],
+        "activeRequires": [
+          "seller_qualification_ref",
+          "legal_policy_ref",
+          "tax_policy_version",
+          "tax_decision_ref",
+          "psp_route_ref",
+          "review_decision_ref",
+          "effective_at",
+          "seller_establishment_country",
+          "seller_legal_form",
+          "seller_tax_residence_country",
+          "declared_by_user_id",
+          "declaration_submitted_at"
+        ],
+        "immutable": [
+          "admission_id",
+          "creator_id",
+          "merchant_id",
+          "market_code",
+          "association_version",
+          "declaration_version",
+          "created_at",
+          "seller_establishment_country",
+          "seller_legal_form",
+          "seller_tax_residence_country",
+          "declared_by_user_id",
+          "declaration_submitted_at"
+        ],
+        "optimisticConcurrency": "version increments exactly one per update and updated_at strictly increases",
+        "transitions": {
+          "SELECTED": [
+            "SELECTED",
+            "REVIEW_REQUIRED",
+            "UNSUPPORTED"
+          ],
+          "REVIEW_REQUIRED": [
+            "REVIEW_REQUIRED",
+            "ACTIVE",
+            "UNSUPPORTED"
+          ],
+          "ACTIVE": [
+            "ACTIVE",
+            "SUSPENDED",
+            "UNSUPPORTED"
+          ],
+          "SUSPENDED": [
+            "SUSPENDED",
+            "ACTIVE",
+            "UNSUPPORTED"
+          ],
+          "UNSUPPORTED": [
+            "UNSUPPORTED"
+          ]
+        },
+        "activePolicyChecks": [
+          "exact active creator/merchant association version",
+          "approved SUBSCRIPTION qualification for selected country and region",
+          "approved MEMBERSHIP or SUBSCRIPTION jurisdiction policy",
+          "tax policy version matches approved jurisdiction policy",
+          "PSP route matches approved jurisdiction policy",
+          "market admission must remain anchored to exact current non-revoked association even before activation",
+          "active admission requires exact current active association version; blocked states may retain the older immutable association snapshot after revocation"
+        ],
+        "retained": true,
+        "declarationSnapshot": {
+          "required": [
+            "seller_establishment_country",
+            "seller_legal_form",
+            "seller_tax_residence_country",
+            "declared_by_user_id",
+            "declaration_submitted_at"
+          ],
+          "legalForms": [
+            "INDIVIDUAL",
+            "SOLE_PROPRIETOR",
+            "CORPORATION",
+            "LLC",
+            "PARTNERSHIP",
+            "NONPROFIT",
+            "OTHER"
+          ],
+          "immutable": true,
+          "purpose": "Creator-declared facts only; not seller qualification, legal approval, tax registration or market activation"
+        },
+        "allStatesRequire": [
+          "existing merchant",
+          "existing creator/merchant association version at or beyond the submitted association_version snapshot"
+        ],
+        "progressStatesRequire": [
+          "SELECTED",
+          "REVIEW_REQUIRED",
+          "ACTIVE"
+        ],
+        "progressStateRestrictions": [
+          "exact current association version with status PENDING_REVIEW or ACTIVE",
+          "merchant status PENDING or ACTIVE"
+        ],
+        "terminalStatesAllowStaleAssociationVersion": [
+          "SUSPENDED",
+          "UNSUPPORTED"
+        ]
+      },
+      "jurisdiction_policy_versions": {
+        "primaryKey": "policy_id",
+        "unique": [
+          "market_code",
+          "product_type",
+          "transaction_type",
+          "policy_version"
+        ],
+        "appendOnly": true,
+        "status": [
+          "DRAFT",
+          "REVIEW_REQUIRED",
+          "APPROVED",
+          "RETIRED"
+        ],
+        "approvedRequires": [
+          "approval_ref",
+          "approved_by_user_id",
+          "tax_calculation_provider_ref",
+          "psp_route_policy_ref",
+          "product_seller_role=CREATOR",
+          "resolved tax_collection_role other than REQUIRES_REVIEW"
+        ],
+        "productSellerRole": "CREATOR",
+        "taxCollectionRole": [
+          "CREATOR_COLLECTS",
+          "PLATFORM_DEEMED_SUPPLIER",
+          "MARKETPLACE_FACILITATOR",
+          "REQUIRES_REVIEW"
+        ],
+        "roleSeparation": "product seller-of-record is independent from tax collection/deemed-supplier role",
+        "policyHash": {
+          "column": "policy_hash",
+          "algorithm": "SHA-256",
+          "format": "lowercase-hex-64",
+          "canonicalPayload": [
+            "policyId",
+            "marketCode",
+            "productType",
+            "transactionType",
+            "policyVersion",
+            "productSellerRole",
+            "taxCollectionRole",
+            "taxClassificationRef",
+            "consumerPolicyRef",
+            "sourceReferences",
+            "effectiveFrom",
+            "effectiveUntil"
+          ],
+          "purpose": "Binds the W06 review request and immutable W07 policy content to the exact policy version; W06 decision must match this hash."
+        },
+        "reviewLifecycle": {
+          "draftPersistence": "W07 creates an immutable DRAFT version and computes policy_hash from canonical content.",
+          "reviewAuthority": "W06 owns review requests and append-only decisions; W07 remains owner of policy content.",
+          "publication": "A W06 approval alone is not sufficient to enable a market. W07 must additionally verify admitted tax-calculation and PSP-route capabilities before a policy can be consumed by market admission.",
+          "safety": "Opaque evidence references do not establish legal, tax or provider capability verification."
+        },
+        "addedColumns": [
+          "policy_hash"
+        ]
       }
     },
     "explicitIndexNames": [
@@ -111,7 +341,11 @@
       "ux_merchant_staff_active_user",
       "ux_merchant_staff_active_owner",
       "ux_merchant_scopes_active_resource",
-      "ix_merchant_scopes_staff_status"
+      "ix_merchant_scopes_staff_status",
+      "ix_creator_merchant_associations_creator_state",
+      "ux_merchant_market_admissions_creator_market_version",
+      "ix_merchant_market_admissions_market_state",
+      "ix_jurisdiction_policy_market_effective"
     ],
     "triggerNames": [
       "merchant_primary_store_guard",
@@ -138,20 +372,26 @@
       "scope_identity_immutable",
       "scope_version_guard",
       "scope_transition_guard",
-      "scope_retained"
+      "scope_retained",
+      "jurisdiction_policy_no_update",
+      "jurisdiction_policy_no_delete",
+      "creator_merchant_association_write_guard",
+      "creator_merchant_association_retained",
+      "merchant_market_admission_write_guard",
+      "merchant_market_admission_retained"
     ],
     "totals": {
-      "tables": 5,
-      "explicitIndexes": 8,
-      "triggers": 25,
-      "triggerFunctions": 1,
+      "tables": 8,
+      "explicitIndexes": 12,
+      "triggers": 31,
+      "triggerFunctions": 2,
       "foreignKeys": 0
     },
     "cumulativeAfterThisSlice": {
-      "tables": 20,
-      "explicitIndexes": 39,
-      "triggers": 97,
-      "triggerFunctions": 7,
+      "tables": 23,
+      "explicitIndexes": 43,
+      "triggers": 103,
+      "triggerFunctions": 8,
       "foreignKeys": 0
     }
   },
@@ -165,15 +405,15 @@
   "verification": {
     "postgresImage": "postgres:18.6",
     "database": "luckread_finance_schema",
-    "tables": 5,
-    "explicitIndexes": 8,
-    "triggers": 25,
+    "tables": 8,
+    "explicitIndexes": 12,
+    "triggers": 29,
     "triggerFunctions": 1,
     "foreignKeys": 0,
-    "cumulativeTables": 20,
-    "cumulativeExplicitIndexes": 39,
-    "cumulativeTriggers": 97,
-    "cumulativeTriggerFunctions": 7,
+    "cumulativeTables": 23,
+    "cumulativeExplicitIndexes": 43,
+    "cumulativeTriggers": 103,
+    "cumulativeTriggerFunctions": 8,
     "cumulativeForeignKeys": 0,
     "fixtureRowsAfterRollback": 0,
     "localRehearsalEvidence": {
@@ -200,7 +440,40 @@
       "productionCutoverAuthorized": false,
       "evidenceArtifactId": 15265772730,
       "evidenceArtifactSha256": "sha256:b83b137f04c694b76e8a735e34238157cfc3043ed9e1e14f0143113e4d45c98b"
-    }
+    },
+    "admissionExtensionRehearsal": {
+      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 46690399945,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46690399945",
+      "verifiedHeadSha": "5bfe8ed51810199daf9bd9fe8293b9ce99094321",
+      "artifactId": 15509449489,
+      "artifactSha256": "sha256:bffa57a5ab80245f90b191fcdc9b883b2caadc106017dd58c878ae4d45d3d5f3",
+      "catalog": {
+        "tables": 23,
+        "explicitIndexes": 43,
+        "constraintIndexes": 38,
+        "triggers": 103,
+        "triggerFunctions": 8,
+        "foreignKeys": 0,
+        "businessRows": 0
+      },
+      "fixtureRowsAfterRollback": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    },
+    "newSliceTriggers": 29,
+    "admissionGuardCases": [
+      "association revocation remains possible after merchant restriction",
+      "SELECTED declaration cannot be inserted without the exact existing creator/merchant association version",
+      "market admission can transition to UNSUPPORTED after association revocation and version advance"
+    ],
+    "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+    "newSliceTables": 8,
+    "newSliceExplicitIndexes": 12,
+    "newSliceTriggerFunctions": 1
   },
   "scope": {
     "includedTables": [
@@ -208,7 +481,10 @@
       "merchant_stores",
       "merchant_qualifications",
       "merchant_staff",
-      "merchant_scopes"
+      "merchant_scopes",
+      "creator_merchant_associations",
+      "merchant_market_admissions",
+      "jurisdiction_policy_versions"
     ],
     "sourceContracts": [
       "docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md",

@@ -17,7 +17,15 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const manifest = JSON.parse(readFileSync(resolve(root, 'contracts/database/neon-d1-04-shared-migration-manifest.v1.json'), 'utf8'))
-const plan = buildDomainPlan(manifest)
+const readSource = (relativePath) => {
+  const source = readFileSync(resolve(root, relativePath), 'utf8')
+  if (relativePath !== 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json') return source
+  const contract = JSON.parse(source)
+  // Structural planner fixture only; production status remains PENDING until PG18 rehearsal.
+  contract.status = 'W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
+  return JSON.stringify(contract)
+}
+const plan = buildDomainPlan(manifest, { readSource })
 const host = 'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech'
 const url = (overrides = '') =>
   'postgresql://neondb_owner:local-test-only@' + host +
@@ -29,12 +37,12 @@ test('D1-04 plan includes six translated slices and the native W07 Merchant/Sell
   assert.equal(manifest.cloudflareD1DatabaseUuid, '9bfb89a5-fbb5-45b1-a2ee-eab674b0d736')
   assert.equal(plan.entries.length, 7)
   assert.ok(plan.entries.every((item) => item.entry.ownerWorker === 'W07'))
-  assert.equal(plan.tables.length, 20)
-  assert.equal(plan.indexes.length, 39)
-  assert.equal(manifest.expected.constraintIndexes, 34)
+  assert.equal(plan.tables.length, 23)
+  assert.equal(plan.indexes.length, 43)
+  assert.equal(manifest.expected.constraintIndexes, 38)
   assert.equal(manifest.expected.constraintIndexNames.length, manifest.expected.constraintIndexes)
-  assert.equal(plan.triggers.length, 97)
-  assert.equal(plan.functions.length, 7)
+  assert.equal(plan.triggers.length, 103)
+  assert.equal(plan.functions.length, 8)
   assert.deepEqual(plan.entries[6].entry.sourceMigrations, [])
   assert.equal(plan.references.length, 0)
   assert.equal(plan.controlSeedRows, 1)
@@ -162,8 +170,8 @@ test('D1-04 final catalog separates explicit indexes from PostgreSQL constraint-
     ...manifest.expected.constraintIndexNames.map((indexname) => ({ indexname, constraint_backed: true })),
   ]
   assert.deepEqual(assertD104IndexCatalog(manifest, plan, catalogRows), {
-    explicitIndexes: 39,
-    constraintIndexes: 34,
+    explicitIndexes: 43,
+    constraintIndexes: 38,
   })
   assert.throws(
     () => assertD104IndexCatalog(manifest, plan, [

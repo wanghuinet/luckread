@@ -22,15 +22,24 @@ function loadManifest(domainId) {
   return JSON.parse(readSource(DOMAIN_MANIFESTS[domainId]))
 }
 
-test('D1-03 manifest combines only admitted W06, W09 and W10 owner schemas', () => {
+// Planner-only fixture: exercise artifact inventory while keeping the committed
+// admission contract PENDING until an exact PostgreSQL 18.6 rehearsal exists.
+const readSourceWithPendingAdmissionFixture = (relativePath) => {
+  if (relativePath !== 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json') return readSource(relativePath)
+  const contract = JSON.parse(readSource(relativePath))
+  contract.status = 'W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
+  return JSON.stringify(contract)
+}
+
+test('D1-03 manifest combines W06 moderation, W06 market review, W09 and W10 owner schemas', () => {
   const manifest = loadManifest('D1-03')
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
   const plan = buildDomainPlan(manifest, { readSource, readBytes })
-  assert.equal(plan.tables.length, 15)
-  assert.equal(plan.indexes.length, 22)
-  assert.equal(plan.triggers.length, 2)
-  assert.equal(plan.functions.length, 1)
+  assert.equal(plan.tables.length, 18)
+  assert.equal(plan.indexes.length, 25)
+  assert.equal(plan.triggers.length, 4)
+  assert.equal(plan.functions.length, 2)
   assert.equal(plan.references.length, 2)
   assert.equal(plan.controlSeedRows, 0)
   const w10 = manifest.entries.find((entry) => entry.logicalOwnerWorker === 'W10')
@@ -42,17 +51,17 @@ test('D1-03 manifest combines only admitted W06, W09 and W10 owner schemas', () 
   assert.equal(plan.tables.includes('growth_operations'), false)
 })
 
-test('D1-04 combines seven admitted source migrations and a native Merchant/Seller slice in seven ordered PostgreSQL artifacts', () => {
+test('D1-04 combines seven admitted source migrations and a native Merchant/Seller and creator-market admission slice in seven ordered PostgreSQL artifacts', () => {
   const manifest = loadManifest('D1-04')
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
-  const plan = buildDomainPlan(manifest, { readSource, readBytes })
+  const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingAdmissionFixture, readBytes })
   assert.equal(shape.sourceMigrationCount, 7)
   assert.equal(plan.entries.length, 7)
-  assert.equal(plan.tables.length, 20)
-  assert.equal(plan.indexes.length, 39)
-  assert.equal(plan.triggers.length, 97)
-  assert.equal(plan.functions.length, 7)
+  assert.equal(plan.tables.length, 23)
+  assert.equal(plan.indexes.length, 43)
+  assert.equal(plan.triggers.length, 103)
+  assert.equal(plan.functions.length, 8)
   assert.equal(plan.references.length, 0)
   assert.equal(plan.controlSeedRows, 1)
   assert.deepEqual(plan.seedRowsByTable.get('subscription_renewal_scheduler_state'), [{
@@ -66,11 +75,25 @@ test('D1-04 combines seven admitted source migrations and a native Merchant/Sell
     item.operation === 'DROP' && item.name === 'payment_provider_events_terminal_immutable'))
   assert.equal(plan.entries[6].entry.migrationId, 'd1-04-w07-merchant-seller-schema-v1')
   assert.deepEqual(plan.entries[6].entry.sourceMigrations, [])
-  assert.equal(plan.entries[6].effects.tables.length, 5)
+  assert.equal(plan.entries[6].effects.tables.length, 8)
   assert.equal(shape.sourceMigrationCount, 7)
   const missingNativeSources = structuredClone(manifest)
   missingNativeSources.entries[6].sourceContracts = []
   assert.equal(validateManifestShape(missingNativeSources).valid, false)
+})
+
+test('shared schema executor refuses a pending Merchant/Seller rehearsal contract', () => {
+  const manifest = loadManifest('D1-04')
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json') {
+      return readSource(relativePath)
+    }
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
+    /source schema contract does not record a completed local rehearsal/)
 })
 
 test('D1-05 remains local-rehearsal eligible but remote-admission blocked', () => {
@@ -145,7 +168,7 @@ test('manifest rejects unapproved ledger owner, path traversal, and remote enabl
 
 test('shared ledger accepts only an exact ordered prefix and fails closed on checksum drift', () => {
   const manifest = loadManifest('D1-04')
-  const plan = buildDomainPlan(manifest, { readSource, readBytes })
+  const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingAdmissionFixture, readBytes })
   const item = plan.entries[0]
   const row = {
     domain_id: manifest.domainId,

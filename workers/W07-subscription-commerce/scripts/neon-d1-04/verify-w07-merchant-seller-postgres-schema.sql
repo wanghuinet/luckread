@@ -27,7 +27,7 @@ BEGIN
     JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
     JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
     WHERE n.nspname='public' AND c.contype='f';
-  IF table_count<>20 OR index_count<>39 OR trigger_count<>97 OR trigger_function_count<>7 OR foreign_key_count<>0 THEN
+  IF table_count<>23 OR index_count<>43 OR trigger_count<>103 OR trigger_function_count<>8 OR foreign_key_count<>0 THEN
     RAISE EXCEPTION 'D1-04 cumulative catalog mismatch: tables %, explicit indexes %, triggers %, functions %, foreign keys %',
       table_count,index_count,trigger_count,trigger_function_count,foreign_key_count;
   END IF;
@@ -35,8 +35,27 @@ BEGIN
     'ix_merchant_profiles_status_created','ix_merchant_stores_merchant_status_created',
     'ux_merchant_qualifications_jurisdiction','ix_merchant_qualifications_status_expiry',
     'ux_merchant_staff_active_user','ux_merchant_staff_active_owner',
-    'ux_merchant_scopes_active_resource','ix_merchant_scopes_staff_status'
-  ))<>8 THEN RAISE EXCEPTION 'Merchant/Seller explicit index inventory mismatch'; END IF;
+    'ux_merchant_scopes_active_resource','ix_merchant_scopes_staff_status',
+    'ix_creator_merchant_associations_creator_state','ux_merchant_market_admissions_creator_market_version',
+    'ix_merchant_market_admissions_market_state','ix_jurisdiction_policy_market_effective'
+  ))<>12 THEN RAISE EXCEPTION 'Merchant/Seller explicit index inventory mismatch'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_indexes
+    WHERE schemaname='public' AND indexname='ux_merchant_market_admissions_creator_market_version'
+      AND indexdef LIKE '%(creator_id, market_code, declaration_version)%'
+  ) THEN RAISE EXCEPTION 'Market admission uniqueness must be scoped to declaration_version, not row version'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='jurisdiction_policy_versions'
+      AND column_name='policy_hash' AND data_type='text' AND is_nullable='NO'
+  ) THEN RAISE EXCEPTION 'Jurisdiction policy content hash must be required text'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_constraint c
+    JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
+    WHERE n.nspname='public' AND t.relname='jurisdiction_policy_versions'
+      AND c.contype='c' AND pg_get_constraintdef(c.oid) LIKE '%policy_hash%'
+  ) THEN RAISE EXCEPTION 'Jurisdiction policy content hash format constraint is required'; END IF;
 END $$;
 
 INSERT INTO merchant_profiles
@@ -62,6 +81,126 @@ INSERT INTO merchant_scopes
 (scope_id,merchant_id,staff_id,scope_type,resource_id,access_level,status,version,created_at,updated_at)
 VALUES ('msc_EEEEEEEEEEEEEEEEEEEEEEEEEE','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','mst_DDDDDDDDDDDDDDDDDDDDDDDDDD',
         'STORE','str_BBBBBBBBBBBBBBBBBBBBBBBBBB','MANAGE','ACTIVE',1,now(),now());
+
+INSERT INTO jurisdiction_policy_versions
+(policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,status,
+ product_seller_role,tax_collection_role,tax_classification_ref,tax_calculation_provider_ref,
+ psp_route_policy_ref,consumer_policy_ref,source_references,approval_ref,approved_by_user_id,
+ effective_from,created_at)
+VALUES ('jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,repeat('a',64),'APPROVED','CREATOR',
+        'PLATFORM_DEEMED_SUPPLIER','tax-class:us-membership','tax-provider:us','psp-policy:us','consumer-policy:us',
+        '[]'::jsonb,'w06-policy-approval:us','w06-reviewer-1',now(),now());
+
+INSERT INTO creator_merchant_associations
+(association_id,creator_id,merchant_id,creator_identity_authority,creator_identity_ref,
+ requested_by_user_id,status,version,created_at,updated_at)
+VALUES ('cma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','W08',
+        'w08-creator-ref:test','w02-user-1','PENDING_REVIEW',1,now(),now());
+
+DO $$
+BEGIN
+  BEGIN
+    UPDATE creator_merchant_associations SET creator_id='creator-forged',version=2,updated_at=now()+interval '1 second'
+      WHERE association_id='cma_test_0001';
+    RAISE EXCEPTION 'expected immutable creator identity';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $$;
+
+UPDATE creator_merchant_associations
+SET status='ACTIVE',review_decision_ref='w06-association-review:test',
+    reviewed_by_user_id='w06-reviewer-1',effective_at=now(),
+    version=2,updated_at=now()+interval '1 second'
+WHERE association_id='cma_test_0001';
+
+INSERT INTO merchant_market_admissions
+(admission_id,creator_id,merchant_id,market_code,state,association_version,declaration_version,
+ seller_establishment_country,seller_legal_form,seller_tax_residence_country,declared_by_user_id,
+ declaration_submitted_at,version,created_at,updated_at)
+VALUES ('mma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','SELECTED',2,1,
+        'US','LLC','US','w02-user-1',now(),1,now(),now());
+
+-- A second immutable declaration version for the same creator/market starts
+-- its own row-version counter at one; the unique key must use declaration_version.
+INSERT INTO merchant_market_admissions
+(admission_id,creator_id,merchant_id,market_code,state,association_version,declaration_version,
+ seller_establishment_country,seller_legal_form,seller_tax_residence_country,declared_by_user_id,
+ declaration_submitted_at,version,created_at,updated_at)
+VALUES ('mma_test_0002','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','SELECTED',2,2,
+        'US','LLC','US','w02-user-1',now()+interval '1 second',1,now()+interval '1 second',now()+interval '1 second');
+
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO merchant_market_admissions
+      (admission_id,creator_id,merchant_id,market_code,state,association_version,declaration_version,
+       seller_establishment_country,seller_legal_form,seller_tax_residence_country,declared_by_user_id,
+       declaration_submitted_at,version,created_at,updated_at)
+    VALUES ('mma_invalid_association','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','CA','SELECTED',99,1,
+            'US','LLC','US','w02-user-1',now(),1,now(),now());
+    RAISE EXCEPTION 'expected market declaration to require an exact existing creator/merchant association version';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $$;
+
+DO $$
+BEGIN
+  BEGIN
+    UPDATE merchant_market_admissions
+    SET state='ACTIVE',seller_qualification_ref='mql_CCCCCCCCCCCCCCCCCCCCCCCCCC',
+        legal_policy_ref='jpv_US_MEMBERSHIP_INITIAL_V1',tax_policy_version='1',
+        tax_decision_ref='tax-decision:us:test',psp_route_ref='psp-policy:us',
+        review_decision_ref='w06-market-review:test',effective_at=now(),
+        version=2,updated_at=now()+interval '1 second'
+    WHERE admission_id='mma_test_0001';
+    RAISE EXCEPTION 'expected SELECTED market admission to require review state first';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $$;
+
+UPDATE merchant_market_admissions
+SET state='REVIEW_REQUIRED',version=2,updated_at=now()+interval '1 second'
+WHERE admission_id='mma_test_0001';
+
+UPDATE merchant_market_admissions
+SET state='ACTIVE',seller_qualification_ref='mql_CCCCCCCCCCCCCCCCCCCCCCCCCC',
+    legal_policy_ref='jpv_US_MEMBERSHIP_INITIAL_V1',tax_policy_version='1',
+    tax_decision_ref='tax-decision:us:test',psp_route_ref='psp-policy:us',
+    review_decision_ref='w06-market-review:test',effective_at=now(),
+    version=3,updated_at=now()+interval '2 seconds'
+WHERE admission_id='mma_test_0001';
+
+DO $$
+BEGIN
+  BEGIN
+    UPDATE merchant_market_admissions SET seller_tax_residence_country='CA',version=4,updated_at=now()+interval '3 seconds'
+      WHERE admission_id='mma_test_0001';
+    RAISE EXCEPTION 'expected immutable creator tax-residence declaration';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE merchant_market_admissions SET seller_qualification_ref='mql_INVALID',version=4,updated_at=now()+interval '3 seconds'
+      WHERE admission_id='mma_test_0001';
+    RAISE EXCEPTION 'expected approved qualification and market match';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE jurisdiction_policy_versions SET status='RETIRED'
+      WHERE policy_id='jpv_US_MEMBERSHIP_INITIAL_V1';
+    RAISE EXCEPTION 'expected immutable jurisdiction policy version';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM merchant_market_admissions WHERE admission_id='mma_test_0001';
+    RAISE EXCEPTION 'expected retained market admission version';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM creator_merchant_associations WHERE association_id='cma_test_0001';
+    RAISE EXCEPTION 'expected retained creator/merchant association';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $$;
 
 DO $$
 BEGIN
@@ -106,6 +245,26 @@ BEGIN
   END;
 END $$;
 
+-- Revocation remains possible after the merchant is restricted; it must not be
+-- blocked by the active-merchant prerequisite used for new/active associations.
+UPDATE merchant_market_admissions
+SET state='SUSPENDED',version=4,updated_at=now()+interval '4 seconds'
+WHERE admission_id='mma_test_0001';
+
+UPDATE merchant_profiles
+SET status='RESTRICTED',version=3,updated_at=now()+interval '2 seconds'
+WHERE merchant_id='mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+UPDATE creator_merchant_associations
+SET status='REVOKED',version=3,updated_at=now()+interval '5 seconds'
+WHERE association_id='cma_test_0001';
+
+-- A retained market row can still move to a blocked terminal state after the
+-- association version advances and is revoked; it cannot remain ACTIVE.
+UPDATE merchant_market_admissions
+SET state='UNSUPPORTED',version=5,updated_at=now()+interval '6 seconds'
+WHERE admission_id='mma_test_0001';
+
 ROLLBACK;
 
 DO $$
@@ -117,6 +276,9 @@ BEGIN
        + (SELECT count(*) FROM merchant_qualifications)
        + (SELECT count(*) FROM merchant_staff)
        + (SELECT count(*) FROM merchant_scopes)
+       + (SELECT count(*) FROM creator_merchant_associations)
+       + (SELECT count(*) FROM merchant_market_admissions)
+       + (SELECT count(*) FROM jurisdiction_policy_versions)
     INTO remaining;
   IF remaining<>0 THEN RAISE EXCEPTION 'Merchant/Seller schema rehearsal left % fixture rows',remaining; END IF;
 END $$;

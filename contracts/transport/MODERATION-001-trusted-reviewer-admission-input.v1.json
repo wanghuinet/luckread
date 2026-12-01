@@ -8,7 +8,9 @@
   "operationIds": [
     "listModerationQueue",
     "getModerationCase",
-    "decideModerationCase"
+    "decideModerationCase",
+    "reviewMerchantMarket",
+    "listMerchantMarketReviews"
   ],
   "canonicalOwnership": {
     "domain": "MODERATION",
@@ -29,19 +31,23 @@
       "source": "server-derived principal identity bound to the current authenticated administrative session",
       "clientWritable": false,
       "requiredFor": [
-        "decideModerationCase"
+        "decideModerationCase",
+        "reviewMerchantMarket",
+        "listMerchantMarketReviews"
       ],
       "currentTransportEvidence": "CONTRACTED_PENDING_RUNTIME_EVIDENCE",
       "status": "CONTRACTED_NOT_VERIFIED"
     },
     "reviewerLayer": {
       "field": "reviewerLayer",
-      "source": "canonical authorization layer/role authority; minimum L6 for moderation permissions",
+      "source": "Canonical authorization layer/role authority; minimum L7 for merchant-market review.",
       "clientWritable": false,
       "requiredFor": [
         "listModerationQueue",
         "getModerationCase",
-        "decideModerationCase"
+        "decideModerationCase",
+        "reviewMerchantMarket",
+        "listMerchantMarketReviews"
       ],
       "currentTransportEvidence": "CONTRACTED_PENDING_RUNTIME_EVIDENCE",
       "status": "CONTRACTED_NOT_VERIFIED"
@@ -55,7 +61,8 @@
         "X-LuckRead-Authz-Resource-Type",
         "X-LuckRead-Authz-Policy-Version",
         "X-LuckRead-Authz-Subject-Id",
-        "X-LuckRead-Authz-Layer"
+        "X-LuckRead-Authz-Layer",
+        "X-LuckRead-Authz-Resource-Scope"
       ],
       "clientWritable": false,
       "required": true,
@@ -75,7 +82,8 @@
       "source": "client DTO value checked against authoritative W06 case version",
       "clientWritable": true,
       "requiredFor": [
-        "decideModerationCase"
+        "decideModerationCase",
+        "reviewMerchantMarket"
       ]
     },
     "conditionalRequest": {
@@ -83,7 +91,8 @@
       "source": "canonical conditional-request contract; representation must match current case version/ETag",
       "clientWritable": true,
       "requiredFor": [
-        "decideModerationCase"
+        "decideModerationCase",
+        "reviewMerchantMarket"
       ],
       "missingStatus": 428,
       "mismatchStatus": 412
@@ -93,7 +102,8 @@
       "source": "canonical idempotency contract",
       "clientWritable": true,
       "requiredFor": [
-        "decideModerationCase"
+        "decideModerationCase",
+        "reviewMerchantMarket"
       ],
       "serverOwnedSemantics": true
     },
@@ -107,6 +117,17 @@
       "source": "trusted internal transport",
       "clientWritable": false,
       "required": true
+    },
+    "reviewerScope": {
+      "field": "reviewerScope",
+      "source": "W08 CASL decision scope resolved by W01 and forwarded over the private W01→W06 binding",
+      "header": "X-LuckRead-Authz-Resource-Scope",
+      "clientWritable": false,
+      "requiredFor": [
+        "reviewMerchantMarket",
+        "listMerchantMarketReviews"
+      ],
+      "rule": "W06 rejects missing scope and never accepts reviewer scope from request body."
     }
   },
   "admissionDecision": {
@@ -163,6 +184,8 @@
     "exact transport source SHA",
     "fail-closed unauthenticated/insufficient-layer/outsider-scope negative tests",
     "If-Match 428/412 evidence",
-    "Idempotency replay and key-reuse-conflict evidence"
+    "Idempotency replay and key-reuse-conflict evidence",
+    "merchant-market reviewer permission grant and minimum L7 negative evidence",
+    "applicant self-review denial and append-only decision ledger evidence"
   ]
-}
+}\n

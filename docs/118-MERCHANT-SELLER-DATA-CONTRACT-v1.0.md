@@ -101,7 +101,7 @@ No new D1 binding/fallback, database, Worker, Queue or Service Binding may be in
 ## 7. Global Market and Jurisdiction Data
 
 The logical model must represent:
-- Creator market declaration: establishment country/territory, legal form, tax residence, requested destination market and declaration version.
+- Creator market declaration: each creator/merchant/market admission stores the declared establishment country, legal form, tax-residence country, requesting W02 user reference, submission time and declaration version as an immutable snapshot. These are self-declared facts only, not qualification or approval.
 - Merchant market qualification: per-merchant/per-market state (SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED, UNSUPPORTED), effective dates, expected version, reviewer and decision references, reason code and expiry.
 - Protected evidence references: identity/entity verification, tax registration, licence/permit and PSP onboarding references; never duplicate raw KYC/KYB/tax documents in ordinary Merchant rows, order snapshots, DTOs or logs.
 - Jurisdiction policy version: jurisdiction, product/transaction scope, seller-role rule, tax classification/rule reference, effective interval, source references, approval/reviewer evidence, mandatory disclosure and refund/reporting policy references.
@@ -111,3 +111,11 @@ Historical order and tax snapshots are immutable. Renewal creates a new transact
 
 No market may be inferred ACTIVE merely because a country code or tax number is present. W07 remains the authoritative owner of commercial snapshots; Ledger remains the financial fact authority.
 
+
+## 8. Creator–Merchant Association and Market Admission
+
+- W08 is authoritative for creator identity and `creator_id`; W02 remains authoritative for authenticated user identity and `user_id`. W07 stores only opaque references and never copies either identity domain.
+- A creator–merchant association is requested using a W08-resolved creator identity and becomes ACTIVE only with a W06 governance decision reference, reviewer identity and effective time. `identity_ref` on `merchant_profiles` is not an association key.
+- Each creator/merchant/market admission is independently versioned and must reference an existing merchant plus its creator/merchant association version. SELECTED/REVIEW_REQUIRED/ACTIVE require the exact current association version in PENDING_REVIEW or ACTIVE and a merchant in PENDING or ACTIVE. SUSPENDED/UNSUPPORTED may retain the immutable earlier association-version snapshot so a market can be blocked after association revocation or merchant restriction. Creator market selection is a declaration only; ACTIVE requires seller qualification, legal policy, tax policy and decision, PSP route and W06 review evidence.
+- Jurisdiction policy is versioned by market, product and transaction type. Product seller-of-record role and tax collection/deemed-supplier role are separate fields: Creator remains the product seller by default, while local law may assign tax collection to Creator, the platform as deemed supplier, or a marketplace facilitator. An unresolved tax role blocks admission. Approved policy versions require provenance, approval, tax calculation provider and PSP route references and are append-only; changes publish a new version.
+- These schema facts are not a runtime checkout authorization. W07 must resolve and verify them at transaction time; missing, expired, stale or non-ACTIVE records fail closed.

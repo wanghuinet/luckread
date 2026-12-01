@@ -279,13 +279,13 @@ P0 must verify:
 
 ## 10. Global Market Selection and Seller Market Qualification
 
-Merchant/Seller records the creator's declared establishment, legal form, tax residence and requested sales markets. A selected market is only a declaration/request, not an approval or proof of legal selling authority.
+Merchant/Seller records the creator's declared establishment country, legal form, tax-residence country and requested sales markets. Each creator/merchant/market declaration snapshot stores these facts, the W02 declaring actor reference, submission time and declaration version immutably. A selected market is only a declaration/request, not an approval or proof of legal selling authority.
 
 Each creator-market relationship must be independently qualified and versioned as SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED or UNSUPPORTED. Only ACTIVE relationships may be used by W07 to create paid orders or renewals. A creator may have multiple requested markets with different states; one blocked market must not silently block unrelated ACTIVE markets.
 
 Qualification must reference verified identity/entity evidence, seller capability, applicable registrations/permits, tax-registration references and required PSP onboarding status. Raw KYC/KYB/tax evidence remains in its approved protected evidence system; Merchant stores only scoped references, status, expiry, verification source and version.
 
-The platform must separately resolve the legally applicable seller, deemed-supplier or marketplace-facilitator role for each transaction. Creator-as-seller remains the default product model, but mandatory jurisdiction rules prevail. Merchant qualification is not a legal opinion and cannot independently approve a market without the required legal/tax, consumer-protection and PSP admission evidence.
+The platform must separately resolve the product seller-of-record role and the tax collection/deemed-supplier role for each transaction. Creator remains the product seller-of-record under the approved product model. Depending on local law, tax collection may belong to Creator, the platform as a deemed supplier, or a marketplace facilitator; this tax role never silently changes the product seller. An unresolved or conflicting tax role blocks market admission. Merchant qualification is not a legal opinion and cannot independently approve a market without the required legal/tax, consumer-protection and PSP admission evidence.
 
 ## 11. Status
 

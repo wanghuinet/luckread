@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
+  "title": "LuckRead D1-03 W06 Merchant Market Review PostgreSQL Schema Slice",
+  "version": "1.0.1",
+  "status": "W06_MERCHANT_MARKET_REVIEW_SCHEMA_REHEARSAL_PASSED",
+  "target": {
+    "domainId": "D1-03",
+    "databaseName": "luckread_governance",
+    "cloudflareD1DatabaseName": "secondary",
+    "cloudflareD1DatabaseUuid": "bda1d247-a371-4244-91ae-aef96034db7f",
+    "postgresMajor": 18,
+    "existingProductionAuthority": "Cloudflare D1",
+    "stagedSchemaTarget": "Neon PostgreSQL",
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W06",
+    "entities": [
+      "MerchantMarketReviewRequest",
+      "MerchantMarketReviewDecision",
+      "MerchantMarketReviewIdempotency"
+    ],
+    "postgresArtifact": "workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql",
+    "sourceMigration": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql"
+  },
+  "scope": {
+    "includedTables": [
+      "merchant_market_review_requests",
+      "merchant_market_review_decisions",
+      "merchant_market_review_idempotency"
+    ],
+    "excludedEntities": [
+      {
+        "entity": "ModerationCase",
+        "reason": "Existing content moderation case/decision/outbox tables remain a separate content-only workflow."
+      },
+      {
+        "entity": "AuditEvent",
+        "reason": "AuditEvent remains W09-owned; W06 writes through the existing audit authority and does not duplicate the table."
+      }
+    ]
+  },
+  "schema": {
+    "tables": {
+      "merchant_market_review_requests": {
+        "entity": "MerchantMarketReviewRequest",
+        "source": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
+        "columns": [
+          "review_request_id",
+          "merchant_id",
+          "creator_id",
+          "market_code",
+          "association_version",
+          "declaration_version",
+          "policy_version",
+          "applicant_user_id",
+          "status",
+          "evidence_refs_json",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "explicitIndexes": [
+          "ix_merchant_market_review_requests_queue"
+        ],
+        "constraints": [
+          "Unique merchant, creator, market and declaration version.",
+          "Evidence references must be a JSON array.",
+          "No cross-domain foreign keys."
+        ]
+      },
+      "merchant_market_review_decisions": {
+        "entity": "MerchantMarketReviewDecision",
+        "source": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
+        "columns": [
+          "decision_id",
+          "review_request_id",
+          "merchant_id",
+          "creator_id",
+          "market_code",
+          "association_version",
+          "declaration_version",
+          "policy_version",
+          "outcome",
+          "reviewer_user_id",
+          "reviewer_scope",
+          "reason_code",
+          "evidence_refs_json",
+          "effective_at",
+          "expires_at",
+          "created_at"
+        ],
+        "explicitIndexes": [
+          "ix_merchant_market_review_decisions_subject"
+        ],
+        "constraints": [
+          "Append-only decision ledger enforced by PostgreSQL UPDATE and DELETE triggers.",
+          "Unique review request and decision identifier.",
+          "Applicant self-review is rejected by W06 runtime before decision or audit writes.",
+          "An approved request may be revoked only through a new append-only REVOKED decision; the prior approval remains in the ledger and is no longer valid for admission.",
+          "No cross-domain foreign keys."
+        ]
+      },
+      "merchant_market_review_idempotency": {
+        "entity": "MerchantMarketReviewIdempotency",
+        "source": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
+        "columns": [
+          "id",
+          "reviewer_user_id",
+          "review_request_id",
+          "idempotency_key",
+          "request_hash",
+          "decision_id",
+          "response_status",
+          "response_json",
+          "created_at",
+          "expires_at"
+        ],
+        "explicitIndexes": [
+          "ix_merchant_market_review_idempotency_expiry"
+        ],
+        "constraints": [
+          "Reviewer, request and idempotency key are unique.",
+          "Response is replayed only for an identical request hash."
+        ]
+      }
+    },
+    "postgresTypeMappings": {
+      "evidence_refs_json": "PostgreSQL JSONB with array type check.",
+      "created_at_updated_at_effective_at_expires_at": "PostgreSQL TIMESTAMPTZ.",
+      "version_fields": "BIGINT with positive-value checks.",
+      "opaque_identifiers": "TEXT; no cross-domain foreign keys."
+    }
+  },
+  "sourceInventory": [
+    {
+      "path": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
+      "role": "W06 source migration for merchant market review requests, append-only decisions and idempotency.",
+      "execution": "Translate semantics only; never execute SQLite/D1 SQL on Neon."
+    },
+    {
+      "path": "workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql",
+      "role": "PostgreSQL 18 target artifact rehearsed locally.",
+      "execution": "Local PostgreSQL 18 rehearsal only; no remote Neon DDL."
+    }
+  ],
+  "verification": {
+    "status": "W06_MERCHANT_MARKET_REVIEW_SCHEMA_REHEARSAL_PASSED",
+    "postgresMajor": 18,
+    "databaseName": "luckread_d1_03_w06_rehearsal",
+    "catalog": {
+      "tables": 3,
+      "explicitIndexes": 3,
+      "constraintIndexes": 6,
+      "triggers": 2,
+      "triggerFunctions": 1,
+      "foreignKeys": 0,
+      "businessRows": 0
+    },
+    "updateRejected": true,
+    "deleteRejected": true,
+    "fixtureRollbackVerified": true,
+    "remainingFixtureRows": 0,
+    "remoteNeonTouched": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false,
+    "workflowRunId": 46588084608,
+    "artifactId": 15457414094,
+    "artifactSha256": "sha256:34a4d243567863d1a6a3aa990d484944e85ed12a4dc4fa9eb7712052931c6935",
+    "sourceCommitSha": "3355c112ebe60b0ddef21e45a122c28929d0b9b4",
+    "migrationArtifactSha256": "e94ffb8fd40ed9a796cd98195db7fb206b5fa814300fd7ce9641d7cd16c3b648",
+    "sourceMigrationSha256": "d27a5899c812e8fa0ff0b2fb2e6e9b748d34903bd5f749a596e4133087cbac27"
+  },
+  "totals": {
+    "tables": 3,
+    "explicitIndexes": 3,
+    "constraintIndexes": 6,
+    "triggers": 2,
+    "triggerFunctions": 1,
+    "foreignKeys": 0
+  }
+}

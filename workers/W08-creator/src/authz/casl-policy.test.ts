@@ -556,6 +556,30 @@ describe('CASL L0-L8 authorization policy', () => {
       resourceAttributes: { '$where': 'malformed' },
     }).decision).toBe('DENY')
   })
+  it('restricts jurisdiction policy management to L7/L8 platform administrators', () => {
+    expect(evaluate({layer:'L7',action:'jurisdiction.policy.manage',resourceType:'JurisdictionPolicy'})).toMatchObject({decision:'ALLOW'})
+    expect(evaluate({layer:'L8',action:'jurisdiction.policy.manage',resourceType:'JurisdictionPolicy'})).toMatchObject({decision:'ALLOW'})
+    expect(evaluate({layer:'L6',action:'jurisdiction.policy.manage',resourceType:'JurisdictionPolicy'})).toMatchObject({decision:'DENY'})
+    expect(evaluate({layer:'L7',accountState:'RESTRICTED',action:'jurisdiction.policy.manage',resourceType:'JurisdictionPolicy'})).toMatchObject({decision:'DENY'})
+    expect(evaluate({layer:'L7',accountState:'FROZEN',action:'jurisdiction.policy.manage',resourceType:'JurisdictionPolicy'})).toMatchObject({decision:'DENY'})
+  })
+
+  it('restricts jurisdiction policy review to explicitly granted L7/L8 platform administrators', () => {
+    expect(evaluate({layer:'L7',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'ALLOW'})
+    expect(evaluate({layer:'L8',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'ALLOW'})
+    expect(evaluate({layer:'L6',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'DENY'})
+    expect(evaluate({layer:'L7',accountState:'RESTRICTED',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'DENY'})
+    expect(evaluate({layer:'L7',accountState:'FROZEN',action:'jurisdiction.policy.review',resourceType:'JurisdictionPolicyReview'})).toMatchObject({decision:'DENY'})
+  })
+
+  it('restricts merchant-market review to explicitly granted L7/L8 administrators', () => {
+    expect(evaluate({layer:'L7',action:'merchant.market.review',resourceType:'MerchantMarketReview'})).toMatchObject({decision:'ALLOW'})
+    expect(evaluate({layer:'L8',action:'merchant.market.review',resourceType:'MerchantMarketReview'})).toMatchObject({decision:'ALLOW'})
+    expect(evaluate({layer:'L6',action:'merchant.market.review',resourceType:'MerchantMarketReview'})).toMatchObject({decision:'DENY'})
+    expect(evaluate({layer:'L7',accountState:'RESTRICTED',action:'merchant.market.review',resourceType:'MerchantMarketReview'})).toMatchObject({decision:'DENY'})
+    expect(evaluate({layer:'L7',accountState:'FROZEN',action:'merchant.market.review',resourceType:'MerchantMarketReview'})).toMatchObject({decision:'DENY'})
+  })
+
 })
 
 
@@ -587,3 +611,51 @@ describe('saved payment method authorization', () => {
     }
   });
 });
+
+describe('creator market declaration authorization', () => {
+  it('allows only an active L3+ creator to declare markets in their own scope', () => {
+    expect(evaluate({
+      layer: 'L3',
+      action: 'merchant.market.declare.own',
+      resourceType: 'MerchantMarket',
+      resourceAttributes: { ownerId: 'user-1' },
+    })).toMatchObject({ decision: 'ALLOW' })
+    expect(evaluate({
+      layer: 'L3',
+      action: 'merchant.market.declare.own',
+      resourceType: 'MerchantMarket',
+      resourceAttributes: { ownerId: 'user-2' },
+    })).toMatchObject({ decision: 'DENY' })
+    expect(evaluate({
+      layer: 'L2',
+      action: 'merchant.market.declare.own',
+      resourceType: 'MerchantMarket',
+      resourceAttributes: { ownerId: 'user-1' },
+    })).toMatchObject({ decision: 'DENY' })
+    expect(evaluate({
+      layer: 'L3',
+      accountState: 'RESTRICTED',
+      action: 'merchant.market.declare.own',
+      resourceType: 'MerchantMarket',
+      resourceAttributes: { ownerId: 'user-1' },
+    })).toMatchObject({ decision: 'DENY' })
+  })
+})
+
+describe('creator market read authorization', () => {
+  it('allows only an active L3+ creator to read their own market declarations', () => {
+    expect(evaluate({ layer:'L3', action:'merchant.market.read.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('ALLOW')
+    expect(evaluate({ layer:'L3', action:'merchant.market.read.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-2'} }).decision).toBe('DENY')
+    expect(evaluate({ layer:'L2', action:'merchant.market.read.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
+    expect(evaluate({ layer:'L3', accountState:'RESTRICTED', action:'merchant.market.read.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
+  })
+})
+
+describe('creator market qualification authorization', () => {
+  it('allows only an active L3+ creator to submit evidence for their own market', () => {
+    expect(evaluate({ layer:'L3', action:'merchant.market.qualify.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('ALLOW')
+    expect(evaluate({ layer:'L3', action:'merchant.market.qualify.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-2'} }).decision).toBe('DENY')
+    expect(evaluate({ layer:'L2', action:'merchant.market.qualify.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
+    expect(evaluate({ layer:'L3', accountState:'RESTRICTED', action:'merchant.market.qualify.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
+  })
+})

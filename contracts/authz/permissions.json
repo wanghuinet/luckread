@@ -467,6 +467,24 @@
       "auditRequired": true
     },
     {
+      "name": "jurisdiction.policy.manage",
+      "resource": "jurisdiction_policy",
+      "action": "manage",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
+      "auditRequired": true
+    },
+    {
+      "name": "jurisdiction.policy.review",
+      "resource": "jurisdiction_policy_review",
+      "action": "review",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
+      "auditRequired": true
+    },
+    {
       "name": "media.read",
       "resource": "media",
       "action": "read",
@@ -523,6 +541,39 @@
       "action": "update",
       "minLayer": "L3",
       "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "merchant.market.declare.own",
+      "resource": "merchant_market",
+      "action": "declare",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "merchant.market.qualify.own",
+      "resource": "merchant_market",
+      "action": "qualify",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "merchant.market.read.own",
+      "resource": "merchant_market",
+      "action": "read",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "merchant.market.review",
+      "resource": "merchant_market_review",
+      "action": "review",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
       "auditRequired": true
     },
     {
@@ -651,6 +702,21 @@
       "action": "role_manage",
       "minLayer": "L4",
       "scope": "organization",
+      "auditRequired": true
+    },
+    {
+      "name": "payment_method.read.self",
+      "resource": "payment_method",
+      "action": "read",
+      "minLayer": "L2",
+      "scope": "own"
+    },
+    {
+      "name": "payment_method.revoke.self",
+      "resource": "payment_method",
+      "action": "revoke",
+      "minLayer": "L2",
+      "scope": "own",
       "auditRequired": true
     },
     {
@@ -1007,21 +1073,6 @@
       "action": "update",
       "minLayer": "L1",
       "scope": "own"
-    },
-    {
-      "name": "payment_method.read.self",
-      "resource": "payment_method",
-      "action": "read",
-      "minLayer": "L2",
-      "scope": "own"
-    },
-    {
-      "name": "payment_method.revoke.self",
-      "resource": "payment_method",
-      "action": "revoke",
-      "minLayer": "L2",
-      "scope": "own",
-      "auditRequired": true
     }
   ],
   "x-forbidden-patterns": [
@@ -1117,6 +1168,9 @@
           "creator.update.self",
           "media.read.own",
           "media.upload",
+          "merchant.market.declare.own",
+          "merchant.market.qualify.own",
+          "merchant.market.read.own",
           "payment_method.read.self",
           "payment_method.revoke.self",
           "revision.create.own",
@@ -1234,6 +1288,7 @@
           "media.read",
           "media.read.own",
           "media.upload",
+          "merchant.market.review",
           "moderation.case.read",
           "moderation.decide",
           "moderation.queue.read",
@@ -1318,6 +1373,7 @@
           "media.read",
           "media.read.own",
           "media.upload",
+          "merchant.market.review",
           "moderation.case.read",
           "moderation.decide",
           "moderation.queue.read",

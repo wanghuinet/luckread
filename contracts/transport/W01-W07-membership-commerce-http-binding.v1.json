@@ -51,9 +51,71 @@
         "paymentStatus",
         "providerReferences"
       ],
-      "successRule": "W07 creates the Order atomically in D1-04 only after authoritative item, immutable version, price, discount and tax decisions are admitted. W01 validates the complete response and waits for W06 D1-03 durable audit confirmation before returning any 2xx response. Until the pricing/tax adapter is admitted, W07 must return 503 without order writes.",
+      "successRule": "W07 creates the Order atomically in D1-04 only after authoritative item, immutable version, active Creator/merchant/market admission, seller qualification, current legal/tax policy, PSP route, immutable price/discount/tax decisions are admitted. W01 validates the complete response and waits for W06 D1-03 durable audit confirmation before returning any 2xx response. Until trusted buyer jurisdiction and production pricing/tax adapters are admitted, W07 must return 503 without order writes.",
       "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
-      "cache": "NO_STORE"
+      "cache": "NO_STORE",
+      "trustedServerContext": {
+        "header": "X-LuckRead-Resolved-Buyer-Market",
+        "authority": "W01 only; W01 must strip any client-supplied header and set this value only after resolving the buyer's transaction jurisdiction from a verified billing/payment instrument address or another admitted authoritative source.",
+        "forbiddenSources": [
+          "browser request body",
+          "query parameters",
+          "Accept-Language",
+          "profile display country",
+          "IP geolocation alone"
+        ],
+        "format": "ISO 3166-1 alpha-2 country with optional approved region suffix, e.g. US-CA",
+        "missingOrUnverified": "503 before any order write or payment-provider request"
+      }
+    },
+    {
+      "operationId": "createJurisdictionPolicyDraft",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/jurisdiction-policy/drafts",
+      "internalPath": "/internal/jurisdiction-policy/drafts",
+      "principalRequired": true,
+      "permission": "jurisdiction.policy.manage",
+      "minimumGlobalLayer": "L7",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 16384,
+      "requestFields": [
+        "marketCode",
+        "productType",
+        "transactionType",
+        "taxCollectionRole",
+        "taxClassificationRef",
+        "consumerPolicyRef",
+        "sourceReferences",
+        "effectiveFrom",
+        "effectiveUntil"
+      ],
+      "serverControlledFields": [
+        "policyId",
+        "policyVersion",
+        "policyHash",
+        "status",
+        "applicantUserId",
+        "reviewRequestId",
+        "createdAt"
+      ],
+      "workflow": "W07 derives a stable policy ID from the authenticated actor and idempotency key, persists an immutable DRAFT with a canonical SHA-256 policyHash, then submits the exact policy tuple/hash and evidence references to W06. W06 owns the review request and append-only decision. A retry reuses the same W07 draft and W06 review request; changed content with the same key conflicts.",
+      "evidencePolicy": "Evidence references are opaque identifiers, not proof of legal/tax/provider verification. W06 approval requires distinct legal, tax and provider-capability evidence classes; W07 must independently verify admitted tax calculation and PSP route capabilities before publishing/consuming an APPROVED policy.",
+      "failurePolicy": {
+        "missingPrincipal": "401",
+        "CASLDeny": "403",
+        "missingIdempotencyKey": "428",
+        "sameKeyDifferentPolicyContent": "409",
+        "W06Unavailable": "503 with the same policy ID and review request safe to retry"
+      },
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
     },
     {
       "operationId": "createOwnMembershipPlanDraft",
@@ -619,6 +681,54 @@
         "crossD1Transactions": 0
       },
       "idempotency": "Idempotency-Key"
+    },
+    {
+      "operationId": "consumeJurisdictionPolicyReviewApproval",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/jurisdiction-policy/approvals/consume",
+      "internalPath": "/internal/jurisdiction-policy/review-approvals/consume",
+      "principalRequired": true,
+      "permission": "jurisdiction.policy.manage",
+      "minimumGlobalLayer": "L7",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 16384,
+      "requestFields": [
+        "policyId",
+        "policyVersion",
+        "marketCode",
+        "productType",
+        "transactionType",
+        "policyHash",
+        "decisionId"
+      ],
+      "serverControlledFields": [
+        "actorUserId",
+        "requestId",
+        "correlationId",
+        "approvalReceiptId",
+        "admissionReady"
+      ],
+      "workflow": "W01 applies the existing jurisdiction.policy.manage CASL permission, then calls W07 through the existing W07_SUBSCRIPTION binding. W07 verifies the exact immutable W07 policy tuple/hash and asks W06 through the existing W06_GOVERNANCE binding to verify that the supplied decision is the current, non-revoked APPROVED decision. W07 appends an idempotent review-approval receipt to its existing audit_events store. The receipt state is REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION; policy content is not updated and no market/order gate is opened.",
+      "successRule": "A successful response proves only that W06 verified this exact decision and W07 durably recorded the receipt. It does not mean tax calculation, PSP routing, seller qualification, consumer disclosures, refunds or market activation are admitted. Existing order admission continues to require a separately approved/effective policy and all existing operational gates.",
+      "failurePolicy": {
+        "missingPrincipal": "401",
+        "CASLDeny": "403",
+        "missingIdempotencyKey": "428",
+        "policyOrDecisionHashMismatch": "409",
+        "revokedOrSupersededDecision": "409",
+        "W06Unavailable": "503",
+        "W07DatabaseUnavailable": "503"
+      },
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      },
+      "idempotencyScope": "Authenticated platform administrator + immutable policy ID/version; the same administrator, policy tuple/hash, decision ID and Idempotency-Key replays the original receipt. Reusing a different key or decision for that same policy conflicts. The deterministic audit event is the existing per-policy deduplication boundary; no table or JSONB-wide scan is added."
     }
   ],
   "trustBoundary": {

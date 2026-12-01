@@ -72,3 +72,10 @@ Buyer jurisdiction evidence must be collected minimally, transparently and only 
 
 Missing, stale, conflicting or untrusted jurisdiction, seller qualification, tax or PSP data must fail closed for the affected market/transaction. Do not leak internal fraud/risk signals or another creator's private evidence.
 
+
+## 8. Creator and Market Authority Separation
+
+- W08 resolves and authorizes the creator identity; W02 authenticates the user principal. W07 must not infer `creator_id` from a client payload, `identity_ref` or user ID.
+- W07 persists the requested creator–merchant association with an opaque W08 identity reference. W06 supplies the independent review decision; the creator cannot self-approve the association or market.
+- Per-market admission and jurisdiction policy versions are W07-owned commercial facts. Only ACTIVE admission with current seller, legal, tax and PSP references may be considered by the order gate.
+- No cross-domain foreign keys or duplicated identity/KYC/tax documents are introduced.

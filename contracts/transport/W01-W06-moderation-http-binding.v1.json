@@ -40,7 +40,9 @@
       "requiredPermissions": {
         "listModerationQueue": "moderation.queue.read",
         "getModerationCase": "moderation.case.read",
-        "decideModerationCase": "moderation.decide"
+        "decideModerationCase": "moderation.decide",
+        "reviewMerchantMarket": "merchant.market.review",
+        "listMerchantMarketReviews": "merchant.market.review"
       },
       "authorizationContextHeaders": [
         "X-LuckRead-Authz-Decision",
@@ -48,11 +50,12 @@
         "X-LuckRead-Authz-Resource-Type",
         "X-LuckRead-Authz-Policy-Version",
         "X-LuckRead-Authz-Subject-Id",
-        "X-LuckRead-Authz-Layer"
+        "X-LuckRead-Authz-Layer",
+        "X-LuckRead-Authz-Resource-Scope"
       ]
     },
     "reviewerScope": {
-      "source": "W06 authoritative case/reviewer scope state",
+      "source": "W08 CASL permission policy resolved by W01 for the fixed merchant-market review operation; current scope is platform and W06 validates the exact scope header and records it with every decision.",
       "clientWritable": false,
       "rule": "A valid principal and L6 layer do not by themselves grant access outside the reviewer scope."
     }
@@ -323,6 +326,34 @@
       ]
     },
     {
+      "operationId": "auditNotificationPreferencesMutationRequest",
+      "method": "POST",
+      "publicPath": "/api/v1/notification-preferences",
+      "internalPath": "/internal/audit-events/notification-preferences-update-requested",
+      "principalRequired": true,
+      "actorAuthority": "W06 derives the actor userId and interaction layer from trusted W01 private transport headers; request data cannot supply actor identity or target ownership.",
+      "eventId": "One W06 immutable audit row per W01 preference-update attempt, keyed by a W01-generated evt_notification_preferences_{UUID}.",
+      "targetType": "Notification",
+      "targetId": "Authenticated principal userId, derived by W06 from W01 transport.",
+      "auditRequired": true,
+      "idempotency": "No public idempotency precondition. Each logical PATCH attempt receives a fresh audit event UUID; W06 confirms durable persistence before W01 calls W05.",
+      "successPolicy": "W01 must validate W08 notification.update.self ALLOW and confirm the immutable W06 audit response before forwarding PATCH to W05. If W06 is unavailable or unverifiable, W05 is not called.",
+      "cache": "NO_STORE",
+      "auditedFields": [
+        "follow",
+        "like",
+        "comment",
+        "mention"
+      ],
+      "sensitiveDataExcluded": [
+        "push token",
+        "session credential",
+        "cookie",
+        "authorization bearer",
+        "raw request body"
+      ]
+    },
+    {
       "operationId": "auditPushEndpointMutationRequest",
       "method": "POST",
       "publicPath": "/api/v1/push/endpoints/{installationId}",
@@ -352,6 +383,34 @@
       ]
     },
     {
+      "operationId": "decideJurisdictionPolicyReview",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/jurisdiction-policy/reviews/{reviewRequestId}/decision",
+      "internalPath": "/admin/jurisdiction-policy/reviews/{reviewRequestId}/decision",
+      "principalRequired": true,
+      "permission": "jurisdiction.policy.review",
+      "resourceType": "JurisdictionPolicyReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "W01 derives and forwards W08-authorized platform scope; W06 validates it.",
+      "applicantSelfReview": "W06 reads applicant_user_id from the locked authoritative review request and rejects reviewerUserId equality.",
+      "precondition": "If-Match",
+      "idempotency": "Idempotency-Key",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "outcome": [
+        "APPROVED",
+        "REJECTED",
+        "NEEDS_INFORMATION",
+        "REVOKED"
+      ],
+      "approvalEvidenceRequired": [
+        "LEGAL_REVIEW",
+        "TAX_REVIEW",
+        "PROVIDER_CAPABILITY"
+      ],
+      "safety": "Evidence references are not proof of verification; only qualified, independently verified evidence may be approved. No market activation or production tax/PSP enablement follows automatically."
+    },
+    {
       "operationId": "decideModerationCase",
       "method": "POST",
       "publicPath": "/api/v1/admin/moderation/cases/{caseId}/decision",
@@ -376,6 +435,33 @@
       "auditRequired": true
     },
     {
+      "operationId": "listJurisdictionPolicyReviews",
+      "method": "GET",
+      "publicPath": "/api/v1/admin/moderation/jurisdiction-policy/reviews",
+      "internalPath": "/admin/jurisdiction-policy/reviews",
+      "principalRequired": true,
+      "permission": "jurisdiction.policy.review",
+      "resourceType": "JurisdictionPolicyReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "platform",
+      "cache": "PRIVATE_NO_SHARED_CACHE",
+      "auditRequired": true,
+      "sourceOfTruth": "W06 D1-03 review request and append-only decision tables; W07 remains authoritative for policy content and versions."
+    },
+    {
+      "operationId": "listMerchantMarketReviews",
+      "method": "GET",
+      "publicPath": "/api/v1/admin/merchant-market/reviews",
+      "internalPath": "/admin/merchant-market/reviews",
+      "principalRequired": true,
+      "permission": "merchant.market.review",
+      "resourceType": "MerchantMarketReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "platform",
+      "cache": "PRIVATE_NO_SHARED_CACHE",
+      "auditRequired": true
+    },
+    {
       "operationId": "listModerationQueue",
       "method": "GET",
       "publicPath": "/api/v1/admin/moderation/queue",
@@ -387,31 +473,25 @@
       "auditRequired": true
     },
     {
-      "operationId": "auditNotificationPreferencesMutationRequest",
+      "operationId": "reviewMerchantMarket",
       "method": "POST",
-      "publicPath": "/api/v1/notification-preferences",
-      "internalPath": "/internal/audit-events/notification-preferences-update-requested",
+      "publicPath": "/api/v1/admin/merchant-market/reviews/{reviewRequestId}/decision",
+      "internalPath": "/admin/merchant-market/reviews/{reviewRequestId}/decision",
       "principalRequired": true,
-      "actorAuthority": "W06 derives the actor userId and interaction layer from trusted W01 private transport headers; request data cannot supply actor identity or target ownership.",
-      "eventId": "One W06 immutable audit row per W01 preference-update attempt, keyed by a W01-generated evt_notification_preferences_{UUID}.",
-      "targetType": "Notification",
-      "targetId": "Authenticated principal userId, derived by W06 from W01 transport.",
+      "permission": "merchant.market.review",
+      "resourceType": "MerchantMarketReview",
+      "minimumLayer": "L7",
+      "precondition": "If-Match",
+      "idempotency": "Idempotency-Key",
+      "reviewerScope": "W01 derives and forwards the W08-authorized scope; W06 validates its presence and persists it with the immutable decision.",
+      "applicantSelfReview": "W06 reads applicant_user_id from the locked authoritative review request and rejects reviewerUserId equality.",
       "auditRequired": true,
-      "idempotency": "No public idempotency precondition. Each logical PATCH attempt receives a fresh audit event UUID; W06 confirms durable persistence before W01 calls W05.",
-      "successPolicy": "W01 must validate W08 notification.update.self ALLOW and confirm the immutable W06 audit response before forwarding PATCH to W05. If W06 is unavailable or unverifiable, W05 is not called.",
       "cache": "NO_STORE",
-      "auditedFields": [
-        "follow",
-        "like",
-        "comment",
-        "mention"
-      ],
-      "sensitiveDataExcluded": [
-        "push token",
-        "session credential",
-        "cookie",
-        "authorization bearer",
-        "raw request body"
+      "outcome": [
+        "APPROVED",
+        "REJECTED",
+        "NEEDS_INFORMATION",
+        "REVOKED"
       ]
     }
   ],
@@ -430,7 +510,9 @@
       "If-Match on decideModerationCase",
       "Idempotency-Key on decideModerationCase",
       "If-Match on membership plan publish",
-      "Idempotency-Key on auditPushEndpointMutationRequest"
+      "Idempotency-Key on auditPushEndpointMutationRequest",
+      "If-Match on reviewMerchantMarket",
+      "Idempotency-Key on reviewMerchantMarket"
     ],
     "forbidden": [
       "Authorization bearer credential",

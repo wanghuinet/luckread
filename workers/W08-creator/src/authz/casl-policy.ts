@@ -62,6 +62,10 @@ export const SUPPORTED_AUTHZ_SUBJECTS = [
   'Analytics',
   'ModerationQueue',
   'ModerationCase',
+  'MerchantMarketReview',
+  'MerchantMarket',
+  'JurisdictionPolicyReview',
+  'JurisdictionPolicy',
   'Appeal',
   'RoleAssignment',
   'Subscription',
@@ -107,6 +111,12 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'membership.plan.publish.own',
   'membership.plan.update.own',
   'membership.plan.lifecycle.own',
+  'merchant.market.review',
+  'jurisdiction.policy.review',
+  'jurisdiction.policy.manage',
+  'merchant.market.declare.own',
+  'merchant.market.read.own',
+  'merchant.market.qualify.own',
   'org.billing.read.scope',
 ])
 
@@ -120,6 +130,9 @@ const ADMIN_ONLY_ACTIONS = new Set([
   'moderation.queue.read',
   'moderation.case.read',
   'moderation.decide',
+  'merchant.market.review',
+  'jurisdiction.policy.review',
+  'jurisdiction.policy.manage',
   'content.unpublish.any',
   'content.hide',
   'comment.moderate',
@@ -243,6 +256,9 @@ function addL3Rules(
   grant('membership.plan.publish.own', 'MembershipPlan', selfOwnerCondition(subjectId))
   grant('membership.plan.update.own', 'MembershipPlan', selfOwnerCondition(subjectId))
   grant('membership.plan.lifecycle.own', 'MembershipPlan', selfOwnerCondition(subjectId))
+  grant('merchant.market.declare.own', 'MerchantMarket', selfOwnerCondition(subjectId))
+  grant('merchant.market.read.own', 'MerchantMarket', selfOwnerCondition(subjectId))
+  grant('merchant.market.qualify.own', 'MerchantMarket', selfOwnerCondition(subjectId))
 }
 
 function addL5Rules(grant: (action: string, subject: string, conditions?: Record<string, unknown>) => void): void {
@@ -278,6 +294,9 @@ function addL7Rules(
   subjectId: string,
 ): void {
   grant('creator.application.review', 'CreatorApplication')
+  grant('merchant.market.review', 'MerchantMarketReview')
+  grant('jurisdiction.policy.review', 'JurisdictionPolicyReview')
+  grant('jurisdiction.policy.manage', 'JurisdictionPolicy')
   grant('user.read.any', 'User')
   grant('user.restrict.any', 'User', {
     id: { $ne: subjectId },

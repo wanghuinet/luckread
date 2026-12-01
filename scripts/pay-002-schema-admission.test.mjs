@@ -60,14 +60,22 @@ function validFixture() {
     remoteApplyReady: false,
     businessDataImport: false,
     productionCutoverAuthorized: false,
-    expected: { ...catalog, tables: 20, explicitIndexes: 39, constraintIndexes: 34, triggers: 97, triggerFunctions: 7 },
+    expected: { ...catalog, tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 103, triggerFunctions: 8 },
   }
   const sharedRunnerReview = {
     status: 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED',
     remoteApplyReady: false,
     businessDataImport: false,
     productionCutoverAuthorized: false,
-    review: { d1Postflight: { migrations: 7, sourceMigrations: 7, tables: 20, explicitIndexes: 39, triggers: 97, triggerFunctions: 7, remoteNeonTouched: false, remoteApplyReady: false } },
+    review: {
+      d1Postflight: { migrations: 7, sourceMigrations: 7, tables: 20, explicitIndexes: 39, triggers: 97, triggerFunctions: 7, remoteNeonTouched: false, remoteApplyReady: false },
+      admissionExtensionRehearsal: {
+        status: 'PASS', commitSha: sha, postgresMajor: 18, workflowRunId: 46133048169,
+        artifactId: 15257958346, artifactZipSha256: digest,
+        catalog: { tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 103, triggerFunctions: 8, foreignKeys: 0, businessRows: 0 },
+        remoteNeonTouched: false, remoteApplyReady: false,
+      },
+    },
   }
   const schemaEvidence = {
     id: 'D1-04-SCHEMA-01',
@@ -107,6 +115,15 @@ test('D1-04 schema evidence remains pending without requiring remote apply proof
 test('D1-04 schema admission accepts complete source review, PG18 and historical postflight evidence', () => {
   const result = validatePay002D104SchemaEvidence(validFixture())
   assert.equal(result.valid, true, result.errors.join('; '))
+})
+
+test('D1-04 schema admission does not treat historical 20-table review as extension rehearsal', () => {
+  const fixture = validFixture()
+  fixture.sharedRunnerReview.review.admissionExtensionRehearsal.status = 'PENDING'
+  fixture.sharedRunnerReview.review.admissionExtensionRehearsal.workflowRunId = null
+  const result = validatePay002D104SchemaEvidence(fixture)
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => /separate exact-commit PostgreSQL 18 rehearsal/.test(error)))
 })
 
 test('D1-04 schema admission rejects missing source pin matches', () => {

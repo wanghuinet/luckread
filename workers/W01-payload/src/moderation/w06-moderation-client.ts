@@ -13,8 +13,9 @@ export class W06ModerationClientError extends Error {
 
 export type W06ModerationPermissionContext = Readonly<{
   decision: 'ALLOW'
-  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide'
-  resourceType: 'ModerationQueue' | 'ModerationCase'
+  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review'
+  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview'
+  reviewerScope?: 'platform'
   policyVersion: 'casl-l0-l8-v1'
   subjectId: string
   layer: string
@@ -331,6 +332,7 @@ export async function callW06Moderation(input: {
     headers.set('X-LuckRead-Authz-Policy-Version', input.permissionContext.policyVersion)
     headers.set('X-LuckRead-Authz-Subject-Id', input.permissionContext.subjectId)
     headers.set('X-LuckRead-Authz-Layer', input.permissionContext.layer)
+    if (input.permissionContext.reviewerScope) headers.set('X-LuckRead-Authz-Resource-Scope', input.permissionContext.reviewerScope)
   }
 
   const ifMatch = input.request.headers.get('If-Match')

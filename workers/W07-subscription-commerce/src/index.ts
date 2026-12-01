@@ -3,6 +3,10 @@
 import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, hasActiveCreatorMembership, listActiveMembershipPlans, listCreatorMembershipPlans, listSubscriptions, parseBoundedPositiveInt, publishMembershipPlan, transitionMembershipPlanLifecycle, SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
 import { handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
+import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
+import { createMerchantOnboardingPostgres, MerchantOnboardingError } from './merchant-onboarding-postgres.js'
+import { declareCreatorMarketsPostgres, listCreatorMarketsPostgres, CreatorMarketDeclarationError } from './creator-market-declaration-postgres.js'
+import { submitCreatorMarketQualificationPostgres } from './creator-market-qualification-postgres.js'
 import { applyDemoTaxPricing, isDemoPricingEnabled } from './demo-tax-pricing.js'
 import { applyTaxJarSandboxPricing } from './taxjar-sandbox-pricing.js'
 import { handleCommercePaymentIntentRequest } from './payment-intent-http-runtime.js'
@@ -16,7 +20,7 @@ import { createSubscriptionPlanUpgradeCheckout } from './subscription-plan-chang
 import { getScheduledPlanChangeStore, scheduleSubscriptionPlanDowngrade, scheduleSubscriptionBillingIntervalChange } from './subscription-plan-change-schedule.js'
 import { startSubscriptionTrialPostgres } from './subscription-trial-postgres.js'
 import { listOwnedSavedPaymentMethods, revokeOwnedSavedPaymentMethod, PaymentMethodRuntimeError } from './payment-method-runtime.js'
-import { getW07PaymentMethodReadStore } from './neon/payment-method-read-runtime.js'
+import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from './neon/payment-method-read-runtime.js'
 import {
   getW07MembershipPostgresPool,
 } from './neon/membership-database-runtime.js'
@@ -24,6 +28,7 @@ import { resolveDemoCommercePricing, resolveDemoRenewalPricing } from './demo-co
 import { runRenewalScheduledBatch } from './renewal-scheduler.js'
 import { getW07RenewalCycleStore } from './renewal-cycle-postgres.js'
 import { transitionSubscriptionLifecycle } from './subscription-lifecycle-runtime.js'
+import { consumeJurisdictionPolicyReviewApprovalPostgres, createJurisdictionPolicyDraftPostgres, JurisdictionPolicyRegistryError, type CreateJurisdictionPolicyDraftInput } from './jurisdiction-policy-registry-postgres.js'
 
 interface RateLimitBinding { limit(input: { key: string }): Promise<{ success: boolean }> }
 interface Env {
@@ -278,11 +283,308 @@ export default {
         })
       }
 
+      if (new URL(request.url).pathname === '/internal/jurisdiction-policy/drafts') {
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const principal = requirePrincipal(request)
+        const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+        if (!['L7', 'L8'].includes(layer)) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey)) {
+          throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED', 428)
+        }
+        const w06 = runtimeEnv.W06_GOVERNANCE
+        if (!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const body = input as Record<string, unknown>
+        const allowedKeys = new Set([
+          'marketCode', 'productType', 'transactionType', 'taxCollectionRole',
+          'taxClassificationRef', 'consumerPolicyRef', 'sourceReferences',
+          'effectiveFrom', 'effectiveUntil',
+        ])
+        if (Object.keys(body).some((key) => !allowedKeys.has(key)) ||
+            Object.keys(body).length !== allowedKeys.size ||
+            typeof body.marketCode !== 'string' || typeof body.productType !== 'string' ||
+            typeof body.transactionType !== 'string' || typeof body.taxCollectionRole !== 'string' ||
+            typeof body.taxClassificationRef !== 'string' || typeof body.consumerPolicyRef !== 'string' ||
+            !Array.isArray(body.sourceReferences) || typeof body.effectiveFrom !== 'string' ||
+            !(body.effectiveUntil === null || typeof body.effectiveUntil === 'string')) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const policyIdentityDigest = await crypto.subtle.digest(
+          'SHA-256',
+          new TextEncoder().encode(principal + '\u0000' + idempotencyKey),
+        )
+        const policyId = 'jpv_' + Array.from(new Uint8Array(policyIdentityDigest).slice(0, 16),
+          (byte) => byte.toString(16).padStart(2, '0')).join('')
+        if (!(body.sourceReferences as unknown[]).every((source) => !!source && typeof source === 'object' && !Array.isArray(source))) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const evidenceKinds = new Map<string, string>()
+        for (const source of body.sourceReferences as Array<Record<string, unknown>>) {
+          const kind = source.sourceType === 'LEGAL_REVIEW' ? 'LEGAL_REVIEW'
+            : source.sourceType === 'TAX_REVIEW' ? 'TAX_REVIEW'
+            : source.sourceType === 'PROVIDER_CAPABILITY' ? 'PROVIDER_CAPABILITY' : null
+          if (kind && typeof source.evidenceRef === 'string' && !evidenceKinds.has(kind)) {
+            evidenceKinds.set(kind, source.evidenceRef)
+          }
+        }
+        const evidenceRefs = Array.from(evidenceKinds, ([kind, reference]) => ({ kind, reference }))
+        if (evidenceRefs.length === 0) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        const draftInput = {
+          ...body,
+          policyId,
+          actorUserId: principal,
+          requestId: 'req_' + crypto.randomUUID().replaceAll('-', ''),
+          createdAt: new Date().toISOString(),
+        } as CreateJurisdictionPolicyDraftInput
+        const policy = await createJurisdictionPolicyDraftPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          draftInput,
+        )
+        const reviewRequestId = 'jpr_' + policyId.slice(4)
+        const suppliedCorrelationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
+        const correlationId = suppliedCorrelationId.length > 0 && suppliedCorrelationId.length <= 128 && !/[\\u0000-\\u001f\\u007f]/.test(suppliedCorrelationId)
+          ? suppliedCorrelationId : crypto.randomUUID()
+        const reviewResponse = await w06.fetch(new Request(
+          'https://luckread-w06.internal/internal/jurisdiction-policy-reviews/submit',
+          {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'X-LuckRead-Caller': 'W07',
+              'X-LuckRead-Transport-Version': '1.0',
+              'X-LuckRead-Principal-User-Id': principal,
+              'X-LuckRead-Principal-Layer': layer,
+              'X-LuckRead-Correlation-Id': correlationId,
+              'X-LuckRead-Request-Id': draftInput.requestId,
+            },
+            body: JSON.stringify({
+              policyId: policy.policyId,
+              policyVersion: policy.policyVersion,
+              marketCode: policy.marketCode,
+              productType: policy.productType,
+              transactionType: policy.transactionType,
+              policyHash: policy.policyHash,
+              reviewRequestId,
+              evidenceRefs,
+            }),
+          },
+        ))
+        if (!reviewResponse.ok) {
+          if (reviewResponse.status === 400) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+          if (reviewResponse.status === 403) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+          if (reviewResponse.status === 409) throw new SubscriptionRuntimeError('CONFLICT', 409)
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        const reviewEnvelope: unknown = await reviewResponse.json().catch(() => null)
+        if (!reviewEnvelope || typeof reviewEnvelope !== 'object' || Array.isArray(reviewEnvelope) ||
+            !(reviewEnvelope as Record<string, unknown>).data) {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        return json({
+          data: { policy, review: (reviewEnvelope as { data: unknown }).data },
+          requestId: draftInput.requestId,
+        }, policy.replayed ? 200 : 201)
+      }
+
+      if (new URL(request.url).pathname === '/internal/jurisdiction-policy/review-approvals/consume') {
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const principal = requirePrincipal(request)
+        const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+        if (!['L7', 'L8'].includes(layer)) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey)) {
+          throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED', 428)
+        }
+        const w06 = runtimeEnv.W06_GOVERNANCE
+        if (!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const body = input as Record<string, unknown>
+        const allowedKeys = new Set([
+          'policyId', 'policyVersion', 'marketCode', 'productType',
+          'transactionType', 'policyHash', 'decisionId',
+        ])
+        if (Object.keys(body).some((key) => !allowedKeys.has(key)) ||
+            Object.keys(body).length !== allowedKeys.size ||
+            typeof body.policyId !== 'string' ||
+            typeof body.policyVersion !== 'number' || !Number.isSafeInteger(body.policyVersion) ||
+            typeof body.marketCode !== 'string' || typeof body.productType !== 'string' ||
+            typeof body.transactionType !== 'string' || typeof body.policyHash !== 'string' ||
+            typeof body.decisionId !== 'string') {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const suppliedCorrelationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
+        const correlationId = suppliedCorrelationId.length > 0 && suppliedCorrelationId.length <= 128 &&
+          !/[\u0000-\u001f\u007f]/.test(suppliedCorrelationId) ? suppliedCorrelationId : crypto.randomUUID()
+        const requestId = 'req_' + crypto.randomUUID().replaceAll('-', '')
+        const verification = await w06.fetch(new Request(
+          'https://luckread-w06.internal/internal/jurisdiction-policy-reviews/verify-approved-decision',
+          {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'X-LuckRead-Caller': 'W07',
+              'X-LuckRead-Transport-Version': '1.0',
+              'X-LuckRead-Principal-User-Id': 'W07',
+              'X-LuckRead-Principal-Layer': 'L7',
+              'X-LuckRead-Correlation-Id': correlationId,
+              'X-LuckRead-Request-Id': requestId,
+            },
+            body: JSON.stringify({
+              policyId: body.policyId,
+              policyVersion: body.policyVersion,
+              marketCode: body.marketCode,
+              productType: body.productType,
+              transactionType: body.transactionType,
+              policyHash: body.policyHash,
+              decisionId: body.decisionId,
+            }),
+          },
+        ))
+        if (!verification.ok) {
+          if (verification.status === 400) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+          if (verification.status === 403) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        const verificationEnvelope: unknown = await verification.json().catch(() => null)
+        if (!verificationEnvelope || typeof verificationEnvelope !== 'object' ||
+            Array.isArray(verificationEnvelope) ||
+            (verificationEnvelope as Record<string, unknown>).verified !== true) {
+          throw new SubscriptionRuntimeError('CONFLICT', 409)
+        }
+        const result = await consumeJurisdictionPolicyReviewApprovalPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          {
+            policyId: body.policyId,
+            policyVersion: body.policyVersion,
+            marketCode: body.marketCode,
+            productType: body.productType as CreateJurisdictionPolicyDraftInput['productType'],
+            transactionType: body.transactionType as CreateJurisdictionPolicyDraftInput['transactionType'],
+            policyHash: body.policyHash,
+            decisionId: body.decisionId,
+            actorUserId: principal,
+            requestId,
+            correlationId,
+            idempotencyKey,
+            now: new Date().toISOString(),
+          },
+        )
+        return json({ data: result, requestId }, result.replayed ? 200 : 201)
+      }
+
       await enforceRateLimit(request, runtimeEnv)
       requireTransport(request)
       const principal = requirePrincipal(request)
       requireLayer(request)
       const paymentMethodPath = new URL(request.url).pathname
+      if (request.method === 'POST' && paymentMethodPath === '/merchant/onboarding') {
+        requireCreatorLayer(request)
+        const creatorId = requireVerifiedCreatorId(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const input = await readJsonBody(request)
+        const result = await createMerchantOnboardingPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          {
+            creatorId,
+            requestedByUserId: principal,
+            idempotencyKey,
+            input,
+            now: new Date().toISOString(),
+          },
+        )
+        return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
+      }
+      const merchantMarketsMatch = /^\/merchant\/(mrc_[A-Za-z0-9]{26})\/markets$/.exec(paymentMethodPath)
+      const merchantMarketQualificationMatch = /^\/merchant\/(mrc_[A-Za-z0-9]{26})\/markets\/([A-Z]{2}(?:-[A-Z0-9]{1,8})?)\/qualification$/.exec(paymentMethodPath)
+      if (request.method === 'POST' && merchantMarketQualificationMatch) {
+        requireCreatorLayer(request)
+        const creatorId = requireVerifiedCreatorId(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED',428)
+        const input = await readJsonBody(request)
+        const applicantUserId = principal
+        const w06 = runtimeEnv.W06_GOVERNANCE
+        if (!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+        const result = await submitCreatorMarketQualificationPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          { creatorId, merchantId:merchantMarketQualificationMatch[1]!, marketCode:merchantMarketQualificationMatch[2]!, applicantUserId, idempotencyKey, input },
+          async (review) => {
+            const response = await w06.fetch(new Request('https://luckread-w06.internal/internal/merchant-market-reviews/submit',{
+              method:'POST',
+              headers:{
+                'content-type':'application/json','Idempotency-Key':idempotencyKey,
+                'X-LuckRead-Caller':'W07','X-LuckRead-Transport-Version':'1.0',
+                'X-LuckRead-Principal-User-Id':applicantUserId,
+                'X-LuckRead-Principal-Layer':request.headers.get('X-LuckRead-Principal-Layer')?.trim()||'',
+                'X-LuckRead-Correlation-Id':request.headers.get('X-LuckRead-Correlation-Id')?.trim()||crypto.randomUUID(),
+                'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-',''),
+              },
+              body:JSON.stringify(review),
+            }))
+            if(!response.ok) {
+              if(response.status===409) throw new SubscriptionRuntimeError('CONFLICT',409)
+              if(response.status===400) throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+              if(response.status===403) throw new SubscriptionRuntimeError('PERMISSION_DENIED',403)
+              throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+            }
+            const payload:unknown=await response.json().catch(()=>null)
+            if(!payload||typeof payload!=='object'||Array.isArray(payload)||!(payload as Record<string,unknown>).data)
+              throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+            return (payload as {data:unknown}).data
+          },
+        )
+        return json({data:result,requestId:crypto.randomUUID()},result&&typeof result==='object'&&'replayed' in result&&result.replayed===true?200:201)
+      }
+      if (request.method === 'GET' && merchantMarketsMatch) {
+        requireCreatorLayer(request)
+        const creatorId = requireVerifiedCreatorId(request)
+        const result = await listCreatorMarketsPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          creatorId,
+          merchantMarketsMatch[1]!,
+        )
+        return json({ data: result, requestId: crypto.randomUUID() })
+      }
+      if (request.method === 'PUT' && merchantMarketsMatch) {
+        requireCreatorLayer(request)
+        const creatorId = requireVerifiedCreatorId(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const input = await readJsonBody(request)
+        const result = await declareCreatorMarketsPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          {
+            creatorId,
+            merchantId: merchantMarketsMatch[1]!,
+            requestedByUserId: principal,
+            idempotencyKey,
+            input,
+            now: new Date().toISOString(),
+          },
+        )
+        return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
+      }
       if (request.method === 'GET' && paymentMethodPath === '/payment-methods') {
         const docs = await listOwnedSavedPaymentMethods(
           runtimeEnv, principal, requirePaymentMethodReadStore(runtimeEnv),
@@ -308,9 +610,57 @@ export default {
       if (billingReadResponse) return billingReadResponse
       const refundResponse = await handleCommerceRefundRequest(request, principal, runtimeEnv)
       if (refundResponse) return refundResponse
-      const orderDependencies = isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
-        ? { resolvePricing: (input: unknown) => resolveDemoCommercePricing(runtimeEnv, input) }
-        : undefined
+      const orderDependencies = {
+        resolveMarketAdmission: async (input: unknown) => {
+          // W01 must strip client-supplied copies and inject this header only after
+          // resolving the buyer's transaction jurisdiction from trusted evidence.
+          const marketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
+          if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(marketCode)) {
+            throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          }
+          const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
+          const resolved = await resolveCommerceOrderItems(membershipPool, input)
+          if (resolved.items.length !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+          let snapshot: unknown
+          try { snapshot = JSON.parse(resolved.items[0]!.itemSnapshotJson) as unknown }
+          catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500) }
+          if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot) ||
+              typeof (snapshot as Record<string, unknown>).creatorId !== 'string') {
+            throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+          }
+          // Merchant/Seller and market-admission tables are owned by the D1-04
+          // finance domain, not the D1-01 membership-plan database.
+          const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
+          const w06=runtimeEnv.W06_GOVERNANCE
+          if(!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+          return resolveActiveCreatorMarketAdmission(
+            financePool,
+            (snapshot as { creatorId: string }).creatorId,
+            marketCode,
+            async (admission) => {
+              const response=await w06.fetch(new Request('https://luckread-w06.internal/internal/merchant-market-reviews/verify-approved-decision',{
+                method:'POST',
+                headers:{
+                  'content-type':'application/json',
+                  'X-LuckRead-Caller':'W07',
+                  'X-LuckRead-Transport-Version':'1.0',
+                  'X-LuckRead-Principal-User-Id':'W07',
+                  'X-LuckRead-Correlation-Id':request.headers.get('X-LuckRead-Correlation-Id')?.trim()||crypto.randomUUID(),
+                  'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-',''),
+                },
+                body:JSON.stringify(admission),
+              }))
+              if(!response.ok) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+              const payload:unknown=await response.json().catch(()=>null)
+              return !!payload&&typeof payload==='object'&&!Array.isArray(payload)&&
+                (payload as Record<string,unknown>).verified===true
+            },
+          )
+        },
+        ...(isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
+          ? { resolvePricing: (input: unknown) => resolveDemoCommercePricing(runtimeEnv, input) }
+          : {}),
+      }
       const commerceOrderResponse = await handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)
       if (commerceOrderResponse) return commerceOrderResponse
       const pathname = new URL(request.url).pathname
@@ -589,6 +939,15 @@ export default {
       const result = await getSubscription(membershipReadStore, principal, operation.subscriptionId)
       return json({ data: result, requestId: crypto.randomUUID() }, 200, result.etag)
     } catch (error) {
+      if (error instanceof CreatorMarketDeclarationError) {
+        const message = error.code === 'VALIDATION_FAILED' ? 'validation failed' :
+          error.code === 'RESOURCE_NOT_FOUND' ? 'merchant not found' :
+          error.code === 'CONFLICT' ? 'market declaration conflict' : 'service unavailable'
+        return json({ error: { code: error.code, message, details: {} }, requestId: crypto.randomUUID() }, error.status)
+      }
+      if (error instanceof MerchantOnboardingError) {
+        return json({ error: { code: error.code, message: error.code === 'VALIDATION_FAILED' ? 'validation failed' : error.code === 'CONFLICT' ? 'merchant onboarding conflict' : 'service unavailable', details: {} }, requestId: crypto.randomUUID() }, error.status)
+      }
       if (error instanceof PaymentMethodRuntimeError) {
         return new Response(JSON.stringify({
           error: { code: error.code, message: error.code === 'PRECONDITION_REQUIRED' ? 'precondition required' :
@@ -598,6 +957,12 @@ export default {
             error.code === 'SERVICE_UNAVAILABLE' ? 'service unavailable' : error.code, details: {} },
           requestId: crypto.randomUUID(),
         }), { status: error.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } })
+      }
+      if (error instanceof JurisdictionPolicyRegistryError) {
+        const message = error.code === 'VALIDATION_FAILED' ? 'invalid jurisdiction policy approval request' :
+          error.code === 'CONFLICT' ? 'jurisdiction policy approval conflicts with the immutable policy or prior decision' :
+          'jurisdiction policy approval service unavailable'
+        return json({ error: { code: error.code, message, details: {} }, requestId: crypto.randomUUID() }, error.status)
       }
       if (error instanceof SubscriptionRuntimeError) {
         const message = error.code === 'PERMISSION_DENIED' ? 'permission denied' : error.code === 'PRECONDITION_REQUIRED' ? 'precondition required' : error.code === 'PRECONDITION_FAILED' ? 'precondition failed' : error.code === 'RESOURCE_NOT_FOUND' ? 'resource not found' : error.code === 'INVALID_STATE' ? 'invalid subscription state' : error.code === 'PLAN_NOT_ACTIVE' ? 'membership plan is unavailable' : error.code === 'CONFLICT' ? 'subscription conflict' : error.code === 'VALIDATION_FAILED' ? 'validation failed' : error.code === 'RATE_LIMITED' ? 'too many requests' : error.code === 'SERVICE_UNAVAILABLE' ? 'service unavailable' : error.code
