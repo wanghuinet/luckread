@@ -31,12 +31,12 @@ function overrideSource(pathToChange, makeContent) {
 test('independently verifies D1-03 W06/W09/W10 ownership, SQL inventory and PG18 evidence', () => {
   const result = verifyD103SharedRunnerReview({ readSource })
   assert.equal(result.status, 'D1_03_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
-  assert.deepEqual(result.physicalTablesByWorker, { W06: 10, W09: 2, W10: 6 })
+  assert.deepEqual(result.physicalTablesByWorker, { W06: 13, W09: 2, W10: 6 })
   assert.deepEqual(result.catalog, {
-    tables: 18,
-    explicitIndexes: 25,
-    triggers: 4,
-    triggerFunctions: 2,
+    tables: 21,
+    explicitIndexes: 28,
+    triggers: 6,
+    triggerFunctions: 3,
     sameDomainForeignKeys: 2,
     businessRows: 0,
   })
@@ -147,5 +147,19 @@ test('fails closed on a reviewed source blob mismatch', () => {
   assert.throws(
     () => verifyD103SharedRunnerReview({ readSource: source }),
     /reviewed source drifted/,
+  )
+})
+
+
+test('fails closed if W06 jurisdiction-policy schema is removed from the shared manifest', () => {
+  const manifestPath = 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json'
+  const source = overrideSource(manifestPath, (text) => {
+    const manifest = JSON.parse(text)
+    manifest.entries = manifest.entries.filter((entry) => entry.migrationId !== 'd1-03-w06-jurisdiction-policy-review-v1')
+    return JSON.stringify(manifest)
+  })
+  assert.throws(
+    () => verifyD103SharedRunnerReview({ readSource: source }),
+    /exactly five ordered W06 moderation/,
   )
 })
