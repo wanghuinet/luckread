@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const route = readFileSync(resolve(process.cwd(), 'src/app/api/v1/webhooks/sumsub/buyer-jurisdiction/route.ts'), 'utf8')
+const verificationRoute = readFileSync(resolve(process.cwd(), 'src/app/api/v1/buyer/jurisdiction/verification-session/route.ts'), 'utf8')
 const client = readFileSync(resolve(process.cwd(), 'src/subscription/w07-subscription-client.ts'), 'utf8')
 const bodyReader = readFileSync(resolve(process.cwd(), 'src/subscription/provider-webhook-body.ts'), 'utf8')
 const runtime = readFileSync(resolve(process.cwd(), '../../workers/W07-subscription-commerce/src/sumsub-webhook-http-runtime.ts'), 'utf8')
@@ -11,6 +12,14 @@ const persistence = readFileSync(resolve(process.cwd(), '../../workers/W07-subsc
 const migration = readFileSync(resolve(process.cwd(), '../../workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0008_w07_d1_04_buyer_jurisdiction_evidence.sql'), 'utf8')
 
 describe('Sumsub buyer jurisdiction webhook adapter', () => {
+  it('binds buyer verification-session creation to the W02 cookie principal', () => {
+    expect(verificationRoute).toContain('resolveCookieSubscriptionPrincipal(request)')
+    expect(verificationRoute).toContain('createBuyerJurisdictionVerificationSession({ request, principal })')
+    expect(verificationRoute).not.toContain('request.json()')
+    expect(client).toContain('/internal/buyer-jurisdiction/verification-session')
+    expect(client).toContain("'X-LuckRead-Principal-User-Id': input.principal.userId")
+  })
+
   it('bounds raw bytes at W01 and never parses or reserializes the provider payload', () => {
     expect(route).toContain('readBoundedProviderWebhookBody(request, errorResponse)')
     expect(route).toContain('forwardW07SumsubBuyerJurisdictionWebhook({ request, rawBody })')
