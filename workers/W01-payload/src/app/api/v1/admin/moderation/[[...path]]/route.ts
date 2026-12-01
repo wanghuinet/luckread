@@ -213,6 +213,10 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
 }
 
 export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
+  const parts = (await context.params).path ?? []
+  if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') {
+    return new Response(null, { status: 405, headers: { Allow: 'POST', 'cache-control': 'no-store' } })
+  }
   return run(request, context)
 }
 
