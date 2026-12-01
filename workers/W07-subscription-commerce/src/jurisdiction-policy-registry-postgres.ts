@@ -52,7 +52,7 @@ const taxRoles = new Set<JurisdictionTaxCollectionRole>(['CREATOR_COLLECTS', 'PL
 const sourceTypes = new Set(['OFFICIAL_LEGISLATION', 'REGULATOR_GUIDANCE', 'LEGAL_REVIEW', 'TAX_REVIEW', 'PROVIDER_CAPABILITY'])
 
 function validText(value: unknown, max: number): value is string {
-  return typeof value === 'string' && value.trim().length > 0 && value.length <= max && !/[\\u0000-\\u001f\\u007f]/.test(value)
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max && !/[\u0000-\u001f\u007f]/.test(value)
 }
 
 function validateInput(input: CreateJurisdictionPolicyDraftInput): void {
