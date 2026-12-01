@@ -98,8 +98,10 @@ WHERE association_id='cma_test_0001';
 
 INSERT INTO merchant_market_admissions
 (admission_id,creator_id,merchant_id,market_code,state,association_version,declaration_version,
- version,created_at,updated_at)
-VALUES ('mma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','SELECTED',2,1,1,now(),now());
+ seller_establishment_country,seller_legal_form,seller_tax_residence_country,declared_by_user_id,
+ declaration_submitted_at,version,created_at,updated_at)
+VALUES ('mma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','SELECTED',2,1,
+        'US','LLC','US','w02-user-1',now(),1,now(),now());
 
 DO $
 BEGIN
@@ -131,9 +133,9 @@ WHERE admission_id='mma_test_0001';
 DO $
 BEGIN
   BEGIN
-    UPDATE merchant_market_admissions SET creator_id='creator-forged',version=4,updated_at=now()+interval '3 seconds'
+    UPDATE merchant_market_admissions SET seller_tax_residence_country='CA',version=4,updated_at=now()+interval '3 seconds'
       WHERE admission_id='mma_test_0001';
-    RAISE EXCEPTION 'expected immutable market admission creator identity';
+    RAISE EXCEPTION 'expected immutable creator tax-residence declaration';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN
