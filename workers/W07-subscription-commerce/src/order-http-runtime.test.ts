@@ -53,6 +53,28 @@ const explicitTestPricing: AuthoritativelyPricedOrder = {
   }],
 }
 
+const explicitMarketAdmission = {
+  creatorId: 'creator_01',
+  merchantId: 'mrc_' + 'A'.repeat(26),
+  marketCode: 'US-CA',
+  admissionId: 'mma_01',
+  admissionVersion: 3,
+  associationVersion: 2,
+  declarationVersion: 1,
+  productSellerRole: 'CREATOR' as const,
+  taxCollectionRole: 'PLATFORM_DEEMED_SUPPLIER' as const,
+  taxPolicyVersion: 4,
+  taxDecisionRef: 'tax-decision:us-ca:v4',
+  taxCalculationProviderRef: 'tax-provider:approved:v2',
+  pspRouteRef: 'psp-route:us-ca',
+  pspRoutePolicyRef: 'psp-policy:us-ca:v3',
+  legalPolicyRef: 'jurisdiction:us-ca:subscription:v4',
+  reviewDecisionRef: 'w06:decision:approved:123',
+  sellerEstablishmentCountry: 'US',
+  sellerLegalForm: 'LLC' as const,
+  sellerTaxResidenceCountry: 'US',
+}
+
 function postRequest(body: unknown, headers: Record<string, string> = {}): Request {
   return new Request('https://luckread-w07.internal/commerce/orders', {
     method: 'POST',
@@ -135,6 +157,40 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(createOrder).not.toHaveBeenCalled()
   })
 
+  it('passes the admitted market to pricing and snapshots immutable seller/tax/PSP decisions on each line', async () => {
+    let capturedSnapshot: Record<string, unknown> | undefined
+    let capturedAdmission: unknown
+    const mockCreate = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      const priced = await args[4](args[3])
+      capturedSnapshot = JSON.parse(priced.items[0]!.itemSnapshotJson) as Record<string, unknown>
+      return createResult
+    }) as typeof createCommerceOrder
+    const resolvePricing = vi.fn(async (_request: unknown, admission: typeof explicitMarketAdmission) => {
+      capturedAdmission = admission
+      return explicitTestPricing
+    })
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }, {
+        'Idempotency-Key': 'market_snapshot_01',
+      }),
+      'user_42',
+      env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder: mockCreate,
+        issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
+        resolveMarketAdmission: async () => explicitMarketAdmission,
+        resolvePricing,
+      },
+    )
+
+    expect(response?.status).toBe(201)
+    expect(resolvePricing).toHaveBeenCalledTimes(1)
+    expect(capturedAdmission).toEqual(explicitMarketAdmission)
+    expect(capturedSnapshot?.luckreadMarketAdmission).toEqual(explicitMarketAdmission)
+  })
+
   it('creates an order using the authenticated principal, Neon order store and idempotent PostgreSQL invoice issuance', async () => {
     let captured: Parameters<typeof createCommerceOrder> | undefined
     let invoiceCall: Parameters<typeof issueInvoiceForOrderPostgres> | undefined
@@ -160,7 +216,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getOrderCreateStore: () => postgresStore,
         createOrder: mockCreate,
         issueInvoice: mockInvoice,
-        resolveMarketAdmission: async () => undefined,
+        resolveMarketAdmission: async () => explicitMarketAdmission,
         resolvePricing: async () => explicitTestPricing,
       },
     )
