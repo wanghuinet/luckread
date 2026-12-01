@@ -118,6 +118,17 @@ describe('Commerce Order Idempotency-Key candidate header', () => {
 
 
 describe('PAY-002 API contract admission boundary', () => {
+  it('aligns MARKET-ADMISSION-01 with declaration-only buyer market routing without claiming verified residence', () => {
+    const gate = JSON.parse(readFileSync(new URL('../../../contracts/candidates/PAY-002/order-api-admission.v1.json', import.meta.url), 'utf8'))
+    const market = gate.requiredEvidence.find((item: { id: string }) => item.id === 'MARKET-ADMISSION-01')
+    expect(market.status).toBe('PENDING')
+    expect(market.requirement).toContain('buyer-declared billing country/region')
+    expect(market.requirement).toContain('not proof of residence or tax residence')
+    expect(market.evidence.limitation).toContain('DECLARED_UNVERIFIED order-line snapshot')
+    expect(market.evidence.limitation).not.toContain('no admitted verified billing/payment-instrument jurisdiction source')
+    expect(gate.nextAction).toContain('do not require universal buyer KYC/address proof')
+  })
+
   it('admits canonical API, permission and role contracts while keeping runtime blocked', () => {
     const candidate = JSON.parse(readFileSync(new URL('../../../contracts/candidates/PAY-002/order-commerce-api.v1.json', import.meta.url), 'utf8'))
     const gate = JSON.parse(readFileSync(new URL('../../../contracts/candidates/PAY-002/order-api-admission.v1.json', import.meta.url), 'utf8'))
