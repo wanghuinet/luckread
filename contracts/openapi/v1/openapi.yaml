@@ -4416,7 +4416,64 @@ paths:
           description: Hex HMAC digest over the exact raw request bytes.
           schema:
             type: string
-            pattern: '^[0-9a-fA-F]{40,128}    post:
+            pattern: '^[0-9a-fA-F]{40,128}$'
+        - name: X-Payload-Digest-Alg
+          in: header
+          required: true
+          description: Explicit Sumsub digest algorithm.
+          schema:
+            type: string
+            enum: [HMAC_SHA256_HEX, HMAC_SHA512_HEX, HMAC_SHA1_HEX]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Signed event receipt durably recorded; no evidence is promoted.
+        '400':
+          description: Unsupported or invalid Sumsub event.
+        '401':
+          description: Invalid webhook digest.
+        '413':
+          description: Webhook body exceeds 1 MiB.
+        '503':
+          description: Configuration or durable Neon receipt persistence is unavailable.
+
+  /buyer/jurisdiction/verification-session:
+    post:
+      tags: [Commerce]
+      summary: Create a short-lived buyer address-verification session
+      description: >-
+        Requires an authenticated buyer session. W01 derives the buyer identity
+        from W02 and W07 requests a 10-minute Sumsub SDK access token bound to
+        that buyer. The token is not proof of residence or market eligibility.
+      operationId: createBuyerJurisdictionVerificationSession
+      x-luckread-runtime-status: IMPLEMENTED_SOURCE_ONLY_PENDING_SUMSUB_CONFIGURATION
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              maxProperties: 0
+      responses:
+        '200':
+          description: Short-lived buyer-bound SDK token.
+        '401':
+          description: Buyer authentication is required.
+        '403':
+          description: Buyer principal is invalid.
+        '502':
+          description: Sumsub provider is unavailable.
+        '503':
+          description: Sumsub integration is not configured.
+
+  /webhooks/hyperswitch:
+    post:
       tags: [Commerce]
       summary: Receive a signed Hyperswitch provider webhook
       description: >-
@@ -4448,20 +4505,8 @@ paths:
       responses:
         '200':
           description: Event receipt was applied or a previously processed event was recognized as a duplicate.
-          headers:
-            Cache-Control:
-              schema: { type: string, const: no-store }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/HyperswitchWebhookReceiptResponse' }
         '202':
-          description: Event was durably recorded but was semantically rejected, requires reconciliation, or contains a payload conflict.
-          headers:
-            Cache-Control:
-              schema: { type: string, const: no-store }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/HyperswitchWebhookReceiptResponse' }
+          description: Event was durably recorded but requires reconciliation or contains a payload conflict.
         '4XX': { $ref: '#/components/responses/ClientError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
