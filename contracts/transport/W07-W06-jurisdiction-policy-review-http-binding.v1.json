@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/transport/W07-W06-jurisdiction-policy-review-http-binding.v1.json",
+  "title": "LuckRead W07 to W06 Jurisdiction Policy Review Service Binding",
+  "version": "1.0.0",
+  "status": "IMPLEMENTED_LOCAL_REVIEW_PENDING",
+  "caller": "W07",
+  "callee": "W06",
+  "transport": {
+    "type": "Cloudflare Worker Service Binding",
+    "callerHeader": "X-LuckRead-Caller: W07",
+    "transportVersion": "1.0",
+    "correlationHeader": "X-LuckRead-Correlation-Id",
+    "requestIdHeader": "X-LuckRead-Request-Id",
+    "principalHeaders": [
+      "X-LuckRead-Principal-User-Id",
+      "X-LuckRead-Principal-Layer"
+    ],
+    "browserCredentialsForwarded": false,
+    "authorizationHeaderForwarded": false,
+    "arbitraryClientHeadersForwarded": false
+  },
+  "operations": [
+    {
+      "operationId": "submitJurisdictionPolicyReview",
+      "method": "POST",
+      "internalPath": "/internal/jurisdiction-policy-reviews/submit",
+      "principalRequired": true,
+      "applicantIdentity": "W06 derives applicantUserId from the W07-authenticated transport principal; never accepts applicantUserId from body.",
+      "requestFields": [
+        "policyId",
+        "policyVersion",
+        "marketCode",
+        "productType",
+        "transactionType",
+        "policyHash",
+        "reviewRequestId",
+        "evidenceRefs"
+      ],
+      "identityBinding": "reviewRequestId is deterministic from W07 policyId. W06 persists the exact policy tuple and SHA-256 policyHash. Exact retries replay the existing request; changed tuple/hash/evidence conflicts.",
+      "ownerBoundary": "W07 remains authoritative for policy content/version/hash; W06 owns review requests and append-only decisions.",
+      "evidencePolicy": "evidenceRefs are opaque references, not verified legal, tax or provider capability proof. Approval requires distinct LEGAL_REVIEW, TAX_REVIEW and PROVIDER_CAPABILITY classes.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "failurePolicy": {
+        "invalidTransport": "403",
+        "invalidTupleOrEvidence": "400",
+        "conflictingPolicyTuple": "409",
+        "databaseUnavailable": "503"
+      }
+    }
+  ],
+  "security": {
+    "newWorker": false,
+    "newDatabase": false,
+    "newQueue": false,
+    "newServiceBinding": false,
+    "remoteNeonDdlExecuted": false,
+    "productionCutoverAuthorized": false,
+    "policyApprovalDoesNotAutomaticallyActivateMarket": true
+  }
+}
