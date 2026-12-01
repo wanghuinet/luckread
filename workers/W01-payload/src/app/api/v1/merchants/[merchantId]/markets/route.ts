@@ -118,4 +118,38 @@ export async function PUT(request: Request, context: { params: Promise<{ merchan
   }
 }
 
+
+export async function GET(request: Request, context: { params: Promise<{ merchantId: string }> }): Promise<Response> {
+  try {
+    const principal = await resolveCookieSubscriptionPrincipal(request)
+    if (principal instanceof Response) return principal
+    const merchantId = (await context.params).merchantId
+    if (!/^mrc_[A-Za-z0-9]{26}$/.test(merchantId)) {
+      return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Merchant not found')
+    }
+    const denied = await authorizeMarketAccess(request, principal.userId, principal.layer ?? '', 'merchant.market.read.own')
+    if (denied) return denied
+    const creatorResponse = await callW08Creator(request, '/internal/creator/self', 'GET')
+    if (!creatorResponse.ok) return errorResponse(503, 'CREATOR_IDENTITY_UNAVAILABLE', 'Creator identity unavailable')
+    const creatorEnvelope: unknown = await creatorResponse.json().catch((): null => null)
+    const creatorId = creatorEnvelope && typeof creatorEnvelope === 'object' && !Array.isArray(creatorEnvelope)
+      ? (creatorEnvelope as { data?: { creatorId?: unknown } }).data?.creatorId
+      : undefined
+    if (typeof creatorId !== 'string' || !creatorId.trim() || creatorId.length > 128) {
+      return errorResponse(403, 'CREATOR_REQUIRED', 'An active creator identity is required')
+    }
+    return await callW07Subscription({
+      request,
+      pathname: '/merchant/' + encodeURIComponent(merchantId) + '/markets',
+      method: 'GET',
+      principal,
+      verifiedCreatorId: creatorId,
+    })
+  } catch (error) {
+    if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, 'Market declaration unavailable')
+    if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization unavailable')
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market declaration unavailable')
+  }
+}
+
 export const dynamic = 'force-dynamic'
