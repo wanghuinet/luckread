@@ -20,6 +20,9 @@ const row = {
   psp_route_policy_ref: 'psp-policy:us-ca:v3',
   legal_policy_ref: 'jurisdiction:us-ca:subscription:v4',
   review_decision_ref: 'w06:decision:approved:123',
+  seller_establishment_country: 'US',
+  seller_legal_form: 'LLC',
+  seller_tax_residence_country: 'US',
 }
 
 function poolWith(rows: Array<Record<string, unknown>> = [row], failure?: Error) {
@@ -51,6 +54,9 @@ describe('W07 active Creator market admission resolver', () => {
       pspRoutePolicyRef: 'psp-policy:us-ca:v3',
       legalPolicyRef: 'jurisdiction:us-ca:subscription:v4',
       reviewDecisionRef: 'w06:decision:approved:123',
+      sellerEstablishmentCountry: 'US',
+      sellerLegalForm: 'LLC',
+      sellerTaxResidenceCountry: 'US',
     })
     expect(f.query).toHaveBeenCalledTimes(1)
     const [sql, values] = f.query.mock.calls[0]!
