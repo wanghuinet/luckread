@@ -53,14 +53,14 @@ export async function POST(request: Request): Promise<Response> {
       return errorResponse(428, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key is required')
     }
     const bodyResult = await readBoundedBody(request)
-    if (!bodyResult.ok) return bodyResult.response
+    if (bodyResult.ok === false) return bodyResult.response
     const body = bodyResult.value
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return errorResponse(400, 'VALIDATION_FAILED', 'A valid merchant profile is required')
     }
     const creatorResponse = await callW08Creator(request, '/internal/creator/self', 'GET')
     if (!creatorResponse.ok) return errorResponse(503, 'CREATOR_IDENTITY_UNAVAILABLE', 'Creator identity unavailable')
-    const creatorEnvelope: unknown = await creatorResponse.json().catch(() => null)
+    const creatorEnvelope: unknown = await creatorResponse.json().catch((): null => null)
     const creatorId = creatorEnvelope && typeof creatorEnvelope === 'object' && !Array.isArray(creatorEnvelope)
       ? (creatorEnvelope as { data?: { creatorId?: unknown } }).data?.creatorId
       : undefined

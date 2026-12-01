@@ -251,11 +251,11 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
-        "gitBlobSha1": "991a7896b5620bb3f722c5dd3251970871167b44"
+        "gitBlobSha1": "820e68114893632fb42f987d9983030e8090f358"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
-        "gitBlobSha1": "5ba452321396ce11bd3e5752a24f4c7c1c27b4ec"
+        "gitBlobSha1": "442de366982197d4686061252b8f32546b969f17"
       },
       {
         "path": ".github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml",
