@@ -55,11 +55,11 @@ export async function resolveActiveCreatorMarketAdmission(
        )
        SELECT
          a.admission_id, a.creator_id, a.merchant_id, a.market_code,
-         a.version::int AS admission_version,
-         a.association_version::int AS association_version,
-         a.declaration_version::int AS declaration_version,
+         a.version::text AS admission_version,
+         a.association_version::text AS association_version,
+         a.declaration_version::text AS declaration_version,
          p.product_seller_role, p.tax_collection_role,
-         p.policy_version::int AS tax_policy_version,
+         p.policy_version::text AS tax_policy_version,
          a.tax_decision_ref, p.tax_calculation_provider_ref,
          a.psp_route_ref, p.psp_route_policy_ref,
          a.legal_policy_ref, a.review_decision_ref
@@ -117,7 +117,7 @@ export async function resolveActiveCreatorMarketAdmission(
     throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
   }
   const numericFields = ['admission_version', 'association_version', 'declaration_version', 'tax_policy_version'] as const
-  if (numericFields.some((field) => !Number.isSafeInteger(row[field]) || Number(row[field]) < 1)) {
+  if (numericFields.some((field) => !Number.isSafeInteger(Number(row[field])) || Number(row[field]) < 1)) {
     throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
   }
 
@@ -126,12 +126,12 @@ export async function resolveActiveCreatorMarketAdmission(
     merchantId: row.merchant_id as string,
     marketCode: row.market_code as string,
     admissionId: row.admission_id as string,
-    admissionVersion: row.admission_version as number,
-    associationVersion: row.association_version as number,
-    declarationVersion: row.declaration_version as number,
+    admissionVersion: Number(row.admission_version),
+    associationVersion: Number(row.association_version),
+    declarationVersion: Number(row.declaration_version),
     productSellerRole: 'CREATOR',
     taxCollectionRole: row.tax_collection_role as ActiveCreatorMarketAdmission['taxCollectionRole'],
-    taxPolicyVersion: row.tax_policy_version as number,
+    taxPolicyVersion: Number(row.tax_policy_version),
     taxDecisionRef: row.tax_decision_ref as string,
     taxCalculationProviderRef: row.tax_calculation_provider_ref as string,
     pspRouteRef: row.psp_route_ref as string,
