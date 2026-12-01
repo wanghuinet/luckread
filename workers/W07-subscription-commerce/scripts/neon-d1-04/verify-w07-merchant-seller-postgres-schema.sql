@@ -27,7 +27,7 @@ BEGIN
     JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
     JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
     WHERE n.nspname='public' AND c.contype='f';
-  IF table_count<>23 OR index_count<>43 OR trigger_count<>99 OR trigger_function_count<>8 OR foreign_key_count<>0 THEN
+  IF table_count<>23 OR index_count<>43 OR trigger_count<>103 OR trigger_function_count<>8 OR foreign_key_count<>0 THEN
     RAISE EXCEPTION 'D1-04 cumulative catalog mismatch: tables %, explicit indexes %, triggers %, functions %, foreign keys %',
       table_count,index_count,trigger_count,trigger_function_count,foreign_key_count;
   END IF;
@@ -65,7 +65,101 @@ INSERT INTO merchant_scopes
 VALUES ('msc_EEEEEEEEEEEEEEEEEEEEEEEEEE','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','mst_DDDDDDDDDDDDDDDDDDDDDDDDDD',
         'STORE','str_BBBBBBBBBBBBBBBBBBBBBBBBBB','MANAGE','ACTIVE',1,now(),now());
 
-DO $$
+INSERT INTO jurisdiction_policy_versions
+(policy_id,market_code,product_type,transaction_type,policy_version,status,seller_role_rule,
+ tax_classification_ref,tax_calculation_provider_ref,psp_route_policy_ref,consumer_policy_ref,
+ source_references,approval_ref,approved_by_user_id,effective_from,created_at)
+VALUES ('jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,'APPROVED','CREATOR',
+        'tax-class:us-membership','tax-provider:us','psp-policy:us','consumer-policy:us',
+        '[]'::jsonb,'w06-policy-approval:us','w06-reviewer-1',now(),now());
+
+INSERT INTO creator_merchant_associations
+(association_id,creator_id,merchant_id,creator_identity_authority,creator_identity_ref,
+ requested_by_user_id,status,version,created_at,updated_at)
+VALUES ('cma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','W08',
+        'w08-creator-ref:test','w02-user-1','PENDING_REVIEW',1,now(),now());
+
+DO $
+BEGIN
+  BEGIN
+    UPDATE creator_merchant_associations SET creator_id='creator-forged',version=2,updated_at=now()+interval '1 second'
+      WHERE association_id='cma_test_0001';
+    RAISE EXCEPTION 'expected immutable creator identity';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $;
+
+UPDATE creator_merchant_associations
+SET status='ACTIVE',review_decision_ref='w06-association-review:test',
+    reviewed_by_user_id='w06-reviewer-1',effective_at=now(),
+    version=2,updated_at=now()+interval '1 second'
+WHERE association_id='cma_test_0001';
+
+INSERT INTO merchant_market_admissions
+(admission_id,creator_id,merchant_id,market_code,state,association_version,declaration_version,
+ version,created_at,updated_at)
+VALUES ('mma_test_0001','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','SELECTED',2,1,1,now(),now());
+
+DO $
+BEGIN
+  BEGIN
+    UPDATE merchant_market_admissions
+    SET state='ACTIVE',seller_qualification_ref='mql_CCCCCCCCCCCCCCCCCCCCCCCCCC',
+        legal_policy_ref='jpv_US_MEMBERSHIP_INITIAL_V1',tax_policy_version='1',
+        tax_decision_ref='tax-decision:us:test',psp_route_ref='psp-policy:us',
+        review_decision_ref='w06-market-review:test',effective_at=now(),
+        version=2,updated_at=now()+interval '1 second'
+    WHERE admission_id='mma_test_0001';
+    RAISE EXCEPTION 'expected SELECTED market admission to require review state first';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $;
+
+UPDATE merchant_market_admissions
+SET state='REVIEW_REQUIRED',version=2,updated_at=now()+interval '1 second'
+WHERE admission_id='mma_test_0001';
+
+UPDATE merchant_market_admissions
+SET state='ACTIVE',seller_qualification_ref='mql_CCCCCCCCCCCCCCCCCCCCCCCCCC',
+    legal_policy_ref='jpv_US_MEMBERSHIP_INITIAL_V1',tax_policy_version='1',
+    tax_decision_ref='tax-decision:us:test',psp_route_ref='psp-policy:us',
+    review_decision_ref='w06-market-review:test',effective_at=now(),
+    version=3,updated_at=now()+interval '2 seconds'
+WHERE admission_id='mma_test_0001';
+
+DO $
+BEGIN
+  BEGIN
+    UPDATE merchant_market_admissions SET creator_id='creator-forged',version=4,updated_at=now()+interval '3 seconds'
+      WHERE admission_id='mma_test_0001';
+    RAISE EXCEPTION 'expected immutable market admission creator identity';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE merchant_market_admissions SET seller_qualification_ref='mql_INVALID',version=4,updated_at=now()+interval '3 seconds'
+      WHERE admission_id='mma_test_0001';
+    RAISE EXCEPTION 'expected approved qualification and market match';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE jurisdiction_policy_versions SET status='RETIRED'
+      WHERE policy_id='jpv_US_MEMBERSHIP_INITIAL_V1';
+    RAISE EXCEPTION 'expected immutable jurisdiction policy version';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM merchant_market_admissions WHERE admission_id='mma_test_0001';
+    RAISE EXCEPTION 'expected retained market admission version';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM creator_merchant_associations WHERE association_id='cma_test_0001';
+    RAISE EXCEPTION 'expected retained creator/merchant association';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $;
+
+DO $
 BEGIN
   BEGIN
     UPDATE merchant_profiles SET primary_store_id='str_ZZZZZZZZZZZZZZZZZZZZZZZZZZ',version=3,updated_at=now()+interval '2 seconds'
