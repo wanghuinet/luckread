@@ -12,6 +12,26 @@
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
     "sharedPostgres18WorkflowRunId": 46159151653,
     "sharedPostgres18WorkflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/42509822425",
+    "admissionExtensionRehearsal": {
+      "status": "PENDING",
+      "commitSha": null,
+      "postgresMajor": 18,
+      "workflowRunId": null,
+      "artifactId": null,
+      "artifactZipSha256": null,
+      "catalog": {
+        "tables": 23,
+        "explicitIndexes": 43,
+        "constraintIndexes": 38,
+        "triggers": 99,
+        "triggerFunctions": 8,
+        "foreignKeys": 0,
+        "businessRows": 0
+      },
+      "remoteNeonTouched": false,
+      "remoteApplyReady": false,
+      "note": "This extension evidence is pending an exact-commit local PostgreSQL 18.6 rehearsal. The historical d1Postflight below is immutable and must not be rewritten as proof of the extension."
+    },
     "d1Postflight": {
       "domainId": "D1-04",
       "databaseName": "luckread_finance",
