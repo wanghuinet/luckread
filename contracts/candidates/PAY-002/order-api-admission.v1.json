@@ -116,7 +116,7 @@
     },
     {
       "id": "MARKET-ADMISSION-01",
-      "requirement": "Before any paid membership Order write, W07 must resolve the latest ACTIVE Creator/merchant/market admission, exact active association version, approved subscription qualification for the exact country/region, current approved INITIAL subscription jurisdiction policy, Creator product-seller role, resolved tax-collection role and approved PSP route. W01 must supply buyer market only from verified transaction-jurisdiction evidence; browser headers/body, locale and IP geolocation alone are forbidden.",
+      "requirement": "Before any paid membership Order write, W07 must resolve the latest ACTIVE Creator/merchant/market admission, exact active association version, approved subscription qualification for the exact country/region, current approved INITIAL subscription jurisdiction policy, Creator product-seller role, resolved tax-collection role and approved PSP route. W01 must authenticate the buyer, validate the buyer-declared billing country/region, strip it from the W07 body and inject it only through X-LuckRead-Resolved-Buyer-Market. The declaration is routing/input evidence only, not proof of residence or tax residence; browser-supplied headers, IP geolocation, locale, GPS, card BIN and profile fields are forbidden as authority.",
       "status": "PENDING",
       "evidence": {
         "implementation": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
@@ -124,9 +124,15 @@
         "orderRuntime": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
         "workerIndex": "workers/W07-subscription-commerce/src/index.ts",
         "transportContract": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
-        "limitation": "W01 currently does not inject a trusted buyer market header because no admitted verified billing/payment-instrument jurisdiction source has yet been wired. W07 therefore fails closed with 503 before order persistence."
+        "limitation": "W01 buyerMarketCode declaration transport and W07 DECLARED_UNVERIFIED order-line snapshot are implemented. The market gate remains PENDING until exact-commit W07 tests prove the trusted header is required, exact market admission is resolved and snapshotted before order persistence, and missing/unapproved market, qualification, policy, tax decision, PSP route or W06 review fails closed. No buyer identity/address proof is universally required; a market-specific approved policy may require stronger evidence.",
+        "buyerMarketDeclarationContract": "docs/314-BUYER-BILLING-JURISDICTION-EVIDENCE-CONTRACT-v1.0.md",
+        "w01OrderRoute": "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
+        "w01CommerceClient": "workers/W01-payload/src/subscription/w07-subscription-client.ts",
+        "w07OrderRuntime": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "w07OrderSnapshotTest": "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",
+        "w01W07E2ETest": "workers/W01-payload/tests/int/commerce-order-e2e-security.int.spec.mjs"
       },
-      "scopeLimit": "Read-only W07 eligibility resolution is implemented, but this gate remains PENDING until W01 trusted buyer-jurisdiction resolution, exact-commit tests and current-main source evidence are admitted. No order, payment or entitlement is enabled by this evidence."
+      "scopeLimit": "W07 exact-market eligibility resolution and immutable buyer-declaration/creator-market order-line snapshot are implemented. This gate remains PENDING until the listed behavior is verified on an exact current-main commit and evidence is admitted. A buyer declaration is not verified residence or tax residence. No order, payment, entitlement or production market is enabled by this evidence."
     },
     {
       "id": "IDEMPOTENCY-01",
@@ -447,5 +453,5 @@
     }
   ],
   "greenRule": "This gate cannot be GREEN while any implementation evidence is PENDING; canonical contract admission is distinct from runtime/production admission, and PAY-002 remains unresolved.",
-  "nextAction": "Implement W01 trusted buyer-jurisdiction resolution from a verified billing/payment instrument source; inject the server-only market context into W07, then admit the W07 market gate, exact-commit runtime tests, and remaining PAY-002 evidence. Keep order writes and real charging fail-closed until all gates are admitted."
+  "nextAction": "Complete exact-commit tests for W01 buyer-declaration validation/transport and W07 exact-market admission plus immutable snapshot before order persistence. Keep the gate pending until those tests and source pins are admitted; do not require universal buyer KYC/address proof. Keep unsupported markets, missing legal/tax/PSP capability and missing W06 approval fail-closed. Keep production order writes and real charging disabled."
 }
