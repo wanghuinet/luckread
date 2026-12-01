@@ -44,6 +44,18 @@ BEGIN
     WHERE schemaname='public' AND indexname='ux_merchant_market_admissions_creator_market_version'
       AND indexdef LIKE '%(creator_id, market_code, declaration_version)%'
   ) THEN RAISE EXCEPTION 'Market admission uniqueness must be scoped to declaration_version, not row version'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public' AND table_name='jurisdiction_policy_versions'
+      AND column_name='policy_hash' AND data_type='text' AND is_nullable='NO'
+  ) THEN RAISE EXCEPTION 'Jurisdiction policy content hash must be required text'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_constraint c
+    JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
+    WHERE n.nspname='public' AND t.relname='jurisdiction_policy_versions'
+      AND c.contype='c' AND pg_get_constraintdef(c.oid) LIKE '%policy_hash%'
+  ) THEN RAISE EXCEPTION 'Jurisdiction policy content hash format constraint is required'; END IF;
 END $$;
 
 INSERT INTO merchant_profiles
