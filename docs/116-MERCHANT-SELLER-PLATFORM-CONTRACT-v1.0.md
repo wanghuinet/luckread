@@ -279,7 +279,7 @@ P0 must verify:
 
 ## 10. Global Market Selection and Seller Market Qualification
 
-Merchant/Seller records the creator's declared establishment, legal form, tax residence and requested sales markets. A selected market is only a declaration/request, not an approval or proof of legal selling authority.
+Merchant/Seller records the creator's declared establishment country, legal form, tax-residence country and requested sales markets. Each creator/merchant/market declaration snapshot stores these facts, the W02 declaring actor reference, submission time and declaration version immutably. A selected market is only a declaration/request, not an approval or proof of legal selling authority.
 
 Each creator-market relationship must be independently qualified and versioned as SELECTED, REVIEW_REQUIRED, ACTIVE, SUSPENDED or UNSUPPORTED. Only ACTIVE relationships may be used by W07 to create paid orders or renewals. A creator may have multiple requested markets with different states; one blocked market must not silently block unrelated ACTIVE markets.
 
