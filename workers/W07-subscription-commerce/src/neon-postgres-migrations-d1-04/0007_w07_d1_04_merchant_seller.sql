@@ -439,19 +439,6 @@ CREATE TRIGGER scope_retained
 BEFORE DELETE ON merchant_scopes
 FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('scope_retained');
 
-CREATE TRIGGER creator_merchant_association_write_guard
-BEFORE INSERT OR UPDATE ON creator_merchant_associations
-FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_write_guard');
-CREATE TRIGGER creator_merchant_association_retained
-BEFORE DELETE ON creator_merchant_associations
-FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_retained');
-CREATE TRIGGER merchant_market_admission_write_guard
-BEFORE INSERT OR UPDATE ON merchant_market_admissions
-FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_write_guard');
-CREATE TRIGGER merchant_market_admission_retained
-BEFORE DELETE ON merchant_market_admissions
-FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_retained');
-
 COMMENT ON TABLE merchant_profiles IS 'W07 authoritative merchant identity/lifecycle record; legal identity is referenced, never copied.';
 COMMENT ON TABLE merchant_stores IS 'W07 merchant-owned store records; ownership is immutable and enforced without cross-domain foreign keys.';
 COMMENT ON TABLE merchant_qualifications IS 'W07 seller capability qualification by jurisdiction; evidence is stored by reference only.';
@@ -555,6 +542,19 @@ FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
 CREATE TRIGGER jurisdiction_policy_no_delete
 BEFORE DELETE ON jurisdiction_policy_versions
 FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+
+CREATE TRIGGER creator_merchant_association_write_guard
+BEFORE INSERT OR UPDATE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_write_guard');
+CREATE TRIGGER creator_merchant_association_retained
+BEFORE DELETE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_retained');
+CREATE TRIGGER merchant_market_admission_write_guard
+BEFORE INSERT OR UPDATE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_write_guard');
+CREATE TRIGGER merchant_market_admission_retained
+BEFORE DELETE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_retained');
 
 COMMENT ON TABLE creator_merchant_associations IS 'Reviewed W08 creator identity to W07 merchant association; no cross-domain identity copy or client authority.';
 COMMENT ON TABLE merchant_market_admissions IS 'Versioned creator/merchant destination-market admission; only ACTIVE with complete seller, legal, tax and PSP references is eligible for checkout.';
