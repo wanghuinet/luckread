@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
   "title": "LuckRead W07 Merchant Seller PostgreSQL 18 Schema Contract",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "status": "LOCAL_PG18_REHEARSAL_PENDING",
   "target": {
     "domainId": "D1-04",
@@ -160,7 +160,7 @@
         "unique": [
           "creator_id",
           "market_code",
-          "version"
+          "declaration_version"
         ],
         "state": [
           "SELECTED",
