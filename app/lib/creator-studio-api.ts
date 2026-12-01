@@ -142,3 +142,45 @@ export function declareMyCreatorMarkets(merchantId: string, terms: CreatorMarket
     method: 'PUT', idempotencyKey, body: JSON.stringify(terms), expectedAccountId,
   });
 }
+
+
+export type CreatorMarketQualificationTerms = {
+  declarationVersion: number;
+  evidenceRefs: string[];
+};
+export type CreatorMarketDeclarationRecord = {
+  marketCode: string;
+  declarationVersion: number;
+  state: 'SELECTED' | 'REVIEW_REQUIRED' | 'ACTIVE' | 'SUSPENDED' | 'UNSUPPORTED';
+};
+function validMerchantId(merchantId: string) {
+  if (!/^mrc_[A-Za-z0-9]{26}$/.test(merchantId)) throw new TypeError('Merchant ID is invalid.');
+}
+export function fetchMyCreatorMarkets(merchantId: string, expectedAccountId?: string) {
+  validMerchantId(merchantId);
+  return apiRequest<unknown>('/merchants/' + encodeURIComponent(merchantId) + '/markets', {
+    method: 'GET', expectedAccountId,
+  });
+}
+export function submitMyCreatorMarketQualification(
+  merchantId: string,
+  marketCode: string,
+  terms: CreatorMarketQualificationTerms,
+  idempotencyKey: string,
+  expectedAccountId?: string,
+) {
+  validMerchantId(merchantId);
+  if (!marketCodePattern.test(marketCode) || !terms ||
+      !Number.isSafeInteger(terms.declarationVersion) || terms.declarationVersion < 1 ||
+      !Array.isArray(terms.evidenceRefs) || terms.evidenceRefs.length < 1 || terms.evidenceRefs.length > 50 ||
+      !terms.evidenceRefs.every(ref => typeof ref === 'string' && ref.length > 0 && ref.length <= 512 &&
+        ref === ref.trim() && /^evidence:[A-Za-z0-9:_-]+$/.test(ref)) ||
+      new Set(terms.evidenceRefs).size !== terms.evidenceRefs.length) {
+    throw new TypeError('Creator market qualification terms are invalid.');
+  }
+  validKey(idempotencyKey);
+  return apiRequest<unknown>(
+    '/merchants/' + encodeURIComponent(merchantId) + '/markets/' + encodeURIComponent(marketCode) + '/qualification',
+    { method: 'POST', idempotencyKey, body: JSON.stringify(terms), expectedAccountId },
+  );
+}
