@@ -15,8 +15,8 @@ const jsonError = (status: number, code: string, message: string) =>
   )
 
 type RequiredModerationPermission = Readonly<{
-  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review'
-  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview'
+  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review'
+  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview'
   reviewerScope?: 'platform'
 }>
 
@@ -45,6 +45,20 @@ const resolvePath = (segments: string[] | undefined): {
       pathname: `/admin/moderation/cases/${encodeURIComponent(parts[1])}/decision`,
       needsBody: true,
       permission: { permission: 'moderation.decide', resourceType: 'ModerationCase' },
+    }
+  }
+  if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'reviews') {
+    return {
+      pathname: '/admin/jurisdiction-policy/reviews',
+      needsBody: false,
+      permission: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview', reviewerScope: 'platform' },
+    }
+  }
+  if (parts.length === 4 && parts[0] === 'jurisdiction-policy' && parts[1] === 'reviews' && parts[3] === 'decision') {
+    return {
+      pathname: `/admin/jurisdiction-policy/reviews/${encodeURIComponent(parts[2])}/decision`,
+      needsBody: true,
+      permission: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview', reviewerScope: 'platform' },
     }
   }
   if (parts.length === 2 && parts[0] === 'merchant-market' && parts[1] === 'reviews') {
@@ -116,7 +130,7 @@ async function authorizeModerationRequest(
     result.resourceType !== required.resourceType ||
     result.policyVersion !== 'casl-l0-l8-v1' ||
     result.layer !== principal.layer ||
-    (required.permission === 'merchant.market.review' && !['L7','L8'].includes(principal.layer))
+    (['merchant.market.review', 'jurisdiction.policy.review'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
   ) {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
@@ -177,7 +191,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
 
 export async function POST(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const parts = (await context.params).path ?? []
-  if (!((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && parts[0] === 'merchant-market' && parts[1] === 'reviews' && parts[3] === 'decision'))) {
+  if (!((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && ((parts[0] === 'merchant-market' || parts[0] === 'jurisdiction-policy') && parts[1] === 'reviews' && parts[3] === 'decision')))) {
     return jsonError(404, 'NOT_FOUND', 'Moderation route not found')
   }
   return run(request, { params: Promise.resolve({ path: parts }) })
