@@ -51,9 +51,22 @@
         "paymentStatus",
         "providerReferences"
       ],
-      "successRule": "W07 creates the Order atomically in D1-04 only after authoritative item, immutable version, price, discount and tax decisions are admitted. W01 validates the complete response and waits for W06 D1-03 durable audit confirmation before returning any 2xx response. Until the pricing/tax adapter is admitted, W07 must return 503 without order writes.",
+      "successRule": "W07 creates the Order atomically in D1-04 only after authoritative item, immutable version, active Creator/merchant/market admission, seller qualification, current legal/tax policy, PSP route, immutable price/discount/tax decisions are admitted. W01 validates the complete response and waits for W06 D1-03 durable audit confirmation before returning any 2xx response. Until trusted buyer jurisdiction and production pricing/tax adapters are admitted, W07 must return 503 without order writes.",
       "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
-      "cache": "NO_STORE"
+      "cache": "NO_STORE",
+      "trustedServerContext": {
+        "header": "X-LuckRead-Resolved-Buyer-Market",
+        "authority": "W01 only; W01 must strip any client-supplied header and set this value only after resolving the buyer's transaction jurisdiction from a verified billing/payment instrument address or another admitted authoritative source.",
+        "forbiddenSources": [
+          "browser request body",
+          "query parameters",
+          "Accept-Language",
+          "profile display country",
+          "IP geolocation alone"
+        ],
+        "format": "ISO 3166-1 alpha-2 country with optional approved region suffix, e.g. US-CA",
+        "missingOrUnverified": "503 before any order write or payment-provider request"
+      }
     },
     {
       "operationId": "createOwnMembershipPlanDraft",
