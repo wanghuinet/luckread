@@ -98,7 +98,7 @@ export function validatePay002D104SchemaEvidence({
   }
 
   const currentManifestExpected = {
-    tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 99,
+    tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 103,
     triggerFunctions: 8, foreignKeys: 0, businessRows: 0, controlSeedRows: 1,
   }
   for (const [key, value] of Object.entries(currentManifestExpected)) {
