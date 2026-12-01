@@ -72,7 +72,7 @@ function validFixture() {
       admissionExtensionRehearsal: {
         status: 'PASS', commitSha: sha, postgresMajor: 18, workflowRunId: 46133048169,
         artifactId: 15257958346, artifactZipSha256: digest,
-        catalog: { tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 99, triggerFunctions: 8, foreignKeys: 0, businessRows: 0 },
+        catalog: { tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 103, triggerFunctions: 8, foreignKeys: 0, businessRows: 0 },
         remoteNeonTouched: false, remoteApplyReady: false,
       },
     },
