@@ -27,10 +27,7 @@ describe('Sumsub raw webhook digest verification', () => {
     expect(await verifySumsubWebhookDigest(new TextEncoder().encode(body).buffer, signature, null, secret)).toBe(false)
   })
 
-  it('defaults an omitted algorithm to SHA-256', async () => {
-    const signature = await digest(body, secret, 'SHA-256')
-    expect(await verifySumsubWebhookDigest(new TextEncoder().encode(body).buffer, signature, null, secret)).toBe(true)
-  })
+  it('rejects a missing digest algorithm rather than guessing the provider configuration', async () => {\n    const signature = await digest(body, secret, 'SHA-256')\n    expect(await verifySumsubWebhookDigest(new TextEncoder().encode(body).buffer, signature, null, secret)).toBe(false)\n  })
 
   it('rejects tampering, malformed digest, unsupported algorithms and missing secret', async () => {
     const signature = await digest(body, secret, 'SHA-256')
