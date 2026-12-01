@@ -259,7 +259,8 @@ export async function listCreatorMarketsPostgres(
          FROM current_association a
          JOIN merchant_profiles m ON m.merchant_id=a.merchant_id
          LEFT JOIN LATERAL (
-           SELECT admission_id, market_code, state, declaration_version,
+           SELECT DISTINCT ON (market_code)
+                  admission_id, market_code, state, declaration_version,
                   seller_establishment_country, seller_legal_form,
                   seller_tax_residence_country, declaration_submitted_at,
                   effective_at, expires_at, version

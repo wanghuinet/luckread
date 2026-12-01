@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
-import { CreatorMarketDeclarationError, declareCreatorMarketsPostgres } from './creator-market-declaration-postgres.js'
+import { CreatorMarketDeclarationError, declareCreatorMarketsPostgres, listCreatorMarketsPostgres } from './creator-market-declaration-postgres.js'
 
 const command = {
   creatorId: 'creator_01',
@@ -120,7 +120,7 @@ describe('W07 creator multi-market declaration', () => {
 
 describe('W07 creator market declaration read model', () => {
   it('returns only latest per-market state for the verified owner', async () => {
-    const query = vi.fn(async () => ({ rows: [
+    const query = vi.fn(async (_sql: string, _values: unknown[]) => ({ rows: [
       { creator_id:'creator_01', merchant_id:command.merchantId, association_version:'3', merchant_status:'ACTIVE',
         admission_id:'mma_latest_gb', market_code:'GB', state:'REVIEW_REQUIRED', declaration_version:'4',
         seller_establishment_country:'US', seller_legal_form:'LLC', seller_tax_residence_country:'US',
@@ -136,6 +136,7 @@ describe('W07 creator market declaration read model', () => {
       ['GB',4,'REVIEW_REQUIRED'],['US',2,'SELECTED'],
     ])
     expect(query.mock.calls[0]![1]).toEqual([command.creatorId,command.merchantId])
+    expect(query.mock.calls[0]![0]).toContain('SELECT DISTINCT ON (market_code)')
     expect(query.mock.calls[0]![0]).toContain('ORDER BY market_code, declaration_version DESC, version DESC')
   })
 
