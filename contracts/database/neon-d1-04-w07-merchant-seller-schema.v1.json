@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
   "title": "LuckRead W07 Merchant Seller PostgreSQL 18 Schema Contract",
   "version": "1.0.0",
-  "status": "W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PASSED",
+  "status": "LOCAL_PG18_REHEARSAL_PENDING",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -440,7 +440,9 @@
       "association revocation remains possible after merchant restriction",
       "SELECTED declaration cannot be inserted without the exact existing creator/merchant association version",
       "market admission can transition to UNSUPPORTED after association revocation and version advance"
-    ]
+    ],
+    "status": "LOCAL_PG18_REHEARSAL_PENDING",
+    "pendingReason": "The admission uniqueness key and latest-declaration ordering were corrected to use declaration_version; the previous PostgreSQL 18 artifact evidence predates this exact schema change and is not reusable."
   },
   "scope": {
     "includedTables": [
