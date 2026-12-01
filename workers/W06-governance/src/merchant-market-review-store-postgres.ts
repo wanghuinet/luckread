@@ -1,0 +1,44 @@
+import { assertW09AuditEventStatement } from '../../W09-platform/src/audit-event-postgres-adapter.js'
+import type { W06ModerationPostgresPool } from './moderation-postgres-pool.js'
+export type MerchantMarketReviewOutcome = 'APPROVED' | 'REJECTED' | 'NEEDS_INFORMATION'
+export type MerchantMarketReviewCommand = Readonly<{ reviewRequestId:string; reviewerUserId:string; reviewerLayer:string; reviewerScope:string; decisionId:string; outcome:MerchantMarketReviewOutcome; reasonCode:string; evidenceRefs:string[]; expectedVersion:number; ifMatch:string; idempotencyKey:string; requestHash:string; requestId:string; correlationId:string; effectiveAt:string; expiresAt:string|null; now:string; idempotencyExpiresAt:string }>
+export type MerchantMarketReviewResult = Readonly<{ reviewRequestId:string; decisionId:string; outcome:MerchantMarketReviewOutcome; version:number; effectiveAt:string; replayed:boolean }>
+export class MerchantMarketReviewStoreError extends Error { constructor(readonly code:string,readonly status:number){super(code)} }
+type Req={review_request_id:string;merchant_id:string;creator_id:string;market_code:string;association_version:number|string;declaration_version:number|string;policy_version:string;applicant_user_id:string;status:string;version:number|string}
+type Idem={request_hash:string;response_json:string;expires_at:string|Date}
+type QR<R extends Record<string,unknown>>={rows:R[];rowCount:number|null}
+const AUDIT_SQL='INSERT INTO audit_events (event_id,request_id,trace_id,actor_json,action,target_type,target_id,before_json,after_json,reason,ip,user_agent,occurred_at) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb,$9::jsonb,$10,NULL,NULL,$11)'
+function count<R extends Record<string,unknown>>(r:QR<R>){return r.rowCount??r.rows.length}
+function decode(v:unknown):Omit<MerchantMarketReviewResult,'replayed'>{try{if(typeof v!=='string')throw 0;const x=JSON.parse(v);if(typeof x.reviewRequestId!=='string'||typeof x.decisionId!=='string'||!['APPROVED','REJECTED','NEEDS_INFORMATION'].includes(x.outcome)||!Number.isInteger(x.version)||typeof x.effectiveAt!=='string')throw 0;return x}catch{throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}}
+export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgresPool){
+ if(!assertW09AuditEventStatement(AUDIT_SQL))throw new Error('W09_AUDIT_EVENT_APPEND_ONLY_STATEMENT_REQUIRED')
+ return {async decide(c:MerchantMarketReviewCommand):Promise<MerchantMarketReviewResult>{
+  const db=await pool.connect();let open=false
+  try{
+   await db.query('BEGIN');open=true
+   const q=await db.query<Req>('SELECT review_request_id,merchant_id,creator_id,market_code,association_version,declaration_version,policy_version,applicant_user_id,status,version FROM merchant_market_review_requests WHERE review_request_id=$1 FOR UPDATE',[c.reviewRequestId])
+   const r=q.rows[0];if(!r)throw new MerchantMarketReviewStoreError('NOT_FOUND',404)
+   if(r.applicant_user_id===c.reviewerUserId)throw new MerchantMarketReviewStoreError('PERMISSION_DENIED',403)
+   const ir=await db.query<Idem>('SELECT request_hash,response_json,expires_at FROM merchant_market_review_idempotency WHERE reviewer_user_id=$1 AND review_request_id=$2 AND idempotency_key=$3',[c.reviewerUserId,r.review_request_id,c.idempotencyKey])
+   const old=ir.rows[0]
+   if(old&&Date.parse(old.expires_at instanceof Date?old.expires_at.toISOString():old.expires_at)>Date.parse(c.now)){
+    if(old.request_hash!==c.requestHash)throw new MerchantMarketReviewStoreError('IDEMPOTENCY_KEY_REUSE_CONFLICT',422)
+    const result=decode(old.response_json);await db.query('COMMIT');open=false;return {...result,replayed:true}
+   }
+   if(old)await db.query('DELETE FROM merchant_market_review_idempotency WHERE reviewer_user_id=$1 AND review_request_id=$2 AND idempotency_key=$3 AND expires_at<=$4',[c.reviewerUserId,r.review_request_id,c.idempotencyKey,c.now])
+   const version=Number(r.version),m=/^(?:W\\/)?"?v?(\\d+)"?$/.exec(c.ifMatch.trim())
+   if(!m||Number(m[1])!==version||c.expectedVersion!==version)throw new MerchantMarketReviewStoreError('PRECONDITION_FAILED',412)
+   if(!['PENDING','NEEDS_INFORMATION'].includes(r.status))throw new MerchantMarketReviewStoreError('INVALID_STATE',409)
+   const exp=c.expiresAt===null?null:Date.parse(c.expiresAt),eff=Date.parse(c.effectiveAt)
+   if(!Number.isSafeInteger(version)||version<1||!Number.isFinite(eff)||(exp!==null&&(!Number.isFinite(exp)||exp<=eff)))throw new MerchantMarketReviewStoreError('VALIDATION_FAILED',400)
+   const response={reviewRequestId:r.review_request_id,decisionId:c.decisionId,outcome:c.outcome,version:version+1,effectiveAt:new Date(eff).toISOString()}
+   await db.query('INSERT INTO merchant_market_review_decisions (decision_id,review_request_id,merchant_id,creator_id,market_code,association_version,declaration_version,policy_version,outcome,reviewer_user_id,reviewer_scope,reason_code,evidence_refs_json,effective_at,expires_at,created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16)',[c.decisionId,r.review_request_id,r.merchant_id,r.creator_id,r.market_code,r.association_version,r.declaration_version,r.policy_version,c.outcome,c.reviewerUserId,c.reviewerScope,c.reasonCode,JSON.stringify(c.evidenceRefs),response.effectiveAt,c.expiresAt,c.now])
+   const updated=await db.query('UPDATE merchant_market_review_requests SET status=$1,updated_at=$2,version=$3 WHERE review_request_id=$4 AND version=$5',[c.outcome,c.now,version+1,r.review_request_id,version])
+   if(count(updated)!==1)throw new MerchantMarketReviewStoreError('PRECONDITION_FAILED',412)
+   await db.query(AUDIT_SQL,['market_review_'+c.decisionId,c.requestId,c.correlationId,JSON.stringify({actorId:c.reviewerUserId,actorType:'user',layer:c.reviewerLayer}),'merchant.market.review_decided','MerchantMarketReview',r.review_request_id,JSON.stringify({status:r.status,version}),JSON.stringify({status:c.outcome,version:version+1,decisionId:c.decisionId,marketCode:r.market_code,merchantId:r.merchant_id}),c.reasonCode,response.effectiveAt])
+   await db.query('INSERT INTO merchant_market_review_idempotency (id,reviewer_user_id,review_request_id,idempotency_key,request_hash,decision_id,response_status,response_json,created_at,expires_at) VALUES ($1,$2,$3,$4,$5,$6,200,$7,$8,$9)',['mmri_'+c.decisionId,c.reviewerUserId,r.review_request_id,c.idempotencyKey,c.requestHash,c.decisionId,JSON.stringify(response),c.now,c.idempotencyExpiresAt])
+   await db.query('COMMIT');open=false;return {...response,replayed:false}
+  }catch(e){if(open){try{await db.query('ROLLBACK')}catch{}}if(e instanceof MerchantMarketReviewStoreError)throw e;throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}
+  finally{db.release()}
+ }}
+}

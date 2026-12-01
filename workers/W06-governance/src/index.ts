@@ -15,12 +15,14 @@ import {
   listModerationQueue,
 } from './moderation-runtime'
 import { createReport, ReportRuntimeError } from './report-runtime'
+import { MerchantMarketReviewStoreError, createPostgresMerchantMarketReviewStore } from './merchant-market-review-store-postgres.js'
 import {
   getW06AuditEventStore,
   getW06ModerationQueueReadStore,
   getW06ModerationReportWriteStore,
   getW06ModerationCaseDetailReadStore,
   getW06ModerationDecisionWriteStore,
+  getW06ModerationPostgresPool,
   type W06ModerationDatabaseRuntimeEnv,
 } from './neon/moderation-database-runtime.js'
 
@@ -179,6 +181,7 @@ const MODERATION_OPERATION_PERMISSIONS = {
   listModerationQueue: { permission: 'moderation.queue.read', resourceType: 'ModerationQueue' },
   getModerationCase: { permission: 'moderation.case.read', resourceType: 'ModerationCase' },
   decideModerationCase: { permission: 'moderation.decide', resourceType: 'ModerationCase' },
+  reviewMerchantMarket: { permission: 'merchant.market.review', resourceType: 'MerchantMarketReview' },
 } as const
 
 type ModerationOperationId = keyof typeof MODERATION_OPERATION_PERMISSIONS
@@ -284,6 +287,11 @@ const errorResponse = (error: unknown, requestId?: string): Response => {
       'Invalid report request'
     const status = code === 'VALIDATION_FAILED' && error.status === 400 ? 422 : code === 'INTERNAL_ERROR' && error.status < 500 ? 500 : error.status
     return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, status)
+  }
+  if (error instanceof MerchantMarketReviewStoreError) {
+    const code = canonicalErrorCode(error.code)
+    const message = error.code === 'NOT_FOUND' ? 'Market review request not found' : error.code === 'PERMISSION_DENIED' ? 'Permission denied' : error.code === 'PRECONDITION_FAILED' ? 'Market review request has changed' : error.code === 'INVALID_STATE' ? 'Market review request is not pending' : error.code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' ? 'Idempotency-Key cannot be reused with different input' : 'Market review service unavailable'
+    return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, error.status)
   }
   if (error instanceof ModerationRuntimeError) {
     const code = canonicalErrorCode(error.code)
@@ -1224,6 +1232,41 @@ export default {
       } catch (error) {
         return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim())
       }
+    }
+
+    const marketReviewMatch = /^\\/admin\\/merchant-market\\/reviews\\/([^/]+)\\/decision$/.exec(url.pathname)
+    if (request.method === 'POST' && marketReviewMatch) {
+      try {
+        const principal = requireW01Transport(request)
+        requireModerationPermission('reviewMerchantMarket', principal, request)
+        const reviewerScope = request.headers.get('X-LuckRead-Authz-Resource-Scope')?.trim() ?? ''
+        if (!reviewerScope || reviewerScope.length > 256) throw new ModerationRuntimeError('PERMISSION_DENIED', 403)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        const ifMatch = request.headers.get('If-Match')?.trim() ?? ''
+        if (!idempotencyKey || idempotencyKey.length > 128 || !ifMatch) throw new ModerationRuntimeError('PRECONDITION_REQUIRED', 428)
+        const body = await request.json() as Record<string, unknown>
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+          !['APPROVED','REJECTED','NEEDS_INFORMATION'].includes(String(body.outcome)) ||
+          typeof body.expectedVersion !== 'number' || !Number.isSafeInteger(body.expectedVersion) ||
+          typeof body.reasonCode !== 'string' || !/^[A-Z0-9_.:-]{1,128}$/.test(body.reasonCode) ||
+          !Array.isArray(body.evidenceRefs) || body.evidenceRefs.length > 50 ||
+          body.evidenceRefs.some(v => typeof v !== 'string' || v.length > 512) ||
+          (body.expiresAt !== null && body.expiresAt !== undefined && typeof body.expiresAt !== 'string')) throw new ModerationRuntimeError('VALIDATION_FAILED', 400)
+        const now = new Date().toISOString()
+        const canonical = JSON.stringify({outcome:body.outcome,expectedVersion:body.expectedVersion,reasonCode:body.reasonCode,evidenceRefs:body.evidenceRefs,expiresAt:body.expiresAt??null})
+        const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical))
+        const requestHash = Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
+        const result = await createPostgresMerchantMarketReviewStore(getW06ModerationPostgresPool(env)).decide({
+          reviewRequestId:decodeURIComponent(marketReviewMatch[1]),reviewerUserId:principal.userId,reviewerLayer:principal.layer,
+          reviewerScope,decisionId:'mmrd_'+crypto.randomUUID().replaceAll('-',''),
+          outcome:body.outcome as 'APPROVED'|'REJECTED'|'NEEDS_INFORMATION',reasonCode:body.reasonCode,
+          evidenceRefs:body.evidenceRefs as string[],expectedVersion:body.expectedVersion,ifMatch,idempotencyKey,requestHash,
+          requestId:principal.requestId,correlationId:principal.correlationId,effectiveAt:now,
+          expiresAt:body.expiresAt===undefined?null:body.expiresAt as string|null,now,
+          idempotencyExpiresAt:new Date(Date.now()+86400000).toISOString()
+        })
+        return json({data:result,requestId:principal.requestId},result.replayed?200:201)
+      } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
     }
 
     const decisionMatch = /^\/admin\/moderation\/cases\/([^/]+)\/decision$/.exec(url.pathname)
