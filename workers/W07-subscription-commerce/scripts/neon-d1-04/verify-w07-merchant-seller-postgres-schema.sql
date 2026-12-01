@@ -71,11 +71,11 @@ VALUES ('msc_EEEEEEEEEEEEEEEEEEEEEEEEEE','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','mst_D
         'STORE','str_BBBBBBBBBBBBBBBBBBBBBBBBBB','MANAGE','ACTIVE',1,now(),now());
 
 INSERT INTO jurisdiction_policy_versions
-(policy_id,market_code,product_type,transaction_type,policy_version,status,
+(policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,status,
  product_seller_role,tax_collection_role,tax_classification_ref,tax_calculation_provider_ref,
  psp_route_policy_ref,consumer_policy_ref,source_references,approval_ref,approved_by_user_id,
  effective_from,created_at)
-VALUES ('jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,'APPROVED','CREATOR',
+VALUES ('jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,repeat('a',64),'APPROVED','CREATOR',
         'PLATFORM_DEEMED_SUPPLIER','tax-class:us-membership','tax-provider:us','psp-policy:us','consumer-policy:us',
         '[]'::jsonb,'w06-policy-approval:us','w06-reviewer-1',now(),now());
 
