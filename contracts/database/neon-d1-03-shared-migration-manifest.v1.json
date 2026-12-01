@@ -42,6 +42,24 @@
       "scope": "Seven admitted moderation and report persistence tables. Appeal and W09 AuditEvent are excluded."
     },
     {
+      "migrationId": "d1-03-w06-merchant-market-review-v1",
+      "order": 150,
+      "ownerWorker": "W06",
+      "logicalOwnerWorker": "W06",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql"
+      ],
+      "dependsOn": [
+        "d1-03-w06-moderation-schema-v1"
+      ],
+      "schemaContract": "contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
+      "sourceMigrations": [
+        "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql"
+      ],
+      "scope": "Dedicated W06 merchant-market review requests, append-oriented decisions and idempotency. Separate from content moderation decisions/outbox; no cross-domain foreign keys."
+    },
+    {
       "migrationId": "d1-03-w09-platform-schema-v1",
       "order": 200,
       "ownerWorker": "W09",
@@ -81,8 +99,8 @@
     }
   ],
   "expected": {
-    "tables": 15,
-    "explicitIndexes": 22,
+    "tables": 18,
+    "explicitIndexes": 25,
     "triggers": 2,
     "triggerFunctions": 1,
     "foreignKeys": 2,
@@ -92,7 +110,8 @@
   "remoteApplyBlockers": [
     "W06 Appeal has no admitted persistence contract or source migration; no Appeal table is inferred.",
     "D1-03 W11 Campaign/GrowthOperation remains logical-only and no W11 physical D1-03 table or runtime binding is admitted.",
-    "D1-03 requires a separate independent shared-runner review and release authorization."
+    "D1-03 requires a separate independent shared-runner review and release authorization.",
+    "W06 merchant-market review API/runtime and reviewer authorization are not yet implemented; this additive schema slice is not operational approval."
   ],
   "safety": {
     "newWorkers": 0,

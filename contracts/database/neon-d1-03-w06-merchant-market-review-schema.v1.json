@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
+  "title": "LuckRead D1-03 W06 Merchant Market Review PostgreSQL Schema Slice",
+  "version": "1.0.0",
+  "status": "SCHEMA_CONTRACT_ADMITTED_LOCAL_PG18_REHEARSAL_PENDING",
+  "target": {
+    "domainId": "D1-03",
+    "databaseName": "luckread_governance",
+    "postgresMajor": 18,
+    "stagedSchemaTarget": "Neon PostgreSQL",
+    "existingProductionAuthority": "Cloudflare D1",
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W06",
+    "entities": [
+      "MerchantMarketReviewRequest",
+      "MerchantMarketReviewDecision",
+      "MerchantMarketReviewIdempotency"
+    ]
+  },
+  "scope": {
+    "includedTables": [
+      "merchant_market_review_requests",
+      "merchant_market_review_decisions",
+      "merchant_market_review_idempotency"
+    ],
+    "excluded": [
+      "moderation_cases",
+      "moderation_decisions",
+      "moderation_enforcement_outbox",
+      "W09 AuditEvent"
+    ]
+  },
+  "tables": {
+    "merchant_market_review_requests": {
+      "source": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
+      "columns": [
+        "review_request_id",
+        "merchant_id",
+        "creator_id",
+        "market_code",
+        "association_version",
+        "declaration_version",
+        "policy_version",
+        "applicant_user_id",
+        "status",
+        "evidence_refs_json",
+        "created_at",
+        "updated_at",
+        "version"
+      ],
+      "constraints": [
+        "One request per merchant/creator/market/declaration version.",
+        "Market code is normalized ISO country or country-region code.",
+        "No cross-domain foreign keys.",
+        "Evidence references are JSON arrays."
+      ]
+    },
+    "merchant_market_review_decisions": {
+      "source": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
+      "columns": [
+        "decision_id",
+        "review_request_id",
+        "merchant_id",
+        "creator_id",
+        "market_code",
+        "association_version",
+        "declaration_version",
+        "policy_version",
+        "outcome",
+        "reviewer_user_id",
+        "reviewer_scope",
+        "reason_code",
+        "evidence_refs_json",
+        "effective_at",
+        "expires_at",
+        "created_at"
+      ],
+      "constraints": [
+        "Decision binds exact request, merchant, creator, market, association/declaration and policy versions.",
+        "Reviewer cannot equal applicant; W06 runtime must enforce against request applicant before insert.",
+        "Decision outcomes are APPROVED, REJECTED, NEEDS_INFORMATION or REVOKED.",
+        "No cross-domain foreign keys."
+      ]
+    },
+    "merchant_market_review_idempotency": {
+      "source": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
+      "columns": [
+        "id",
+        "reviewer_user_id",
+        "review_request_id",
+        "idempotency_key",
+        "request_hash",
+        "decision_id",
+        "response_status",
+        "response_json",
+        "created_at",
+        "expires_at"
+      ],
+      "constraints": [
+        "Reviewer/request/idempotency key is unique.",
+        "Request hash conflicts must not replay a different decision."
+      ]
+    }
+  },
+  "postgresTypeMappings": {
+    "timestamps": "TIMESTAMPTZ",
+    "evidence_refs_json": "JSONB with array type check",
+    "versions": "BIGINT",
+    "opaqueIds": "TEXT"
+  },
+  "totals": {
+    "tables": 3,
+    "explicitIndexes": 3,
+    "constraintIndexes": 3,
+    "triggers": 0,
+    "triggerFunctions": 0,
+    "foreignKeys": 0
+  },
+  "safety": {
+    "remoteConnectionAttempted": false,
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  },
+  "nextGate": "Implement W06 reviewer authorization and API, immutable decision semantics, W01 trusted orchestration, and W07 evidence verification; perform local PostgreSQL 18 rehearsal before treating schema as rehearsed."
+}
