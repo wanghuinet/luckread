@@ -119,3 +119,26 @@ A targeted inspection of nine W02 PostgreSQL migration generator entrypoints (ro
 - Test SQL replay/idempotency and failure/rollback behavior in disposable PostgreSQL 18; particularly conditional DDL, triggers, extension setup, and cross-migration dependencies.
 - Confirm that migration 0011 is excluded from every shared ledger, verifier and deployment workflow unless separately approved.
 - Do not treat static script inspection as validation results. No generator or database test was executed in this turn.
+
+## Phase 2: SQL/runtime alignment findings from full selected migrations
+
+### Findings (source-level, not runtime-verified)
+
+**Finding DB-A1 — MFA receipt boolean representation is deliberately integer-coded.** `0010_auth_007_mfa_operation_receipts.sql` stores `is_challenge` as INTEGER with a 0/1 CHECK; the PostgreSQL store and verifier also explicitly map booleans to 0/1 and numeric comparison. This appears internally aligned in the selected SQL/store/verifier, so do not convert it to BOOLEAN without checking the contract and all adapters. It remains a compatibility-sensitive choice.
+
+**Finding DB-A2 — Username normalization boundary needs consistency proof.** Migration `0008` syncs `auth_identities.username_normalized` using `lower(NEW.username)` and the literal normalization version `unicode-nfc-casefold-v1`, and reservation guards compare `lower(NEW.username)` with stored normalized names. The code advertises a Unicode normalization/casefold version but this selected trigger path uses PostgreSQL lower() alone. This is a source-level concern requiring cross-check against application normalization, generated SQL and edge-case rehearsal (Unicode casefold/NFC); do not label it a proven exploit or change it without a deterministic strategy.
+
+**Finding DB-A3 — Username prior-name reservation guard concurrency needs rehearsal.** The `BEFORE INSERT/UPDATE` trigger checks an existing reservation with `EXISTS`, while the migration does not visibly add a unique/exclusion constraint over active reservation name+expiry. Concurrent writers could race past a plain predicate check under default isolation. The username application path uses a user-row lock, but it is not evident from this selected trigger alone that cross-user reservation claims serialize. Confirm whether additional source/store locking or constraints address this; test two-user simultaneous claims.
+
+**Finding DB-A4 — MFA lifecycle triggers mutate user and session rows.** Migration 0007 installs edge-triggered MFA enable/disable triggers that write enrollment metadata and delete sessions. Confirm the official Better Auth update path, user-row trigger recursion safety, rollback behavior, and session deletion consistency in isolated PostgreSQL tests. Static reading suggests the metadata UPDATE does not update `two_factor_enabled`, avoiding direct recursive edge trigger activation, but no execution evidence exists.
+
+**Finding DB-A5 — Verifiers are target-sensitive and must only run against an isolated empty rehearsal database.** The selected MFA receipts verifier explicitly requires PostgreSQL 18 and an empty table before probes; username-state verifier checks empty baseline data. Treat these as fixture/rehearsal scripts, not production-health checks. Before execution, confirm connection target, branch, emptiness, isolation and cleanup/transaction behavior. No verifier was executed here.
+
+### Proposed Phase 2 remediation/rehearsal gates
+- Unicode normalization parity test matrix for NFC/NFD, casefold expansion, non-ASCII identifiers and concurrent prior-name reservation claims across two distinct user IDs.
+- MFA enable/disable transition tests with pre-existing sessions, nested trigger updates, transaction rollback, and repeated same-state updates.
+- Verify append-only/outbox journal semantics and receipt idempotency against application store tests and PostgreSQL 18 disposable fixtures.
+- Validate extension privilege requirement and exclusion-constraint behavior for `role_assignments` in the actual least-privileged migration role, in disposable PostgreSQL.
+- Confirm all verifier scripts have explicit cleanup/rollback and fail safely when the baseline is not empty.
+
+No live database writes, DDL, generator execution or rehearsal test was performed.
