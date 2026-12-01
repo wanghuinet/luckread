@@ -1,0 +1,58 @@
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { SubscriptionRuntimeError } from './subscription-runtime.js'
+type Row=Record<string,unknown>
+type ReviewSubmitter=(input:Readonly<{reviewRequestId:string;merchantId:string;creatorId:string;marketCode:string;associationVersion:number;declarationVersion:number;policyVersion:string;evidenceRefs:string[]}>)=>Promise<unknown>
+function fail(code:'VALIDATION_FAILED'|'RESOURCE_NOT_FOUND'|'CONFLICT'|'SERVICE_UNAVAILABLE',status:number):never{throw new SubscriptionRuntimeError(code,status)}
+const clean=(v:unknown,max:number):v is string=>typeof v==='string'&&v.length>0&&v.length<=max&&v===v.trim()&&!/[\u0000-\u001f\u007f]/.test(v)
+async function makeRequestId(c:{creatorId:string;merchantId:string;marketCode:string;declarationVersion:number;key:string}):Promise<string>{
+ const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode([c.creatorId,c.merchantId,c.marketCode,String(c.declarationVersion),c.key].join('\u0000'))))
+ return 'mmrq_'+Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('').slice(0,32)
+}
+/** Verify the latest declaration and approved jurisdiction policy before handing references to W06. */
+export async function submitCreatorMarketQualificationPostgres(
+ pool:W07WebhookPostgresPool,
+ command:{creatorId:string;merchantId:string;marketCode:string;applicantUserId:string;idempotencyKey:string;input:unknown},
+ submit:ReviewSubmitter,
+):Promise<unknown>{
+ if(!clean(command.creatorId,128)||!/^mrc_[A-Za-z0-9]{26}$/.test(command.merchantId)||!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(command.marketCode)||!clean(command.applicantUserId,256)||!/^[A-Za-z0-9_-]{1,128}$/.test(command.idempotencyKey))fail('VALIDATION_FAILED',400)
+ if(!command.input||typeof command.input!=='object'||Array.isArray(command.input))fail('VALIDATION_FAILED',400)
+ const body=command.input as Record<string,unknown>
+ if(Object.keys(body).sort().join(',')!=='declarationVersion,evidenceRefs'||!Number.isSafeInteger(body.declarationVersion)||Number(body.declarationVersion)<1||!Array.isArray(body.evidenceRefs)||body.evidenceRefs.length<1||body.evidenceRefs.length>50||body.evidenceRefs.some(v=>!clean(v,512)||!/^evidence:[A-Za-z0-9:_-]+$/.test(v)))fail('VALIDATION_FAILED',400)
+ let result:{rows:Row[]}
+ try{
+  result=await pool.query<Row>(
+   `WITH current_association AS (
+      SELECT DISTINCT ON (creator_id,merchant_id) creator_id,merchant_id,status,version
+        FROM creator_merchant_associations WHERE creator_id=$1 AND merchant_id=$2
+       ORDER BY creator_id,merchant_id,version DESC
+    ), current_admission AS (
+      SELECT DISTINCT ON (creator_id,market_code) *
+        FROM merchant_market_admissions
+       WHERE creator_id=$1 AND merchant_id=$2 AND market_code=$3
+       ORDER BY creator_id,market_code,declaration_version DESC,version DESC
+    )
+    SELECT a.admission_id,a.creator_id,a.merchant_id,a.market_code,a.state,
+           a.association_version::text AS association_version,a.declaration_version::text AS declaration_version,
+           c.version::text AS current_association_version,c.status AS association_status,m.status AS merchant_status,
+           p.policy_id
+      FROM current_admission a
+      JOIN current_association c ON c.creator_id=a.creator_id AND c.merchant_id=a.merchant_id
+      JOIN merchant_profiles m ON m.merchant_id=a.merchant_id
+      JOIN jurisdiction_policy_versions p ON p.market_code=a.market_code
+       AND p.product_type='SUBSCRIPTION' AND p.transaction_type='INITIAL' AND p.status='APPROVED'
+       AND p.product_seller_role='CREATOR'
+       AND p.tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR')
+       AND p.tax_calculation_provider_ref IS NOT NULL AND p.psp_route_policy_ref IS NOT NULL
+       AND p.effective_from<=now() AND (p.effective_until IS NULL OR p.effective_until>now())
+     WHERE a.state='SELECTED' AND a.declaration_version=$4 AND a.association_version=c.version
+       AND c.status IN ('PENDING_REVIEW','ACTIVE') AND m.status IN ('PENDING','ACTIVE')
+     ORDER BY p.policy_version DESC LIMIT 1`,
+   [command.creatorId,command.merchantId,command.marketCode,body.declarationVersion])
+ }catch{fail('SERVICE_UNAVAILABLE',503)}
+ const row=result.rows[0]
+ if(!row)fail('CONFLICT',409)
+ const associationVersion=Number(row.association_version),declarationVersion=Number(row.declaration_version)
+ if(!Number.isSafeInteger(associationVersion)||associationVersion<1||declarationVersion!==Number(body.declarationVersion)||typeof row.policy_id!=='string'||!row.policy_id)fail('CONFLICT',409)
+ const reviewRequestId=await makeRequestId({creatorId:command.creatorId,merchantId:command.merchantId,marketCode:command.marketCode,declarationVersion,key:command.idempotencyKey})
+ return submit({reviewRequestId,merchantId:command.merchantId,creatorId:command.creatorId,marketCode:command.marketCode,associationVersion,declarationVersion,policyVersion:row.policy_id,evidenceRefs:body.evidenceRefs as string[]})
+}
