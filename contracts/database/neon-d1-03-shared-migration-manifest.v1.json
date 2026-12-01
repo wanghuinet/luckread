@@ -92,8 +92,7 @@
   "remoteApplyBlockers": [
     "W06 Appeal has no admitted persistence contract or source migration; no Appeal table is inferred.",
     "D1-03 W11 Campaign/GrowthOperation remains logical-only and no W11 physical D1-03 table or runtime binding is admitted.",
-    "D1-03 requires a separate independent shared-runner review and release authorization.",
-    "W01 trusted reviewer orchestration, W08 permission grant and W06 runtime security evidence are not yet fully integrated; schema admission is not operational market approval."
+    "D1-03 requires a separate independent shared-runner review and release authorization."
   ],
   "safety": {
     "newWorkers": 0,
