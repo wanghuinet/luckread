@@ -1,0 +1,151 @@
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+
+export type JurisdictionPolicyProduct = 'PAID_ARTICLE' | 'PAID_VIDEO' | 'MEMBERSHIP' | 'SUBSCRIPTION'
+export type JurisdictionPolicyTransaction = 'INITIAL' | 'RENEWAL' | 'UPGRADE' | 'DOWNGRADE' | 'REFUND' | 'DISPUTE'
+export type JurisdictionTaxCollectionRole = 'CREATOR_COLLECTS' | 'PLATFORM_DEEMED_SUPPLIER' | 'MARKETPLACE_FACILITATOR' | 'REQUIRES_REVIEW'
+
+export type JurisdictionPolicySourceReference = Readonly<{
+  sourceType: 'OFFICIAL_LEGISLATION' | 'REGULATOR_GUIDANCE' | 'LEGAL_REVIEW' | 'TAX_REVIEW' | 'PROVIDER_CAPABILITY'
+  jurisdiction: string
+  title: string
+  url: string
+  provision: string
+  retrievedAt: string
+  evidenceRef?: string
+}>
+
+export type CreateJurisdictionPolicyDraftInput = Readonly<{
+  policyId: string
+  marketCode: string
+  productType: JurisdictionPolicyProduct
+  transactionType: JurisdictionPolicyTransaction
+  taxCollectionRole: JurisdictionTaxCollectionRole
+  taxClassificationRef: string
+  consumerPolicyRef: string
+  sourceReferences: readonly JurisdictionPolicySourceReference[]
+  effectiveFrom: string
+  effectiveUntil: string | null
+  createdAt: string
+  actorUserId: string
+  requestId: string
+}>
+
+export type JurisdictionPolicyDraftResult = Readonly<{
+  policyId: string
+  marketCode: string
+  productType: JurisdictionPolicyProduct
+  transactionType: JurisdictionPolicyTransaction
+  policyVersion: number
+  status: 'DRAFT'
+}>
+
+export class JurisdictionPolicyRegistryError extends Error {
+  constructor(readonly code: 'VALIDATION_FAILED' | 'CONFLICT' | 'SERVICE_UNAVAILABLE', readonly status: number) {
+    super(code)
+  }
+}
+
+const marketPattern = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/
+const products = new Set<JurisdictionPolicyProduct>(['PAID_ARTICLE', 'PAID_VIDEO', 'MEMBERSHIP', 'SUBSCRIPTION'])
+const transactions = new Set<JurisdictionPolicyTransaction>(['INITIAL', 'RENEWAL', 'UPGRADE', 'DOWNGRADE', 'REFUND', 'DISPUTE'])
+const taxRoles = new Set<JurisdictionTaxCollectionRole>(['CREATOR_COLLECTS', 'PLATFORM_DEEMED_SUPPLIER', 'MARKETPLACE_FACILITATOR', 'REQUIRES_REVIEW'])
+const sourceTypes = new Set(['OFFICIAL_LEGISLATION', 'REGULATOR_GUIDANCE', 'LEGAL_REVIEW', 'TAX_REVIEW', 'PROVIDER_CAPABILITY'])
+
+function validText(value: unknown, max: number): value is string {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max && !/[\\u0000-\\u001f\\u007f]/.test(value)
+}
+
+function validateInput(input: CreateJurisdictionPolicyDraftInput): void {
+  if (!/^jpv_[A-Za-z0-9_-]{12,100}$/.test(input.policyId) ||
+      !marketPattern.test(input.marketCode) ||
+      !products.has(input.productType) ||
+      !transactions.has(input.transactionType) ||
+      !taxRoles.has(input.taxCollectionRole) ||
+      !validText(input.taxClassificationRef, 512) ||
+      !validText(input.consumerPolicyRef, 512) ||
+      !validText(input.actorUserId, 256) ||
+      !/^req_[A-Za-z0-9_-]{1,123}$/.test(input.requestId) ||
+      !Number.isFinite(Date.parse(input.effectiveFrom)) ||
+      !Number.isFinite(Date.parse(input.createdAt)) ||
+      (input.effectiveUntil !== null && (!Number.isFinite(Date.parse(input.effectiveUntil)) || Date.parse(input.effectiveUntil) <= Date.parse(input.effectiveFrom))) ||
+      !Array.isArray(input.sourceReferences) || input.sourceReferences.length < 1 || input.sourceReferences.length > 100) {
+    throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400)
+  }
+
+  for (const source of input.sourceReferences) {
+    let url: URL
+    try { url = new URL(source.url) } catch { throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400) }
+    if (!sourceTypes.has(source.sourceType) ||
+        !validText(source.jurisdiction, 32) ||
+        !validText(source.title, 512) ||
+        !validText(source.provision, 1024) ||
+        !validText(source.retrievedAt, 64) ||
+        !Number.isFinite(Date.parse(source.retrievedAt)) ||
+        url.protocol !== 'https:' ||
+        (source.evidenceRef !== undefined && !validText(source.evidenceRef, 512))) {
+      throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400)
+    }
+  }
+}
+
+/**
+ * Creates a draft only. It cannot approve, publish, activate, or mutate a policy.
+ * Approval remains a separately governed W06 decision; the W07 immutable policy
+ * table deliberately rejects UPDATE/DELETE.
+ */
+export async function createJurisdictionPolicyDraftPostgres(
+  pool: W07WebhookPostgresPool,
+  input: CreateJurisdictionPolicyDraftInput,
+): Promise<JurisdictionPolicyDraftResult> {
+  validateInput(input)
+  const client = await pool.connect()
+  let inTransaction = false
+  try {
+    await client.query('BEGIN')
+    inTransaction = true
+    const lockKey = [input.marketCode, input.productType, input.transactionType].join(':')
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [lockKey])
+    const existing = await client.query<{ policy_version: number | string }>(
+      `SELECT policy_version FROM jurisdiction_policy_versions
+       WHERE market_code=$1 AND product_type=$2 AND transaction_type=$3
+       ORDER BY policy_version DESC LIMIT 1`,
+      [input.marketCode, input.productType, input.transactionType],
+    )
+    const policyVersion = existing.rows.length ? Number(existing.rows[0]!.policy_version) + 1 : 1
+    if (!Number.isSafeInteger(policyVersion) || policyVersion < 1) {
+      throw new JurisdictionPolicyRegistryError('SERVICE_UNAVAILABLE', 503)
+    }
+    await client.query(
+      `INSERT INTO jurisdiction_policy_versions
+       (policy_id,market_code,product_type,transaction_type,policy_version,status,
+        product_seller_role,tax_collection_role,tax_classification_ref,
+        consumer_policy_ref,source_references,effective_from,effective_until,created_at)
+       VALUES ($1,$2,$3,$4,$5,'DRAFT','CREATOR',$6,$7,$8,$9::jsonb,$10,$11,$12)`,
+      [input.policyId,input.marketCode,input.productType,input.transactionType,policyVersion,
+       input.taxCollectionRole,input.taxClassificationRef,input.consumerPolicyRef,
+       JSON.stringify(input.sourceReferences),input.effectiveFrom,input.effectiveUntil,input.createdAt],
+    )
+    await client.query(
+      `INSERT INTO audit_events
+       (event_id,request_id,trace_id,actor_json,action,target_type,target_id,before_json,after_json,reason,ip,user_agent,occurred_at)
+       VALUES ($1,$2,$2,$3::jsonb,$4,$5,$6,$7::jsonb,$8::jsonb,$9,NULL,NULL,$10)`,
+      ['evt_jurisdiction_policy_'+input.policyId,input.requestId,
+       JSON.stringify({actorId:input.actorUserId,actorType:'user'}),
+       'jurisdiction.policy.draft_created','JurisdictionPolicyVersion',input.policyId,
+       JSON.stringify({status:'NONE'}),
+       JSON.stringify({status:'DRAFT',marketCode:input.marketCode,productType:input.productType,transactionType:input.transactionType,policyVersion,sourceReferenceCount:input.sourceReferences.length}),
+       'JURISDICTION_POLICY_DRAFT_CREATED',input.createdAt],
+    )
+    await client.query('COMMIT')
+    inTransaction = false
+    return {policyId:input.policyId,marketCode:input.marketCode,productType:input.productType,transactionType:input.transactionType,policyVersion,status:'DRAFT'}
+  } catch (error) {
+    if (inTransaction) await client.query('ROLLBACK').catch(() => undefined)
+    if (error instanceof JurisdictionPolicyRegistryError) throw error
+    const code = (error as { code?: string } | null)?.code
+    if (code === '23505') throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
+    throw new JurisdictionPolicyRegistryError('SERVICE_UNAVAILABLE', 503)
+  } finally {
+    client.release()
+  }
+}
