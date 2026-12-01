@@ -6,6 +6,7 @@ type SumsubAccessTokenEnv = Readonly<{
   SUMSUB_APP_TOKEN?: string
   SUMSUB_SECRET_KEY?: string
   SUMSUB_VERIFICATION_LEVEL?: string
+  SUMSUB_ENVIRONMENT?: string
 }>
 
 export class SumsubAccessTokenError extends Error {
@@ -41,7 +42,8 @@ export async function createSumsubBuyerVerificationSession(
   const secret = env.SUMSUB_SECRET_KEY
   const levelName = env.SUMSUB_VERIFICATION_LEVEL
   if (!appToken || appToken.length > 512 || !secret || secret.length > 4096 ||
-      !levelName || levelName.length > 128 || levelName.trim() !== levelName) {
+      !levelName || levelName.length > 128 || levelName.trim() !== levelName ||
+      env.SUMSUB_ENVIRONMENT?.trim().toLowerCase() !== 'sandbox') {
     throw new SumsubAccessTokenError('CONFIGURATION_MISSING')
   }
 
