@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
   "title": "LuckRead W07 Merchant Seller PostgreSQL 18 Schema Contract",
   "version": "1.0.0",
-  "status": "W07_MERCHANT_SELLER_MARKET_ADMISSION_LOCAL_POSTGRES18_REHEARSAL_PASSED",
+  "status": "W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PENDING",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -409,13 +409,13 @@
       "evidenceArtifactSha256": "sha256:b83b137f04c694b76e8a735e34238157cfc3043ed9e1e14f0143113e4d45c98b"
     },
     "admissionExtensionRehearsal": {
-      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+      "status": "PENDING_EXACT_COMMIT_POSTGRES18_REHEARSAL",
       "postgresVersion": "18.6",
-      "workflowRunId": 46564293059,
-      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46564293059",
-      "verifiedHeadSha": "2ec19af01576174f5bb33440abcd23486c22e895",
-      "artifactId": 15446648587,
-      "artifactSha256": "sha256:d4881fb07da776377a3e84f341265c6322d1211ecf2b89dbfe2fde4caf9a401e",
+      "workflowRunId": null,
+      "workflowUrl": null,
+      "verifiedHeadSha": null,
+      "artifactId": null,
+      "artifactSha256": null,
       "catalog": {
         "tables": 23,
         "explicitIndexes": 43,
@@ -425,7 +425,7 @@
         "foreignKeys": 0,
         "businessRows": 0
       },
-      "fixtureRowsAfterRollback": 0,
+      "fixtureRowsAfterRollback": null,
       "remoteNeonTouched": false,
       "cloudflareD1Touched": false,
       "businessDataImported": false,
