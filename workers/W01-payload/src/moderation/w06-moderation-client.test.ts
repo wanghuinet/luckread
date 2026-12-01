@@ -38,6 +38,30 @@ describe('W01-to-W06 moderation authorization context', () => {
     expect((forwarded as Request).headers.get('X-LuckRead-Authz-Layer')).toBe('L6')
   })
 
+  it('forwards the jurisdiction-policy reviewer permission and platform scope from W08', async () => {
+    let forwarded: Request | null = null
+    const fetch = vi.fn(async (input: RequestInfo | URL) => {
+      forwarded = input instanceof Request ? input : new Request(input)
+      return Response.json({ data: [] }, { status: 200 })
+    })
+    contextMock.mockResolvedValue({ env: { W06_MODERATION: { fetch } } } as never)
+    const permissionContext: W06ModerationPermissionContext = {
+      decision: 'ALLOW', permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview',
+      policyVersion: 'casl-l0-l8-v1', subjectId: 'policy_admin', layer: 'L7', reviewerScope: 'platform',
+    }
+    await callW06Moderation({
+      request: new Request('https://www.luckread.com/api/v1/admin/moderation/jurisdiction-policy/reviews', {
+        headers: { Cookie: 'better-auth.session_token=browser' },
+      }),
+      pathname: '/admin/jurisdiction-policy/reviews', method: 'GET',
+      principal: { userId: 'policy_admin', layer: 'L7' } as never, permissionContext,
+    })
+    expect(forwarded).not.toBeNull()
+    expect((forwarded as Request).headers.get('X-LuckRead-Authz-Permission')).toBe('jurisdiction.policy.review')
+    expect((forwarded as Request).headers.get('X-LuckRead-Authz-Resource-Type')).toBe('JurisdictionPolicyReview')
+    expect((forwarded as Request).headers.get('X-LuckRead-Authz-Resource-Scope')).toBe('platform')
+  })
+
   it('forwards platform reviewer scope only from the verified permission context', async () => {
     let forwarded: Request | null = null
     const fetch = vi.fn(async (input: RequestInfo | URL) => {
