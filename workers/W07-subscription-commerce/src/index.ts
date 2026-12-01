@@ -13,7 +13,7 @@ import { handleCommercePaymentIntentRequest } from './payment-intent-http-runtim
 import { handleCommerceRefundRequest } from './refund-http-runtime.js'
 import { handleCommerceBillingReadRequest } from './billing-read-http-runtime.js'
 import { handleHyperswitchWebhookRequest } from './payment-webhook-http-runtime.js'
-import { handleRevenueCatWebhookRequest } from './revenuecat-webhook-http-runtime.js'
+import { handleRevenueCatWebhookRequest } from './revenuecat-webhook-http-runtime.js'\nimport { handleSumsubBuyerJurisdictionWebhookRequest } from './sumsub-webhook-http-runtime.js'
 import { handleRevenueCatSubscriberReconciliationRequest } from './revenuecat-subscriber-reconciliation-runtime.js'
 import { previewSubscriptionPlanChange } from './subscription-plan-change-preview.js'
 import { createSubscriptionPlanUpgradeCheckout } from './subscription-plan-change-checkout.js'
@@ -43,7 +43,7 @@ interface Env {
   HYPERSWITCH_API_KEY?: string
   HYPERSWITCH_MERCHANT_ID?: string
   HYPERSWITCH_WEBHOOK_SECRET?: string
-  REVENUECAT_WEBHOOK_AUTHORIZATION?: string
+  SUMSUB_WEBHOOK_SECRET?: string\n  REVENUECAT_WEBHOOK_AUTHORIZATION?: string
   REVENUECAT_WEBHOOK_SIGNING_SECRET?: string
   REVENUECAT_ALLOWED_APP_IDS?: string
   REVENUECAT_SECRET_API_KEY?: string
@@ -240,6 +240,14 @@ export default {
         if (!originLimiter) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
         await applyRateLimit(originLimiter, 'origin:webhook')
         const webhookResponse = await handleRevenueCatWebhookRequest(request, runtimeEnv)
+        if (webhookResponse) return webhookResponse
+      }
+
+      if (new URL(request.url).pathname === '/internal/webhooks/sumsub/buyer-jurisdiction') {
+        const originLimiter = runtimeEnv.SUBSCRIPTION_ORIGIN_GLOBAL_LIMITER
+        if (!originLimiter) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        await applyRateLimit(originLimiter, 'origin:webhook')
+        const webhookResponse = await handleSumsubBuyerJurisdictionWebhookRequest(request, runtimeEnv)
         if (webhookResponse) return webhookResponse
       }
 
