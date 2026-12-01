@@ -281,8 +281,12 @@ BEGIN
         END IF;
       END IF;
       IF NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
+        WHERE m.merchant_id=NEW.merchant_id AND m.status IN ('PENDING','ACTIVE')) THEN
+        RAISE EXCEPTION 'creator association requires a non-restricted, non-closed merchant' USING ERRCODE='23514';
+      END IF;
+      IF NEW.status='ACTIVE' AND NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
         WHERE m.merchant_id=NEW.merchant_id AND m.status='ACTIVE') THEN
-        RAISE EXCEPTION 'creator association requires an active merchant' USING ERRCODE='23514';
+        RAISE EXCEPTION 'creator association cannot become active before merchant approval' USING ERRCODE='23514';
       END IF;
       IF NEW.status='ACTIVE' AND (
         NEW.review_decision_ref IS NULL OR NEW.reviewed_by_user_id IS NULL
