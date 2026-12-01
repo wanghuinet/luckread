@@ -324,6 +324,9 @@ export default {
         )
         const policyId = 'jpv_' + Array.from(new Uint8Array(policyIdentityDigest).slice(0, 16),
           (byte) => byte.toString(16).padStart(2, '0')).join('')
+        if (!(body.sourceReferences as unknown[]).every((source) => !!source && typeof source === 'object' && !Array.isArray(source))) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
         const evidenceKinds = new Map<string, string>()
         for (const source of body.sourceReferences as Array<Record<string, unknown>>) {
           const kind = source.sourceType === 'LEGAL_REVIEW' ? 'LEGAL_REVIEW'
