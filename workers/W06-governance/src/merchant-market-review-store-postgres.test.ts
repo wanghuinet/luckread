@@ -89,7 +89,7 @@ describe('W06 merchant market review PostgreSQL store', () => {
   })
 
   it('verifies only a current approved W06 decision bound to the exact W07 admission snapshot', async () => {
-    const query=vi.fn(async()=>({rows:[{decision_id:'mmrd_decision_01'}],rowCount:1}))
+    const query=vi.fn(async(_sql:string,_values:unknown[]=[])=>({rows:[{decision_id:'mmrd_decision_01'}],rowCount:1}))
     const pool={query,connect:vi.fn()} as unknown as W06ModerationPostgresPool
     const store=createPostgresMerchantMarketReviewStore(pool)
     await expect(store.verifyApprovedDecision({
@@ -108,7 +108,7 @@ describe('W06 merchant market review PostgreSQL store', () => {
   })
 
   it('does not accept a missing, malformed or mismatched W06 decision reference', async () => {
-    const query=vi.fn(async()=>({rows:[],rowCount:0}))
+    const query=vi.fn(async(_sql:string,_values:unknown[]=[])=>({rows:[],rowCount:0}))
     const pool={query,connect:vi.fn()} as unknown as W06ModerationPostgresPool
     const store=createPostgresMerchantMarketReviewStore(pool)
     const input={decisionId:'mmrd_missing',creatorId:'creator_01',merchantId:'mrc_01',marketCode:'US',
