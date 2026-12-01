@@ -1,0 +1,142 @@
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { SubscriptionRuntimeError } from './subscription-runtime.js'
+
+export type ActiveCreatorMarketAdmission = Readonly<{
+  creatorId: string
+  merchantId: string
+  marketCode: string
+  admissionId: string
+  admissionVersion: number
+  associationVersion: number
+  declarationVersion: number
+  productSellerRole: 'CREATOR'
+  taxCollectionRole: 'CREATOR_COLLECTS' | 'PLATFORM_DEEMED_SUPPLIER' | 'MARKETPLACE_FACILITATOR'
+  taxPolicyVersion: number
+  taxDecisionRef: string
+  taxCalculationProviderRef: string
+  pspRouteRef: string
+  pspRoutePolicyRef: string
+  legalPolicyRef: string
+  reviewDecisionRef: string
+}>
+
+type AdmissionRow = Record<string, unknown>
+
+const MARKET_CODE_PATTERN = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/
+
+function unavailable(): never {
+  // Do not disclose whether a creator, merchant or market exists in another scope.
+  throw new SubscriptionRuntimeError('RESOURCE_NOT_FOUND', 404)
+}
+
+/**
+ * Resolve the latest W07-owned market admission for a W08-authoritative Creator.
+ * marketCode must be supplied by the trusted W01 transaction-jurisdiction resolver;
+ * this function deliberately does not infer it from browser input, IP, locale or profile.
+ */
+export async function resolveActiveCreatorMarketAdmission(
+  db: W07WebhookPostgresPool,
+  creatorId: string,
+  marketCode: string,
+): Promise<ActiveCreatorMarketAdmission> {
+  if (typeof creatorId !== 'string' || creatorId.length < 1 || creatorId.length > 128 ||
+      !MARKET_CODE_PATTERN.test(marketCode)) {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
+
+  let result: { rows: AdmissionRow[] }
+  try {
+    result = await db.query<AdmissionRow>(
+      `WITH latest_admission AS (
+         SELECT DISTINCT ON (creator_id, market_code) *
+         FROM merchant_market_admissions
+         WHERE creator_id = $1 AND market_code = $2
+         ORDER BY creator_id, market_code, version DESC
+       )
+       SELECT
+         a.admission_id, a.creator_id, a.merchant_id, a.market_code,
+         a.version::int AS admission_version,
+         a.association_version::int AS association_version,
+         a.declaration_version::int AS declaration_version,
+         p.product_seller_role, p.tax_collection_role,
+         p.policy_version::int AS tax_policy_version,
+         a.tax_decision_ref, p.tax_calculation_provider_ref,
+         a.psp_route_ref, p.psp_route_policy_ref,
+         a.legal_policy_ref, a.review_decision_ref
+       FROM latest_admission a
+       JOIN merchant_profiles m
+         ON m.merchant_id = a.merchant_id AND m.status = 'ACTIVE'
+       JOIN creator_merchant_associations c
+         ON c.creator_id = a.creator_id
+        AND c.merchant_id = a.merchant_id
+        AND c.version = a.association_version
+        AND c.status = 'ACTIVE'
+        AND c.effective_at <= now()
+        AND (c.expires_at IS NULL OR c.expires_at > now())
+       JOIN merchant_qualifications q
+         ON q.qualification_id = a.seller_qualification_ref
+        AND q.merchant_id = a.merchant_id
+        AND q.capability = 'SUBSCRIPTION'
+        AND q.jurisdiction_country = split_part(a.market_code, '-', 1)
+        AND q.jurisdiction_region IS NOT DISTINCT FROM NULLIF(split_part(a.market_code, '-', 2), '')
+        AND q.status = 'APPROVED'
+        AND (q.expires_at IS NULL OR q.expires_at > now())
+       JOIN jurisdiction_policy_versions p
+         ON p.policy_id = a.legal_policy_ref
+        AND p.market_code = a.market_code
+        AND p.product_type IN ('MEMBERSHIP', 'SUBSCRIPTION')
+        AND p.transaction_type = 'INITIAL'
+        AND p.status = 'APPROVED'
+        AND p.product_seller_role = 'CREATOR'
+        AND p.tax_collection_role IN ('CREATOR_COLLECTS', 'PLATFORM_DEEMED_SUPPLIER', 'MARKETPLACE_FACILITATOR')
+        AND p.policy_version::text = a.tax_policy_version
+        AND p.psp_route_policy_ref = a.psp_route_ref
+        AND p.effective_from <= now()
+        AND (p.effective_until IS NULL OR p.effective_until > now())
+       WHERE a.state = 'ACTIVE'
+         AND a.effective_at <= now()
+         AND (a.expires_at IS NULL OR a.expires_at > now())
+       LIMIT 1`,
+      [creatorId, marketCode],
+    )
+  } catch {
+    throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+
+  const row = result.rows[0]
+  if (!row) unavailable()
+
+  const textFields = [
+    'admission_id', 'creator_id', 'merchant_id', 'market_code',
+    'tax_decision_ref', 'tax_calculation_provider_ref', 'psp_route_ref',
+    'psp_route_policy_ref', 'legal_policy_ref', 'review_decision_ref',
+  ] as const
+  if (textFields.some((field) => typeof row[field] !== 'string' || (row[field] as string).length < 1) ||
+      row.product_seller_role !== 'CREATOR' ||
+      !['CREATOR_COLLECTS', 'PLATFORM_DEEMED_SUPPLIER', 'MARKETPLACE_FACILITATOR'].includes(String(row.tax_collection_role))) {
+    throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+  }
+  const numericFields = ['admission_version', 'association_version', 'declaration_version', 'tax_policy_version'] as const
+  if (numericFields.some((field) => !Number.isSafeInteger(row[field]) || Number(row[field]) < 1)) {
+    throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+  }
+
+  return {
+    creatorId: row.creator_id as string,
+    merchantId: row.merchant_id as string,
+    marketCode: row.market_code as string,
+    admissionId: row.admission_id as string,
+    admissionVersion: row.admission_version as number,
+    associationVersion: row.association_version as number,
+    declarationVersion: row.declaration_version as number,
+    productSellerRole: 'CREATOR',
+    taxCollectionRole: row.tax_collection_role as ActiveCreatorMarketAdmission['taxCollectionRole'],
+    taxPolicyVersion: row.tax_policy_version as number,
+    taxDecisionRef: row.tax_decision_ref as string,
+    taxCalculationProviderRef: row.tax_calculation_provider_ref as string,
+    pspRouteRef: row.psp_route_ref as string,
+    pspRoutePolicyRef: row.psp_route_policy_ref as string,
+    legalPolicyRef: row.legal_policy_ref as string,
+    reviewDecisionRef: row.review_decision_ref as string,
+  }
+}
