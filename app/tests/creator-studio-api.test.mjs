@@ -168,5 +168,49 @@ test('creator studio exposes market onboarding and clears market draft state on 
   expect(screen).toContain('setMarketMerchantId(\'\')');
   expect(screen).toContain('setIdentityRef(\'\')');
   expect(screen).toContain('setMarketCodes(\'\')');
-  expect(screen).toContain('不会因此开放销售或收款');
+  expect(screen).toContain('不会立即开放销售或收款');
+});
+
+
+test('reads declared creator markets and submits per-market qualification through W01', async () => {
+  const merchantId = 'mrc_' + 'c'.repeat(26);
+  await api.fetchMyCreatorMarkets(merchantId, 'viewer_a');
+  await api.submitMyCreatorMarketQualification(merchantId, 'US-CA', {
+    declarationVersion: 3, evidenceRefs: ['evidence:business:01', 'evidence:tax:02'],
+  }, 'market_qualification_001', 'viewer_a');
+  expect(calls[0].path).toBe('/merchants/' + merchantId + '/markets');
+  expect(calls[0].options.method).toBe('GET');
+  expect(calls[0].options.expectedAccountId).toBe('viewer_a');
+  expect(calls[1].path).toBe('/merchants/' + merchantId + '/markets/US-CA/qualification');
+  expect(calls[1].options.method).toBe('POST');
+  expect(calls[1].options.idempotencyKey).toBe('market_qualification_001');
+  expect(JSON.parse(calls[1].options.body)).toEqual({
+    declarationVersion: 3, evidenceRefs: ['evidence:business:01', 'evidence:tax:02'],
+  });
+  expect(calls[1].options.expectedAccountId).toBe('viewer_a');
+});
+
+test('rejects qualification without current declaration version or opaque evidence references', () => {
+  const merchantId = 'mrc_' + 'd'.repeat(26);
+  expect(() => api.submitMyCreatorMarketQualification(merchantId, 'US-CA', {
+    declarationVersion: 0, evidenceRefs: ['evidence:business:01'],
+  }, 'key_1')).toThrow('qualification terms are invalid');
+  expect(() => api.submitMyCreatorMarketQualification(merchantId, 'US-CA', {
+    declarationVersion: 3, evidenceRefs: ['https://private.example/document'],
+  }, 'key_1')).toThrow('qualification terms are invalid');
+  expect(() => api.submitMyCreatorMarketQualification(merchantId, 'us-ca', {
+    declarationVersion: 3, evidenceRefs: ['evidence:business:01'],
+  }, 'key_1')).toThrow('qualification terms are invalid');
+  expect(calls).toHaveLength(0);
+});
+
+test('creator studio exposes qualification review state and clears it on account changes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const screen = readFileSync(new URL('../app/(drawer)/creator-studio.tsx', import.meta.url), 'utf8');
+  expect(screen).toContain('fetchMyCreatorMarkets');
+  expect(screen).toContain('submitMyCreatorMarketQualification');
+  expect(screen).toContain('读取已声明市场状态');
+  expect(screen).toContain('资格申请已提交审核');
+  expect(screen).toContain("setMarketDeclarations([])");
+  expect(screen).toContain('不要填写网址、证件号码或银行卡资料');
 });
