@@ -13,10 +13,9 @@ export type PolicyReviewTuple = Readonly<{
 export class JurisdictionPolicyReviewError extends Error {
   constructor(readonly code: string, readonly status: number) { super(code) }
 }
-type QueryResult<R extends Record<string, unknown>> = { rows: R[]; rowCount: number | null }
 const AUDIT_SQL = 'INSERT INTO audit_events (event_id,request_id,trace_id,actor_json,action,target_type,target_id,before_json,after_json,reason,ip,user_agent,occurred_at) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb,$9::jsonb,$10,NULL,NULL,$11)'
 const validText = (v: unknown, max: number): v is string =>
-  typeof v === 'string' && v.trim().length > 0 && v.length <= max && !/[\\u0000-\\u001f\\u007f]/.test(v)
+  typeof v === 'string' && v.trim().length > 0 && v.length <= max && !/[\u0000-\u001f\u007f]/.test(v)
 const validTuple = (v: PolicyReviewTuple) =>
   /^jpv_[A-Za-z0-9_-]{12,100}$/.test(v.policyId) &&
   Number.isSafeInteger(v.policyVersion) && v.policyVersion > 0 &&
@@ -139,6 +138,9 @@ export function createPostgresJurisdictionPolicyReviewStore(pool: W06ModerationP
         }
         if(Number(row.version)!==input.expectedVersion || !new RegExp('^(?:W/)?"?v?'+input.expectedVersion+'"?$').test(input.ifMatch.trim()))
           throw new JurisdictionPolicyReviewError('PRECONDITION_FAILED',412)
+        if (idem) await db.query(
+          'DELETE FROM jurisdiction_policy_review_idempotency WHERE reviewer_user_id=$1 AND review_request_id=$2 AND idempotency_key=$3 AND expires_at<=$4',
+          [input.reviewerUserId,input.reviewRequestId,input.idempotencyKey,input.now])
         const status=String(row.status)
         if(input.outcome==='REVOKED' ? status!=='APPROVED' : !['PENDING','NEEDS_INFORMATION'].includes(status))
           throw new JurisdictionPolicyReviewError('INVALID_STATE',409)
