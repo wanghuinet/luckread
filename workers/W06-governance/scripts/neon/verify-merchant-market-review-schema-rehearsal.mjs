@@ -18,7 +18,7 @@ const sourcePath = 'workers/W06-governance/migrations/0004_merchant_market_revie
 const artifactSha256 = createHash('sha256').update(await readFile(new URL('../../../../'+artifactPath,import.meta.url))).digest('hex')
 const sourceSha256 = createHash('sha256').update(await readFile(new URL('../../../../'+sourcePath,import.meta.url))).digest('hex')
 const pool = new Pool({connectionString,max:2,connectionTimeoutMillis:5000})
-const checks = {exactThreeTables:false,threeExplicitIndexes:false,threeConstraintIndexes:false,twoAppendOnlyTriggers:false,oneTriggerFunction:false,noForeignKeys:false,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false}
+const checks = {exactThreeTables:false,threeExplicitIndexes:false,threeConstraintIndexes:false,twoAppendOnlyTriggers:false,oneTriggerFunction:false,noForeignKeys:false,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false,emptyBusinessTables:false}
 const marker = 'mmr-pg18-' + crypto.randomUUID().replaceAll('-','')
 try {
   const catalog = await pool.query(`
@@ -28,7 +28,8 @@ try {
       (SELECT count(*)::int FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid WHERE t.relname IN ('merchant_market_review_requests','merchant_market_review_decisions','merchant_market_review_idempotency') AND c.contype IN ('p','u')) AS constraint_indexes,
       (SELECT count(*)::int FROM pg_trigger tg JOIN pg_class t ON t.oid=tg.tgrelid WHERE NOT tg.tgisinternal AND t.relname='merchant_market_review_decisions') AS triggers,
       (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='w06_merchant_market_review_decision_immutable') AS trigger_functions,
-      (SELECT count(*)::int FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid WHERE t.relname IN ('merchant_market_review_requests','merchant_market_review_decisions','merchant_market_review_idempotency') AND c.contype='f') AS foreign_keys
+      (SELECT count(*)::int FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid WHERE t.relname IN ('merchant_market_review_requests','merchant_market_review_decisions','merchant_market_review_idempotency') AND c.contype='f') AS foreign_keys,
+      (SELECT (SELECT count(*) FROM merchant_market_review_requests)+(SELECT count(*) FROM merchant_market_review_decisions)+(SELECT count(*) FROM merchant_market_review_idempotency))::int AS business_rows
   `)
   const c = catalog.rows[0]
   checks.exactThreeTables = c.tables === 3
@@ -37,7 +38,8 @@ try {
   checks.twoAppendOnlyTriggers = c.triggers === 2
   checks.oneTriggerFunction = c.trigger_functions === 1
   checks.noForeignKeys = c.foreign_keys === 0
-  assert.deepEqual(checks,{exactThreeTables:true,threeExplicitIndexes:true,threeConstraintIndexes:true,twoAppendOnlyTriggers:true,oneTriggerFunction:true,noForeignKeys:true,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false})
+  checks.emptyBusinessTables = c.business_rows === 0
+  assert.deepEqual(checks,{exactThreeTables:true,threeExplicitIndexes:true,threeConstraintIndexes:true,twoAppendOnlyTriggers:true,oneTriggerFunction:true,noForeignKeys:true,emptyBusinessTables:true,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false})
   await pool.query('BEGIN')
   await pool.query(`INSERT INTO merchant_market_review_decisions
     (decision_id,review_request_id,merchant_id,creator_id,market_code,association_version,declaration_version,policy_version,outcome,reviewer_user_id,reviewer_scope,reason_code,evidence_refs_json,effective_at,expires_at,created_at)
@@ -65,7 +67,7 @@ try {
     migrationArtifactSha256:artifactSha256,
     sourceMigration:sourcePath,
     sourceMigrationSha256:sourceSha256,
-    catalog:{tables:c.tables,explicitIndexes:c.explicit_indexes,constraintIndexes:c.constraint_indexes,triggers:c.triggers,triggerFunctions:c.trigger_functions,foreignKeys:c.foreign_keys,businessRows:0},
+    catalog:{tables:c.tables,explicitIndexes:c.explicit_indexes,constraintIndexes:c.constraint_indexes,triggers:c.triggers,triggerFunctions:c.trigger_functions,foreignKeys:c.foreign_keys,businessRows:c.business_rows},
     ...checks,
     remainingFixtureRows:0,
     remoteNeonTouched:false,

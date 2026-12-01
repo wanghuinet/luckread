@@ -196,5 +196,6 @@ jobs:
             artifacts/neon/d1-03-w06-moderation-postflight.txt
             artifacts/neon/d1-03-w06-moderation-queue-postgres-runtime-postflight.json
             artifacts/neon/d1-03-w06-moderation-write-postgres-runtime-postflight.json
+            artifacts/neon/d1-03-w06-merchant-market-review-postflight.json
           if-no-files-found: error
           retention-days: 90
