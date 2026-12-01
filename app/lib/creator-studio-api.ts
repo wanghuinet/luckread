@@ -104,3 +104,41 @@ export function changeMyCreatorPlanLifecycle(planId: string, etag: string, actio
   validId(planId); validEtag(etag);
   return apiRequest<unknown>('/membership/plans/' + encodeURIComponent(planId) + '/lifecycle', { method: 'POST', headers: { 'If-Match': etag }, body: JSON.stringify({ action }), expectedAccountId });
 }
+
+
+export type MerchantOnboardingTerms = {
+  merchantType: 'INDIVIDUAL' | 'BUSINESS' | 'BRAND' | 'ORGANIZATION' | 'SERVICE_PROVIDER';
+  displayName: string;
+  identityRef: string;
+};
+export type CreatorMarketDeclarationTerms = {
+  sellerEstablishmentCountry: string;
+  sellerLegalForm: 'INDIVIDUAL' | 'SOLE_PROPRIETOR' | 'CORPORATION' | 'LLC' | 'PARTNERSHIP' | 'NONPROFIT' | 'OTHER';
+  sellerTaxResidenceCountry: string;
+  markets: string[];
+};
+const marketCodePattern = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/;
+export function createMyMerchantProfile(terms: MerchantOnboardingTerms, idempotencyKey: string, expectedAccountId?: string) {
+  if (!terms || !['INDIVIDUAL','BUSINESS','BRAND','ORGANIZATION','SERVICE_PROVIDER'].includes(terms.merchantType) ||
+      typeof terms.displayName !== 'string' || !terms.displayName.trim() || terms.displayName.trim() !== terms.displayName || terms.displayName.length > 160 ||
+      typeof terms.identityRef !== 'string' || !terms.identityRef.trim() || terms.identityRef.trim() !== terms.identityRef || terms.identityRef.length > 512) {
+    throw new TypeError('Merchant onboarding terms are invalid.');
+  }
+  validKey(idempotencyKey);
+  return apiRequest<unknown>('/merchant/onboarding', { method: 'POST', idempotencyKey, body: JSON.stringify(terms), expectedAccountId });
+}
+export function declareMyCreatorMarkets(merchantId: string, terms: CreatorMarketDeclarationTerms, idempotencyKey: string, expectedAccountId?: string) {
+  if (!/^mrc_[A-Za-z0-9]{26}$/.test(merchantId)) throw new TypeError('Merchant ID is invalid.');
+  if (!terms || !/^[A-Z]{2}$/.test(terms.sellerEstablishmentCountry) ||
+      !/^[A-Z]{2}$/.test(terms.sellerTaxResidenceCountry) ||
+      !['INDIVIDUAL','SOLE_PROPRIETOR','CORPORATION','LLC','PARTNERSHIP','NONPROFIT','OTHER'].includes(terms.sellerLegalForm) ||
+      !Array.isArray(terms.markets) || terms.markets.length < 1 || terms.markets.length > 50 ||
+      !terms.markets.every(code => typeof code === 'string' && marketCodePattern.test(code)) ||
+      new Set(terms.markets).size !== terms.markets.length) {
+    throw new TypeError('Creator market declaration terms are invalid.');
+  }
+  validKey(idempotencyKey);
+  return apiRequest<unknown>('/merchants/' + encodeURIComponent(merchantId) + '/markets', {
+    method: 'PUT', idempotencyKey, body: JSON.stringify(terms), expectedAccountId,
+  });
+}

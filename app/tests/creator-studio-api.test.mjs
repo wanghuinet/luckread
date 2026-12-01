@@ -111,3 +111,62 @@ test('drawer opens the native creator studio instead of showing an unavailable p
   expect(screen).toContain('创始会员总名额');
   expect(screen).toContain('disabled={editing?.offerKind === \'FOUNDING\'}');
 });
+
+
+test('creates a pending merchant shell through W01 with an opaque external identity reference', async () => {
+  await api.createMyMerchantProfile({
+    merchantType: 'INDIVIDUAL', displayName: 'Creator Studio', identityRef: 'kyb-case:opaque-123',
+  }, 'merchant_create_001', 'viewer_a');
+  expect(calls[0].path).toBe('/merchant/onboarding');
+  expect(calls[0].options.method).toBe('POST');
+  expect(calls[0].options.idempotencyKey).toBe('merchant_create_001');
+  expect(JSON.parse(calls[0].options.body)).toEqual({
+    merchantType: 'INDIVIDUAL', displayName: 'Creator Studio', identityRef: 'kyb-case:opaque-123',
+  });
+  expect(calls[0].options.expectedAccountId).toBe('viewer_a');
+});
+
+test('submits a multi-market declaration with seller establishment and tax residence through W01', async () => {
+  const merchantId = 'mrc_' + 'a'.repeat(26);
+  await api.declareMyCreatorMarkets(merchantId, {
+    sellerEstablishmentCountry: 'SG', sellerLegalForm: 'INDIVIDUAL',
+    sellerTaxResidenceCountry: 'SG', markets: ['SG', 'US', 'US-CA', 'GB'],
+  }, 'market_declare_001', 'viewer_a');
+  expect(calls[0].path).toBe('/merchants/' + merchantId + '/markets');
+  expect(calls[0].options.method).toBe('PUT');
+  expect(calls[0].options.idempotencyKey).toBe('market_declare_001');
+  expect(JSON.parse(calls[0].options.body)).toEqual({
+    sellerEstablishmentCountry: 'SG', sellerLegalForm: 'INDIVIDUAL',
+    sellerTaxResidenceCountry: 'SG', markets: ['SG', 'US', 'US-CA', 'GB'],
+  });
+  expect(calls[0].options.expectedAccountId).toBe('viewer_a');
+});
+
+test('rejects malformed merchant and market declaration inputs before transport', () => {
+  expect(() => api.createMyMerchantProfile({
+    merchantType: 'INDIVIDUAL', displayName: '  ', identityRef: 'opaque',
+  }, 'key_1')).toThrow('Merchant onboarding terms are invalid');
+  expect(() => api.declareMyCreatorMarkets('bad-id', {
+    sellerEstablishmentCountry: 'SG', sellerLegalForm: 'INDIVIDUAL',
+    sellerTaxResidenceCountry: 'SG', markets: ['SG'],
+  }, 'key_1')).toThrow('Merchant ID is invalid');
+  const merchantId = 'mrc_' + 'b'.repeat(26);
+  expect(() => api.declareMyCreatorMarkets(merchantId, {
+    sellerEstablishmentCountry: 'SG', sellerLegalForm: 'INDIVIDUAL',
+    sellerTaxResidenceCountry: 'SG', markets: ['SG', 'SG'],
+  }, 'key_1')).toThrow('declaration terms are invalid');
+  expect(calls).toHaveLength(0);
+});
+
+
+test('creator studio exposes market onboarding and clears market draft state on account changes', async () => {
+  const { readFileSync } = await import('node:fs');
+  const screen = readFileSync(new URL('../app/(drawer)/creator-studio.tsx', import.meta.url), 'utf8');
+  expect(screen).toContain('创作者市场入驻');
+  expect(screen).toContain('createMyMerchantProfile');
+  expect(screen).toContain('declareMyCreatorMarkets');
+  expect(screen).toContain('setMarketMerchantId(\'\')');
+  expect(screen).toContain('setIdentityRef(\'\')');
+  expect(screen).toContain('setMarketCodes(\'\')');
+  expect(screen).toContain('不会因此开放销售或收款');
+});
