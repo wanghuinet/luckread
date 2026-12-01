@@ -31,7 +31,7 @@ export async function submitCreatorMarketQualificationPostgres(
        WHERE creator_id=$1 AND merchant_id=$2 AND market_code=$3
        ORDER BY creator_id,market_code,declaration_version DESC,version DESC
     )
-    SELECT a.admission_id,a.creator_id,a.merchant_id,a.market_code,a.state,
+    SELECT a.admission_id,a.creator_id,a.merchant_id,a.market_code,a.state,a.version::text AS admission_version,
            a.association_version::text AS association_version,a.declaration_version::text AS declaration_version,
            c.version::text AS current_association_version,c.status AS association_status,m.status AS merchant_status,
            p.policy_id
@@ -44,7 +44,7 @@ export async function submitCreatorMarketQualificationPostgres(
        AND p.tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR')
        AND p.tax_calculation_provider_ref IS NOT NULL AND p.psp_route_policy_ref IS NOT NULL
        AND p.effective_from<=now() AND (p.effective_until IS NULL OR p.effective_until>now())
-     WHERE a.state='SELECTED' AND a.declaration_version=$4 AND a.association_version=c.version
+     WHERE a.state IN ('SELECTED','REVIEW_REQUIRED') AND a.declaration_version=$4 AND a.association_version=c.version
        AND c.status IN ('PENDING_REVIEW','ACTIVE') AND m.status IN ('PENDING','ACTIVE')
      ORDER BY p.policy_version DESC LIMIT 1`,
    [command.creatorId,command.merchantId,command.marketCode,body.declarationVersion])
@@ -53,6 +53,18 @@ export async function submitCreatorMarketQualificationPostgres(
  if(!row)fail('CONFLICT',409)
  const associationVersion=Number(row.association_version),declarationVersion=Number(row.declaration_version)
  if(!Number.isSafeInteger(associationVersion)||associationVersion<1||declarationVersion!==Number(body.declarationVersion)||typeof row.policy_id!=='string'||!row.policy_id)fail('CONFLICT',409)
+ const admissionVersion=Number(row.admission_version)
+ if(!Number.isSafeInteger(admissionVersion)||admissionVersion<1)fail('SERVICE_UNAVAILABLE',503)
  const reviewRequestId=await makeRequestId({creatorId:command.creatorId,merchantId:command.merchantId,marketCode:command.marketCode,declarationVersion,key:command.idempotencyKey})
- return submit({reviewRequestId,merchantId:command.merchantId,creatorId:command.creatorId,marketCode:command.marketCode,associationVersion,declarationVersion,policyVersion:row.policy_id,evidenceRefs:body.evidenceRefs as string[]})
+ const submitted=await submit({reviewRequestId,merchantId:command.merchantId,creatorId:command.creatorId,marketCode:command.marketCode,associationVersion,declarationVersion,policyVersion:row.policy_id,evidenceRefs:body.evidenceRefs as string[]})
+ try{
+  const changed=await pool.query<Row>(
+   `UPDATE merchant_market_admissions SET state='REVIEW_REQUIRED',version=version+1,updated_at=GREATEST(clock_timestamp(),updated_at+INTERVAL '1 microsecond') WHERE admission_id=$1 AND state='SELECTED' AND version=$2 RETURNING state,version::text AS version`,
+   [row.admission_id,admissionVersion])
+  if((changed.rowCount??changed.rows.length)===0){
+   const current=await pool.query<Row>('SELECT state FROM merchant_market_admissions WHERE admission_id=$1',[row.admission_id])
+   if(!['REVIEW_REQUIRED','ACTIVE'].includes(String(current.rows[0]?.state)))fail('CONFLICT',409)
+  }
+ }catch(error){if(error instanceof SubscriptionRuntimeError)throw error;fail('SERVICE_UNAVAILABLE',503)}
+ return submitted
 }

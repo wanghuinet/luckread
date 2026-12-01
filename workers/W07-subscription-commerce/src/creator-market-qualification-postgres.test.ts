@@ -3,7 +3,7 @@ import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres
 import { submitCreatorMarketQualificationPostgres } from './creator-market-qualification-postgres.js'
 const command={creatorId:'creator_01',merchantId:'mrc_01234567890123456789012345',marketCode:'US-CA',applicantUserId:'creator_user_01',idempotencyKey:'qualification-key-01',input:{declarationVersion:3,evidenceRefs:['evidence:business:01','evidence:tax:02']}}
 const row={admission_id:'mma_01',creator_id:'creator_01',merchant_id:command.merchantId,market_code:'US-CA',state:'SELECTED',association_version:'2',declaration_version:'3',current_association_version:'2',association_status:'ACTIVE',merchant_status:'ACTIVE',policy_id:'policy_us_ca_subscription_v4'}
-function poolWith(rows:Record<string,unknown>[]){const query=vi.fn(async(_sql:string,_values:unknown[] =[])=>({rows}));return {pool:{query,connect:vi.fn()} as unknown as W07WebhookPostgresPool,query}}
+function poolWith(rows:Record<string,unknown>[]){const query=vi.fn(async(sql:string,_values:unknown[] =[])=>sql.startsWith('UPDATE merchant_market_admissions')?({rows:[],rowCount:1}):({rows,rowCount:rows.length}));return {pool:{query,connect:vi.fn()} as unknown as W07WebhookPostgresPool,query}}
 describe('W07 creator market qualification submission',()=>{
  it('submits only the current selected declaration with approved policy evidence to W06',async()=>{
   const f=poolWith([row]),submit=vi.fn(async()=>({reviewRequestId:'mmrq_1234567890abcdef',status:'PENDING',version:1,replayed:false}))
