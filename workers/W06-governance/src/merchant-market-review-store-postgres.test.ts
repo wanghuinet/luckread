@@ -104,6 +104,9 @@ describe('W06 merchant market review PostgreSQL store', () => {
     expect(sql).toContain('d.declaration_version=$6')
     expect(sql).toContain('d.policy_version=$7')
     expect(sql).toContain('d.effective_at<=$8::timestamptz')
+    expect(sql).toContain('NOT EXISTS (')
+    expect(sql).toContain('newer.created_at>d.created_at')
+    expect(sql).toContain("newer.decision_id>d.decision_id")
     expect(values).toEqual(['mmrd_decision_01','creator_01','mrc_01','US-CA',2,1,'jurisdiction:us-ca:subscription:v4','2026-12-01T00:00:00.000Z'])
   })
 
