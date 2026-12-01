@@ -53,3 +53,11 @@ Selected active/config files were read from main:
 - W11: `wrangler.jsonc` selects Neon Hyperdrive; analytics ingest is disabled by var.
 
 This config sample does not verify the deployed config actually selected, deployed Worker state, secret values, remote DB connection, live data, or any production operation. W09 has a migration/config exception requiring separate scoped review.
+
+## High-priority database-contract inconsistency discovered in W02
+
+- The W02 README and current Better Auth source/entrypoint establish Neon/PostgreSQL as the active runtime path and select `W02_DATABASE_DRIVER=neon` in `wrangler.neon.jsonc`.
+- Yet selected generated PostgreSQL migration comments (`0001_role_assignments.sql` and `0003_auth_003_credentials.sql`) state “production W02 remains on D1-01” and label the files as baseline-only.
+- The credential verifier targets PostgreSQL 18 and allows database target `luckread_schema` or `luckread`, with the latter described as D1-01 Neon; the verifier is not itself proof of production schema application.
+- These are documentation/provenance comments and target naming contradictions, not evidence that a Cloudflare D1 runtime is active. Resolve source authority, migration admission, deployment configuration and actual Neon schema evidence before declaring W02 migration completeness.
+- This contradiction is a high-priority Phase 1/Phase 2 blocker because it can cause future agents to misinterpret whether the PostgreSQL migrations are production schema authority or only rehearsal.
