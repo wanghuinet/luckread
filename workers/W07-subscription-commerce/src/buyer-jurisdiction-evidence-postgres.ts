@@ -146,7 +146,7 @@ export async function persistVerifiedBuyerJurisdictionEvidencePostgres(
       ') SELECT $1,$2,a.address_id,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,1,$14,$14 ' +
       'FROM buyer_billing_addresses a JOIN buyer_jurisdiction_webhook_inbox i ' +
       'ON i.provider=$3 AND i.provider_event_ref=$6 AND i.payload_sha256=$13 ' +
-      'WHERE a.address_id=$15 AND a.buyer_user_id=$2 AND a.declaration_status=\'DECLARED_UNVERIFIED\' ' +
+      'WHERE a.address_id=$15 AND a.buyer_user_id=$2 AND a.country_code=$10 AND a.declaration_status=\'DECLARED_UNVERIFIED\' ' +
       "AND i.signature_verified=TRUE AND i.sandbox_mode=FALSE AND i.processing_status IN ('RECEIVED','APPLIED') " +
       'ON CONFLICT (provider,provider_check_ref,provider_event_ref) DO NOTHING RETURNING evidence_id',
       [
