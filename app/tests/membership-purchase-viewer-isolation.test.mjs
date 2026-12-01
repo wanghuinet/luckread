@@ -13,9 +13,10 @@ test('renders flexible offer ranges and requires a valid buyer-selected amount',
   assert.match(screen, /item\.suggestedPriceMinor/);
   assert.match(screen, /item\.maximumPriceMinor/);
   assert.match(screen, /<TextInput/);
-  assert.match(screen, /disabled=\{busy \|\| !canPurchase\}/);
+  assert.match(screen, /disabled=\{busy \|\| !canPurchase \|\| !marketValid\}/);
   assert.match(screen, /createMembershipOrder\(item\.planId, \{[\s\S]{0,180}buyerMarketCode: purchaseBuyerMarketCode/);
   assert.match(screen, /isValidBuyerMarketCode\(buyerMarketCode\)/);
+  assert.match(screen, /setBuyerMarketCode\(''\)/);
   assert.match(api, /buyerMarketCode: string/);
   assert.match(api, /selectedAmountMinor\?: number/);
   assert.match(api, /Number\.isSafeInteger\(selectedAmountMinor\)/);
