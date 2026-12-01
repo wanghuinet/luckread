@@ -37,3 +37,19 @@ This snapshot does not claim exhaustive inspection of all 3,988 tree entries, al
 - Separate confirmed source state, contract state, runtime evidence and production acceptance.
 - Freeze a short current architecture index with links to evidence and the next audit queue.
 - No release or GREEN status until applicable gates are independently verified.
+
+## Targeted deployment-config sample (read-only)
+
+Selected active/config files were read from main:
+- W01: `wrangler.neon.jsonc` selects `PAYLOAD_DATABASE_DRIVER=neon`, Hyperdrive, R2 assets, and service bindings. No D1 binding in the inspected file.
+- W02: `wrangler.neon.jsonc` selects `W02_DATABASE_DRIVER=neon`, Hyperdrive, auth queues and cron; no D1 binding in the inspected file.
+- W03: `wrangler.jsonc` selects Neon via `W03_CONTENT_READ_DRIVER=neon` and Hyperdrive.
+- W04: inspected `wrangler.jsonc` shows service bindings, KV projection, queue consumer; this slice is projection infrastructure and README says business feed/search capabilities are not implemented here.
+- W05: `wrangler.jsonc` has separate Hyperdrive bindings for social and governance, services, workflow/DO/cron configuration, and push delivery disabled by default.
+- W06: `wrangler.neon.jsonc` uses the governance Hyperdrive binding, queue consumer, service binding and cron. This selected config contains no D1 binding; legacy fallback claims need entrypoint/config-selection verification.
+- W07: `wrangler.neon.jsonc` uses finance and membership Hyperdrive bindings; renewal remains disabled by config.
+- W08: `wrangler.jsonc` selects Neon and Hyperdrive, with W02 service binding.
+- W10: `wrangler.jsonc` defines W07 service binding and renewal workflow, with activation disabled by var.
+- W11: `wrangler.jsonc` selects Neon Hyperdrive; analytics ingest is disabled by var.
+
+This config sample does not verify the deployed config actually selected, deployed Worker state, secret values, remote DB connection, live data, or any production operation. W09 has a migration/config exception requiring separate scoped review.
