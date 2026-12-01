@@ -45,7 +45,7 @@ export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgr
     const result=decode(old.response_json);await db.query('COMMIT');open=false;return {...result,replayed:true}
    }
    if(old)await db.query('DELETE FROM merchant_market_review_idempotency WHERE reviewer_user_id=$1 AND review_request_id=$2 AND idempotency_key=$3 AND expires_at<=$4',[c.reviewerUserId,r.review_request_id,c.idempotencyKey,c.now])
-   const version=Number(r.version),m=/^(?:W\\/)?"?v?(\\d+)"?$/.exec(c.ifMatch.trim())
+    const version=Number(r.version),m=/^(?:W\/)?"?v?(\d+)"?$/.exec(c.ifMatch.trim())
    if(!m||Number(m[1])!==version||c.expectedVersion!==version)throw new MerchantMarketReviewStoreError('PRECONDITION_FAILED',412)
    if(!['PENDING','NEEDS_INFORMATION'].includes(r.status))throw new MerchantMarketReviewStoreError('INVALID_STATE',409)
    const exp=c.expiresAt===null?null:Date.parse(c.expiresAt),eff=Date.parse(c.effectiveAt)

@@ -18,10 +18,11 @@ const sourcePath = 'workers/W06-governance/migrations/0004_merchant_market_revie
 const artifactSha256 = createHash('sha256').update(await readFile(new URL('../../../../'+artifactPath,import.meta.url))).digest('hex')
 const sourceSha256 = createHash('sha256').update(await readFile(new URL('../../../../'+sourcePath,import.meta.url))).digest('hex')
 const pool = new Pool({connectionString,max:2,connectionTimeoutMillis:5000})
+const client = await pool.connect()
 const checks = {exactThreeTables:false,threeExplicitIndexes:false,sixConstraintIndexes:false,twoAppendOnlyTriggers:false,oneTriggerFunction:false,noForeignKeys:false,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false,emptyBusinessTables:false}
 const marker = 'mmr-pg18-' + randomUUID().replaceAll('-','')
 try {
-  const catalog = await pool.query(`
+  const catalog = await client.query(`
     SELECT
       (SELECT count(*)::int FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('merchant_market_review_requests','merchant_market_review_decisions','merchant_market_review_idempotency')) AS tables,
       (SELECT count(*)::int FROM pg_indexes WHERE schemaname='public' AND indexname IN ('ix_merchant_market_review_requests_queue','ix_merchant_market_review_decisions_subject','ix_merchant_market_review_idempotency_expiry')) AS explicit_indexes,
@@ -79,4 +80,4 @@ try {
   await mkdir(dirname(output),{recursive:true})
   await writeFile(output,JSON.stringify(report,null,2)+'\n')
   process.stdout.write('W06_MERCHANT_MARKET_REVIEW_SCHEMA_REHEARSAL_PASSED '+JSON.stringify(report)+'\n')
-} finally { await pool.end() }
+} finally { client.release(); await pool.end() }
