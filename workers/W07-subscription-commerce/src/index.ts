@@ -330,10 +330,30 @@ export default {
           // Merchant/Seller and market-admission tables are owned by the D1-04
           // finance domain, not the D1-01 membership-plan database.
           const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
+          const w06=runtimeEnv.W06_GOVERNANCE
+          if(!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
           return resolveActiveCreatorMarketAdmission(
             financePool,
             (snapshot as { creatorId: string }).creatorId,
             marketCode,
+            async (admission) => {
+              const response=await w06.fetch(new Request('https://luckread-w06.internal/internal/merchant-market-reviews/verify-approved-decision',{
+                method:'POST',
+                headers:{
+                  'content-type':'application/json',
+                  'X-LuckRead-Caller':'W07',
+                  'X-LuckRead-Transport-Version':'1.0',
+                  'X-LuckRead-Principal-User-Id':'W07',
+                  'X-LuckRead-Correlation-Id':request.headers.get('X-LuckRead-Correlation-Id')?.trim()||crypto.randomUUID(),
+                  'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-',''),
+                },
+                body:JSON.stringify(admission),
+              }))
+              if(!response.ok) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+              const payload:unknown=await response.json().catch(()=>null)
+              return !!payload&&typeof payload==='object'&&!Array.isArray(payload)&&
+                (payload as Record<string,unknown>).verified===true
+            },
           )
         },
         ...(isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
