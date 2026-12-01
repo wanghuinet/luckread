@@ -249,7 +249,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
-        "gitBlobSha1": "fa6851988eb29fd3eaf13357d83b0ac7893b7c5f"
+        "gitBlobSha1": "3105b1bcd31f6c20a0b147968ffeb233b897b449"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
