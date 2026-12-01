@@ -5,6 +5,7 @@ const env = {
   SUMSUB_APP_TOKEN: 'app-token',
   SUMSUB_SECRET_KEY: 'secret',
   SUMSUB_VERIFICATION_LEVEL: 'buyer-address-proof',
+  SUMSUB_ENVIRONMENT: 'sandbox',
 }
 
 function request(headers: Record<string, string> = {}, pathname = '/internal/buyer-jurisdiction/verification-session', method = 'POST') {
