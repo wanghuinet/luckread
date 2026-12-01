@@ -353,7 +353,8 @@ BEGIN
         IF NOT EXISTS (SELECT 1 FROM public.jurisdiction_policy_versions p
           WHERE p.policy_id=NEW.legal_policy_ref AND p.market_code=NEW.market_code
             AND p.product_type IN ('MEMBERSHIP','SUBSCRIPTION') AND p.status='APPROVED'
-            AND p.seller_role_rule IN ('CREATOR','PLATFORM_DEEMED_SUPPLIER')
+            AND p.product_seller_role='CREATOR'
+            AND p.tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR')
             AND p.policy_version::text=NEW.tax_policy_version
             AND p.psp_route_policy_ref=NEW.psp_route_ref
             AND p.effective_from<=now() AND (p.effective_until IS NULL OR p.effective_until>now())) THEN
@@ -520,7 +521,9 @@ CREATE TABLE jurisdiction_policy_versions (
   transaction_type TEXT NOT NULL CHECK (transaction_type IN ('INITIAL','RENEWAL','UPGRADE','DOWNGRADE','REFUND','DISPUTE')),
   policy_version BIGINT NOT NULL CHECK (policy_version>=1),
   status TEXT NOT NULL CHECK (status IN ('DRAFT','REVIEW_REQUIRED','APPROVED','RETIRED')),
-  seller_role_rule TEXT NOT NULL CHECK (seller_role_rule IN ('CREATOR','PLATFORM_DEEMED_SUPPLIER','REQUIRES_REVIEW')),
+  product_seller_role TEXT NOT NULL DEFAULT 'CREATOR' CHECK (product_seller_role='CREATOR'),
+  tax_collection_role TEXT NOT NULL
+    CHECK (tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR','REQUIRES_REVIEW')),
   tax_classification_ref TEXT NOT NULL,
   tax_calculation_provider_ref TEXT,
   psp_route_policy_ref TEXT,
