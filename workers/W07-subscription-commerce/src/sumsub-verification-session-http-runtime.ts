@@ -13,7 +13,11 @@ function jsonError(status: number, code: string): Response {
 }
 
 /** Internal W01-only endpoint; never accepts a buyer identifier from request data. */
-export async function handleSumsubBuyerVerificationSessionRequest(request: Request, env: Env): Promise<Response | null> {
+export async function handleSumsubBuyerVerificationSessionRequest(
+  request: Request,
+  env: Env,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Response | null> {
   let pathname: string
   try { pathname = new URL(request.url).pathname } catch { return jsonError(400, 'VALIDATION_FAILED') }
   if (pathname !== '/internal/buyer-jurisdiction/verification-session') return null
@@ -26,7 +30,7 @@ export async function handleSumsubBuyerVerificationSessionRequest(request: Reque
   }
   const buyerUserId = request.headers.get('X-LuckRead-Principal-User-Id')?.trim() ?? ''
   try {
-    const result = await createSumsubBuyerVerificationSession(buyerUserId, env)
+    const result = await createSumsubBuyerVerificationSession(buyerUserId, env, fetchImpl)
     return Response.json({ data: result, requestId: 'req_' + crypto.randomUUID() }, {
       headers: { 'cache-control': 'no-store', 'pragma': 'no-cache' },
     })
