@@ -328,6 +328,7 @@ export default {
                 'content-type':'application/json','Idempotency-Key':idempotencyKey,
                 'X-LuckRead-Caller':'W07','X-LuckRead-Transport-Version':'1.0',
                 'X-LuckRead-Principal-User-Id':applicantUserId,
+                'X-LuckRead-Principal-Layer':request.headers.get('X-LuckRead-Principal-Layer')?.trim()||'',
                 'X-LuckRead-Correlation-Id':request.headers.get('X-LuckRead-Correlation-Id')?.trim()||crypto.randomUUID(),
                 'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-',''),
               },
