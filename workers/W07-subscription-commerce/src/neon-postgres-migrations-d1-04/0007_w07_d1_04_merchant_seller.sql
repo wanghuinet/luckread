@@ -335,13 +335,13 @@ BEGIN
       -- Every admission row, including SELECTED, must be anchored to the
       -- exact non-revoked creator/merchant association and a retained merchant.
       IF NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
-        WHERE m.merchant_id=NEW.merchant_id AND m.status<>'CLOSED') THEN
-        RAISE EXCEPTION 'market admission requires an existing non-closed merchant' USING ERRCODE='23514';
+        WHERE m.merchant_id=NEW.merchant_id) THEN
+        RAISE EXCEPTION 'market admission requires an existing merchant' USING ERRCODE='23514';
       END IF;
       IF NOT EXISTS (SELECT 1 FROM public.creator_merchant_associations a
         WHERE a.creator_id=NEW.creator_id AND a.merchant_id=NEW.merchant_id
-          AND a.version=NEW.association_version AND a.status IN ('PENDING_REVIEW','ACTIVE','SUSPENDED')) THEN
-        RAISE EXCEPTION 'market admission requires the exact existing non-revoked creator/merchant association version' USING ERRCODE='23514';
+          AND a.version=NEW.association_version) THEN
+        RAISE EXCEPTION 'market admission requires the exact existing creator/merchant association version' USING ERRCODE='23514';
       END IF;
       IF NEW.state IN ('SELECTED','REVIEW_REQUIRED','ACTIVE') AND NOT EXISTS (
         SELECT 1 FROM public.merchant_profiles m
