@@ -18,6 +18,9 @@ export type ActiveCreatorMarketAdmission = Readonly<{
   pspRoutePolicyRef: string
   legalPolicyRef: string
   reviewDecisionRef: string
+  sellerEstablishmentCountry: string
+  sellerLegalForm: 'INDIVIDUAL' | 'SOLE_PROPRIETOR' | 'CORPORATION' | 'LLC' | 'PARTNERSHIP' | 'NONPROFIT' | 'OTHER'
+  sellerTaxResidenceCountry: string
 }>
 
 type AdmissionRow = Record<string, unknown>
@@ -62,7 +65,8 @@ export async function resolveActiveCreatorMarketAdmission(
          p.policy_version::text AS tax_policy_version,
          a.tax_decision_ref, p.tax_calculation_provider_ref,
          a.psp_route_ref, p.psp_route_policy_ref,
-         a.legal_policy_ref, a.review_decision_ref
+         a.legal_policy_ref, a.review_decision_ref,
+         a.seller_establishment_country, a.seller_legal_form, a.seller_tax_residence_country
        FROM latest_admission a
        JOIN merchant_profiles m
          ON m.merchant_id = a.merchant_id AND m.status = 'ACTIVE'
@@ -110,6 +114,7 @@ export async function resolveActiveCreatorMarketAdmission(
     'admission_id', 'creator_id', 'merchant_id', 'market_code',
     'tax_decision_ref', 'tax_calculation_provider_ref', 'psp_route_ref',
     'psp_route_policy_ref', 'legal_policy_ref', 'review_decision_ref',
+    'seller_establishment_country', 'seller_legal_form', 'seller_tax_residence_country',
   ] as const
   if (textFields.some((field) => typeof row[field] !== 'string' || (row[field] as string).length < 1) ||
       row.product_seller_role !== 'CREATOR' ||
@@ -138,5 +143,8 @@ export async function resolveActiveCreatorMarketAdmission(
     pspRoutePolicyRef: row.psp_route_policy_ref as string,
     legalPolicyRef: row.legal_policy_ref as string,
     reviewDecisionRef: row.review_decision_ref as string,
+    sellerEstablishmentCountry: row.seller_establishment_country as string,
+    sellerLegalForm: row.seller_legal_form as ActiveCreatorMarketAdmission['sellerLegalForm'],
+    sellerTaxResidenceCountry: row.seller_tax_residence_country as string,
   }
 }
