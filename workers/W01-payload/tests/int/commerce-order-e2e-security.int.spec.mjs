@@ -166,6 +166,9 @@ function createHarness() {
     getPostgresPool: () => pool,
     getMembershipPool: () => pool,
     getOrderCreateStore: () => store,
+    // This legacy order-security harness isolates W01/W07/W06 order behavior;
+    // market admission is covered by its dedicated W07 resolver tests.
+    resolveMarketAdmission: async () => undefined,
     resolvePricing: async (request) => {
       state.pricingCalls += 1
       const resolved = await resolveCommerceOrderItems(pool, request)
