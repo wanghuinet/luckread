@@ -15,6 +15,41 @@ const jsonError = (status: number, code: string, message: string) =>
     { status, headers: { 'cache-control': 'no-store' } },
   )
 
+type BoundedBodyResult = { ok: true; value: unknown } | { ok: false; response: Response }
+
+async function readBoundedJson(request: Request, maxBytes: number): Promise<BoundedBodyResult> {
+  const declaredLength = Number(request.headers.get('content-length') ?? '0')
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'Request body is too large') }
+  }
+  if (!request.body) return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'A JSON body is required') }
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let byteLength = 0
+  try {
+    while (true) {
+      const part = await reader.read()
+      if (part.done) break
+      byteLength += part.value.byteLength
+      if (byteLength > maxBytes) {
+        await reader.cancel()
+        return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'Request body is too large') }
+      }
+      chunks.push(part.value)
+    }
+  } catch {
+    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'A valid JSON body is required') }
+  }
+  const bytes = new Uint8Array(byteLength)
+  let offset = 0
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
+  try {
+    return { ok: true, value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown }
+  } catch {
+    return { ok: false, response: jsonError(400, 'VALIDATION_FAILED', 'A valid JSON body is required') }
+  }
+}
+
 type RequiredModerationPermission = Readonly<{
   permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'jurisdiction.policy.manage'
   resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'JurisdictionPolicy'
@@ -171,10 +206,16 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
 
   let body: unknown = undefined
   if (resolved.needsBody) {
-    try {
-      body = await request.json()
-    } catch {
-      return jsonError(422, 'VALIDATION_FAILED', 'Invalid moderation request')
+    if (resolved.service === 'W07') {
+      const parsed = await readBoundedJson(request, 16_384)
+      if (!parsed.ok) return parsed.response
+      body = parsed.value
+    } else {
+      try {
+        body = await request.json()
+      } catch {
+        return jsonError(422, 'VALIDATION_FAILED', 'Invalid moderation request')
+      }
     }
   }
 
