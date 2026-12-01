@@ -280,9 +280,9 @@ BEGIN
           RAISE EXCEPTION 'forbidden creator/merchant association transition' USING ERRCODE='23514';
         END IF;
       END IF;
-      IF NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
+      IF NEW.status<>'REVOKED' AND NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
         WHERE m.merchant_id=NEW.merchant_id AND m.status IN ('PENDING','ACTIVE')) THEN
-        RAISE EXCEPTION 'creator association requires a non-restricted, non-closed merchant' USING ERRCODE='23514';
+        RAISE EXCEPTION 'non-revoked creator association requires a non-restricted, non-closed merchant' USING ERRCODE='23514';
       END IF;
       IF NEW.status='ACTIVE' AND NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
         WHERE m.merchant_id=NEW.merchant_id AND m.status='ACTIVE') THEN
