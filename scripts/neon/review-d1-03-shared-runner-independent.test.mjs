@@ -60,8 +60,8 @@ test('fails closed if W10 is promoted from logical owner to shared-ledger owner'
   const manifestPath = 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json'
   const source = overrideSource(manifestPath, (text) => {
     const manifest = JSON.parse(text)
-    manifest.entries[3].ownerWorker = 'W10'
-    manifest.entries[3].migrationConfigOwner = 'W10'
+    manifest.entries[4].ownerWorker = 'W10'
+    manifest.entries[4].migrationConfigOwner = 'W10'
     return JSON.stringify(manifest)
   })
   assert.throws(
