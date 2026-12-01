@@ -204,3 +204,148 @@ export async function createJurisdictionPolicyDraftPostgres(
     client.release()
   }
 }
+
+export type ConsumeJurisdictionPolicyReviewApprovalInput = Readonly<{
+  policyId: string
+  policyVersion: number
+  marketCode: string
+  productType: JurisdictionPolicyProduct
+  transactionType: JurisdictionPolicyTransaction
+  policyHash: string
+  decisionId: string
+  actorUserId: string
+  requestId: string
+  correlationId: string
+  idempotencyKey: string
+  now: string
+}>
+
+const reviewApprovalStatus = 'REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION' as const
+
+/**
+ * Records that W06 verified the exact immutable policy decision.
+ * This is deliberately not policy activation: provider capabilities and
+ * market admission remain separate gates, and policy content is never updated.
+ */
+export async function consumeJurisdictionPolicyReviewApprovalPostgres(
+  pool: W07WebhookPostgresPool,
+  input: ConsumeJurisdictionPolicyReviewApprovalInput,
+): Promise<{
+  policyId: string
+  policyVersion: number
+  policyHash: string
+  decisionId: string
+  status: typeof reviewApprovalStatus
+  admissionReady: false
+  replayed: boolean
+}> {
+  if (!/^jpv_[A-Za-z0-9_-]{12,100}$/.test(input.policyId) ||
+      !Number.isSafeInteger(input.policyVersion) || input.policyVersion < 1 ||
+      !marketPattern.test(input.marketCode) ||
+      !products.has(input.productType) ||
+      !transactions.has(input.transactionType) ||
+      !/^[a-f0-9]{64}$/.test(input.policyHash) ||
+      !/^jprd_[A-Za-z0-9_-]{12,100}$/.test(input.decisionId) ||
+      !validText(input.actorUserId, 256) ||
+      !/^req_[A-Za-z0-9_-]{1,123}$/.test(input.requestId) ||
+      !validText(input.correlationId, 128) ||
+      !/^[A-Za-z0-9._:-]{1,128}$/.test(input.idempotencyKey) ||
+      !Number.isFinite(Date.parse(input.now))) {
+    throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400)
+  }
+
+  const eventId = 'evt_jurisdiction_policy_review_approval_' + input.policyId
+  const after = {
+    policyId: input.policyId,
+    policyVersion: input.policyVersion,
+    marketCode: input.marketCode,
+    productType: input.productType,
+    transactionType: input.transactionType,
+    policyHash: input.policyHash,
+    decisionId: input.decisionId,
+    status: reviewApprovalStatus,
+    admissionReady: false,
+    providerCapabilitiesVerified: false,
+  }
+  const client = await pool.connect()
+  let inTransaction = false
+  try {
+    await client.query('BEGIN')
+    inTransaction = true
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+      'jurisdiction-policy-review-approval:' + input.policyId,
+    ])
+    const selected = await client.query<Record<string, unknown>>(
+      'SELECT policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,status ' +
+      'FROM jurisdiction_policy_versions WHERE policy_id=$1 FOR SHARE',
+      [input.policyId],
+    )
+    const policy = selected.rows[0]
+    if (!policy ||
+        policy.market_code !== input.marketCode ||
+        policy.product_type !== input.productType ||
+        policy.transaction_type !== input.transactionType ||
+        Number(policy.policy_version) !== input.policyVersion ||
+        policy.policy_hash !== input.policyHash ||
+        policy.status !== 'DRAFT') {
+      throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
+    }
+
+    const previous = await client.query<Record<string, unknown>>(
+      'SELECT action,after_json FROM audit_events WHERE event_id=$1 FOR UPDATE',
+      [eventId],
+    )
+    if (previous.rows.length) {
+      const previousAfter = typeof previous.rows[0]!.after_json === 'string'
+        ? JSON.parse(String(previous.rows[0]!.after_json))
+        : previous.rows[0]!.after_json
+      if (previous.rows[0]!.action !== 'jurisdiction.policy.review_approval_consumed' ||
+          !previousAfter || typeof previousAfter !== 'object' ||
+          (previousAfter as Record<string, unknown>).policyHash !== input.policyHash ||
+          (previousAfter as Record<string, unknown>).decisionId !== input.decisionId ||
+          Number((previousAfter as Record<string, unknown>).policyVersion) !== input.policyVersion) {
+        throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
+      }
+      await client.query('COMMIT')
+      inTransaction = false
+      return {
+        policyId: input.policyId, policyVersion: input.policyVersion, policyHash: input.policyHash,
+        decisionId: input.decisionId, status: reviewApprovalStatus, admissionReady: false, replayed: true,
+      }
+    }
+
+    const auditSql = [
+      'INSERT INTO audit_events',
+      '(event_id,request_id,trace_id,actor_json,action,target_type,target_id,before_json,after_json,reason,ip,user_agent,occurred_at)',
+      'VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb,$9::jsonb,$10,NULL,NULL,$11)',
+    ].join(' ')
+    await client.query(auditSql, [
+      eventId,
+      input.requestId,
+      input.correlationId,
+      JSON.stringify({ actorId: input.actorUserId, actorType: 'user' }),
+      'jurisdiction.policy.review_approval_consumed',
+      'JurisdictionPolicyVersion',
+      input.policyId,
+      JSON.stringify({ status: 'DRAFT', policyHash: input.policyHash }),
+      JSON.stringify(after),
+      'W06_APPROVED_DECISION_VERIFIED_PENDING_PROVIDER_ADMISSION',
+      input.now,
+    ])
+    await client.query('COMMIT')
+    inTransaction = false
+    return {
+      policyId: input.policyId, policyVersion: input.policyVersion, policyHash: input.policyHash,
+      decisionId: input.decisionId, status: reviewApprovalStatus, admissionReady: false, replayed: false,
+    }
+  } catch (error) {
+    if (inTransaction) await client.query('ROLLBACK').catch(() => undefined)
+    if (error instanceof JurisdictionPolicyRegistryError) throw error
+    const code = (error as { code?: string } | null)?.code
+    if (code === '23505') throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
+    throw new JurisdictionPolicyRegistryError('SERVICE_UNAVAILABLE', 503)
+  } finally {
+    client.release()
+  }
+}
+
