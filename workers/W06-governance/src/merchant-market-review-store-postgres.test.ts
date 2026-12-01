@@ -22,6 +22,33 @@ const command = (overrides: Partial<MerchantMarketReviewCommand> = {}): Merchant
   now: '2026-12-01T00:00:00.000Z',
   idempotencyExpiresAt: '2026-12-02T00:00:00.000Z',
   ...overrides,
+  it('lists only pending and needs-information review requests from the authoritative queue', async () => {
+    const query = vi.fn(async () => ({
+      rows: [{
+        review_request_id:'mmr_queue_01',merchant_id:'mrc_01',creator_id:'creator_01',market_code:'US-CA',
+        association_version:'2',declaration_version:'1',policy_version:'policy_us_ca_v1',
+        status:'PENDING',evidence_refs_json:['evidence:01'],
+        created_at:new Date('2026-12-01T00:00:00.000Z'),updated_at:new Date('2026-12-01T00:00:00.000Z'),version:'1',
+      }],
+      rowCount:1,
+    }))
+    const pool = { query, connect: vi.fn() } as unknown as W06ModerationPostgresPool
+    const store = createPostgresMerchantMarketReviewStore(pool)
+    await expect(store.listPending(25)).resolves.toMatchObject([{
+      reviewRequestId:'mmr_queue_01',merchantId:'mrc_01',marketCode:'US-CA',
+      associationVersion:2,declarationVersion:1,status:'PENDING',evidenceRefs:['evidence:01'],version:1,
+    }])
+    expect(query).toHaveBeenCalledWith(expect.stringContaining("status IN ('PENDING','NEEDS_INFORMATION')"),[25])
+  })
+
+  it('rejects an unbounded merchant market review queue limit', async () => {
+    const query = vi.fn()
+    const pool = { query, connect: vi.fn() } as unknown as W06ModerationPostgresPool
+    const store = createPostgresMerchantMarketReviewStore(pool)
+    await expect(store.listPending(500)).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+    expect(query).not.toHaveBeenCalled()
+  })
+
 })
 
 function poolFor(input: { applicantUserId?: string; idempotency?: Record<string, unknown> } = {}) {
