@@ -40,7 +40,7 @@ export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgr
       const selected=await db.query<Record<string,unknown>>(`SELECT review_request_id,merchant_id,creator_id,market_code,association_version,declaration_version,policy_version,applicant_user_id,status,evidence_refs_json,version FROM merchant_market_review_requests WHERE merchant_id=$1 AND creator_id=$2 AND market_code=$3 AND declaration_version=$4 FOR UPDATE`,[input.merchantId,input.creatorId,input.marketCode,input.declarationVersion])
       const row=selected.rows[0],refs=Array.isArray(row?.evidence_refs_json)?row.evidence_refs_json:typeof row?.evidence_refs_json==='string'?JSON.parse(row.evidence_refs_json):null
       const same=!!row&&row.merchant_id===input.merchantId&&row.creator_id===input.creatorId&&row.market_code===input.marketCode&&Number(row.association_version)===input.associationVersion&&Number(row.declaration_version)===input.declarationVersion&&row.policy_version===input.policyVersion&&row.applicant_user_id===input.applicantUserId&&JSON.stringify(refs)===JSON.stringify(input.evidenceRefs)
-      if(!same||row.status!=='PENDING')throw new MerchantMarketReviewStoreError('CONFLICT',409)
+      if(!row||!same||row.status!=='PENDING')throw new MerchantMarketReviewStoreError('CONFLICT',409)
       const created=(inserted.rowCount??0)===1
       if(created) await db.query(AUDIT_SQL,[
         'evt_market_qualification_'+input.reviewRequestId,input.requestId,input.correlationId,
