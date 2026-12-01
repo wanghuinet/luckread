@@ -31,12 +31,12 @@ function overrideSource(pathToChange, makeContent) {
 test('independently verifies D1-03 W06/W09/W10 ownership, SQL inventory and PG18 evidence', () => {
   const result = verifyD103SharedRunnerReview({ readSource })
   assert.equal(result.status, 'D1_03_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
-  assert.deepEqual(result.physicalTablesByWorker, { W06: 7, W09: 2, W10: 6 })
+  assert.deepEqual(result.physicalTablesByWorker, { W06: 10, W09: 2, W10: 6 })
   assert.deepEqual(result.catalog, {
-    tables: 15,
-    explicitIndexes: 22,
-    triggers: 2,
-    triggerFunctions: 1,
+    tables: 18,
+    explicitIndexes: 25,
+    triggers: 4,
+    triggerFunctions: 2,
     sameDomainForeignKeys: 2,
     businessRows: 0,
   })
