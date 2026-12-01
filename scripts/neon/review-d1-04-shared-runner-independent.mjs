@@ -452,11 +452,11 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   if (allTables.length !== 23 ||
       !sameSet(allTables,expectedFinalTables) ||
       new Set(allIndexes).size !== 43 ||
-      finalTriggers.size !== 99 ||
+      finalTriggers.size !== 103 ||
       allFunctions.length !== 8 ||
       new Set(allFunctions).size !== 8 ||
       allReferences.length !== 0) {
-    fail('D1-04 final SQL catalog differs from 23 tables / 43 indexes / 99 final triggers / 8 functions / zero FKs')
+    fail('D1-04 final SQL catalog differs from 23 tables / 43 indexes / 103 final triggers / 8 functions / zero FKs')
   }
   if (droppedTriggers.length !== 1 ||
       droppedTriggers[0].name !== 'payment_provider_events_terminal_immutable' ||
