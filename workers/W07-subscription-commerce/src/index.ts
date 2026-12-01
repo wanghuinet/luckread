@@ -3,6 +3,7 @@
 import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, hasActiveCreatorMembership, listActiveMembershipPlans, listCreatorMembershipPlans, listSubscriptions, parseBoundedPositiveInt, publishMembershipPlan, transitionMembershipPlanLifecycle, SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
 import { handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
+import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 import { applyDemoTaxPricing, isDemoPricingEnabled } from './demo-tax-pricing.js'
 import { applyTaxJarSandboxPricing } from './taxjar-sandbox-pricing.js'
 import { handleCommercePaymentIntentRequest } from './payment-intent-http-runtime.js'
@@ -308,9 +309,34 @@ export default {
       if (billingReadResponse) return billingReadResponse
       const refundResponse = await handleCommerceRefundRequest(request, principal, runtimeEnv)
       if (refundResponse) return refundResponse
-      const orderDependencies = isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
-        ? { resolvePricing: (input: unknown) => resolveDemoCommercePricing(runtimeEnv, input) }
-        : undefined
+      const orderDependencies = {
+        resolveMarketAdmission: async (input: unknown) => {
+          // W01 must strip client-supplied copies and inject this header only after
+          // resolving the buyer's transaction jurisdiction from trusted evidence.
+          const marketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
+          if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(marketCode)) {
+            throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          }
+          const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
+          const resolved = await resolveCommerceOrderItems(membershipPool, input)
+          if (resolved.items.length !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+          let snapshot: unknown
+          try { snapshot = JSON.parse(resolved.items[0]!.itemSnapshotJson) as unknown }
+          catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500) }
+          if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot) ||
+              typeof (snapshot as Record<string, unknown>).creatorId !== 'string') {
+            throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+          }
+          await resolveActiveCreatorMarketAdmission(
+            membershipPool,
+            (snapshot as { creatorId: string }).creatorId,
+            marketCode,
+          )
+        },
+        ...(isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
+          ? { resolvePricing: (input: unknown) => resolveDemoCommercePricing(runtimeEnv, input) }
+          : {}),
+      }
       const commerceOrderResponse = await handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)
       if (commerceOrderResponse) return commerceOrderResponse
       const pathname = new URL(request.url).pathname
