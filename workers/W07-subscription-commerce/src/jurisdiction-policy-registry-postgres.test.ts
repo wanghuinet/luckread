@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import {
+  consumeJurisdictionPolicyReviewApprovalPostgres,
   createJurisdictionPolicyDraftPostgres,
   JurisdictionPolicyRegistryError,
   type CreateJurisdictionPolicyDraftInput,
@@ -140,3 +141,128 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
     expect(f.client.release).toHaveBeenCalledOnce()
   })
 })
+
+
+describe('W07 jurisdiction policy review approval consumption', () => {
+  const approvedInput = {
+    policyId: 'jpv_abcdefghijkl',
+    policyVersion: 3,
+    marketCode: 'SG',
+    productType: 'SUBSCRIPTION' as const,
+    transactionType: 'INITIAL' as const,
+    policyHash: 'd'.repeat(64),
+    decisionId: 'jprd_abcdefghijkl',
+    actorUserId: 'platform-admin',
+    requestId: 'req_123456789',
+    correlationId: 'corr-policy-approval',
+    idempotencyKey: 'consume-approval-1',
+    now: '2026-12-01T00:00:00.000Z',
+  }
+
+  function approvalPool(options: {
+    policyStatus?: string
+    policyHash?: string
+    previous?: { action: string; after_json: unknown }
+  } = {}) {
+    const calls: Array<{ sql: string; values?: unknown[] }> = []
+    const query = vi.fn(async (sql: string, values?: unknown[]) => {
+      calls.push({ sql, values })
+      if (sql.includes('FROM jurisdiction_policy_versions WHERE policy_id=$1 FOR SHARE')) {
+        return {
+          rows: [{
+            policy_id: approvedInput.policyId,
+            market_code: approvedInput.marketCode,
+            product_type: approvedInput.productType,
+            transaction_type: approvedInput.transactionType,
+            policy_version: approvedInput.policyVersion,
+            policy_hash: options.policyHash ?? approvedInput.policyHash,
+            status: options.policyStatus ?? 'DRAFT',
+          }],
+          rowCount: 1,
+        }
+      }
+      if (sql.includes('FROM audit_events WHERE event_id=$1 FOR UPDATE')) {
+        return { rows: options.previous ? [options.previous] : [], rowCount: options.previous ? 1 : 0 }
+      }
+      return { rows: [], rowCount: 1 }
+    })
+    const client = { query, release: vi.fn() }
+    const pool = { query, connect: vi.fn(async () => client) } as unknown as W07WebhookPostgresPool
+    return { pool, query, calls, client }
+  }
+
+  it('records the exact W06 decision in the existing append-only audit store without activating policy', async () => {
+    const f = approvalPool()
+    const result = await consumeJurisdictionPolicyReviewApprovalPostgres(f.pool, approvedInput)
+    expect(result).toEqual({
+      policyId: approvedInput.policyId,
+      policyVersion: approvedInput.policyVersion,
+      policyHash: approvedInput.policyHash,
+      decisionId: approvedInput.decisionId,
+      status: 'REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION',
+      admissionReady: false,
+      replayed: false,
+    })
+    const insert = f.calls.find((call) => call.sql.includes('INSERT INTO audit_events'))
+    expect(insert).toBeDefined()
+    const after = JSON.parse(String(insert?.values?.[8]))
+    expect(after).toMatchObject({
+      policyId: approvedInput.policyId,
+      policyVersion: approvedInput.policyVersion,
+      policyHash: approvedInput.policyHash,
+      decisionId: approvedInput.decisionId,
+      admissionReady: false,
+      providerCapabilitiesVerified: false,
+    })
+    expect(f.calls.some((call) => /UPDATE\\s+jurisdiction_policy_versions/i.test(call.sql))).toBe(false)
+    expect(f.calls.map((call) => call.sql)).toContain('COMMIT')
+    expect(f.client.release).toHaveBeenCalledOnce()
+  })
+
+  it('replays the same immutable approval receipt without inserting another audit event', async () => {
+    const after = {
+      policyId: approvedInput.policyId,
+      policyVersion: approvedInput.policyVersion,
+      marketCode: approvedInput.marketCode,
+      productType: approvedInput.productType,
+      transactionType: approvedInput.transactionType,
+      policyHash: approvedInput.policyHash,
+      decisionId: approvedInput.decisionId,
+      status: 'REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION',
+      admissionReady: false,
+      providerCapabilitiesVerified: false,
+    }
+    const f = approvalPool({
+      previous: { action: 'jurisdiction.policy.review_approval_consumed', after_json: after },
+    })
+    const result = await consumeJurisdictionPolicyReviewApprovalPostgres(f.pool, approvedInput)
+    expect(result.replayed).toBe(true)
+    expect(f.calls.some((call) => call.sql.includes('INSERT INTO audit_events'))).toBe(false)
+  })
+
+  it('rejects a different decision for the same immutable policy version', async () => {
+    const f = approvalPool({
+      previous: {
+        action: 'jurisdiction.policy.review_approval_consumed',
+        after_json: {
+          policyHash: approvedInput.policyHash,
+          policyVersion: approvedInput.policyVersion,
+          decisionId: 'jprd_differentdecision',
+        },
+      },
+    })
+    await expect(consumeJurisdictionPolicyReviewApprovalPostgres(f.pool, approvedInput))
+      .rejects.toMatchObject({ code: 'CONFLICT', status: 409 })
+    expect(f.calls.map((call) => call.sql)).toContain('ROLLBACK')
+  })
+
+  it('refuses to consume an approval against a non-draft or different policy hash', async () => {
+    const wrongStatus = approvalPool({ policyStatus: 'APPROVED' })
+    await expect(consumeJurisdictionPolicyReviewApprovalPostgres(wrongStatus.pool, approvedInput))
+      .rejects.toMatchObject({ code: 'CONFLICT', status: 409 })
+    const wrongHash = approvalPool({ policyHash: 'e'.repeat(64) })
+    await expect(consumeJurisdictionPolicyReviewApprovalPostgres(wrongHash.pool, approvedInput))
+      .rejects.toMatchObject({ code: 'CONFLICT', status: 409 })
+  })
+})
+
