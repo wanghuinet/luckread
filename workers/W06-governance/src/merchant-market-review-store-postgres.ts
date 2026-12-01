@@ -31,6 +31,21 @@ export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgr
     }))
    }catch(e){if(e instanceof MerchantMarketReviewStoreError)throw e;throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}
   },
+  async submitRequest(input:{reviewRequestId:string;merchantId:string;creatorId:string;marketCode:string;associationVersion:number;declarationVersion:number;policyVersion:string;applicantUserId:string;evidenceRefs:string[];now:string}):Promise<{reviewRequestId:string;status:'PENDING';version:number;replayed:boolean}>{
+    if(!/^mmrq_[A-Za-z0-9_-]{16,80}$/.test(input.reviewRequestId)||!/^mrc_[A-Za-z0-9]{26}$/.test(input.merchantId)||!input.creatorId||input.creatorId.length>128||!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(input.marketCode)||!Number.isSafeInteger(input.associationVersion)||input.associationVersion<1||!Number.isSafeInteger(input.declarationVersion)||input.declarationVersion<1||!input.policyVersion||input.policyVersion.length>256||!input.applicantUserId||input.applicantUserId.length>256||!Array.isArray(input.evidenceRefs)||input.evidenceRefs.length<1||input.evidenceRefs.length>50||input.evidenceRefs.some(v=>typeof v!=='string'||v.length<1||v.length>512||/[\\u0000-\\u001f\\u007f]/.test(v))||!Number.isFinite(Date.parse(input.now)))throw new MerchantMarketReviewStoreError('VALIDATION_FAILED',400)
+    const db=await pool.connect();let open=false
+    try{
+      await db.query('BEGIN');open=true
+      const inserted=await db.query(`INSERT INTO merchant_market_review_requests (review_request_id,merchant_id,creator_id,market_code,association_version,declaration_version,policy_version,applicant_user_id,status,evidence_refs_json,created_at,updated_at,version) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'PENDING',$9::jsonb,$10,$10,1) ON CONFLICT (merchant_id,creator_id,market_code,declaration_version) DO NOTHING`,[input.reviewRequestId,input.merchantId,input.creatorId,input.marketCode,input.associationVersion,input.declarationVersion,input.policyVersion,input.applicantUserId,JSON.stringify(input.evidenceRefs),input.now])
+      const selected=await db.query<Record<string,unknown>>(`SELECT review_request_id,merchant_id,creator_id,market_code,association_version,declaration_version,policy_version,applicant_user_id,status,evidence_refs_json,version FROM merchant_market_review_requests WHERE merchant_id=$1 AND creator_id=$2 AND market_code=$3 AND declaration_version=$4 FOR UPDATE`,[input.merchantId,input.creatorId,input.marketCode,input.declarationVersion])
+      const row=selected.rows[0],refs=Array.isArray(row?.evidence_refs_json)?row.evidence_refs_json:typeof row?.evidence_refs_json==='string'?JSON.parse(row.evidence_refs_json):null
+      const same=!!row&&row.merchant_id===input.merchantId&&row.creator_id===input.creatorId&&row.market_code===input.marketCode&&Number(row.association_version)===input.associationVersion&&Number(row.declaration_version)===input.declarationVersion&&row.policy_version===input.policyVersion&&row.applicant_user_id===input.applicantUserId&&JSON.stringify(refs)===JSON.stringify(input.evidenceRefs)
+      if(!same||row.status!=='PENDING')throw new MerchantMarketReviewStoreError('CONFLICT',409)
+      await db.query('COMMIT');open=false
+      return {reviewRequestId:String(row.review_request_id),status:'PENDING',version:Number(row.version),replayed:(inserted.rowCount??0)===0}
+    }catch(e){if(open)await db.query('ROLLBACK').catch(()=>undefined);if(e instanceof MerchantMarketReviewStoreError)throw e;throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}
+    finally{db.release()}
+  },
   async verifyApprovedDecision(input:{decisionId:string;creatorId:string;merchantId:string;marketCode:string;associationVersion:number;declarationVersion:number;policyVersion:string;now:string}):Promise<boolean>{
    if(!/^mmrd_[A-Za-z0-9_-]{1,120}$/.test(input.decisionId)||!input.creatorId||!input.merchantId||! /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(input.marketCode)||!Number.isSafeInteger(input.associationVersion)||!Number.isSafeInteger(input.declarationVersion)||!input.policyVersion) return false
    try{

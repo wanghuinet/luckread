@@ -1235,6 +1235,19 @@ export default {
       }
     }
 
+    if (request.method === 'POST' && url.pathname === '/internal/merchant-market-reviews/submit') {
+      try {
+        const transport = requireW07Transport(request)
+        if (transport.userId === 'W07') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) throw new ModerationRuntimeError('PRECONDITION_REQUIRED',428)
+        const body = await readBoundedAuditJson(request, 16_384) as Record<string,unknown>
+        if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.reviewRequestId !== 'string' || typeof body.merchantId !== 'string' || typeof body.creatorId !== 'string' || typeof body.marketCode !== 'string' || typeof body.associationVersion !== 'number' || !Number.isSafeInteger(body.associationVersion) || typeof body.declarationVersion !== 'number' || !Number.isSafeInteger(body.declarationVersion) || typeof body.policyVersion !== 'string' || !Array.isArray(body.evidenceRefs) || body.evidenceRefs.length < 1 || body.evidenceRefs.length > 50 || body.evidenceRefs.some(v => typeof v !== 'string' || v.length < 1 || v.length > 512)) throw new ModerationRuntimeError('VALIDATION_FAILED',400)
+        const result = await createPostgresMerchantMarketReviewStore(getW06ModerationPostgresPool(env)).submitRequest({reviewRequestId:body.reviewRequestId,merchantId:body.merchantId,creatorId:body.creatorId,marketCode:body.marketCode,associationVersion:body.associationVersion,declarationVersion:body.declarationVersion,policyVersion:body.policyVersion,applicantUserId:transport.userId,evidenceRefs:body.evidenceRefs as string[],now:new Date().toISOString()})
+        return json({data:result,requestId:transport.requestId},result.replayed?200:201)
+      } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+    }
+
     if (request.method === 'POST' && url.pathname === '/internal/merchant-market-reviews/verify-approved-decision') {
       try {
         const transport = requireW07Transport(request)

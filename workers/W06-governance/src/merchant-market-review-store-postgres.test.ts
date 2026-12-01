@@ -138,3 +138,13 @@ describe('W06 merchant market review PostgreSQL store', () => {
   })
 
 })
+
+describe('W06 creator market qualification request intake',()=>{
+ it('creates a pending request with immutable applicant and evidence references',async()=>{
+  const statements:string[]=[]
+  const client={query:vi.fn(async(sql:string)=>{statements.push(sql);if(sql.startsWith('SELECT review_request_id,merchant_id,creator_id,market_code,association_version,declaration_version,policy_version,applicant_user_id,status,evidence_refs_json,version'))return {rows:[{review_request_id:'mmrq_1234567890abcdef',merchant_id:'mrc_01234567890123456789012345',creator_id:'creator_01',market_code:'US-CA',association_version:2,declaration_version:3,policy_version:'policy_us_ca_subscription_v4',applicant_user_id:'creator_user_01',status:'PENDING',evidence_refs_json:['evidence:business:01'],version:1}],rowCount:1};return {rows:[],rowCount:1}}),release:vi.fn()}
+  const pool={query:vi.fn(),connect:vi.fn(async()=>client)} as unknown as W06ModerationPostgresPool
+  await expect(createPostgresMerchantMarketReviewStore(pool).submitRequest({reviewRequestId:'mmrq_1234567890abcdef',merchantId:'mrc_01234567890123456789012345',creatorId:'creator_01',marketCode:'US-CA',associationVersion:2,declarationVersion:3,policyVersion:'policy_us_ca_subscription_v4',applicantUserId:'creator_user_01',evidenceRefs:['evidence:business:01'],now:'2026-12-01T00:00:00.000Z'})).resolves.toMatchObject({status:'PENDING',version:1})
+  expect(statements[0]).toBe('BEGIN');expect(statements.some(x=>x.includes('ON CONFLICT (merchant_id,creator_id,market_code,declaration_version) DO NOTHING'))).toBe(true);expect(client.release).toHaveBeenCalledOnce()
+ })
+})
