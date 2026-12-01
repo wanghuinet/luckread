@@ -249,7 +249,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
-        "gitBlobSha1": "f88e06c03c51be980ac0c2e1478fc968e0c1e98c"
+        "gitBlobSha1": "ebe33aeb103b92427294bfdf571b06f18c041a50"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
@@ -261,7 +261,7 @@
       },
       {
         "path": "docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md",
-        "gitBlobSha1": "a8fe3b5f88e9d9450688cf45bce514deb113dc9d"
+        "gitBlobSha1": "03141afd008ac6f008789cae408bd3a1b0e6ea59"
       },
       {
         "path": "docs/118-MERCHANT-SELLER-DATA-CONTRACT-v1.0.md",
