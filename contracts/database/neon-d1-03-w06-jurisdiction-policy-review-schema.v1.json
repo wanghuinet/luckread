@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
   "title": "LuckRead D1-03 W06 Jurisdiction Policy Review PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "W06_JURISDICTION_POLICY_REVIEW_SCHEMA_REHEARSAL_PASSED_STAGED_NOT_MANIFEST_ADMITTED",
+  "status": "W06_JURISDICTION_POLICY_REVIEW_SCHEMA_REHEARSAL_PASSED_MANIFEST_ADMITTED_LOCAL_ONLY_REMOTE_APPLY_BLOCKED",
   "target": {
     "domainId": "D1-03",
     "databaseName": "luckread_governance",
