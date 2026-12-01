@@ -24,6 +24,7 @@ import {
   reserveFoundingOfferCapacity,
 } from './founding-offer-reservations-postgres.js';
 import { getW07MembershipPostgresPool } from './neon/membership-database-runtime.js';
+import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js';
 
 
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & { HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string } };
@@ -36,9 +37,9 @@ type OrderRuntimeDependencies = Readonly<{
   getMembershipPool?: (env: OrderRuntimeEnv) => W07WebhookPostgresPool | undefined;
   getOrderCreateStore?: (env: OrderRuntimeEnv) => OrderCreatePersistenceStore | undefined;
   /** Must be an admitted pricing authority that returns immutable offer versions, discounts, and tax decisions. */
-  resolvePricing?: (request: unknown) => Promise<AuthoritativelyPricedOrder>;
-  /** Must verify the latest active W07 Creator/market admission before any price or order write. */
-  resolveMarketAdmission?: (request: unknown) => Promise<void>;
+  resolvePricing?: (request: unknown, marketAdmission: ActiveCreatorMarketAdmission) => Promise<AuthoritativelyPricedOrder>;
+  /** Must resolve the latest active W07 Creator/market admission before any price or order write. */
+  resolveMarketAdmission?: (request: unknown) => Promise<ActiveCreatorMarketAdmission>;
 }>;
 
 type OrderRoute =
@@ -46,6 +47,55 @@ type OrderRoute =
   | { operation: 'get'; orderId: string };
 
 const MAX_ORDER_BODY_BYTES = 16_384;
+
+function attachMarketAdmissionSnapshot(
+  priced: AuthoritativelyPricedOrder,
+  admission: ActiveCreatorMarketAdmission,
+): AuthoritativelyPricedOrder {
+  const admissionSnapshot = {
+    creatorId: admission.creatorId,
+    merchantId: admission.merchantId,
+    marketCode: admission.marketCode,
+    admissionId: admission.admissionId,
+    admissionVersion: admission.admissionVersion,
+    associationVersion: admission.associationVersion,
+    declarationVersion: admission.declarationVersion,
+    productSellerRole: admission.productSellerRole,
+    taxCollectionRole: admission.taxCollectionRole,
+    taxPolicyVersion: admission.taxPolicyVersion,
+    taxDecisionRef: admission.taxDecisionRef,
+    taxCalculationProviderRef: admission.taxCalculationProviderRef,
+    pspRouteRef: admission.pspRouteRef,
+    pspRoutePolicyRef: admission.pspRoutePolicyRef,
+    legalPolicyRef: admission.legalPolicyRef,
+    reviewDecisionRef: admission.reviewDecisionRef,
+    sellerEstablishmentCountry: admission.sellerEstablishmentCountry,
+    sellerLegalForm: admission.sellerLegalForm,
+    sellerTaxResidenceCountry: admission.sellerTaxResidenceCountry,
+  };
+  return {
+    ...priced,
+    items: priced.items.map((item) => {
+      let snapshot: unknown;
+      try {
+        snapshot = JSON.parse(item.itemSnapshotJson) as unknown;
+      } catch {
+        throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
+      }
+      if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+        throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
+      }
+      const itemSnapshotJson = JSON.stringify({
+        ...(snapshot as Record<string, unknown>),
+        luckreadMarketAdmission: admissionSnapshot,
+      });
+      if (new TextEncoder().encode(itemSnapshotJson).byteLength > 65_536) {
+        throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
+      }
+      return { ...item, itemSnapshotJson };
+    }),
+  };
+}
 
 function errorResponse(status: number, code: string, message: string): Response {
   return Response.json(
@@ -186,7 +236,7 @@ export async function handleCommerceOrderRequest(
       if (!dependencies.resolveMarketAdmission) {
         return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Order creation is disabled until the trusted market admission check is available');
       }
-      await dependencies.resolveMarketAdmission(body);
+      const marketAdmission = await dependencies.resolveMarketAdmission(body);
 
       // No admitted discount/tax assessment integration is wired into the production
       // handler yet. Never silently synthesize zero discount or zero tax, even
@@ -213,7 +263,10 @@ export async function handleCommerceOrderRequest(
       };
       const reservationKey = keyValidation.value;
       const resolvePricingWithReservation = async (validatedRequest: unknown): Promise<AuthoritativelyPricedOrder> => {
-        const priced = await dependencies.resolvePricing!(validatedRequest);
+        const priced = attachMarketAdmissionSnapshot(
+          await dependencies.resolvePricing!(validatedRequest, marketAdmission),
+          marketAdmission,
+        );
         pricingWasResolved = true;
         const membershipItem = priced.items.find((item) => item.itemType === 'MEMBERSHIP_PLAN');
         if (!membershipItem) return priced;
