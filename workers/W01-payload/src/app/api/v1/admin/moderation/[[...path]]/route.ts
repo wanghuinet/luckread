@@ -217,7 +217,7 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
   if (resolved.needsBody) {
     if (resolved.service === 'W07') {
       const parsed = await readBoundedJson(request, 16_384)
-      if (!parsed.ok) return parsed.response
+      if (parsed.ok === false) return parsed.response
       body = parsed.value
     } else {
       try {
@@ -252,7 +252,7 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
       method: request.method,
       principal,
       body,
-      permissionContext,
+      permissionContext: permissionContext as Parameters<typeof callW06Moderation>[0]['permissionContext'],
     })
   } catch (error) {
     if (error instanceof W06ModerationClientError) {
