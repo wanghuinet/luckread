@@ -167,3 +167,35 @@ export async function forwardW07RevenueCatWebhook(input: {
     },
   })
 }
+
+
+/** Relay a Sumsub buyer-jurisdiction callback without modifying signed raw bytes. */
+export async function forwardW07SumsubBuyerJurisdictionWebhook(input: {
+  request: Request
+  rawBody: ArrayBuffer
+}): Promise<Response> {
+  const service = await getW07Service()
+  const suppliedCorrelation = input.request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
+  const correlationId = suppliedCorrelation.length > 0 && suppliedCorrelation.length <= 128 &&
+    !/[\\u0000-\\u001f\\u007f]/.test(suppliedCorrelation) ? suppliedCorrelation : crypto.randomUUID()
+  const headers = new Headers({
+    'X-LuckRead-Caller': 'W01',
+    'X-LuckRead-Transport-Version': '1.0',
+    'X-LuckRead-Correlation-Id': correlationId,
+    'content-type': 'application/json',
+  })
+  for (const name of ['X-Payload-Digest', 'X-Payload-Digest-Alg']) {
+    const value = input.request.headers.get(name)
+    if (value !== null) headers.set(name, value)
+  }
+  const response = await service.fetch(new Request('https://luckread-w07.internal/internal/webhooks/sumsub/buyer-jurisdiction', {
+    method: 'POST', headers, body: input.rawBody,
+  }))
+  return new Response(await response.arrayBuffer(), {
+    status: response.status,
+    headers: {
+      'content-type': response.headers.get('content-type') ?? 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+    },
+  })
+}
