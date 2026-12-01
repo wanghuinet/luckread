@@ -29,11 +29,11 @@ const input: CreateJurisdictionPolicyDraftInput = {
   requestId: 'req_123456789',
 }
 
-function poolWith(options: { latest?: number; failAudit?: boolean } = {}) {
+function poolWith(options: { latest?: number; failAudit?: boolean; existingPolicy?: { policy_version: number; policy_hash: string; status: string } } = {}) {
   const calls: Array<{ sql: string; values?: unknown[] }> = []
   const query = vi.fn(async (sql: string, values?: unknown[]) => {
     calls.push({ sql, values })
-    if (sql.includes('SELECT policy_version')) {
+    if (sql.includes('WHERE policy_id=$1')) return { rows: options.existingPolicy ? [options.existingPolicy] : [], rowCount: options.existingPolicy ? 1 : 0 }\n    if (sql.includes('SELECT policy_version')) {
       return { rows: options.latest === undefined ? [] : [{ policy_version: options.latest }], rowCount: options.latest === undefined ? 0 : 1 }
     }
     if (options.failAudit && sql.includes('INSERT INTO audit_events')) throw new Error('audit write failed')
@@ -82,6 +82,21 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
     expect(first.policyHash).toMatch(/^[a-f0-9]{64}$/)
     expect(replayShape.policyHash).toBe(first.policyHash)
     expect(changed.policyHash).not.toBe(first.policyHash)
+  })
+
+  it('replays the exact same immutable draft by policy ID without a second insert or audit', async () => {
+    const firstPool = poolWith()
+    const first = await createJurisdictionPolicyDraftPostgres(firstPool.pool, input)
+    const retryPool = poolWith({ existingPolicy: {
+      policy_version: first.policyVersion,
+      policy_hash: first.policyHash,
+      status: 'DRAFT',
+    } })
+    const replay = await createJurisdictionPolicyDraftPostgres(retryPool.pool, input)
+    expect(replay).toEqual(first)
+    expect(retryPool.calls.some((call) => call.sql.includes('INSERT INTO jurisdiction_policy_versions'))).toBe(false)
+    expect(retryPool.calls.some((call) => call.sql.includes('INSERT INTO audit_events'))).toBe(false)
+    expect(retryPool.calls).toContainEqual({ sql: 'COMMIT', values: undefined })
   })
 
   it('rejects non-HTTPS provenance before opening a database connection', async () => {
