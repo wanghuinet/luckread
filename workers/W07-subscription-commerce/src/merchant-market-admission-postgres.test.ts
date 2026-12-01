@@ -61,7 +61,7 @@ describe('W07 active Creator market admission resolver', () => {
     expect(f.query).toHaveBeenCalledTimes(1)
     const [sql, values] = f.query.mock.calls[0]!
     expect(values).toEqual(['creator_01', 'US-CA'])
-    expect(sql).toContain('ORDER BY creator_id, market_code, version DESC')
+    expect(sql).toContain('ORDER BY creator_id, market_code, declaration_version DESC, version DESC')
     expect(sql).toContain("c.status = 'ACTIVE'")
     expect(sql).toContain("q.capability = 'SUBSCRIPTION'")
     expect(sql).toContain("p.transaction_type = 'INITIAL'")
