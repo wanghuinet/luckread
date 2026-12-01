@@ -324,17 +324,6 @@ export default {
         )
         const policyId = 'jpv_' + Array.from(new Uint8Array(policyIdentityDigest).slice(0, 16),
           (byte) => byte.toString(16).padStart(2, '0')).join('')
-        const draftInput = {
-          ...body,
-          policyId,
-          actorUserId: principal,
-          requestId: 'req_' + crypto.randomUUID().replaceAll('-', ''),
-          createdAt: new Date().toISOString(),
-        } as CreateJurisdictionPolicyDraftInput
-        const policy = await createJurisdictionPolicyDraftPostgres(
-          getW07PaymentWebhookPostgresPool(runtimeEnv),
-          draftInput,
-        )
         const evidenceKinds = new Map<string, string>()
         for (const source of body.sourceReferences as Array<Record<string, unknown>>) {
           const kind = source.sourceType === 'LEGAL_REVIEW' ? 'LEGAL_REVIEW'
@@ -346,6 +335,17 @@ export default {
         }
         const evidenceRefs = Array.from(evidenceKinds, ([kind, reference]) => ({ kind, reference }))
         if (evidenceRefs.length === 0) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        const draftInput = {
+          ...body,
+          policyId,
+          actorUserId: principal,
+          requestId: 'req_' + crypto.randomUUID().replaceAll('-', ''),
+          createdAt: new Date().toISOString(),
+        } as CreateJurisdictionPolicyDraftInput
+        const policy = await createJurisdictionPolicyDraftPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          draftInput,
+        )
         const reviewRequestId = 'jpr_' + policyId.slice(4)
         const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID()
         const reviewResponse = await w06.fetch(new Request(
