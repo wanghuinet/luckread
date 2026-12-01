@@ -30,19 +30,7 @@ const clean = (value: unknown, max: number): value is string =>
 async function stableId(prefix: string, creatorId: string, idempotencyKey: string): Promise<string> {
   const bytes = new TextEncoder().encode(creatorId + '\u0000' + idempotencyKey)
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
-  let bits = 0
-  let value = 0
-  let encoded = ''
-  for (const byte of digest) {
-    value = (value << 8) | byte
-    bits += 8
-    while (bits >= 6 && encoded.length < 26) {
-      bits -= 6
-      encoded += alphabet[(value >>> bits) & 63]
-    }
-    if (encoded.length === 26) break
-  }
+  const encoded = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('').slice(0, 26)
   if (encoded.length !== 26) throw new MerchantOnboardingError('SERVICE_UNAVAILABLE', 503)
   return prefix + encoded
 }
