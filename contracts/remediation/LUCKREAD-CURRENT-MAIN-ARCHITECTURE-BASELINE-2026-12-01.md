@@ -108,3 +108,14 @@ Next source verification must inspect W06 AuditEvent adapter call paths, W09 sch
 5. Confirm actual Neon project/branch and deployed database identity before any live catalog inspection. No Neon project was positively identified as Luckread in this review; a visible Neon project list entry was not matched to Luckread and was not accessed.
 
 Evidence limitation: this phase reviewed repository contract JSON and selected SQL headers/source only. It did not inspect a confirmed Luckread Neon project, remote schema, role grants, deployment state or business data.
+
+## Phase 2 follow-up: migration generator inspection
+
+A targeted inspection of nine W02 PostgreSQL migration generator entrypoints (role assignments, AUTH-003, AUTH-013, AUTH-015, AUTH-010, AUTH-007 factor lifecycle, username-change state, AUTH-007 publication journal, AUTH-007 operation receipts) confirms these scripts reference explicit contract/source files and output fixed numbered SQL artifacts. Several scripts also visibly include validation/assertion logic in their entrypoints. This is encouraging source structure, but inspection of entrypoint excerpts alone does not establish deterministic generation, full contract validation, safe reruns, or successful tests.
+
+### Newly scoped verification tasks
+- Execute generators in an isolated checkout/rehearsal environment and compare generated output against checked-in artifacts (byte-for-byte or documented normalization).
+- Review each generator in full for contract drift checks, output side effects, and fail-closed behavior.
+- Test SQL replay/idempotency and failure/rollback behavior in disposable PostgreSQL 18; particularly conditional DDL, triggers, extension setup, and cross-migration dependencies.
+- Confirm that migration 0011 is excluded from every shared ledger, verifier and deployment workflow unless separately approved.
+- Do not treat static script inspection as validation results. No generator or database test was executed in this turn.
