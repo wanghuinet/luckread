@@ -9,6 +9,7 @@ import { unwrapApiData } from '~/lib/content-adapter';
 import {
   changeMyCreatorPlanLifecycle, createMyCreatorPlan, fetchMyCreatorApplication, fetchMyCreatorPlans,
   publishMyCreatorPlan, submitCreatorApplication, updateMyCreatorPlan,
+  createMyMerchantProfile, declareMyCreatorMarkets,
   type CreatorApplication, type CreatorPlan, type CreatorPlanTerms,
 } from '~/lib/creator-studio-api';
 import { useAuthStore } from '~/store/auth-store';
@@ -105,6 +106,15 @@ export default function CreatorStudioScreen() {
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [marketMerchantId, setMarketMerchantId] = useState('');
+  const [merchantType, setMerchantType] = useState<'INDIVIDUAL'|'BUSINESS'|'BRAND'|'ORGANIZATION'|'SERVICE_PROVIDER'>('INDIVIDUAL');
+  const [merchantDisplayName, setMerchantDisplayName] = useState('');
+  const [identityRef, setIdentityRef] = useState('');
+  const [establishmentCountry, setEstablishmentCountry] = useState('');
+  const [sellerLegalForm, setSellerLegalForm] = useState<'INDIVIDUAL'|'SOLE_PROPRIETOR'|'CORPORATION'|'LLC'|'PARTNERSHIP'|'NONPROFIT'|'OTHER'>('INDIVIDUAL');
+  const [taxResidenceCountry, setTaxResidenceCountry] = useState('');
+  const [marketCodes, setMarketCodes] = useState('');
+  const [marketSaving, setMarketSaving] = useState(false);
 
   const load = useCallback(async (refresh = false) => {
     if (authStatus === 'loading') return;
@@ -158,6 +168,8 @@ export default function CreatorStudioScreen() {
       setBusyPlan(null);
       setError('');
       setNotice('');
+      setMarketMerchantId(''); setMerchantType('INDIVIDUAL'); setMerchantDisplayName(''); setIdentityRef('');
+      setEstablishmentCountry(''); setSellerLegalForm('INDIVIDUAL'); setTaxResidenceCountry(''); setMarketCodes(''); setMarketSaving(false);
     }
     if (authStatus !== 'loading') void load();
     return () => { /* account identity guards late responses */ };
@@ -177,6 +189,45 @@ export default function CreatorStudioScreen() {
     } catch (e) { if (isCurrentViewer(owner)) setError(e instanceof Error ? e.message : '申请提交失败。'); }
     finally { if (isCurrentViewer(owner)) setSaving(false); }
   }, [creatorType, load, saving, statement, viewerId]);
+
+
+  const createMerchantProfile = async () => {
+    if (marketSaving) return;
+    const owner = viewerId;
+    if (!owner || !isCurrentViewer(owner)) return;
+    setMarketSaving(true); setError(''); setNotice('');
+    try {
+      const r = await createMyMerchantProfile({ merchantType, displayName: merchantDisplayName.trim(), identityRef: identityRef.trim() }, makeKey('merchant_onboard'), owner);
+      if (!isCurrentViewer(owner)) return;
+      if (!r.response.ok) throw new Error(message(r, '商家资料创建失败。'));
+      const data = unwrapApiData<{ merchantId: string }>(r.data);
+      if (!data || typeof data.merchantId !== 'string' || !/^mrc_[A-Za-z0-9]{26}$/.test(data.merchantId)) throw new Error('商家入驻响应缺少有效商家编号。');
+      setMarketMerchantId(data.merchantId);
+      setNotice('商家资料已创建，当前仍为待审核状态。身份核验和市场销售资格尚未通过。');
+    } catch (e) { if (isCurrentViewer(owner)) setError(e instanceof Error ? e.message : '商家资料创建失败。'); }
+    finally { if (isCurrentViewer(owner)) setMarketSaving(false); }
+  };
+  const submitMarketDeclaration = async () => {
+    if (marketSaving) return;
+    const owner = viewerId;
+    if (!owner || !isCurrentViewer(owner)) return;
+    const markets = [...new Set(marketCodes.split(/[,，\\n\\s]+/).map(x => x.trim().toUpperCase()).filter(Boolean))];
+    if (!/^[A-Z]{2}$/.test(establishmentCountry.trim().toUpperCase()) || !/^[A-Z]{2}$/.test(taxResidenceCountry.trim().toUpperCase()) ||
+        markets.length < 1 || markets.length > 50 || !markets.every(code => /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(code))) {
+      setError('请填写有效的 ISO 国家/地区代码；市场列表最多 50 项，例如 SG、US、US-CA。'); return;
+    }
+    setMarketSaving(true); setError(''); setNotice('');
+    try {
+      const r = await declareMyCreatorMarkets(marketMerchantId.trim(), {
+        sellerEstablishmentCountry: establishmentCountry.trim().toUpperCase(), sellerLegalForm,
+        sellerTaxResidenceCountry: taxResidenceCountry.trim().toUpperCase(), markets,
+      }, makeKey('market_declare'), owner);
+      if (!isCurrentViewer(owner)) return;
+      if (!r.response.ok) throw new Error(message(r, '市场声明提交失败。'));
+      setNotice('市场声明已记录。各市场仍需完成资格审核、税务政策和 PSP 路由准入；当前不会因此开放销售或收款。');
+    } catch (e) { if (isCurrentViewer(owner)) setError(e instanceof Error ? e.message : '市场声明提交失败。'); }
+    finally { if (isCurrentViewer(owner)) setMarketSaving(false); }
+  };
 
   const clearEditor = () => {
     setEditing(null); setName(''); setTier('supporter'); setInterval('MONTHLY');
@@ -255,7 +306,7 @@ export default function CreatorStudioScreen() {
     <StatusBar style={dark ? 'light' : 'dark'} />
     <View className="flex-row items-center border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
       <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={() => router.back()} className="mr-3 h-10 w-10 items-center justify-center rounded-full"><Feather name="arrow-left" size={21} color={dark ? '#fff' : '#111'} /></Pressable>
-      <View className="flex-1"><Text className="text-xl font-extrabold text-neutral-900 dark:text-white">创作者工作室</Text><Text className="text-xs text-neutral-500">资格申请 · 会员方案管理</Text></View>
+      <View className="flex-1"><Text className="text-xl font-extrabold text-neutral-900 dark:text-white">创作者工作室</Text><Text className="text-xs text-neutral-500">资格申请 · 全球市场入驻 · 会员方案管理</Text></View>
       <Pressable accessibilityRole="button" accessibilityLabel="刷新" onPress={() => void load(true)} className="h-10 w-10 items-center justify-center"><Feather name="refresh-cw" size={18} color={dark ? '#ddd' : '#555'} /></Pressable>
     </View>
     <ScrollView className="flex-1" contentContainerStyle={{ padding: 16, paddingBottom: 48 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={BLUE} />} keyboardShouldPersistTaps="handled">
@@ -274,6 +325,25 @@ export default function CreatorStudioScreen() {
         {visibleApplication?.status === 'APPROVED' && !qualified ? <Text className="mt-3 text-xs text-amber-700 dark:text-amber-400">权限授予尚未确认。请稍后刷新；权限生效前不会开放方案写入。</Text> : null}
       </View>
       {qualified ? <>
+
+        <View className="mb-5 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
+          <Text className="text-base font-extrabold text-neutral-900 dark:text-white">创作者市场入驻</Text>
+          <Text className="mt-2 text-xs leading-5 text-neutral-500">创建待审核的商家资料，并一次声明经营主体、税务居民身份和目标市场。声明不等于 KYB/KYC、税务核验或市场准入。</Text>
+          <Text className="mb-2 mt-4 text-sm font-bold text-neutral-800 dark:text-neutral-200">商家类型</Text>
+          <View className="mb-3 flex-row flex-wrap gap-2">{([['INDIVIDUAL','个人'],['BUSINESS','企业'],['BRAND','品牌'],['ORGANIZATION','组织'],['SERVICE_PROVIDER','服务商']] as const).map(x => <Pressable key={x[0]} onPress={() => setMerchantType(x[0])} className={'rounded-full border px-3 py-2 ' + (merchantType === x[0] ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30' : 'border-neutral-300 dark:border-neutral-700')}><Text className="text-sm text-neutral-800 dark:text-neutral-200">{x[1]}</Text></Pressable>)}</View>
+          <Field label="商家/创作者法律名称" value={merchantDisplayName} onChangeText={setMerchantDisplayName} placeholder="与正式登记资料一致的名称" />
+          <Field label="外部身份核验服务已签发的引用编号" value={identityRef} onChangeText={setIdentityRef} placeholder="已有的 KYB/KYC case reference" />
+          <Text className="mb-3 text-xs leading-5 text-neutral-500">不要填写证件号码或银行卡资料。该引用仅用于关联外部案件，不代表平台已核验身份。</Text>
+          <Button title={marketSaving ? '处理中…' : '创建待审核商家资料'} disabled={marketSaving || !merchantDisplayName.trim() || !identityRef.trim()} onPress={() => void createMerchantProfile()} />
+          <Field label="商家编号（自动填入，也可粘贴已有编号）" value={marketMerchantId} onChangeText={setMarketMerchantId} placeholder="mrc_…" />
+          <Field label="卖家设立国家代码" value={establishmentCountry} onChangeText={setEstablishmentCountry} placeholder="SG" />
+          <Text className="mb-2 text-sm font-bold text-neutral-800 dark:text-neutral-200">法律主体类型</Text>
+          <View className="mb-3 flex-row flex-wrap gap-2">{([['INDIVIDUAL','个人'],['SOLE_PROPRIETOR','个体经营'],['CORPORATION','公司'],['LLC','LLC'],['PARTNERSHIP','合伙企业'],['NONPROFIT','非营利组织'],['OTHER','其他']] as const).map(x => <Pressable key={x[0]} onPress={() => setSellerLegalForm(x[0])} className={'rounded-full border px-3 py-2 ' + (sellerLegalForm === x[0] ? 'border-sky-500 bg-sky-50 dark:bg-sky-950/30' : 'border-neutral-300 dark:border-neutral-700')}><Text className="text-sm text-neutral-800 dark:text-neutral-200">{x[1]}</Text></Pressable>)}</View>
+          <Field label="卖家税务居民国家代码" value={taxResidenceCountry} onChangeText={setTaxResidenceCountry} placeholder="SG" />
+          <Field label="计划经营的国家/地区代码（逗号分隔，最多 50 项）" value={marketCodes} onChangeText={setMarketCodes} placeholder="SG, US, US-CA, GB, AU" multiline />
+          <Text className="mb-3 text-xs leading-5 text-neutral-500">市场选择仅为申请意向。每个市场仍须有适用法律政策、税务服务、PSP 路由并完成审核后才可能开放。</Text>
+          <Button title={marketSaving ? '提交中…' : '提交多市场声明'} disabled={marketSaving || !marketMerchantId.trim() || !establishmentCountry.trim() || !taxResidenceCountry.trim() || !marketCodes.trim()} onPress={() => void submitMarketDeclaration()} />
+        </View>
         <Text className="mb-1 text-lg font-extrabold text-neutral-900 dark:text-white">会员方案</Text>
         <Text className="mb-4 text-xs leading-5 text-neutral-500">价格使用最小货币单位（例如 USD 分）。发布、版本与审计均由服务端校验。</Text>
         <View className="mb-5 rounded-2xl border border-neutral-200 p-4 dark:border-neutral-800">
