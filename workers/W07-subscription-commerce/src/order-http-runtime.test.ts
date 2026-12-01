@@ -111,6 +111,30 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(createOrder).not.toHaveBeenCalled()
   })
 
+  it('stops before pricing and persistence when the creator market is not admitted', async () => {
+    const createOrder = vi.fn()
+    const resolvePricing = vi.fn(async () => explicitTestPricing)
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }, {
+        'Idempotency-Key': 'market_gate_denied_01',
+      }),
+      'user_42',
+      env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder: createOrder as unknown as typeof createCommerceOrder,
+        resolveMarketAdmission: async () => {
+          throw new Error('creator market admission denied')
+        },
+        resolvePricing,
+      },
+    )
+    expect(response?.status).toBe(503)
+    expect(resolvePricing).not.toHaveBeenCalled()
+    expect(createOrder).not.toHaveBeenCalled()
+  })
+
   it('creates an order using the authenticated principal, Neon order store and idempotent PostgreSQL invoice issuance', async () => {
     let captured: Parameters<typeof createCommerceOrder> | undefined
     let invoiceCall: Parameters<typeof issueInvoiceForOrderPostgres> | undefined
