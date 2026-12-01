@@ -25,3 +25,12 @@ The admitted slice contains 7 tables, 11 explicit indexes, 0 triggers and 0 fore
 Appeal is intentionally excluded. The Report/Appeal API contract describes appeal behavior, but docs/63-MODERATION-APPEALS-SYSTEM-CONTRACT-v1.0.md currently marks implementation pending and the admitted migrations contain no Appeal persistence table. Do not invent one until a dedicated persistence contract and source migration are admitted.
 
 Do not execute this SQLite/D1 migration against Neon PostgreSQL. The legacy Cloudflare D1 migrations remain source-only for Neon generation. The local rehearsal uses a disposable PostgreSQL 18.6 service only. No remote Neon connection, Cloudflare D1 mutation, business-data import, Worker runtime/binding change, or production cutover is authorized by this schema source.
+
+## Jurisdiction policy review source (pending PostgreSQL rehearsal)
+
+- D1/SQLite source: `0005_jurisdiction_policy_review_v1.sql`
+- PostgreSQL 18 target artifact: `workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql`
+- Schema contract: `contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json`
+- Disposable PG18 rehearsal verifier: `workers/W06-governance/scripts/neon/verify-jurisdiction-policy-review-schema-rehearsal.mjs`
+
+This slice is W06-owned governance metadata only. W07 remains authoritative for policy content and immutable jurisdiction policy versions; W06 records review references, evidence classes and append-only decisions. Approval requires distinct legal-review, tax-review and provider-capability evidence references in the runtime. A reference is not proof that an authority or provider capability has been independently verified. The slice is not yet admitted to the D1-03 shared migration manifest: it must first pass the dedicated disposable PostgreSQL 18 rehearsal. No remote Neon DDL, business-data import, runtime cutover or production market activation is authorized.
