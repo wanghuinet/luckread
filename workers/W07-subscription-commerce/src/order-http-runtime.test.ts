@@ -116,7 +116,12 @@ describe('private W07 Neon commerce order HTTP handler', () => {
   })
 
   it('fails closed before order persistence when trusted market admission is unavailable', async () => {
-    const createOrder = vi.fn()
+    let persistenceReached = false
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      await args[4](args[3])
+      persistenceReached = true
+      return createResult
+    }) as typeof createCommerceOrder
     const response = await handleCommerceOrderRequest(
       postRequest({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }, {
         'Idempotency-Key': 'market_gate_missing_01',
@@ -126,17 +131,22 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       {
         getPostgresPool: () => ({} as W07WebhookPostgresPool),
         getOrderCreateStore: () => orderCreateStore(),
-        createOrder: createOrder as unknown as typeof createCommerceOrder,
+        createOrder,
         resolvePricing: async () => explicitTestPricing,
       },
     )
     expect(response?.status).toBe(503)
-    expect(createOrder).not.toHaveBeenCalled()
+    expect(persistenceReached).toBe(false)
   })
 
   it('stops before pricing and persistence when the creator market is not admitted', async () => {
-    const createOrder = vi.fn()
+    let persistenceReached = false
     const resolvePricing = vi.fn(async () => explicitTestPricing)
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      await args[4](args[3])
+      persistenceReached = true
+      return createResult
+    }) as typeof createCommerceOrder
     const response = await handleCommerceOrderRequest(
       postRequest({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }, {
         'Idempotency-Key': 'market_gate_denied_01',
@@ -146,7 +156,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       {
         getPostgresPool: () => ({} as W07WebhookPostgresPool),
         getOrderCreateStore: () => orderCreateStore(),
-        createOrder: createOrder as unknown as typeof createCommerceOrder,
+        createOrder,
         resolveMarketAdmission: async () => {
           throw new Error('creator market admission denied')
         },
@@ -155,7 +165,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     )
     expect(response?.status).toBe(503)
     expect(resolvePricing).not.toHaveBeenCalled()
-    expect(createOrder).not.toHaveBeenCalled()
+    expect(persistenceReached).toBe(false)
   })
 
   it('passes the admitted market to pricing and snapshots immutable seller/tax/PSP decisions on each line', async () => {
