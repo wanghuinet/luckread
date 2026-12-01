@@ -1,0 +1,39 @@
+# Luckread current-main architecture baseline — 2026-12-01
+
+Status: BASELINE SNAPSHOT / READ-ONLY / RELEASE NOT ADMITTED
+Reviewed main SHA: `6fc012b9c28c12ef636ee95f52cb9ec7b3a95709`
+Scope: current repository tree, worker README sources, app README, canonical Worker Master / Mapping and selected alignment inventories. This is a source/document reconciliation snapshot; it is not a runtime, production or local-test acceptance.
+
+## Direction
+The migration target remains Neon PostgreSQL on Cloudflare Workers. Historical D1 naming such as D1-01..D1-05 is retained as logical domain lineage in portions of the repository and must not be mistaken for Cloudflare D1 runtime bindings. No D1 restoration or production change is implied.
+
+## Confirmed current-source/document observations
+- App README describes a React Native / Expo client and Node 22.13+, Bun 1.1.x, SDK 58 baseline, CI checks and API base configuration; README alone does not establish device-level acceptance.
+- W01 README and PAYLOAD-CLOUDFLARE-BASELINE.md state active Neon PostgreSQL runtime through Hyperdrive, R2 storage, and historical D1/SQLite migrations excluded from active Neon migration execution.
+- W02 README states Better Auth owns credentials/session/email-verification flow, with production Neon PostgreSQL Hyperdrive; D1 migrations/config retained as historical source lineage.
+- W03 README identifies content/article/media/translation authority at W03, with logical D1-02 lineage.
+- W04 README describes a limited projection slice, not full feed/recommendation/search implementation.
+- W05 README states production Neon runtime but also mixes legacy D1-03 terminology and compatibility/delegation descriptions; details require source/config verification.
+- W06 README describes Neon runtime and legacy D1 lineage, but its prose contains a claim of a remaining D1 fallback in one boundary; this must be resolved against actual config/entrypoints.
+- W07 README states subscription/commerce/payment/advertising ownership, with Neon migration direction, but the business capability completeness is not established by README.
+- W08 README states Neon-backed creator/org store and CASL evaluator boundaries, with W02 remaining identity/role assignment authority.
+- W09 README describes Neon schema/adapters and platform ownership; portions of the README still describe legacy D1-03 compatibility terminology and need current-source/config reconciliation.
+- W10 README describes membership-renewal workflow boundary and explicit non-activation/acceptance gates; this is not a production workflow acceptance.
+- W11 README describes growth/analytics/operations domain and derived-data boundary; runtime completeness is not inferred.
+- W12 README describes scoped external-integration execution only; no capability completeness inferred.
+
+## Document/inventory drift identified for follow-up
+1. contracts/resource-budget/edge-first-worker-topology.json describes an older logical/physical W01-W13 topology and its required resource dimensions; it conflicts in naming/count/responsibilities with the active 12-Worker Master. Treat as historical/needs reconciliation, not current authority.
+2. docs/02-FINAL-MAPPING-v1.0.md and docs/04-WORKER-MASTER-v1.0.md still freeze a 12 Worker / 5 D1-domain logical model. They must be reconciled with the Neon-only physical runtime terminology and verified actual bindings; the logical domain labels need not be renamed solely because Neon is the physical database.
+3. The database-entity-persistence inventory contains an ENT-CREDENTIAL record marked PROPOSED / VERIFIED persistence and points to legacy D1 implementation paths and a D1 adapter, while current source/PR evidence records the credential runtime retirement and the Better Auth successor-parity audit as unresolved. This record is internally inconsistent and should be corrected only after successor parity is verified.
+4. Current inventory status (e.g. DISCOVERED or NOT_GREEN) must not be promoted by documentation-only assertions. Code, route, schema, tests, and runtime evidence remain separate.
+
+## Phase-1 scope and evidence limits
+This snapshot does not claim exhaustive inspection of all 3,988 tree entries, all code, all bindings, all migrations, all CI, all PRs, nor any live Neon/Cloudflare state. No local checkout or tests were run. It identifies high-priority baseline drift to drive targeted verification and remediation.
+
+## Phase-1 exit criteria
+- Establish a reconciled, source-backed list of active Worker IDs/entrypoints, deployment configs, resource bindings and database access boundaries.
+- Reconcile current README/contract/inventory contradictions without deleting historical lineage.
+- Separate confirmed source state, contract state, runtime evidence and production acceptance.
+- Freeze a short current architecture index with links to evidence and the next audit queue.
+- No release or GREEN status until applicable gates are independently verified.
