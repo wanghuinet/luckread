@@ -511,6 +511,36 @@
       "cache": "NO_STORE"
     },
     {
+      "operationId": "receiveSumsubBuyerJurisdictionWebhook",
+      "method": "POST",
+      "publicPath": "/api/v1/webhooks/sumsub/buyer-jurisdiction",
+      "internalPath": "/internal/webhooks/sumsub/buyer-jurisdiction",
+      "principalRequired": false,
+      "authentication": "W07 verifies Sumsub X-Payload-Digest over exact raw request bytes using the explicitly supplied X-Payload-Digest-Alg and SUMSUB_WEBHOOK_SECRET.",
+      "provider": "sumsub",
+      "maximumBodyBytes": 1048576,
+      "requiredHeaders": [
+        "X-Payload-Digest",
+        "X-Payload-Digest-Alg"
+      ],
+      "forwardedHeaders": [
+        "X-Payload-Digest",
+        "X-Payload-Digest-Alg",
+        "X-LuckRead-Caller",
+        "X-LuckRead-Transport-Version",
+        "X-LuckRead-Correlation-Id"
+      ],
+      "forbiddenForwarding": [
+        "cookie",
+        "authorization",
+        "arbitrary client headers",
+        "parsed or re-serialized body"
+      ],
+      "rawBodyPreserved": true,
+      "acknowledgement": "200 only after signed event receipt is durably recorded; 401 for invalid digest; 503 when configuration or persistence is unavailable. A receipt does not promote buyer evidence or authorize an order.",
+      "cache": "NO_STORE"
+    },
+    {
       "operationId": "receiveRevenueCatWebhook",
       "method": "POST",
       "publicPath": "/api/v1/webhooks/revenuecat",
