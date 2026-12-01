@@ -147,7 +147,7 @@ describe('v1 commerce order adapter', () => {
     expect(w07OrderRuntime).toContain('if (!dependencies.resolvePricing)')
     expect(w07OrderRuntime).toContain('await dependencies.resolvePricing(validatedRequest, marketAdmission)')
     expect(w07Binding.operations.find((x: { operationId: string }) => x.operationId === 'createCommerceOrder')?.successRule)
-      .toContain('must return 503 without order writes')
+      .toContain('W07 returns 503 without order writes')
     expect(wrangler).toContain('"binding": "W07_SUBSCRIPTION"')
     expect(wrangler).not.toContain('"binding": "D1_04"')
   })
