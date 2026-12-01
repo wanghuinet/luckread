@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
   "title": "LuckRead W07 Merchant Seller PostgreSQL 18 Schema Contract",
   "version": "1.0.0",
-  "status": "W07_MERCHANT_SELLER_LOCAL_POSTGRES18_REHEARSAL_PASSED",
+  "status": "W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PENDING",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -23,9 +23,12 @@
       "Store",
       "MerchantQualification",
       "MerchantStaff",
-      "MerchantScope"
+      "MerchantScope",
+      "CreatorMerchantAssociation",
+      "MerchantMarketAdmission",
+      "JurisdictionPolicyVersion"
     ],
-    "identityAuthority": "W02",
+    "identityAuthority": "W02_USER_IDENTITY_AND_W08_CREATOR_IDENTITY",
     "auditAuthority": "W06",
     "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql"
   },
@@ -101,6 +104,70 @@
           "ACTIVE",
           "REVOKED"
         ]
+      },
+      "creator_merchant_associations": {
+        "primaryKey": "association_id",
+        "creatorIdentityAuthority": "W08",
+        "requestingActorIdentityAuthority": "W02",
+        "reviewAuthority": "W06",
+        "status": [
+          "PENDING_REVIEW",
+          "ACTIVE",
+          "SUSPENDED",
+          "REVOKED"
+        ],
+        "activeRequires": [
+          "review_decision_ref",
+          "reviewed_by_user_id",
+          "effective_at"
+        ],
+        "crossDomainForeignKeys": 0
+      },
+      "merchant_market_admissions": {
+        "primaryKey": "admission_id",
+        "unique": [
+          "creator_id",
+          "market_code",
+          "version"
+        ],
+        "state": [
+          "SELECTED",
+          "REVIEW_REQUIRED",
+          "ACTIVE",
+          "SUSPENDED",
+          "UNSUPPORTED"
+        ],
+        "activeRequires": [
+          "seller_qualification_ref",
+          "legal_policy_ref",
+          "tax_policy_version",
+          "tax_decision_ref",
+          "psp_route_ref",
+          "review_decision_ref",
+          "effective_at"
+        ]
+      },
+      "jurisdiction_policy_versions": {
+        "primaryKey": "policy_id",
+        "unique": [
+          "market_code",
+          "product_type",
+          "transaction_type",
+          "policy_version"
+        ],
+        "appendOnly": true,
+        "status": [
+          "DRAFT",
+          "REVIEW_REQUIRED",
+          "APPROVED",
+          "RETIRED"
+        ],
+        "approvedRequires": [
+          "approval_ref",
+          "approved_by_user_id",
+          "tax_calculation_provider_ref",
+          "psp_route_policy_ref"
+        ]
       }
     },
     "explicitIndexNames": [
@@ -111,7 +178,11 @@
       "ux_merchant_staff_active_user",
       "ux_merchant_staff_active_owner",
       "ux_merchant_scopes_active_resource",
-      "ix_merchant_scopes_staff_status"
+      "ix_merchant_scopes_staff_status",
+      "ix_creator_merchant_associations_creator_state",
+      "ux_merchant_market_admissions_creator_market_version",
+      "ix_merchant_market_admissions_market_state",
+      "ix_jurisdiction_policy_market_effective"
     ],
     "triggerNames": [
       "merchant_primary_store_guard",
@@ -138,20 +209,22 @@
       "scope_identity_immutable",
       "scope_version_guard",
       "scope_transition_guard",
-      "scope_retained"
+      "scope_retained",
+      "jurisdiction_policy_no_update",
+      "jurisdiction_policy_no_delete"
     ],
     "totals": {
-      "tables": 5,
-      "explicitIndexes": 8,
-      "triggers": 25,
-      "triggerFunctions": 1,
+      "tables": 8,
+      "explicitIndexes": 12,
+      "triggers": 27,
+      "triggerFunctions": 2,
       "foreignKeys": 0
     },
     "cumulativeAfterThisSlice": {
-      "tables": 20,
-      "explicitIndexes": 39,
-      "triggers": 97,
-      "triggerFunctions": 7,
+      "tables": 23,
+      "explicitIndexes": 43,
+      "triggers": 99,
+      "triggerFunctions": 8,
       "foreignKeys": 0
     }
   },
@@ -165,41 +238,26 @@
   "verification": {
     "postgresImage": "postgres:18.6",
     "database": "luckread_finance_schema",
-    "tables": 5,
-    "explicitIndexes": 8,
-    "triggers": 25,
-    "triggerFunctions": 1,
+    "tables": 8,
+    "explicitIndexes": 12,
+    "triggers": 27,
+    "triggerFunctions": 2,
     "foreignKeys": 0,
-    "cumulativeTables": 20,
-    "cumulativeExplicitIndexes": 39,
-    "cumulativeTriggers": 97,
-    "cumulativeTriggerFunctions": 7,
+    "cumulativeTables": 23,
+    "cumulativeExplicitIndexes": 43,
+    "cumulativeTriggers": 99,
+    "cumulativeTriggerFunctions": 8,
     "cumulativeForeignKeys": 0,
     "fixtureRowsAfterRollback": 0,
     "localRehearsalEvidence": {
-      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
-      "workflowRunId": 46151139622,
-      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46151139622",
-      "verifiedHeadSha": "adcf83456b9ef273cb4a495482b722a7fc8ca57f",
-      "pullRequestMergeCommitSha": "a2b17d140ba31aa1a77b0a475fc7e495050b2a42",
-      "postgresVersion": "18.6",
-      "database": "luckread_finance_schema",
-      "newSliceTables": 5,
-      "newSliceExplicitIndexes": 8,
-      "newSliceTriggers": 25,
-      "newSliceTriggerFunctions": 1,
-      "cumulativeTables": 20,
-      "cumulativeExplicitIndexes": 39,
-      "cumulativeTriggers": 97,
-      "cumulativeTriggerFunctions": 7,
-      "foreignKeys": 0,
-      "merchantSellerFixtureRowsAfterRollback": 0,
+      "status": "PENDING_EXACT_COMMIT_POSTGRES18_REHEARSAL",
+      "workflowRunId": null,
+      "workflowUrl": null,
+      "verifiedHeadSha": null,
       "remoteNeonTouched": false,
       "cloudflareD1Touched": false,
       "businessDataImported": false,
-      "productionCutoverAuthorized": false,
-      "evidenceArtifactId": 15265772730,
-      "evidenceArtifactSha256": "sha256:b83b137f04c694b76e8a735e34238157cfc3043ed9e1e14f0143113e4d45c98b"
+      "productionCutoverAuthorized": false
     }
   },
   "scope": {
@@ -208,7 +266,10 @@
       "merchant_stores",
       "merchant_qualifications",
       "merchant_staff",
-      "merchant_scopes"
+      "merchant_scopes",
+      "creator_merchant_associations",
+      "merchant_market_admissions",
+      "jurisdiction_policy_versions"
     ],
     "sourceContracts": [
       "docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md",
