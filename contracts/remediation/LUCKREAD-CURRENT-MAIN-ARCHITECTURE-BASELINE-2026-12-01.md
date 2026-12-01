@@ -70,3 +70,11 @@ This config sample does not verify the deployed config actually selected, deploy
 - W09 README and generated schema artifacts retain historical D1-03 naming for domain lineage. Do not globally rename this terminology; distinguish logical lineage from physical runtime and admitted schema authority.
 
 Next source verification must inspect W06 AuditEvent adapter call paths, W09 schema owner admission, W05 delegation and database target/role evidence before accepting or changing the architecture contract.
+
+## W06/W09 source-level cross-check
+
+- W06 `audit-event-store-postgres.ts` imports and enforces W09's `assertW09AuditEventStatement` guard before constructing the PostgreSQL audit-event store. W06 store uses native PostgreSQL SELECT/INSERT statements on `audit_events`.
+- W09's adapter implementation itself is an append-only SQL policy guard, but its header comment describes a D1 compatibility translator/fallback and is inconsistent with W06 current README/source. This is stale provenance text requiring correction after confirming guard tests and current CI admission.
+- W05's `notification-push-endpoint-access-store-postgres.ts` performs scoped SQL against the W09-owned `notification_push_endpoints` table (recipient listing, endpoint ownership lookup, conditional token clearing); this aligns with a narrowly scoped delegation, not schema ownership.
+- W09 owner reconciliation remains partial: `AuditEvent` and `NotificationPushEndpoint` have admitted schema sources; `PlatformRuntime`, `ReconciliationOperation`, and `RecoveryOperation` remain explicitly non-admitted. Do not fabricate physical tables to resolve logical ownership.
+- W06/W09/W05 selected source/config cross-check is evidence from repository files only. Rehearsal workflow status and remote Neon schema/roles still require Phase 2 verification.
