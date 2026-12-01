@@ -117,7 +117,7 @@ INSERT INTO merchant_market_admissions
 VALUES ('mma_test_0002','creator-test-1','mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA','US','SELECTED',2,2,
         'US','LLC','US','w02-user-1',now()+interval '1 second',1,now()+interval '1 second',now()+interval '1 second');
 
-DO $
+DO $ 
 BEGIN
   BEGIN
     INSERT INTO merchant_market_admissions
