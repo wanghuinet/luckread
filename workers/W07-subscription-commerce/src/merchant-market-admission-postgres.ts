@@ -37,10 +37,13 @@ function unavailable(): never {
  * marketCode must be supplied by the trusted W01 transaction-jurisdiction resolver;
  * this function deliberately does not infer it from browser input, IP, locale or profile.
  */
+export type MerchantMarketReviewDecisionVerifier = (input:Readonly<{decisionId:string;creatorId:string;merchantId:string;marketCode:string;associationVersion:number;declarationVersion:number;policyVersion:string}>)=>Promise<boolean>
+
 export async function resolveActiveCreatorMarketAdmission(
   db: W07WebhookPostgresPool,
   creatorId: string,
   marketCode: string,
+  verifyReviewDecision: MerchantMarketReviewDecisionVerifier,
 ): Promise<ActiveCreatorMarketAdmission> {
   if (typeof creatorId !== 'string' || creatorId.length < 1 || creatorId.length > 128 ||
       !MARKET_CODE_PATTERN.test(marketCode)) {
@@ -125,6 +128,22 @@ export async function resolveActiveCreatorMarketAdmission(
   if (numericFields.some((field) => !Number.isSafeInteger(Number(row[field])) || Number(row[field]) < 1)) {
     throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
   }
+
+  let reviewVerified=false
+  try {
+    reviewVerified=await verifyReviewDecision({
+      decisionId:row.review_decision_ref as string,
+      creatorId:row.creator_id as string,
+      merchantId:row.merchant_id as string,
+      marketCode:row.market_code as string,
+      associationVersion:Number(row.association_version),
+      declarationVersion:Number(row.declaration_version),
+      policyVersion:row.legal_policy_ref as string,
+    })
+  } catch {
+    throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+  }
+  if(!reviewVerified) unavailable()
 
   return {
     creatorId: row.creator_id as string,
