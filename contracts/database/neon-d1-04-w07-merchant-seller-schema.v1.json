@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
   "title": "LuckRead W07 Merchant Seller PostgreSQL 18 Schema Contract",
   "version": "1.0.3",
-  "status": "LOCAL_POSTGRES18_REHEARSAL_PENDING",
+  "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -405,15 +405,15 @@
   "verification": {
     "postgresImage": "postgres:18.6",
     "database": "luckread_finance_schema",
-    "tables": 5,
-    "explicitIndexes": 8,
-    "triggers": 25,
+    "tables": 8,
+    "explicitIndexes": 12,
+    "triggers": 29,
     "triggerFunctions": 1,
     "foreignKeys": 0,
-    "cumulativeTables": 20,
-    "cumulativeExplicitIndexes": 39,
+    "cumulativeTables": 23,
+    "cumulativeExplicitIndexes": 43,
     "cumulativeTriggers": 103,
-    "cumulativeTriggerFunctions": 7,
+    "cumulativeTriggerFunctions": 8,
     "cumulativeForeignKeys": 0,
     "fixtureRowsAfterRollback": 0,
     "localRehearsalEvidence": {
@@ -442,34 +442,13 @@
       "evidenceArtifactSha256": "sha256:b83b137f04c694b76e8a735e34238157cfc3043ed9e1e14f0143113e4d45c98b"
     },
     "admissionExtensionRehearsal": {
-      "status": "PENDING_AFTER_REQUIRED_POLICY_HASH_COLUMN_CHANGE",
-      "postgresVersion": "18.6",
-      "requiredRerun": true,
-      "supersedesHistoricalEvidence": false,
-      "historicalEvidenceRunId": 46604300301,
-      "historicalEvidenceHeadSha": "2fa4e55313fac5d5b1ae31277a2f41c433891154",
-      "reason": "The jurisdiction_policy_versions table now requires policy_hash and the W07 PostgreSQL 18 fixture/verifier asserts the new column and format constraint. The prior admission-extension rehearsal predates this schema change and cannot validate the current migration artifact.",
-      "remoteNeonTouched": false,
-      "cloudflareD1Touched": false,
-      "businessDataImported": false,
-      "productionCutoverAuthorized": false
-    },
-    "newSliceTriggers": 29,
-    "admissionGuardCases": [
-      "association revocation remains possible after merchant restriction",
-      "SELECTED declaration cannot be inserted without the exact existing creator/merchant association version",
-      "market admission can transition to UNSUPPORTED after association revocation and version advance"
-    ],
-    "status": "LOCAL_POSTGRES18_REHEARSAL_PENDING",
-    "pendingReason": "The required policy_hash column and updated rehearsal fixture have changed the exact W07 D1-04 schema artifact; run a fresh PostgreSQL 18 rehearsal on the current PR HEAD before treating this schema slice as rehearsed.",
-    "historicalAdmissionExtensionRehearsal": {
       "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
       "postgresVersion": "18.6",
-      "workflowRunId": 46604300301,
-      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46604300301",
-      "verifiedHeadSha": "2fa4e55313fac5d5b1ae31277a2f41c433891154",
-      "artifactId": 15464698402,
-      "artifactSha256": "sha256:39ad29e7674182d3e0ad7e766bbcd8cd3b3de958ec08bc9a79a5e236432eccd8",
+      "workflowRunId": 46690399945,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46690399945",
+      "verifiedHeadSha": "5bfe8ed51810199daf9bd9fe8293b9ce99094321",
+      "artifactId": 15509449489,
+      "artifactSha256": "sha256:bffa57a5ab80245f90b191fcdc9b883b2caadc106017dd58c878ae4d45d3d5f3",
       "catalog": {
         "tables": 23,
         "explicitIndexes": 43,
@@ -484,7 +463,17 @@
       "cloudflareD1Touched": false,
       "businessDataImported": false,
       "productionCutoverAuthorized": false
-    }
+    },
+    "newSliceTriggers": 29,
+    "admissionGuardCases": [
+      "association revocation remains possible after merchant restriction",
+      "SELECTED declaration cannot be inserted without the exact existing creator/merchant association version",
+      "market admission can transition to UNSUPPORTED after association revocation and version advance"
+    ],
+    "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+    "newSliceTables": 8,
+    "newSliceExplicitIndexes": 12,
+    "newSliceTriggerFunctions": 1
   },
   "scope": {
     "includedTables": [
