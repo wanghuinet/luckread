@@ -296,8 +296,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     }
     assertD104Target(contract,'W07 slice ' + (index + 1))
     if (!contract.status?.includes('POSTGRES18_REHEARSAL_PASSED') &&
-        !contract.status?.includes('LOCAL_POSTGRES18_REHEARSAL_PASSED') &&
-        !(index===6 && contract.status==='W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PENDING')) {
+        !contract.status?.includes('LOCAL_POSTGRES18_REHEARSAL_PASSED')) {
       fail('W07 slice contract lacks a PG18 local rehearsal: ' + contractPaths[index])
     }
     if (contract.primaryOwner?.migrationArtifact !== expectedArtifact ||
@@ -321,7 +320,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       fail('W07 slice source migration does not match its schema contract: ' + contractPaths[index])
     }
     allSourcePaths.push(...entrySources)
-    const sliceEvidence = contract.verification?.localRehearsalEvidence
+    const sliceEvidence = index===6
+      ? contract.verification?.admissionExtensionRehearsal
+      : contract.verification?.localRehearsalEvidence
     const safety = contract.safety
     const noRemoteOperations = contract.verification?.noRemoteOperations ?? []
     const safetyDeclared = safety
@@ -333,14 +334,31 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
         noRemoteOperations.includes('no Cloudflare D1 writes') &&
         noRemoteOperations.includes('no business data import') &&
         noRemoteOperations.includes('no production cutover')
+    const admissionCatalog = sliceEvidence?.catalog
+    const admissionEvidenceComplete = index!==6 || (
+      sliceEvidence?.status === 'LOCAL_POSTGRES18_REHEARSAL_PASSED' &&
+      Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
+      /^([0-9a-f]{40})$/.test(sliceEvidence?.verifiedHeadSha ?? '') &&
+      Number.isSafeInteger(sliceEvidence?.artifactId) &&
+      /^sha256:[0-9a-f]{64}$/.test(sliceEvidence?.artifactSha256 ?? '') &&
+      admissionCatalog?.tables === 23 &&
+      admissionCatalog?.explicitIndexes === 43 &&
+      admissionCatalog?.constraintIndexes === 38 &&
+      admissionCatalog?.triggers === 103 &&
+      admissionCatalog?.triggerFunctions === 8 &&
+      admissionCatalog?.foreignKeys === 0 &&
+      admissionCatalog?.businessRows === 0 &&
+      sliceEvidence?.fixtureRowsAfterRollback === 0
+    )
     if (sliceEvidence?.postgresVersion !== '18.6' ||
-        (index!==6 && !Number.isSafeInteger(sliceEvidence?.workflowRunId)) ||
+        !Number.isSafeInteger(sliceEvidence?.workflowRunId) ||
+        !admissionEvidenceComplete ||
         !safetyDeclared ||
         sliceEvidence?.remoteNeonTouched === true ||
         sliceEvidence?.cloudflareD1Touched === true ||
         sliceEvidence?.businessDataImported === true ||
         sliceEvidence?.productionCutoverAuthorized === true) {
-      fail('W07 slice evidence must remain local-only and empty-data: ' + contractPaths[index])
+      fail('W07 slice evidence must remain exact-commit, local-only and empty-data: ' + contractPaths[index])
     }
   }
   if (JSON.stringify(allSourcePaths) !== JSON.stringify(sourcePaths)) {
