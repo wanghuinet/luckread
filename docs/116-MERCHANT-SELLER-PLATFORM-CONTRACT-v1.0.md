@@ -285,7 +285,7 @@ Each creator-market relationship must be independently qualified and versioned a
 
 Qualification must reference verified identity/entity evidence, seller capability, applicable registrations/permits, tax-registration references and required PSP onboarding status. Raw KYC/KYB/tax evidence remains in its approved protected evidence system; Merchant stores only scoped references, status, expiry, verification source and version.
 
-The platform must separately resolve the legally applicable seller, deemed-supplier or marketplace-facilitator role for each transaction. Creator-as-seller remains the default product model, but mandatory jurisdiction rules prevail. Merchant qualification is not a legal opinion and cannot independently approve a market without the required legal/tax, consumer-protection and PSP admission evidence.
+The platform must separately resolve the product seller-of-record role and the tax collection/deemed-supplier role for each transaction. Creator remains the product seller-of-record under the approved product model. Depending on local law, tax collection may belong to Creator, the platform as a deemed supplier, or a marketplace facilitator; this tax role never silently changes the product seller. An unresolved or conflicting tax role blocks market admission. Merchant qualification is not a legal opinion and cannot independently approve a market without the required legal/tax, consumer-protection and PSP admission evidence.
 
 ## 11. Status
 
