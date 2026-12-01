@@ -39,3 +39,11 @@ Trace the historical W02-content credential modules through repository commit hi
 ## Limitations
 
 GitHub tree, workflow metadata, workflow definitions, and historical source snapshots were inspected via GitHub API. No local checkout, local test execution, or independent rerun of historical remote runtime probes was performed.
+
+## Repository history resolves the removal disposition
+
+Commit `2ecbbca631670dc75fe3b275689c1c09d4d6735b` (2026-10-01) canonicalized the worker path from W02-content to W02-identity. The historical credential modules and migration were relocated; the canonicalized tree contained the credential source and runtime evidence workflows under W02-identity.
+
+Commit `55d4aa31d8d86366356bb82de269c8fa0407847e` (2026-10-06), titled `refactor(1.1): retire redundant credential runtime`, explicitly states: “Remove unused credential runtime and registration materializer now that Better Auth owns account credentials and sessions.” The commit diff confirms removal of the AUTH-003 runtime-evidence workflow files and the redundant credential runtime/materializer code.
+
+**This is an intentional retirement, not an unexplained source loss.** However, the retirement message alone is not proof of complete AUTH-003 parity in Better Auth. The next audit must verify the Better Auth account-credential authority, permitted credential kinds and changes, verified-state enforcement, account recovery and session effects, user-facing route/UI behavior, and canonical entity/mapping disposition. The old standalone credential slice must not be reimplemented by default unless a specific parity gap is evidenced.
