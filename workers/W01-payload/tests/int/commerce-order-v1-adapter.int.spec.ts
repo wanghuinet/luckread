@@ -127,9 +127,11 @@ describe('v1 commerce order adapter', () => {
     expect(w07MarketAdmission).toContain("c.status = 'ACTIVE'")
   })
 
-  it('keeps order writes fail-closed while authoritative discount/tax pricing is not admitted', () => {
+  it('keeps paid order creation fail-closed until trusted buyer market and authoritative pricing/tax are admitted', () => {
+    expect(w07OrderRuntime).toContain('if (!dependencies.resolveMarketAdmission)')
+    expect(w07OrderRuntime).toContain('await dependencies.resolveMarketAdmission(validatedRequest)')
     expect(w07OrderRuntime).toContain('if (!dependencies.resolvePricing)')
-    expect(w07OrderRuntime).toContain('Order creation is disabled until the authoritative pricing and tax decision is admitted')
+    expect(w07OrderRuntime).toContain('await dependencies.resolvePricing(validatedRequest, marketAdmission)')
     expect(w07Binding.operations.find((x: { operationId: string }) => x.operationId === 'createCommerceOrder')?.successRule)
       .toContain('must return 503 without order writes')
     expect(wrangler).toContain('"binding": "W07_SUBSCRIPTION"')
