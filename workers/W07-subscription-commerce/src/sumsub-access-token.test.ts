@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { createSumsubBuyerVerificationSession, SumsubAccessTokenError } from './sumsub-access-token.js'
 
 describe('Sumsub buyer verification access token', () => {
-  const env = { SUMSUB_APP_TOKEN: 'app-token', SUMSUB_SECRET_KEY: 'secret', SUMSUB_VERIFICATION_LEVEL: 'buyer-address-proof' }
+  const env = { SUMSUB_APP_TOKEN: 'app-token', SUMSUB_SECRET_KEY: 'secret', SUMSUB_VERIFICATION_LEVEL: 'buyer-address-proof', SUMSUB_ENVIRONMENT: 'sandbox' }
 
   it('signs the exact SDK access-token request and binds the authenticated buyer', async () => {
     const fetcher = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
