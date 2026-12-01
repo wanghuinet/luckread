@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
   "title": "LuckRead W07 Merchant Seller PostgreSQL 18 Schema Contract",
   "version": "1.0.0",
-  "status": "W07_MERCHANT_SELLER_LOCAL_POSTGRES18_REHEARSAL_PASSED",
+  "status": "W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PENDING",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -211,19 +211,23 @@
       "scope_transition_guard",
       "scope_retained",
       "jurisdiction_policy_no_update",
-      "jurisdiction_policy_no_delete"
+      "jurisdiction_policy_no_delete",
+      "creator_merchant_association_write_guard",
+      "creator_merchant_association_retained",
+      "merchant_market_admission_write_guard",
+      "merchant_market_admission_retained"
     ],
     "totals": {
       "tables": 8,
       "explicitIndexes": 12,
-      "triggers": 27,
+      "triggers": 31,
       "triggerFunctions": 2,
       "foreignKeys": 0
     },
     "cumulativeAfterThisSlice": {
       "tables": 23,
       "explicitIndexes": 43,
-      "triggers": 99,
+      "triggers": 103,
       "triggerFunctions": 8,
       "foreignKeys": 0
     }
@@ -245,7 +249,7 @@
     "foreignKeys": 0,
     "cumulativeTables": 20,
     "cumulativeExplicitIndexes": 39,
-    "cumulativeTriggers": 97,
+    "cumulativeTriggers": 103,
     "cumulativeTriggerFunctions": 7,
     "cumulativeForeignKeys": 0,
     "fixtureRowsAfterRollback": 0,
@@ -284,7 +288,8 @@
       "cloudflareD1Touched": false,
       "businessDataImported": false,
       "productionCutoverAuthorized": false
-    }
+    },
+    "newSliceTriggers": 29
   },
   "scope": {
     "includedTables": [
