@@ -229,7 +229,8 @@
           "approved MEMBERSHIP or SUBSCRIPTION jurisdiction policy",
           "tax policy version matches approved jurisdiction policy",
           "PSP route matches approved jurisdiction policy",
-          "market admission must remain anchored to exact current non-revoked association even before activation"
+          "market admission must remain anchored to exact current non-revoked association even before activation",
+          "active admission requires exact current active association version; blocked states may retain the older immutable association snapshot after revocation"
         ],
         "retained": true,
         "declarationSnapshot": {
@@ -253,9 +254,8 @@
           "purpose": "Creator-declared facts only; not seller qualification, legal approval, tax registration or market activation"
         },
         "allStatesRequire": [
-          "existing non-closed merchant",
-          "exact existing creator/merchant association version",
-          "association status is not REVOKED"
+          "existing merchant",
+          "existing creator/merchant association version at or beyond the submitted association_version snapshot"
         ],
         "progressStatesRequire": [
           "SELECTED",
@@ -263,8 +263,12 @@
           "ACTIVE"
         ],
         "progressStateRestrictions": [
-          "merchant status PENDING or ACTIVE",
-          "association status PENDING_REVIEW or ACTIVE"
+          "exact current association version with status PENDING_REVIEW or ACTIVE",
+          "merchant status PENDING or ACTIVE"
+        ],
+        "terminalStatesAllowStaleAssociationVersion": [
+          "SUSPENDED",
+          "UNSUPPORTED"
         ]
       },
       "jurisdiction_policy_versions": {
@@ -434,7 +438,8 @@
     "newSliceTriggers": 29,
     "admissionGuardCases": [
       "association revocation remains possible after merchant restriction",
-      "SELECTED declaration cannot be inserted without the exact existing creator/merchant association version"
+      "SELECTED declaration cannot be inserted without the exact existing creator/merchant association version",
+      "market admission can transition to UNSUPPORTED after association revocation and version advance"
     ]
   },
   "scope": {
