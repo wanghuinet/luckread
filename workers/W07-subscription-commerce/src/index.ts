@@ -663,7 +663,7 @@ export default {
           const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
           const w06=runtimeEnv.W06_GOVERNANCE
           if(!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
-          return resolveActiveCreatorMarketAdmission(
+          const admission = await resolveActiveCreatorMarketAdmission(
             financePool,
             (snapshot as { creatorId: string }).creatorId,
             marketCode,
@@ -686,6 +686,10 @@ export default {
                 (payload as Record<string,unknown>).verified===true
             },
           )
+          return { ...admission, buyerMarketDeclaration: {
+            marketCode, evidenceType: 'BUYER_DECLARATION' as const,
+            evidenceStatus: 'DECLARED_UNVERIFIED' as const, resolvedAt: new Date().toISOString(),
+          } }
         },
         ...(isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
           ? { resolvePricing: (input: unknown) => resolveDemoCommercePricing(runtimeEnv, input) }

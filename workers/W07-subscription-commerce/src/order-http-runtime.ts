@@ -72,6 +72,7 @@ function attachMarketAdmissionSnapshot(
     sellerEstablishmentCountry: admission.sellerEstablishmentCountry,
     sellerLegalForm: admission.sellerLegalForm,
     sellerTaxResidenceCountry: admission.sellerTaxResidenceCountry,
+    ...(admission.buyerMarketDeclaration ? { buyerMarketDeclaration: admission.buyerMarketDeclaration } : {}),
   };
   return {
     ...priced,

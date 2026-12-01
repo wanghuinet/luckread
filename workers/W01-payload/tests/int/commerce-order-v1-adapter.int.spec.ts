@@ -10,6 +10,7 @@ const w06Binding = JSON.parse(read('../../contracts/transport/W01-W06-moderation
 const createRoute = read('src/app/api/v1/commerce/orders/route.ts')
 const getRoute = read('src/app/api/v1/commerce/orders/[orderId]/route.ts')
 const client = read('src/commerce/w07-commerce-client.ts')
+const subscriptionClient = read('src/subscription/w07-subscription-client.ts')
 const w06Client = read('src/moderation/w06-moderation-client.ts')
 const w06Runtime = read('../W06-governance/src/index.ts')
 const w07OrderRuntime = read('../W07-subscription-commerce/src/order-http-runtime.ts')

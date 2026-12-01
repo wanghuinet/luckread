@@ -24,6 +24,7 @@ export async function callW07Subscription(input: {
   method: string
   principal: ContentPrincipal
   verifiedCreatorId?: string
+  resolvedBuyerMarketCode?: string
   body?: unknown
 }): Promise<Response> {
   const service = await getW07Service()
@@ -34,6 +35,11 @@ export async function callW07Subscription(input: {
     'X-LuckRead-Principal-User-Id': input.principal.userId,
   })
   if (input.principal.layer) headers.set('X-LuckRead-Principal-Layer', input.principal.layer)
+  if (input.resolvedBuyerMarketCode !== undefined) {
+    const marketCode = input.resolvedBuyerMarketCode
+    if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(marketCode)) throw new W07SubscriptionClientError(400, 'VALIDATION_FAILED', 'Buyer billing market is invalid')
+    headers.set('X-LuckRead-Resolved-Buyer-Market', marketCode)
+  }
   if (input.verifiedCreatorId !== undefined) {
     const creatorId = input.verifiedCreatorId.trim()
     if (!creatorId || creatorId.length > 256) throw new W07SubscriptionClientError(403, 'PERMISSION_DENIED', 'Creator identity is unavailable')
