@@ -157,25 +157,35 @@ test('rejects malformed creator filters before transport', () => {
 
 test('creates a fixed-price membership order without client price assertions', async () => {
   const planId = 'plan_' + 'a'.repeat(64);
-  await createMembershipOrder(planId);
+  await createMembershipOrder(planId, { buyerMarketCode: 'SG' });
 
   expect(calls).toHaveLength(1);
   expect(calls[0]?.path).toBe('/commerce/orders');
   expect(calls[0]?.options.method).toBe('POST');
   expect(JSON.parse(calls[0]?.options.body)).toEqual({
+    buyerMarketCode: 'SG',
     items: [{ itemRef: planId, quantity: 1 }],
   });
 });
 
 test('passes only a bounded selected minor-unit amount for flexible membership checkout', async () => {
   const planId = 'plan_' + 'a'.repeat(64);
-  await createMembershipOrder(planId, { selectedAmountMinor: 1250, expectedAccountId: 'viewer-a' });
+  await createMembershipOrder(planId, { buyerMarketCode: 'US-CA', selectedAmountMinor: 1250, expectedAccountId: 'viewer-a' });
 
   expect(calls).toHaveLength(1);
   expect(JSON.parse(calls[0]?.options.body)).toEqual({
+    buyerMarketCode: 'US-CA',
     items: [{ itemRef: planId, quantity: 1, selectedAmountMinor: 1250 }],
   });
   expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
+});
+
+test('rejects missing or invalid buyer billing markets before transport', () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  for (const buyerMarketCode of [undefined, '', 'sg', 'ZZ', 'US-']) {
+    expect(() => createMembershipOrder(planId, { buyerMarketCode })).toThrow('buyer billing country/region');
+  }
+  expect(calls).toHaveLength(0);
 });
 
 test('rejects invalid flexible membership selections before transport', () => {
