@@ -308,7 +308,7 @@ export default {
         return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
       }
       const merchantMarketsMatch = /^\/merchant\/(mrc_[A-Za-z0-9]{26})\/markets$/.exec(paymentMethodPath)
-      const merchantMarketQualificationMatch = /^\\/merchant\\/(mrc_[A-Za-z0-9]{26})\\/markets\\/([A-Z]{2}(?:-[A-Z0-9]{1,8})?)\\/qualification$/.exec(paymentMethodPath)
+      const merchantMarketQualificationMatch = /^\/merchant\/(mrc_[A-Za-z0-9]{26})\/markets\/([A-Z]{2}(?:-[A-Z0-9]{1,8})?)\/qualification$/.exec(paymentMethodPath)
       if (request.method === 'POST' && merchantMarketQualificationMatch) {
         requireCreatorLayer(request)
         const creatorId = requireVerifiedCreatorId(request)
