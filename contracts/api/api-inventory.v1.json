@@ -274,6 +274,7 @@
         "POST /v1/payments/refunds",
         "POST /v1/subscriptions",
         "POST /v1/webhooks/hyperswitch",
+        "POST /v1/webhooks/sumsub/buyer-jurisdiction",
         "POST /v1/webhooks/revenuecat",
         "PUT /v1/membership/plans/{planId}"
       ]
