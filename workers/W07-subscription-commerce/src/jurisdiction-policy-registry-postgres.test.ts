@@ -162,7 +162,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
   function approvalPool(options: {
     policyStatus?: string
     policyHash?: string
-    previous?: { action: string; after_json: unknown }
+    previous?: { action: string; actor_json: unknown; after_json: unknown }
   } = {}) {
     const calls: Array<{ sql: string; values?: unknown[] }> = []
     const query = vi.fn(async (sql: string, values?: unknown[]) => {
@@ -235,7 +235,11 @@ describe('W07 jurisdiction policy review approval consumption', () => {
       providerCapabilitiesVerified: false,
     }
     const f = approvalPool({
-      previous: { action: 'jurisdiction.policy.review_approval_consumed', after_json: after },
+      previous: {
+        action: 'jurisdiction.policy.review_approval_consumed',
+        actor_json: { actorId: approvedInput.actorUserId, actorType: 'user' },
+        after_json: after,
+      },
     })
     const result = await consumeJurisdictionPolicyReviewApprovalPostgres(f.pool, approvedInput)
     expect(result.replayed).toBe(true)
@@ -246,6 +250,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
     const f = approvalPool({
       previous: {
         action: 'jurisdiction.policy.review_approval_consumed',
+        actor_json: { actorId: approvedInput.actorUserId, actorType: 'user' },
         after_json: {
           policyHash: approvedInput.policyHash,
           policyVersion: approvedInput.policyVersion,
