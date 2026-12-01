@@ -88,7 +88,7 @@ BEGIN
     RAISE EXCEPTION 'expected immutable creator identity';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-END $;
+END $$;
 
 UPDATE creator_merchant_associations
 SET status='ACTIVE',review_decision_ref='w06-association-review:test',
@@ -116,7 +116,7 @@ BEGIN
     RAISE EXCEPTION 'expected SELECTED market admission to require review state first';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-END $;
+END $$;
 
 UPDATE merchant_market_admissions
 SET state='REVIEW_REQUIRED',version=2,updated_at=now()+interval '1 second'
@@ -160,7 +160,7 @@ BEGIN
     RAISE EXCEPTION 'expected retained creator/merchant association';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-END $;
+END $$;
 
 DO $$
 BEGIN
@@ -203,7 +203,7 @@ BEGIN
     RAISE EXCEPTION 'expected retained merchant record';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-END $;
+END $$;
 
 -- Revocation remains possible after the merchant is restricted; it must not be
 -- blocked by the active-merchant prerequisite used for new/active associations.
@@ -212,7 +212,7 @@ SET state='SUSPENDED',version=4,updated_at=now()+interval '4 seconds'
 WHERE admission_id='mma_test_0001';
 
 UPDATE merchant_profiles
-SET status='RESTRICTED',version=2,updated_at=now()+interval '2 seconds'
+SET status='RESTRICTED',version=3,updated_at=now()+interval '2 seconds'
 WHERE merchant_id='mrc_AAAAAAAAAAAAAAAAAAAAAAAAAA';
 
 UPDATE creator_merchant_associations
