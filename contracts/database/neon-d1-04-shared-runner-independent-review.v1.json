@@ -13,13 +13,13 @@
     "sharedPostgres18WorkflowRunId": 46159151653,
     "sharedPostgres18WorkflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/42509822425",
     "admissionExtensionRehearsal": {
-      "status": "PENDING",
-      "commitSha": null,
+      "status": "PASSED",
+      "commitSha": "d7840d5da0a5d12c5fe82aa4d9fa1607e2844e77",
       "postgresMajor": 18,
-      "workflowRunId": null,
-      "workflowUrl": null,
-      "artifactId": null,
-      "artifactZipSha256": null,
+      "workflowRunId": 46563879250,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46563879250",
+      "artifactId": 15447411527,
+      "artifactZipSha256": "sha256:045fedb240a6665d688fea13decbb7713ba8c0fb247583a1953fcb3eda88516e",
       "catalog": {
         "tables": 23,
         "explicitIndexes": 43,
@@ -29,9 +29,10 @@
         "foreignKeys": 0,
         "businessRows": 0
       },
+      "fixtureRowsAfterRollback": 0,
       "remoteNeonTouched": false,
       "remoteApplyReady": false,
-      "note": "A new association-anchor guard was added after the prior successful rehearsal. Exact-commit PostgreSQL 18.6 rehearsal must rerun before this extension can be marked passed. Historical d1Postflight remains unchanged."
+      "note": "Exact source commit d7840d5da0a5d12c5fe82aa4d9fa1607e2844e77 passed PostgreSQL 18.6 local rehearsal. The reviewed source pin points to the evidence-bearing schema contract; historical d1Postflight is preserved."
     },
     "d1Postflight": {
       "domainId": "D1-04",
@@ -246,7 +247,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
-        "gitBlobSha1": "6ec3828f5dfe3dac8d50ca1a1aaef2c14a283897"
+        "gitBlobSha1": "39a2531125d42749de727aaa4b00ebf759e1a5c2"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
