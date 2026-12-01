@@ -182,7 +182,7 @@ test('passes only a bounded selected minor-unit amount for flexible membership c
 
 test('rejects missing or invalid buyer billing markets before transport', () => {
   const planId = 'plan_' + 'a'.repeat(64);
-  for (const buyerMarketCode of [undefined, '', 'sg', 'ZZ', 'US-']) {
+  for (const buyerMarketCode of [undefined, '', 'sg', 'Z9', 'US-']) {
     expect(() => createMembershipOrder(planId, { buyerMarketCode })).toThrow('buyer billing country/region');
   }
   expect(calls).toHaveLength(0);
