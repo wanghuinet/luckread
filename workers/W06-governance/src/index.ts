@@ -1243,6 +1243,19 @@ export default {
         const rawLimit = url.searchParams.get('limit')
         const limit = rawLimit === null ? 25 : Number(rawLimit)
         const data = await createPostgresMerchantMarketReviewStore(getW06ModerationPostgresPool(env)).listPending(limit)
+        const auditEvent: AuditEvent = {
+          eventId: 'evt_market_review_queue_read_' + crypto.randomUUID().replaceAll('-', ''),
+          requestId: principal.requestId,
+          traceId: principal.correlationId,
+          actor: { actorId: principal.userId, actorType: 'user', layer: principal.layer as AuditEvent['actor']['layer'] },
+          action: 'merchant.market.review_queue.read',
+          targetType: 'MerchantMarketReviewQueue',
+          targetId: 'platform',
+          before: {},
+          after: { limit, returnedCount: data.length },
+          occurredAt: new Date().toISOString(),
+        }
+        await getW06AuditEventStore(env).append(auditEvent)
         return json({data,limit,requestId:principal.requestId})
       } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
     }

@@ -62,7 +62,6 @@
         "X-LuckRead-Authz-Policy-Version",
         "X-LuckRead-Authz-Subject-Id",
         "X-LuckRead-Authz-Layer",
-        "X-LuckRead-Authz-Resource-Scope",
         "X-LuckRead-Authz-Resource-Scope"
       ],
       "clientWritable": false,
@@ -189,4 +188,4 @@
     "merchant-market reviewer permission grant and minimum L7 negative evidence",
     "applicant self-review denial and append-only decision ledger evidence"
   ]
-}
+}\n
