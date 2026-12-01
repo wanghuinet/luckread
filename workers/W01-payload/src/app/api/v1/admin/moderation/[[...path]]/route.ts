@@ -267,6 +267,11 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
   if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') {
     return new Response(null, { status: 405, headers: { Allow: 'POST', 'cache-control': 'no-store' } })
   }
+
+  if (parts.length === 3 && parts[0] === 'jurisdiction-policy' &&
+      parts[1] === 'approvals' && parts[2] === 'consume') {
+    return new Response(null, { status: 405, headers: { Allow: 'POST', 'cache-control': 'no-store' } })
+  }
   return run(request, context)
 }
 
