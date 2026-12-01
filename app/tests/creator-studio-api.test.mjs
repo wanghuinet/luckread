@@ -168,7 +168,7 @@ test('creator studio exposes market onboarding and clears market draft state on 
   expect(screen).toContain('setMarketMerchantId(\'\')');
   expect(screen).toContain('setIdentityRef(\'\')');
   expect(screen).toContain('setMarketCodes(\'\')');
-  expect(screen).toContain('不会因此开放销售或收款');
+  expect(screen).toContain('不会立即开放销售或收款');
 });
 
 
@@ -210,7 +210,7 @@ test('creator studio exposes qualification review state and clears it on account
   expect(screen).toContain('fetchMyCreatorMarkets');
   expect(screen).toContain('submitMyCreatorMarketQualification');
   expect(screen).toContain('读取已声明市场状态');
-  expect(screen).toContain('市场资格申请已提交审核');
+  expect(screen).toContain('资格申请已提交审核');
   expect(screen).toContain("setMarketDeclarations([])");
   expect(screen).toContain('不要填写网址、证件号码或银行卡资料');
 });
