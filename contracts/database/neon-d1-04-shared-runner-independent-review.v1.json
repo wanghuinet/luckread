@@ -13,12 +13,13 @@
     "sharedPostgres18WorkflowRunId": 46159151653,
     "sharedPostgres18WorkflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/42509822425",
     "admissionExtensionRehearsal": {
-      "status": "PENDING",
-      "commitSha": null,
+      "status": "PASSED",
+      "commitSha": "d7840d5da0a5d12c5fe82aa4d9fa1607e2844e77",
       "postgresMajor": 18,
-      "workflowRunId": null,
-      "artifactId": null,
-      "artifactZipSha256": null,
+      "workflowRunId": 46563879250,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46563879250",
+      "artifactId": 15447411527,
+      "artifactZipSha256": "sha256:045fedb240a6665d688fea13decbb7713ba8c0fb247583a1953fcb3eda88516e",
       "catalog": {
         "tables": 23,
         "explicitIndexes": 43,
@@ -30,7 +31,7 @@
       },
       "remoteNeonTouched": false,
       "remoteApplyReady": false,
-      "note": "This extension evidence is pending an exact-commit local PostgreSQL 18.6 rehearsal. The historical d1Postflight below is immutable and must not be rewritten as proof of the extension."
+      "note": "Exact source commit d7840d5da0a5d12c5fe82aa4d9fa1607e2844e77 passed the PostgreSQL 18.6 local rehearsal with strict shell pipefail and ON_ERROR_STOP. Historical d1Postflight remains unchanged."
     },
     "d1Postflight": {
       "domainId": "D1-04",
@@ -245,7 +246,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
-        "gitBlobSha1": "ed1e49aca092bcbaa870930d1c9abb98d76e4909"
+        "gitBlobSha1": "89fd28d9a8eb5469651b98dc6839bb5909b8e6c8"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
