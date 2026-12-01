@@ -215,7 +215,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
       admissionReady: false,
       providerCapabilitiesVerified: false,
     })
-    expect(f.calls.some((call) => /UPDATE\\s+jurisdiction_policy_versions/i.test(call.sql))).toBe(false)
+    expect(f.calls.some((call) => /UPDATE\s+jurisdiction_policy_versions/i.test(call.sql))).toBe(false)
     expect(f.calls.map((call) => call.sql)).toContain('COMMIT')
     expect(f.client.release).toHaveBeenCalledOnce()
   })
