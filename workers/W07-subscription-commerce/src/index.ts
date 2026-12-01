@@ -17,7 +17,7 @@ import { createSubscriptionPlanUpgradeCheckout } from './subscription-plan-chang
 import { getScheduledPlanChangeStore, scheduleSubscriptionPlanDowngrade, scheduleSubscriptionBillingIntervalChange } from './subscription-plan-change-schedule.js'
 import { startSubscriptionTrialPostgres } from './subscription-trial-postgres.js'
 import { listOwnedSavedPaymentMethods, revokeOwnedSavedPaymentMethod, PaymentMethodRuntimeError } from './payment-method-runtime.js'
-import { getW07PaymentMethodReadStore } from './neon/payment-method-read-runtime.js'
+import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from './neon/payment-method-read-runtime.js'
 import {
   getW07MembershipPostgresPool,
 } from './neon/membership-database-runtime.js'
@@ -327,8 +327,11 @@ export default {
               typeof (snapshot as Record<string, unknown>).creatorId !== 'string') {
             throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
           }
+          // Merchant/Seller and market-admission tables are owned by the D1-04
+          // finance domain, not the D1-01 membership-plan database.
+          const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
           await resolveActiveCreatorMarketAdmission(
-            membershipPool,
+            financePool,
             (snapshot as { creatorId: string }).creatorId,
             marketCode,
           )
