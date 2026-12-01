@@ -41,7 +41,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
-        "gitBlobSha1": "79ec2d6049835df497c5240e4143bce4501be695"
+        "gitBlobSha1": "094b9affd9125a528e0cfdd04023c1303f44b906"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-moderation-schema.v1.json",
