@@ -1235,6 +1235,27 @@ export default {
       }
     }
 
+    if (request.method === 'POST' && url.pathname === '/internal/merchant-market-reviews/verify-approved-decision') {
+      try {
+        const transport = requireW07Transport(request)
+        if (transport.userId !== 'W07') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        const body = await readBoundedAuditJson(request, 8192) as Record<string,unknown>
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+          typeof body.decisionId !== 'string' || typeof body.creatorId !== 'string' ||
+          typeof body.merchantId !== 'string' || typeof body.marketCode !== 'string' ||
+          typeof body.associationVersion !== 'number' || !Number.isSafeInteger(body.associationVersion) ||
+          typeof body.declarationVersion !== 'number' || !Number.isSafeInteger(body.declarationVersion) ||
+          typeof body.policyVersion !== 'string') throw new ModerationRuntimeError('VALIDATION_FAILED',400)
+        const verified = await createPostgresMerchantMarketReviewStore(getW06ModerationPostgresPool(env)).verifyApprovedDecision({
+          decisionId:body.decisionId,creatorId:body.creatorId,merchantId:body.merchantId,
+          marketCode:body.marketCode,associationVersion:body.associationVersion,
+          declarationVersion:body.declarationVersion,policyVersion:body.policyVersion,
+          now:new Date().toISOString()
+        })
+        return json({verified,requestId:transport.requestId})
+      } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+    }
+
     if (request.method === 'GET' && url.pathname === '/admin/merchant-market/reviews') {
       try {
         const principal = requireW01Transport(request)
