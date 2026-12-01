@@ -78,3 +78,11 @@ Next source verification must inspect W06 AuditEvent adapter call paths, W09 sch
 - W05's `notification-push-endpoint-access-store-postgres.ts` performs scoped SQL against the W09-owned `notification_push_endpoints` table (recipient listing, endpoint ownership lookup, conditional token clearing); this aligns with a narrowly scoped delegation, not schema ownership.
 - W09 owner reconciliation remains partial: `AuditEvent` and `NotificationPushEndpoint` have admitted schema sources; `PlatformRuntime`, `ReconciliationOperation`, and `RecoveryOperation` remain explicitly non-admitted. Do not fabricate physical tables to resolve logical ownership.
 - W06/W09/W05 selected source/config cross-check is evidence from repository files only. Rehearsal workflow status and remote Neon schema/roles still require Phase 2 verification.
+
+## W06/W09 schema-contract status conflict
+
+- W06/W09 README and selected Wrangler configs describe PostgreSQL/Neon Hyperdrive production runtime.
+- The selected W06/W09 PostgreSQL schema contracts still encode `existingProductionAuthority: Cloudflare D1` and `stagedSchemaTarget: Neon PostgreSQL`, with cutover authorization false. This status conflicts with runtime README/config descriptions and cannot be reconciled by README interpretation alone.
+- W06 schema contract additionally describes AuditEvent as continuing the D1 compatibility path in this slice; this conflicts with W06 current README and PostgreSQL audit store source, which describe native PostgreSQL stores and no D1 compatibility bridge. Treat contract status and ownership narrative as stale or unresolved until actual current runtime/CI evidence is reconciled.
+- PostgreSQL 18 rehearsal workflow files demonstrate disposable local rehearsal design. Their presence and contract status text alone do not establish live production schema application, remote DB role grants, current deployed revision, or data cutover.
+- This is a release-blocking evidence/contract reconciliation item for the applicable database domains: resolve current production authority, admitted migration state, and deployment evidence. Do not run remote DDL or change production without explicit authorization.
