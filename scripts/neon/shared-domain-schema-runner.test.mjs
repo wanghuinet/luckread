@@ -31,15 +31,15 @@ const readSourceWithPendingAdmissionFixture = (relativePath) => {
   return JSON.stringify(contract)
 }
 
-test('D1-03 manifest combines W06 moderation, W06 market review, W09 and W10 owner schemas', () => {
+test('D1-03 manifest combines W06 moderation, W06 market review, W06 jurisdiction policy review, W09 and W10 owner schemas', () => {
   const manifest = loadManifest('D1-03')
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
   const plan = buildDomainPlan(manifest, { readSource, readBytes })
-  assert.equal(plan.tables.length, 18)
-  assert.equal(plan.indexes.length, 25)
-  assert.equal(plan.triggers.length, 4)
-  assert.equal(plan.functions.length, 2)
+  assert.equal(plan.tables.length, 21)
+  assert.equal(plan.indexes.length, 28)
+  assert.equal(plan.triggers.length, 6)
+  assert.equal(plan.functions.length, 3)
   assert.equal(plan.references.length, 2)
   assert.equal(plan.controlSeedRows, 0)
   const w10 = manifest.entries.find((entry) => entry.logicalOwnerWorker === 'W10')

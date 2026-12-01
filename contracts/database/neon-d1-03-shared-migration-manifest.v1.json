@@ -60,6 +60,24 @@
       "scope": "W06-owned merchant market review request, append-only decision ledger and idempotency schema; separate from content moderation."
     },
     {
+      "migrationId": "d1-03-w06-jurisdiction-policy-review-v1",
+      "order": 175,
+      "ownerWorker": "W06",
+      "logicalOwnerWorker": "W06",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql"
+      ],
+      "dependsOn": [
+        "d1-03-w06-moderation-schema-v1"
+      ],
+      "schemaContract": "contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
+      "sourceMigrations": [
+        "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql"
+      ],
+      "scope": "W06-owned jurisdiction policy review request, append-only decision ledger and idempotency schema; distinct from merchant-market and content moderation review."
+    },
+    {
       "migrationId": "d1-03-w09-platform-schema-v1",
       "order": 200,
       "ownerWorker": "W09",
@@ -99,10 +117,10 @@
     }
   ],
   "expected": {
-    "tables": 18,
-    "explicitIndexes": 25,
-    "triggers": 4,
-    "triggerFunctions": 2,
+    "tables": 21,
+    "explicitIndexes": 28,
+    "triggers": 6,
+    "triggerFunctions": 3,
     "foreignKeys": 2,
     "businessRows": 0,
     "controlSeedRows": 0
@@ -110,8 +128,9 @@
   "remoteApplyBlockers": [
     "W06 Appeal has no admitted persistence contract or source migration; no Appeal table is inferred.",
     "D1-03 W11 Campaign/GrowthOperation remains logical-only and no W11 physical D1-03 table or runtime binding is admitted.",
-    "W06 merchant market review is staged and locally rehearsed only; no remote Neon DDL or production cutover is authorized.",
-    "D1-03 still requires the independent shared-runner review and separate release authorization."
+    "W06 jurisdiction policy and merchant market review remain schema-only local rehearsals; no remote Neon DDL or production cutover is authorized.",
+    "D1-03 still requires the independent shared-runner review and separate release authorization.",
+    "W06 jurisdiction-policy review schema admission is local-only; separate remote release authorization remains required."
   ],
   "safety": {
     "newWorkers": 0,

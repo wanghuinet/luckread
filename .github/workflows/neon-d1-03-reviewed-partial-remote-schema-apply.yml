@@ -125,7 +125,7 @@ jobs:
           node workers/W09-platform/scripts/neon/verify-d1-03-w09-owner-reconciliation.mjs
           node workers/W11-growth-campaign-analytics-operations/scripts/neon/verify-d1-03-w11-owner-reconciliation.mjs
           node scripts/verify-d1-03-entity-owner-boundary.mjs
-      - name: Rehearse the exact 18-table D1-03 schema on disposable PostgreSQL 18
+      - name: Rehearse the exact 21-table D1-03 schema on disposable PostgreSQL 18
         env:
           D1_SHARED_LOCAL_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_d1_03_shared
           GITHUB_SHA: ${{ github.sha }}

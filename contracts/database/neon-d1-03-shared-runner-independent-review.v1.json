@@ -37,7 +37,7 @@
     "reviewedSourcePins": [
       {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "75e4c6c0c74e890485aa7bd3166be4ab50e69454"
+        "gitBlobSha1": "0b415075499a1a46401c6c9f97da217423270535"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
@@ -122,6 +122,26 @@
       {
         "path": "workers/W11-growth-campaign-analytics-operations/wrangler.jsonc",
         "gitBlobSha1": "7ab936cb4f0680b2dc24b24590e4b771f51c3cf1"
+      },
+      {
+        "path": "contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
+        "gitBlobSha1": "18256a759898468ccb3bba87baaee4a4c96d0b18"
+      },
+      {
+        "path": "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql",
+        "gitBlobSha1": "af8509f0b90565f2845d6a0d4852e02829b4e702"
+      },
+      {
+        "path": "workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql",
+        "gitBlobSha1": "96ef06fa933f74bfa91d27d1262a00a360ef4278"
+      },
+      {
+        "path": "workers/W06-governance/scripts/neon/verify-jurisdiction-policy-review-schema-rehearsal.mjs",
+        "gitBlobSha1": "31c24f671975c918f750ae9899d29f0c2777ccc6"
+      },
+      {
+        "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
+        "gitBlobSha1": "a827ae388d4cbb578a18723728de92fae7411b4d"
       }
     ],
     "admissionExtensionRehearsal": {
@@ -151,10 +171,36 @@
       "artifactZipSha256": "sha256:34a4d243567863d1a6a3aa990d484944e85ed12a4dc4fa9eb7712052931c6935",
       "migrationArtifactSha256": "e94ffb8fd40ed9a796cd98195db7fb206b5fa814300fd7ce9641d7cd16c3b648",
       "sourceMigrationSha256": "d27a5899c812e8fa0ff0b2fb2e6e9b748d34903bd5f749a596e4133087cbac27"
+    },
+    "admissionExtensionRehearsalJurisdictionPolicy": {
+      "domainId": "D1-03",
+      "databaseName": "luckread_governance",
+      "localDatabaseName": "luckread_d1_03_w06_rehearsal",
+      "postgresMajor": 18,
+      "tables": 3,
+      "explicitIndexes": 3,
+      "constraintIndexes": 5,
+      "triggers": 2,
+      "triggerFunctions": 1,
+      "foreignKeys": 0,
+      "businessRows": 0,
+      "updateRejected": true,
+      "deleteRejected": true,
+      "fixtureRollbackVerified": true,
+      "remainingFixtureRows": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "remoteApplyReady": false,
+      "workflowRunId": 46692548187,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46692548187",
+      "verifiedHeadSha": "588c74d6fccc4da5f3614c730d3e656e1068fd58",
+      "artifactId": 15512776264,
+      "artifactName": "neon-d1-03-w06-moderation-postgres18-588c74d6fccc4da5f3614c730d3e656e1068fd58",
+      "artifactSha256": "dac73423195dcf5620fdc00eb78c14f89fef3b8dbbd6f6b53582e61a762b962a"
     }
   },
   "reviewChecks": [
-    "The D1-03 manifest has exactly four ordered migrations: W06 moderation, W06 merchant market review, W09 platform, and W10 logical async execution.",
+    "The D1-03 manifest has exactly five ordered migrations: W06 moderation, W06 merchant market review, W06 jurisdiction policy review, W09 platform, and W10 logical async execution.",
     "The W10 migration is recorded in the shared ledger as W09 because W09 is the sole D1-03 Wrangler migration-config owner; the logical entity owner remains W10.",
     "W06 owns the seven admitted moderation/report tables. Appeal and AuditEvent are excluded from the W06 physical artifact.",
     "W09 owns audit_events and notification_push_endpoints. W05 retains only its exact scoped NotificationPushEndpoint delegation.",
@@ -162,7 +208,8 @@
     "W11 Campaign and GrowthOperation remain logical-only in D1-03; W11 analytics runtime uses HYPERDRIVE_ANALYTICS_PG in the D1-05 logical domain with no D1 runtime binding and ingestion disabled.",
     "The shared runner accepts only the exact local PostgreSQL 18 target and explicitly rejects remote Neon execution.",
     "The shared PG18 run verified 15 tables, 22 indexes, 2 triggers, 1 trigger function, 2 same-domain foreign keys, and zero business rows.",
-    "W06 merchant market review uses a dedicated request/append-only decision/idempotency schema, distinct from content-only moderation, with a separate PG18 local rehearsal; historical d1Postflight evidence remains unchanged."
+    "W06 merchant market review uses a dedicated request/append-only decision/idempotency schema, distinct from content-only moderation, with a separate PG18 local rehearsal; historical d1Postflight evidence remains unchanged.",
+    "W06 jurisdiction policy review is a separately owned three-table append-only schema, locally rehearsed on PostgreSQL 18.6 and admitted after the merchant-market review entry; this does not authorize remote DDL or market activation."
   ],
   "remoteApplyReady": false,
   "businessDataImport": false,
