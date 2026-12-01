@@ -1295,7 +1295,7 @@ export default {
         if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(reviewRequestId)) throw new ModerationRuntimeError('VALIDATION_FAILED', 400)
         const body = await readBoundedAuditJson(request, 16_384) as Record<string, unknown>
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
-          !['APPROVED','REJECTED','NEEDS_INFORMATION'].includes(String(body.outcome)) ||
+          !['APPROVED','REJECTED','NEEDS_INFORMATION','REVOKED'].includes(String(body.outcome)) ||
           typeof body.expectedVersion !== 'number' || !Number.isSafeInteger(body.expectedVersion) ||
           typeof body.reasonCode !== 'string' || !/^[A-Z0-9_.:-]{1,128}$/.test(body.reasonCode) ||
           !Array.isArray(body.evidenceRefs) || body.evidenceRefs.length > 50 ||
@@ -1308,7 +1308,7 @@ export default {
         const result = await createPostgresMerchantMarketReviewStore(getW06ModerationPostgresPool(env)).decide({
           reviewRequestId,reviewerUserId:principal.userId,reviewerLayer:principal.layer,
           reviewerScope,decisionId:'mmrd_'+crypto.randomUUID().replaceAll('-',''),
-          outcome:body.outcome as 'APPROVED'|'REJECTED'|'NEEDS_INFORMATION',reasonCode:body.reasonCode,
+          outcome:body.outcome as 'APPROVED'|'REJECTED'|'NEEDS_INFORMATION'|'REVOKED',reasonCode:body.reasonCode,
           evidenceRefs:body.evidenceRefs as string[],expectedVersion:body.expectedVersion,ifMatch,idempotencyKey,requestHash,
           requestId:principal.requestId,correlationId:principal.correlationId,effectiveAt:now,
           expiresAt:body.expiresAt===undefined?null:body.expiresAt as string|null,now,
