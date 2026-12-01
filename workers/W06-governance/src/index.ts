@@ -1234,7 +1234,7 @@ export default {
       }
     }
 
-    const marketReviewMatch = /^\\/admin\\/merchant-market\\/reviews\\/([^/]+)\\/decision$/.exec(url.pathname)
+    const marketReviewMatch = /^\/admin\/merchant-market\/reviews\/([^/]+)\/decision$/.exec(url.pathname)
     if (request.method === 'POST' && marketReviewMatch) {
       try {
         const principal = requireW01Transport(request)
