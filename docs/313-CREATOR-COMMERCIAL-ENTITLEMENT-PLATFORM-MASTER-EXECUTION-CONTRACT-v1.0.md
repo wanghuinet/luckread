@@ -600,3 +600,60 @@ The current Phase 2 pricing/order work must consume the per-market admission and
 
 ### Non-goals and fail-closed rules
 Creator self-selection does not replace KYB/KYC, seller qualification, local licensing, tax registration, legal advice, consumer-law review, sanctions/risk screening or PSP underwriting. LuckRead must not claim universal legal compliance. If local seller role, tax treatment, tax calculation, required disclosures, refund handling, reporting capability or PSP route cannot be established, block paid checkout and renewal for the affected market while preserving unaffected ACTIVE markets. This decision does not authorize production tax collection, PSP activation, remote DDL, data import or production cutover.
+
+## Execution Constraint Addendum — reuse-first and minimal custom code (2026-12-01)
+
+This addendum is binding for all remaining Phase 2 work and takes precedence over implementation preferences that would increase bespoke code without adding a required product, security, legal-evidence, or data-integrity capability.
+
+### A. Mandatory reuse decision before adding a module
+
+For every proposed new module, table, workflow, adapter, API, or validation layer, the implementation PR must record a short reuse decision before implementation:
+
+1. Search the current `main` implementation, existing Worker owners, package manifests/lockfiles, the open-source provenance ledger, and previously merged PRs for an existing capability.
+2. Classify the outcome as `REUSE_EXISTING`, `CONFIGURE_OR_ADAPT_DEPENDENCY`, `INTEGRATE_EXTERNAL_PROVIDER`, or `MINIMUM_CUSTOM_REQUIRED`.
+3. If code is copied or adapted, record the immutable upstream commit/tag, exact source paths, SPDX license and required notices, LuckRead destination paths, introducing PR/commit, and tests in `docs/OPEN-SOURCE-CODE-PROVENANCE-AND-REUSE-LEDGER-v1.0.md`. Missing evidence must remain `NEEDS_EVIDENCE`; a public repository or an unpinned default branch is not permission to copy.
+4. If an existing Worker or provider already owns the capability, extend its existing contract/API instead of creating a parallel owner, duplicated state machine, second registry, generic workflow engine, or second implementation of the same validation.
+5. If no safe reusable capability exists, implement only the smallest domain-owned adapter or rule necessary to preserve the contract. Document why reuse was rejected and the evidence for that decision.
+
+### B. Phase 2 scope boundary: integrate, do not rebuild global infrastructure
+
+Phase 2 is responsible for creator/merchant declarations, market qualification workflow, governed jurisdiction-policy references, transaction-time admission gates, and the minimum integration needed to keep unsupported markets closed.
+
+Phase 2 must **not** build bespoke global versions of:
+- a legal database, legal-research platform, or automated legal-advice engine;
+- a global tax-rate database or tax-calculation engine;
+- KYC/KYB identity verification or sanctions screening providers;
+- payment processing, card vaulting, PSP routing infrastructure, or payment orchestration;
+- generic identity, permission, audit, queue, or workflow platforms already owned by existing services.
+
+Use qualified legal/tax sources and external providers for jurisdiction-specific facts/calculation; use existing W02/W06/W07/W08/W09/W10/W68 ownership and existing service bindings. LuckRead's custom code is limited to typed provider adapters, evidence provenance, domain decisions, idempotency, immutable snapshots, fail-closed orchestration, and provider-independent interfaces where the existing contract requires them.
+
+A provider name, opaque evidence reference, sandbox response, static rate, demo fixture, creator declaration, IP location, or generic product documentation is not proof that a specific country/product/transaction is supported. Unsupported or unverified cases remain blocked.
+
+### C. No duplicate implementation and no speculative expansion
+
+- Before adding a file or table, search for an existing equivalent in the same Worker and its owned schema. Prefer extension of an existing module over near-duplicate helpers or stores.
+- Keep one source of truth per fact. W06 owns review decisions; W07 owns immutable policy content and commercial state; W08 owns authorization; W09 owns audit-event validation; W68 owns financial facts. Do not copy another domain's records into a parallel owner.
+- Do not add a new Worker, database, Queue, Service Binding, runtime D1 dependency, or Payload Core modification.
+- Do not introduce speculative provider fields, country rules, tax rates, capabilities, legal conclusions, or market allowlists to make a workflow appear complete.
+- Preserve immutable source records. Represent lifecycle transitions with the smallest append-only domain-owned record only when the existing immutable record cannot safely express the transition.
+- Add targeted tests for changed behavior and its security/idempotency boundary. Do not recreate test harnesses or rerun unrelated successful suites without new evidence.
+- Prefer one cohesive implementation per contract task. Do not split one capability into multiple redundant abstractions solely to create more PRs or files.
+
+### D. Phase 2 release-state semantics
+
+A W06 review approval means only that the exact submitted policy version/hash passed the recorded review process. It does not, by itself, prove that tax calculation, legal applicability, seller qualification, consumer disclosures, refund operations, or a configured PSP route are available in production.
+
+W07 may record and consume the exact W06 decision, but it must keep review approval separate from operational admission/activation. A policy or market may become consumable for paid transactions only when every applicable legal, tax, seller, consumer, and PSP capability has independently admitted evidence and effective dates. Revocation, expiry, changed capability, or missing evidence must fail closed. Historical orders retain their immutable policy/tax snapshot.
+
+### E. Required implementation record
+
+Each Phase 2 PR update must state:
+- existing code/provider reused and exact path or dependency;
+- what new custom code was unavoidable and why;
+- duplicate modules/tables explicitly avoided;
+- capabilities intentionally left external or blocked for lack of evidence;
+- exact PR head SHA and CI status for that SHA.
+
+This addendum does not waive required review, CI, security, schema rehearsal, legal/tax/provider evidence, or user authorization gates.
+
