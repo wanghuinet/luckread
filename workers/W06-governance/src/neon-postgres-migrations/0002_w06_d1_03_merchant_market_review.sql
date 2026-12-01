@@ -1,6 +1,5 @@
 -- NEON_D1_03_W06_MERCHANT_MARKET_REVIEW_V1
 -- Additive W06-owned schema. Separate from content moderation cases/decisions/outbox.
--- Generated/checked as a dedicated manifest entry; local PostgreSQL 18 rehearsal required.
 CREATE TABLE merchant_market_review_requests (
   review_request_id TEXT PRIMARY KEY NOT NULL,
   merchant_id TEXT NOT NULL,
@@ -53,6 +52,19 @@ CREATE TABLE merchant_market_review_idempotency (
   UNIQUE (reviewer_user_id, review_request_id, idempotency_key)
 );
 CREATE INDEX ix_merchant_market_review_idempotency_expiry ON merchant_market_review_idempotency(expires_at);
-COMMENT ON TABLE merchant_market_review_requests IS 'W06-owned merchant market review request; opaque merchant/creator references; no cross-domain foreign keys.';
-COMMENT ON TABLE merchant_market_review_decisions IS 'W06-owned market review decisions. Reviewer authorization and applicant self-review prohibition are enforced by W06 runtime before insert.';
-COMMENT ON TABLE merchant_market_review_idempotency IS 'W06-owned idempotency records for market review decisions.';
+CREATE FUNCTION w06_merchant_market_review_decision_immutable() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'merchant market review decisions are append-only'
+    USING ERRCODE='23514';
+END;
+$$;
+CREATE TRIGGER merchant_market_review_decisions_no_update
+BEFORE UPDATE ON merchant_market_review_decisions
+FOR EACH ROW EXECUTE FUNCTION w06_merchant_market_review_decision_immutable();
+CREATE TRIGGER merchant_market_review_decisions_no_delete
+BEFORE DELETE ON merchant_market_review_decisions
+FOR EACH ROW EXECUTE FUNCTION w06_merchant_market_review_decision_immutable();
+COMMENT ON TABLE merchant_market_review_requests IS 'W06-owned market review requests; no cross-domain foreign keys.';
+COMMENT ON TABLE merchant_market_review_decisions IS 'W06-owned append-only market review decision ledger; applicant self-review is rejected in W06 runtime.';
+COMMENT ON TABLE merchant_market_review_idempotency IS 'W06-owned market review decision idempotency records.';

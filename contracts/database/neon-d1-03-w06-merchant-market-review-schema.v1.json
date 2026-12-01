@@ -83,7 +83,8 @@
         "Decision binds exact request, merchant, creator, market, association/declaration and policy versions.",
         "Reviewer cannot equal applicant; W06 runtime must enforce against request applicant before insert.",
         "Decision outcomes are APPROVED, REJECTED, NEEDS_INFORMATION or REVOKED.",
-        "No cross-domain foreign keys."
+        "No cross-domain foreign keys.",
+        "Database triggers reject UPDATE and DELETE; decisions are append-only."
       ]
     },
     "merchant_market_review_idempotency": {
@@ -116,8 +117,8 @@
     "tables": 3,
     "explicitIndexes": 3,
     "constraintIndexes": 3,
-    "triggers": 0,
-    "triggerFunctions": 0,
+    "triggers": 2,
+    "triggerFunctions": 1,
     "foreignKeys": 0
   },
   "safety": {
@@ -127,5 +128,5 @@
     "businessDataImported": false,
     "productionCutoverAuthorized": false
   },
-  "nextGate": "Implement W06 reviewer authorization and API, immutable decision semantics, W01 trusted orchestration, and W07 evidence verification; perform local PostgreSQL 18 rehearsal before treating schema as rehearsed."
+  "nextGate": "W06 dedicated reviewer decision runtime is implemented on the existing Neon governance pool; W08 permission catalog and W01 trusted reviewer orchestration remain to be integrated. Local PostgreSQL 18 rehearsal is still required."
 }

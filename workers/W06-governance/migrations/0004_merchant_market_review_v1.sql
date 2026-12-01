@@ -1,5 +1,5 @@
 -- W06 merchant-market review persistence source (D1/SQLite semantics only).
--- This is a source migration for contract translation; never execute on Neon.
+-- Translate via the admitted PostgreSQL artifact; never execute this source on Neon.
 CREATE TABLE IF NOT EXISTS merchant_market_review_requests (
   review_request_id TEXT NOT NULL PRIMARY KEY,
   merchant_id TEXT NOT NULL,
@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS merchant_market_review_requests (
   declaration_version INTEGER NOT NULL CHECK (declaration_version >= 1),
   policy_version TEXT NOT NULL,
   applicant_user_id TEXT NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'NEEDS_INFORMATION', 'WITHDRAWN')),
+  status TEXT NOT NULL CHECK (status IN ('PENDING','APPROVED','REJECTED','NEEDS_INFORMATION','WITHDRAWN')),
   evidence_refs_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
@@ -24,10 +24,10 @@ CREATE TABLE IF NOT EXISTS merchant_market_review_decisions (
   merchant_id TEXT NOT NULL,
   creator_id TEXT NOT NULL,
   market_code TEXT NOT NULL,
-  association_version INTEGER NOT NULL,
-  declaration_version INTEGER NOT NULL,
+  association_version INTEGER NOT NULL CHECK (association_version >= 1),
+  declaration_version INTEGER NOT NULL CHECK (declaration_version >= 1),
   policy_version TEXT NOT NULL,
-  outcome TEXT NOT NULL CHECK (outcome IN ('APPROVED', 'REJECTED', 'NEEDS_INFORMATION', 'REVOKED')),
+  outcome TEXT NOT NULL CHECK (outcome IN ('APPROVED','REJECTED','NEEDS_INFORMATION','REVOKED')),
   reviewer_user_id TEXT NOT NULL,
   reviewer_scope TEXT NOT NULL,
   reason_code TEXT NOT NULL,
@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS merchant_market_review_decisions (
   effective_at TEXT NOT NULL,
   expires_at TEXT,
   created_at TEXT NOT NULL,
+  CHECK (expires_at IS NULL OR expires_at > effective_at)
 );
 CREATE INDEX IF NOT EXISTS ix_merchant_market_review_decisions_subject
   ON merchant_market_review_decisions(merchant_id, creator_id, market_code, declaration_version, created_at);
@@ -53,3 +54,9 @@ CREATE TABLE IF NOT EXISTS merchant_market_review_idempotency (
 );
 CREATE INDEX IF NOT EXISTS ix_merchant_market_review_idempotency_expiry
   ON merchant_market_review_idempotency(expires_at);
+CREATE TRIGGER IF NOT EXISTS merchant_market_review_decisions_no_update
+BEFORE UPDATE ON merchant_market_review_decisions
+BEGIN SELECT RAISE(ABORT, 'merchant market review decisions are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS merchant_market_review_decisions_no_delete
+BEFORE DELETE ON merchant_market_review_decisions
+BEGIN SELECT RAISE(ABORT, 'merchant market review decisions are retained'); END;

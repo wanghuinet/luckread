@@ -40,7 +40,8 @@
       "requiredPermissions": {
         "listModerationQueue": "moderation.queue.read",
         "getModerationCase": "moderation.case.read",
-        "decideModerationCase": "moderation.decide"
+        "decideModerationCase": "moderation.decide",
+        "reviewMerchantMarket": "merchant.market.review"
       },
       "authorizationContextHeaders": [
         "X-LuckRead-Authz-Decision",
@@ -48,7 +49,8 @@
         "X-LuckRead-Authz-Resource-Type",
         "X-LuckRead-Authz-Policy-Version",
         "X-LuckRead-Authz-Subject-Id",
-        "X-LuckRead-Authz-Layer"
+        "X-LuckRead-Authz-Layer",
+        "X-LuckRead-Authz-Resource-Scope"
       ]
     },
     "reviewerScope": {
@@ -413,6 +415,27 @@
         "authorization bearer",
         "raw request body"
       ]
+    },
+    {
+      "operationId": "reviewMerchantMarket",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/merchant-market/reviews/{reviewRequestId}/decision",
+      "internalPath": "/admin/merchant-market/reviews/{reviewRequestId}/decision",
+      "principalRequired": true,
+      "permission": "merchant.market.review",
+      "resourceType": "MerchantMarketReview",
+      "minimumLayer": "L7",
+      "precondition": "If-Match",
+      "idempotency": "Idempotency-Key",
+      "reviewerScope": "W01 derives and forwards the W08-authorized scope; W06 validates its presence and persists it with the immutable decision.",
+      "applicantSelfReview": "W06 reads applicant_user_id from the locked authoritative review request and rejects reviewerUserId equality.",
+      "auditRequired": true,
+      "cache": "NO_STORE",
+      "outcome": [
+        "APPROVED",
+        "REJECTED",
+        "NEEDS_INFORMATION"
+      ]
     }
   ],
   "headers": {
@@ -430,7 +453,9 @@
       "If-Match on decideModerationCase",
       "Idempotency-Key on decideModerationCase",
       "If-Match on membership plan publish",
-      "Idempotency-Key on auditPushEndpointMutationRequest"
+      "Idempotency-Key on auditPushEndpointMutationRequest",
+      "If-Match on reviewMerchantMarket",
+      "Idempotency-Key on reviewMerchantMarket"
     ],
     "forbidden": [
       "Authorization bearer credential",

@@ -101,8 +101,8 @@
   "expected": {
     "tables": 18,
     "explicitIndexes": 25,
-    "triggers": 2,
-    "triggerFunctions": 1,
+    "triggers": 4,
+    "triggerFunctions": 2,
     "foreignKeys": 2,
     "businessRows": 0,
     "controlSeedRows": 0
@@ -111,7 +111,7 @@
     "W06 Appeal has no admitted persistence contract or source migration; no Appeal table is inferred.",
     "D1-03 W11 Campaign/GrowthOperation remains logical-only and no W11 physical D1-03 table or runtime binding is admitted.",
     "D1-03 requires a separate independent shared-runner review and release authorization.",
-    "W06 merchant-market review API/runtime and reviewer authorization are not yet implemented; this additive schema slice is not operational approval."
+    "W01 trusted reviewer orchestration, W08 permission grant and W06 runtime security evidence are not yet fully integrated; schema admission is not operational market approval."
   ],
   "safety": {
     "newWorkers": 0,
