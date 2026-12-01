@@ -57,7 +57,7 @@ export async function resolveActiveCreatorMarketAdmission(
          SELECT DISTINCT ON (creator_id, market_code) *
          FROM merchant_market_admissions
          WHERE creator_id = $1 AND market_code = $2
-         ORDER BY creator_id, market_code, version DESC
+         ORDER BY creator_id, market_code, declaration_version DESC, version DESC
        )
        SELECT
          a.admission_id, a.creator_id, a.merchant_id, a.market_code,
