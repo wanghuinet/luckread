@@ -86,3 +86,25 @@ Next source verification must inspect W06 AuditEvent adapter call paths, W09 sch
 - W06 schema contract additionally describes AuditEvent as continuing the D1 compatibility path in this slice; this conflicts with W06 current README and PostgreSQL audit store source, which describe native PostgreSQL stores and no D1 compatibility bridge. Treat contract status and ownership narrative as stale or unresolved until actual current runtime/CI evidence is reconciled.
 - PostgreSQL 18 rehearsal workflow files demonstrate disposable local rehearsal design. Their presence and contract status text alone do not establish live production schema application, remote DB role grants, current deployed revision, or data cutover.
 - This is a release-blocking evidence/contract reconciliation item for the applicable database domains: resolve current production authority, admitted migration state, and deployment evidence. Do not run remote DDL or change production without explicit authorization.
+
+## Phase 2 migration ledger / contract review (W02/W06/W09)
+
+### W02 migration ledger
+- W02 schema contract describes a fourteen-table baseline (five Better Auth core + nine admitted custom tables) and explicitly defers the L8 bootstrap migration 0011 pending change-control authority. This is a contract-level scope; it does not prove the schema currently exists remotely.
+- The ten migration files 0001-0010 collectively describe the admitted custom baseline. 0011 is deliberately outside that ledger.
+- All ten migration file headers in 0001-0003 still describe PostgreSQL as a schema-only staged baseline and production as D1-01. Headers in 0004-0010 use more granular staged/contracted wording, including AUTH-007 not-green gates. This further confirms wording and status divergence across the migration set.
+- Migration files include PostgreSQL-specific structures (constraints, triggers, JSON checks, TIMESTAMPTZ, functions, GiST-related constraints). Their correctness requires migration rehearsal/catalog assertions; comments and file existence are insufficient.
+
+### W06/W09 schema scope
+- W06 moderation contract admits seven tables and defers Appeal; its AuditEvent scope narrative still describes D1 compatibility.
+- W09 platform contract admits only two tables (AuditEvent and NotificationPushEndpoint), while its owner reconciliation explicitly defers PlatformRuntime, ReconciliationOperation and RecoveryOperation pending field/persistence/source migration admission.
+- These contracts explicitly state production cutover authorization false and rehearsal-only schema evidence. Do not infer migration to production or run remote DDL.
+
+### Phase 2 priority queue (source-only, before any remote access)
+1. Reconcile W02 schema-contract title/target/status/ownership wording against current Worker runtime configs, current canonical migration ledger and release/cutover evidence. Keep L8 0011 deferred.
+2. Reconcile W06 AuditEvent owner/compatibility narrative and schema admission contract against current native PostgreSQL store and W09 guard.
+3. Reconcile W09 contract and owner ledger so admitted/deferred entities are explicit, without generating missing tables from logical ownership.
+4. Verify all schema generation scripts deterministic and migration ordering; inspect trigger/constraint/index semantics, rollback and repeat-run safety on disposable PostgreSQL only.
+5. Confirm actual Neon project/branch and deployed database identity before any live catalog inspection. No Neon project was positively identified as Luckread in this review; a visible Neon project list entry was not matched to Luckread and was not accessed.
+
+Evidence limitation: this phase reviewed repository contract JSON and selected SQL headers/source only. It did not inspect a confirmed Luckread Neon project, remote schema, role grants, deployment state or business data.
