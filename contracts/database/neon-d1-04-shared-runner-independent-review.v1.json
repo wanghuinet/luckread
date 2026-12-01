@@ -65,7 +65,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "a843d34fcb30bb8ed6166a2ed0f49cc72e38024b"
+        "gitBlobSha1": "e0d07d0c94d40e10b4b8964414a18d99ae184a6e"
       },
       {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
@@ -229,7 +229,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
-        "gitBlobSha1": "fcb7785c03509b6f6795b55a4e0860420f9fbd98"
+        "gitBlobSha1": "4c9d3909ed215d4e9e8497f7d0240e2d927bac08"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
