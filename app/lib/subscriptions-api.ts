@@ -178,11 +178,17 @@ export function revokeSavedPaymentMethod(
 /** Create a customer-owned order for one immutable membership plan version. Price and tax remain server-resolved. */
 export function createMembershipOrder(
   planId: string,
-  options: { selectedAmountMinor?: number; expectedAccountId?: string } = {},
+  options: { buyerMarketCode: string; selectedAmountMinor?: number; expectedAccountId?: string },
 ) {
   if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId)) {
     throw new TypeError('A valid published membership plan ID is required.');
   }
+  const buyerMarketCode = options?.buyerMarketCode;
+  if (typeof buyerMarketCode !== 'string' ||
+      !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
+    throw new TypeError('A valid buyer billing country/region is required.');
+  }
+  // W01 owns authoritative ISO-country validation; APP validates syntax only.
   const selectedAmountMinor = options.selectedAmountMinor;
   if (selectedAmountMinor !== undefined &&
       (!Number.isSafeInteger(selectedAmountMinor) || selectedAmountMinor < 1 ||
@@ -192,6 +198,7 @@ export function createMembershipOrder(
   return apiRequest<unknown>('/commerce/orders', {
     method: 'POST',
     body: JSON.stringify({
+      buyerMarketCode,
       items: [{
         itemRef: planId,
         quantity: 1,

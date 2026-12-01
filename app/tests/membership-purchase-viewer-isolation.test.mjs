@@ -13,8 +13,11 @@ test('renders flexible offer ranges and requires a valid buyer-selected amount',
   assert.match(screen, /item\.suggestedPriceMinor/);
   assert.match(screen, /item\.maximumPriceMinor/);
   assert.match(screen, /<TextInput/);
-  assert.match(screen, /disabled=\{busy \|\| !canPurchase\}/);
-  assert.match(screen, /createMembershipOrder\(item\.planId, \{[\s\S]{0,180}selectedAmountMinor/);
+  assert.match(screen, /disabled=\{busy \|\| !canPurchase \|\| !marketValid\}/);
+  assert.match(screen, /createMembershipOrder\(item\.planId, \{[\s\S]{0,180}buyerMarketCode: purchaseBuyerMarketCode/);
+  assert.match(screen, /isValidBuyerMarketCode\(buyerMarketCode\)/);
+  assert.match(screen, /setBuyerMarketCode\(''\)/);
+  assert.match(api, /buyerMarketCode: string/);
   assert.match(api, /selectedAmountMinor\?: number/);
   assert.match(api, /Number\.isSafeInteger\(selectedAmountMinor\)/);
 });
@@ -48,9 +51,9 @@ test('order and payment-intent creation bind credentials to the initiating accou
   const screen = await readFile(screenPath, 'utf8');
   const apiPath = new URL('../app/lib/subscriptions-api.ts', import.meta.url);
   const api = await readFile(apiPath, 'utf8');
-  assert.match(api, /createMembershipOrder\(planId: string, options: \{ expectedAccountId\?: string \} = \{\}\)/);
+  assert.match(api, /createMembershipOrder\(\s*planId: string,\s*options: \{ buyerMarketCode: string/);
   assert.match(api, /expectedAccountId: options\.expectedAccountId/);
-  assert.match(screen, /createMembershipOrder\(item\.planId, \{ expectedAccountId: purchaseViewerId \}\)/);
+  assert.match(screen, /createMembershipOrder\(item\.planId, \{\s*buyerMarketCode: purchaseBuyerMarketCode,[\s\S]{0,150}expectedAccountId: purchaseViewerId/);
   assert.match(screen, /createMembershipPaymentIntent\(orderData\.orderId, \{ expectedAccountId: purchaseViewerId \}\)/);
   const order = screen.indexOf('const orderResult = await createMembershipOrder');
   assert.ok(screen.lastIndexOf('if (!isPurchaseViewerCurrent()) return;', order) >= 0,

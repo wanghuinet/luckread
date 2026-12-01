@@ -28,6 +28,12 @@ import { assertNativeHyperswitchConfigured, presentNativeMembershipPayment } fro
 const PRIMARY = '#1d9bf0';
 const PAGE_SIZE = 20;
 
+function isValidBuyerMarketCode(value: string): boolean {
+  if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(value)) return false;
+  // W01 owns authoritative ISO-country validation; APP validates syntax only.
+  return true;
+}
+
 function isMembershipPlan(value: unknown): value is ActiveMembershipPlan {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const item = value as Record<string, unknown>;
@@ -115,10 +121,11 @@ function formatMinorInput(value: number, currency: string): string {
   return String(whole) + '.' + String(value % scale).padStart(digits, '0');
 }
 
-function PlanCard({ item, onPurchase, busy }: {
+function PlanCard({ item, onPurchase, busy, marketValid }: {
   item: ActiveMembershipPlan;
   onPurchase: (item: ActiveMembershipPlan, selectedAmountMinor?: number) => void;
   busy: boolean;
+  marketValid: boolean;
 }) {
   const flexible = item.priceMode === 'FLEXIBLE';
   const [amountText, setAmountText] = useState(() => formatMinorInput(
@@ -210,14 +217,14 @@ function PlanCard({ item, onPurchase, busy }: {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={'订阅 ' + item.name}
-        accessibilityState={{ disabled: busy || !canPurchase }}
-        disabled={busy || !canPurchase}
+        accessibilityState={{ disabled: busy || !canPurchase || !marketValid }}
+        disabled={busy || !canPurchase || !marketValid}
         onPress={() => onPurchase(item, selectedAmountMinor ?? undefined)}
         className={'mt-5 min-h-11 items-center justify-center rounded-full px-5 py-3 ' +
-          (busy || !canPurchase ? 'bg-neutral-300 dark:bg-neutral-800' : 'bg-sky-500')}
+          (busy || !canPurchase || !marketValid ? 'bg-neutral-300 dark:bg-neutral-800' : 'bg-sky-500')}
       >
         <Text className="font-bold text-white">
-          {busy ? '正在准备支付…' : flexible ? '按所选金额订阅' : (item.priceMinor ?? 0) === 0 ? '免费方案暂未开放' : '订阅并付款'}
+          {busy ? '正在准备支付…' : !marketValid ? '先选择账单国家/地区' : flexible ? '按所选金额订阅' : (item.priceMinor ?? 0) === 0 ? '免费方案暂未开放' : '订阅并付款'}
         </Text>
       </Pressable>
       {!flexible && (item.priceMinor ?? 0) === 0 ? (
@@ -259,6 +266,7 @@ export default function MembershipPlansScreen() {
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState('');
   const [purchaseMessage, setPurchaseMessage] = useState('');
+  const [buyerMarketCode, setBuyerMarketCode] = useState('');
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const previousViewerIdRef = useRef<string | null>(viewerId);
@@ -268,6 +276,7 @@ export default function MembershipPlansScreen() {
       previousViewerIdRef.current = viewerId;
       setBusyPlanId(null);
       setPurchaseMessage('');
+      setBuyerMarketCode('');
     }
   }, [viewerId]);
 
@@ -368,6 +377,11 @@ export default function MembershipPlansScreen() {
       selectedAmountMinor < (item.minimumPriceMinor ?? 1) ||
       selectedAmountMinor > (item.maximumPriceMinor ?? 0)
     )) return;
+    if (!isValidBuyerMarketCode(buyerMarketCode)) {
+      setPurchaseMessage('请先选择有效的账单国家/地区，例如 SG 或 US-CA。该声明不代表已验证税务居民身份。');
+      return;
+    }
+    const purchaseBuyerMarketCode = buyerMarketCode;
 
     const purchaseViewerId = useAuthStore.getState().user?.id;
     if (!purchaseViewerId) {
@@ -387,6 +401,7 @@ export default function MembershipPlansScreen() {
       if (!isPurchaseViewerCurrent()) return;
 
       const orderResult = await createMembershipOrder(item.planId, {
+        buyerMarketCode: purchaseBuyerMarketCode,
         ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
         expectedAccountId: purchaseViewerId,
       });
@@ -469,7 +484,7 @@ export default function MembershipPlansScreen() {
     } finally {
       if (isPurchaseViewerCurrent()) setBusyPlanId(null);
     }
-  }, [authStatus, busyPlanId, loadPage, openLogin]);
+  }, [authStatus, buyerMarketCode, busyPlanId, loadPage, openLogin]);
 
   if (authStatus === 'loading') {
     return (
@@ -522,6 +537,24 @@ export default function MembershipPlansScreen() {
             ? '以下仅显示该创作者在 W07 发布的有效公开会员方案。价格和权益以服务端记录为准。'
             : '以下方案来自 W07 已发布的公开会员目录，价格和权益以服务端记录为准。'}付款由 Hyperswitch 原生安全表单处理；只有服务端验签并完成订阅履约后，会员权益才会生效。
         </Text>
+        <Text className="mb-1 mt-3 text-sm font-semibold text-neutral-800 dark:text-neutral-200">账单国家/地区</Text>
+        <TextInput
+          accessibilityLabel="账单国家/地区代码"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={11}
+          value={buyerMarketCode}
+          onChangeText={(value) => setBuyerMarketCode(value.toUpperCase())}
+          editable={busyPlanId === null}
+          placeholder="例如 SG 或 US-CA"
+          className="min-h-11 rounded-xl border border-neutral-300 px-3 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+        />
+        <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+          请由买家主动选择。该信息用于订单市场路由，不是居住地或税务居民身份的证明；最终可售资格由 W07 服务端重新判断。
+        </Text>
+        {buyerMarketCode.length > 0 && !isValidBuyerMarketCode(buyerMarketCode) ? (
+          <Text className="mt-1 text-xs text-red-600 dark:text-red-400">请输入有效的 ISO 国家代码，可附加地区代码。</Text>
+        ) : null}
       </View>
 
       {purchaseMessage ? (
@@ -554,7 +587,7 @@ export default function MembershipPlansScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadPage(null, false, true)} />}
         contentContainerStyle={{ paddingTop: 14, paddingBottom: 36, flexGrow: 1 }}
         renderItem={({ item }) => (
-          <PlanCard item={item} onPurchase={handlePurchase} busy={busyPlanId === item.planId || busyPlanId !== null} />
+          <PlanCard item={item} onPurchase={handlePurchase} busy={busyPlanId === item.planId || busyPlanId !== null} marketValid={isValidBuyerMarketCode(buyerMarketCode)} />
         )}
         ListEmptyComponent={(
           <View className="flex-1 items-center justify-center px-8 py-12">
