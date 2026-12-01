@@ -7,6 +7,7 @@ import {
   creatorServiceUnavailable,
 } from '../../../../../../auth/w08-creator-client.js'
 import { resolveCookieContentPrincipal } from '../../../../../../content/w03-content-client.js'
+import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../subscription/w07-subscription-client.js'
 
 const jsonError = (status: number, code: string, message: string) =>
   Response.json(
@@ -15,8 +16,8 @@ const jsonError = (status: number, code: string, message: string) =>
   )
 
 type RequiredModerationPermission = Readonly<{
-  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review'
-  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview'
+  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'jurisdiction.policy.manage'
+  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'JurisdictionPolicy'
   reviewerScope?: 'platform'
 }>
 
@@ -24,6 +25,7 @@ const resolvePath = (segments: string[] | undefined): {
   pathname: string
   needsBody: boolean
   permission: RequiredModerationPermission
+  service?: 'W07'
 } | null => {
   const parts = (segments ?? []).map((segment) => decodeURIComponent(segment))
   if (parts.length === 1 && parts[0] === 'queue') {
@@ -45,6 +47,14 @@ const resolvePath = (segments: string[] | undefined): {
       pathname: `/admin/moderation/cases/${encodeURIComponent(parts[1])}/decision`,
       needsBody: true,
       permission: { permission: 'moderation.decide', resourceType: 'ModerationCase' },
+    }
+  }
+  if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') {
+    return {
+      pathname: '/internal/jurisdiction-policy/drafts',
+      needsBody: true,
+      permission: { permission: 'jurisdiction.policy.manage', resourceType: 'JurisdictionPolicy' },
+      service: 'W07',
     }
   }
   if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'reviews') {
@@ -130,7 +140,7 @@ async function authorizeModerationRequest(
     result.resourceType !== required.resourceType ||
     result.policyVersion !== 'casl-l0-l8-v1' ||
     result.layer !== principal.layer ||
-    (['merchant.market.review', 'jurisdiction.policy.review'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
+    (['merchant.market.review', 'jurisdiction.policy.review', 'jurisdiction.policy.manage'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
   ) {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
@@ -168,6 +178,23 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
     }
   }
 
+  if (resolved.service === 'W07') {
+    try {
+      return await callW07Subscription({
+        request,
+        pathname: resolved.pathname,
+        method: request.method,
+        principal,
+        body,
+      })
+    } catch (error) {
+      if (error instanceof W07SubscriptionClientError) {
+        return jsonError(error.status, error.code, 'Jurisdiction policy service unavailable')
+      }
+      return jsonError(503, 'SERVICE_UNAVAILABLE', 'Jurisdiction policy service unavailable')
+    }
+  }
+
   try {
     return await callW06Moderation({
       request,
@@ -191,7 +218,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
 
 export async function POST(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const parts = (await context.params).path ?? []
-  if (!((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && ((parts[0] === 'merchant-market' || parts[0] === 'jurisdiction-policy') && parts[1] === 'reviews' && parts[3] === 'decision')))) {
+  if (!(parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') && !((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && ((parts[0] === 'merchant-market' || parts[0] === 'jurisdiction-policy') && parts[1] === 'reviews' && parts[3] === 'decision')))) {
     return jsonError(404, 'NOT_FOUND', 'Moderation route not found')
   }
   return run(request, { params: Promise.resolve({ path: parts }) })
