@@ -35,7 +35,14 @@ export function createPostgresMerchantMarketReviewStore(pool:W06ModerationPostgr
    if(!/^mmrd_[A-Za-z0-9_-]{1,120}$/.test(input.decisionId)||!input.creatorId||!input.merchantId||! /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(input.marketCode)||!Number.isSafeInteger(input.associationVersion)||!Number.isSafeInteger(input.declarationVersion)||!input.policyVersion) return false
    try{
     const result=await pool.query<Record<string,unknown>>(
-     "SELECT d.decision_id FROM merchant_market_review_decisions d JOIN merchant_market_review_requests r ON r.review_request_id=d.review_request_id WHERE d.decision_id=$1 AND d.creator_id=$2 AND d.merchant_id=$3 AND d.market_code=$4 AND d.association_version=$5 AND d.declaration_version=$6 AND d.policy_version=$7 AND d.outcome='APPROVED' AND d.effective_at<=$8::timestamptz AND (d.expires_at IS NULL OR d.expires_at>$8::timestamptz) AND r.status='APPROVED' AND r.creator_id=d.creator_id AND r.merchant_id=d.merchant_id AND r.market_code=d.market_code AND r.association_version=d.association_version AND r.declaration_version=d.declaration_version AND r.policy_version=d.policy_version LIMIT 1",
+     "SELECT d.decision_id FROM merchant_market_review_decisions d JOIN merchant_market_review_requests r ON r.review_request_id=d.review_request_id WHERE d.decision_id=$1 AND d.creator_id=$2 AND d.merchant_id=$3 AND d.market_code=$4 AND d.association_version=$5 AND d.declaration_version=$6 AND d.policy_version=$7 AND d.outcome='APPROVED' AND d.effective_at<=$8::timestamptz AND (d.expires_at IS NULL OR d.expires_at>$8::timestamptz) AND r.status='APPROVED' AND r.creator_id=d.creator_id AND r.merchant_id=d.merchant_id AND r.market_code=d.market_code AND r.association_version=d.association_version AND r.declaration_version=d.declaration_version AND r.policy_version=d.policy_version
+       AND NOT EXISTS (
+         SELECT 1 FROM merchant_market_review_decisions newer
+         WHERE newer.review_request_id=d.review_request_id
+           AND (newer.created_at>d.created_at
+             OR (newer.created_at=d.created_at AND newer.decision_id>d.decision_id))
+       )
+       LIMIT 1",
      [input.decisionId,input.creatorId,input.merchantId,input.marketCode,input.associationVersion,input.declarationVersion,input.policyVersion,input.now])
     return result.rows.length===1
    }catch{throw new MerchantMarketReviewStoreError('SERVICE_UNAVAILABLE',503)}
