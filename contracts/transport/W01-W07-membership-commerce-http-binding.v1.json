@@ -69,6 +69,55 @@
       }
     },
     {
+      "operationId": "createJurisdictionPolicyDraft",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/jurisdiction-policy/drafts",
+      "internalPath": "/internal/jurisdiction-policy/drafts",
+      "principalRequired": true,
+      "permission": "jurisdiction.policy.manage",
+      "minimumGlobalLayer": "L7",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 16384,
+      "requestFields": [
+        "marketCode",
+        "productType",
+        "transactionType",
+        "taxCollectionRole",
+        "taxClassificationRef",
+        "consumerPolicyRef",
+        "sourceReferences",
+        "effectiveFrom",
+        "effectiveUntil"
+      ],
+      "serverControlledFields": [
+        "policyId",
+        "policyVersion",
+        "policyHash",
+        "status",
+        "applicantUserId",
+        "reviewRequestId",
+        "createdAt"
+      ],
+      "workflow": "W07 derives a stable policy ID from the authenticated actor and idempotency key, persists an immutable DRAFT with a canonical SHA-256 policyHash, then submits the exact policy tuple/hash and evidence references to W06. W06 owns the review request and append-only decision. A retry reuses the same W07 draft and W06 review request; changed content with the same key conflicts.",
+      "evidencePolicy": "Evidence references are opaque identifiers, not proof of legal/tax/provider verification. W06 approval requires distinct legal, tax and provider-capability evidence classes; W07 must independently verify admitted tax calculation and PSP route capabilities before publishing/consuming an APPROVED policy.",
+      "failurePolicy": {
+        "missingPrincipal": "401",
+        "CASLDeny": "403",
+        "missingIdempotencyKey": "428",
+        "sameKeyDifferentPolicyContent": "409",
+        "W06Unavailable": "503 with the same policy ID and review request safe to retry"
+      },
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
       "operationId": "createOwnMembershipPlanDraft",
       "method": "POST",
       "publicPath": "/api/v1/membership/plans",
