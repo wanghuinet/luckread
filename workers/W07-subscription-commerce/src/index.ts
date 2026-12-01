@@ -350,7 +350,9 @@ export default {
           draftInput,
         )
         const reviewRequestId = 'jpr_' + policyId.slice(4)
-        const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID()
+        const suppliedCorrelationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
+        const correlationId = suppliedCorrelationId.length > 0 && suppliedCorrelationId.length <= 128 && !/[\\u0000-\\u001f\\u007f]/.test(suppliedCorrelationId)
+          ? suppliedCorrelationId : crypto.randomUUID()
         const reviewResponse = await w06.fetch(new Request(
           'https://luckread-w06.internal/internal/jurisdiction-policy-reviews/submit',
           {
