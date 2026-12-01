@@ -18,7 +18,7 @@ const sourcePath = 'workers/W06-governance/migrations/0004_merchant_market_revie
 const artifactSha256 = createHash('sha256').update(await readFile(new URL('../../../../'+artifactPath,import.meta.url))).digest('hex')
 const sourceSha256 = createHash('sha256').update(await readFile(new URL('../../../../'+sourcePath,import.meta.url))).digest('hex')
 const pool = new Pool({connectionString,max:2,connectionTimeoutMillis:5000})
-const checks = {exactThreeTables:false,threeExplicitIndexes:false,threeConstraintIndexes:false,twoAppendOnlyTriggers:false,oneTriggerFunction:false,noForeignKeys:false,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false,emptyBusinessTables:false}
+const checks = {exactThreeTables:false,threeExplicitIndexes:false,sixConstraintIndexes:false,twoAppendOnlyTriggers:false,oneTriggerFunction:false,noForeignKeys:false,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false,emptyBusinessTables:false}
 const marker = 'mmr-pg18-' + crypto.randomUUID().replaceAll('-','')
 try {
   const catalog = await pool.query(`
@@ -34,12 +34,12 @@ try {
   const c = catalog.rows[0]
   checks.exactThreeTables = c.tables === 3
   checks.threeExplicitIndexes = c.explicit_indexes === 3
-  checks.threeConstraintIndexes = c.constraint_indexes === 3
+  checks.sixConstraintIndexes = c.constraint_indexes === 6
   checks.twoAppendOnlyTriggers = c.triggers === 2
   checks.oneTriggerFunction = c.trigger_functions === 1
   checks.noForeignKeys = c.foreign_keys === 0
   checks.emptyBusinessTables = c.business_rows === 0
-  assert.deepEqual(checks,{exactThreeTables:true,threeExplicitIndexes:true,threeConstraintIndexes:true,twoAppendOnlyTriggers:true,oneTriggerFunction:true,noForeignKeys:true,emptyBusinessTables:true,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false})
+  assert.deepEqual(checks,{exactThreeTables:true,threeExplicitIndexes:true,sixConstraintIndexes:true,twoAppendOnlyTriggers:true,oneTriggerFunction:true,noForeignKeys:true,emptyBusinessTables:true,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false})
   await pool.query('BEGIN')
   await pool.query(`INSERT INTO merchant_market_review_decisions
     (decision_id,review_request_id,merchant_id,creator_id,market_code,association_version,declaration_version,policy_version,outcome,reviewer_user_id,reviewer_scope,reason_code,evidence_refs_json,effective_at,expires_at,created_at)

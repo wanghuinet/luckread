@@ -116,7 +116,7 @@
   "totals": {
     "tables": 3,
     "explicitIndexes": 3,
-    "constraintIndexes": 3,
+    "constraintIndexes": 6,
     "triggers": 2,
     "triggerFunctions": 1,
     "foreignKeys": 0
