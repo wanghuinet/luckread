@@ -117,7 +117,7 @@ test('fails closed if Campaign/GrowthOperation are promoted into D1-03 migration
   })
   assert.throws(
     () => verifyD103SharedRunnerReview({ readSource: source }),
-    /exactly four ordered W06 moderation, W06 market review, W09 and W10 schema entries/,
+    /exactly five ordered W06 moderation, W06 merchant-market review, W06 jurisdiction-policy review, W09 and W10 schema entries/,
   )
 })
 
