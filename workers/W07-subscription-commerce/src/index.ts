@@ -6,6 +6,7 @@ import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 import { createMerchantOnboardingPostgres, MerchantOnboardingError } from './merchant-onboarding-postgres.js'
 import { declareCreatorMarketsPostgres, listCreatorMarketsPostgres, CreatorMarketDeclarationError } from './creator-market-declaration-postgres.js'
+import { submitCreatorMarketQualificationPostgres } from './creator-market-qualification-postgres.js'
 import { applyDemoTaxPricing, isDemoPricingEnabled } from './demo-tax-pricing.js'
 import { applyTaxJarSandboxPricing } from './taxjar-sandbox-pricing.js'
 import { handleCommercePaymentIntentRequest } from './payment-intent-http-runtime.js'
@@ -307,6 +308,45 @@ export default {
         return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
       }
       const merchantMarketsMatch = /^\/merchant\/(mrc_[A-Za-z0-9]{26})\/markets$/.exec(paymentMethodPath)
+      const merchantMarketQualificationMatch = /^\\/merchant\\/(mrc_[A-Za-z0-9]{26})\\/markets\\/([A-Z]{2}(?:-[A-Z0-9]{1,8})?)\\/qualification$/.exec(paymentMethodPath)
+      if (request.method === 'POST' && merchantMarketQualificationMatch) {
+        requireCreatorLayer(request)
+        const creatorId = requireVerifiedCreatorId(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED',428)
+        const input = await readJsonBody(request)
+        const applicantUserId = principal
+        const w06 = runtimeEnv.W06_GOVERNANCE
+        if (!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+        const result = await submitCreatorMarketQualificationPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          { creatorId, merchantId:merchantMarketQualificationMatch[1]!, marketCode:merchantMarketQualificationMatch[2]!, applicantUserId, idempotencyKey, input },
+          async (review) => {
+            const response = await w06.fetch(new Request('https://luckread-w06.internal/internal/merchant-market-reviews/submit',{
+              method:'POST',
+              headers:{
+                'content-type':'application/json','Idempotency-Key':idempotencyKey,
+                'X-LuckRead-Caller':'W07','X-LuckRead-Transport-Version':'1.0',
+                'X-LuckRead-Principal-User-Id':applicantUserId,
+                'X-LuckRead-Correlation-Id':request.headers.get('X-LuckRead-Correlation-Id')?.trim()||crypto.randomUUID(),
+                'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-',''),
+              },
+              body:JSON.stringify(review),
+            }))
+            if(!response.ok) {
+              if(response.status===409) throw new SubscriptionRuntimeError('CONFLICT',409)
+              if(response.status===400) throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+              if(response.status===403) throw new SubscriptionRuntimeError('PERMISSION_DENIED',403)
+              throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+            }
+            const payload:unknown=await response.json().catch(()=>null)
+            if(!payload||typeof payload!=='object'||Array.isArray(payload)||!(payload as Record<string,unknown>).data)
+              throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+            return (payload as {data:unknown}).data
+          },
+        )
+        return json({data:result,requestId:crypto.randomUUID()},result&&typeof result==='object'&&'replayed' in result&&result.replayed===true?200:201)
+      }
       if (request.method === 'GET' && merchantMarketsMatch) {
         requireCreatorLayer(request)
         const creatorId = requireVerifiedCreatorId(request)
