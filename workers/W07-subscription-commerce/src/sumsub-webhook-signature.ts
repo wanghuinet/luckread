@@ -37,7 +37,7 @@ export async function verifySumsubWebhookDigest(
       typeof secret !== 'string' || secret.length < 1 || secret.length > 4096 ||
       typeof digestHeader !== 'string' || digestHeader.length > 128) return false
 
-  const algorithm = (algorithmHeader?.trim() || 'HMAC_SHA256_HEX') as SumsubWebhookDigestAlgorithm
+  if (typeof algorithmHeader !== 'string' || algorithmHeader.trim().length === 0) return false\n  const algorithm = algorithmHeader.trim() as SumsubWebhookDigestAlgorithm
   if (!Object.hasOwn(ALGORITHMS, algorithm)) return false
   const expectedLength = DIGEST_LENGTH[algorithm]
   if (digestHeader.length !== expectedLength || !/^[0-9a-f]+$/i.test(digestHeader)) return false
