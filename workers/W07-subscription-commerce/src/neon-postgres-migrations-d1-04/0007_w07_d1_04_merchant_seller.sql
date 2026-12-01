@@ -554,7 +554,229 @@ CREATE TABLE jurisdiction_policy_versions (
   product_type TEXT NOT NULL CHECK (product_type IN ('PAID_ARTICLE','PAID_VIDEO','MEMBERSHIP','SUBSCRIPTION')),
   transaction_type TEXT NOT NULL CHECK (transaction_type IN ('INITIAL','RENEWAL','UPGRADE','DOWNGRADE','REFUND','DISPUTE')),
   policy_version BIGINT NOT NULL CHECK (policy_version>=1),
-  policy_hash TEXT NOT NULL CHECK (policy_hash ~ '^[a-f0-9]{64} TEXT NOT NULL DEFAULT 'CREATOR' CHECK (product_seller_role='CREATOR'),
+  policy_hash TEXT NOT NULL CHECK (policy_hash ~ '^[a-f0-9]{64}
+  tax_collection_role TEXT NOT NULL
+    CHECK (tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR','REQUIRES_REVIEW')),
+  tax_classification_ref TEXT NOT NULL,
+  tax_calculation_provider_ref TEXT,
+  psp_route_policy_ref TEXT,
+  consumer_policy_ref TEXT,
+  source_references JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(source_references)='array'),
+  approval_ref TEXT,
+  approved_by_user_id TEXT,
+  effective_from TIMESTAMPTZ NOT NULL,
+  effective_until TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL,
+  CHECK (effective_until IS NULL OR effective_until>effective_from),
+  CHECK (status<>'APPROVED' OR (
+    approval_ref IS NOT NULL AND approved_by_user_id IS NOT NULL
+    AND tax_calculation_provider_ref IS NOT NULL AND psp_route_policy_ref IS NOT NULL
+  )),
+  CONSTRAINT uq_jurisdiction_policy_version UNIQUE (market_code,product_type,transaction_type,policy_version)
+);
+CREATE INDEX ix_jurisdiction_policy_market_effective
+  ON jurisdiction_policy_versions (market_code,product_type,transaction_type,effective_from DESC);
+
+CREATE FUNCTION w07_d104_jurisdiction_policy_immutable() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'jurisdiction policy versions are immutable; publish a new version'
+    USING ERRCODE='23514';
+END;
+$$;
+CREATE TRIGGER jurisdiction_policy_no_update
+BEFORE UPDATE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+CREATE TRIGGER jurisdiction_policy_no_delete
+BEFORE DELETE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+
+CREATE TRIGGER creator_merchant_association_write_guard
+BEFORE INSERT OR UPDATE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_write_guard');
+CREATE TRIGGER creator_merchant_association_retained
+BEFORE DELETE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_retained');
+CREATE TRIGGER merchant_market_admission_write_guard
+BEFORE INSERT OR UPDATE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_write_guard');
+CREATE TRIGGER merchant_market_admission_retained
+BEFORE DELETE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_retained');
+
+COMMENT ON TABLE creator_merchant_associations IS 'Reviewed W08 creator identity to W07 merchant association; no cross-domain identity copy or client authority.';
+COMMENT ON TABLE merchant_market_admissions IS 'Versioned creator/merchant destination-market admission; only ACTIVE with complete seller, legal, tax and PSP references is eligible for checkout.';
+COMMENT ON TABLE jurisdiction_policy_versions IS 'Append-only, approved jurisdiction policy versions used to resolve transaction-time seller, tax and PSP decisions.';
+
+),
+  status TEXT NOT NULL CHECK (status IN ('DRAFT','REVIEW_REQUIRED','APPROVED','RETIRED')),
+  product_seller_role TEXT NOT NULL DEFAULT 'CREATOR' CHECK (product_seller_role='CREATOR'),
+  tax_collection_role TEXT NOT NULL
+    CHECK (tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR','REQUIRES_REVIEW')),
+  tax_classification_ref TEXT NOT NULL,
+  tax_calculation_provider_ref TEXT,
+  psp_route_policy_ref TEXT,
+  consumer_policy_ref TEXT,
+  source_references JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(source_references)='array'),
+  approval_ref TEXT,
+  approved_by_user_id TEXT,
+  effective_from TIMESTAMPTZ NOT NULL,
+  effective_until TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL,
+  CHECK (effective_until IS NULL OR effective_until>effective_from),
+  CHECK (status<>'APPROVED' OR (
+    approval_ref IS NOT NULL AND approved_by_user_id IS NOT NULL
+    AND tax_calculation_provider_ref IS NOT NULL AND psp_route_policy_ref IS NOT NULL
+  )),
+  CONSTRAINT uq_jurisdiction_policy_version UNIQUE (market_code,product_type,transaction_type,policy_version)
+);
+CREATE INDEX ix_jurisdiction_policy_market_effective
+  ON jurisdiction_policy_versions (market_code,product_type,transaction_type,effective_from DESC);
+
+CREATE FUNCTION w07_d104_jurisdiction_policy_immutable() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'jurisdiction policy versions are immutable; publish a new version'
+    USING ERRCODE='23514';
+END;
+$$;
+CREATE TRIGGER jurisdiction_policy_no_update
+BEFORE UPDATE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+CREATE TRIGGER jurisdiction_policy_no_delete
+BEFORE DELETE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+
+CREATE TRIGGER creator_merchant_association_write_guard
+BEFORE INSERT OR UPDATE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_write_guard');
+CREATE TRIGGER creator_merchant_association_retained
+BEFORE DELETE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_retained');
+CREATE TRIGGER merchant_market_admission_write_guard
+BEFORE INSERT OR UPDATE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_write_guard');
+CREATE TRIGGER merchant_market_admission_retained
+BEFORE DELETE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_retained');
+
+COMMENT ON TABLE creator_merchant_associations IS 'Reviewed W08 creator identity to W07 merchant association; no cross-domain identity copy or client authority.';
+COMMENT ON TABLE merchant_market_admissions IS 'Versioned creator/merchant destination-market admission; only ACTIVE with complete seller, legal, tax and PSP references is eligible for checkout.';
+COMMENT ON TABLE jurisdiction_policy_versions IS 'Append-only, approved jurisdiction policy versions used to resolve transaction-time seller, tax and PSP decisions.';
+
+),
+  product_seller_role TEXT NOT NULL DEFAULT 'CREATOR' CHECK (product_seller_role='CREATOR'),
+  tax_collection_role TEXT NOT NULL
+    CHECK (tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR','REQUIRES_REVIEW')),
+  tax_classification_ref TEXT NOT NULL,
+  tax_calculation_provider_ref TEXT,
+  psp_route_policy_ref TEXT,
+  consumer_policy_ref TEXT,
+  source_references JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(source_references)='array'),
+  approval_ref TEXT,
+  approved_by_user_id TEXT,
+  effective_from TIMESTAMPTZ NOT NULL,
+  effective_until TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL,
+  CHECK (effective_until IS NULL OR effective_until>effective_from),
+  CHECK (status<>'APPROVED' OR (
+    approval_ref IS NOT NULL AND approved_by_user_id IS NOT NULL
+    AND tax_calculation_provider_ref IS NOT NULL AND psp_route_policy_ref IS NOT NULL
+  )),
+  CONSTRAINT uq_jurisdiction_policy_version UNIQUE (market_code,product_type,transaction_type,policy_version)
+);
+CREATE INDEX ix_jurisdiction_policy_market_effective
+  ON jurisdiction_policy_versions (market_code,product_type,transaction_type,effective_from DESC);
+
+CREATE FUNCTION w07_d104_jurisdiction_policy_immutable() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'jurisdiction policy versions are immutable; publish a new version'
+    USING ERRCODE='23514';
+END;
+$$;
+CREATE TRIGGER jurisdiction_policy_no_update
+BEFORE UPDATE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+CREATE TRIGGER jurisdiction_policy_no_delete
+BEFORE DELETE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+
+CREATE TRIGGER creator_merchant_association_write_guard
+BEFORE INSERT OR UPDATE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_write_guard');
+CREATE TRIGGER creator_merchant_association_retained
+BEFORE DELETE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_retained');
+CREATE TRIGGER merchant_market_admission_write_guard
+BEFORE INSERT OR UPDATE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_write_guard');
+CREATE TRIGGER merchant_market_admission_retained
+BEFORE DELETE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_retained');
+
+COMMENT ON TABLE creator_merchant_associations IS 'Reviewed W08 creator identity to W07 merchant association; no cross-domain identity copy or client authority.';
+COMMENT ON TABLE merchant_market_admissions IS 'Versioned creator/merchant destination-market admission; only ACTIVE with complete seller, legal, tax and PSP references is eligible for checkout.';
+COMMENT ON TABLE jurisdiction_policy_versions IS 'Append-only, approved jurisdiction policy versions used to resolve transaction-time seller, tax and PSP decisions.';
+
+),
+  status TEXT NOT NULL CHECK (status IN ('DRAFT','REVIEW_REQUIRED','APPROVED','RETIRED')),
+  product_seller_role TEXT NOT NULL DEFAULT 'CREATOR' CHECK (product_seller_role='CREATOR'),
+  tax_collection_role TEXT NOT NULL
+    CHECK (tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR','REQUIRES_REVIEW')),
+  tax_classification_ref TEXT NOT NULL,
+  tax_calculation_provider_ref TEXT,
+  psp_route_policy_ref TEXT,
+  consumer_policy_ref TEXT,
+  source_references JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(source_references)='array'),
+  approval_ref TEXT,
+  approved_by_user_id TEXT,
+  effective_from TIMESTAMPTZ NOT NULL,
+  effective_until TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL,
+  CHECK (effective_until IS NULL OR effective_until>effective_from),
+  CHECK (status<>'APPROVED' OR (
+    approval_ref IS NOT NULL AND approved_by_user_id IS NOT NULL
+    AND tax_calculation_provider_ref IS NOT NULL AND psp_route_policy_ref IS NOT NULL
+  )),
+  CONSTRAINT uq_jurisdiction_policy_version UNIQUE (market_code,product_type,transaction_type,policy_version)
+);
+CREATE INDEX ix_jurisdiction_policy_market_effective
+  ON jurisdiction_policy_versions (market_code,product_type,transaction_type,effective_from DESC);
+
+CREATE FUNCTION w07_d104_jurisdiction_policy_immutable() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'jurisdiction policy versions are immutable; publish a new version'
+    USING ERRCODE='23514';
+END;
+$$;
+CREATE TRIGGER jurisdiction_policy_no_update
+BEFORE UPDATE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+CREATE TRIGGER jurisdiction_policy_no_delete
+BEFORE DELETE ON jurisdiction_policy_versions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_immutable();
+
+CREATE TRIGGER creator_merchant_association_write_guard
+BEFORE INSERT OR UPDATE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_write_guard');
+CREATE TRIGGER creator_merchant_association_retained
+BEFORE DELETE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_retained');
+CREATE TRIGGER merchant_market_admission_write_guard
+BEFORE INSERT OR UPDATE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_write_guard');
+CREATE TRIGGER merchant_market_admission_retained
+BEFORE DELETE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_retained');
+
+COMMENT ON TABLE creator_merchant_associations IS 'Reviewed W08 creator identity to W07 merchant association; no cross-domain identity copy or client authority.';
+COMMENT ON TABLE merchant_market_admissions IS 'Versioned creator/merchant destination-market admission; only ACTIVE with complete seller, legal, tax and PSP references is eligible for checkout.';
+COMMENT ON TABLE jurisdiction_policy_versions IS 'Append-only, approved jurisdiction policy versions used to resolve transaction-time seller, tax and PSP decisions.';
+
+),
+  product_seller_role TEXT NOT NULL DEFAULT 'CREATOR' CHECK (product_seller_role='CREATOR'),
   tax_collection_role TEXT NOT NULL
     CHECK (tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR','REQUIRES_REVIEW')),
   tax_classification_ref TEXT NOT NULL,
