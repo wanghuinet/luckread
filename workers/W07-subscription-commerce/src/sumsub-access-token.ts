@@ -72,6 +72,7 @@ export async function createSumsubBuyerVerificationSession(
   if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
       typeof (payload as { token?: unknown }).token !== 'string' ||
       !(payload as { token: string }).token ||
+      (payload as { token: string }).token.length > 1024 ||
       (payload as { userId?: unknown }).userId !== buyerUserId) {
     throw new SumsubAccessTokenError('PROVIDER_UNAVAILABLE')
   }
