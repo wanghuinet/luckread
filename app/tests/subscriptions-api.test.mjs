@@ -191,7 +191,7 @@ test('rejects missing or invalid buyer billing markets before transport', () => 
 test('rejects invalid flexible membership selections before transport', () => {
   const planId = 'plan_' + 'a'.repeat(64);
   for (const selectedAmountMinor of [0, -1, 1.5, Number.MAX_SAFE_INTEGER, '1250']) {
-    expect(() => createMembershipOrder(planId, { selectedAmountMinor })).toThrow('positive safe integer');
+    expect(() => createMembershipOrder(planId, { buyerMarketCode: 'SG', selectedAmountMinor })).toThrow('positive safe integer');
   }
   expect(calls).toHaveLength(0);
 });
