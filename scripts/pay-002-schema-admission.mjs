@@ -104,12 +104,35 @@ export function validatePay002D104SchemaEvidence({
   for (const [key, value] of Object.entries(currentManifestExpected)) {
     if (!isCount(expected[key], value)) fail('current seven-slice D1-04 manifest catalog mismatch for ' + key)
   }
-  const reviewedLocal = sharedRunnerReview?.review?.d1Postflight ?? {}
-  if (!isCount(reviewedLocal.migrations, 7) || !isCount(reviewedLocal.sourceMigrations, 7) ||
-      !isCount(reviewedLocal.tables, 23) || !isCount(reviewedLocal.explicitIndexes, 43) ||
-      !isCount(reviewedLocal.triggers, 99) || !isCount(reviewedLocal.triggerFunctions, 8) ||
-      reviewedLocal.remoteNeonTouched !== false || reviewedLocal.remoteApplyReady !== false) {
-    fail('D1-04 shared-runner review must record the seven-slice local-only PostgreSQL 18 catalog separately from historical remote evidence')
+  // Keep the prior independent-review snapshot immutable. It records the
+  // 20-table catalog that was actually rehearsed at that time; the three-table
+  // creator-market extension must have its own exact-commit rehearsal record.
+  const reviewedHistorical = sharedRunnerReview?.review?.d1Postflight ?? {}
+  if (!isCount(reviewedHistorical.migrations, 7) || !isCount(reviewedHistorical.sourceMigrations, 7) ||
+      !isCount(reviewedHistorical.tables, 20) || !isCount(reviewedHistorical.explicitIndexes, 39) ||
+      !isCount(reviewedHistorical.triggers, 97) || !isCount(reviewedHistorical.triggerFunctions, 7) ||
+      reviewedHistorical.remoteNeonTouched !== false || reviewedHistorical.remoteApplyReady !== false) {
+    fail('D1-04 historical shared-runner review must retain its source-pinned 20-table local-only catalog')
+  }
+
+  const extension = sharedRunnerReview?.review?.admissionExtensionRehearsal ?? {}
+  const extensionCatalog = extension.catalog ?? {}
+  if (extension.status !== 'PASS' ||
+      !SHA40.test(extension.commitSha ?? '') ||
+      extension.postgresMajor !== 18 ||
+      !Number.isSafeInteger(extension.workflowRunId) ||
+      !Number.isSafeInteger(extension.artifactId) ||
+      !SHA256.test(extension.artifactZipSha256 ?? '') ||
+      !isCount(extensionCatalog.tables, 23) ||
+      !isCount(extensionCatalog.explicitIndexes, 43) ||
+      !isCount(extensionCatalog.constraintIndexes, 38) ||
+      !isCount(extensionCatalog.triggers, 99) ||
+      !isCount(extensionCatalog.triggerFunctions, 8) ||
+      !isCount(extensionCatalog.foreignKeys, 0) ||
+      !isCount(extensionCatalog.businessRows, 0) ||
+      extension.remoteNeonTouched !== false ||
+      extension.remoteApplyReady !== false) {
+    fail('creator-market extension requires separate exact-commit PostgreSQL 18 rehearsal evidence; historical d1Postflight cannot substitute')
   }
 
   if (manifest?.domainId !== 'D1-04' ||
