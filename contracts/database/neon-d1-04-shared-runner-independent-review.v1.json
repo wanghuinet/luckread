@@ -253,11 +253,11 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
-        "gitBlobSha1": "11c1754bc043ce9cbf9ea74dbb6284ceb3be3dab"
+        "gitBlobSha1": "aeb08ef3e6924e74ddc9d6d1110311f60dcfad30"
       },
       {
         "path": ".github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml",
-        "gitBlobSha1": "7d70b8956c40d1a610ae195520b038224ad94c54"
+        "gitBlobSha1": "3c0fbc9b1bd606e25dd1bfb844c1143106f3fb92"
       },
       {
         "path": "docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md",
