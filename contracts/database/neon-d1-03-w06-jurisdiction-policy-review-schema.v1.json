@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
+  "title": "LuckRead D1-03 W06 Jurisdiction Policy Review PostgreSQL Schema Slice",
+  "version": "1.0.0",
+  "status": "W06_JURISDICTION_POLICY_REVIEW_SCHEMA_REHEARSAL_PENDING",
+  "target": {
+    "domainId": "D1-03",
+    "databaseName": "luckread_governance",
+    "cloudflareD1DatabaseName": "secondary",
+    "cloudflareD1DatabaseUuid": "bda1d247-a371-4244-91ae-aef96034db7f",
+    "postgresMajor": 18,
+    "existingProductionAuthority": "Cloudflare D1",
+    "stagedSchemaTarget": "Neon PostgreSQL",
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W06",
+    "entities": [
+      "JurisdictionPolicyReviewRequest",
+      "JurisdictionPolicyReviewDecision",
+      "JurisdictionPolicyReviewIdempotency"
+    ],
+    "postgresArtifact": "workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql",
+    "sourceMigration": "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql"
+  },
+  "scope": {
+    "includedTables": [
+      "jurisdiction_policy_review_requests",
+      "jurisdiction_policy_review_decisions",
+      "jurisdiction_policy_review_idempotency"
+    ],
+    "excludedEntities": [
+      {
+        "entity": "JurisdictionPolicyVersion",
+        "reason": "W07 remains authoritative for policy content and immutable policy versions."
+      },
+      {
+        "entity": "AuditEvent",
+        "reason": "AuditEvent remains W09-owned; W06 writes through the existing audit authority."
+      }
+    ]
+  },
+  "schema": {
+    "tables": {
+      "jurisdiction_policy_review_requests": {
+        "entity": "JurisdictionPolicyReviewRequest",
+        "source": "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql",
+        "columns": [
+          "review_request_id",
+          "policy_id",
+          "policy_version",
+          "market_code",
+          "product_type",
+          "transaction_type",
+          "policy_hash",
+          "applicant_user_id",
+          "status",
+          "evidence_refs_json",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "explicitIndexes": [
+          "ix_jurisdiction_policy_review_queue"
+        ],
+        "constraints": [
+          "Unique policy ID and version.",
+          "Evidence references must be a JSON array.",
+          "No cross-domain foreign keys."
+        ]
+      },
+      "jurisdiction_policy_review_decisions": {
+        "entity": "JurisdictionPolicyReviewDecision",
+        "source": "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql",
+        "columns": [
+          "decision_id",
+          "review_request_id",
+          "policy_id",
+          "policy_version",
+          "market_code",
+          "product_type",
+          "transaction_type",
+          "policy_hash",
+          "outcome",
+          "reviewer_user_id",
+          "reviewer_scope",
+          "reason_code",
+          "evidence_refs_json",
+          "effective_at",
+          "created_at"
+        ],
+        "explicitIndexes": [
+          "ix_jurisdiction_policy_review_decisions_latest"
+        ],
+        "constraints": [
+          "Append-only decision ledger enforced by PostgreSQL UPDATE and DELETE triggers.",
+          "Unique review request and decision identifier.",
+          "Approval evidence must include legal, tax and provider capability evidence classes at runtime.",
+          "No cross-domain foreign keys."
+        ]
+      },
+      "jurisdiction_policy_review_idempotency": {
+        "entity": "JurisdictionPolicyReviewIdempotency",
+        "source": "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql",
+        "columns": [
+          "reviewer_user_id",
+          "review_request_id",
+          "idempotency_key",
+          "request_hash",
+          "response_json",
+          "created_at",
+          "expires_at"
+        ],
+        "explicitIndexes": [
+          "ix_jurisdiction_policy_review_idempotency_expiry"
+        ],
+        "constraints": [
+          "Reviewer, request and idempotency key are unique.",
+          "Response is replayed only for an identical request hash."
+        ]
+      }
+    },
+    "postgresTypeMappings": {
+      "evidence_refs_json": "PostgreSQL JSONB with array type check.",
+      "created_at_updated_at_effective_at_expires_at": "PostgreSQL TIMESTAMPTZ.",
+      "version_fields": "BIGINT with positive-value checks.",
+      "opaque_identifiers": "TEXT; no cross-domain foreign keys."
+    }
+  },
+  "sourceInventory": [
+    {
+      "path": "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql",
+      "role": "W06 source migration for jurisdiction-policy review requests, append-only decisions and idempotency.",
+      "execution": "Translate semantics only; never execute SQLite/D1 SQL on Neon."
+    },
+    {
+      "path": "workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql",
+      "role": "PostgreSQL 18 target artifact; local rehearsal required before manifest admission.",
+      "execution": "Disposable local PostgreSQL 18 rehearsal only; no remote Neon DDL."
+    }
+  ],
+  "verification": {
+    "status": "PENDING",
+    "postgresMajor": 18,
+    "databaseName": "luckread_d1_03_w06_rehearsal",
+    "catalog": {
+      "tables": 3,
+      "explicitIndexes": 3,
+      "constraintIndexes": 5,
+      "triggers": 2,
+      "triggerFunctions": 1,
+      "foreignKeys": 0,
+      "businessRows": 0
+    },
+    "updateRejected": false,
+    "deleteRejected": false,
+    "fixtureRollbackVerified": false,
+    "remainingFixtureRows": null,
+    "remoteNeonTouched": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  },
+  "totals": {
+    "tables": 3,
+    "explicitIndexes": 3,
+    "constraintIndexes": 5,
+    "triggers": 2,
+    "triggerFunctions": 1,
+    "foreignKeys": 0
+  }
+}
