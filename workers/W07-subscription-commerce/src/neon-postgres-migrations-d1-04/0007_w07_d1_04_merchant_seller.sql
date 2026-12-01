@@ -252,6 +252,105 @@ BEGIN
       END IF;
     WHEN 'scope_retained' THEN
       RAISE EXCEPTION 'merchant scope grants are retained' USING ERRCODE='23514';
+
+    WHEN 'association_write_guard' THEN
+      IF TG_OP='INSERT' THEN
+        IF NEW.version<>1 THEN
+          RAISE EXCEPTION 'creator/merchant association must start at version one' USING ERRCODE='23514';
+        END IF;
+      ELSE
+        IF NEW.association_id IS DISTINCT FROM OLD.association_id
+          OR NEW.creator_id IS DISTINCT FROM OLD.creator_id
+          OR NEW.merchant_id IS DISTINCT FROM OLD.merchant_id
+          OR NEW.creator_identity_authority IS DISTINCT FROM OLD.creator_identity_authority
+          OR NEW.creator_identity_ref IS DISTINCT FROM OLD.creator_identity_ref
+          OR NEW.requested_by_user_id IS DISTINCT FROM OLD.requested_by_user_id
+          OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+          RAISE EXCEPTION 'creator/merchant association identity is immutable' USING ERRCODE='23514';
+        END IF;
+        IF NEW.version<>OLD.version+1 OR NEW.updated_at<=OLD.updated_at THEN
+          RAISE EXCEPTION 'association update requires one-step version CAS and increasing updated_at' USING ERRCODE='23514';
+        END IF;
+        IF NOT (
+          (OLD.status='PENDING_REVIEW' AND NEW.status IN ('PENDING_REVIEW','ACTIVE','REVOKED'))
+          OR (OLD.status='ACTIVE' AND NEW.status IN ('ACTIVE','SUSPENDED','REVOKED'))
+          OR (OLD.status='SUSPENDED' AND NEW.status IN ('SUSPENDED','ACTIVE','REVOKED'))
+          OR (OLD.status='REVOKED' AND NEW.status='REVOKED')
+        ) THEN
+          RAISE EXCEPTION 'forbidden creator/merchant association transition' USING ERRCODE='23514';
+        END IF;
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
+        WHERE m.merchant_id=NEW.merchant_id AND m.status='ACTIVE') THEN
+        RAISE EXCEPTION 'creator association requires an active merchant' USING ERRCODE='23514';
+      END IF;
+      IF NEW.status='ACTIVE' AND (
+        NEW.review_decision_ref IS NULL OR NEW.reviewed_by_user_id IS NULL OR NEW.effective_at IS NULL
+      ) THEN
+        RAISE EXCEPTION 'active creator association requires W06 review evidence' USING ERRCODE='23514';
+      END IF;
+
+    WHEN 'association_retained' THEN
+      RAISE EXCEPTION 'creator/merchant association records are retained' USING ERRCODE='23514';
+
+    WHEN 'market_admission_write_guard' THEN
+      IF TG_OP='INSERT' THEN
+        IF NEW.version<>1 THEN
+          RAISE EXCEPTION 'market admission must start at version one' USING ERRCODE='23514';
+        END IF;
+      ELSE
+        IF NEW.admission_id IS DISTINCT FROM OLD.admission_id
+          OR NEW.creator_id IS DISTINCT FROM OLD.creator_id
+          OR NEW.merchant_id IS DISTINCT FROM OLD.merchant_id
+          OR NEW.market_code IS DISTINCT FROM OLD.market_code
+          OR NEW.association_version IS DISTINCT FROM OLD.association_version
+          OR NEW.declaration_version IS DISTINCT FROM OLD.declaration_version
+          OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+          RAISE EXCEPTION 'market admission identity and submitted declaration versions are immutable' USING ERRCODE='23514';
+        END IF;
+        IF NEW.version<>OLD.version+1 OR NEW.updated_at<=OLD.updated_at THEN
+          RAISE EXCEPTION 'market admission update requires one-step version CAS and increasing updated_at' USING ERRCODE='23514';
+        END IF;
+        IF NOT (
+          (OLD.state='SELECTED' AND NEW.state IN ('SELECTED','REVIEW_REQUIRED','UNSUPPORTED'))
+          OR (OLD.state='REVIEW_REQUIRED' AND NEW.state IN ('REVIEW_REQUIRED','ACTIVE','UNSUPPORTED'))
+          OR (OLD.state='ACTIVE' AND NEW.state IN ('ACTIVE','SUSPENDED','UNSUPPORTED'))
+          OR (OLD.state='SUSPENDED' AND NEW.state IN ('SUSPENDED','ACTIVE','UNSUPPORTED'))
+          OR (OLD.state='UNSUPPORTED' AND NEW.state='UNSUPPORTED')
+        ) THEN
+          RAISE EXCEPTION 'forbidden market admission transition' USING ERRCODE='23514';
+        END IF;
+      END IF;
+      IF NEW.state='ACTIVE' THEN
+        IF NOT EXISTS (SELECT 1 FROM public.merchant_profiles m
+          WHERE m.merchant_id=NEW.merchant_id AND m.status='ACTIVE') THEN
+          RAISE EXCEPTION 'active market admission requires an active merchant' USING ERRCODE='23514';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM public.creator_merchant_associations a
+          WHERE a.creator_id=NEW.creator_id AND a.merchant_id=NEW.merchant_id
+            AND a.status='ACTIVE' AND a.version=NEW.association_version) THEN
+          RAISE EXCEPTION 'active market admission requires the exact active creator/merchant association version' USING ERRCODE='23514';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM public.merchant_qualifications q
+          WHERE q.qualification_id=NEW.seller_qualification_ref
+            AND q.merchant_id=NEW.merchant_id AND q.capability='SUBSCRIPTION'
+            AND q.jurisdiction_country=split_part(NEW.market_code,'-',1)
+            AND q.jurisdiction_region IS NOT DISTINCT FROM NULLIF(split_part(NEW.market_code,'-',2),'')
+            AND q.status='APPROVED'
+            AND (q.expires_at IS NULL OR q.expires_at>now())) THEN
+          RAISE EXCEPTION 'active market admission requires an approved subscription seller qualification for its market' USING ERRCODE='23514';
+        END IF;
+        IF NOT EXISTS (SELECT 1 FROM public.jurisdiction_policy_versions p
+          WHERE p.policy_id=NEW.legal_policy_ref AND p.market_code=NEW.market_code
+            AND p.product_type IN ('MEMBERSHIP','SUBSCRIPTION') AND p.status='APPROVED'
+            AND p.policy_version::text=NEW.tax_policy_version
+            AND p.psp_route_policy_ref=NEW.psp_route_ref) THEN
+          RAISE EXCEPTION 'active market admission requires the matching approved jurisdiction, tax and PSP policy version' USING ERRCODE='23514';
+        END IF;
+      END IF;
+
+    WHEN 'market_admission_retained' THEN
+      RAISE EXCEPTION 'market admission records are retained; publish a new version' USING ERRCODE='23514';
     ELSE
       RAISE EXCEPTION 'unknown W07 merchant/seller guard action %',TG_ARGV[0] USING ERRCODE='55000';
   END CASE;
@@ -339,6 +438,19 @@ FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('scope_transition_g
 CREATE TRIGGER scope_retained
 BEFORE DELETE ON merchant_scopes
 FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('scope_retained');
+
+CREATE TRIGGER creator_merchant_association_write_guard
+BEFORE INSERT OR UPDATE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_write_guard');
+CREATE TRIGGER creator_merchant_association_retained
+BEFORE DELETE ON creator_merchant_associations
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('association_retained');
+CREATE TRIGGER merchant_market_admission_write_guard
+BEFORE INSERT OR UPDATE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_write_guard');
+CREATE TRIGGER merchant_market_admission_retained
+BEFORE DELETE ON merchant_market_admissions
+FOR EACH ROW EXECUTE FUNCTION w07_d104_merchant_seller_guard('market_admission_retained');
 
 COMMENT ON TABLE merchant_profiles IS 'W07 authoritative merchant identity/lifecycle record; legal identity is referenced, never copied.';
 COMMENT ON TABLE merchant_stores IS 'W07 merchant-owned store records; ownership is immutable and enforced without cross-domain foreign keys.';
