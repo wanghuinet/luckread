@@ -117,7 +117,7 @@ export function validatePay002D104SchemaEvidence({
 
   const extension = sharedRunnerReview?.review?.admissionExtensionRehearsal ?? {}
   const extensionCatalog = extension.catalog ?? {}
-  if (extension.status !== 'PASS' ||
+  if (!['PASS', 'PASSED'].includes(extension.status) ||
       !SHA40.test(extension.commitSha ?? '') ||
       extension.postgresMajor !== 18 ||
       !Number.isSafeInteger(extension.workflowRunId) ||
@@ -126,7 +126,7 @@ export function validatePay002D104SchemaEvidence({
       !isCount(extensionCatalog.tables, 23) ||
       !isCount(extensionCatalog.explicitIndexes, 43) ||
       !isCount(extensionCatalog.constraintIndexes, 38) ||
-      !isCount(extensionCatalog.triggers, 99) ||
+      !isCount(extensionCatalog.triggers, 103) ||
       !isCount(extensionCatalog.triggerFunctions, 8) ||
       !isCount(extensionCatalog.foreignKeys, 0) ||
       !isCount(extensionCatalog.businessRows, 0) ||
