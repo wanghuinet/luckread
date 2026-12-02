@@ -109,7 +109,7 @@
       },
       {
         "path": "contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json",
-        "gitBlobSha1": "77fc851b91f0bed523274bbcef5a38877cb58765"
+        "gitBlobSha1": "7fe28728950b7a6593055722bcff4cd97d808974"
       },
       {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
@@ -213,15 +213,15 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
-        "gitBlobSha1": "6ea403d1f43a86017d0e555053a43032c9e8f8cd"
+        "gitBlobSha1": "cd358e6ecf95125b492753ba3f83b05bf414fca6"
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
-        "gitBlobSha1": "3c67669aab4d31149b150851bc18a4a9970c78df"
+        "gitBlobSha1": "588e3a55fd9f377600eb58dd8c7f5323a218ee72"
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",
-        "gitBlobSha1": "736a78bb68643fd35378439ea13beccbecbf7a74"
+        "gitBlobSha1": "34e937243f45cb152f793c7e9a336490fec8390a"
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
