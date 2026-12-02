@@ -51,8 +51,8 @@ async function readBoundedJson(request: Request, maxBytes: number): Promise<Boun
 }
 
 type RequiredModerationPermission = Readonly<{
-  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'jurisdiction.policy.manage'
-  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'JurisdictionPolicy'
+  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'provider.capability.review' | 'jurisdiction.policy.manage'
+  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'ProviderCapabilityReview' | 'JurisdictionPolicy'
   reviewerScope?: 'platform'
 }>
 
@@ -114,6 +114,14 @@ const resolvePath = (segments: string[] | undefined): {
       needsBody: true,
       permission: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview', reviewerScope: 'platform' },
     }
+  }
+  if (parts.length === 2 && parts[0] === 'provider-capability' && parts[1] === 'reviews') {
+    return { pathname: '/admin/provider-capability/reviews', needsBody: false,
+      permission: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview', reviewerScope: 'platform' } }
+  }
+  if (parts.length === 4 && parts[0] === 'provider-capability' && parts[1] === 'reviews' && parts[3] === 'decision') {
+    return { pathname: `/admin/provider-capability/reviews/${encodeURIComponent(parts[2])}/decision`, needsBody: true,
+      permission: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview', reviewerScope: 'platform' } }
   }
   if (parts.length === 2 && parts[0] === 'merchant-market' && parts[1] === 'reviews') {
     return {
@@ -184,7 +192,7 @@ async function authorizeModerationRequest(
     result.resourceType !== required.resourceType ||
     result.policyVersion !== 'casl-l0-l8-v1' ||
     result.layer !== principal.layer ||
-    (['merchant.market.review', 'jurisdiction.policy.review', 'jurisdiction.policy.manage'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
+    (['merchant.market.review', 'jurisdiction.policy.review', 'provider.capability.review', 'jurisdiction.policy.manage'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
   ) {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
