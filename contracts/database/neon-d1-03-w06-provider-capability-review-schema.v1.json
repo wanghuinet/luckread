@@ -9,7 +9,8 @@
     "databaseName": "luckread_governance",
     "postgresMajor": 18,
     "businessDataImport": false,
-    "productionCutoverAuthorized": false
+    "productionCutoverAuthorized": false,
+    "cloudflareD1DatabaseUuid": "bda1d247-a371-4244-91ae-aef96034db7f"
   },
   "primaryOwner": {
     "worker": "W06",
