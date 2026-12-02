@@ -205,7 +205,7 @@ describe('v1 commerce order adapter', () => {
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('createCommerceOrder')
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('getCommerceOrder')
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('getCommerceMarketEligibility')
-    expect(commerceOperationPolicy.operations.some((x: { operationId: string; permission?: string }) =>
+    expect(commerceOperationPolicy.operations.some((x: { operationId: string; method?: string; path?: string; authorization?: { permission?: string } }) =>
       x.operationId === 'getCommerceMarketEligibility' && x.method === 'GET' &&
       x.path === '/commerce/market-eligibility' && x.authorization?.permission === 'order.create'))
       .toBe(true)
