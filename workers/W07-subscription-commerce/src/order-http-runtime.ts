@@ -69,6 +69,7 @@ function attachMarketAdmissionSnapshot(
     pspRoutePolicyRef: admission.pspRoutePolicyRef,
     legalPolicyRef: admission.legalPolicyRef,
     reviewDecisionRef: admission.reviewDecisionRef,
+    providerCapabilityDecisionRefs: admission.providerCapabilityDecisionRefs,
     sellerEstablishmentCountry: admission.sellerEstablishmentCountry,
     sellerLegalForm: admission.sellerLegalForm,
     sellerTaxResidenceCountry: admission.sellerTaxResidenceCountry,
