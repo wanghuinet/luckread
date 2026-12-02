@@ -72,7 +72,7 @@ describe('v1 commerce order adapter', () => {
     expect(client).toContain("callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')")
     expect(createRoute).toContain("pathname: '/commerce/orders'")
     expect(createRoute).toContain("method: 'POST'")
-    expect(createRoute.indexOf("const denied = await authorizeOrderPermission(request, principal, 'order.create')")).toBeLessThan(createRoute.indexOf('const w07Response = await callW07Subscription'))
+    expect(createRoute.indexOf("const denied = await authorizeOrderPermission(request, principal, 'order.read')")).toBeLessThan(createRoute.indexOf('const w07Response = await callW07Subscription'))
   })
 
   it('bounds order requests and rejects missing or malformed idempotency keys before forwarding', () => {
@@ -205,9 +205,10 @@ describe('v1 commerce order adapter', () => {
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('createCommerceOrder')
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('getCommerceOrder')
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('getCommerceMarketEligibility')
+    expect(w07Binding.operations.find((x: { operationId: string }) => x.operationId === 'getCommerceMarketEligibility')?.permission).toBe('order.read')
     expect(commerceOperationPolicy.operations.some((x: { operationId: string; method?: string; path?: string; authorization?: { permission?: string } }) =>
       x.operationId === 'getCommerceMarketEligibility' && x.method === 'GET' &&
-      x.path === '/commerce/market-eligibility' && x.authorization?.permission === 'order.create'))
+      x.path === '/commerce/market-eligibility' && x.authorization?.permission === 'order.read'))
       .toBe(true)
     expect(commerceOpenApiSync).toContain("operationId === 'getCommerceMarketEligibility' && method === 'GET'")
     expect(commerceOpenApiSync).toContain('Current market eligibility was verified; this does not reserve or guarantee a future order.')
