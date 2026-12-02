@@ -86,7 +86,7 @@ function unavailable(): never {
 }
 function bounded(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 255 &&
-    value.trim() === value && !/[\\u0000-\\u001f\\u007f]/.test(value)
+    value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value)
 }
 function positive(value: unknown): number | null {
   const parsed = Number(value)
