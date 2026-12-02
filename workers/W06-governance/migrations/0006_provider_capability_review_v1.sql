@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS provider_capability_review_requests (
   evidence_refs_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
-  version INTEGER NOT NULL DEFAULT 1,
+  version INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS provider_capability_review_decisions (
   decision_id TEXT PRIMARY KEY NOT NULL,
