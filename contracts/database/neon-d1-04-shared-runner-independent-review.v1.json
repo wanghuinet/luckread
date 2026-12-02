@@ -279,7 +279,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql",
-        "gitBlobSha1": "05b75663d8fe94bf9e002ea4d31f0eb3052a34ea"
+        "gitBlobSha1": "d091eae1c22223ffefcc7784f1e0df7979718d62"
       }
     ]
   },
