@@ -38,7 +38,7 @@ const readSourceWithPendingAdmissionFixture = (relativePath) => {
   return JSON.stringify(contract)
 }
 
-test('D1-03 manifest combines W06 moderation, W06 market review, W06 jurisdiction policy review, W09 and W10 owner schemas', () => {
+test('D1-03 manifest combines W06 moderation, market review, jurisdiction policy review, provider capability review, W09 and W10 owner schemas', () => {
   const manifest = loadManifest('D1-03')
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
