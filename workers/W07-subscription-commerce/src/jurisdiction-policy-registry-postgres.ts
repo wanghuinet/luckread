@@ -107,6 +107,14 @@ function validateInput(input: CreateJurisdictionPolicyDraftInput): void {
     throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400)
   }
 
+  const providerRefs=input.sourceReferences.filter(source=>source.sourceType==='PROVIDER_CAPABILITY')
+  const taxProviders=providerRefs.filter(source=>source.capabilityType==='TAX_CALCULATION')
+  const pspProviders=providerRefs.filter(source=>source.capabilityType==='PAYMENT_PROCESSING')
+  if(providerRefs.length!==2||taxProviders.length!==1||pspProviders.length!==1||
+    providerRefs.some(source=>source.jurisdiction!==input.marketCode)) {
+    throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED',400)
+  }
+
   for (const source of input.sourceReferences) {
     let url: URL
     try { url = new URL(source.url) } catch { throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400) }

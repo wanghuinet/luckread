@@ -74,6 +74,20 @@ describe('W07 active Creator market admission resolver', () => {
     expect(sql).toContain('p.psp_route_policy_ref = a.psp_route_ref')
   })
 
+  it('rechecks exact tax and PSP capability decisions for the admitted market on every resolution',async()=>{
+    const f=poolWith(),verify=vi.fn(async()=>true)
+    await resolve(f.db,'creator_01','US-CA',async()=>true,verify)
+    expect(verify).toHaveBeenCalledTimes(2)
+    expect(verify).toHaveBeenCalledWith({providerId:'tax-provider',capabilityType:'TAX_CALCULATION',marketCode:'US-CA',providerReference:'tax-provider:us-ca',decisionId:'pcrd_tax_123456789012'})
+    expect(verify).toHaveBeenCalledWith({providerId:'psp-provider',capabilityType:'PAYMENT_PROCESSING',marketCode:'US-CA',providerReference:'psp-route:us-ca',decisionId:'pcrd_psp_123456789'})
+  })
+
+  it('fails closed when either provider capability decision is revoked, expired or unavailable',async()=>{
+    const f=poolWith()
+    await expect(resolve(f.db,'creator_01','US-CA',async()=>true,async()=>false)).rejects.toMatchObject({code:'RESOURCE_NOT_FOUND',status:404})
+    await expect(resolve(f.db,'creator_01','US-CA',async()=>true,async()=>{throw new Error('provider review unavailable')})).rejects.toMatchObject({code:'SERVICE_UNAVAILABLE',status:503})
+  })
+
   it('fails closed when W06 cannot confirm the exact approved decision snapshot', async () => {
     const f=poolWith()
     await expect(resolve(f.db,'creator_01','US-CA',async()=>false))
