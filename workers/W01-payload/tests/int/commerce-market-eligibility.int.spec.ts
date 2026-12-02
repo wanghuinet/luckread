@@ -60,14 +60,14 @@ describe('W01 buyer market eligibility route', () => {
   it('authenticates and forwards only the W01-validated buyer market as trusted W07 context', async () => {
     const planId = 'plan_' + 'a'.repeat(64)
     const request = new Request(
-      'https://luckread.example/api/v1/commerce/market-eligibility?planId=' + planId + '&buyerMarketCode=SG',
+      'https://luckread.example/api/v1/commerce/market-eligibility?planId=' + planId + '&buyerMarketCode=SG&selectedAmountMinor=1250',
       { headers: { 'X-LuckRead-Resolved-Buyer-Market': 'US' } },
     )
     const response = await GET(request)
     expect(response.status).toBe(200)
     expect(mocks.authorizeOrderPermission).toHaveBeenCalledWith(request, { userId: 'buyer_01', layer: 'L2' }, 'order.create')
     expect(mocks.callW07Subscription).toHaveBeenCalledWith(expect.objectContaining({
-      pathname: '/commerce/market-eligibility?planId=' + planId,
+      pathname: '/commerce/market-eligibility?planId=' + planId + '&selectedAmountMinor=1250',
       method: 'GET',
       resolvedBuyerMarketCode: 'SG',
       body: undefined,
