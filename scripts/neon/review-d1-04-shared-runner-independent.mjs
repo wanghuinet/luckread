@@ -22,6 +22,7 @@ const contractPaths = [
   'contracts/database/neon-d1-04-w07-refunds-billing-documents-schema.v1.json',
   'contracts/database/neon-d1-04-w07-payment-method-revocation-schema.v1.json',
   'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json',
+  'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json',
 ]
 const sourcePaths = [
   'workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql',
@@ -40,6 +41,7 @@ const artifactPaths = [
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0005_w07_d1_04_refunds_billing_documents.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0006_w07_d1_04_payment_method_revocation.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql',
+  'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql',
 ]
 const generatorPaths = [
   'workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.mjs',
@@ -93,6 +95,7 @@ const expectedIds = [
   'd1-04-w07-refunds-billing-documents-v1',
   'd1-04-w07-payment-method-revocation-v1',
   'd1-04-w07-merchant-seller-schema-v1',
+  'd1-04-w07-jurisdiction-policy-admission-receipts-v1',
 ]
 const seedTable = 'subscription_renewal_scheduler_state'
 const expectedSeed = {
@@ -202,7 +205,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const pins = review.review?.reviewedSourcePins
-  if (!Array.isArray(pins) || pins.length !== 48) fail('review must pin all W07 contracts, seven D1 sources, seven PG artifacts, generators, tests, templates and Merchant/Seller source contracts')
+  if (!Array.isArray(pins) || pins.length !== 50) fail('review must pin all W07 contracts, seven D1 sources, seven PG artifacts, generators, tests, templates and Merchant/Seller source contracts')
   const pinnedPaths = new Set()
   for (const pin of pins) {
     if (!pin || typeof pin.path !== 'string' || pinnedPaths.has(pin.path) ||
@@ -240,9 +243,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     fail('D1-04 must retain the independent review and remote release blockers')
   }
   if (!sameSet(manifest.entries?.map((entry) => entry.migrationId),expectedIds) ||
-      manifest.entries.length !== 7 ||
+      manifest.entries.length !== 8 ||
       manifest.sourceMigrationCount !== 7) {
-    fail('D1-04 must contain seven ordered PG artifacts: six translations of seven admitted D1 source migrations plus one separately contracted W07 Merchant/Seller schema slice')
+    fail('D1-04 must contain eight ordered PG artifacts: six translations of seven admitted D1 source migrations plus two separately contracted W07 PostgreSQL-native schema slices')
   }
   if (!Array.isArray(manifest.seedRows) || manifest.seedRows.length !== 1) {
     fail('D1-04 must admit exactly one explicit scheduler control seed')
@@ -310,11 +313,11 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       if (!sameSet(entrySources,sourcePaths.slice(0,2))) {
         fail('W07 initial order/payment artifact must map to source migrations 0001 and 0002')
       }
-    } else if (index === 6) {
+    } else if (index === 6 || index === 7) {
       if (entrySources.length !== 0 ||
           !sameSet(entry.sourceContracts ?? [],merchantSourceContractsForReview(contract)) ||
           contract.scope?.migrationKind !== 'NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION') {
-        fail('Merchant/Seller migration must be linked to its reviewed source contracts without inventing a D1 source migration')
+        fail('W07 PostgreSQL-native migration must be linked to its exact schema source contracts without inventing a D1 source migration')
       }
     } else if (entrySources.length !== 1 ||
         entrySources[0] !== contract.scope?.includedSourceMigration) {
@@ -351,9 +354,20 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       admissionCatalog?.businessRows === 0 &&
       sliceEvidence?.fixtureRowsAfterRollback === 0
     )
+    const receiptEvidenceComplete = index!==7 || (
+      admissionCatalog?.tables === 24 &&
+      admissionCatalog?.explicitIndexes === 44 &&
+      admissionCatalog?.constraintIndexes === 41 &&
+      admissionCatalog?.triggers === 104 &&
+      admissionCatalog?.triggerFunctions === 9 &&
+      admissionCatalog?.foreignKeys === 0 &&
+      admissionCatalog?.businessRows === 0 &&
+      sliceEvidence?.fixtureRowsAfterRollback === 0
+    )
     if (sliceEvidence?.postgresVersion !== '18.6' ||
         !Number.isSafeInteger(sliceEvidence?.workflowRunId) ||
         !admissionEvidenceComplete ||
+        !receiptEvidenceComplete ||
         !safetyDeclared ||
         sliceEvidence?.remoteNeonTouched === true ||
         sliceEvidence?.cloudflareD1Touched === true ||
