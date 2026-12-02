@@ -1148,7 +1148,12 @@ export async function processSubscriptionRenewalCycle(
       cycle = await writeCycleReconciliation(cycleStore, cycle, 'MANDATE_NOT_ACTIVE', now);
       return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
     }
-    const orderAdmission = await resolveAdmissionForSubscription(env, membershipStore, cycleStore, initialSubscription, nowIso(nowFn), dependencies);
+    const orderSubscription = await readChargeSubscriptionForRenewal(membershipStore, cycle);
+    if (!orderSubscription) {
+      cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_SUBSCRIPTION_MISSING_BEFORE_ORDER', now);
+      return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
+    }
+    const orderAdmission = await resolveAdmissionForSubscription(env, membershipStore, cycleStore, orderSubscription, nowIso(nowFn), dependencies);
     if (!sameRenewalAdmission(offer.renewalAdmission, orderAdmission)) {
       cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_ADMISSION_CHANGED_BEFORE_ORDER', now);
       return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
@@ -1181,6 +1186,16 @@ export async function processSubscriptionRenewalCycle(
     }
 
     if (!cycle.payment_id) {
+      const attemptSubscription = await readChargeSubscriptionForRenewal(membershipStore, cycle);
+      if (!attemptSubscription) {
+        cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_SUBSCRIPTION_MISSING_BEFORE_PAYMENT_ATTEMPT', now);
+        return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
+      }
+      const attemptAdmission = await resolveAdmissionForSubscription(env, membershipStore, cycleStore, attemptSubscription, nowIso(nowFn), dependencies);
+      if (!sameRenewalAdmission(offer.renewalAdmission, attemptAdmission)) {
+        cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_ADMISSION_CHANGED_BEFORE_PAYMENT_ATTEMPT', now);
+        return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
+      }
       if (cycle.attempt_number >= MAX_ATTEMPTS) {
         cycle = await writeCycleReconciliation(cycleStore, cycle, 'PAYMENT_ATTEMPT_LIMIT_REACHED', now);
         return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
