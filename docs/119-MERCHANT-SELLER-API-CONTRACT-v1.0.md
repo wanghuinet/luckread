@@ -1,6 +1,6 @@
 # LuckRead Merchant / Seller API Contract v1.0
 
-**状态：API-CONTRACT-COMPLETE / IMPLEMENTATION PENDING**
+**状态：API-CONTRACT-COMPLETE / MARKET-API-PARTIALLY-IMPLEMENTED**
 
 ## 1. Endpoints
 
@@ -66,3 +66,12 @@ Market activation, suspension and policy approval are governance-controlled oper
 
 All routes remain W01-only public ingress with W08 authorization and W07 authoritative validation/persistence. No new Worker or Service Binding is introduced.
 
+
+## 8. Implementation Evidence (2026-12-02)
+
+The global-market slice has source-level implementation on the current Phase 2 branch:
+- GET/PUT `/v1/merchants/:id/markets`: W01-only creator-scoped market declaration read/update through W07.
+- POST `/v1/merchants/:id/markets/:countryCode/qualification`: evidence-reference submission routed to W06 review; creators cannot self-approve.
+- GET `/v1/commerce/market-eligibility`: authenticated buyer advisory preflight; W01 validates the buyer-declared market and W07 invokes the same live admission resolver used by order creation. Flexible-price plans pass only a bounded selected amount needed by the offer resolver.
+
+The preflight is read-only, returns no seller evidence or provider references, and never creates an order or payment. A positive result is advisory; order creation and each renewal independently revalidate. Remaining Merchant/Store API operations and production provider/release admission are outside this implementation slice. This note is source status only, not production readiness or remote database migration approval.
