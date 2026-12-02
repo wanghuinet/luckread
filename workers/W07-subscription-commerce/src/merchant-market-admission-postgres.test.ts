@@ -150,6 +150,7 @@ describe('W07 active Creator market admission resolver', () => {
     expect(sql).toContain("p.product_type IN ('MEMBERSHIP', 'SUBSCRIPTION')")
     expect(sql).toContain("p.transaction_type = 'INITIAL'")
     expect(sql).toContain("p.status = 'APPROVED'")
+    expect(sql).toContain('jurisdiction_policy_admission_receipts')
     expect(sql).toContain("p.product_seller_role = 'CREATOR'")
     expect(sql).toContain("p.effective_from <= now()")
     expect(sql).toContain("(p.effective_until IS NULL OR p.effective_until > now())")
