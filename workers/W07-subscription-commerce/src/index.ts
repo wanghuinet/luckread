@@ -4,6 +4,7 @@ import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, hasAc
 import { handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
+import { resolveMembershipMarketEligibility } from './market-eligibility-runtime.js'
 import { createMerchantOnboardingPostgres, MerchantOnboardingError } from './merchant-onboarding-postgres.js'
 import { declareCreatorMarketsPostgres, listCreatorMarketsPostgres, CreatorMarketDeclarationError } from './creator-market-declaration-postgres.js'
 import { submitCreatorMarketQualificationPostgres } from './creator-market-qualification-postgres.js'
@@ -806,6 +807,21 @@ export default {
       const commerceOrderResponse = await handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)
       if (commerceOrderResponse) return commerceOrderResponse
       const pathname = new URL(request.url).pathname
+      if (request.method === 'GET' && pathname === '/commerce/market-eligibility') {
+        const url = new URL(request.url)
+        const keys = [...url.searchParams.keys()]
+        const planId = url.searchParams.get('planId') ?? ''
+        const marketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
+        if (keys.length !== 1 || keys[0] !== 'planId' || url.searchParams.getAll('planId').length !== 1) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const eligibility = await resolveMembershipMarketEligibility({
+          planId,
+          marketCode,
+          resolveAdmission: orderDependencies.resolveMarketAdmission,
+        })
+        return json({ data: eligibility, requestId: crypto.randomUUID() })
+      }
       const operation = toOperation(request.method, parseSegments(pathname))
       if (operation?.operation === 'trialStart') {
         requireLayer(request)
