@@ -1,0 +1,6 @@
+import {describe,it,expect,vi} from 'vitest'
+import {createPostgresProviderCapabilityReviewStore} from './provider-capability-review-store-postgres.js'
+describe('W06 provider capability review',()=>{
+ it('rejects empty evidence before database access',async()=>{const pool={connect:vi.fn(),query:vi.fn()} as never;const s=createPostgresProviderCapabilityReviewStore(pool);await expect(s.submit({reviewRequestId:'pcr_request_12345678',providerId:'tax-1',capabilityType:'TAX_CALCULATION',marketCode:'SG',providerReference:'tax-sg',applicantUserId:'creator-1',evidenceRefs:[],requestId:'req_12345678',correlationId:'corr-1',now:'2026-12-02T00:00:00.000Z'})).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400});expect(pool.connect).not.toHaveBeenCalled()} )
+ it('returns false when no exact approved, current provider decision exists',async()=>{const pool={query:vi.fn(async()=>({rows:[],rowCount:0}))} as never;const s=createPostgresProviderCapabilityReviewStore(pool);await expect(s.verifyApprovedDecision({providerId:'tax-1',capabilityType:'TAX_CALCULATION',marketCode:'SG',providerReference:'tax-sg',decisionId:'pcrd_decision_12345678',now:'2026-12-02T00:00:00.000Z'})).resolves.toBe(false)})
+})

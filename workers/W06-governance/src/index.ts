@@ -17,6 +17,7 @@ import {
 import { createReport, ReportRuntimeError } from './report-runtime'
 import { MerchantMarketReviewStoreError, createPostgresMerchantMarketReviewStore } from './merchant-market-review-store-postgres.js'
 import { JurisdictionPolicyReviewError, createPostgresJurisdictionPolicyReviewStore, validPolicyEvidenceRefs, type PolicyEvidenceRef, type PolicyReviewTuple } from './jurisdiction-policy-review-store-postgres.js'
+import { createPostgresProviderCapabilityReviewStore, type ProviderCapabilityTuple, type ProviderCapabilityOutcome } from './provider-capability-review-store-postgres.js'
 import {
   getW06AuditEventStore,
   getW06ModerationQueueReadStore,
@@ -1462,6 +1463,52 @@ export default {
         })
         return json({ data: result, requestId: principal.requestId }, result.replayed ? 200 : 201)
       } catch (error) { return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+    }
+
+
+    if (request.method === 'POST' && url.pathname === '/internal/provider-capability-reviews/submit') {
+      try {
+        const transport=requireW07Transport(request)
+        if(transport.userId==='W07')throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        const body=await readBoundedAuditJson(request,16384) as Record<string,unknown>
+        if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.providerId!=='string'||typeof body.capabilityType!=='string'||typeof body.marketCode!=='string'||typeof body.providerReference!=='string'||typeof body.reviewRequestId!=='string'||!Array.isArray(body.evidenceRefs))throw new ModerationRuntimeError('VALIDATION_FAILED',400)
+        const result=await createPostgresProviderCapabilityReviewStore(getW06ModerationPostgresPool(env)).submit({providerId:body.providerId,capabilityType:body.capabilityType as ProviderCapabilityTuple['capabilityType'],marketCode:body.marketCode,providerReference:body.providerReference,reviewRequestId:body.reviewRequestId,applicantUserId:transport.userId,evidenceRefs:body.evidenceRefs as string[],requestId:transport.requestId,correlationId:transport.correlationId,now:new Date().toISOString()})
+        return json({data:result,requestId:transport.requestId},result.replayed?200:201)
+      }catch(error){return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim())}
+    }
+    if(request.method==='POST'&&url.pathname==='/internal/provider-capability-reviews/verify-approved-decision'){
+      try{
+        const transport=requireW07Transport(request);if(transport.userId!=='W07')throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        const body=await readBoundedAuditJson(request,8192) as Record<string,unknown>
+        if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.providerId!=='string'||typeof body.capabilityType!=='string'||typeof body.marketCode!=='string'||typeof body.providerReference!=='string'||typeof body.decisionId!=='string')throw new ModerationRuntimeError('VALIDATION_FAILED',400)
+        const verified=await createPostgresProviderCapabilityReviewStore(getW06ModerationPostgresPool(env)).verifyApprovedDecision({providerId:body.providerId,capabilityType:body.capabilityType as ProviderCapabilityTuple['capabilityType'],marketCode:body.marketCode,providerReference:body.providerReference,decisionId:body.decisionId,now:new Date().toISOString()})
+        return json({verified,requestId:transport.requestId})
+      }catch(error){return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim())}
+    }
+    if(request.method==='GET'&&url.pathname==='/admin/provider-capability/reviews'){
+      try{
+        const principal=requireW01Transport(request);requireModerationPermission('listProviderCapabilityReviews',principal,request)
+        if(request.headers.get('X-LuckRead-Authz-Resource-Scope')!=='platform')throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        const raw=url.searchParams.get('limit'),limit=raw===null?25:Number(raw)
+        const data=await createPostgresProviderCapabilityReviewStore(getW06ModerationPostgresPool(env)).listPending(limit)
+        await getW06AuditEventStore(env).append({eventId:'evt_provider_capability_queue_read_'+crypto.randomUUID().replaceAll('-',''),requestId:principal.requestId,traceId:principal.correlationId,actor:{actorId:principal.userId,actorType:'user',layer:principal.layer as AuditEvent['actor']['layer']},action:'provider.capability.review_queue.read',targetType:'ProviderCapabilityReviewQueue',targetId:'platform',before:{},after:{limit,returnedCount:data.length},occurredAt:new Date().toISOString()})
+        return json({data,limit,requestId:principal.requestId})
+      }catch(error){return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim())}
+    }
+    const providerReviewMatch=/^\\/admin\\/provider-capability\\/reviews\\/([^/]+)\\/decision$/.exec(url.pathname)
+    if(request.method==='POST'&&providerReviewMatch){
+      try{
+        const principal=requireW01Transport(request);requireModerationPermission('reviewProviderCapability',principal,request)
+        const reviewerScope=request.headers.get('X-LuckRead-Authz-Resource-Scope')?.trim()??'',idempotencyKey=request.headers.get('Idempotency-Key')?.trim()??'',ifMatch=request.headers.get('If-Match')?.trim()??''
+        if(reviewerScope!=='platform')throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        if(!/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey)||!ifMatch)throw new ModerationRuntimeError('PRECONDITION_REQUIRED',428)
+        const reviewRequestId=decodeURIComponent(providerReviewMatch[1]);if(!/^pcr_[A-Za-z0-9_-]{12,100}$/.test(reviewRequestId))throw new ModerationRuntimeError('VALIDATION_FAILED',400)
+        const body=await readBoundedAuditJson(request,16384) as Record<string,unknown>
+        if(!body||typeof body!=='object'||Array.isArray(body)||!['APPROVED','REJECTED','NEEDS_INFORMATION','REVOKED'].includes(String(body.outcome))||typeof body.expectedVersion!=='number'||!Number.isSafeInteger(body.expectedVersion)||typeof body.reasonCode!=='string'||!/^[A-Z0-9_.:-]{1,128}$/.test(body.reasonCode)||!Array.isArray(body.evidenceRefs)||(body.expiresAt!==null&&body.expiresAt!==undefined&&typeof body.expiresAt!=='string'))throw new ModerationRuntimeError('VALIDATION_FAILED',400)
+        const now=new Date().toISOString(),canonical=JSON.stringify({outcome:body.outcome,expectedVersion:body.expectedVersion,reasonCode:body.reasonCode,evidenceRefs:body.evidenceRefs,expiresAt:body.expiresAt??null}),digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical)),requestHash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('')
+        const result=await createPostgresProviderCapabilityReviewStore(getW06ModerationPostgresPool(env)).decide({reviewRequestId,reviewerUserId:principal.userId,reviewerScope,decisionId:'pcrd_'+crypto.randomUUID().replaceAll('-',''),outcome:body.outcome as ProviderCapabilityOutcome,reasonCode:body.reasonCode,evidenceRefs:body.evidenceRefs as string[],expectedVersion:body.expectedVersion,ifMatch,idempotencyKey,requestHash,requestId:principal.requestId,correlationId:principal.correlationId,now,expiresAt:body.expiresAt===undefined?null:body.expiresAt as string|null,idempotencyExpiresAt:new Date(Date.now()+86400000).toISOString()})
+        return json({data:result,requestId:principal.requestId},result.replayed?200:201)
+      }catch(error){return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim())}
     }
 
     const decisionMatch = /^\/admin\/moderation\/cases\/([^/]+)\/decision$/.exec(url.pathname)
