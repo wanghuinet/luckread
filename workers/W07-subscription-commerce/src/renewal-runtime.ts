@@ -125,7 +125,7 @@ async function resolveAdmissionForSubscription(
   const w06 = env.W06_GOVERNANCE;
   if (!w06) throw new RenewalRuntimeError('SERVICE_UNAVAILABLE', 503);
   try {
-    return await resolveRenewalAdmissionSnapshot(membershipStore, financeStore, {
+    return await resolveRenewalAdmissionSnapshot(financeStore, {
       subscriptionId: subscription.subscription_id,
       subscriberId: subscription.subscriber_id,
       creatorId: subscription.creator_id,
