@@ -37,7 +37,7 @@
     "reviewedSourcePins": [
       {
         "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
-        "gitBlobSha1": "d76b450e1ae31a3231a2ef6cd32dcc0de40f55e0"
+        "gitBlobSha1": "716524f49c543d8dd07990d59933aecc30513941"
       },
       {
         "path": "contracts/authz/permissions.json",
@@ -181,7 +181,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/index.ts",
-        "gitBlobSha1": "d63b248b921c4e1754ad536905a11be3e5ef32fb"
+        "gitBlobSha1": "64a018c8d6ddcc85d6f084fea85b95ae4c2ce7ec"
       },
       {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
