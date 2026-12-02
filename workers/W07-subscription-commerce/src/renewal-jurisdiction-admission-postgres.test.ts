@@ -34,6 +34,8 @@ const sellerRow = {
   admission_id: 'mma_current',
   merchant_id: 'merchant_01',
   market_code: 'US-CA',
+  seller_establishment_country: 'US',
+  seller_tax_residence_country: 'US',
   admission_version: '4',
   association_version: '3',
   declaration_version: '2',
