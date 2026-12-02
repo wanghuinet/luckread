@@ -347,12 +347,14 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
        input.actorUserId,input.requestId,input.correlationId,input.idempotencyKey,input.now],
     )
     const receipt = await client.query<Record<string, unknown>>(
-      'SELECT policy_hash,policy_decision_id,tax_capability_decision_id,psp_capability_decision_id,idempotency_key FROM jurisdiction_policy_admission_receipts WHERE policy_id=$1 AND policy_version=$2 FOR SHARE',
+      'SELECT policy_hash,policy_decision_id,tax_provider_id,tax_provider_reference,tax_capability_decision_id,psp_provider_id,psp_provider_reference,psp_capability_decision_id,idempotency_key FROM jurisdiction_policy_admission_receipts WHERE policy_id=$1 AND policy_version=$2 FOR SHARE',
       [input.policyId,input.policyVersion],
     )
     const storedReceipt = receipt.rows[0]
     if (!storedReceipt || storedReceipt.policy_hash !== input.policyHash || storedReceipt.policy_decision_id !== input.decisionId ||
-        storedReceipt.tax_capability_decision_id !== tax.decisionId || storedReceipt.psp_capability_decision_id !== psp.decisionId ||
+        storedReceipt.tax_provider_id !== tax.providerId || storedReceipt.tax_provider_reference !== tax.providerReference ||
+        storedReceipt.tax_capability_decision_id !== tax.decisionId || storedReceipt.psp_provider_id !== psp.providerId ||
+        storedReceipt.psp_provider_reference !== psp.providerReference || storedReceipt.psp_capability_decision_id !== psp.decisionId ||
         storedReceipt.idempotency_key !== input.idempotencyKey) throw new JurisdictionPolicyRegistryError('CONFLICT',409)
 
     const previous = await client.query<Record<string, unknown>>(
