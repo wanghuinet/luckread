@@ -639,6 +639,83 @@
         "integration": "MISSING",
         "securityE2E": "MISSING"
       }
+    },
+    {
+      "operationId": "getCommerceMarketEligibility",
+      "method": "GET",
+      "path": "/commerce/market-eligibility",
+      "visibility": "public_authenticated",
+      "capability": "creator_membership_market_eligibility_preflight",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "order.create",
+        "scope": "self"
+      },
+      "resource": {
+        "class": "BOUNDED_COMPOSITION",
+        "d1ReadMax": 8,
+        "d1WriteMax": 0,
+        "d1ReadRowsMax": 32,
+        "d1WriteRowsMax": 0,
+        "rpcMax": 3,
+        "requestBodyBytesMax": 0,
+        "responseBytesMax": 2048
+      },
+      "cache": {
+        "mode": "PRIVATE_NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": false
+      },
+      "security": [
+        "W02_authenticated_buyer_principal_only",
+        "W08_order_create_permission_required",
+        "buyer_market_is_explicit_unverified_declaration_not_residence_or_tax_residence",
+        "W01_strips_browser_market_headers_and_forwards_only_validated_market_through_trusted_W07_binding_header",
+        "W07_rechecks_exact_plan_active_creator_market_seller_qualification_W06_review_jurisdiction_policy_tax_and_PSP_capabilities",
+        "read_only_preflight_creates_no_order_quote_payment_attempt_invoice_or_entitlement",
+        "order_creation_repeats_all_admission_checks_preflight_never_authorizes_future_payment",
+        "minimal_response_excludes_seller_review_policy_and_provider_decision_references"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "inventory": "PASS",
+        "permission": "PASS",
+        "state": "N/A",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "PASS",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
     }
   ]
 }
