@@ -161,7 +161,7 @@
       },
       {
         "path": "workers/W06-governance/migrations/0006_provider_capability_review_v1.sql",
-        "gitBlobSha1": "737dd8c7b04576b462b0a55192eaa49ffdd141f2"
+        "gitBlobSha1": "d7ef5da646f0f247609db711bfc4d494fe04bf7c"
       },
       {
         "path": "workers/W06-governance/migrations/README.md",
@@ -197,7 +197,7 @@
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql",
-        "gitBlobSha1": "b0f1bdf7edbc8168a23033ea45e845e1d5ab14d0"
+        "gitBlobSha1": "270d136cec216f40da635ed44e8c4443d36f6bba"
       },
       {
         "path": "workers/W06-governance/src/provider-capability-review-store-postgres.test.ts",
@@ -229,7 +229,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
-        "gitBlobSha1": "cd358e6ecf95125b492753ba3f83b05bf414fca6"
+        "gitBlobSha1": "1485412ff9b8340e394cc4756b2b1d13cbb68bed"
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
