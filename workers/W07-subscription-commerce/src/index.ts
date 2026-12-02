@@ -684,7 +684,7 @@ export default {
               const payload:unknown=await response.json().catch(()=>null)
               return !!payload&&typeof payload==='object'&&!Array.isArray(payload)&&
                 (payload as Record<string,unknown>).verified===true
-            },,
+            },
             async (capability) => {
               const response=await w06.fetch(new Request('https://luckread-w06.internal/internal/provider-capability-reviews/verify-approved-decision',{
                 method:'POST',

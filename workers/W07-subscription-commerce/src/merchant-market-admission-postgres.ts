@@ -78,7 +78,7 @@ export async function resolveActiveCreatorMarketAdmission(
          a.declaration_version::text AS declaration_version,
          p.product_seller_role, p.tax_collection_role,
          p.policy_version::text AS tax_policy_version,
-         a.tax_decision_ref, p.tax_calculation_provider_ref,
+         a.tax_decision_ref, p.tax_calculation_provider_ref, p.source_references,
          a.psp_route_ref, p.psp_route_policy_ref,
          a.legal_policy_ref, a.review_decision_ref,
          a.seller_establishment_country, a.seller_legal_form, a.seller_tax_residence_country
