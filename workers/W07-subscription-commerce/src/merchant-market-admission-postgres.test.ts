@@ -110,3 +110,47 @@ describe('W07 active Creator market admission resolver', () => {
       .rejects.toMatchObject({ code: 'INTEGRITY_VIOLATION', status: 500 })
   })
 })
+
+
+  it('requires exact-market active subscription qualification and current approved INITIAL policy before admission', async () => {
+    const f = poolWith()
+    await resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true)
+    const sql = f.query.mock.calls[0]![0]
+    expect(sql).toContain("q.capability = 'SUBSCRIPTION'")
+    expect(sql).toContain("q.jurisdiction_country = split_part(a.market_code, '-', 1)")
+    expect(sql).toContain("q.jurisdiction_region IS NOT DISTINCT FROM NULLIF(split_part(a.market_code, '-', 2), '')")
+    expect(sql).toContain("q.status = 'APPROVED'")
+    expect(sql).toContain("(q.expires_at IS NULL OR q.expires_at > now())")
+    expect(sql).toContain("p.product_type IN ('MEMBERSHIP', 'SUBSCRIPTION')")
+    expect(sql).toContain("p.transaction_type = 'INITIAL'")
+    expect(sql).toContain("p.status = 'APPROVED'")
+    expect(sql).toContain("p.product_seller_role = 'CREATOR'")
+    expect(sql).toContain("p.effective_from <= now()")
+    expect(sql).toContain("(p.effective_until IS NULL OR p.effective_until > now())")
+    expect(sql).toContain("a.state = 'ACTIVE'")
+    expect(sql).toContain("c.version = a.association_version")
+    expect(sql).toContain("c.status = 'ACTIVE'")
+  })
+
+  it.each([
+    ['tax decision', 'tax_decision_ref'],
+    ['tax calculation provider', 'tax_calculation_provider_ref'],
+    ['PSP route', 'psp_route_ref'],
+    ['PSP route policy', 'psp_route_policy_ref'],
+    ['legal policy', 'legal_policy_ref'],
+    ['W06 review decision', 'review_decision_ref'],
+  ])('fails closed when the %s reference is absent', async (_label, field) => {
+    const f = poolWith([{ ...row, [field]: null }])
+    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true))
+      .rejects.toMatchObject({ code: 'INTEGRITY_VIOLATION', status: 500 })
+  })
+
+  it('does not admit a market when the exact-market qualification or approved policy join yields no eligible row', async () => {
+    const f = poolWith([])
+    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true))
+      .rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', status: 404 })
+    const sql = f.query.mock.calls[0]![0]
+    expect(sql).toContain('JOIN merchant_qualifications q')
+    expect(sql).toContain('JOIN jurisdiction_policy_versions p')
+    expect(sql).toContain("p.psp_route_policy_ref = a.psp_route_ref")
+  })
