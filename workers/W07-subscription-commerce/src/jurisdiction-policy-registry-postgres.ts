@@ -121,7 +121,8 @@ function validateInput(input: CreateJurisdictionPolicyDraftInput): void {
         (['LEGAL_REVIEW', 'TAX_REVIEW', 'PROVIDER_CAPABILITY'].includes(source.sourceType) &&
           !validText(source.evidenceRef, 512)) ||
         (source.sourceType === 'PROVIDER_CAPABILITY' &&
-          (!['TAX_CALCULATION','PAYMENT_PROCESSING'].includes(String(source.capabilityType)) ||
+          (source.jurisdiction !== input.marketCode ||
+           !['TAX_CALCULATION','PAYMENT_PROCESSING'].includes(String(source.capabilityType)) ||
            !validText(source.providerId,128) || !validText(source.providerReference,512) ||
            !/^pcrd_[A-Za-z0-9_-]{12,100}$/.test(String(source.evidenceRef))))) {
       throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400)
