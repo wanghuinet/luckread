@@ -152,11 +152,16 @@
     "taxCapability": "TAX_CALCULATION",
     "paymentCapability": "PAYMENT_PROCESSING",
     "orderSnapshotIncludes": [
-      "providerCapabilityDecisionRefs",
+      "admissionId",
+      "admissionVersion",
+      "associationVersion",
+      "declarationVersion",
+      "taxPolicyVersion",
       "taxCalculationProviderRef",
       "pspRouteRef",
-      "policyVersion",
-      "reviewDecisionRef"
+      "pspRoutePolicyRef",
+      "reviewDecisionRef",
+      "providerCapabilityDecisionRefs"
     ],
     "failureModes": [
       "missing decision",
