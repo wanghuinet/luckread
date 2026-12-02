@@ -109,7 +109,7 @@
       },
       {
         "path": "contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json",
-        "gitBlobSha1": "7fe28728950b7a6593055722bcff4cd97d808974"
+        "gitBlobSha1": "b9e9fabd847368bfe3d8d2a43a5954e9256010af"
       },
       {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
