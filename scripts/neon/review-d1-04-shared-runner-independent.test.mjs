@@ -14,7 +14,7 @@ const reviewPath = 'contracts/database/neon-d1-04-shared-runner-independent-revi
 const receiptContractPath = 'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json'
 const receiptContractFixture = (() => {
   const contract = JSON.parse(readRawSource(receiptContractPath))
-  contract.status = 'W07_JURISDICTION_POLICY_ADMISSION_RECEIPTS_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
+  contract.status = 'W07_JURISDICTION_POLICY_ADMISSION_RECEIPTS_POSTGRES18_REHEARSAL_PASSED_TEST_FIXTURE'
   contract.verification.localRehearsalEvidence = {
     status: 'LOCAL_POSTGRES18_REHEARSAL_PASSED',
     postgresVersion: '18.6',
