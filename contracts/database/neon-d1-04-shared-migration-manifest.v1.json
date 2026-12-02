@@ -166,6 +166,9 @@
       ],
       "schemaContract": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
       "sourceMigrations": [],
+      "sourceContracts": [
+        "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json"
+      ],
       "scope": "Immutable W06 policy and tax/payment provider admission receipts; receipt-backed market-admission database guard."
     }
   ],
@@ -173,7 +176,7 @@
   "expected": {
     "tables": 24,
     "explicitIndexes": 44,
-    "triggers": 105,
+    "triggers": 104,
     "triggerFunctions": 9,
     "foreignKeys": 0,
     "businessRows": 0,
