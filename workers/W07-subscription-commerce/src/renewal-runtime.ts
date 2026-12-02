@@ -113,9 +113,13 @@ async function resolveAdmissionForSubscription(
   if (!subscription.creator_id || !subscription.entitlement_snapshot_ref) {
     throw new RenewalRuntimeError('RENEWAL_ORIGINAL_ADMISSION_MISSING', 409);
   }
-  if (dependencies.resolveRenewalAdmission && 'benefits_json' in subscription) {
+  if (dependencies.resolveRenewalAdmission) {
     return dependencies.resolveRenewalAdmission({
-      membershipStore, financeStore, subscription: subscription as RenewalSubscriptionRow, now,
+      membershipStore, financeStore, subscription: {
+        subscription_id: subscription.subscription_id, subscriber_id: subscription.subscriber_id,
+        creator_id: subscription.creator_id, plan_id: subscription.plan_id,
+        entitlement_snapshot_ref: subscription.entitlement_snapshot_ref,
+      }, now,
     });
   }
   const w06 = env.W06_GOVERNANCE;
@@ -180,7 +184,7 @@ export type RenewalRuntimeDependencies = Readonly<{
   getMembershipPostgresPool?: (env: RenewalRuntimeEnv) => W07WebhookPostgresPool;
   getRenewalCycleStore?: (env: RenewalRuntimeEnv) => RenewalCycleStore;
   getOrderCreateStore?: (env: RenewalRuntimeEnv) => OrderCreatePersistenceStore | undefined;
-  resolveRenewalAdmission?: (input: Readonly<{ membershipStore: RenewalMembershipStore; financeStore: RenewalCycleStore; subscription: RenewalSubscriptionRow; now: string }>) => Promise<RenewalAdmissionSnapshot>;
+  resolveRenewalAdmission?: (input: Readonly<{ membershipStore: RenewalMembershipStore; financeStore: RenewalCycleStore; subscription: Readonly<{ subscription_id: string; subscriber_id: string; creator_id: string | null; plan_id: string; entitlement_snapshot_ref: string | null }>; now: string }>) => Promise<RenewalAdmissionSnapshot>;
 }>;
 
 /**
@@ -348,7 +352,7 @@ function parseOfferSnapshot(raw: string): RenewalOfferSnapshot {
       !isRecord(value.renewalAdmission) || value.renewalAdmission.creatorId !== value.creatorId ||
       value.renewalAdmission.transactionType !== 'RENEWAL' || value.renewalAdmission.productType !== 'SUBSCRIPTION' ||
       !isRecord(value.renewalAdmission.creatorMarket) || !isRecord(value.renewalAdmission.buyerMarket) ||
-      !isRecord(value.renewalAdmission.policy) || value.renewalAdmission.policy.transactionType === 'INITIAL') {
+      !isRecord(value.renewalAdmission.policy) || value.renewalAdmission.policy.transactionType !== 'RENEWAL' || value.renewalAdmission.policy.productType !== 'SUBSCRIPTION') {
     throw new RenewalRuntimeError('INTEGRITY_VIOLATION', 500);
   }
   return value as RenewalOfferSnapshot;
