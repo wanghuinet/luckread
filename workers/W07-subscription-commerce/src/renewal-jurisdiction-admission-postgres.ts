@@ -47,6 +47,34 @@ export type RenewalAdmissionSnapshot = Readonly<{
 
 type DbRow = Record<string, unknown>
 
+export function createRenewalAdmissionVerifiers(w06: Fetcher): RenewalAdmissionVerifiers {
+  const call = async (path: string, body: unknown): Promise<boolean> => {
+    const response = await w06.fetch(new Request('https://luckread-w06.internal' + path, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-LuckRead-Caller': 'W07',
+        'X-LuckRead-Transport-Version': '1.0',
+        'X-LuckRead-Principal-User-Id': 'W07',
+        'X-LuckRead-Principal-Layer': 'L7',
+        'X-LuckRead-Correlation-Id': crypto.randomUUID(),
+        'X-LuckRead-Request-Id': 'req_' + crypto.randomUUID().replaceAll('-', ''),
+      },
+      body: JSON.stringify(body),
+    }))
+    if (!response.ok) throw new Error('W07_RENEWAL_ADMISSION_VERIFIER_UNAVAILABLE')
+    const payload: unknown = await response.json().catch(() => null)
+    return !!payload && typeof payload === 'object' && !Array.isArray(payload) &&
+      (payload as Record<string, unknown>).verified === true
+  }
+  return {
+    verifySellerReview: (input) => call('/internal/merchant-market-reviews/verify-approved-decision', input),
+    verifyPolicyDecision: (input) => call('/internal/jurisdiction-policy-reviews/verify-approved-decision', input),
+    verifyProviderCapability: (input) => call('/internal/provider-capability-reviews/verify-approved-decision', input),
+  }
+}
+
+
 function invalid(): never {
   throw new Error('W07_RENEWAL_ADMISSION_INVALID')
 }
