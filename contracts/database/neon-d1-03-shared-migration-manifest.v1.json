@@ -78,6 +78,24 @@
       "scope": "W06-owned jurisdiction policy review request, append-only decision ledger and idempotency schema; distinct from merchant-market and content moderation review."
     },
     {
+      "migrationId": "d1-03-w06-provider-capability-review-v1",
+      "order": 190,
+      "ownerWorker": "W06",
+      "logicalOwnerWorker": "W06",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql"
+      ],
+      "dependsOn": [
+        "d1-03-w06-moderation-schema-v1"
+      ],
+      "schemaContract": "contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json",
+      "sourceMigrations": [
+        "workers/W06-governance/migrations/0006_provider_capability_review_v1.sql"
+      ],
+      "scope": "W06-owned independent provider capability review requests, append-only decisions and idempotency; W07 remains authoritative for provider/market registration and runtime qualification."
+    },
+    {
       "migrationId": "d1-03-w09-platform-schema-v1",
       "order": 200,
       "ownerWorker": "W09",
@@ -117,10 +135,10 @@
     }
   ],
   "expected": {
-    "tables": 21,
-    "explicitIndexes": 28,
-    "triggers": 6,
-    "triggerFunctions": 3,
+    "tables": 24,
+    "explicitIndexes": 31,
+    "triggers": 8,
+    "triggerFunctions": 4,
     "foreignKeys": 2,
     "businessRows": 0,
     "controlSeedRows": 0
@@ -130,7 +148,8 @@
     "D1-03 W11 Campaign/GrowthOperation remains logical-only and no W11 physical D1-03 table or runtime binding is admitted.",
     "W06 jurisdiction policy and merchant market review remain schema-only local rehearsals; no remote Neon DDL or production cutover is authorized.",
     "D1-03 still requires the independent shared-runner review and separate release authorization.",
-    "W06 jurisdiction-policy review schema admission is local-only; separate remote release authorization remains required."
+    "W06 jurisdiction-policy review schema admission is local-only; separate remote release authorization remains required.",
+    "W06 provider capability review schema is pending local PostgreSQL 18 rehearsal and independent review; no remote Neon DDL or production market activation is authorized."
   ],
   "safety": {
     "newWorkers": 0,

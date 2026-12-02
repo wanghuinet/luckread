@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json",
+  "title": "LuckRead D1-03 W06 Provider Capability Review PostgreSQL Schema",
+  "version": "1.0.0",
+  "status": "W06_PROVIDER_CAPABILITY_REVIEW_SCHEMA_REHEARSAL_PENDING_LOCAL_ONLY_REMOTE_APPLY_BLOCKED",
+  "target": {
+    "domainId": "D1-03",
+    "databaseName": "luckread_governance",
+    "postgresMajor": 18,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W06",
+    "entities": [
+      "ProviderCapabilityReviewRequest",
+      "ProviderCapabilityReviewDecision",
+      "ProviderCapabilityReviewIdempotency"
+    ],
+    "postgresArtifact": "workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql",
+    "sourceMigration": "workers/W06-governance/migrations/0006_provider_capability_review_v1.sql"
+  },
+  "scope": {
+    "includedTables": [
+      "provider_capability_review_requests",
+      "provider_capability_review_decisions",
+      "provider_capability_review_idempotency"
+    ],
+    "excludedEntities": [
+      {
+        "entity": "ProviderCapabilityRegistration",
+        "reason": "W07 owns provider/market capability registration and qualification state."
+      },
+      {
+        "entity": "AuditEvent",
+        "reason": "W09 remains audit authority; W06 writes through existing append-only adapter."
+      }
+    ]
+  },
+  "schema": {
+    "tables": {
+      "provider_capability_review_requests": {
+        "entity": "ProviderCapabilityReviewRequest",
+        "columns": [
+          "review_request_id",
+          "provider_id",
+          "capability_type",
+          "market_code",
+          "provider_reference",
+          "applicant_user_id",
+          "status",
+          "evidence_refs_json",
+          "created_at",
+          "updated_at",
+          "version"
+        ],
+        "explicitIndexes": [
+          "ix_provider_capability_review_queue"
+        ],
+        "constraints": [
+          "Provider, capability, market and provider reference are unique.",
+          "Evidence references must be a JSON array.",
+          "No cross-domain foreign keys."
+        ]
+      },
+      "provider_capability_review_decisions": {
+        "entity": "ProviderCapabilityReviewDecision",
+        "columns": [
+          "decision_id",
+          "review_request_id",
+          "provider_id",
+          "capability_type",
+          "market_code",
+          "provider_reference",
+          "outcome",
+          "reviewer_user_id",
+          "reviewer_scope",
+          "reason_code",
+          "evidence_refs_json",
+          "effective_at",
+          "expires_at",
+          "created_at"
+        ],
+        "explicitIndexes": [
+          "ix_provider_capability_review_decisions_latest"
+        ],
+        "constraints": [
+          "Append-only decision ledger enforced by PostgreSQL UPDATE and DELETE triggers.",
+          "Approval requires at least one independently reviewable evidence reference.",
+          "Expiry must be later than effective_at.",
+          "No cross-domain foreign keys."
+        ]
+      },
+      "provider_capability_review_idempotency": {
+        "entity": "ProviderCapabilityReviewIdempotency",
+        "columns": [
+          "reviewer_user_id",
+          "review_request_id",
+          "idempotency_key",
+          "request_hash",
+          "response_json",
+          "created_at",
+          "expires_at"
+        ],
+        "explicitIndexes": [
+          "ix_provider_capability_review_idempotency_expiry"
+        ],
+        "constraints": [
+          "Reviewer, request and idempotency key are unique.",
+          "Response is replayed only for an identical request hash."
+        ]
+      }
+    }
+  },
+  "postgresTypeMappings": {
+    "evidence_refs_json": "JSONB array",
+    "created_at_updated_at_effective_at_expires_at": "TIMESTAMPTZ",
+    "version_fields": "BIGINT positive checks",
+    "opaque_identifiers": "TEXT; no cross-domain foreign keys."
+  },
+  "sourceInventory": [
+    {
+      "path": "workers/W06-governance/migrations/0006_provider_capability_review_v1.sql",
+      "execution": "SQLite/D1 source lineage only; never execute on Neon."
+    },
+    {
+      "path": "workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql",
+      "execution": "Disposable local PostgreSQL 18 rehearsal only; no remote Neon DDL."
+    }
+  ],
+  "verification": {
+    "status": "PENDING",
+    "postgresMajor": 18,
+    "remoteNeonTouched": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  },
+  "totals": {
+    "tables": 3,
+    "explicitIndexes": 3,
+    "constraintIndexes": 5,
+    "triggers": 2,
+    "triggerFunctions": 1,
+    "foreignKeys": 0
+  }
+}
