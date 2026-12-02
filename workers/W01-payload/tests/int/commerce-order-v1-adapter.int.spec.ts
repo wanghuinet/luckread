@@ -186,7 +186,12 @@ describe('v1 commerce order adapter', () => {
     expect(w07OrderRuntime).toContain('handleCommerceMarketEligibilityRequest')
     expect(w07OrderRuntime).toContain("url.pathname !== '/commerce/market-eligibility'")
     expect(w07OrderRuntime).toContain('dependencies.resolveMarketAdmission({')
-    expect(w07OrderRuntime).not.toContain('createCommerceOrder(')
+    const preflightHandler = w07OrderRuntime.slice(
+      w07OrderRuntime.indexOf('export async function handleCommerceMarketEligibilityRequest'),
+      w07OrderRuntime.indexOf('export async function handleCommerceOrderRequest'),
+    )
+    expect(preflightHandler).not.toContain('createOrder(')
+    expect(preflightHandler).not.toContain('resolvePricing')
     expect(w07Index.indexOf('handleCommerceMarketEligibilityRequest(request, orderDependencies)'))
       .toBeLessThan(w07Index.indexOf('handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)'))
   })
