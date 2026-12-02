@@ -249,9 +249,10 @@ export type ConsumeJurisdictionPolicyReviewApprovalInput = Readonly<{
 const reviewApprovalStatus = 'ADMISSION_READY' as const
 
 /**
- * Records that W06 verified the exact immutable policy decision.
- * This is deliberately not policy activation: provider capabilities and
- * market admission remain separate gates, and policy content is never updated.
+ * Persists the exact W06 policy decision and both provider-capability decisions
+ * as an immutable admission receipt. This does not activate a creator market or
+ * authorize a payment; those gates reverify current W06 decisions independently.
+ * Policy-version content is never updated.
  */
 export async function consumeJurisdictionPolicyReviewApprovalPostgres(
   pool: W07WebhookPostgresPool,
