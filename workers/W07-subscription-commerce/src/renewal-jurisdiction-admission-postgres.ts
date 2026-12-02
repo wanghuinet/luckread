@@ -36,6 +36,7 @@ export type RenewalAdmissionSnapshot = Readonly<{
     originalOrderLineId: string; originalAdmissionRef: string
   }>
   policy: Readonly<{
+    transactionType: 'RENEWAL'; productType: 'SUBSCRIPTION';
     policyId: string; policyVersion: number; policyHash: string;
     policyDecisionId: string; taxCollectionRole: string;
     taxProviderId: string; taxProviderReference: string; taxCapabilityDecisionId: string;
@@ -288,6 +289,7 @@ export async function resolveRenewalAdmissionSnapshot(
       originalOrderLineId: source.lineId, originalAdmissionRef: admission.admissionId as string,
     },
     policy: {
+      transactionType: 'RENEWAL', productType: 'SUBSCRIPTION',
       policyId: policy.policy_id as string, policyVersion, policyHash: policy.policy_hash as string,
       policyDecisionId: policy.policy_decision_id as string, taxCollectionRole: policy.tax_collection_role as string,
       taxProviderId: taxRef.providerId, taxProviderReference: taxRef.providerReference,
