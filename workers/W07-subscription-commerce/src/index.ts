@@ -712,8 +712,9 @@ export default {
       if (refundResponse) return refundResponse
       const orderDependencies = {
         resolveMarketAdmission: async (input: unknown) => {
-          // W01 must strip client-supplied copies and inject this header only after
-          // resolving the buyer's transaction jurisdiction from trusted evidence.
+          // W01 validates the buyer's explicit billing-market declaration, strips
+          // client-supplied copies of this header, and forwards the declaration only
+          // through the authenticated W01-to-W07 Service Binding context.
           const marketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
           if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(marketCode)) {
             throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
