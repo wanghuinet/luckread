@@ -12,6 +12,9 @@ export type JurisdictionPolicySourceReference = Readonly<{
   provision: string
   retrievedAt: string
   evidenceRef?: string
+  capabilityType?: 'TAX_CALCULATION' | 'PAYMENT_PROCESSING'
+  providerId?: string
+  providerReference?: string
 }>
 
 export type CreateJurisdictionPolicyDraftInput = Readonly<{
@@ -76,6 +79,9 @@ async function computePolicyHash(input: CreateJurisdictionPolicyDraftInput, poli
       provision: source.provision,
       retrievedAt: source.retrievedAt,
       evidenceRef: source.evidenceRef ?? null,
+      capabilityType: source.capabilityType ?? null,
+      providerId: source.providerId ?? null,
+      providerReference: source.providerReference ?? null,
     })),
     effectiveFrom: new Date(input.effectiveFrom).toISOString(),
     effectiveUntil: input.effectiveUntil === null ? null : new Date(input.effectiveUntil).toISOString(),
@@ -113,7 +119,11 @@ function validateInput(input: CreateJurisdictionPolicyDraftInput): void {
         url.protocol !== 'https:' ||
         (source.evidenceRef !== undefined && !validText(source.evidenceRef, 512)) ||
         (['LEGAL_REVIEW', 'TAX_REVIEW', 'PROVIDER_CAPABILITY'].includes(source.sourceType) &&
-          !validText(source.evidenceRef, 512))) {
+          !validText(source.evidenceRef, 512)) ||
+        (source.sourceType === 'PROVIDER_CAPABILITY' &&
+          (!['TAX_CALCULATION','PAYMENT_PROCESSING'].includes(String(source.capabilityType)) ||
+           !validText(source.providerId,128) || !validText(source.providerReference,512) ||
+           !/^pcrd_[A-Za-z0-9_-]{12,100}$/.test(String(source.evidenceRef))))) {
       throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400)
     }
   }

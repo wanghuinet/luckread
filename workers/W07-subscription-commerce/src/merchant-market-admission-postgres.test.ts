@@ -20,7 +20,7 @@ const row = {
   psp_route_policy_ref: 'psp-policy:us-ca:v3',
   legal_policy_ref: 'jurisdiction:us-ca:subscription:v4',
   review_decision_ref: 'w06:decision:approved:123',
-  source_references:[{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',evidenceRef:'TAX_CALCULATION:pcrd_tax_123456789012'},{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',evidenceRef:'PAYMENT_PROCESSING:pcrd_psp_123456789'}],
+  source_references:[{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:us-ca',evidenceRef:'pcrd_tax_123456789012'},{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:us-ca',evidenceRef:'pcrd_psp_123456789'}],
   seller_establishment_country: 'US',
   seller_legal_form: 'LLC',
   seller_tax_residence_country: 'US',

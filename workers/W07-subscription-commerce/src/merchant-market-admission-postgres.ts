@@ -41,12 +41,20 @@ function unavailable(): never {
  */
 export type MerchantMarketReviewDecisionVerifier = (input:Readonly<{decisionId:string;creatorId:string;merchantId:string;marketCode:string;associationVersion:number;declarationVersion:number;policyVersion:string}>)=>Promise<boolean>
 export type ProviderCapabilityDecisionVerifier = (input:Readonly<{providerId:string;capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';marketCode:string;providerReference:string;decisionId:string}>)=>Promise<boolean>
-function parseProviderCapabilityDecisionRefs(value:unknown,marketCode:string):Array<{capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';decisionId:string}> {
+function parseProviderCapabilityDecisionRefs(value:unknown,marketCode:string):Array<{capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';providerId:string;providerReference:string;decisionId:string}> {
   let parsed=value
   if(typeof parsed==='string'){try{parsed=JSON.parse(parsed)}catch{return []}}
   if(!Array.isArray(parsed))return []
-  const result:Array<{capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';decisionId:string}> = []
-  for(const item of parsed){if(!item||typeof item!=='object'||Array.isArray(item))continue;const ref=item as Record<string,unknown>;if(ref.sourceType!=='PROVIDER_CAPABILITY'||ref.jurisdiction!==marketCode||typeof ref.evidenceRef!=='string')continue;const match=/^(TAX_CALCULATION|PAYMENT_PROCESSING):(pcrd_[A-Za-z0-9_-]{12,100})$/.exec(ref.evidenceRef);if(match)result.push({capabilityType:match[1] as 'TAX_CALCULATION'|'PAYMENT_PROCESSING',decisionId:match[2]!})}
+  const result:Array<{capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';providerId:string;providerReference:string;decisionId:string}>=[]
+  for(const item of parsed){
+    if(!item||typeof item!=='object'||Array.isArray(item))continue
+    const ref=item as Record<string,unknown>
+    if(ref.sourceType!=='PROVIDER_CAPABILITY'||ref.jurisdiction!==marketCode||
+      !['TAX_CALCULATION','PAYMENT_PROCESSING'].includes(String(ref.capabilityType))||
+      typeof ref.providerId!=='string'||typeof ref.providerReference!=='string'||
+      typeof ref.evidenceRef!=='string'||!/^pcrd_[A-Za-z0-9_-]{12,100}$/.test(ref.evidenceRef))continue
+    result.push({capabilityType:ref.capabilityType as 'TAX_CALCULATION'|'PAYMENT_PROCESSING',providerId:ref.providerId,providerReference:ref.providerReference,decisionId:ref.evidenceRef})
+  }
   return result
 }
 
@@ -163,8 +171,8 @@ export async function resolveActiveCreatorMarketAdmission(
   if(taxDecisions.length!==1||pspDecisions.length!==1)unavailable()
   try {
     const checks=await Promise.all([
-      verifyProviderCapabilityDecision({providerId:row.tax_calculation_provider_ref as string,capabilityType:'TAX_CALCULATION',marketCode,providerReference:row.tax_calculation_provider_ref as string,decisionId:taxDecisions[0]!.decisionId}),
-      verifyProviderCapabilityDecision({providerId:row.psp_route_ref as string,capabilityType:'PAYMENT_PROCESSING',marketCode,providerReference:row.psp_route_ref as string,decisionId:pspDecisions[0]!.decisionId}),
+      verifyProviderCapabilityDecision({providerId:taxDecisions[0]!.providerId,capabilityType:'TAX_CALCULATION',marketCode,providerReference:taxDecisions[0]!.providerReference,decisionId:taxDecisions[0]!.decisionId}),
+      verifyProviderCapabilityDecision({providerId:pspDecisions[0]!.providerId,capabilityType:'PAYMENT_PROCESSING',marketCode,providerReference:pspDecisions[0]!.providerReference,decisionId:pspDecisions[0]!.decisionId}),
     ])
     if(checks.some(value=>value!==true))unavailable()
   } catch(error) {
