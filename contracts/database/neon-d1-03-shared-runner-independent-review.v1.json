@@ -129,7 +129,7 @@
       },
       {
         "path": "scripts/neon/d1-03/remote-schema-runner.mjs",
-        "gitBlobSha1": "af47fce278f25eb3b8f38bdd33c3692deba2c718"
+        "gitBlobSha1": "828aa2d70059a03a0a8ef381e417b76ec693eea2"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
