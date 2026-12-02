@@ -116,6 +116,10 @@
         "gitBlobSha1": "fb269371ba3f3d6952f019b7b6c47ad1315e0c7d"
       },
       {
+        "path": "docs/09-D1-DOMAIN-MASTER-v1.0.md",
+        "gitBlobSha1": "d1921221d2c0be7eb1b4b67f21bde486eb5727ca"
+      },
+      {
         "path": "scripts/neon/d1-03/assert-remote-apply-release.mjs",
         "gitBlobSha1": "8b1e6cf4384f69006513794185acc21be99dbb96"
       },
@@ -130,6 +134,10 @@
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
         "gitBlobSha1": "7119e954bd794f47d3b8d795ceda4e93e3af86aa"
+      },
+      {
+        "path": "scripts/verify-d1-03-entity-owner-boundary.mjs",
+        "gitBlobSha1": "b6f169752739d5cb83159350bdaba4944ace7060"
       },
       {
         "path": "workers/W01-payload/src/app/api/v1/admin/moderation/[[...path]]/route.ts",
@@ -154,6 +162,10 @@
       {
         "path": "workers/W06-governance/migrations/0006_provider_capability_review_v1.sql",
         "gitBlobSha1": "213dbf9f829e456e0d79679d20a032afb087a34d"
+      },
+      {
+        "path": "workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs",
+        "gitBlobSha1": "4f77afdec6daaf801483155402faafc6115d2d5d"
       },
       {
         "path": "workers/W06-governance/scripts/neon/verify-jurisdiction-policy-review-schema-rehearsal.mjs",
@@ -320,7 +332,8 @@
     "W06 jurisdiction policy review is a separately owned three-table append-only schema, locally rehearsed on PostgreSQL 18.6 and admitted after the merchant-market review entry; this does not authorize remote DDL or market activation.",
     "W06 provider capability review is a distinct three-table append-only governance ledger; W07 policy drafts and order admission bind and recheck exact market-scoped tax and PSP capability decisions. Its schema requires its own PostgreSQL 18.6 rehearsal before shared-runner admission.",
     "Provider capability decisions are captured in the immutable W07 order market-admission snapshot alongside tax and PSP route references.",
-    "The local D1-03 rehearsal now includes six manifest entries and 24 tables; the separate remote partial-release record still admits only its original three-entry/15-table scope and remains blocked after manifest drift."
+    "The local D1-03 rehearsal now includes six manifest entries and 24 tables; the separate remote partial-release record still admits only its original three-entry/15-table scope and remains blocked after manifest drift.",
+    "The W06 provider capability request, decision and idempotency entities are assigned to W06 in the D1-03 owner boundary and canonical D1 Domain Master; the W06 schema generator enforces that ownership."
   ],
   "remoteApplyReady": false,
   "businessDataImport": false,
