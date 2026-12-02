@@ -343,9 +343,9 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
       manifest.productionCutoverAuthorized !== false ||
       manifest.entries.length !== 6 ||
       manifest.expected?.tables !== 24 ||
-      manifest.expected?.explicitIndexes !== 28 ||
-      manifest.expected?.triggers !== 6 ||
-      manifest.expected?.triggerFunctions !== 3 ||
+      manifest.expected?.explicitIndexes !== 31 ||
+      manifest.expected?.triggers !== 8 ||
+      manifest.expected?.triggerFunctions !== 4 ||
       manifest.expected?.foreignKeys !== 2 ||
       manifest.expected?.businessRows !== 0 ||
       manifest.expected?.controlSeedRows !== 0) {
