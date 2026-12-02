@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json",
+  "title": "LuckRead W07-W06 Provider Capability Review Internal HTTP Binding",
+  "version": "1.0.0",
+  "status": "IMPLEMENTED_PENDING_EXACT_COMMIT_CI_AND_LOCAL_POSTGRESQL_18_REHEARSAL",
+  "owners": {
+    "reviewAuthority": "W06",
+    "providerMarketQualificationAndCommerceAuthority": "W07",
+    "publicApiGateway": "W01",
+    "authorizationAuthority": "W08",
+    "auditEventAuthority": "W09"
+  },
+  "invariants": [
+    "W06 owns independent provider capability review requests and append-only decisions; W07 does not create, approve or revoke W06 decisions.",
+    "W07 owns provider and market references used by immutable jurisdiction policy versions and merchant market admission.",
+    "A provider evidence reference is opaque evidence only until W06 records an APPROVED decision for the exact providerId, capabilityType, marketCode and providerReference tuple.",
+    "W07 verifies the W06 decision before policy draft persistence and re-verifies it at every order admission; unavailable W06 verification fails closed.",
+    "Expired or revoked decisions cannot satisfy admission. A later decision does not rewrite prior order snapshots.",
+    "The applicant cannot approve their own provider capability request; platform scope, If-Match version and Idempotency-Key are required for review decisions.",
+    "No new Worker, Queue, Service Binding or D1 database is introduced. Existing W01-to-W07 and W07-to-W06 bindings are reused.",
+    "No remote Neon DDL, business-data import, real payment execution, tax-market activation or production cutover is authorized."
+  ],
+  "routes": [
+    {
+      "service": "W01",
+      "method": "POST",
+      "path": "/api/v1/admin/moderation/provider-capability/reviews/submit",
+      "forwardTo": {
+        "service": "W07",
+        "method": "POST",
+        "path": "/internal/provider-capability/reviews/submit"
+      },
+      "authorization": {
+        "permission": "provider.capability.review",
+        "resourceType": "ProviderCapabilityReview",
+        "minimumLayer": "L7",
+        "scope": "platform"
+      },
+      "body": {
+        "required": [
+          "reviewRequestId",
+          "providerId",
+          "capabilityType",
+          "marketCode",
+          "providerReference",
+          "evidenceRefs"
+        ],
+        "capabilityType": [
+          "TAX_CALCULATION",
+          "TAX_INVOICING",
+          "PAYMENT_PROCESSING"
+        ]
+      },
+      "result": "W06 review request receipt; submission is not approval."
+    },
+    {
+      "service": "W01",
+      "method": "GET",
+      "path": "/api/v1/admin/moderation/provider-capability/reviews",
+      "forwardTo": {
+        "service": "W06",
+        "method": "GET",
+        "path": "/admin/provider-capability/reviews"
+      },
+      "authorization": {
+        "permission": "provider.capability.review",
+        "resourceType": "ProviderCapabilityReview",
+        "minimumLayer": "L7",
+        "scope": "platform"
+      },
+      "result": "Pending W06 provider capability review queue."
+    },
+    {
+      "service": "W01",
+      "method": "POST",
+      "path": "/api/v1/admin/moderation/provider-capability/reviews/{reviewRequestId}/decision",
+      "forwardTo": {
+        "service": "W06",
+        "method": "POST",
+        "path": "/admin/provider-capability/reviews/{reviewRequestId}/decision"
+      },
+      "authorization": {
+        "permission": "provider.capability.review",
+        "resourceType": "ProviderCapabilityReview",
+        "minimumLayer": "L7",
+        "scope": "platform"
+      },
+      "headers": [
+        "If-Match",
+        "Idempotency-Key"
+      ],
+      "body": {
+        "outcome": [
+          "APPROVED",
+          "REJECTED",
+          "NEEDS_INFORMATION",
+          "REVOKED"
+        ],
+        "reasonCode": "required",
+        "evidenceRefs": "required for APPROVED"
+      }
+    },
+    {
+      "service": "W07",
+      "method": "POST",
+      "path": "/internal/provider-capability/reviews/submit",
+      "forwardTo": {
+        "service": "W06",
+        "method": "POST",
+        "path": "/internal/provider-capability-reviews/submit"
+      },
+      "principal": "W01-authenticated platform administrator; W07 service binding is caller",
+      "result": "W06-owned review request."
+    },
+    {
+      "service": "W07",
+      "method": "POST",
+      "path": "/internal/provider-capability-reviews/verify-approved-decision",
+      "forwardTo": {
+        "service": "W06",
+        "method": "POST",
+        "path": "/internal/provider-capability-reviews/verify-approved-decision"
+      },
+      "principal": "W07 service identity",
+      "body": {
+        "required": [
+          "providerId",
+          "capabilityType",
+          "marketCode",
+          "providerReference",
+          "decisionId"
+        ]
+      },
+      "result": "{ verified: boolean }; transport or storage failure is SERVICE_UNAVAILABLE."
+    }
+  ],
+  "policySourceReference": {
+    "sourceType": "PROVIDER_CAPABILITY",
+    "jurisdiction": "Must equal policy marketCode",
+    "capabilityType": [
+      "TAX_CALCULATION",
+      "PAYMENT_PROCESSING"
+    ],
+    "providerId": "Stable opaque provider identity",
+    "providerReference": "Exact tax provider or PSP route reference bound to the policy",
+    "evidenceRef": "Exact W06 pcrd_ decision identifier",
+    "cardinality": "Exactly one TAX_CALCULATION and one PAYMENT_PROCESSING reference per market policy draft."
+  },
+  "orderAdmission": {
+    "exactTupleRechecked": true,
+    "taxCapability": "TAX_CALCULATION",
+    "paymentCapability": "PAYMENT_PROCESSING",
+    "orderSnapshotIncludes": [
+      "providerCapabilityDecisionRefs",
+      "taxCalculationProviderRef",
+      "pspRouteRef",
+      "policyVersion",
+      "reviewDecisionRef"
+    ],
+    "failureModes": [
+      "missing decision",
+      "market mismatch",
+      "provider mismatch",
+      "capability mismatch",
+      "expired decision",
+      "revoked decision",
+      "W06 unavailable",
+      "malformed source reference"
+    ],
+    "behavior": "Fail closed before order pricing or persistence."
+  },
+  "safety": {
+    "newWorkers": 0,
+    "newQueues": 0,
+    "newServiceBindings": 0,
+    "newD1Databases": 0,
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  }
+}

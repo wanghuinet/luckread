@@ -34,3 +34,14 @@ Do not execute this SQLite/D1 migration against Neon PostgreSQL. The legacy Clou
 - Disposable PG18 rehearsal verifier: `workers/W06-governance/scripts/neon/verify-jurisdiction-policy-review-schema-rehearsal.mjs`
 
 This slice is W06-owned governance metadata only. W07 remains authoritative for policy content and immutable jurisdiction policy versions; W06 records review references, evidence classes and append-only decisions. Approval requires distinct legal-review, tax-review and provider-capability evidence references in the runtime. A reference is not proof that an authority or provider capability has been independently verified. The dedicated disposable PostgreSQL 18.6 rehearsal passed on 2026-12-01 (workflow run 46692548187): 3 tables, 3 explicit indexes, 5 constraint indexes, 2 append-only triggers, 1 trigger function, 0 foreign keys and 0 business rows; UPDATE and DELETE were rejected and the fixture transaction left 0 rows after rollback. The artifact, source migration, verifier and workflow blobs were compared with current main and are identical. The slice is now included as `d1-03-w06-jurisdiction-policy-review-v1` in the D1-03 shared migration manifest and is pending the combined shared-runner PostgreSQL 18.6 rehearsal and independent-review CI on the admitting change. Its separate disposable PG18.6 rehearsal has already passed. Manifest inclusion authorizes only local schema rehearsal: no remote Neon DDL, business-data import, runtime cutover or production market activation is authorized.
+
+
+## W06 independent provider capability review
+
+- D1/SQLite source lineage: `0006_provider_capability_review_v1.sql`
+- PostgreSQL 18 target artifact: `src/neon-postgres-migrations/0004_w06_provider_capability_review.sql`
+- Schema contract: `contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json`
+- Disposable PostgreSQL 18.6 verifier: `scripts/neon/verify-provider-capability-review-schema-rehearsal.mjs`
+- W06 is the independent decision authority for tax calculation, tax invoicing and payment-processing provider capability evidence. Decisions are append-only and expire or revoke independently of W07 policy content.
+- W07 persists exact market-scoped provider references in immutable policy snapshots, verifies decisions before policy draft persistence, and re-verifies the exact decision tuple during each order admission.
+- This migration is local rehearsal only. Remote Neon DDL, provider production activation, real payments and production market launch remain blocked pending separate release approvals and real provider/legal/tax evidence.
