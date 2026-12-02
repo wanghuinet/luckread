@@ -81,6 +81,10 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
     expect(insert?.[0]).toContain('policy_hash')
     expect(insert?.[1]).toContain('REQUIRES_REVIEW')
     expect(insert?.[1]?.[5]).toMatch(/^[a-f0-9]{64}$/)
+    expect(insert?.[1]?.[8]).toBe('tax-provider:sg')
+    expect(insert?.[1]?.[9]).toBe('psp-route:sg')
+    const storedReferences=JSON.parse(String(insert?.[1]?.[11])) as Array<Record<string,unknown>>
+    expect(storedReferences.filter((source)=>source.sourceType==='PROVIDER_CAPABILITY')).toHaveLength(2)
   })
 
   it('hashes the complete canonical policy payload and changes the hash when policy content changes', async () => {
