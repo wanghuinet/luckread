@@ -23,6 +23,7 @@ const snapshot = {
 const orderRow = {
   customer_id: 'subscriber_01',
   order_status: 'COMPLETED',
+  payment_status: 'succeeded',
   order_line_id: 'line_original',
   item_type: 'MEMBERSHIP_PLAN',
   item_ref: 'plan_01',
@@ -109,6 +110,8 @@ describe('W07 independent renewal jurisdiction admission', () => {
       policyDecisionId: 'jprd_policy_123456789012',
     })
     expect(f.calls[0]?.values).toEqual(['ord_original', 'line_original'])
+    expect(f.calls[0]?.sql).toContain("p.status='succeeded'")
+    expect(f.calls[0]?.sql).toContain('o.confirmed_at IS NOT NULL')
     expect(f.calls[1]?.values).toEqual(['creator_01', 'US-CA', now])
     expect(f.calls[2]?.values).toEqual(['SG', now])
     expect(f.calls[2]?.sql).toContain("p.transaction_type='RENEWAL'")
