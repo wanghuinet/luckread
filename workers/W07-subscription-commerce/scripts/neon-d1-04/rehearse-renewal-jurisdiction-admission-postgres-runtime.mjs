@@ -31,6 +31,7 @@ const checks = {
   renewalPolicyReceiptAndProviderCapabilitiesVerified: false,
   initialPolicyNotReused: false,
   revokedSellerQualificationFailsClosed: false,
+  changedCreatorMarketFailsClosed: false,
   isolatedSchemaCleaned: false,
 }
 
@@ -200,6 +201,13 @@ try {
   )
   checks.initialPolicyNotReused = true
   await pool.query("UPDATE jurisdiction_policy_versions SET transaction_type='RENEWAL'")
+  await pool.query("UPDATE merchant_market_admissions SET seller_establishment_country='CA'")
+  await assert.rejects(
+    resolveRenewalAdmissionSnapshot(pool, input, verifiers),
+    /W07_RENEWAL_ADMISSION_INVALID/,
+  )
+  checks.changedCreatorMarketFailsClosed = true
+  await pool.query("UPDATE merchant_market_admissions SET seller_establishment_country='US'")
   await pool.query("UPDATE merchant_qualifications SET status='SUSPENDED'")
   await assert.rejects(
     resolveRenewalAdmissionSnapshot(pool, input, verifiers),
