@@ -18,8 +18,8 @@ describe('W06 provider capability review',()=>{
   expect(db.release).toHaveBeenCalledOnce()
  })
  it('invalidates an older approval when a later terminal decision exists for the same provider tuple',async()=>{
-  const pool={query:vi.fn(async()=>({rows:[]})),connect:vi.fn()} as never
-  const store=createPostgresProviderCapabilityReviewStore(pool)
+  const pool={query:vi.fn(async()=>({rows:[]})),connect:vi.fn()}
+  const store=createPostgresProviderCapabilityReviewStore(pool as never)
   const result=await store.verifyApprovedDecision({decisionId:'pcrd_decision_123456',providerId:'tax-1',capabilityType:'TAX_CALCULATION',marketCode:'SG',providerReference:'tax-sg',now:'2026-12-02T00:00:00.000Z'})
   const sql=String(pool.query.mock.calls[0]?.[0])
   expect(result).toBe(false)
