@@ -1,7 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 
 import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, hasActiveCreatorMembership, listActiveMembershipPlans, listCreatorMembershipPlans, listSubscriptions, parseBoundedPositiveInt, publishMembershipPlan, transitionMembershipPlanLifecycle, SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
-import { handleCommerceOrderRequest } from './order-http-runtime.js'
+import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 import { createMerchantOnboardingPostgres, MerchantOnboardingError } from './merchant-onboarding-postgres.js'
@@ -803,6 +803,8 @@ export default {
           ? { resolvePricing: (input: unknown) => resolveDemoCommercePricing(runtimeEnv, input) }
           : {}),
       }
+      const marketEligibilityResponse = await handleCommerceMarketEligibilityRequest(request, orderDependencies)
+      if (marketEligibilityResponse) return marketEligibilityResponse
       const commerceOrderResponse = await handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)
       if (commerceOrderResponse) return commerceOrderResponse
       const pathname = new URL(request.url).pathname
