@@ -69,6 +69,19 @@ test('checks membership market eligibility through W01 without creating an order
   expect(calls[0]?.options.body).toBeUndefined();
 });
 
+test('includes a valid flexible-plan amount in the advisory preflight only', async () => {
+  const planId = 'plan_' + 'b'.repeat(64);
+  await fetchMembershipMarketEligibility(planId, 'US-CA', {
+    selectedAmountMinor: 1250,
+    expectedAccountId: 'viewer-a',
+  });
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.path).toBe('/commerce/market-eligibility?planId=' + planId +
+    '&buyerMarketCode=US-CA&selectedAmountMinor=1250');
+  expect(calls[0]?.options.method).toBe('GET');
+  expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
+});
+
 test('rejects invalid market eligibility inputs before calling W01', () => {
   const planId = 'plan_' + 'a'.repeat(64);
   expect(() => fetchMembershipMarketEligibility('bad-plan', 'SG')).toThrow('valid published membership plan ID');
