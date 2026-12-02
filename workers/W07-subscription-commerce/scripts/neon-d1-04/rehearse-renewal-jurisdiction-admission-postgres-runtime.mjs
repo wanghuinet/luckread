@@ -100,6 +100,7 @@ async function seed() {
     CREATE TABLE merchant_market_admissions (
       admission_id text, creator_id text, merchant_id text, market_code text, state text,
       version bigint, association_version bigint, declaration_version bigint,
+      seller_establishment_country text, seller_tax_residence_country text,
       review_decision_ref text, legal_policy_ref text, seller_qualification_ref text,
       effective_at timestamptz, expires_at timestamptz
     );
@@ -149,8 +150,8 @@ async function seed() {
     ['qual_01', 'merchant_01', 'SUBSCRIPTION', 'US', 'CA', 'APPROVED'],
   )
   await pool.query(
-    'INSERT INTO merchant_market_admissions VALUES ($1,$2,$3,$4,$5,4,3,2,$6,$7,$8,$9::timestamptz,NULL)',
-    ['mma_current', 'creator_01', 'merchant_01', 'US-CA', 'ACTIVE', 'w06:decision:seller:1', 'seller-policy-v4', 'qual_01', priorIso],
+    'INSERT INTO merchant_market_admissions VALUES ($1,$2,$3,$4,$5,4,3,2,$6,$7,$8,$9,$10,$11::timestamptz,NULL)',
+    ['mma_current', 'creator_01', 'merchant_01', 'US-CA', 'ACTIVE', 'US', 'US', 'w06:decision:seller:1', 'seller-policy-v4', 'qual_01', priorIso],
   )
   await pool.query(
     'INSERT INTO jurisdiction_policy_versions VALUES ($1,$2,$3,$4,7,$5,$6,$7,$8,$9,$10::jsonb,$11::timestamptz,NULL)',
