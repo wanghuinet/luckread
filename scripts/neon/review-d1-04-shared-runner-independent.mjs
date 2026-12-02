@@ -355,6 +355,11 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       sliceEvidence?.fixtureRowsAfterRollback === 0
     )
     const receiptEvidenceComplete = index!==7 || (
+      sliceEvidence?.status === 'LOCAL_POSTGRES18_REHEARSAL_PASSED' &&
+      Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
+      /^([0-9a-f]{40})$/.test(sliceEvidence?.verifiedHeadSha ?? '') &&
+      Number.isSafeInteger(sliceEvidence?.artifactId) &&
+      /^sha256:[0-9a-f]{64}$/.test(sliceEvidence?.artifactSha256 ?? '') &&
       admissionCatalog?.tables === 24 &&
       admissionCatalog?.explicitIndexes === 44 &&
       admissionCatalog?.constraintIndexes === 41 &&
