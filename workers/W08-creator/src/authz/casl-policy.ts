@@ -134,6 +134,7 @@ const ADMIN_ONLY_ACTIONS = new Set([
   'moderation.decide',
   'merchant.market.review',
   'jurisdiction.policy.review',
+  'provider.capability.review',
   'jurisdiction.policy.manage',
   'content.unpublish.any',
   'content.hide',

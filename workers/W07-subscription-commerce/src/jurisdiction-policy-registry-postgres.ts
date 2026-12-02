@@ -188,6 +188,9 @@ export async function createJurisdictionPolicyDraftPostgres(
          provision: source.provision,
          retrievedAt: source.retrievedAt,
          evidenceRef: source.evidenceRef ?? null,
+         capabilityType: source.capabilityType ?? null,
+         providerId: source.providerId ?? null,
+         providerReference: source.providerReference ?? null,
        }))),input.effectiveFrom,input.effectiveUntil,input.createdAt],
     )
     await client.query(

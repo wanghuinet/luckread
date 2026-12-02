@@ -14,7 +14,7 @@ export class W06ModerationClientError extends Error {
 export type W06ModerationPermissionContext = Readonly<{
   decision: 'ALLOW'
   permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'provider.capability.review'
-  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview'
+  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'ProviderCapabilityReview'
   reviewerScope?: 'platform'
   policyVersion: 'casl-l0-l8-v1'
   subjectId: string
