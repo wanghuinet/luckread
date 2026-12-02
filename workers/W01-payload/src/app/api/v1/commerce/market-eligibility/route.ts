@@ -23,7 +23,7 @@ export async function GET(request: Request): Promise<Response> {
     await enforceW01WriteAccountRateLimit(principal.userId)
     await enforceW01WriteEndpointRateLimit('checkCommerceMarketEligibility')
 
-    const denied = await authorizeOrderPermission(request, principal, 'order.create')
+    const denied = await authorizeOrderPermission(request, principal, 'order.read')
     if (denied) return denied
 
     const url = new URL(request.url)
