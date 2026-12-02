@@ -32,9 +32,9 @@ const readSourceWithPendingProviderReviewFixture = (relativePath) => {
 }
 
 const readSourceWithPendingAdmissionFixture = (relativePath) => {
-  if (relativePath !== 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json') return readSource(relativePath)
+  if (!['contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json','contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json'].includes(relativePath)) return readSource(relativePath)
   const contract = JSON.parse(readSource(relativePath))
-  contract.status = 'W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
+  contract.status = 'W07_D1_04_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
   return JSON.stringify(contract)
 }
 
@@ -73,17 +73,17 @@ test('D1-03 shared schema executor refuses a pending W06 provider capability rev
     /source schema contract does not record a completed local rehearsal/)
 })
 
-test('D1-04 combines seven admitted source migrations and a native Merchant/Seller and creator-market admission slice in seven ordered PostgreSQL artifacts', () => {
+test('D1-04 combines seven admitted source migrations and two native W07 schema slices in eight ordered PostgreSQL artifacts', () => {
   const manifest = loadManifest('D1-04')
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
   const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingAdmissionFixture, readBytes })
   assert.equal(shape.sourceMigrationCount, 7)
-  assert.equal(plan.entries.length, 7)
-  assert.equal(plan.tables.length, 23)
-  assert.equal(plan.indexes.length, 43)
-  assert.equal(plan.triggers.length, 103)
-  assert.equal(plan.functions.length, 8)
+  assert.equal(plan.entries.length, 8)
+  assert.equal(plan.tables.length, 24)
+  assert.equal(plan.indexes.length, 44)
+  assert.equal(plan.triggers.length, 104)
+  assert.equal(plan.functions.length, 9)
   assert.equal(plan.references.length, 0)
   assert.equal(plan.controlSeedRows, 1)
   assert.deepEqual(plan.seedRowsByTable.get('subscription_renewal_scheduler_state'), [{
@@ -98,6 +98,9 @@ test('D1-04 combines seven admitted source migrations and a native Merchant/Sell
   assert.equal(plan.entries[6].entry.migrationId, 'd1-04-w07-merchant-seller-schema-v1')
   assert.deepEqual(plan.entries[6].entry.sourceMigrations, [])
   assert.equal(plan.entries[6].effects.tables.length, 8)
+  assert.equal(plan.entries[7].entry.migrationId, 'd1-04-w07-jurisdiction-policy-admission-receipts-v1')
+  assert.deepEqual(plan.entries[7].entry.sourceMigrations, [])
+  assert.equal(plan.entries[7].effects.tables.length, 1)
   assert.equal(shape.sourceMigrationCount, 7)
   const missingNativeSources = structuredClone(manifest)
   missingNativeSources.entries[6].sourceContracts = []
@@ -112,6 +115,19 @@ test('shared schema executor refuses a pending Merchant/Seller rehearsal contrac
     }
     const contract = JSON.parse(readSource(relativePath))
     contract.status = 'W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
+    /source schema contract does not record a completed local rehearsal/)
+})
+
+
+test('shared schema executor refuses a pending jurisdiction policy admission receipt rehearsal contract', () => {
+  const manifest = loadManifest('D1-04')
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json') return readSource(relativePath)
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'LOCAL_POSTGRES18_REHEARSAL_PENDING'
     return JSON.stringify(contract)
   }
   assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
