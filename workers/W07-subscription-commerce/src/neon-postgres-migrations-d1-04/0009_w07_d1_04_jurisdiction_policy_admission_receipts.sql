@@ -363,7 +363,7 @@ BEGIN
         END IF;
         IF NOT EXISTS (SELECT 1 FROM public.jurisdiction_policy_versions p
           WHERE p.policy_id=NEW.legal_policy_ref AND p.market_code=NEW.market_code
-            AND p.product_type IN ('MEMBERSHIP','SUBSCRIPTION') AND (p.status='APPROVED' OR EXISTS (
+            AND p.product_type IN ('MEMBERSHIP','SUBSCRIPTION') AND EXISTS (
               SELECT 1 FROM public.jurisdiction_policy_admission_receipts r
               WHERE r.policy_id=p.policy_id AND r.market_code=p.market_code
                 AND r.product_type=p.product_type AND r.transaction_type=p.transaction_type
