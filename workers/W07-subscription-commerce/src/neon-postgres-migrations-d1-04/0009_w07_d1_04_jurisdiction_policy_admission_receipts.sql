@@ -8,10 +8,13 @@ CREATE TABLE jurisdiction_policy_admission_receipts (
   policy_version BIGINT NOT NULL CHECK (policy_version>=1),
   policy_hash TEXT NOT NULL CHECK (policy_hash ~ '^[a-f0-9]{64}$'),
   policy_decision_id TEXT NOT NULL CHECK (policy_decision_id ~ '^jprd_[A-Za-z0-9_-]{12,100}$'),
+  tax_provider_id TEXT NOT NULL,
   tax_provider_reference TEXT NOT NULL,
   tax_capability_decision_id TEXT NOT NULL CHECK (tax_capability_decision_id ~ '^pcrd_[A-Za-z0-9_-]{12,100}$'),
+  psp_provider_id TEXT NOT NULL,
   psp_provider_reference TEXT NOT NULL,
   psp_capability_decision_id TEXT NOT NULL CHECK (psp_capability_decision_id ~ '^pcrd_[A-Za-z0-9_-]{12,100}$'),
+  admitted_by_user_id TEXT NOT NULL,
   request_id TEXT NOT NULL,
   correlation_id TEXT NOT NULL,
   idempotency_key TEXT NOT NULL,
@@ -27,7 +30,7 @@ CREATE INDEX ix_jurisdiction_policy_admission_tuple
 CREATE FUNCTION w07_d104_jurisdiction_policy_admission_receipt_immutable() RETURNS trigger
 LANGUAGE plpgsql
 SET search_path=pg_catalog,public
-AS $
+AS $$
 DECLARE
   policy_row RECORD;
   provider_source_count INTEGER;
