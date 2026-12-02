@@ -243,6 +243,7 @@
         "DELETE /v1/payment-methods/{savedPaymentMethodId}",
         "DELETE /v1/subscriptions/{subscriptionId}",
         "GET /v1/billing/documents",
+        "GET /v1/commerce/market-eligibility",
         "GET /v1/commerce/orders/{orderId}",
         "GET /v1/entitlements",
         "GET /v1/entitlements/{subjectId}",
