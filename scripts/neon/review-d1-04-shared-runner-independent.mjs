@@ -146,7 +146,7 @@ function extractEffects(sql) {
   const code = maskSqlStringsAndDollarBodies(sql)
   const tables = namesIn(uncommented, /^CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)
   const indexes = namesIn(uncommented, /^CREATE\s+(?:UNIQUE\s+)?INDEX\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)
-  const functionDeclarations = [...uncommented.matchAll(/^CREATE\\s+(OR\\s+REPLACE\\s+)?FUNCTION\\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)]
+  const functionDeclarations = [...uncommented.matchAll(/^CREATE\s+(OR\s+REPLACE\s+)?FUNCTION\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)]
   const functions = functionDeclarations.map((match) => match[2])
   const replacedFunctions = functionDeclarations.filter((match) => match[1]).map((match) => match[2])
   const insertStatements = [...uncommented.matchAll(/^\s*INSERT\s+INTO\s+([A-Za-z_][A-Za-z0-9_$]*)[\s\S]*?;/gim)]
