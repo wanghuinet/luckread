@@ -253,7 +253,7 @@ function buildCommerceOpenApiOperation({ operationId, method }) {
       "          schema: { type: string, maxLength: 11, pattern: '^[A-Z]{2}(-[A-Z0-9]{1,8})?$' }",
       '      responses:',
       "        '200':",
-      '          description: Current market eligibility; does not reserve a future order.',
+      '          description: Current market eligibility was verified; this does not reserve or guarantee a future order.',
       '          headers:',
       '            Cache-Control:',
       '              schema: { type: string, const: no-store }',
