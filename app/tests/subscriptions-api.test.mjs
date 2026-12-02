@@ -304,4 +304,6 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
   expect(drawer).toContain('subscription-change');
   expect(plansScreen).toContain('fetchActiveMembershipPlansPage');
   expect(plansScreen).toContain('W07 已发布的公开会员目录');
+  expect(plansScreen).toContain('checkMembershipMarketEligibility');
+  expect(plansScreen).toContain('市场资格已通过，正在创建订单…');
 });
