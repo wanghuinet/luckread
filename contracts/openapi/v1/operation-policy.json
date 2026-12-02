@@ -662,6 +662,23 @@
       "x-luckread-source": "contracts/api/commerce-operation-policy.v1.json"
     },
     {
+      "operationId": "getCommerceMarketEligibility",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "order.read"
+      ],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none",
+      "x-luckread-contract-status": "CONTRACTED_PARTIAL",
+      "x-luckread-source": "contracts/api/commerce-operation-policy.v1.json",
+      "x-luckread-cache-policy": "NO_STORE",
+      "x-luckread-read-write-classification": "READ_ONLY"
+    },
+    {
       "operationId": "getCommerceOrder",
       "auth": {
         "mode": "permission"
@@ -2177,6 +2194,20 @@
       "x-luckread-source": "contracts/api/api-inventory.v1.json"
     },
     {
+      "operationId": "createBuyerJurisdictionVerificationSession",
+      "auth": {
+        "mode": "authenticated"
+      },
+      "permissions": [],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none",
+      "x-luckread-contract-status": "IMPLEMENTED_SOURCE_ONLY_PENDING_SUMSUB_CONFIGURATION",
+      "x-luckread-authentication": "W01 derives the principal from the W02 session; W07 accepts only the W01 service binding and authenticated principal. No buyer identity is accepted from request data.",
+      "x-luckread-data-boundary": "The Sumsub SDK token is short-lived and bound to the authenticated buyer; token issuance does not establish verified residence or market eligibility."
+    },
+    {
       "operationId": "postCommentsCommentIdLikes",
       "auth": {
         "mode": "permission"
@@ -3100,20 +3131,6 @@
       "x-luckread-idempotency": "provider + merchant_id + event_id + payload SHA-256; enforced by the unique D1-04 webhook receipt identity and immutable payload-conflict record, not by an HTTP Idempotency-Key header"
     },
     {
-      "operationId": "receiveSumsubBuyerJurisdictionWebhook",
-      "auth": {
-        "mode": "public"
-      },
-      "permissions": [],
-      "auditRequired": false,
-      "optimisticLockRequired": false,
-      "idempotencyRequired": false,
-      "stateMachine": "none",
-      "x-luckread-contract-status": "IMPLEMENTED_SOURCE_ONLY_PENDING_NEON_MIGRATION_AND_SUMSUB_CONFIGURATION",
-      "x-luckread-authentication": "Public provider callback authenticated by W07 HMAC digest verification over exact raw bytes using Sumsub's declared digest algorithm; no browser session.",
-      "x-luckread-idempotency": "provider + provider event reference + raw payload SHA-256; duplicate event receipts are deduplicated and changed-payload conflicts are retained."
-    },
-    {
       "operationId": "receiveRevenueCatWebhook",
       "auth": {
         "mode": "public"
@@ -3126,6 +3143,20 @@
       "x-luckread-contract-status": "IMPLEMENTED_SOURCE_ONLY_PENDING_D1_04_MIGRATION_AND_REVENUECAT_CONFIGURATION",
       "x-luckread-authentication": "Public provider callback. W07 always compares the configured dashboard Authorization value in constant time; when HMAC is enabled, it verifies X-RevenueCat-Webhook-Signature HMAC-SHA256 over the exact raw bytes.",
       "x-luckread-idempotency": "app_id + event.id + raw payload SHA-256; same payload is an idempotent duplicate, changed payload is retained separately as a durable conflict."
+    },
+    {
+      "operationId": "receiveSumsubBuyerJurisdictionWebhook",
+      "auth": {
+        "mode": "public"
+      },
+      "permissions": [],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none",
+      "x-luckread-contract-status": "IMPLEMENTED_SOURCE_ONLY_PENDING_NEON_MIGRATION_AND_SUMSUB_CONFIGURATION",
+      "x-luckread-authentication": "Public provider callback authenticated by W07 HMAC digest verification over exact raw bytes using Sumsub's declared digest algorithm; no browser session.",
+      "x-luckread-idempotency": "provider + provider event reference + raw payload SHA-256; duplicate event receipts are deduplicated and changed-payload conflicts are retained."
     },
     {
       "operationId": "authCredentialReplace",
@@ -3169,20 +3200,6 @@
       "stateMachine": "none",
       "x-luckread-contract-status": "CONTRACTED_PARTIAL",
       "x-luckread-source": "contracts/api/notification-operation-policy.v1.json"
-    },
-    {
-      "operationId": "createBuyerJurisdictionVerificationSession",
-      "auth": {
-        "mode": "authenticated"
-      },
-      "permissions": [],
-      "auditRequired": false,
-      "optimisticLockRequired": false,
-      "idempotencyRequired": false,
-      "stateMachine": "none",
-      "x-luckread-contract-status": "IMPLEMENTED_SOURCE_ONLY_PENDING_SUMSUB_CONFIGURATION",
-      "x-luckread-authentication": "W01 derives the principal from the W02 session; W07 accepts only the W01 service binding and authenticated principal. No buyer identity is accepted from request data.",
-      "x-luckread-data-boundary": "The Sumsub SDK token is short-lived and bound to the authenticated buyer; token issuance does not establish verified residence or market eligibility."
     }
   ]
 }

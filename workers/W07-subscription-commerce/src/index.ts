@@ -1,7 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 
 import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, hasActiveCreatorMembership, listActiveMembershipPlans, listCreatorMembershipPlans, listSubscriptions, parseBoundedPositiveInt, publishMembershipPlan, transitionMembershipPlanLifecycle, SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
-import { handleCommerceOrderRequest } from './order-http-runtime.js'
+import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 import { createMerchantOnboardingPostgres, MerchantOnboardingError } from './merchant-onboarding-postgres.js'
@@ -712,8 +712,9 @@ export default {
       if (refundResponse) return refundResponse
       const orderDependencies = {
         resolveMarketAdmission: async (input: unknown) => {
-          // W01 must strip client-supplied copies and inject this header only after
-          // resolving the buyer's transaction jurisdiction from trusted evidence.
+          // W01 validates the buyer's explicit billing-market declaration, strips
+          // client-supplied copies of this header, and forwards the declaration only
+          // through the authenticated W01-to-W07 Service Binding context.
           const marketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
           if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(marketCode)) {
             throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
@@ -803,6 +804,8 @@ export default {
           ? { resolvePricing: (input: unknown) => resolveDemoCommercePricing(runtimeEnv, input) }
           : {}),
       }
+      const marketEligibilityResponse = await handleCommerceMarketEligibilityRequest(request, orderDependencies)
+      if (marketEligibilityResponse) return marketEligibilityResponse
       const commerceOrderResponse = await handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)
       if (commerceOrderResponse) return commerceOrderResponse
       const pathname = new URL(request.url).pathname

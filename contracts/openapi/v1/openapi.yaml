@@ -6049,6 +6049,65 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /commerce/market-eligibility:
+    get:
+      tags: [Commerce]
+      summary: Check membership offer eligibility in a buyer-declared market
+      description: >-
+        Read-only preflight. W01 authenticates the buyer, requires order.read
+        permission, validates the explicit buyer billing market and forwards it
+        only through the trusted W01-to-W07 Service Binding context. W07 rechecks
+        the exact plan against current creator/merchant market admission, seller
+        qualification, W06 approval, jurisdiction policy and tax/PSP provider
+        capability decisions. The response is advisory; order creation repeats
+        all admission checks. No order, price, payment attempt, invoice or
+        entitlement is created by this call.
+      operationId: getCommerceMarketEligibility
+      x-luckread-contract-status: CONTRACTED_PARTIAL
+      x-luckread-runtime-status: IMPLEMENTED_SOURCE_ONLY_PENDING_MARKET_AND_PROVIDER_EVIDENCE
+      x-luckread-source: contracts/api/commerce-operation-policy.v1.json
+      security:
+        - sessionCookieAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: planId
+          in: query
+          required: true
+          schema: { type: string, pattern: '^plan_[a-f0-9]{64}$' }
+        - name: buyerMarketCode
+          in: query
+          required: true
+          description: Buyer-declared billing country with optional region; not proof of residence or tax residence.
+          schema: { type: string, maxLength: 11, pattern: '^[A-Z]{2}(-[A-Z0-9]{1,8})?$' }
+      responses:
+        '200':
+          description: Current market eligibility was verified; this does not reserve or guarantee a future order.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [eligible, marketCode, checkedAt]
+                    properties:
+                      eligible: { type: boolean, const: true }
+                      marketCode: { type: string, maxLength: 11, pattern: '^[A-Z]{2}(-[A-Z0-9]{1,8})?$' }
+                      checkedAt: { type: string, format: date-time }
+                  requestId: { type: string, pattern: '^req_[A-Za-z0-9_-]{1,123}$' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
 components:
   securitySchemes:
     bearerAuth:

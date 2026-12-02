@@ -10,6 +10,7 @@ const w06Binding = JSON.parse(read('../../contracts/transport/W01-W06-moderation
 const providerCapabilityBinding = JSON.parse(read('../../contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json'))
 const moderationRoute = read('src/app/api/v1/admin/moderation/[[...path]]/route.ts')
 const createRoute = read('src/app/api/v1/commerce/orders/route.ts')
+const eligibilityRoute = read('src/app/api/v1/commerce/market-eligibility/route.ts')
 const getRoute = read('src/app/api/v1/commerce/orders/[orderId]/route.ts')
 const client = read('src/commerce/w07-commerce-client.ts')
 const subscriptionClient = read('src/subscription/w07-subscription-client.ts')
@@ -17,6 +18,8 @@ const w06Client = read('src/moderation/w06-moderation-client.ts')
 const w06Runtime = read('../W06-governance/src/index.ts')
 const w07OrderRuntime = read('../W07-subscription-commerce/src/order-http-runtime.ts')
 const w07Index = read('../W07-subscription-commerce/src/index.ts')
+const commerceOpenApiSync = read('../../scripts/sync-rc-openapi.mjs')
+const commerceOperationPolicy = JSON.parse(read('../../contracts/api/commerce-operation-policy.v1.json'))
 const w07MarketAdmission = read('../W07-subscription-commerce/src/merchant-market-admission-postgres.ts')
 const orderPersistence = read('../W07-subscription-commerce/src/order-persistence.ts')
 const wrangler = read('wrangler.jsonc')
@@ -175,11 +178,40 @@ describe('v1 commerce order adapter', () => {
     expect(wrangler).not.toContain('"binding": "D1_04"')
   })
 
+  it('preflights buyer-market eligibility through W01 and W07 without creating an order', () => {
+    expect(eligibilityRoute).toContain('export async function GET')
+    expect(eligibilityRoute).toContain("authorizeOrderPermission(request, principal, 'order.read')")
+    expect(eligibilityRoute).toContain('validateBuyerMarketCode(url.searchParams.get(\'buyerMarketCode\'))')
+    expect(eligibilityRoute).toContain("pathname: '/commerce/market-eligibility?planId='")
+    expect(eligibilityRoute).toContain('resolvedBuyerMarketCode: buyerMarketCode')
+    expect(eligibilityRoute).not.toContain('callW06CommerceOrderAudit')
+    expect(w07OrderRuntime).toContain('handleCommerceMarketEligibilityRequest')
+    expect(w07OrderRuntime).toContain("url.pathname !== '/commerce/market-eligibility'")
+    expect(w07OrderRuntime).toContain('dependencies.resolveMarketAdmission({')
+    const preflightHandler = w07OrderRuntime.slice(
+      w07OrderRuntime.indexOf('export async function handleCommerceMarketEligibilityRequest'),
+      w07OrderRuntime.indexOf('export async function handleCommerceOrderRequest'),
+    )
+    expect(preflightHandler).not.toContain('createOrder(')
+    expect(preflightHandler).not.toContain('resolvePricing')
+    expect(w07Index.indexOf('handleCommerceMarketEligibilityRequest(request, orderDependencies)'))
+      .toBeLessThan(w07Index.indexOf('handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)'))
+  })
+
   it('aligns the existing API inventory and existing W01-to-W07/W06 bindings without adding infrastructure', () => {
     expect(apiInventory.domains.subscription_entitlement_payment.endpoint_groups).toContain('POST /v1/commerce/orders')
     expect(apiInventory.domains.subscription_entitlement_payment.endpoint_groups).toContain('GET /v1/commerce/orders/{orderId}')
+    expect(apiInventory.domains.subscription_entitlement_payment.endpoint_groups).toContain('GET /v1/commerce/market-eligibility')
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('createCommerceOrder')
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('getCommerceOrder')
+    expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('getCommerceMarketEligibility')
+    expect(w07Binding.operations.find((x: { operationId: string }) => x.operationId === 'getCommerceMarketEligibility')?.permission).toBe('order.read')
+    expect(commerceOperationPolicy.operations.some((x: { operationId: string; method?: string; path?: string; authorization?: { permission?: string } }) =>
+      x.operationId === 'getCommerceMarketEligibility' && x.method === 'GET' &&
+      x.path === '/commerce/market-eligibility' && x.authorization?.permission === 'order.read'))
+      .toBe(true)
+    expect(commerceOpenApiSync).toContain("operationId === 'getCommerceMarketEligibility' && method === 'GET'")
+    expect(commerceOpenApiSync).toContain('Current market eligibility was verified; this does not reserve or guarantee a future order.')
     expect(w06Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('auditCommerceOrderCreation')
     expect(w07Binding.transport.newWorker).toBe(false)
     expect(w07Binding.transport.newDatabase).toBe(false)

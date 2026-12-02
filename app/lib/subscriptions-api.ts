@@ -175,6 +175,25 @@ export function revokeSavedPaymentMethod(
   });
 }
 
+/** Verify a plan is currently purchasable in the buyer-declared market before creating an order. W07 repeats this check during order creation. */
+export function checkMembershipMarketEligibility(
+  planId: string,
+  buyerMarketCode: string,
+  options: { expectedAccountId?: string } = {},
+) {
+  if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId)) {
+    throw new TypeError('A valid published membership plan ID is required.');
+  }
+  if (typeof buyerMarketCode !== 'string' || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
+    throw new TypeError('A valid buyer billing country/region is required.');
+  }
+  const query = new URLSearchParams({ planId, buyerMarketCode });
+  return apiRequest<unknown>('/commerce/market-eligibility?' + query.toString(), {
+    method: 'GET',
+    expectedAccountId: options.expectedAccountId,
+  });
+}
+
 /** Create a customer-owned order for one immutable membership plan version. Price and tax remain server-resolved. */
 export function createMembershipOrder(
   planId: string,
