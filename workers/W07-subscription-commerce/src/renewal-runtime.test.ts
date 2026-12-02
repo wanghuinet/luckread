@@ -21,7 +21,7 @@ const RENEWAL_ADMISSION = {
   transactionType: 'RENEWAL' as const,
   productType: 'SUBSCRIPTION' as const,
   creatorId: 'creator_1',
-  creatorMarket: { marketCode: 'US-CA', merchantId: 'merchant_01', admissionId: 'mma_01', admissionVersion: 2, associationVersion: 1, declarationVersion: 1, reviewDecisionRef: 'review_01', sellerQualificationRef: 'qual_01' },
+  creatorMarket: { marketCode: 'US', sellerAdmissionMarketCode: 'US-CA', sellerTaxResidenceCountry: 'US', merchantId: 'merchant_01', admissionId: 'mma_01', admissionVersion: 2, associationVersion: 1, declarationVersion: 1, reviewDecisionRef: 'review_01', sellerQualificationRef: 'qual_01' },
   buyerMarket: { marketCode: 'SG', evidenceType: 'BUYER_DECLARATION' as const, evidenceStatus: 'DECLARED_UNVERIFIED' as const, originalOrderId: 'ord_original', originalOrderLineId: 'line_original', originalAdmissionRef: 'mma_original' },
   policy: { transactionType: 'RENEWAL' as const, productType: 'SUBSCRIPTION' as const, policyId: 'policy_sg', policyVersion: 1, policyHash: 'a'.repeat(64), policyDecisionId: 'jprd_policy_123456789012', taxCollectionRole: 'CREATOR_COLLECTS', taxProviderId: 'taxjar', taxProviderReference: 'tax-sg-v1', taxCapabilityDecisionId: 'pcrd_tax_123456789012', pspProviderId: 'hyperswitch', pspProviderReference: 'psp-sg-v1', pspCapabilityDecisionId: 'pcrd_psp_123456789012', admittedAt: SCAN_NOW },
   resolvedAt: SCAN_NOW,
