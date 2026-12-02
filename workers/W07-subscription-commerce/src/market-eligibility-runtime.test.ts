@@ -47,6 +47,15 @@ describe('W07 read-only membership market eligibility', () => {
     })
   })
 
+  it('rejects invalid flexible amounts before admission lookup', async () => {
+    const resolveAdmission = vi.fn()
+    await expect(resolveMembershipMarketEligibility({
+      planId, marketCode: 'SG', selectedAmountMinor: 0,
+      resolveAdmission, now: () => now,
+    })).rejects.toThrow('VALIDATION_FAILED')
+    expect(resolveAdmission).not.toHaveBeenCalled()
+  })
+
   it('fails closed when the W06 or database admission verifier is unavailable', async () => {
     const resolveAdmission = vi.fn(async () => {
       throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
