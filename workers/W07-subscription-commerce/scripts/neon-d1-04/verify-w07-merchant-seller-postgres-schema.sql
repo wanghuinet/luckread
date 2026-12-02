@@ -108,6 +108,36 @@ VALUES ('jpar_us_initial_v1','jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','I
  'psp-provider','psp-policy:us','pcrd_psp_123456789012','w06-reviewer-1',
  'req_receipt_test','corr_receipt_test','receipt-test-1',now());
 
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO jurisdiction_policy_admission_receipts
+    (receipt_id,policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,
+     policy_decision_id,tax_provider_id,tax_provider_reference,tax_capability_decision_id,
+     psp_provider_id,psp_provider_reference,psp_capability_decision_id,admitted_by_user_id,
+     request_id,correlation_id,idempotency_key,admitted_at)
+    VALUES ('jpar_wrong_hash','jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,repeat('b',64),
+     'jprd_123456789012','tax-provider','tax-provider:us','pcrd_tax_123456789012',
+     'psp-provider','psp-policy:us','pcrd_psp_123456789012','w06-reviewer-1',
+     'req_wrong_hash','corr_wrong_hash','receipt-test-wrong-hash',now());
+    RAISE EXCEPTION 'expected exact policy hash binding';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO jurisdiction_policy_admission_receipts
+    (receipt_id,policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,
+     policy_decision_id,tax_provider_id,tax_provider_reference,tax_capability_decision_id,
+     psp_provider_id,psp_provider_reference,psp_capability_decision_id,admitted_by_user_id,
+     request_id,correlation_id,idempotency_key,admitted_at)
+    VALUES ('jpar_wrong_capability','jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,repeat('a',64),
+     'jprd_123456789012','tax-provider','tax-provider:us','pcrd_tax_123456789012',
+     'psp-provider','psp-policy:us','pcrd_psp_WRONG0000000000','w06-reviewer-1',
+     'req_wrong_capability','corr_wrong_capability','receipt-test-wrong-capability',now());
+    RAISE EXCEPTION 'expected exact PSP capability decision binding';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $;
+
 INSERT INTO creator_merchant_associations
 (association_id,creator_id,merchant_id,creator_identity_authority,creator_identity_ref,
  requested_by_user_id,status,version,created_at,updated_at)
