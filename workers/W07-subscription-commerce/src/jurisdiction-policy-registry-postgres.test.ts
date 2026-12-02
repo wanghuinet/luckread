@@ -269,8 +269,9 @@ describe('W07 jurisdiction policy review approval consumption', () => {
       decisionId: approvedInput.decisionId,
       idempotencyKey: approvedInput.idempotencyKey,
       status: 'ADMISSION_READY',
-      admissionReady: false,
-      providerCapabilitiesVerified: false,
+      admissionReady: true,
+      providerCapabilitiesVerified: true,
+      providerCapabilityDecisionRefs: approvedInput.providerCapabilityDecisionRefs,
     }
     const f = approvalPool({
       previous: {
