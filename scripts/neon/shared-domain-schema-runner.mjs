@@ -301,7 +301,7 @@ function extractSqlEffects(sql) {
     .map((match) => match[1])
   const indexes = [...uncommented.matchAll(/^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
     .map((match) => match[1])
-  const functionDeclarations = [...uncommented.matchAll(/^CREATE\\s+(OR\\s+REPLACE\\s+)?FUNCTION\\s+(?:public\\s*\\.\\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
+  const functionDeclarations = [...uncommented.matchAll(/^CREATE\s+(OR\s+REPLACE\s+)?FUNCTION\s+(?:public\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
   const functions = functionDeclarations.map((match) => match[2])
   const replacedFunctions = functionDeclarations.filter((match) => match[1]).map((match) => match[2])
   const triggerOperations = [...uncommented.matchAll(/\b(DROP\s+TRIGGER\s+(?:IF\s+EXISTS\s+)?|CREATE\s+(?:CONSTRAINT\s+)?TRIGGER\s+)([A-Za-z_][A-Za-z0-9_$]*)/gim)]
