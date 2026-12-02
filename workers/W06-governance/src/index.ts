@@ -1509,7 +1509,7 @@ export default {
         return json({data,limit,requestId:principal.requestId})
       }catch(error){return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim())}
     }
-    const providerReviewMatch=/^\\/admin\\/provider-capability\\/reviews\\/([^/]+)\\/decision$/.exec(url.pathname)
+    const providerReviewMatch=/^\/admin\/provider-capability\/reviews\/([^/]+)\/decision$/.exec(url.pathname)
     if(request.method==='POST'&&providerReviewMatch){
       try{
         const principal=requireW01Transport(request);requireModerationPermission('reviewProviderCapability',principal,request)
