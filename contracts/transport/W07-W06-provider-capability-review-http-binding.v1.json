@@ -168,7 +168,18 @@
       "W06 unavailable",
       "malformed source reference"
     ],
-    "behavior": "Fail closed before order pricing or persistence."
+    "behavior": "Fail closed before order pricing or persistence.",
+    "providerCapabilityDecisionRefs": {
+      "required": true,
+      "fields": [
+        "capabilityType",
+        "providerId",
+        "providerReference",
+        "decisionId"
+      ],
+      "marketScoped": true,
+      "immutable": true
+    }
   },
   "safety": {
     "newWorkers": 0,
