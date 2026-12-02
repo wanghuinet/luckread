@@ -21,6 +21,7 @@ export type ActiveCreatorMarketAdmission = Readonly<{
   sellerEstablishmentCountry: string
   sellerLegalForm: 'INDIVIDUAL' | 'SOLE_PROPRIETOR' | 'CORPORATION' | 'LLC' | 'PARTNERSHIP' | 'NONPROFIT' | 'OTHER'
   sellerTaxResidenceCountry: string
+  providerCapabilityDecisionRefs: readonly Readonly<{ capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING'; decisionId:string }>[]
   buyerMarketDeclaration?: Readonly<{ marketCode: string; evidenceType: 'BUYER_DECLARATION'; evidenceStatus: 'DECLARED_UNVERIFIED'; resolvedAt: string }>
 }>
 
@@ -39,12 +40,22 @@ function unavailable(): never {
  * this function deliberately does not infer it from browser input, IP, locale or profile.
  */
 export type MerchantMarketReviewDecisionVerifier = (input:Readonly<{decisionId:string;creatorId:string;merchantId:string;marketCode:string;associationVersion:number;declarationVersion:number;policyVersion:string}>)=>Promise<boolean>
+export type ProviderCapabilityDecisionVerifier = (input:Readonly<{providerId:string;capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';marketCode:string;providerReference:string;decisionId:string}>)=>Promise<boolean>
+function parseProviderCapabilityDecisionRefs(value:unknown,marketCode:string):Array<{capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';decisionId:string}> {
+  let parsed=value
+  if(typeof parsed==='string'){try{parsed=JSON.parse(parsed)}catch{return []}}
+  if(!Array.isArray(parsed))return []
+  const result:Array<{capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';decisionId:string}> = []
+  for(const item of parsed){if(!item||typeof item!=='object'||Array.isArray(item))continue;const ref=item as Record<string,unknown>;if(ref.sourceType!=='PROVIDER_CAPABILITY'||ref.jurisdiction!==marketCode||typeof ref.evidenceRef!=='string')continue;const match=/^(TAX_CALCULATION|PAYMENT_PROCESSING):(pcrd_[A-Za-z0-9_-]{12,100})$/.exec(ref.evidenceRef);if(match)result.push({capabilityType:match[1] as 'TAX_CALCULATION'|'PAYMENT_PROCESSING',decisionId:match[2]!})}
+  return result
+}
 
 export async function resolveActiveCreatorMarketAdmission(
   db: W07WebhookPostgresPool,
   creatorId: string,
   marketCode: string,
   verifyReviewDecision: MerchantMarketReviewDecisionVerifier,
+  verifyProviderCapabilityDecision: ProviderCapabilityDecisionVerifier,
 ): Promise<ActiveCreatorMarketAdmission> {
   if (typeof creatorId !== 'string' || creatorId.length < 1 || creatorId.length > 128 ||
       !MARKET_CODE_PATTERN.test(marketCode)) {
@@ -146,6 +157,21 @@ export async function resolveActiveCreatorMarketAdmission(
   }
   if(!reviewVerified) unavailable()
 
+  const providerCapabilityDecisionRefs=parseProviderCapabilityDecisionRefs(row.source_references,marketCode)
+  const taxDecisions=providerCapabilityDecisionRefs.filter(x=>x.capabilityType==='TAX_CALCULATION')
+  const pspDecisions=providerCapabilityDecisionRefs.filter(x=>x.capabilityType==='PAYMENT_PROCESSING')
+  if(taxDecisions.length!==1||pspDecisions.length!==1)unavailable()
+  try {
+    const checks=await Promise.all([
+      verifyProviderCapabilityDecision({providerId:row.tax_calculation_provider_ref as string,capabilityType:'TAX_CALCULATION',marketCode,providerReference:row.tax_calculation_provider_ref as string,decisionId:taxDecisions[0]!.decisionId}),
+      verifyProviderCapabilityDecision({providerId:row.psp_route_ref as string,capabilityType:'PAYMENT_PROCESSING',marketCode,providerReference:row.psp_route_ref as string,decisionId:pspDecisions[0]!.decisionId}),
+    ])
+    if(checks.some(value=>value!==true))unavailable()
+  } catch(error) {
+    if(error instanceof SubscriptionRuntimeError)throw error
+    throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+  }
+
   return {
     creatorId: row.creator_id as string,
     merchantId: row.merchant_id as string,
@@ -163,6 +189,7 @@ export async function resolveActiveCreatorMarketAdmission(
     pspRoutePolicyRef: row.psp_route_policy_ref as string,
     legalPolicyRef: row.legal_policy_ref as string,
     reviewDecisionRef: row.review_decision_ref as string,
+    providerCapabilityDecisionRefs,
     sellerEstablishmentCountry: row.seller_establishment_country as string,
     sellerLegalForm: row.seller_legal_form as ActiveCreatorMarketAdmission['sellerLegalForm'],
     sellerTaxResidenceCountry: row.seller_tax_residence_country as string,
