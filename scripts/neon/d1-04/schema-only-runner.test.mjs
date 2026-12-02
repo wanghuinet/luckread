@@ -170,8 +170,8 @@ test('D1-04 final catalog separates explicit indexes from PostgreSQL constraint-
     ...manifest.expected.constraintIndexNames.map((indexname) => ({ indexname, constraint_backed: true })),
   ]
   assert.deepEqual(assertD104IndexCatalog(manifest, plan, catalogRows), {
-    explicitIndexes: 43,
-    constraintIndexes: 38,
+    explicitIndexes: 44,
+    constraintIndexes: 41,
   })
   assert.throws(
     () => assertD104IndexCatalog(manifest, plan, [
