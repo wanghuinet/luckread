@@ -740,10 +740,11 @@
         "requestId",
         "correlationId",
         "approvalReceiptId",
-        "admissionReady"
+        "admissionReady",
+        "providerCapabilityDecisionRefs"
       ],
-      "workflow": "W01 applies the existing jurisdiction.policy.manage CASL permission, then calls W07 through the existing W07_SUBSCRIPTION binding. W07 verifies the exact immutable W07 policy tuple/hash and asks W06 through the existing W06_GOVERNANCE binding to verify that the supplied decision is the current, non-revoked APPROVED decision. W07 appends an idempotent review-approval receipt to its existing audit_events store. The receipt state is REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION; policy content is not updated and no market/order gate is opened.",
-      "successRule": "A successful response proves only that W06 verified this exact decision and W07 durably recorded the receipt. It does not mean tax calculation, PSP routing, seller qualification, consumer disclosures, refunds or market activation are admitted. Existing order admission continues to require a separately approved/effective policy and all existing operational gates.",
+      "workflow": "W01 applies the existing jurisdiction.policy.manage CASL permission, then calls W07 through the existing W07_SUBSCRIPTION binding. W07 verifies the exact immutable W07 policy tuple/hash and asks W06 through the existing W06_GOVERNANCE binding to verify the current, non-revoked APPROVED policy decision. W07 loads the two provider-capability evidence references from the immutable policy draft and asks W06 to reverify the exact TAX_CALCULATION and PAYMENT_PROCESSING decisions at consumption time. In one W07 Finance-domain transaction it appends an immutable jurisdiction_policy_admission_receipts row bound to policy ID/version/hash, both provider references and all three W06 decision IDs, plus the existing audit_events record. The policy version remains DRAFT and immutable; no policy UPDATE is performed.",
+      "successRule": "A successful response proves that W06 verified the exact policy decision and both current provider-capability decisions, and W07 durably recorded their immutable admission receipt (`status=ADMISSION_READY`, `admissionReady=true`). The receipt alone does not activate a creator market, authorize a payment, or admit tax calculation execution, PSP routing, seller qualification, consumer disclosures or refunds. Active creator-market admission still requires the separate W06 merchant-market approval and live revalidation of the policy and both provider decisions, plus all existing operational gates.",
       "failurePolicy": {
         "missingPrincipal": "401",
         "CASLDeny": "403",
@@ -762,7 +763,7 @@
         "newServiceBinding": false,
         "crossD1Transactions": 0
       },
-      "idempotencyScope": "Authenticated platform administrator + immutable policy ID/version; the same administrator, policy tuple/hash, decision ID and Idempotency-Key replays the original receipt. Reusing a different key or decision for that same policy conflicts. The deterministic audit event is the existing per-policy deduplication boundary; no table or JSONB-wide scan is added."
+      "idempotencyScope": "Authenticated platform administrator + immutable policy ID/version; the same administrator, policy tuple/hash, decision ID and Idempotency-Key replays the original receipt. Reusing a different key or decision for that same policy conflicts. The append-only receipt has unique `(policy_id, policy_version)` and `(policy_id, idempotency_key)` constraints; the existing deterministic audit event remains the audit deduplication boundary. Replays compare the complete persisted policy/provider binding; conflicting decision IDs or idempotency keys fail closed."
     },
     {
       "operationId": "createBuyerJurisdictionVerificationSession",
