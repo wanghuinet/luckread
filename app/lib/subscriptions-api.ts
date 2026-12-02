@@ -175,6 +175,35 @@ export function revokeSavedPaymentMethod(
   });
 }
 
+export type MembershipMarketEligibility = {
+  eligible: boolean;
+  marketCode: string;
+  checkedAt: string;
+  checkoutRecheckRequired: true;
+  reasonCode?: 'MARKET_NOT_AVAILABLE';
+};
+
+/** Advisory only: W07 rechecks the exact market admission again during order creation. */
+export function fetchMembershipMarketEligibility(
+  planId: string,
+  buyerMarketCode: string,
+  options: { signal?: AbortSignal; expectedAccountId?: string } = {},
+) {
+  if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId)) {
+    throw new TypeError('A valid published membership plan ID is required.');
+  }
+  if (typeof buyerMarketCode !== 'string' ||
+      !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
+    throw new TypeError('A valid buyer billing country/region is required.');
+  }
+  const query = new URLSearchParams({ planId, buyerMarketCode });
+  return apiRequest<unknown>('/commerce/market-eligibility?' + query.toString(), {
+    method: 'GET',
+    signal: options.signal,
+    expectedAccountId: options.expectedAccountId,
+  });
+}
+
 /** Create a customer-owned order for one immutable membership plan version. Price and tax remain server-resolved. */
 export function createMembershipOrder(
   planId: string,
