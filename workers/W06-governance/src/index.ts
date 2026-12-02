@@ -17,7 +17,7 @@ import {
 import { createReport, ReportRuntimeError } from './report-runtime'
 import { MerchantMarketReviewStoreError, createPostgresMerchantMarketReviewStore } from './merchant-market-review-store-postgres.js'
 import { JurisdictionPolicyReviewError, createPostgresJurisdictionPolicyReviewStore, validPolicyEvidenceRefs, type PolicyEvidenceRef, type PolicyReviewTuple } from './jurisdiction-policy-review-store-postgres.js'
-import { createPostgresProviderCapabilityReviewStore, type ProviderCapabilityTuple, type ProviderCapabilityOutcome } from './provider-capability-review-store-postgres.js'
+import { ProviderCapabilityReviewError, createPostgresProviderCapabilityReviewStore, type ProviderCapabilityTuple, type ProviderCapabilityOutcome } from './provider-capability-review-store-postgres.js'
 import {
   getW06AuditEventStore,
   getW06ModerationQueueReadStore,
@@ -187,6 +187,8 @@ const MODERATION_OPERATION_PERMISSIONS = {
   listMerchantMarketReviews: { permission: 'merchant.market.review', resourceType: 'MerchantMarketReview' },
   reviewJurisdictionPolicy: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview' },
   listJurisdictionPolicyReviews: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview' },
+  reviewProviderCapability: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview' },
+  listProviderCapabilityReviews: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview' },
 } as const
 
 type ModerationOperationId = keyof typeof MODERATION_OPERATION_PERMISSIONS
@@ -200,7 +202,7 @@ const requireModerationPermission = (
   const required = MODERATION_OPERATION_PERMISSIONS[operationId]
   if (
     !/^L[0-8]$/.test(principal.layer) ||
-    Number(principal.layer.slice(1)) < (operationId === 'reviewMerchantMarket' || operationId === 'listMerchantMarketReviews' || operationId === 'reviewJurisdictionPolicy' || operationId === 'listJurisdictionPolicyReviews' ? 7 : 6) ||
+    Number(principal.layer.slice(1)) < (operationId === 'reviewMerchantMarket' || operationId === 'listMerchantMarketReviews' || operationId === 'reviewJurisdictionPolicy' || operationId === 'listJurisdictionPolicyReviews' || operationId === 'reviewProviderCapability' || operationId === 'listProviderCapabilityReviews' ? 7 : 6) ||
     !required ||
     request.headers.get('X-LuckRead-Authz-Decision') !== 'ALLOW' ||
     request.headers.get('X-LuckRead-Authz-Permission') !== required.permission ||
@@ -296,6 +298,18 @@ const errorResponse = (error: unknown, requestId?: string): Response => {
   if (error instanceof JurisdictionPolicyReviewError) {
     const code = canonicalErrorCode(error.code)
     const message = error.code === 'NOT_FOUND' ? 'Jurisdiction policy review request not found' : error.code === 'PERMISSION_DENIED' ? 'Reviewer separation or scope requirement failed' : error.code === 'VALIDATION_FAILED' ? 'Invalid jurisdiction policy review request' : error.code === 'CONFLICT' ? 'Jurisdiction policy review conflicts with the current version' : error.code === 'PRECONDITION_FAILED' ? 'Jurisdiction policy review has changed' : error.code === 'INVALID_STATE' ? 'Jurisdiction policy review is not in a reviewable state' : error.code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' ? 'Idempotency-Key cannot be reused with different input' : 'Jurisdiction policy review service unavailable'
+    return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, error.status)
+  }
+  if (error instanceof ProviderCapabilityReviewError) {
+    const code = canonicalErrorCode(error.code)
+    const message = error.code === 'NOT_FOUND' ? 'Provider capability review request not found' :
+      error.code === 'PERMISSION_DENIED' ? 'Permission denied' :
+      error.code === 'VALIDATION_FAILED' ? 'Invalid provider capability review request' :
+      error.code === 'CONFLICT' ? 'Provider capability review conflicts with an existing request' :
+      error.code === 'PRECONDITION_FAILED' ? 'Provider capability review request has changed' :
+      error.code === 'INVALID_STATE' ? 'Provider capability review request is not in a reviewable state' :
+      error.code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' ? 'Idempotency-Key cannot be reused with different input' :
+      'Provider capability review service unavailable'
     return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, error.status)
   }
   if (error instanceof MerchantMarketReviewStoreError) {
