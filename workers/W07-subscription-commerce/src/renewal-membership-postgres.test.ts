@@ -20,6 +20,7 @@ function candidateRow(): RenewalMembershipCandidateRow {
     plan_id: planId,
     plan_version: 2,
     creator_id: 'creator_01',
+    entitlement_snapshot_ref: 'commerce-order:ord_original:line:line_original',
     status: 'ACTIVE',
     current_period_start: periodStart,
     current_period_end: periodEnd,
@@ -58,6 +59,7 @@ describe('native PostgreSQL renewal membership reads', () => {
     )).resolves.toEqual([row])
 
     expect(f.calls[0]?.sql).toContain("status IN ('TRIALING','ACTIVE','PAST_DUE')")
+    expect(f.calls[0]?.sql).toContain('s.entitlement_snapshot_ref')
     expect(f.calls[0]?.sql).toContain('s.current_period_end <= $1::timestamptz')
     expect(f.calls[0]?.sql).toContain('s.current_period_end > $2::timestamptz')
     expect(f.calls[0]?.sql).toContain('s.subscription_id > $3::text')
@@ -73,6 +75,7 @@ describe('native PostgreSQL renewal membership reads', () => {
       plan_id: planId,
       plan_version: 2,
       creator_id: 'creator_01',
+      entitlement_snapshot_ref: 'commerce-order:ord_original:line:line_original',
       status: 'PAST_DUE',
       current_period_end: periodEnd,
       trial_started_at: null,
@@ -86,6 +89,7 @@ describe('native PostgreSQL renewal membership reads', () => {
     )).resolves.toEqual(row)
 
     expect(f.calls[0]?.sql).toContain('subscription_id = $1 AND subscriber_id = $2 LIMIT 1')
+    expect(f.calls[0]?.sql).toContain('entitlement_snapshot_ref')
     expect(f.calls[0]?.sql).toContain("to_char(current_period_end AT TIME ZONE 'UTC'")
     expect(f.calls[0]?.values).toEqual([subscriptionId, subscriberId])
   })
