@@ -91,7 +91,7 @@ export async function resolveActiveCreatorMarketAdmission(
          p.product_seller_role, p.tax_collection_role,
          p.policy_version::text AS tax_policy_version,
          p.policy_hash, p.product_type, p.transaction_type,
-         COALESCE(r.policy_decision_id,p.approval_ref) AS policy_decision_id,
+         r.policy_decision_id AS policy_decision_id,
          a.tax_decision_ref, p.tax_calculation_provider_ref, p.source_references,
          a.psp_route_ref, p.psp_route_policy_ref,
          a.legal_policy_ref, a.review_decision_ref,
@@ -116,29 +116,21 @@ export async function resolveActiveCreatorMarketAdmission(
         AND (q.expires_at IS NULL OR q.expires_at > now())
        JOIN jurisdiction_policy_versions p
          ON p.policy_id = a.legal_policy_ref
-       LEFT JOIN jurisdiction_policy_admission_receipts r
-         ON r.policy_id=p.policy_id AND r.market_code=p.market_code
-        AND r.product_type=p.product_type AND r.transaction_type=p.transaction_type
-        AND r.policy_version=p.policy_version AND r.policy_hash=p.policy_hash
-        AND r.tax_calculation_provider_ref=p.tax_calculation_provider_ref
-        AND r.psp_route_policy_ref=p.psp_route_policy_ref
         AND p.market_code = a.market_code
         AND p.product_type IN ('MEMBERSHIP', 'SUBSCRIPTION')
         AND p.transaction_type = 'INITIAL'
-        AND (p.status = 'APPROVED' OR EXISTS (
-          SELECT 1 FROM jurisdiction_policy_admission_receipts r
-          WHERE r.policy_id=p.policy_id AND r.market_code=p.market_code
-            AND r.product_type=p.product_type AND r.transaction_type=p.transaction_type
-            AND r.policy_version=p.policy_version AND r.policy_hash=p.policy_hash
-            AND r.tax_calculation_provider_ref=p.tax_calculation_provider_ref
-            AND r.psp_route_policy_ref=p.psp_route_policy_ref
-        ))
         AND p.product_seller_role = 'CREATOR'
         AND p.tax_collection_role IN ('CREATOR_COLLECTS', 'PLATFORM_DEEMED_SUPPLIER', 'MARKETPLACE_FACILITATOR')
         AND p.policy_version::text = a.tax_policy_version
         AND p.psp_route_policy_ref = a.psp_route_ref
         AND p.effective_from <= now()
         AND (p.effective_until IS NULL OR p.effective_until > now())
+       JOIN jurisdiction_policy_admission_receipts r
+         ON r.policy_id=p.policy_id AND r.market_code=p.market_code
+        AND r.product_type=p.product_type AND r.transaction_type=p.transaction_type
+        AND r.policy_version=p.policy_version AND r.policy_hash=p.policy_hash
+        AND r.tax_provider_reference=p.tax_calculation_provider_ref
+        AND r.psp_provider_reference=p.psp_route_policy_ref
        WHERE a.state = 'ACTIVE'
          AND a.effective_at <= now()
          AND (a.expires_at IS NULL OR a.expires_at > now())
