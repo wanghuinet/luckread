@@ -645,6 +645,21 @@
       ]
     },
     {
+      "operationId": "getCommerceMarketEligibility",
+      "method": "GET",
+      "path": "/v1/commerce/market-eligibility",
+      "openapiPath": "/commerce/market-eligibility",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/commerce/market-eligibility",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
       "operationId": "getCommerceOrder",
       "method": "GET",
       "path": "/v1/commerce/orders/{orderId}",
