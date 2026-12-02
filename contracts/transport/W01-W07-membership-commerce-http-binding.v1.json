@@ -308,6 +308,39 @@
       "responseAuthority": "W07 returns only ACTIVE, PUBLIC creator plans backed by an immutable current plan version."
     },
     {
+      "operationId": "getCommerceMarketEligibility",
+      "method": "GET",
+      "publicPath": "/api/v1/commerce/market-eligibility",
+      "internalPath": "/commerce/market-eligibility",
+      "principalRequired": true,
+      "permission": "order.create",
+      "minimumGlobalLayer": "L2",
+      "queryParameters": {
+        "planId": "Required published membership plan ID; W07 resolves creator and immutable plan version from its authoritative membership store.",
+        "buyerMarketCode": "Required buyer-declared ISO country/region. W01 validates it and removes it from the internal URL/body."
+      },
+      "trustedServerContext": {
+        "header": "X-LuckRead-Resolved-Buyer-Market",
+        "authority": "W01 derives the authenticated buyer, validates buyerMarketCode and forwards it only as a trusted W01→W07 service-binding header. Browser-supplied copies are ignored.",
+        "evidenceSemantics": "BUYER_DECLARATION / DECLARED_UNVERIFIED"
+      },
+      "responseFields": [
+        "eligible",
+        "marketCode",
+        "checkedAt",
+        "checkoutRecheckRequired",
+        "reasonCode"
+      ],
+      "responsePolicy": "Return only a safe market eligibility boolean and stable unavailable reason. Do not expose merchant identity, review details, tax evidence, provider references or internal risk signals. Cache-Control is no-store.",
+      "successRule": "W07 resolves the active public membership plan and invokes the same exact creator-market admission resolver used by order creation, including current seller qualification and W06 review/provider-capability decisions. Missing/inactive market or unavailable offer returns eligible=false without writes; database/W06 verifier outages fail closed with 503. The operation creates no order, quote, payment intent, entitlement or ledger fact. A positive result is advisory only; order creation repeats all admission and pricing checks.",
+      "cache": "NO_STORE",
+      "topologyConstraints": [
+        "W01 is the only public ingress.",
+        "Use existing W07_SUBSCRIPTION and W06_GOVERNANCE bindings.",
+        "No new Worker, database, Queue, Service Binding, D1 runtime dependency or direct client-to-database access."
+      ]
+    },
+    {
       "operationId": "listOwnMembershipPlans",
       "method": "GET",
       "publicPath": "/api/v1/membership/plans",
