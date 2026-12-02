@@ -6,7 +6,7 @@
   "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "The separate verifier reviews D1-03 ownership and transport boundaries, W06 moderation, market, jurisdiction-policy and provider-capability schema contracts, append-only decision ledgers, W09/W10 migration sources and shared-runner local-only restrictions. This is not a remote-apply approval or production release.",
+    "description": "Independent D1-03 review includes W06 provider capability schema/ledger, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, and the local-only shared migration runner. The provider schema remains pending its dedicated PostgreSQL 18.6 rehearsal.",
     "reviewedMainCommit": "2bae4a5384cb86d7a754c9dde63d88515d5d020f",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -89,11 +89,19 @@
       },
       {
         "path": "contracts/transport/W01-W06-moderation-http-binding.v1.json",
-        "gitBlobSha1": "5cf2577845e907dc491cf47d85a41b64663602ea"
+        "gitBlobSha1": "da838ea2fd80cf94efee58f9c052dceba500d954"
+      },
+      {
+        "path": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "gitBlobSha1": "d61300e99517baad9de2cb1baa94328d8c9c270f"
       },
       {
         "path": "contracts/transport/W05-W09-notification-push-delivery.v1.json",
         "gitBlobSha1": "0e0f9f92b6f6aee11e693e7501892f7527e49feb"
+      },
+      {
+        "path": "contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json",
+        "gitBlobSha1": "65999ebb309cf194d99324f7f3fa50332fa7c01b"
       },
       {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
@@ -105,11 +113,15 @@
       },
       {
         "path": "workers/W01-payload/src/app/api/v1/admin/moderation/[[...path]]/route.ts",
-        "gitBlobSha1": "08ca98cca0fbcbc72647d8730aa6937bf882fede"
+        "gitBlobSha1": "6adac3e58518c69621602464e6c0d4dac2bddfca"
       },
       {
         "path": "workers/W01-payload/src/moderation/w06-moderation-client.ts",
         "gitBlobSha1": "b900df5ef5ae1c9e04bbbbee98735a7b2e2cd02d"
+      },
+      {
+        "path": "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
+        "gitBlobSha1": "f78932de413818d9702f1b32364df8f28e146f18"
       },
       {
         "path": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
@@ -152,6 +164,10 @@
         "gitBlobSha1": "c5ccefd0e31f599e62470244867923046a8a72c6"
       },
       {
+        "path": "workers/W06-governance/src/provider-capability-review-store-postgres.test.ts",
+        "gitBlobSha1": "d43fd5c1e049ba8cf285d90bcdf5daf133af2d7c"
+      },
+      {
         "path": "workers/W06-governance/src/provider-capability-review-store-postgres.ts",
         "gitBlobSha1": "f6dfe8c36b8b1c266396eacf37afd7529be6e554"
       },
@@ -168,12 +184,28 @@
         "gitBlobSha1": "d63b248b921c4e1754ad536905a11be3e5ef32fb"
       },
       {
+        "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
+        "gitBlobSha1": "97f397f97e031a096a273b0c12755a8b9c06178c"
+      },
+      {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.ts",
-        "gitBlobSha1": "cfa472debfd6dfc3bcdc71a783b5fb8557b8882b"
+        "gitBlobSha1": "33cd721ecb7928e591fb633bef814326f89fa507"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
+        "gitBlobSha1": "6ea403d1f43a86017d0e555053a43032c9e8f8cd"
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
-        "gitBlobSha1": "c8f41a3617b155588cf4bb1782c70f9b59e76252"
+        "gitBlobSha1": "3c67669aab4d31149b150851bc18a4a9970c78df"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",
+        "gitBlobSha1": "736a78bb68643fd35378439ea13beccbecbf7a74"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "gitBlobSha1": "c5858d1552f8337f63d916a81576cf80b75485d4"
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
@@ -266,7 +298,8 @@
     "The shared PG18 run verified 15 tables, 22 indexes, 2 triggers, 1 trigger function, 2 same-domain foreign keys, and zero business rows.",
     "W06 merchant market review uses a dedicated request/append-only decision/idempotency schema, distinct from content-only moderation, with a separate PG18 local rehearsal; historical d1Postflight evidence remains unchanged.",
     "W06 jurisdiction policy review is a separately owned three-table append-only schema, locally rehearsed on PostgreSQL 18.6 and admitted after the merchant-market review entry; this does not authorize remote DDL or market activation.",
-    "W06 provider capability review is a distinct three-table append-only governance ledger; W07 policy drafts and order admission bind and recheck exact market-scoped tax and PSP capability decisions. Its schema requires its own PostgreSQL 18.6 rehearsal before shared-runner admission."
+    "W06 provider capability review is a distinct three-table append-only governance ledger; W07 policy drafts and order admission bind and recheck exact market-scoped tax and PSP capability decisions. Its schema requires its own PostgreSQL 18.6 rehearsal before shared-runner admission.",
+    "Provider capability decisions are captured in the immutable W07 order market-admission snapshot alongside tax and PSP route references."
   ],
   "remoteApplyReady": false,
   "businessDataImport": false,
