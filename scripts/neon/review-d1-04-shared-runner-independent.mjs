@@ -146,7 +146,9 @@ function extractEffects(sql) {
   const code = maskSqlStringsAndDollarBodies(sql)
   const tables = namesIn(uncommented, /^CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)
   const indexes = namesIn(uncommented, /^CREATE\s+(?:UNIQUE\s+)?INDEX\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)
-  const functions = namesIn(uncommented, /^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)
+  const functionDeclarations = [...uncommented.matchAll(/^CREATE\\s+(OR\\s+REPLACE\\s+)?FUNCTION\\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)]
+  const functions = functionDeclarations.map((match) => match[2])
+  const replacedFunctions = functionDeclarations.filter((match) => match[1]).map((match) => match[2])
   const insertStatements = [...uncommented.matchAll(/^\s*INSERT\s+INTO\s+([A-Za-z_][A-Za-z0-9_$]*)[\s\S]*?;/gim)]
     .map((match) => ({table:match[1],sql:match[0]}))
   const triggerOperations = [...uncommented.matchAll(/^\s*(DROP\s+TRIGGER(?:\s+IF\s+EXISTS)?|CREATE\s+(?:CONSTRAINT\s+)?TRIGGER)\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)]
@@ -156,7 +158,7 @@ function extractEffects(sql) {
       index:match.index,
     }))
   const foreignKeys = namesIn(code, /\bREFERENCES\s+(?:(?:public)\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)
-  return {tables,indexes,functions,insertStatements,triggerOperations,foreignKeys}
+  return {tables,indexes,functions,replacedFunctions,insertStatements,triggerOperations,foreignKeys}
 }
 
 function assertD104Target(contract, label) {
@@ -458,9 +460,13 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       if (allIndexes.includes(name)) fail('duplicate D1-04 explicit index declaration: ' + name)
       allIndexes.push(name)
     }
+    const replacedFunctions = new Set(effects.replacedFunctions)
     for (const name of effects.functions) {
-      if (allFunctions.includes(name)) fail('duplicate D1-04 trigger function declaration: ' + name)
-      allFunctions.push(name)
+      if (allFunctions.includes(name)) {
+        if (!replacedFunctions.has(name)) fail('duplicate D1-04 trigger function declaration without CREATE OR REPLACE: ' + name)
+      } else {
+        allFunctions.push(name)
+      }
     }
     for (const operation of effects.triggerOperations) {
       if (operation.operation === 'DROP') {
