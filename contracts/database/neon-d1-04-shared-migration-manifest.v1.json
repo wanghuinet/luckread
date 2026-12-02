@@ -151,21 +151,40 @@
         "docs/121-MERCHANT-SELLER-PERMISSION-AND-SECURITY-CONTRACT-v1.0.md"
       ],
       "scope": "Merchant profiles, stores, jurisdictional seller qualifications, staff membership and explicit resource scopes; additive W07-owned schema-only slice."
+    },
+    {
+      "migrationId": "d1-04-w07-jurisdiction-policy-admission-receipts-v1",
+      "order": 800,
+      "ownerWorker": "W07",
+      "logicalOwnerWorker": "W07",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql"
+      ],
+      "dependsOn": [
+        "d1-04-w07-merchant-seller-schema-v1"
+      ],
+      "schemaContract": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
+      "sourceMigrations": [],
+      "scope": "Immutable W06 policy and tax/payment provider admission receipts; receipt-backed market-admission database guard."
     }
   ],
   "sourceMigrationCount": 7,
   "expected": {
-    "tables": 23,
-    "explicitIndexes": 43,
-    "triggers": 103,
-    "triggerFunctions": 8,
+    "tables": 24,
+    "explicitIndexes": 44,
+    "triggers": 105,
+    "triggerFunctions": 9,
     "foreignKeys": 0,
     "businessRows": 0,
     "controlSeedRows": 1,
-    "constraintIndexes": 38,
+    "constraintIndexes": 41,
     "constraintIndexNames": [
       "billing_documents_pkey",
       "creator_merchant_associations_pkey",
+      "jurisdiction_policy_admission_receipts_pkey",
+      "jurisdiction_policy_admission_receipts_policy_id_policy_version_key",
+      "jurisdiction_policy_admission_receipts_policy_id_idempotency_key_key",
       "jurisdiction_policy_versions_pkey",
       "merchant_market_admissions_pkey",
       "merchant_profiles_pkey",
