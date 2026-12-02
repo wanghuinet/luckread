@@ -650,7 +650,7 @@
       "path": "/v1/commerce/market-eligibility",
       "openapiPath": "/commerce/market-eligibility",
       "domain": "subscription_entitlement_payment",
-      "status": "DISCOVERED",
+      "status": "IMPLEMENTED",
       "featureIds": [
         "MON-003"
       ],
