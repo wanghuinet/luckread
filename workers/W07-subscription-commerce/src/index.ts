@@ -811,13 +811,25 @@ export default {
         const url = new URL(request.url)
         const keys = [...url.searchParams.keys()]
         const planId = url.searchParams.get('planId') ?? ''
+        const selectedAmountText = url.searchParams.get('selectedAmountMinor')
+        const selectedAmountMinor = selectedAmountText === null ? undefined : Number(selectedAmountText)
         const marketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
-        if (keys.length !== 1 || keys[0] !== 'planId' || url.searchParams.getAll('planId').length !== 1) {
+        if (
+          (keys.length !== 1 && keys.length !== 2) ||
+          !keys.includes('planId') ||
+          keys.some((key) => key !== 'planId' && key !== 'selectedAmountMinor') ||
+          url.searchParams.getAll('planId').length !== 1 ||
+          url.searchParams.getAll('selectedAmountMinor').length > 1 ||
+          (selectedAmountText !== null &&
+            (!/^[1-9][0-9]*$/.test(selectedAmountText) ||
+              !Number.isSafeInteger(selectedAmountMinor) || selectedAmountMinor! > 2_147_483_647))
+        ) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
         const eligibility = await resolveMembershipMarketEligibility({
           planId,
           marketCode,
+          ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
           resolveAdmission: orderDependencies.resolveMarketAdmission,
         })
         return json({ data: eligibility, requestId: crypto.randomUUID() })
