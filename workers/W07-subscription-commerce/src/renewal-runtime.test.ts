@@ -296,7 +296,7 @@ function scannerSetup(options: {
     getRenewalCycleStore: () => cycleStore,
     getMembershipPostgresPool: () => membershipFixture.pool,
     resolvePricing: async () => { throw new Error('scan must not invoke pricing') },
-    resolveRenewalAdmission: async () => RENEWAL_ADMISSION,
+    resolveRenewalAdmission: async ({ subscription }) => ({ ...RENEWAL_ADMISSION, creatorId: subscription.creator_id! }),
   }
   return { env, cycleStore, membershipFixture, dependencies }
 }
