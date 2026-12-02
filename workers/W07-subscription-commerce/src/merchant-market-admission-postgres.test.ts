@@ -19,6 +19,10 @@ const row = {
   psp_route_ref: 'psp-route:us-ca',
   psp_route_policy_ref: 'psp-policy:us-ca:v3',
   legal_policy_ref: 'jurisdiction:us-ca:subscription:v4',
+  policy_hash: 'f'.repeat(64),
+  policy_decision_id: 'jprd_policy123456789012',
+  product_type: 'SUBSCRIPTION',
+  transaction_type: 'INITIAL',
   review_decision_ref: 'w06:decision:approved:123',
   source_references:[{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:approved:v2',evidenceRef:'pcrd_tax_123456789012'},{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:us-ca',evidenceRef:'pcrd_psp_123456789'}],
   seller_establishment_country: 'US',
@@ -34,11 +38,11 @@ function poolWith(rows: Array<Record<string, unknown>> = [row], failure?: Error)
   return { db: { query, connect: vi.fn() } as unknown as W07WebhookPostgresPool, query }
 }
 
-const resolve = (db: W07WebhookPostgresPool, creator = 'creator_01', market = 'US-CA', review = async () => true, provider = async () => true) => resolveActiveCreatorMarketAdmission(db, creator, market, review, provider)
+const resolve = (db: W07WebhookPostgresPool, creator = 'creator_01', market = 'US-CA', review = async () => true, provider = async () => true, policy = async () => true) => resolveActiveCreatorMarketAdmission(db, creator, market, review, provider, policy)
 
 describe('W07 active Creator market admission resolver', () => {
   const verifyProvider=async()=>true
-  const resolve=(db:W07WebhookPostgresPool,creator='creator_01',market='US-CA',review=async()=>true,provider=verifyProvider)=>resolveActiveCreatorMarketAdmission(db,creator,market,review,provider)
+  const resolve=(db:W07WebhookPostgresPool,creator='creator_01',market='US-CA',review=async()=>true,provider=verifyProvider,policy=async()=>true)=>resolveActiveCreatorMarketAdmission(db,creator,market,review,provider,policy)
   it('returns a server-owned active admission with separate product seller and tax collection roles', async () => {
     const f = poolWith()
     const result = await resolve(f.db)
@@ -58,6 +62,8 @@ describe('W07 active Creator market admission resolver', () => {
       pspRouteRef: 'psp-route:us-ca',
       pspRoutePolicyRef: 'psp-policy:us-ca:v3',
       legalPolicyRef: 'jurisdiction:us-ca:subscription:v4',
+      policyHash: 'f'.repeat(64),
+      policyDecisionId: 'jprd_policy123456789012',
       reviewDecisionRef: 'w06:decision:approved:123',
       providerCapabilityDecisionRefs:[{capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:approved:v2',decisionId:'pcrd_tax_123456789012'},{capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:us-ca',decisionId:'pcrd_psp_123456789'}],
       sellerEstablishmentCountry: 'US',
@@ -94,6 +100,13 @@ describe('W07 active Creator market admission resolver', () => {
     const f=poolWith()
     await expect(resolve(f.db,'creator_01','US-CA',async()=>true,async()=>false)).rejects.toMatchObject({code:'RESOURCE_NOT_FOUND',status:404})
     await expect(resolve(f.db,'creator_01','US-CA',async()=>true,async()=>{throw new Error('provider review unavailable')})).rejects.toMatchObject({code:'SERVICE_UNAVAILABLE',status:503})
+  })
+
+  it('rechecks the exact W06 jurisdiction policy decision at each market admission', async () => {
+    const f=poolWith(),verify=vi.fn(async()=>true)
+    await resolve(f.db,'creator_01','US-CA',async()=>true,async()=>true,verify)
+    expect(verify).toHaveBeenCalledWith({policyId:'jurisdiction:us-ca:subscription:v4',policyVersion:4,marketCode:'US-CA',productType:'SUBSCRIPTION',transactionType:'INITIAL',policyHash:'f'.repeat(64),decisionId:'jprd_policy123456789012'})
+    await expect(resolve(f.db,'creator_01','US-CA',async()=>true,async()=>true,async()=>false)).rejects.toMatchObject({code:'RESOURCE_NOT_FOUND',status:404})
   })
 
   it('fails closed when W06 cannot confirm the exact approved decision snapshot', async () => {
