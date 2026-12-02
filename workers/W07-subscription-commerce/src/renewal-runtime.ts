@@ -427,6 +427,7 @@ function normalizePricingDecision(
     currency: offer.currency,
     benefits: offer.benefits,
     subscriptionRenewal,
+    renewalAdmission: offer.renewalAdmission,
   });
   if (new TextEncoder().encode(itemSnapshotJson).byteLength > 65_536) {
     throw new RenewalRuntimeError('PRICING_DECISION_INVALID', 503);
