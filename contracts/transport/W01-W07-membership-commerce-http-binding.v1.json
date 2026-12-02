@@ -209,7 +209,7 @@
       }
     },
     {
-      "operationId": "checkCommerceMarketEligibility",
+      "operationId": "getCommerceMarketEligibility",
       "method": "GET",
       "publicPath": "/api/v1/commerce/market-eligibility",
       "internalPath": "/commerce/market-eligibility",
