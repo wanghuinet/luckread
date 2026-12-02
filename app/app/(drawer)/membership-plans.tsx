@@ -19,6 +19,7 @@ import {
   createMembershipOrder,
   createMembershipPaymentIntent,
   fetchActiveMembershipPlansPage,
+  fetchMembershipMarketEligibility,
   type ActiveMembershipPlan,
   type ActiveMembershipPlanPage,
 } from '~/lib/subscriptions-api';
@@ -27,6 +28,11 @@ import { assertNativeHyperswitchConfigured, presentNativeMembershipPayment } fro
 
 const PRIMARY = '#1d9bf0';
 const PAGE_SIZE = 20;
+type MarketEligibilityUiState = Readonly<{
+  marketCode: string;
+  status: 'checking' | 'eligible' | 'unavailable' | 'error';
+  message: string;
+}>;
 
 function isValidBuyerMarketCode(value: string): boolean {
   if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(value)) return false;
@@ -121,11 +127,14 @@ function formatMinorInput(value: number, currency: string): string {
   return String(whole) + '.' + String(value % scale).padStart(digits, '0');
 }
 
-function PlanCard({ item, onPurchase, busy, marketValid }: {
+function PlanCard({ item, onPurchase, onCheckMarket, busy, checkingMarket, marketValid, marketEligibility }: {
   item: ActiveMembershipPlan;
   onPurchase: (item: ActiveMembershipPlan, selectedAmountMinor?: number) => void;
+  onCheckMarket: (item: ActiveMembershipPlan) => void;
   busy: boolean;
+  checkingMarket: boolean;
   marketValid: boolean;
+  marketEligibility?: MarketEligibilityUiState;
 }) {
   const flexible = item.priceMode === 'FLEXIBLE';
   const [amountText, setAmountText] = useState(() => formatMinorInput(
@@ -216,6 +225,25 @@ function PlanCard({ item, onPurchase, busy, marketValid }: {
 
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={'检查 ' + item.name + ' 在所选市场是否可售'}
+        accessibilityState={{ disabled: busy || checkingMarket || !marketValid }}
+        disabled={busy || checkingMarket || !marketValid}
+        onPress={() => onCheckMarket(item)}
+        className="mt-4 min-h-10 items-center justify-center rounded-full border border-sky-500 px-4 py-2"
+      >
+        <Text className="text-sm font-bold text-sky-600 dark:text-sky-400">
+          {checkingMarket ? '正在检查市场准入…' : marketEligibility?.status === 'eligible' ? '重新检查市场可售状态' : '检查此市场是否可售'}
+        </Text>
+      </Pressable>
+      {marketEligibility && marketEligibility.marketCode ? (
+        <Text accessibilityRole="text" className={'mt-2 text-xs leading-5 ' +
+          (marketEligibility.status === 'eligible' ? 'text-emerald-700 dark:text-emerald-400' :
+            marketEligibility.status === 'unavailable' ? 'text-amber-700 dark:text-amber-400' : 'text-neutral-500')}>
+          {marketEligibility.message}
+        </Text>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
         accessibilityLabel={'订阅 ' + item.name}
         accessibilityState={{ disabled: busy || !canPurchase || !marketValid }}
         disabled={busy || !canPurchase || !marketValid}
@@ -267,6 +295,8 @@ export default function MembershipPlansScreen() {
   const [error, setError] = useState('');
   const [purchaseMessage, setPurchaseMessage] = useState('');
   const [buyerMarketCode, setBuyerMarketCode] = useState('');
+  const [marketEligibilityByPlan, setMarketEligibilityByPlan] = useState<Record<string, MarketEligibilityUiState>>({});
+  const [checkingMarketPlanId, setCheckingMarketPlanId] = useState<string | null>(null);
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const previousViewerIdRef = useRef<string | null>(viewerId);
@@ -277,6 +307,8 @@ export default function MembershipPlansScreen() {
       setBusyPlanId(null);
       setPurchaseMessage('');
       setBuyerMarketCode('');
+      setMarketEligibilityByPlan({});
+      setCheckingMarketPlanId(null);
     }
   }, [viewerId]);
 
@@ -365,6 +397,76 @@ export default function MembershipPlansScreen() {
     router.push(('/login?returnTo=' + encodeURIComponent(membershipPlansPath)) as never);
   }, [membershipPlansPath, router]);
 
+  const handleCheckMarketEligibility = useCallback(async (item: ActiveMembershipPlan) => {
+    if (authStatus !== 'authenticated') {
+      openLogin();
+      return;
+    }
+    if (!isValidBuyerMarketCode(buyerMarketCode)) {
+      setPurchaseMessage('请先填写有效的账单国家/地区，例如 SG 或 US-CA。');
+      return;
+    }
+    const marketCode = buyerMarketCode;
+    const viewerIdAtStart = useAuthStore.getState().user?.id;
+    if (!viewerIdAtStart) {
+      openLogin();
+      return;
+    }
+    const viewerIsCurrent = () => {
+      const current = useAuthStore.getState();
+      return current.status === 'authenticated' && current.user?.id === viewerIdAtStart;
+    };
+    setCheckingMarketPlanId(item.planId);
+    setMarketEligibilityByPlan((current) => ({
+      ...current,
+      [item.planId]: { marketCode, status: 'checking', message: '正在向 W07 查询该方案在所选市场的准入状态…' },
+    }));
+    try {
+      const result = await fetchMembershipMarketEligibility(item.planId, marketCode, {
+        expectedAccountId: viewerIdAtStart,
+      });
+      if (!viewerIsCurrent()) return;
+      if (!result.response.ok) {
+        throw new Error(result.error?.message || getApiErrorMessage(
+          result.data, '暂时无法确认该市场是否可售。', result.response.status,
+        ));
+      }
+      const payload = unwrapApiData<unknown>(result.data);
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        throw new Error('市场准入服务返回的数据格式无效。');
+      }
+      const value = payload as Record<string, unknown>;
+      if (typeof value.eligible !== 'boolean' || value.marketCode !== marketCode ||
+          value.checkoutRecheckRequired !== true || typeof value.checkedAt !== 'string' ||
+          !Number.isFinite(Date.parse(value.checkedAt)) ||
+          (value.eligible === false && value.reasonCode !== 'MARKET_NOT_AVAILABLE')) {
+        throw new Error('市场准入服务返回的数据格式无效。');
+      }
+      setMarketEligibilityByPlan((current) => ({
+        ...current,
+        [item.planId]: {
+          marketCode,
+          status: value.eligible ? 'eligible' : 'unavailable',
+          message: value.eligible
+            ? '该市场当前通过准入预检查；创建订单时 W07 仍会重新核验。'
+            : '该创作者方案目前未获准在此市场销售，尚未创建订单或支付。',
+        },
+      }));
+    } catch (cause) {
+      if (viewerIsCurrent()) {
+        setMarketEligibilityByPlan((current) => ({
+          ...current,
+          [item.planId]: {
+            marketCode, status: 'error',
+            message: cause instanceof Error ? cause.message : '暂时无法确认该市场是否可售。',
+          },
+        }));
+      }
+    } finally {
+      if (viewerIsCurrent()) setCheckingMarketPlanId(null);
+    }
+  }, [authStatus, buyerMarketCode, openLogin]);
+
   const handlePurchase = useCallback(async (item: ActiveMembershipPlan, selectedAmountMinor?: number) => {
     if (authStatus !== 'authenticated') {
       openLogin();
@@ -396,6 +498,38 @@ export default function MembershipPlansScreen() {
     setBusyPlanId(item.planId);
     setPurchaseMessage('');
     try {
+      const eligibilityResult = await fetchMembershipMarketEligibility(item.planId, purchaseBuyerMarketCode, {
+        expectedAccountId: purchaseViewerId,
+      });
+      if (!isPurchaseViewerCurrent()) return;
+      if (!eligibilityResult.response.ok) {
+        throw new Error(eligibilityResult.error?.message || getApiErrorMessage(
+          eligibilityResult.data, '暂时无法确认该市场是否可售，未创建订单。', eligibilityResult.response.status,
+        ));
+      }
+      const eligibilityPayload = unwrapApiData<unknown>(eligibilityResult.data);
+      if (!eligibilityPayload || typeof eligibilityPayload !== 'object' || Array.isArray(eligibilityPayload) ||
+          typeof (eligibilityPayload as Record<string, unknown>).eligible !== 'boolean' ||
+          (eligibilityPayload as Record<string, unknown>).marketCode !== purchaseBuyerMarketCode ||
+          (eligibilityPayload as Record<string, unknown>).checkoutRecheckRequired !== true) {
+        throw new Error('市场准入服务没有返回有效的可售状态，未创建订单。');
+      }
+      const isMarketEligible = (eligibilityPayload as Record<string, unknown>).eligible === true;
+      setMarketEligibilityByPlan((current) => ({
+        ...current,
+        [item.planId]: {
+          marketCode: purchaseBuyerMarketCode,
+          status: isMarketEligible ? 'eligible' : 'unavailable',
+          message: isMarketEligible
+            ? '该市场通过准入预检查；订单提交时仍会重新核验。'
+            : '该创作者方案目前未获准在此市场销售，尚未创建订单或支付。',
+        },
+      }));
+      if (!isMarketEligible) {
+        setPurchaseMessage('该创作者方案目前未获准在你选择的市场销售，尚未创建订单或支付。');
+        return;
+      }
+
       // Fail before creating an order if the native provider SDK is not configured.
       assertNativeHyperswitchConfigured();
       if (!isPurchaseViewerCurrent()) return;
@@ -544,7 +678,11 @@ export default function MembershipPlansScreen() {
           autoCorrect={false}
           maxLength={11}
           value={buyerMarketCode}
-          onChangeText={(value) => setBuyerMarketCode(value.toUpperCase())}
+          onChangeText={(value) => {
+            setBuyerMarketCode(value.toUpperCase());
+            setMarketEligibilityByPlan({});
+            setPurchaseMessage('');
+          }}
           editable={busyPlanId === null}
           placeholder="例如 SG 或 US-CA"
           className="min-h-11 rounded-xl border border-neutral-300 px-3 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
@@ -587,7 +725,15 @@ export default function MembershipPlansScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadPage(null, false, true)} />}
         contentContainerStyle={{ paddingTop: 14, paddingBottom: 36, flexGrow: 1 }}
         renderItem={({ item }) => (
-          <PlanCard item={item} onPurchase={handlePurchase} busy={busyPlanId === item.planId || busyPlanId !== null} marketValid={isValidBuyerMarketCode(buyerMarketCode)} />
+          <PlanCard
+            item={item}
+            onPurchase={handlePurchase}
+            onCheckMarket={handleCheckMarketEligibility}
+            busy={busyPlanId === item.planId || busyPlanId !== null}
+            checkingMarket={checkingMarketPlanId === item.planId || checkingMarketPlanId !== null}
+            marketValid={isValidBuyerMarketCode(buyerMarketCode)}
+            marketEligibility={marketEligibilityByPlan[item.planId]}
+          />
         )}
         ListEmptyComponent={(
           <View className="flex-1 items-center justify-center px-8 py-12">
