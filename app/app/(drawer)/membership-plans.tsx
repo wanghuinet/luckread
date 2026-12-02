@@ -130,7 +130,7 @@ function formatMinorInput(value: number, currency: string): string {
 function PlanCard({ item, onPurchase, onCheckMarket, busy, checkingMarket, marketValid, marketEligibility }: {
   item: ActiveMembershipPlan;
   onPurchase: (item: ActiveMembershipPlan, selectedAmountMinor?: number) => void;
-  onCheckMarket: (item: ActiveMembershipPlan) => void;
+  onCheckMarket: (item: ActiveMembershipPlan, selectedAmountMinor?: number) => void;
   busy: boolean;
   checkingMarket: boolean;
   marketValid: boolean;
@@ -226,13 +226,13 @@ function PlanCard({ item, onPurchase, onCheckMarket, busy, checkingMarket, marke
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={'检查 ' + item.name + ' 在所选市场是否可售'}
-        accessibilityState={{ disabled: busy || checkingMarket || !marketValid }}
-        disabled={busy || checkingMarket || !marketValid}
-        onPress={() => onCheckMarket(item)}
+        accessibilityState={{ disabled: busy || checkingMarket || !marketValid || !selectionValid }}
+        disabled={busy || checkingMarket || !marketValid || !selectionValid}
+        onPress={() => onCheckMarket(item, selectedAmountMinor ?? undefined)}
         className="mt-4 min-h-10 items-center justify-center rounded-full border border-sky-500 px-4 py-2"
       >
         <Text className="text-sm font-bold text-sky-600 dark:text-sky-400">
-          {checkingMarket ? '正在检查市场准入…' : marketEligibility?.status === 'eligible' ? '重新检查市场可售状态' : '检查此市场是否可售'}
+          {checkingMarket ? '正在检查市场准入…' : !selectionValid ? '先填写有效支持金额' : marketEligibility?.status === 'eligible' ? '重新检查市场可售状态' : '检查此市场是否可售'}
         </Text>
       </Pressable>
       {marketEligibility && marketEligibility.marketCode ? (
@@ -397,13 +397,19 @@ export default function MembershipPlansScreen() {
     router.push(('/login?returnTo=' + encodeURIComponent(membershipPlansPath)) as never);
   }, [membershipPlansPath, router]);
 
-  const handleCheckMarketEligibility = useCallback(async (item: ActiveMembershipPlan) => {
+  const handleCheckMarketEligibility = useCallback(async (item: ActiveMembershipPlan, selectedAmountMinor?: number) => {
     if (authStatus !== 'authenticated') {
       openLogin();
       return;
     }
     if (!isValidBuyerMarketCode(buyerMarketCode)) {
       setPurchaseMessage('请先填写有效的账单国家/地区，例如 SG 或 US-CA。');
+      return;
+    }
+    if (item.priceMode === 'FLEXIBLE' && (selectedAmountMinor === undefined ||
+        !Number.isSafeInteger(selectedAmountMinor) || selectedAmountMinor < (item.minimumPriceMinor ?? 1) ||
+        selectedAmountMinor > (item.maximumPriceMinor ?? 0))) {
+      setPurchaseMessage('请先填写方案要求范围内的有效支持金额。');
       return;
     }
     const marketCode = buyerMarketCode;
@@ -424,6 +430,7 @@ export default function MembershipPlansScreen() {
     try {
       const result = await fetchMembershipMarketEligibility(item.planId, marketCode, {
         expectedAccountId: viewerIdAtStart,
+        ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
       });
       if (!viewerIsCurrent()) return;
       if (!result.response.ok) {
@@ -500,6 +507,7 @@ export default function MembershipPlansScreen() {
     try {
       const eligibilityResult = await fetchMembershipMarketEligibility(item.planId, purchaseBuyerMarketCode, {
         expectedAccountId: purchaseViewerId,
+        ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
       });
       if (!isPurchaseViewerCurrent()) return;
       if (!eligibilityResult.response.ok) {
