@@ -407,6 +407,12 @@
         "GOV-005"
       ],
       "schema_ref": "contracts/api/report-appeal.v1.json#/operations/1"
+    },
+    "getCommerceMarketEligibility": {
+      "feature_ids": [
+        "MON-003"
+      ],
+      "schema_ref": ""
     }
   },
   "operation_overrides": {
