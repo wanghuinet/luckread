@@ -292,7 +292,7 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
     decisionId: input.decisionId,
     idempotencyKey: input.idempotencyKey,
     status: reviewApprovalStatus,
-    admissionReady: false,
+    admissionReady: true,
     providerCapabilitiesVerified: true,
     providerCapabilityDecisionRefs: input.providerCapabilityDecisionRefs,
   }
