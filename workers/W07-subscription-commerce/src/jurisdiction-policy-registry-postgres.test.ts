@@ -180,6 +180,10 @@ describe('W07 jurisdiction policy review approval consumption', () => {
     correlationId: 'corr-policy-approval',
     idempotencyKey: 'consume-approval-1',
     now: '2026-12-01T00:00:00.000Z',
+    providerCapabilityDecisionRefs: [
+      { capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:sg',decisionId:'pcrd_tax_123456789012' },
+      { capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:sg',decisionId:'pcrd_psp_123456789012' },
+    ],
   }
 
   function approvalPool(options: {
@@ -200,9 +204,18 @@ describe('W07 jurisdiction policy review approval consumption', () => {
             policy_version: approvedInput.policyVersion,
             policy_hash: options.policyHash ?? approvedInput.policyHash,
             status: options.policyStatus ?? 'DRAFT',
+            source_references: [
+              {sourceType:'PROVIDER_CAPABILITY',capabilityType:'TAX_CALCULATION',jurisdiction:'SG',providerId:'tax-provider',providerReference:'tax-provider:sg',evidenceRef:'pcrd_tax_123456789012'},
+              {sourceType:'PROVIDER_CAPABILITY',capabilityType:'PAYMENT_PROCESSING',jurisdiction:'SG',providerId:'psp-provider',providerReference:'psp-route:sg',evidenceRef:'pcrd_psp_123456789012'},
+            ],
+            tax_calculation_provider_ref:'tax-provider:sg',
+            psp_route_policy_ref:'psp-route:sg',
           }],
           rowCount: 1,
         }
+      }
+      if (sql.includes('FROM jurisdiction_policy_admission_receipts WHERE policy_id=$1')) {
+        return { rows: [{policy_hash:approvedInput.policyHash,policy_decision_id:approvedInput.decisionId,tax_capability_decision_id:'pcrd_tax_123456789012',psp_capability_decision_id:'pcrd_psp_123456789012',idempotency_key:approvedInput.idempotencyKey}], rowCount:1 }
       }
       if (sql.includes('FROM audit_events WHERE event_id=$1 FOR UPDATE')) {
         return { rows: options.previous ? [options.previous] : [], rowCount: options.previous ? 1 : 0 }
@@ -214,7 +227,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
     return { pool, query, calls, client }
   }
 
-  it('records the exact W06 decision in the existing append-only audit store without activating policy', async () => {
+  it('persists exact W06 policy and provider approvals as an immutable admission receipt', async () => {
     const f = approvalPool()
     const result = await consumeJurisdictionPolicyReviewApprovalPostgres(f.pool, approvedInput)
     expect(result).toEqual({
@@ -222,8 +235,8 @@ describe('W07 jurisdiction policy review approval consumption', () => {
       policyVersion: approvedInput.policyVersion,
       policyHash: approvedInput.policyHash,
       decisionId: approvedInput.decisionId,
-      status: 'REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION',
-      admissionReady: false,
+      status: 'ADMISSION_READY',
+      admissionReady: true,
       replayed: false,
     })
     const insert = f.calls.find((call) => call.sql.includes('INSERT INTO audit_events'))
@@ -235,9 +248,11 @@ describe('W07 jurisdiction policy review approval consumption', () => {
       policyHash: approvedInput.policyHash,
       decisionId: approvedInput.decisionId,
       idempotencyKey: approvedInput.idempotencyKey,
-      admissionReady: false,
-      providerCapabilitiesVerified: false,
+      admissionReady: true,
+      providerCapabilitiesVerified: true,
+      providerCapabilityDecisionRefs: approvedInput.providerCapabilityDecisionRefs,
     })
+    expect(f.calls.some((call) => call.sql.includes('INSERT INTO jurisdiction_policy_admission_receipts'))).toBe(true)
     expect(f.calls.some((call) => /UPDATE\s+jurisdiction_policy_versions/i.test(call.sql))).toBe(false)
     expect(f.calls.map((call) => call.sql)).toContain('COMMIT')
     expect(f.client.release).toHaveBeenCalledOnce()
@@ -253,7 +268,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
       policyHash: approvedInput.policyHash,
       decisionId: approvedInput.decisionId,
       idempotencyKey: approvedInput.idempotencyKey,
-      status: 'REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION',
+      status: 'ADMISSION_READY',
       admissionReady: false,
       providerCapabilitiesVerified: false,
     }
@@ -265,7 +280,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
       },
     })
     const result = await consumeJurisdictionPolicyReviewApprovalPostgres(f.pool, approvedInput)
-    expect(result.replayed).toBe(true)
+    expect(result).toMatchObject({replayed:true,admissionReady:true,status:'ADMISSION_READY'})
     expect(f.calls.some((call) => call.sql.includes('INSERT INTO audit_events'))).toBe(false)
   })
 
