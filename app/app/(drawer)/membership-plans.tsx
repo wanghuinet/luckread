@@ -16,6 +16,7 @@ import { useColorScheme } from 'nativewind';
 import { getApiErrorMessage } from '~/lib/api-client';
 import { unwrapApiData } from '~/lib/content-adapter';
 import {
+  checkMembershipMarketEligibility,
   createMembershipOrder,
   createMembershipPaymentIntent,
   fetchActiveMembershipPlansPage,
@@ -399,6 +400,28 @@ export default function MembershipPlansScreen() {
       // Fail before creating an order if the native provider SDK is not configured.
       assertNativeHyperswitchConfigured();
       if (!isPurchaseViewerCurrent()) return;
+
+      setPurchaseMessage('正在核验此方案在所选账单市场的可售资格…');
+      const eligibilityResult = await checkMembershipMarketEligibility(
+        item.planId,
+        purchaseBuyerMarketCode,
+        { expectedAccountId: purchaseViewerId },
+      );
+      if (!isPurchaseViewerCurrent()) return;
+      if (!eligibilityResult.response.ok) {
+        throw new Error(eligibilityResult.error?.message || getApiErrorMessage(
+          eligibilityResult.data,
+          '该创作者方案目前无法在所选账单市场购买。',
+          eligibilityResult.response.status,
+        ));
+      }
+      const eligibility = unwrapApiData<unknown>(eligibilityResult.data);
+      if (!eligibility || typeof eligibility !== 'object' || Array.isArray(eligibility) ||
+          (eligibility as Record<string, unknown>).eligible !== true ||
+          (eligibility as Record<string, unknown>).marketCode !== purchaseBuyerMarketCode) {
+        throw new Error('市场准入结果无效，已停止创建订单。');
+      }
+      setPurchaseMessage('市场资格已通过，正在创建订单…');
 
       const orderResult = await createMembershipOrder(item.planId, {
         buyerMarketCode: purchaseBuyerMarketCode,
