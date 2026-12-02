@@ -147,8 +147,10 @@ export async function resolveRenewalAdmissionSnapshot(
   try {
     const result = await financeDb.query<DbRow>(
       "SELECT o.customer_id, o.status AS order_status, l.order_line_id, l.item_type, l.item_ref, l.item_version, l.item_snapshot_json " +
-      "FROM orders o INNER JOIN order_lines l ON l.order_id=o.order_id " +
-      "WHERE o.order_id=$1 AND l.order_line_id=$2 LIMIT 1",
+      "FROM orders o INNER JOIN order_lines l ON l.order_id=o.order_id AND l.quantity=1 " +
+      "INNER JOIN payments p ON p.order_id=o.order_id AND p.customer_id=o.customer_id " +
+      "AND p.provider='hyperswitch' AND p.status='succeeded' AND p.amount_minor=o.total_minor AND p.currency=o.currency " +
+      "WHERE o.order_id=$1 AND l.order_line_id=$2 AND o.confirmed_at IS NOT NULL LIMIT 1",
       [source.orderId, source.lineId],
     )
     orderRows = result.rows
