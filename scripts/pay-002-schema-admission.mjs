@@ -98,11 +98,11 @@ export function validatePay002D104SchemaEvidence({
   }
 
   const currentManifestExpected = {
-    tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 103,
-    triggerFunctions: 8, foreignKeys: 0, businessRows: 0, controlSeedRows: 1,
+    tables: 24, explicitIndexes: 44, constraintIndexes: 41, triggers: 104,
+    triggerFunctions: 9, foreignKeys: 0, businessRows: 0, controlSeedRows: 1,
   }
   for (const [key, value] of Object.entries(currentManifestExpected)) {
-    if (!isCount(expected[key], value)) fail('current seven-slice D1-04 manifest catalog mismatch for ' + key)
+    if (!isCount(expected[key], value)) fail('current eight-slice D1-04 manifest catalog mismatch for ' + key)
   }
   // Keep the prior independent-review snapshot immutable. It records the
   // 20-table catalog that was actually rehearsed at that time; the three-table
@@ -133,6 +133,26 @@ export function validatePay002D104SchemaEvidence({
       extension.remoteNeonTouched !== false ||
       extension.remoteApplyReady !== false) {
     fail('creator-market extension requires separate exact-commit PostgreSQL 18 rehearsal evidence; historical d1Postflight cannot substitute')
+  }
+
+  const receiptExtension = sharedRunnerReview?.review?.policyAdmissionReceiptRehearsal ?? {}
+  const receiptCatalog = receiptExtension.catalog ?? {}
+  if (!['PASS', 'PASSED'].includes(receiptExtension.status) ||
+      !SHA40.test(receiptExtension.commitSha ?? '') ||
+      receiptExtension.postgresMajor !== 18 ||
+      !Number.isSafeInteger(receiptExtension.workflowRunId) ||
+      !Number.isSafeInteger(receiptExtension.artifactId) ||
+      !SHA256.test(receiptExtension.artifactZipSha256 ?? '') ||
+      !isCount(receiptCatalog.tables, 28) ||
+      !isCount(receiptCatalog.explicitIndexes, 49) ||
+      !isCount(receiptCatalog.constraintIndexes, 50) ||
+      !isCount(receiptCatalog.triggers, 110) ||
+      !isCount(receiptCatalog.triggerFunctions, 10) ||
+      !isCount(receiptCatalog.foreignKeys, 0) ||
+      !isCount(receiptCatalog.businessRows, 0) ||
+      receiptExtension.remoteNeonTouched !== false ||
+      receiptExtension.remoteApplyReady !== false) {
+    fail('jurisdiction policy admission receipt extension requires separate exact-commit PostgreSQL 18 rehearsal evidence')
   }
 
   if (manifest?.domainId !== 'D1-04' ||

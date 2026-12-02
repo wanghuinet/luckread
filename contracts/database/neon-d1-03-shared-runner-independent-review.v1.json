@@ -101,7 +101,7 @@
       },
       {
         "path": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
-        "gitBlobSha1": "d61300e99517baad9de2cb1baa94328d8c9c270f"
+        "gitBlobSha1": "b4ee6989d001e710306ed9844edf31c5e87d41ee"
       },
       {
         "path": "contracts/transport/W05-W09-notification-push-delivery.v1.json",
@@ -133,7 +133,7 @@
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "7119e954bd794f47d3b8d795ceda4e93e3af86aa"
+        "gitBlobSha1": "a2ffdf686552a6ac7567fc5d4d106d76bf50db9e"
       },
       {
         "path": "scripts/verify-d1-03-entity-owner-boundary.mjs",
@@ -217,23 +217,23 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/index.ts",
-        "gitBlobSha1": "8298aa28b164fdb95132d61397ec527e019f5015"
+        "gitBlobSha1": "abfa19d17b1e057e3dc8e7aaa633f2c28cd98de4"
       },
       {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
-        "gitBlobSha1": "97f397f97e031a096a273b0c12755a8b9c06178c"
+        "gitBlobSha1": "6459367d8e2302366ccb5c59659819404cef3741"
       },
       {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.ts",
-        "gitBlobSha1": "33cd721ecb7928e591fb633bef814326f89fa507"
+        "gitBlobSha1": "72c124b4724f7ee4e069c5aee8a29fa7753bed73"
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
-        "gitBlobSha1": "1485412ff9b8340e394cc4756b2b1d13cbb68bed"
+        "gitBlobSha1": "db8ca7e9667d1d03a366dafd94b9cddb0d70a2d7"
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
-        "gitBlobSha1": "588e3a55fd9f377600eb58dd8c7f5323a218ee72"
+        "gitBlobSha1": "5d1ef926522162d1cd35c9cbaf5264dc1c22bee4"
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",

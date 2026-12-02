@@ -22,6 +22,7 @@ const contractPaths = [
   'contracts/database/neon-d1-04-w07-refunds-billing-documents-schema.v1.json',
   'contracts/database/neon-d1-04-w07-payment-method-revocation-schema.v1.json',
   'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json',
+  'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json',
 ]
 const sourcePaths = [
   'workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql',
@@ -40,6 +41,7 @@ const artifactPaths = [
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0005_w07_d1_04_refunds_billing_documents.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0006_w07_d1_04_payment_method_revocation.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql',
+  'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql',
 ]
 const generatorPaths = [
   'workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.mjs',
@@ -93,6 +95,7 @@ const expectedIds = [
   'd1-04-w07-refunds-billing-documents-v1',
   'd1-04-w07-payment-method-revocation-v1',
   'd1-04-w07-merchant-seller-schema-v1',
+  'd1-04-w07-jurisdiction-policy-admission-receipts-v1',
 ]
 const seedTable = 'subscription_renewal_scheduler_state'
 const expectedSeed = {
@@ -143,7 +146,9 @@ function extractEffects(sql) {
   const code = maskSqlStringsAndDollarBodies(sql)
   const tables = namesIn(uncommented, /^CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)
   const indexes = namesIn(uncommented, /^CREATE\s+(?:UNIQUE\s+)?INDEX\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)
-  const functions = namesIn(uncommented, /^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)
+  const functionDeclarations = [...uncommented.matchAll(/^CREATE\s+(OR\s+REPLACE\s+)?FUNCTION\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)]
+  const functions = functionDeclarations.map((match) => match[2])
+  const replacedFunctions = functionDeclarations.filter((match) => match[1]).map((match) => match[2])
   const insertStatements = [...uncommented.matchAll(/^\s*INSERT\s+INTO\s+([A-Za-z_][A-Za-z0-9_$]*)[\s\S]*?;/gim)]
     .map((match) => ({table:match[1],sql:match[0]}))
   const triggerOperations = [...uncommented.matchAll(/^\s*(DROP\s+TRIGGER(?:\s+IF\s+EXISTS)?|CREATE\s+(?:CONSTRAINT\s+)?TRIGGER)\s+([A-Za-z_][A-Za-z0-9_$]*)/gim)]
@@ -153,7 +158,7 @@ function extractEffects(sql) {
       index:match.index,
     }))
   const foreignKeys = namesIn(code, /\bREFERENCES\s+(?:(?:public)\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)
-  return {tables,indexes,functions,insertStatements,triggerOperations,foreignKeys}
+  return {tables,indexes,functions,replacedFunctions,insertStatements,triggerOperations,foreignKeys}
 }
 
 function assertD104Target(contract, label) {
@@ -202,7 +207,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const pins = review.review?.reviewedSourcePins
-  if (!Array.isArray(pins) || pins.length !== 48) fail('review must pin all W07 contracts, seven D1 sources, seven PG artifacts, generators, tests, templates and Merchant/Seller source contracts')
+  if (!Array.isArray(pins) || pins.length !== 50) fail('review must pin all W07 contracts, seven D1 sources, seven PG artifacts, generators, tests, templates and Merchant/Seller source contracts')
   const pinnedPaths = new Set()
   for (const pin of pins) {
     if (!pin || typeof pin.path !== 'string' || pinnedPaths.has(pin.path) ||
@@ -240,9 +245,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     fail('D1-04 must retain the independent review and remote release blockers')
   }
   if (!sameSet(manifest.entries?.map((entry) => entry.migrationId),expectedIds) ||
-      manifest.entries.length !== 7 ||
+      manifest.entries.length !== 8 ||
       manifest.sourceMigrationCount !== 7) {
-    fail('D1-04 must contain seven ordered PG artifacts: six translations of seven admitted D1 source migrations plus one separately contracted W07 Merchant/Seller schema slice')
+    fail('D1-04 must contain eight ordered PG artifacts: six translations of seven admitted D1 source migrations plus two separately contracted W07 PostgreSQL-native schema slices')
   }
   if (!Array.isArray(manifest.seedRows) || manifest.seedRows.length !== 1) {
     fail('D1-04 must admit exactly one explicit scheduler control seed')
@@ -310,11 +315,11 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       if (!sameSet(entrySources,sourcePaths.slice(0,2))) {
         fail('W07 initial order/payment artifact must map to source migrations 0001 and 0002')
       }
-    } else if (index === 6) {
+    } else if (index === 6 || index === 7) {
       if (entrySources.length !== 0 ||
           !sameSet(entry.sourceContracts ?? [],merchantSourceContractsForReview(contract)) ||
           contract.scope?.migrationKind !== 'NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION') {
-        fail('Merchant/Seller migration must be linked to its reviewed source contracts without inventing a D1 source migration')
+        fail('W07 PostgreSQL-native migration must be linked to its exact schema source contracts without inventing a D1 source migration')
       }
     } else if (entrySources.length !== 1 ||
         entrySources[0] !== contract.scope?.includedSourceMigration) {
@@ -351,9 +356,25 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       admissionCatalog?.businessRows === 0 &&
       sliceEvidence?.fixtureRowsAfterRollback === 0
     )
+    const receiptEvidenceComplete = index!==7 || (
+      sliceEvidence?.status === 'LOCAL_POSTGRES18_REHEARSAL_PASSED' &&
+      Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
+      /^([0-9a-f]{40})$/.test(sliceEvidence?.verifiedHeadSha ?? '') &&
+      Number.isSafeInteger(sliceEvidence?.artifactId) &&
+      /^sha256:[0-9a-f]{64}$/.test(sliceEvidence?.artifactSha256 ?? '') &&
+      admissionCatalog?.tables === 28 &&
+      admissionCatalog?.explicitIndexes === 49 &&
+      admissionCatalog?.constraintIndexes === 50 &&
+      admissionCatalog?.triggers === 110 &&
+      admissionCatalog?.triggerFunctions === 10 &&
+      admissionCatalog?.foreignKeys === 0 &&
+      admissionCatalog?.businessRows === 0 &&
+      sliceEvidence?.fixtureRowsAfterRollback === 0
+    )
     if (sliceEvidence?.postgresVersion !== '18.6' ||
         !Number.isSafeInteger(sliceEvidence?.workflowRunId) ||
         !admissionEvidenceComplete ||
+        !receiptEvidenceComplete ||
         !safetyDeclared ||
         sliceEvidence?.remoteNeonTouched === true ||
         sliceEvidence?.cloudflareD1Touched === true ||
@@ -439,9 +460,13 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       if (allIndexes.includes(name)) fail('duplicate D1-04 explicit index declaration: ' + name)
       allIndexes.push(name)
     }
+    const replacedFunctions = new Set(effects.replacedFunctions)
     for (const name of effects.functions) {
-      if (allFunctions.includes(name)) fail('duplicate D1-04 trigger function declaration: ' + name)
-      allFunctions.push(name)
+      if (allFunctions.includes(name)) {
+        if (!replacedFunctions.has(name)) fail('duplicate D1-04 trigger function declaration without CREATE OR REPLACE: ' + name)
+      } else {
+        allFunctions.push(name)
+      }
     }
     for (const operation of effects.triggerOperations) {
       if (operation.operation === 'DROP') {
@@ -467,15 +492,15 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     })
   }
 
-  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables]
-  if (allTables.length !== 23 ||
+  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables]
+  if (allTables.length !== 24 ||
       !sameSet(allTables,expectedFinalTables) ||
-      new Set(allIndexes).size !== 43 ||
-      finalTriggers.size !== 103 ||
-      allFunctions.length !== 8 ||
-      new Set(allFunctions).size !== 8 ||
+      new Set(allIndexes).size !== 44 ||
+      finalTriggers.size !== 104 ||
+      allFunctions.length !== 9 ||
+      new Set(allFunctions).size !== 9 ||
       allReferences.length !== 0) {
-    fail('D1-04 final SQL catalog differs from 23 tables / 43 indexes / 103 final triggers / 8 functions / zero FKs')
+    fail('D1-04 shared-runner SQL catalog differs from 24 tables / 44 indexes / 104 final triggers / 9 functions / zero FKs')
   }
   if (droppedTriggers.length !== 1 ||
       droppedTriggers[0].name !== 'payment_provider_events_terminal_immutable' ||

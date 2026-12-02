@@ -243,14 +243,16 @@ export type ConsumeJurisdictionPolicyReviewApprovalInput = Readonly<{
   correlationId: string
   idempotencyKey: string
   now: string
+  providerCapabilityDecisionRefs: readonly Readonly<{ capabilityType: 'TAX_CALCULATION' | 'PAYMENT_PROCESSING'; providerId: string; providerReference: string; decisionId: string }>[]
 }>
 
-const reviewApprovalStatus = 'REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION' as const
+const reviewApprovalStatus = 'ADMISSION_READY' as const
 
 /**
- * Records that W06 verified the exact immutable policy decision.
- * This is deliberately not policy activation: provider capabilities and
- * market admission remain separate gates, and policy content is never updated.
+ * Persists the exact W06 policy decision and both provider-capability decisions
+ * as an immutable admission receipt. This does not activate a creator market or
+ * authorize a payment; those gates reverify current W06 decisions independently.
+ * Policy-version content is never updated.
  */
 export async function consumeJurisdictionPolicyReviewApprovalPostgres(
   pool: W07WebhookPostgresPool,
@@ -261,7 +263,7 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
   policyHash: string
   decisionId: string
   status: typeof reviewApprovalStatus
-  admissionReady: false
+  admissionReady: true
   replayed: boolean
 }> {
   if (!/^jpv_[A-Za-z0-9_-]{12,100}$/.test(input.policyId) ||
@@ -275,7 +277,8 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
       !/^req_[A-Za-z0-9_-]{1,123}$/.test(input.requestId) ||
       !validText(input.correlationId, 128) ||
       !/^[A-Za-z0-9._:-]{1,128}$/.test(input.idempotencyKey) ||
-      !Number.isFinite(Date.parse(input.now))) {
+      !Number.isFinite(Date.parse(input.now)) ||
+      !Array.isArray(input.providerCapabilityDecisionRefs) || input.providerCapabilityDecisionRefs.length !== 2) {
     throw new JurisdictionPolicyRegistryError('VALIDATION_FAILED', 400)
   }
 
@@ -290,8 +293,9 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
     decisionId: input.decisionId,
     idempotencyKey: input.idempotencyKey,
     status: reviewApprovalStatus,
-    admissionReady: false,
-    providerCapabilitiesVerified: false,
+    admissionReady: true,
+    providerCapabilitiesVerified: true,
+    providerCapabilityDecisionRefs: input.providerCapabilityDecisionRefs,
   }
   const client = await pool.connect()
   let inTransaction = false
@@ -302,7 +306,7 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
       'jurisdiction-policy-review-approval:' + input.policyId,
     ])
     const selected = await client.query<Record<string, unknown>>(
-      'SELECT policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,status ' +
+      'SELECT policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,status,source_references,tax_calculation_provider_ref,psp_route_policy_ref ' +
       'FROM jurisdiction_policy_versions WHERE policy_id=$1 FOR SHARE',
       [input.policyId],
     )
@@ -313,9 +317,46 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
         policy.transaction_type !== input.transactionType ||
         Number(policy.policy_version) !== input.policyVersion ||
         policy.policy_hash !== input.policyHash ||
-        policy.status !== 'DRAFT') {
+        policy.status !== 'DRAFT' || !Array.isArray(policy.source_references)) {
       throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
     }
+
+    const sourceReferences = typeof policy.source_references === 'string' ? JSON.parse(policy.source_references) : policy.source_references
+    const providerSources = Array.isArray(sourceReferences) ? sourceReferences.filter((source: Record<string, unknown>) => source.sourceType === 'PROVIDER_CAPABILITY') : []
+    const tax = input.providerCapabilityDecisionRefs.find((item) => item.capabilityType === 'TAX_CALCULATION')
+    const psp = input.providerCapabilityDecisionRefs.find((item) => item.capabilityType === 'PAYMENT_PROCESSING')
+    const taxSource = providerSources.find((source: Record<string, unknown>) => source.capabilityType === 'TAX_CALCULATION') as Record<string, unknown> | undefined
+    const pspSource = providerSources.find((source: Record<string, unknown>) => source.capabilityType === 'PAYMENT_PROCESSING') as Record<string, unknown> | undefined
+    if (providerSources.length !== 2 || !tax || !psp || !taxSource || !pspSource ||
+        taxSource.evidenceRef !== tax.decisionId || taxSource.providerId !== tax.providerId || taxSource.providerReference !== tax.providerReference ||
+        pspSource.evidenceRef !== psp.decisionId || pspSource.providerId !== psp.providerId || pspSource.providerReference !== psp.providerReference ||
+        taxSource.jurisdiction !== input.marketCode || pspSource.jurisdiction !== input.marketCode ||
+        tax.providerReference !== policy.tax_calculation_provider_ref || psp.providerReference !== policy.psp_route_policy_ref) {
+      throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
+    }
+    const receiptId = 'jpar_' + input.policyId.slice(4) + '_' + input.policyVersion
+    await client.query(
+      `INSERT INTO jurisdiction_policy_admission_receipts
+       (receipt_id,policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,
+        policy_decision_id,tax_provider_id,tax_provider_reference,tax_capability_decision_id,
+        psp_provider_id,psp_provider_reference,psp_capability_decision_id,admitted_by_user_id,
+        request_id,correlation_id,idempotency_key,admitted_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+       ON CONFLICT (policy_id,policy_version) DO NOTHING`,
+      [receiptId,input.policyId,input.marketCode,input.productType,input.transactionType,input.policyVersion,input.policyHash,
+       input.decisionId,tax.providerId,tax.providerReference,tax.decisionId,psp.providerId,psp.providerReference,psp.decisionId,
+       input.actorUserId,input.requestId,input.correlationId,input.idempotencyKey,input.now],
+    )
+    const receipt = await client.query<Record<string, unknown>>(
+      'SELECT policy_hash,policy_decision_id,tax_provider_id,tax_provider_reference,tax_capability_decision_id,psp_provider_id,psp_provider_reference,psp_capability_decision_id,idempotency_key FROM jurisdiction_policy_admission_receipts WHERE policy_id=$1 AND policy_version=$2 FOR SHARE',
+      [input.policyId,input.policyVersion],
+    )
+    const storedReceipt = receipt.rows[0]
+    if (!storedReceipt || storedReceipt.policy_hash !== input.policyHash || storedReceipt.policy_decision_id !== input.decisionId ||
+        storedReceipt.tax_provider_id !== tax.providerId || storedReceipt.tax_provider_reference !== tax.providerReference ||
+        storedReceipt.tax_capability_decision_id !== tax.decisionId || storedReceipt.psp_provider_id !== psp.providerId ||
+        storedReceipt.psp_provider_reference !== psp.providerReference || storedReceipt.psp_capability_decision_id !== psp.decisionId ||
+        storedReceipt.idempotency_key !== input.idempotencyKey) throw new JurisdictionPolicyRegistryError('CONFLICT',409)
 
     const previous = await client.query<Record<string, unknown>>(
       'SELECT action,actor_json,after_json FROM audit_events WHERE event_id=$1 FOR UPDATE',
@@ -343,7 +384,7 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
       inTransaction = false
       return {
         policyId: input.policyId, policyVersion: input.policyVersion, policyHash: input.policyHash,
-        decisionId: input.decisionId, status: reviewApprovalStatus, admissionReady: false, replayed: true,
+        decisionId: input.decisionId, status: reviewApprovalStatus, admissionReady: true, replayed: true,
       }
     }
 
@@ -362,14 +403,14 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
       input.policyId,
       JSON.stringify({ status: 'DRAFT', policyHash: input.policyHash }),
       JSON.stringify(after),
-      'W06_APPROVED_DECISION_VERIFIED_PENDING_PROVIDER_ADMISSION',
+      'W06_POLICY_AND_PROVIDER_CAPABILITIES_VERIFIED_ADMISSION_RECEIPT_PERSISTED',
       input.now,
     ])
     await client.query('COMMIT')
     inTransaction = false
     return {
       policyId: input.policyId, policyVersion: input.policyVersion, policyHash: input.policyHash,
-      decisionId: input.decisionId, status: reviewApprovalStatus, admissionReady: false, replayed: false,
+      decisionId: input.decisionId, status: reviewApprovalStatus, admissionReady: true, replayed: false,
     }
   } catch (error) {
     if (inTransaction) await client.query('ROLLBACK').catch(() => undefined)

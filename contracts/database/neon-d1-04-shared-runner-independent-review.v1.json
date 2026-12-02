@@ -83,11 +83,11 @@
     "reviewedSourcePins": [
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "7119e954bd794f47d3b8d795ceda4e93e3af86aa"
+        "gitBlobSha1": "a2ffdf686552a6ac7567fc5d4d106d76bf50db9e"
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "ac32ac2947c0bc2cc9093d7da56278ae1b5449db"
+        "gitBlobSha1": "c3cacdaf12e87429cf4b16cb17694c5358b15a11"
       },
       {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
@@ -255,11 +255,11 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
-        "gitBlobSha1": "0c81b28726ec59365f154b51d119af557ad5f742"
+        "gitBlobSha1": "e0023d2f4dd874d6b89abb12b6e8575151730eea"
       },
       {
         "path": ".github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml",
-        "gitBlobSha1": "3c0fbc9b1bd606e25dd1bfb844c1143106f3fb92"
+        "gitBlobSha1": "2b7bad9f53984c1bf1b30063e143a1385c9df98f"
       },
       {
         "path": "docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md",
@@ -272,8 +272,35 @@
       {
         "path": "docs/121-MERCHANT-SELLER-PERMISSION-AND-SECURITY-CONTRACT-v1.0.md",
         "gitBlobSha1": "474514ad29fd78894734ec91604ea163d2d973a7"
+      },
+      {
+        "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
+        "gitBlobSha1": "baf60c8b38fa58a2f09b64bb49914ac571aa8431"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql",
+        "gitBlobSha1": "e82adaae9880d3b6a0f96d8b9d6cc5e071ed41f9"
       }
-    ]
+    ],
+    "policyAdmissionReceiptRehearsal": {
+      "status": "PASS",
+      "commitSha": "04f35f6870d59538c5088b3e51bf1acc53083a48",
+      "postgresMajor": 18,
+      "workflowRunId": 46864346479,
+      "artifactId": 15595845677,
+      "artifactZipSha256": "sha256:e14324083fa2e2aadee4de0c703fbd6f398add867dd2d5842421ea6d18eb6e83",
+      "catalog": {
+        "tables": 28,
+        "explicitIndexes": 49,
+        "constraintIndexes": 50,
+        "triggers": 110,
+        "triggerFunctions": 10,
+        "foreignKeys": 0,
+        "businessRows": 0
+      },
+      "remoteNeonTouched": false,
+      "remoteApplyReady": false
+    }
   },
   "reviewChecks": [
     "D1-04 is W07-only under the canonical Worker-to-D1 access boundary and retains the exact physical UUID.",

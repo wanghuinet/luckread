@@ -19,10 +19,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const manifest = JSON.parse(readFileSync(resolve(root, 'contracts/database/neon-d1-04-shared-migration-manifest.v1.json'), 'utf8'))
 const readSource = (relativePath) => {
   const source = readFileSync(resolve(root, relativePath), 'utf8')
-  if (relativePath !== 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json') return source
+  if (!['contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json','contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json'].includes(relativePath)) return source
   const contract = JSON.parse(source)
   // Structural planner fixture only; production status remains PENDING until PG18 rehearsal.
-  contract.status = 'W07_MERCHANT_SELLER_MARKET_ADMISSION_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
+  contract.status = 'W07_D1_04_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
   return JSON.stringify(contract)
 }
 const plan = buildDomainPlan(manifest, { readSource })
@@ -35,14 +35,14 @@ test('D1-04 plan includes six translated slices and the native W07 Merchant/Sell
   assert.equal(manifest.domainId, 'D1-04')
   assert.equal(manifest.databaseName, 'luckread_finance')
   assert.equal(manifest.cloudflareD1DatabaseUuid, '9bfb89a5-fbb5-45b1-a2ee-eab674b0d736')
-  assert.equal(plan.entries.length, 7)
+  assert.equal(plan.entries.length, 8)
   assert.ok(plan.entries.every((item) => item.entry.ownerWorker === 'W07'))
-  assert.equal(plan.tables.length, 23)
-  assert.equal(plan.indexes.length, 43)
-  assert.equal(manifest.expected.constraintIndexes, 38)
+  assert.equal(plan.tables.length, 24)
+  assert.equal(plan.indexes.length, 44)
+  assert.equal(manifest.expected.constraintIndexes, 41)
   assert.equal(manifest.expected.constraintIndexNames.length, manifest.expected.constraintIndexes)
-  assert.equal(plan.triggers.length, 103)
-  assert.equal(plan.functions.length, 8)
+  assert.equal(plan.triggers.length, 104)
+  assert.equal(plan.functions.length, 9)
   assert.deepEqual(plan.entries[6].entry.sourceMigrations, [])
   assert.equal(plan.references.length, 0)
   assert.equal(plan.controlSeedRows, 1)
@@ -135,7 +135,7 @@ function ledgerRow(index) {
 test('D1-04 ledger accepts only an exact ordered manifest prefix', () => {
   assert.equal(assertD104LedgerRows(manifest, plan, []).length, 0)
   assert.equal(assertD104LedgerRows(manifest, plan, [ledgerRow(0)]).length, 1)
-  assert.equal(assertD104LedgerRows(manifest, plan, manifest.entries.map((_, index) => ledgerRow(index))).length, 7)
+  assert.equal(assertD104LedgerRows(manifest, plan, manifest.entries.map((_, index) => ledgerRow(index))).length, 8)
 })
 
 test('D1-04 ledger rejects domain contamination, wrong order, owner drift and checksum drift', () => {
@@ -170,8 +170,8 @@ test('D1-04 final catalog separates explicit indexes from PostgreSQL constraint-
     ...manifest.expected.constraintIndexNames.map((indexname) => ({ indexname, constraint_backed: true })),
   ]
   assert.deepEqual(assertD104IndexCatalog(manifest, plan, catalogRows), {
-    explicitIndexes: 43,
-    constraintIndexes: 38,
+    explicitIndexes: 44,
+    constraintIndexes: 41,
   })
   assert.throws(
     () => assertD104IndexCatalog(manifest, plan, [

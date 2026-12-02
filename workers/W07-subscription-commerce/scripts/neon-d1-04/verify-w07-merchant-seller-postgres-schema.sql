@@ -8,6 +8,7 @@ DECLARE
   trigger_count INTEGER;
   trigger_function_count INTEGER;
   foreign_key_count INTEGER;
+  constraint_index_count INTEGER;
 BEGIN
   SELECT count(*) INTO table_count FROM pg_catalog.pg_tables WHERE schemaname='public';
   SELECT count(*) INTO index_count
@@ -16,6 +17,11 @@ BEGIN
     JOIN pg_catalog.pg_index i ON i.indexrelid=idx.oid
     WHERE n.nspname='public' AND idx.relkind='i'
       AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint c WHERE c.conindid=idx.oid);
+  SELECT count(*) INTO constraint_index_count FROM pg_catalog.pg_class idx
+    JOIN pg_catalog.pg_namespace n ON n.oid=idx.relnamespace
+    JOIN pg_catalog.pg_index i ON i.indexrelid=idx.oid
+    WHERE n.nspname='public' AND idx.relkind='i'
+      AND EXISTS (SELECT 1 FROM pg_catalog.pg_constraint c WHERE c.conindid=idx.oid);
   SELECT count(*) INTO trigger_count FROM pg_catalog.pg_trigger t
     JOIN pg_catalog.pg_class c ON c.oid=t.tgrelid
     JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
@@ -27,7 +33,7 @@ BEGIN
     JOIN pg_catalog.pg_class t ON t.oid=c.conrelid
     JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace
     WHERE n.nspname='public' AND c.contype='f';
-  IF table_count<>23 OR index_count<>43 OR trigger_count<>103 OR trigger_function_count<>8 OR foreign_key_count<>0 THEN
+  IF table_count<>28 OR index_count<>49 OR constraint_index_count<>50 OR trigger_count<>110 OR trigger_function_count<>10 OR foreign_key_count<>0 THEN
     RAISE EXCEPTION 'D1-04 cumulative catalog mismatch: tables %, explicit indexes %, triggers %, functions %, foreign keys %',
       table_count,index_count,trigger_count,trigger_function_count,foreign_key_count;
   END IF;
@@ -37,8 +43,9 @@ BEGIN
     'ux_merchant_staff_active_user','ux_merchant_staff_active_owner',
     'ux_merchant_scopes_active_resource','ix_merchant_scopes_staff_status',
     'ix_creator_merchant_associations_creator_state','ux_merchant_market_admissions_creator_market_version',
-    'ix_merchant_market_admissions_market_state','ix_jurisdiction_policy_market_effective'
-  ))<>12 THEN RAISE EXCEPTION 'Merchant/Seller explicit index inventory mismatch'; END IF;
+    'ix_merchant_market_admissions_market_state','ix_jurisdiction_policy_market_effective',
+    'ix_jurisdiction_policy_admission_tuple'
+  ))<>13 THEN RAISE EXCEPTION 'Merchant/Seller explicit index inventory mismatch'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_catalog.pg_indexes
     WHERE schemaname='public' AND indexname='ux_merchant_market_admissions_creator_market_version'
@@ -87,9 +94,49 @@ INSERT INTO jurisdiction_policy_versions
  product_seller_role,tax_collection_role,tax_classification_ref,tax_calculation_provider_ref,
  psp_route_policy_ref,consumer_policy_ref,source_references,approval_ref,approved_by_user_id,
  effective_from,created_at)
-VALUES ('jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,repeat('a',64),'APPROVED','CREATOR',
+VALUES ('jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,repeat('a',64),'DRAFT','CREATOR',
         'PLATFORM_DEEMED_SUPPLIER','tax-class:us-membership','tax-provider:us','psp-policy:us','consumer-policy:us',
-        '[]'::jsonb,'w06-policy-approval:us','w06-reviewer-1',now(),now());
+        '[{"sourceType":"PROVIDER_CAPABILITY","jurisdiction":"US","capabilityType":"TAX_CALCULATION","providerId":"tax-provider","providerReference":"tax-provider:us","evidenceRef":"pcrd_tax_123456789012"},{"sourceType":"PROVIDER_CAPABILITY","jurisdiction":"US","capabilityType":"PAYMENT_PROCESSING","providerId":"psp-provider","providerReference":"psp-policy:us","evidenceRef":"pcrd_psp_123456789012"}]'::jsonb,NULL,NULL,now(),now());
+
+INSERT INTO jurisdiction_policy_admission_receipts
+(receipt_id,policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,
+ policy_decision_id,tax_provider_id,tax_provider_reference,tax_capability_decision_id,
+ psp_provider_id,psp_provider_reference,psp_capability_decision_id,admitted_by_user_id,
+ request_id,correlation_id,idempotency_key,admitted_at)
+VALUES ('jpar_us_initial_v1','jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,repeat('a',64),
+ 'jprd_123456789012','tax-provider','tax-provider:us','pcrd_tax_123456789012',
+ 'psp-provider','psp-policy:us','pcrd_psp_123456789012','w06-reviewer-1',
+ 'req_receipt_test','corr_receipt_test','receipt-test-1',now());
+
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO jurisdiction_policy_admission_receipts
+    (receipt_id,policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,
+     policy_decision_id,tax_provider_id,tax_provider_reference,tax_capability_decision_id,
+     psp_provider_id,psp_provider_reference,psp_capability_decision_id,admitted_by_user_id,
+     request_id,correlation_id,idempotency_key,admitted_at)
+    VALUES ('jpar_wrong_hash','jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,repeat('b',64),
+     'jprd_123456789012','tax-provider','tax-provider:us','pcrd_tax_123456789012',
+     'psp-provider','psp-policy:us','pcrd_psp_123456789012','w06-reviewer-1',
+     'req_wrong_hash','corr_wrong_hash','receipt-test-wrong-hash',now());
+    RAISE EXCEPTION 'expected exact policy hash binding';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO jurisdiction_policy_admission_receipts
+    (receipt_id,policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,
+     policy_decision_id,tax_provider_id,tax_provider_reference,tax_capability_decision_id,
+     psp_provider_id,psp_provider_reference,psp_capability_decision_id,admitted_by_user_id,
+     request_id,correlation_id,idempotency_key,admitted_at)
+    VALUES ('jpar_wrong_capability','jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','INITIAL',1,repeat('a',64),
+     'jprd_123456789012','tax-provider','tax-provider:us','pcrd_tax_123456789012',
+     'psp-provider','psp-policy:us','pcrd_psp_WRONG0000000000','w06-reviewer-1',
+     'req_wrong_capability','corr_wrong_capability','receipt-test-wrong-capability',now());
+    RAISE EXCEPTION 'expected exact PSP capability decision binding';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $$;
 
 INSERT INTO creator_merchant_associations
 (association_id,creator_id,merchant_id,creator_identity_authority,creator_identity_ref,
@@ -182,6 +229,17 @@ BEGIN
     UPDATE merchant_market_admissions SET seller_qualification_ref='mql_INVALID',version=4,updated_at=now()+interval '3 seconds'
       WHERE admission_id='mma_test_0001';
     RAISE EXCEPTION 'expected approved qualification and market match';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE jurisdiction_policy_admission_receipts SET idempotency_key='forged'
+      WHERE receipt_id='jpar_us_initial_v1';
+    RAISE EXCEPTION 'expected immutable jurisdiction policy admission receipt';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    DELETE FROM jurisdiction_policy_admission_receipts WHERE receipt_id='jpar_us_initial_v1';
+    RAISE EXCEPTION 'expected retained jurisdiction policy admission receipt';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN
@@ -279,6 +337,7 @@ BEGIN
        + (SELECT count(*) FROM creator_merchant_associations)
        + (SELECT count(*) FROM merchant_market_admissions)
        + (SELECT count(*) FROM jurisdiction_policy_versions)
+       + (SELECT count(*) FROM jurisdiction_policy_admission_receipts)
     INTO remaining;
   IF remaining<>0 THEN RAISE EXCEPTION 'Merchant/Seller schema rehearsal left % fixture rows',remaining; END IF;
 END $$;

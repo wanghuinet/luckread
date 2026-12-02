@@ -544,8 +544,31 @@ export default {
             (verificationEnvelope as Record<string, unknown>).verified !== true) {
           throw new SubscriptionRuntimeError('CONFLICT', 409)
         }
+        const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
+        const policyEvidence = await financePool.query<{ source_references: unknown; tax_calculation_provider_ref: string; psp_route_policy_ref: string }>(
+          'SELECT source_references,tax_calculation_provider_ref,psp_route_policy_ref FROM jurisdiction_policy_versions WHERE policy_id=$1 AND market_code=$2 AND product_type=$3 AND transaction_type=$4 AND policy_version=$5 AND policy_hash=$6',
+          [body.policyId,body.marketCode,body.productType,body.transactionType,body.policyVersion,body.policyHash],
+        )
+        const storedSources = policyEvidence.rows[0]?.source_references
+        const sources = typeof storedSources === 'string' ? JSON.parse(storedSources) : storedSources
+        if (!Array.isArray(sources) || policyEvidence.rows.length !== 1) throw new SubscriptionRuntimeError('CONFLICT',409)
+        const capabilitySources = sources.filter((source: Record<string, unknown>) => source.sourceType === 'PROVIDER_CAPABILITY') as Array<Record<string, unknown>>
+        if (capabilitySources.length !== 2) throw new SubscriptionRuntimeError('CONFLICT',409)
+        const providerCapabilityDecisionRefs = capabilitySources.map((source) => ({
+          capabilityType: source.capabilityType as 'TAX_CALCULATION'|'PAYMENT_PROCESSING',
+          providerId: String(source.providerId), providerReference: String(source.providerReference), decisionId: String(source.evidenceRef),
+        }))
+        for (const capability of providerCapabilityDecisionRefs) {
+          const capabilityResponse = await w06.fetch(new Request('https://luckread-w06.internal/internal/provider-capability-reviews/verify-approved-decision', {
+            method:'POST', headers:{'content-type':'application/json','X-LuckRead-Caller':'W07','X-LuckRead-Transport-Version':'1.0','X-LuckRead-Principal-User-Id':'W07','X-LuckRead-Principal-Layer':'L7','X-LuckRead-Correlation-Id':correlationId,'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-','')},
+            body:JSON.stringify({providerId:capability.providerId,capabilityType:capability.capabilityType,marketCode:body.marketCode,providerReference:capability.providerReference,decisionId:capability.decisionId}),
+          }))
+          if (!capabilityResponse.ok) throw new SubscriptionRuntimeError(capabilityResponse.status===400?'VALIDATION_FAILED':capabilityResponse.status===403?'PERMISSION_DENIED':'SERVICE_UNAVAILABLE',capabilityResponse.status===400?400:capabilityResponse.status===403?403:503)
+          const capabilityEnvelope: unknown = await capabilityResponse.json().catch(()=>null)
+          if (!capabilityEnvelope || typeof capabilityEnvelope !== 'object' || Array.isArray(capabilityEnvelope) || (capabilityEnvelope as Record<string,unknown>).verified !== true) throw new SubscriptionRuntimeError('CONFLICT',409)
+        }
         const result = await consumeJurisdictionPolicyReviewApprovalPostgres(
-          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          financePool,
           {
             policyId: body.policyId,
             policyVersion: body.policyVersion,
@@ -559,6 +582,7 @@ export default {
             correlationId,
             idempotencyKey,
             now: new Date().toISOString(),
+            providerCapabilityDecisionRefs,
           },
         )
         return json({ data: result, requestId }, result.replayed ? 200 : 201)
@@ -744,6 +768,25 @@ export default {
                   'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-',''),
                 },
                 body:JSON.stringify(capability),
+              }))
+              if(!response.ok)throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+              const payload:unknown=await response.json().catch(()=>null)
+              return !!payload&&typeof payload==='object'&&!Array.isArray(payload)&&
+                (payload as Record<string,unknown>).verified===true
+            },
+            async (policy) => {
+              const response=await w06.fetch(new Request('https://luckread-w06.internal/internal/jurisdiction-policy-reviews/verify-approved-decision',{
+                method:'POST',
+                headers:{
+                  'content-type':'application/json',
+                  'X-LuckRead-Caller':'W07',
+                  'X-LuckRead-Transport-Version':'1.0',
+                  'X-LuckRead-Principal-User-Id':'W07',
+                  'X-LuckRead-Principal-Layer':'L7',
+                  'X-LuckRead-Correlation-Id':request.headers.get('X-LuckRead-Correlation-Id')?.trim()||crypto.randomUUID(),
+                  'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-',''),
+                },
+                body:JSON.stringify(policy),
               }))
               if(!response.ok)throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
               const payload:unknown=await response.json().catch(()=>null)

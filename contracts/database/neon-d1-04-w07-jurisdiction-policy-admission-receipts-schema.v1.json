@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
+  "title": "LuckRead W07 Jurisdiction Policy Admission Receipt Schema Contract",
+  "version": "1.0.0",
+  "status": "W07_JURISDICTION_POLICY_ADMISSION_RECEIPTS_POSTGRES18_REHEARSAL_PASSED",
+  "target": {
+    "domainId": "D1-04",
+    "databaseName": "luckread_finance",
+    "cloudflareD1DatabaseUuid": "9bfb89a5-fbb5-45b1-a2ee-eab674b0d736",
+    "postgresMajor": 18,
+    "remoteSchemaApplied": false,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W07",
+    "entities": [
+      "JurisdictionPolicyAdmissionReceipt"
+    ],
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql",
+    "approvalAuthority": "W06"
+  },
+  "sourceContracts": [
+    "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json"
+  ],
+  "scope": {
+    "migrationKind": "NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION",
+    "includedSourceMigrations": [],
+    "includedTables": [
+      "jurisdiction_policy_admission_receipts"
+    ]
+  },
+  "schema": {
+    "tables": {
+      "jurisdiction_policy_admission_receipts": {
+        "primaryKey": "receipt_id",
+        "unique": [
+          [
+            "policy_id",
+            "policy_version"
+          ],
+          [
+            "policy_id",
+            "idempotency_key"
+          ]
+        ],
+        "immutable": true,
+        "appendOnly": true,
+        "exactPolicyTuple": [
+          "policy_id",
+          "market_code",
+          "product_type",
+          "transaction_type",
+          "policy_version",
+          "policy_hash"
+        ],
+        "approvalEvidence": [
+          "policy_decision_id",
+          "tax_capability_decision_id",
+          "psp_capability_decision_id"
+        ],
+        "providerBindings": [
+          "tax_provider_id",
+          "tax_provider_reference",
+          "psp_provider_id",
+          "psp_provider_reference"
+        ]
+      }
+    },
+    "totals": {
+      "tables": 1,
+      "explicitIndexes": 1,
+      "triggers": 1,
+      "triggerFunctions": 1,
+      "foreignKeys": 0
+    }
+  },
+  "verification": {
+    "localRehearsalEvidence": {
+      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 46864346479,
+      "verifiedHeadSha": "04f35f6870d59538c5088b3e51bf1acc53083a48",
+      "artifactId": 15595845677,
+      "artifactSha256": "sha256:e14324083fa2e2aadee4de0c703fbd6f398add867dd2d5842421ea6d18eb6e83",
+      "catalog": {
+        "tables": 28,
+        "explicitIndexes": 49,
+        "constraintIndexes": 50,
+        "triggers": 110,
+        "triggerFunctions": 10,
+        "foreignKeys": 0,
+        "businessRows": 0
+      },
+      "fixtureRowsAfterRollback": 0,
+      "remoteNeonTouched": false,
+      "remoteApplyReady": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    }
+  },
+  "safety": {
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  }
+}
