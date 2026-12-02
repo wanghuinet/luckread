@@ -1,3 +1,5 @@
+/// <reference types="@cloudflare/workers-types" />
+
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 
 const MARKET_CODE = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/
