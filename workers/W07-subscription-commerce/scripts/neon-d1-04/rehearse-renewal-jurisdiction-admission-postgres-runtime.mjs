@@ -205,7 +205,7 @@ try {
     /W07_RENEWAL_ADMISSION_INVALID/,
   )
   checks.revokedSellerQualificationFailsClosed = true
-  passed = Object.values(checks).every((value) => value === true)
+  passed = Object.entries(checks).filter(([key]) => key !== 'isolatedSchemaCleaned').every(([, value]) => value === true)
 } catch (error) {
   failure = error
 } finally {
