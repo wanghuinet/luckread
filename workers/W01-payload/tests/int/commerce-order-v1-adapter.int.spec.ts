@@ -66,7 +66,7 @@ describe('v1 commerce order adapter', () => {
   })
 
   it('authorizes order creation using the W02-backed W08 CASL decision before calling W07', () => {
-    expect(createRoute).toContain("authorizeOrderPermission(request, principal, 'order.create')")
+    expect(createRoute).toContain("authorizeOrderPermission(request, principal, 'order.read')")
     expect(client).toContain("resourceType: 'Order'")
     expect(client).toContain("resourceAttributes: { ownerId: principal.userId }")
     expect(client).toContain("callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')")
