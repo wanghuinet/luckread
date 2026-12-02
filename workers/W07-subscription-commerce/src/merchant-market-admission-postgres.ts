@@ -113,7 +113,14 @@ export async function resolveActiveCreatorMarketAdmission(
         AND p.market_code = a.market_code
         AND p.product_type IN ('MEMBERSHIP', 'SUBSCRIPTION')
         AND p.transaction_type = 'INITIAL'
-        AND p.status = 'APPROVED'
+        AND (p.status = 'APPROVED' OR EXISTS (
+          SELECT 1 FROM jurisdiction_policy_admission_receipts r
+          WHERE r.policy_id=p.policy_id AND r.market_code=p.market_code
+            AND r.product_type=p.product_type AND r.transaction_type=p.transaction_type
+            AND r.policy_version=p.policy_version AND r.policy_hash=p.policy_hash
+            AND r.tax_calculation_provider_ref=p.tax_calculation_provider_ref
+            AND r.psp_route_policy_ref=p.psp_route_policy_ref
+        ))
         AND p.product_seller_role = 'CREATOR'
         AND p.tax_collection_role IN ('CREATOR_COLLECTS', 'PLATFORM_DEEMED_SUPPLIER', 'MARKETPLACE_FACILITATOR')
         AND p.policy_version::text = a.tax_policy_version
