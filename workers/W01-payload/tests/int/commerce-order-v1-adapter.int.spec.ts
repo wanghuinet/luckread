@@ -10,6 +10,7 @@ const w06Binding = JSON.parse(read('../../contracts/transport/W01-W06-moderation
 const providerCapabilityBinding = JSON.parse(read('../../contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json'))
 const moderationRoute = read('src/app/api/v1/admin/moderation/[[...path]]/route.ts')
 const createRoute = read('src/app/api/v1/commerce/orders/route.ts')
+const eligibilityRoute = read('src/app/api/v1/commerce/market-eligibility/route.ts')
 const getRoute = read('src/app/api/v1/commerce/orders/[orderId]/route.ts')
 const client = read('src/commerce/w07-commerce-client.ts')
 const subscriptionClient = read('src/subscription/w07-subscription-client.ts')
@@ -175,11 +176,33 @@ describe('v1 commerce order adapter', () => {
     expect(wrangler).not.toContain('"binding": "D1_04"')
   })
 
+  it('preflights buyer-market eligibility through W01 and W07 without creating an order', () => {
+    expect(eligibilityRoute).toContain('export async function GET')
+    expect(eligibilityRoute).toContain("authorizeOrderPermission(request, principal, 'order.create')")
+    expect(eligibilityRoute).toContain('validateBuyerMarketCode(url.searchParams.get(\'buyerMarketCode\'))')
+    expect(eligibilityRoute).toContain("pathname: '/commerce/market-eligibility?planId='")
+    expect(eligibilityRoute).toContain('resolvedBuyerMarketCode: buyerMarketCode')
+    expect(eligibilityRoute).not.toContain('callW06CommerceOrderAudit')
+    expect(w07OrderRuntime).toContain('handleCommerceMarketEligibilityRequest')
+    expect(w07OrderRuntime).toContain("url.pathname !== '/commerce/market-eligibility'")
+    expect(w07OrderRuntime).toContain('dependencies.resolveMarketAdmission({')
+    const preflightHandler = w07OrderRuntime.slice(
+      w07OrderRuntime.indexOf('export async function handleCommerceMarketEligibilityRequest'),
+      w07OrderRuntime.indexOf('export async function handleCommerceOrderRequest'),
+    )
+    expect(preflightHandler).not.toContain('createOrder(')
+    expect(preflightHandler).not.toContain('resolvePricing')
+    expect(w07Index.indexOf('handleCommerceMarketEligibilityRequest(request, orderDependencies)'))
+      .toBeLessThan(w07Index.indexOf('handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)'))
+  })
+
   it('aligns the existing API inventory and existing W01-to-W07/W06 bindings without adding infrastructure', () => {
     expect(apiInventory.domains.subscription_entitlement_payment.endpoint_groups).toContain('POST /v1/commerce/orders')
     expect(apiInventory.domains.subscription_entitlement_payment.endpoint_groups).toContain('GET /v1/commerce/orders/{orderId}')
+    expect(apiInventory.domains.subscription_entitlement_payment.endpoint_groups).toContain('GET /v1/commerce/market-eligibility')
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('createCommerceOrder')
     expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('getCommerceOrder')
+    expect(w07Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('checkCommerceMarketEligibility')
     expect(w06Binding.operations.map((x: { operationId: string }) => x.operationId)).toContain('auditCommerceOrderCreation')
     expect(w07Binding.transport.newWorker).toBe(false)
     expect(w07Binding.transport.newDatabase).toBe(false)
