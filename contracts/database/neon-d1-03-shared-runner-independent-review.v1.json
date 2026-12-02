@@ -164,6 +164,10 @@
         "gitBlobSha1": "213dbf9f829e456e0d79679d20a032afb087a34d"
       },
       {
+        "path": "workers/W06-governance/migrations/README.md",
+        "gitBlobSha1": "042e8e3d9b71336a5828c8f8559035edf099888a"
+      },
+      {
         "path": "workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs",
         "gitBlobSha1": "4f77afdec6daaf801483155402faafc6115d2d5d"
       },
