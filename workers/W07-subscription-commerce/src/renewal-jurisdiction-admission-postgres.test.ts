@@ -26,7 +26,8 @@ const orderRow = {
   order_line_id: 'line_original',
   item_type: 'MEMBERSHIP_PLAN',
   item_ref: 'plan_01',
-  item_snapshot_json: JSON.stringify({ luckreadMarketAdmission: snapshot }),
+  item_version: '1',
+  item_snapshot_json: JSON.stringify({ planId: 'plan_01', planVersion: 1, creatorId: 'creator_01', luckreadMarketAdmission: snapshot }),
 }
 const sellerRow = {
   admission_id: 'mma_current',
@@ -84,7 +85,6 @@ const input = {
   subscriptionId: 'sub_01',
   subscriberId: 'subscriber_01',
   creatorId: 'creator_01',
-  planId: 'plan_01',
   entitlementSnapshotRef: 'commerce-order:ord_original:line:line_original',
   now,
 }
