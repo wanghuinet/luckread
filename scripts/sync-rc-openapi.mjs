@@ -230,6 +230,44 @@ function buildCommerceOpenApiOperation({ operationId, method }) {
     getPaymentsRefunds: 'List the authenticated customer refund history',
     getBillingDocuments: 'List the authenticated customer invoices and receipts',
   };
+  if (operationId === 'getCommerceMarketEligibility' && method === 'GET') {
+    const responseSchema = { type: 'object', additionalProperties: false, required: ['data', 'requestId'], properties: { data: { type: 'object', additionalProperties: false, required: ['eligible', 'marketCode', 'checkedAt'], properties: { eligible: { type: 'boolean', const: true }, marketCode: { type: 'string', maxLength: 11 }, checkedAt: { type: 'string', format: 'date-time' } } }, requestId: { type: 'string' } } };
+    return [
+      '    get:',
+      '      tags: [Commerce]',
+      '      summary: Check membership offer eligibility in a buyer-declared market',
+      '      description: Read-only preflight; W07 rechecks live seller admission, W06 policy and tax/PSP capabilities. Order creation repeats all checks.',
+      '      operationId: getCommerceMarketEligibility',
+      '      x-luckread-contract-status: CONTRACTED_PARTIAL',
+      '      x-luckread-runtime-status: IMPLEMENTED_SOURCE_ONLY_PENDING_MARKET_AND_PROVIDER_EVIDENCE',
+      '      x-luckread-source: contracts/api/commerce-operation-policy.v1.json',
+      ...security,
+      '      parameters:',
+      '        - name: planId',
+      '          in: query',
+      '          required: true',
+      "          schema: { type: string, pattern: '^plan_[a-f0-9]{64}$' }",
+      '        - name: buyerMarketCode',
+      '          in: query',
+      '          required: true',
+      "          schema: { type: string, maxLength: 11, pattern: '^[A-Z]{2}(-[A-Z0-9]{1,8})?$' }",
+      '      responses:',
+      "        '200':",
+      '          description: Current market eligibility; does not reserve a future order.',
+      '          headers:',
+      '            Cache-Control:',
+      '              schema: { type: string, const: no-store }',
+      '          content:',
+      '            application/json:',
+      '              schema: ' + JSON.stringify(responseSchema),
+      "        '400': { $ref: '#/components/responses/ValidationFailed' }",
+      "        '401': { $ref: '#/components/responses/Unauthenticated' }",
+      "        '403': { $ref: '#/components/responses/PermissionDenied' }",
+      "        '404': { $ref: '#/components/responses/NotFound' }",
+      "        '429': { $ref: '#/components/responses/RateLimited' }",
+      "        '503': { $ref: '#/components/responses/ServiceUnavailable' }",
+    ].join('\\n');
+  }
   if (operationId === 'postPaymentsRefunds' && method === 'POST') {
     const requestSchema = {
       type: 'object', additionalProperties: false,
