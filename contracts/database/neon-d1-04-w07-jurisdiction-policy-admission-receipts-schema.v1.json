@@ -8,45 +8,58 @@
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
     "postgresMajor": 18,
-    "remoteSchemaApplyAuthorized": false,
-    "businessDataImportAuthorized": false,
-    "productionCutoverAuthorized": false,
-    "remoteSchemaApplied": false
+    "remoteSchemaApplied": false,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
   },
-  "owner": {
+  "primaryOwner": {
     "worker": "W07",
-    "approvalAuthority": "W06",
     "entities": ["JurisdictionPolicyAdmissionReceipt"],
-    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql"
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql",
+    "approvalAuthority": "W06"
   },
-  "table": {
-    "name": "jurisdiction_policy_admission_receipts",
-    "primaryKey": "receipt_id",
-    "unique": [["policy_id", "policy_version"], ["policy_id", "idempotency_key"]],
-    "immutable": true,
-    "appendOnly": true,
-    "references": {
-      "policy_id": "jurisdiction_policy_versions.policy_id",
-      "policy_decision_id": "W06 jurisdiction policy approval decision",
-      "tax_capability_decision_id": "W06 TAX_CALCULATION provider capability approval",
-      "psp_capability_decision_id": "W06 PAYMENT_PROCESSING provider capability approval"
-    },
-    "exactTuple": ["policy_id", "market_code", "product_type", "transaction_type", "policy_version", "policy_hash"],
-    "providerBindings": ["tax_provider_id", "tax_provider_reference", "tax_capability_decision_id", "psp_provider_id", "psp_provider_reference", "psp_capability_decision_id"]
-  },
-  "invariants": [
-    "W07 never updates or deletes jurisdiction_policy_versions.",
-    "A DRAFT policy can satisfy creator market admission only when an exact immutable admission receipt exists.",
-    "The receipt is written only after W06 verifies the exact policy approval and both current provider capability approvals.",
-    "Runtime admission re-verifies W06 merchant-market and provider-capability decisions; a receipt is not a substitute for current approval status.",
-    "Missing, mismatched, expired, revoked or superseded decisions fail closed."
+  "sourceContracts": [
+    "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json"
   ],
+  "scope": {
+    "migrationKind": "NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION",
+    "includedSourceMigrations": [],
+    "includedTables": ["jurisdiction_policy_admission_receipts"]
+  },
+  "schema": {
+    "tables": {
+      "jurisdiction_policy_admission_receipts": {
+        "primaryKey": "receipt_id",
+        "unique": [["policy_id", "policy_version"], ["policy_id", "idempotency_key"]],
+        "immutable": true,
+        "appendOnly": true,
+        "exactPolicyTuple": ["policy_id", "market_code", "product_type", "transaction_type", "policy_version", "policy_hash"],
+        "approvalEvidence": ["policy_decision_id", "tax_capability_decision_id", "psp_capability_decision_id"],
+        "providerBindings": ["tax_provider_id", "tax_provider_reference", "psp_provider_id", "psp_provider_reference"]
+      }
+    },
+    "totals": {
+      "tables": 1,
+      "explicitIndexes": 1,
+      "triggers": 1,
+      "triggerFunctions": 1,
+      "foreignKeys": 0
+    }
+  },
+  "verification": {
+    "localRehearsalEvidence": {
+      "status": "PENDING",
+      "postgresVersion": "18.6",
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false,
+      "fixtureRowsAfterRollback": 0
+    }
+  },
   "safety": {
-    "newWorkers": 0,
-    "newDatabases": 0,
-    "newQueues": 0,
-    "newServiceBindings": 0,
     "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
     "businessDataImported": false,
     "productionCutoverAuthorized": false
   }
