@@ -205,7 +205,7 @@
       },
       {
         "path": "workers/W06-governance/src/provider-capability-review-store-postgres.ts",
-        "gitBlobSha1": "e2ebbbe97ff0148a974b64c8b256b36221063777"
+        "gitBlobSha1": "f41bb7a4859bf2d10ef94411c59f006b816b4b86"
       },
       {
         "path": "workers/W06-governance/wrangler.jsonc",
