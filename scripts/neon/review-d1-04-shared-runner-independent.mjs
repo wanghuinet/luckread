@@ -492,15 +492,15 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     })
   }
 
-  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables]
-  if (allTables.length !== 23 ||
+  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables]
+  if (allTables.length !== 24 ||
       !sameSet(allTables,expectedFinalTables) ||
-      new Set(allIndexes).size !== 43 ||
-      finalTriggers.size !== 103 ||
-      allFunctions.length !== 8 ||
-      new Set(allFunctions).size !== 8 ||
+      new Set(allIndexes).size !== 44 ||
+      finalTriggers.size !== 104 ||
+      allFunctions.length !== 9 ||
+      new Set(allFunctions).size !== 9 ||
       allReferences.length !== 0) {
-    fail('D1-04 final SQL catalog differs from 23 tables / 43 indexes / 103 final triggers / 8 functions / zero FKs')
+    fail('D1-04 shared-runner SQL catalog differs from 24 tables / 44 indexes / 104 final triggers / 9 functions / zero FKs')
   }
   if (droppedTriggers.length !== 1 ||
       droppedTriggers[0].name !== 'payment_provider_events_terminal_immutable' ||
