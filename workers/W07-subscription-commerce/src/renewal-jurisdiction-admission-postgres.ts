@@ -131,7 +131,6 @@ function parseProviderRefs(value: unknown, marketCode: string) {
  * buyer-market RENEWAL policy. No INITIAL policy approval is reused.
  */
 export async function resolveRenewalAdmissionSnapshot(
-  membershipDb: W07WebhookPostgresPool,
   financeDb: W07WebhookPostgresPool,
   input: Readonly<{
     subscriptionId: string; subscriberId: string; creatorId: string;
