@@ -404,7 +404,7 @@ export default {
         const pspProviderRefs=providerRefs.filter(source=>source.capabilityType==='PAYMENT_PROCESSING')
         if(taxProviderRefs.length!==1||pspProviderRefs.length!==1)throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
         const suppliedCorrelationId=request.headers.get('X-LuckRead-Correlation-Id')?.trim()??''
-        const correlationId=suppliedCorrelationId.length>0&&suppliedCorrelationId.length<=128&&!/[\\u0000-\\u001f\\u007f]/.test(suppliedCorrelationId)?suppliedCorrelationId:crypto.randomUUID()
+        const correlationId=suppliedCorrelationId.length>0&&suppliedCorrelationId.length<=128&&!/[\u0000-\u001f\u007f]/.test(suppliedCorrelationId)?suppliedCorrelationId:crypto.randomUUID()
         for(const source of providerRefs){
           if(typeof source.providerId!=='string'||typeof source.providerReference!=='string'||typeof source.evidenceRef!=='string'||!/^pcrd_[A-Za-z0-9_-]{12,100}$/.test(source.evidenceRef)||source.jurisdiction!==body.marketCode)throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
           const capabilityVerification=await w06.fetch(new Request('https://luckread-w06.internal/internal/provider-capability-reviews/verify-approved-decision',{
