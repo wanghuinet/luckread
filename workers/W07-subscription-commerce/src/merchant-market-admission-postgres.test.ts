@@ -34,6 +34,8 @@ function poolWith(rows: Array<Record<string, unknown>> = [row], failure?: Error)
   return { db: { query, connect: vi.fn() } as unknown as W07WebhookPostgresPool, query }
 }
 
+const resolve = (db: W07WebhookPostgresPool, creator = 'creator_01', market = 'US-CA', review = async () => true, provider = async () => true) => resolveActiveCreatorMarketAdmission(db, creator, market, review, provider)
+
 describe('W07 active Creator market admission resolver', () => {
   const verifyProvider=async()=>true
   const resolve=(db:W07WebhookPostgresPool,creator='creator_01',market='US-CA',review=async()=>true,provider=verifyProvider)=>resolveActiveCreatorMarketAdmission(db,creator,market,review,provider)
