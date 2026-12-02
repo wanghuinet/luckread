@@ -21,6 +21,17 @@ describe('W07 read-only membership market eligibility', () => {
     })
   })
 
+  it('passes a validated flexible-plan amount only as an offer-resolution input', async () => {
+    const resolveAdmission = vi.fn(async () => ({ admissionId: 'admission_private' }))
+    await resolveMembershipMarketEligibility({
+      planId, marketCode: 'SG', selectedAmountMinor: 1250,
+      resolveAdmission, now: () => now,
+    })
+    expect(resolveAdmission).toHaveBeenCalledWith({
+      items: [{ itemRef: planId, quantity: 1, selectedAmountMinor: 1250 }],
+    })
+  })
+
   it('returns a safe unavailable result when the offer or exact market is not admitted', async () => {
     const resolveAdmission = vi.fn(async () => {
       throw new SubscriptionRuntimeError('RESOURCE_NOT_FOUND', 404)
