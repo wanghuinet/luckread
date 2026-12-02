@@ -13,7 +13,6 @@ CREATE TABLE provider_capability_review_requests (
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
   version BIGINT NOT NULL DEFAULT 1 CHECK (version >= 1),
-  UNIQUE(provider_id, capability_type, market_code, provider_reference)
 );
 CREATE INDEX ix_provider_capability_review_queue
   ON provider_capability_review_requests(status, created_at, review_request_id);

@@ -17,7 +17,7 @@ const sourceBytes=await readFile(new URL('../../../../'+sourcePath,import.meta.u
 const sha256=value=>createHash('sha256').update(value).digest('hex')
 const pool=new Pool({connectionString,max:2,connectionTimeoutMillis:5000})
 const client=await pool.connect()
-const checks={exactThreeTables:false,threeExplicitIndexes:false,fiveConstraintIndexes:false,twoAppendOnlyTriggers:false,oneTriggerFunction:false,noForeignKeys:false,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false,emptyBusinessTables:false}
+const checks={exactThreeTables:false,threeExplicitIndexes:false,fourConstraintIndexes:false,twoAppendOnlyTriggers:false,oneTriggerFunction:false,noForeignKeys:false,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false,emptyBusinessTables:false}
 const marker='pcr-pg18-'+randomUUID().replaceAll('-','')
 try{
  const catalog=await client.query(`
@@ -30,9 +30,9 @@ try{
  (SELECT count(*)::int FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid WHERE t.relname IN ('provider_capability_review_requests','provider_capability_review_decisions','provider_capability_review_idempotency') AND c.contype='f') AS foreign_keys,
  (SELECT (SELECT count(*) FROM provider_capability_review_requests)+(SELECT count(*) FROM provider_capability_review_decisions)+(SELECT count(*) FROM provider_capability_review_idempotency))::int AS business_rows`)
  const c=catalog.rows[0]
- checks.exactThreeTables=c.tables===3;checks.threeExplicitIndexes=c.explicit_indexes===3;checks.fiveConstraintIndexes=c.constraint_indexes===5
+ checks.exactThreeTables=c.tables===3;checks.threeExplicitIndexes=c.explicit_indexes===3;checks.fourConstraintIndexes=c.constraint_indexes===4
  checks.twoAppendOnlyTriggers=c.triggers===2;checks.oneTriggerFunction=c.trigger_functions===1;checks.noForeignKeys=c.foreign_keys===0;checks.emptyBusinessTables=c.business_rows===0
- assert.deepEqual(checks,{exactThreeTables:true,threeExplicitIndexes:true,fiveConstraintIndexes:true,twoAppendOnlyTriggers:true,oneTriggerFunction:true,noForeignKeys:true,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false,emptyBusinessTables:true})
+ assert.deepEqual(checks,{exactThreeTables:true,threeExplicitIndexes:true,fourConstraintIndexes:true,twoAppendOnlyTriggers:true,oneTriggerFunction:true,noForeignKeys:true,updateRejected:false,deleteRejected:false,fixtureRollbackVerified:false,emptyBusinessTables:true})
  await client.query('BEGIN')
  await client.query(`INSERT INTO provider_capability_review_decisions
  (decision_id,review_request_id,provider_id,capability_type,market_code,provider_reference,outcome,reviewer_user_id,reviewer_scope,reason_code,evidence_refs_json,effective_at,expires_at,created_at)

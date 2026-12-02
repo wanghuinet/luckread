@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS provider_capability_review_requests (
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   version INTEGER NOT NULL DEFAULT 1,
-  UNIQUE(provider_id, capability_type, market_code, provider_reference)
 );
 CREATE TABLE IF NOT EXISTS provider_capability_review_decisions (
   decision_id TEXT PRIMARY KEY NOT NULL,

@@ -333,7 +333,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
       ]) ||
       w06ProviderSchema.totals?.tables !== 3 ||
       w06ProviderSchema.totals?.explicitIndexes !== 3 ||
-      w06ProviderSchema.totals?.constraintIndexes !== 5 ||
+      w06ProviderSchema.totals?.constraintIndexes !== 4 ||
       w06ProviderSchema.totals?.triggers !== 2 ||
       w06ProviderSchema.totals?.triggerFunctions !== 1 ||
       w06ProviderSchema.totals?.foreignKeys !== 0 ||
