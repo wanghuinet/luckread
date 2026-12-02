@@ -12,6 +12,7 @@ const paths = {
   entityBoundary: 'contracts/transport/d1-03-entity-owner-boundary.v1.json',
   domainMaster: 'docs/09-D1-DOMAIN-MASTER-v1.0.md',
   w06OwnerGenerator: 'workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs',
+  w06MigrationReadme: 'workers/W06-governance/migrations/README.md',
   ownerBoundaryVerifier: 'scripts/verify-d1-03-entity-owner-boundary.mjs',
   accessBoundary: 'contracts/transport/worker-d1-access-boundary.v1.json',
   w06Schema: 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json',
@@ -139,7 +140,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     pinnedPaths.add(pin.path)
   }
   for (const requiredPath of [
-    paths.sharedRunner, paths.manifest, paths.entityBoundary, paths.domainMaster, paths.w06OwnerGenerator, paths.ownerBoundaryVerifier, paths.accessBoundary,
+    paths.sharedRunner, paths.manifest, paths.entityBoundary, paths.domainMaster, paths.w06OwnerGenerator, paths.w06MigrationReadme, paths.ownerBoundaryVerifier, paths.accessBoundary,
     paths.w06Schema, paths.w06MarketSchema, paths.w06JurisdictionSchema, paths.w06ProviderSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
     paths.w06MarketArtifact, paths.w06MarketSource, paths.w06JurisdictionArtifact, paths.w06JurisdictionSource, paths.w06ProviderArtifact, paths.w06ProviderSource, paths.w06ProviderVerifier, paths.w06ProviderWorkflow,
     paths.w09Artifact, paths.w10Artifact,
