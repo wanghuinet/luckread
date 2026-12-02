@@ -7,6 +7,7 @@ on:
       - '.github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml'
       - 'contracts/database/neon-d1-04-shared-migration-manifest.v1.json'
       - 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json'
+      - 'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json'
       - 'contracts/database/neon-d1-04-w07-order-payment-schema.v1.json'
       - 'contracts/database/neon-schema-migration-ledger.v1.json'
       - 'contracts/persistence/ORDER-D1-04-persistence.v1.json'
@@ -91,6 +92,10 @@ jobs:
           set -euo pipefail
           psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql
+          psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \\
+            --file workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0008_w07_d1_04_buyer_jurisdiction_evidence.sql
+          psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \\
+            --file workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql
       - name: Verify catalog, merchant ownership, qualification, staff scope and rollback semantics
         env:
           W07_D104_SCHEMA_DATABASE_URL: postgresql://schema_generator:schema_local_only@127.0.0.1:5432/luckread_finance_schema
