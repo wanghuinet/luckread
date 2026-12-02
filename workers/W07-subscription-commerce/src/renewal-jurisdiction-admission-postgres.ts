@@ -136,18 +136,18 @@ export async function resolveRenewalAdmissionSnapshot(
   financeDb: W07WebhookPostgresPool,
   input: Readonly<{
     subscriptionId: string; subscriberId: string; creatorId: string;
-    planId: string; entitlementSnapshotRef: string | null; now: string;
+    entitlementSnapshotRef: string | null; now: string;
   }>,
   verifiers: RenewalAdmissionVerifiers,
 ): Promise<RenewalAdmissionSnapshot> {
   if (!bounded(input.subscriptionId) || !bounded(input.subscriberId) ||
-      !bounded(input.creatorId) || !bounded(input.planId) ||
+      !bounded(input.creatorId) ||
       !Number.isFinite(Date.parse(input.now)) || new Date(input.now).toISOString() !== input.now) invalid()
   const source = parseEntitlementRef(input.entitlementSnapshotRef)
   let orderRows: DbRow[]
   try {
     const result = await financeDb.query<DbRow>(
-      "SELECT o.customer_id, o.status AS order_status, l.order_line_id, l.item_type, l.item_ref, l.item_snapshot_json " +
+      "SELECT o.customer_id, o.status AS order_status, l.order_line_id, l.item_type, l.item_ref, l.item_version, l.item_snapshot_json " +
       "FROM orders o INNER JOIN order_lines l ON l.order_id=o.order_id " +
       "WHERE o.order_id=$1 AND l.order_line_id=$2 LIMIT 1",
       [source.orderId, source.lineId],
@@ -158,8 +158,10 @@ export async function resolveRenewalAdmissionSnapshot(
   if (!order || order.customer_id !== input.subscriberId ||
       !['CONFIRMED', 'COMPLETED'].includes(String(order.order_status)) ||
       order.order_line_id !== source.lineId || order.item_type !== 'MEMBERSHIP_PLAN' ||
-      order.item_ref !== input.planId) invalid()
+      !bounded(order.item_ref) || !bounded(order.item_version)) invalid()
   const item = parseJson(order.item_snapshot_json)
+  if (item.planId !== order.item_ref || !positive(item.planVersion) ||
+      String(item.planVersion) !== order.item_version || item.creatorId !== input.creatorId) invalid()
   const admission = parseJson(item.luckreadMarketAdmission)
   const declaration = parseJson(admission.buyerMarketDeclaration)
   const sellerAdmissionMarketCode = admission.marketCode
