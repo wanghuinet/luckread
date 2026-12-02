@@ -114,14 +114,14 @@
       "result": "W06-owned review request."
     },
     {
-      "service": "W07",
+      "caller": "W07",
+      "target": "W06",
       "method": "POST",
       "path": "/internal/provider-capability-reviews/verify-approved-decision",
-      "forwardTo": {
-        "service": "W06",
-        "method": "POST",
-        "path": "/internal/provider-capability-reviews/verify-approved-decision"
-      },
+      "invokedBy": [
+        "jurisdiction policy draft persistence",
+        "every order admission"
+      ],
       "principal": "W07 service identity",
       "body": {
         "required": [
