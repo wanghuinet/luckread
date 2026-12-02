@@ -14,6 +14,16 @@ import {
 import { resolveCookieSubscriptionPrincipal, callW07Subscription, W07SubscriptionClientError } from '../../../../../subscription/w07-subscription-client.js'
 import { W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
 
+function noStore(response: Response): Response {
+  const headers = new Headers(response.headers)
+  headers.set('cache-control', 'no-store')
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}
+
 /** Read-only eligibility check; W07 re-resolves live seller, market, W06 policy and provider evidence. */
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -40,7 +50,7 @@ export async function GET(request: Request): Promise<Response> {
       principal,
       resolvedBuyerMarketCode: buyerMarketCode,
     })
-    if (!response.ok) return response
+    if (!response.ok) return noStore(response)
     const payload: unknown = await response.clone().json().catch((): null => null)
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
       return orderAdapterError(503, 'ELIGIBILITY_RESPONSE_INVALID', 'Market eligibility could not be verified')
@@ -53,7 +63,7 @@ export async function GET(request: Request): Promise<Response> {
         !Number.isFinite(Date.parse((data as Record<string, unknown>).checkedAt as string))) {
       return orderAdapterError(503, 'ELIGIBILITY_RESPONSE_INVALID', 'Market eligibility could not be verified')
     }
-    return response
+    return noStore(response)
   } catch (error) {
     if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return orderAdapterError(error.status, error.code, error.message)
