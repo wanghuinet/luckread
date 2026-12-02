@@ -91,7 +91,7 @@ describe('W07 independent renewal jurisdiction admission', () => {
   it('traces the immutable buyer declaration and independently admits the RENEWAL policy', async () => {
     const f = database()
     const verify = verifiers()
-    const result = await resolveRenewalAdmissionSnapshot(f.db, f.db, input, verify)
+    const result = await resolveRenewalAdmissionSnapshot(f.db, input, verify)
 
     expect(result.transactionType).toBe('RENEWAL')
     expect(result.creatorMarket.marketCode).toBe('US-CA')
@@ -117,37 +117,37 @@ describe('W07 independent renewal jurisdiction admission', () => {
 
   it('fails closed when the original order-line evidence is missing or belongs to another subscriber', async () => {
     const missing = database({ order: [] })
-    await expect(resolveRenewalAdmissionSnapshot(missing.db, missing.db, input, verifiers()))
+    await expect(resolveRenewalAdmissionSnapshot(missing.db, input, verifiers()))
       .rejects.toThrow('W07_RENEWAL_ADMISSION_INVALID')
     const wrongOwner = database({ order: [{ ...orderRow, customer_id: 'attacker' }] })
-    await expect(resolveRenewalAdmissionSnapshot(wrongOwner.db, wrongOwner.db, input, verifiers()))
+    await expect(resolveRenewalAdmissionSnapshot(wrongOwner.db, input, verifiers()))
       .rejects.toThrow('W07_RENEWAL_ADMISSION_INVALID')
   })
 
   it('does not reuse an INITIAL policy receipt for a renewal', async () => {
     const f = database({ policy: [{ ...policyRow, transaction_type: 'INITIAL' }] })
-    await expect(resolveRenewalAdmissionSnapshot(f.db, f.db, input, verifiers()))
+    await expect(resolveRenewalAdmissionSnapshot(f.db, input, verifiers()))
       .rejects.toThrow('W07_RENEWAL_ADMISSION_INVALID')
   })
 
   it('fails closed when seller qualification review or a provider capability is revoked', async () => {
     const sellerRevoked = verifiers({ verifySellerReview: async () => false })
     const f1 = database()
-    await expect(resolveRenewalAdmissionSnapshot(f1.db, f1.db, input, sellerRevoked))
+    await expect(resolveRenewalAdmissionSnapshot(f1.db, input, sellerRevoked))
       .rejects.toThrow('W07_RENEWAL_ADMISSION_INVALID')
     const providerRevoked = verifiers({ verifyProviderCapability: async () => false })
     const f2 = database()
-    await expect(resolveRenewalAdmissionSnapshot(f2.db, f2.db, input, providerRevoked))
+    await expect(resolveRenewalAdmissionSnapshot(f2.db, input, providerRevoked))
       .rejects.toThrow('W07_RENEWAL_ADMISSION_INVALID')
   })
 
   it('fails closed when the policy approval is unavailable or the renewal policy is absent', async () => {
     const noPolicy = database({ policy: [] })
-    await expect(resolveRenewalAdmissionSnapshot(noPolicy.db, noPolicy.db, input, verifiers()))
+    await expect(resolveRenewalAdmissionSnapshot(noPolicy.db, input, verifiers()))
       .rejects.toThrow('W07_RENEWAL_ADMISSION_INVALID')
     const unavailable = verifiers({ verifyPolicyDecision: async () => { throw new Error('W06 unavailable') } })
     const f = database()
-    await expect(resolveRenewalAdmissionSnapshot(f.db, f.db, input, unavailable))
+    await expect(resolveRenewalAdmissionSnapshot(f.db, input, unavailable))
       .rejects.toThrow('W07_RENEWAL_ADMISSION_UNAVAILABLE')
   })
 })
