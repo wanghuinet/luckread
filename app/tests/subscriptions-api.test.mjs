@@ -14,6 +14,7 @@ const {
   createMembershipPaymentIntent,
   createSubscriptionPlanUpgradeCheckout,
   fetchActiveMembershipPlansPage,
+  fetchMembershipMarketEligibility,
   fetchMySubscription,
   fetchMySubscriptionsPage,
   fetchSavedPaymentMethods,
@@ -55,6 +56,24 @@ test('loads the signed-in subscriber list through the canonical W01 route', asyn
   expect(calls[0]?.options.method).toBe('GET');
   expect(calls[0]?.options.signal).toBe(controller.signal);
   expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
+});
+
+test('checks membership market eligibility through W01 without creating an order', async () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  await fetchMembershipMarketEligibility(planId, 'SG', { expectedAccountId: 'viewer-a' });
+
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.path).toBe('/commerce/market-eligibility?planId=' + planId + '&buyerMarketCode=SG');
+  expect(calls[0]?.options.method).toBe('GET');
+  expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
+  expect(calls[0]?.options.body).toBeUndefined();
+});
+
+test('rejects invalid market eligibility inputs before calling W01', () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  expect(() => fetchMembershipMarketEligibility('bad-plan', 'SG')).toThrow('valid published membership plan ID');
+  expect(() => fetchMembershipMarketEligibility(planId, 'sg')).toThrow('valid buyer billing country/region');
+  expect(calls).toHaveLength(0);
 });
 
 test('loads a single subscriber-owned subscription through the canonical W01 route', async () => {
