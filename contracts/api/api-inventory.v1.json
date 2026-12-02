@@ -438,6 +438,9 @@
         "workers/W05-social/src/social-closure-runtime.ts",
         "workers/W06-governance/src/index.ts"
       ]
+    },
+    "getCommerceMarketEligibility": {
+      "status": "IMPLEMENTED"
     }
   }
 }
