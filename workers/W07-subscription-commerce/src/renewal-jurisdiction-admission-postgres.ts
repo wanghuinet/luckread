@@ -26,9 +26,9 @@ export type RenewalAdmissionSnapshot = Readonly<{
   productType: 'SUBSCRIPTION'
   creatorId: string
   creatorMarket: Readonly<{
-    marketCode: string; merchantId: string; admissionId: string;
-    admissionVersion: number; associationVersion: number; declarationVersion: number;
-    reviewDecisionRef: string; sellerQualificationRef: string
+    marketCode: string; sellerAdmissionMarketCode: string; sellerTaxResidenceCountry: string;
+    merchantId: string; admissionId: string; admissionVersion: number;
+    associationVersion: number; declarationVersion: number; reviewDecisionRef: string; sellerQualificationRef: string
   }>
   buyerMarket: Readonly<{
     marketCode: string; evidenceType: 'BUYER_DECLARATION';
@@ -160,11 +160,15 @@ export async function resolveRenewalAdmissionSnapshot(
   const item = parseJson(order.item_snapshot_json)
   const admission = parseJson(item.luckreadMarketAdmission)
   const declaration = parseJson(admission.buyerMarketDeclaration)
-  const creatorMarketCode = admission.marketCode
+  const sellerAdmissionMarketCode = admission.marketCode
+  const creatorMarketCode = admission.sellerEstablishmentCountry
+  const sellerTaxResidenceCountry = admission.sellerTaxResidenceCountry
   const buyerMarketCode = declaration.marketCode
   if (admission.creatorId !== input.creatorId ||
       !bounded(admission.merchantId) || !bounded(admission.admissionId) ||
-      !MARKET_CODE.test(String(creatorMarketCode)) ||
+      !/^[A-Z]{2}$/.test(String(creatorMarketCode)) ||
+      !/^[A-Z]{2}$/.test(String(sellerTaxResidenceCountry)) ||
+      !MARKET_CODE.test(String(sellerAdmissionMarketCode)) ||
       declaration.evidenceType !== 'BUYER_DECLARATION' ||
       declaration.evidenceStatus !== 'DECLARED_UNVERIFIED' ||
       !MARKET_CODE.test(String(buyerMarketCode)) ||
@@ -190,7 +194,7 @@ export async function resolveRenewalAdmissionSnapshot(
       "AND q.status='APPROVED' AND (q.expires_at IS NULL OR q.expires_at>$3::timestamptz) " +
       "WHERE a.state='ACTIVE' AND a.effective_at<=$3::timestamptz " +
       "AND (a.expires_at IS NULL OR a.expires_at>$3::timestamptz) LIMIT 1",
-      [input.creatorId, creatorMarketCode, input.now],
+      [input.creatorId, sellerAdmissionMarketCode, input.now],
     )
     sellerRows = result.rows
   } catch { return unavailable() }
@@ -206,7 +210,7 @@ export async function resolveRenewalAdmissionSnapshot(
   try {
     sellerVerified = await verifiers.verifySellerReview({
       decisionId: seller.review_decision_ref as string, creatorId: input.creatorId,
-      merchantId: seller.merchant_id as string, marketCode: creatorMarketCode as string,
+      merchantId: seller.merchant_id as string, marketCode: sellerAdmissionMarketCode as string,
       associationVersion, declarationVersion, policyVersion: seller.legal_policy_ref as string,
     })
   } catch { return unavailable() }
@@ -280,7 +284,8 @@ export async function resolveRenewalAdmissionSnapshot(
     productType: 'SUBSCRIPTION',
     creatorId: input.creatorId,
     creatorMarket: {
-      marketCode: creatorMarketCode as string, merchantId: seller.merchant_id as string,
+      marketCode: creatorMarketCode as string, sellerAdmissionMarketCode: sellerAdmissionMarketCode as string,
+      sellerTaxResidenceCountry: sellerTaxResidenceCountry as string, merchantId: seller.merchant_id as string,
       admissionId: seller.admission_id as string, admissionVersion, associationVersion,
       declarationVersion, reviewDecisionRef: seller.review_decision_ref as string,
       sellerQualificationRef: seller.seller_qualification_ref as string,
