@@ -774,6 +774,25 @@ export default {
               return !!payload&&typeof payload==='object'&&!Array.isArray(payload)&&
                 (payload as Record<string,unknown>).verified===true
             },
+            async (policy) => {
+              const response=await w06.fetch(new Request('https://luckread-w06.internal/internal/jurisdiction-policy-reviews/verify-approved-decision',{
+                method:'POST',
+                headers:{
+                  'content-type':'application/json',
+                  'X-LuckRead-Caller':'W07',
+                  'X-LuckRead-Transport-Version':'1.0',
+                  'X-LuckRead-Principal-User-Id':'W07',
+                  'X-LuckRead-Principal-Layer':'L7',
+                  'X-LuckRead-Correlation-Id':request.headers.get('X-LuckRead-Correlation-Id')?.trim()||crypto.randomUUID(),
+                  'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-',''),
+                },
+                body:JSON.stringify(policy),
+              }))
+              if(!response.ok)throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+              const payload:unknown=await response.json().catch(()=>null)
+              return !!payload&&typeof payload==='object'&&!Array.isArray(payload)&&
+                (payload as Record<string,unknown>).verified===true
+            },
           )
           return { ...admission, buyerMarketDeclaration: {
             marketCode, evidenceType: 'BUYER_DECLARATION' as const,
