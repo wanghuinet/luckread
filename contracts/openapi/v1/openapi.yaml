@@ -6054,7 +6054,7 @@ paths:
       tags: [Commerce]
       summary: Check membership offer eligibility in a buyer-declared market
       description: >-
-        Read-only preflight. W01 authenticates the buyer, requires order.create
+        Read-only preflight. W01 authenticates the buyer, requires order.read
         permission, validates the explicit buyer billing market and forwards it
         only through the trusted W01-to-W07 Service Binding context. W07 rechecks
         the exact plan against current creator/merchant market admission, seller
