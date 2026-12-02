@@ -93,9 +93,9 @@ jobs:
           set -euo pipefail
           psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql
-          psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \\
+          psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0008_w07_d1_04_buyer_jurisdiction_evidence.sql
-          psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \\
+          psql "$W07_D104_SCHEMA_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql
       - name: Verify catalog, merchant ownership, qualification, staff scope and rollback semantics
         env:
