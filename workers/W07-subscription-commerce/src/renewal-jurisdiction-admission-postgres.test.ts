@@ -15,6 +15,7 @@ const snapshot = {
     marketCode: 'SG',
     evidenceType: 'BUYER_DECLARATION',
     evidenceStatus: 'DECLARED_UNVERIFIED',
+    resolvedAt: now,
   },
 }
 const orderRow = {
