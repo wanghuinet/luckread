@@ -11,6 +11,8 @@ on:
       - 'contracts/transport/worker-d1-access-boundary.v1.json'
       - 'workers/W07-subscription-commerce/migrations-d1-04/0007_payment_method_revocation_requests.sql'
       - 'workers/W07-subscription-commerce/src/renewal-runtime.ts'
+      - 'workers/W07-subscription-commerce/src/renewal-jurisdiction-admission-postgres.ts'
+      - 'workers/W07-subscription-commerce/src/renewal-jurisdiction-admission-postgres.test.ts'
       - 'workers/W07-subscription-commerce/src/mandate-webhook-postgres-persistence.ts'
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/**'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/**'
@@ -104,6 +106,15 @@ jobs:
         run: |
           node --check ../../workers/W07-subscription-commerce/scripts/neon-d1-04/rehearse-mandate-webhook-postgres-runtime.mjs
           node --import=tsx/esm ../../workers/W07-subscription-commerce/scripts/neon-d1-04/rehearse-mandate-webhook-postgres-runtime.mjs
+
+      - name: Rehearse W07 renewal jurisdiction admission against PostgreSQL 18
+        working-directory: workers/W02-identity
+        env:
+          W07_RENEWAL_ADMISSION_POSTGRES_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/luckread_finance_schema
+          W07_RENEWAL_ADMISSION_POSTGRES_REPORT: ../../artifacts/neon/w07-renewal-admission-postgres-runtime-postflight.json
+        run: |
+          node --check ../../workers/W07-subscription-commerce/scripts/neon-d1-04/rehearse-renewal-jurisdiction-admission-postgres-runtime.mjs
+          node --import=tsx/esm ../../workers/W07-subscription-commerce/scripts/neon-d1-04/rehearse-renewal-jurisdiction-admission-postgres-runtime.mjs
       - name: Upload exact local rehearsal sources
         if: always()
         uses: actions/upload-artifact@v4
@@ -114,5 +125,6 @@ jobs:
             contracts/database/neon-d1-04-w07-payment-method-revocation-schema.v1.json
             workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-payment-method-revocation-postgres-schema.sql
             artifacts/neon/w07-mandate-webhook-postgres-runtime-postflight.json
+            artifacts/neon/w07-renewal-admission-postgres-runtime-postflight.json
           if-no-files-found: error
           retention-days: 30
