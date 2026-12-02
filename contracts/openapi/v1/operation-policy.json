@@ -667,7 +667,7 @@
         "mode": "permission"
       },
       "permissions": [
-        "order.create"
+        "order.read"
       ],
       "auditRequired": false,
       "optimisticLockRequired": false,
