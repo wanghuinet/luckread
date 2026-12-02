@@ -6,6 +6,7 @@ export type RenewalMembershipCandidateRow = Readonly<{
   plan_id: string
   plan_version: number
   creator_id: string | null
+  entitlement_snapshot_ref: string | null
   status: string
   current_period_start: string
   current_period_end: string
@@ -26,6 +27,7 @@ export type RenewalChargeSubscriptionRow = Readonly<{
   plan_id: string
   plan_version: number
   creator_id: string | null
+  entitlement_snapshot_ref: string | null
   status: string
   current_period_end: string
   trial_started_at: string | null
@@ -46,7 +48,7 @@ export async function readDueRenewalMembershipsPostgres(
 ): Promise<RenewalMembershipCandidateRow[]> {
   try {
     const result = await pool.query<RenewalMembershipCandidateRow & Record<string, unknown>>(
-      'SELECT s.subscription_id, s.subscriber_id, s.plan_id, s.plan_version, s.creator_id, s.status, ' +
+      'SELECT s.subscription_id, s.subscriber_id, s.plan_id, s.plan_version, s.creator_id, s.entitlement_snapshot_ref, s.status, ' +
       `to_char(s.current_period_start AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS current_period_start, ` +
       `to_char(s.current_period_end AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS current_period_end, ` +
       `to_char(s.trial_started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS trial_started_at, ` +
@@ -75,7 +77,7 @@ export async function readRenewalChargeSubscriptionPostgres(
 ): Promise<RenewalChargeSubscriptionRow | null> {
   try {
     const result = await pool.query<RenewalChargeSubscriptionRow & Record<string, unknown>>(
-      'SELECT subscription_id, subscriber_id, plan_id, plan_version, creator_id, status, ' +
+      'SELECT subscription_id, subscriber_id, plan_id, plan_version, creator_id, entitlement_snapshot_ref, status, ' +
       `to_char(current_period_end AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS current_period_end, ` +
       `to_char(trial_started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS trial_started_at, ` +
       `to_char(trial_ends_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS trial_ends_at, ` +
