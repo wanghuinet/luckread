@@ -31,22 +31,31 @@ export async function GET(request: Request): Promise<Response> {
     const keys = [...url.searchParams.keys()]
     const planId = url.searchParams.get('planId') ?? ''
     const buyerMarketCode = validateBuyerMarketCode(url.searchParams.get('buyerMarketCode'))
+    const selectedAmountText = url.searchParams.get('selectedAmountMinor')
+    const selectedAmountMinor = selectedAmountText === null ? undefined : Number(selectedAmountText)
     if (
-      keys.length !== 2 ||
-      new Set(keys).size !== 2 ||
+      (keys.length !== 2 && keys.length !== 3) ||
+      new Set(keys).size !== keys.length ||
       !keys.includes('planId') ||
       !keys.includes('buyerMarketCode') ||
+      keys.some((key) => !['planId', 'buyerMarketCode', 'selectedAmountMinor'].includes(key)) ||
       url.searchParams.getAll('planId').length !== 1 ||
       url.searchParams.getAll('buyerMarketCode').length !== 1 ||
+      url.searchParams.getAll('selectedAmountMinor').length > 1 ||
+      (selectedAmountText !== null &&
+        (!/^[1-9][0-9]*$/.test(selectedAmountText) ||
+          !Number.isSafeInteger(selectedAmountMinor) || selectedAmountMinor! > 2_147_483_647)) ||
       !PLAN_ID.test(planId) ||
       !buyerMarketCode
     ) {
       return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid plan and buyer billing country/region are required')
     }
 
+    const internalQuery = new URLSearchParams({ planId })
+    if (selectedAmountMinor !== undefined) internalQuery.set('selectedAmountMinor', String(selectedAmountMinor))
     return await callW07Subscription({
       request,
-      pathname: '/commerce/market-eligibility?planId=' + encodeURIComponent(planId),
+      pathname: '/commerce/market-eligibility?' + internalQuery.toString(),
       method: 'GET',
       principal,
       resolvedBuyerMarketCode: buyerMarketCode,
