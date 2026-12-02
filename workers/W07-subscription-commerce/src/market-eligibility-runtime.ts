@@ -19,10 +19,13 @@ const MARKET_CODE = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/
 export async function resolveMembershipMarketEligibility(input: Readonly<{
   planId: string
   marketCode: string
+  selectedAmountMinor?: number
   resolveAdmission: (orderInput: unknown) => Promise<unknown>
   now?: () => string
 }>): Promise<MembershipMarketEligibility> {
-  if (!PLAN_ID.test(input.planId) || !MARKET_CODE.test(input.marketCode)) {
+  if (!PLAN_ID.test(input.planId) || !MARKET_CODE.test(input.marketCode) ||
+      (input.selectedAmountMinor !== undefined &&
+        (!Number.isSafeInteger(input.selectedAmountMinor) || input.selectedAmountMinor < 1 || input.selectedAmountMinor > 2_147_483_647))) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   }
   const checkedAt = (input.now ?? (() => new Date().toISOString()))()
@@ -31,7 +34,8 @@ export async function resolveMembershipMarketEligibility(input: Readonly<{
   }
   try {
     await input.resolveAdmission({
-      items: [{ itemRef: input.planId, quantity: 1 }],
+      items: [{ itemRef: input.planId, quantity: 1,
+        ...(input.selectedAmountMinor === undefined ? {} : { selectedAmountMinor: input.selectedAmountMinor }) }],
     })
     return {
       eligible: true,
