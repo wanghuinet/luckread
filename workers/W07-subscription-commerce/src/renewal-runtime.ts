@@ -68,6 +68,11 @@ import {
   type RenewalMembershipCandidateRow,
   type RenewalChargeSubscriptionRow,
 } from './renewal-membership-postgres.js';
+import {
+  createRenewalAdmissionVerifiers,
+  resolveRenewalAdmissionSnapshot,
+  type RenewalAdmissionSnapshot,
+} from './renewal-jurisdiction-admission-postgres.js';
 
 type RenewalMembershipStore = W07WebhookPostgresPool;
 
@@ -89,12 +94,60 @@ export class RenewalRuntimeError extends Error {
 }
 
 export type RenewalRuntimeEnv = W07PaymentMethodReadRuntimeEnv & W07MembershipDatabaseRuntimeEnv & Readonly<{
+  W06_GOVERNANCE?: Fetcher;
   HYPERSWITCH_ENVIRONMENT?: string | null;
   HYPERSWITCH_API_KEY?: string | null;
   HYPERSWITCH_MERCHANT_ID?: string | null;
 }>;
 
 type RenewalSubscriptionRow = RenewalMembershipCandidateRow;
+
+async function resolveAdmissionForSubscription(
+  env: RenewalRuntimeEnv,
+  membershipStore: RenewalMembershipStore,
+  financeStore: RenewalCycleStore,
+  subscription: RenewalSubscriptionRow | RenewalChargeSubscriptionRow,
+  now: string,
+  dependencies: RenewalRuntimeDependencies,
+): Promise<RenewalAdmissionSnapshot> {
+  if (!subscription.creator_id || !subscription.entitlement_snapshot_ref) {
+    throw new RenewalRuntimeError('RENEWAL_ORIGINAL_ADMISSION_MISSING', 409);
+  }
+  if (dependencies.resolveRenewalAdmission) {
+    return dependencies.resolveRenewalAdmission({
+      membershipStore, financeStore, subscription: {
+        subscription_id: subscription.subscription_id, subscriber_id: subscription.subscriber_id,
+        creator_id: subscription.creator_id, plan_id: subscription.plan_id,
+        entitlement_snapshot_ref: subscription.entitlement_snapshot_ref,
+      }, now,
+    });
+  }
+  const w06 = env.W06_GOVERNANCE;
+  if (!w06) throw new RenewalRuntimeError('SERVICE_UNAVAILABLE', 503);
+  try {
+    return await resolveRenewalAdmissionSnapshot(financeStore, {
+      subscriptionId: subscription.subscription_id,
+      subscriberId: subscription.subscriber_id,
+      creatorId: subscription.creator_id,
+      entitlementSnapshotRef: subscription.entitlement_snapshot_ref,
+      now,
+    }, createRenewalAdmissionVerifiers(w06));
+  } catch (error) {
+    if (error instanceof RenewalRuntimeError) throw error;
+    if (error instanceof Error && error.message === 'W07_RENEWAL_ADMISSION_INVALID') {
+      throw new RenewalRuntimeError('RENEWAL_ADMISSION_INVALID', 409);
+    }
+    throw new RenewalRuntimeError('SERVICE_UNAVAILABLE', 503);
+  }
+}
+
+function sameRenewalAdmission(a: RenewalAdmissionSnapshot, b: RenewalAdmissionSnapshot): boolean {
+  return JSON.stringify(a.creatorMarket) === JSON.stringify(b.creatorMarket) &&
+    JSON.stringify(a.buyerMarket) === JSON.stringify(b.buyerMarket) &&
+    JSON.stringify(a.policy) === JSON.stringify(b.policy) &&
+    a.creatorId === b.creatorId && a.transactionType === b.transactionType &&
+    a.productType === b.productType;
+}
 
 type RenewalOfferSnapshot = Readonly<{
   subscriptionId: string;
@@ -108,6 +161,7 @@ type RenewalOfferSnapshot = Readonly<{
   priceMinor: number;
   currency: string;
   benefits: string[];
+  renewalAdmission: RenewalAdmissionSnapshot;
 }>;
 
 type ActiveMandateRow = Readonly<{
@@ -129,6 +183,7 @@ export type RenewalRuntimeDependencies = Readonly<{
   getMembershipPostgresPool?: (env: RenewalRuntimeEnv) => W07WebhookPostgresPool;
   getRenewalCycleStore?: (env: RenewalRuntimeEnv) => RenewalCycleStore;
   getOrderCreateStore?: (env: RenewalRuntimeEnv) => OrderCreatePersistenceStore | undefined;
+  resolveRenewalAdmission?: (input: Readonly<{ membershipStore: RenewalMembershipStore; financeStore: RenewalCycleStore; subscription: Readonly<{ subscription_id: string; subscriber_id: string; creator_id: string | null; plan_id: string; entitlement_snapshot_ref: string | null }>; now: string }>) => Promise<RenewalAdmissionSnapshot>;
 }>;
 
 /**
@@ -292,7 +347,11 @@ function parseOfferSnapshot(raw: string): RenewalOfferSnapshot {
       typeof value.currency !== 'string' || !/^[A-Z]{3}$/.test(value.currency) ||
       !Array.isArray(value.benefits) || value.benefits.length > 20 ||
       value.benefits.some((item) => typeof item !== 'string' || item.length < 1 || item.length > 180) ||
-      new Set(value.benefits as string[]).size !== value.benefits.length) {
+      new Set(value.benefits as string[]).size !== value.benefits.length ||
+      !isRecord(value.renewalAdmission) || value.renewalAdmission.creatorId !== value.creatorId ||
+      value.renewalAdmission.transactionType !== 'RENEWAL' || value.renewalAdmission.productType !== 'SUBSCRIPTION' ||
+      !isRecord(value.renewalAdmission.creatorMarket) || !isRecord(value.renewalAdmission.buyerMarket) ||
+      !isRecord(value.renewalAdmission.policy) || value.renewalAdmission.policy.transactionType !== 'RENEWAL' || value.renewalAdmission.policy.productType !== 'SUBSCRIPTION') {
     throw new RenewalRuntimeError('INTEGRITY_VIOLATION', 500);
   }
   return value as RenewalOfferSnapshot;
@@ -367,6 +426,7 @@ function normalizePricingDecision(
     currency: offer.currency,
     benefits: offer.benefits,
     subscriptionRenewal,
+    renewalAdmission: offer.renewalAdmission,
   });
   if (new TextEncoder().encode(itemSnapshotJson).byteLength > 65_536) {
     throw new RenewalRuntimeError('PRICING_DECISION_INVALID', 503);
@@ -480,6 +540,7 @@ async function insertOrReadCycle(
   cycleStore: RenewalCycleStore,
   subscription: RenewalSubscriptionRow,
   merchantId: string,
+  admissionSnapshot: RenewalAdmissionSnapshot,
   now: string,
 ): Promise<RenewalCycleRow> {
   if (!['TRIALING', 'ACTIVE', 'PAST_DUE'].includes(subscription.status) ||
@@ -592,6 +653,7 @@ async function insertOrReadCycle(
     priceMinor: cyclePlan.priceMinor,
     currency: cyclePlan.currency,
     benefits: benefits as string[],
+    renewalAdmission: admissionSnapshot,
   };
   const offerSnapshotJson = JSON.stringify(offer);
   try {
@@ -691,7 +753,8 @@ export async function scanDueSubscriptionRenewals(
   const cycleIds: string[] = [];
   for (const row of rows) {
     try {
-      const cycle = await insertOrReadCycle(membershipStore, cycleStore, row, String(config.expectedMerchantId), now);
+      const admissionSnapshot = await resolveAdmissionForSubscription(env, membershipStore, cycleStore, row, now, dependencies);
+      const cycle = await insertOrReadCycle(membershipStore, cycleStore, row, String(config.expectedMerchantId), admissionSnapshot, now);
       if (cycle.state === 'AWAITING_PRICING' && dependencies.resolvePricing) {
         cycleIds.push(cycle.cycle_id);
       } else if (cycle.state === 'AWAITING_MANDATE') {
@@ -1036,6 +1099,16 @@ export async function processSubscriptionRenewalCycle(
   }
 
   let offer = parseOfferSnapshot(cycle.offer_snapshot_json);
+  const initialSubscription = await readChargeSubscriptionForRenewal(membershipStore, cycle);
+  if (!initialSubscription) {
+    cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_SUBSCRIPTION_MISSING', now);
+    return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
+  }
+  const initialAdmission = await resolveAdmissionForSubscription(env, membershipStore, cycleStore, initialSubscription, now, dependencies);
+  if (!sameRenewalAdmission(offer.renewalAdmission, initialAdmission)) {
+    cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_ADMISSION_CHANGED_BEFORE_PRICING', now);
+    return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
+  }
   if (cycle.state === 'AWAITING_PRICING') {
     if (!dependencies.resolvePricing) {
       return { cycleId, state: cycle.state, action: 'AWAITING_PRICING' };
@@ -1075,6 +1148,16 @@ export async function processSubscriptionRenewalCycle(
       cycle = await writeCycleReconciliation(cycleStore, cycle, 'MANDATE_NOT_ACTIVE', now);
       return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
     }
+    const orderSubscription = await readChargeSubscriptionForRenewal(membershipStore, cycle);
+    if (!orderSubscription) {
+      cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_SUBSCRIPTION_MISSING_BEFORE_ORDER', now);
+      return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
+    }
+    const orderAdmission = await resolveAdmissionForSubscription(env, membershipStore, cycleStore, orderSubscription, nowIso(nowFn), dependencies);
+    if (!sameRenewalAdmission(offer.renewalAdmission, orderAdmission)) {
+      cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_ADMISSION_CHANGED_BEFORE_ORDER', now);
+      return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
+    }
     const pricing = parsePricingSnapshot(cycle.pricing_snapshot_json);
     const rawRequest: CreateCommerceOrderRequest = { items: [{ itemRef: cycle.plan_id, quantity: 1 }] };
 
@@ -1103,6 +1186,16 @@ export async function processSubscriptionRenewalCycle(
     }
 
     if (!cycle.payment_id) {
+      const attemptSubscription = await readChargeSubscriptionForRenewal(membershipStore, cycle);
+      if (!attemptSubscription) {
+        cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_SUBSCRIPTION_MISSING_BEFORE_PAYMENT_ATTEMPT', now);
+        return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
+      }
+      const attemptAdmission = await resolveAdmissionForSubscription(env, membershipStore, cycleStore, attemptSubscription, nowIso(nowFn), dependencies);
+      if (!sameRenewalAdmission(offer.renewalAdmission, attemptAdmission)) {
+        cycle = await writeCycleReconciliation(cycleStore, cycle, 'RENEWAL_ADMISSION_CHANGED_BEFORE_PAYMENT_ATTEMPT', now);
+        return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
+      }
       if (cycle.attempt_number >= MAX_ATTEMPTS) {
         cycle = await writeCycleReconciliation(cycleStore, cycle, 'PAYMENT_ATTEMPT_LIMIT_REACHED', now);
         return { cycleId, state: cycle.state, action: 'RECONCILIATION_REQUIRED' };
@@ -1217,6 +1310,20 @@ export async function processSubscriptionRenewalCycle(
       return { cycleId, state: currentLease.state, action: 'SUBMISSION_IN_PROGRESS', ...(currentLease.payment_id ? { paymentId: currentLease.payment_id } : {}) };
     }
     cycle = currentLease;
+    const latestSubscription = await readChargeSubscriptionForRenewal(membershipStore, cycle);
+    if (!latestSubscription) {
+      await finishRenewalSubmissionLeasePostgres(cycleStore, cycleId, cycle.lease_token!, now,
+        strictlyAfter(now, cycle.updated_at), { state: 'RECONCILIATION_REQUIRED', providerResponseStatus: null, outcomeCode: 'RENEWAL_SUBSCRIPTION_MISSING_AT_SUBMISSION' });
+      const latest = await readCycleById(cycleStore, cycleId);
+      return { cycleId, state: latest.state, action: 'RECONCILIATION_REQUIRED' };
+    }
+    const submissionAdmission = await resolveAdmissionForSubscription(env, membershipStore, cycleStore, latestSubscription, now, dependencies);
+    if (!sameRenewalAdmission(offer.renewalAdmission, submissionAdmission)) {
+      await finishRenewalSubmissionLeasePostgres(cycleStore, cycleId, cycle.lease_token!, now,
+        strictlyAfter(now, cycle.updated_at), { state: 'RECONCILIATION_REQUIRED', providerResponseStatus: null, outcomeCode: 'RENEWAL_ADMISSION_CHANGED_AT_SUBMISSION' });
+      const latest = await readCycleById(cycleStore, cycleId);
+      return { cycleId, state: latest.state, action: 'RECONCILIATION_REQUIRED' };
+    }
     const createCharge = dependencies.createProviderCharge ?? createHyperswitchMerchantInitiatedPayment;
     let providerPayment: HyperswitchPayment;
     try {
