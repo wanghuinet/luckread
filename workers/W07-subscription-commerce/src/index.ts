@@ -505,7 +505,60 @@ export default {
             typeof body.decisionId !== 'string') {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
-
+        const suppliedCorrelationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
+        const correlationId = suppliedCorrelationId.length > 0 && suppliedCorrelationId.length <= 128 &&
+          !/[\u0000-\u001f\u007f]/.test(suppliedCorrelationId) ? suppliedCorrelationId : crypto.randomUUID()
+        const requestId = 'req_' + crypto.randomUUID().replaceAll('-', '')
+        const verification = await w06.fetch(new Request(
+          'https://luckread-w06.internal/internal/jurisdiction-policy-reviews/verify-approved-decision',
+          {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'X-LuckRead-Caller': 'W07',
+              'X-LuckRead-Transport-Version': '1.0',
+              'X-LuckRead-Principal-User-Id': 'W07',
+              'X-LuckRead-Principal-Layer': 'L7',
+              'X-LuckRead-Correlation-Id': correlationId,
+              'X-LuckRead-Request-Id': requestId,
+            },
+            body: JSON.stringify({
+              policyId: body.policyId,
+              policyVersion: body.policyVersion,
+              marketCode: body.marketCode,
+              productType: body.productType,
+              transactionType: body.transactionType,
+              policyHash: body.policyHash,
+              decisionId: body.decisionId,
+            }),
+          },
+        ))
+        if (!verification.ok) {
+          if (verification.status === 400) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+          if (verification.status === 403) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        const verificationEnvelope: unknown = await verification.json().catch(() => null)
+        if (!verificationEnvelope || typeof verificationEnvelope !== 'object' ||
+            Array.isArray(verificationEnvelope) ||
+            (verificationEnvelope as Record<string, unknown>).verified !== true) {
+          throw new SubscriptionRuntimeError('CONFLICT', 409)
+        }
+        const result = await consumeJurisdictionPolicyReviewApprovalPostgres(
+          getW07PaymentWebhookPostgresPool(runtimeEnv),
+          {
+            policyId: body.policyId,
+            policyVersion: body.policyVersion,
+            marketCode: body.marketCode,
+            productType: body.productType as CreateJurisdictionPolicyDraftInput['productType'],
+            transactionType: body.transactionType as CreateJurisdictionPolicyDraftInput['transactionType'],
+            policyHash: body.policyHash,
+            decisionId: body.decisionId,
+            actorUserId: principal,
+            requestId,
+            correlationId,
+            idempotencyKey,
+            now: new Date().toISOString(),
           },
         )
         return json({ data: result, requestId }, result.replayed ? 200 : 201)
