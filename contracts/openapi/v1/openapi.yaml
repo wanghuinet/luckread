@@ -2383,7 +2383,7 @@ paths:
         price quote, tax calculation or payment authorization; W07 repeats all
         required checks during order creation.
       operationId: getCommerceMarketEligibility
-      x-luckread-runtime-status: IMPLEMENTED_SOURCE_ONLY_ADVISORY
+      x-luckread-runtime-status: IMPLEMENTED
       parameters:
         - name: planId
           in: query
