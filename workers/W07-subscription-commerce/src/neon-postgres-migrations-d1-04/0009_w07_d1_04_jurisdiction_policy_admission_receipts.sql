@@ -1,7 +1,7 @@
 -- W07 immutable jurisdiction policy admission evidence.
 CREATE TABLE jurisdiction_policy_admission_receipts (
   receipt_id TEXT PRIMARY KEY NOT NULL,
-  policy_id TEXT NOT NULL REFERENCES jurisdiction_policy_versions(policy_id),
+  policy_id TEXT NOT NULL,
   market_code TEXT NOT NULL,
   product_type TEXT NOT NULL,
   transaction_type TEXT NOT NULL,
@@ -28,16 +28,53 @@ CREATE TABLE jurisdiction_policy_admission_receipts (
 CREATE INDEX ix_jurisdiction_policy_admission_tuple
   ON jurisdiction_policy_admission_receipts(market_code,product_type,transaction_type,policy_version);
 CREATE FUNCTION w07_d104_jurisdiction_policy_admission_receipt_immutable() RETURNS trigger
-LANGUAGE plpgsql AS $$
+LANGUAGE plpgsql
+SET search_path=pg_catalog,public
+AS $
+DECLARE
+  policy_row RECORD;
 BEGIN
+  IF TG_OP='INSERT' THEN
+    SELECT p.* INTO policy_row
+    FROM public.jurisdiction_policy_versions p
+    WHERE p.policy_id=NEW.policy_id
+      AND p.market_code=NEW.market_code
+      AND p.product_type=NEW.product_type
+      AND p.transaction_type=NEW.transaction_type
+      AND p.policy_version=NEW.policy_version
+      AND p.policy_hash=NEW.policy_hash
+      AND p.status='DRAFT'
+      AND p.tax_calculation_provider_ref=NEW.tax_provider_reference
+      AND p.psp_route_policy_ref=NEW.psp_provider_reference;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'admission receipt must bind an exact immutable DRAFT policy tuple' USING ERRCODE='23514';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM jsonb_array_elements(policy_row.source_references) AS source
+      WHERE source->>'sourceType'='PROVIDER_CAPABILITY'
+        AND source->>'capabilityType'='TAX_CALCULATION'
+        AND source->>'jurisdiction'=NEW.market_code
+        AND source->>'providerId'=NEW.tax_provider_id
+        AND source->>'providerReference'=NEW.tax_provider_reference
+        AND source->>'evidenceRef'=NEW.tax_capability_decision_id
+    ) OR NOT EXISTS (
+      SELECT 1 FROM jsonb_array_elements(policy_row.source_references) AS source
+      WHERE source->>'sourceType'='PROVIDER_CAPABILITY'
+        AND source->>'capabilityType'='PAYMENT_PROCESSING'
+        AND source->>'jurisdiction'=NEW.market_code
+        AND source->>'providerId'=NEW.psp_provider_id
+        AND source->>'providerReference'=NEW.psp_provider_reference
+        AND source->>'evidenceRef'=NEW.psp_capability_decision_id
+    ) THEN
+      RAISE EXCEPTION 'admission receipt provider decisions must match exact policy source references' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+  END IF;
   RAISE EXCEPTION 'jurisdiction policy admission receipts are append-only' USING ERRCODE='23514';
 END;
-$$;
-CREATE TRIGGER jurisdiction_policy_admission_receipt_no_update
-BEFORE UPDATE ON jurisdiction_policy_admission_receipts
-FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_admission_receipt_immutable();
-CREATE TRIGGER jurisdiction_policy_admission_receipt_no_delete
-BEFORE DELETE ON jurisdiction_policy_admission_receipts
+$;
+CREATE TRIGGER jurisdiction_policy_admission_receipt_append_only
+BEFORE INSERT OR UPDATE OR DELETE ON jurisdiction_policy_admission_receipts
 FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_admission_receipt_immutable();
 
 -- Replace the existing write guard in a forward-only migration. Historical 0007 remains unchanged.
