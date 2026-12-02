@@ -214,7 +214,7 @@
       "publicPath": "/api/v1/commerce/market-eligibility",
       "internalPath": "/commerce/market-eligibility",
       "principalRequired": true,
-      "permission": "order.create",
+      "permission": "order.read",
       "minimumGlobalLayer": "L2",
       "queryFields": [
         "planId",
@@ -251,7 +251,7 @@
       "cache": "NO_STORE",
       "readWriteClassification": "READ_ONLY",
       "idempotency": "NOT_APPLICABLE",
-      "antiAbuse": "W01 origin/IP, authenticated-account and fixed-endpoint rate limits; W08 order.create permission",
+      "antiAbuse": "W01 origin/IP, authenticated-account and fixed-endpoint rate limits; W08 order.read permission",
       "topologyConstraints": {
         "newWorker": false,
         "newDatabase": false,
