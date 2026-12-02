@@ -1,0 +1,63 @@
+import {
+  TrafficLimitError,
+  enforceW01WriteAccountRateLimit,
+  enforceW01WriteEndpointRateLimit,
+  enforceW01WriteRateLimit,
+  rateLimitResponse,
+} from '../../../../../auth/traffic-limit.js'
+import {
+  authorizeOrderPermission,
+  mapOrderAdapterError,
+  orderAdapterError,
+  validateBuyerMarketCode,
+} from '../../../../../commerce/w07-commerce-client.js'
+import { resolveCookieSubscriptionPrincipal, callW07Subscription, W07SubscriptionClientError } from '../../../../../subscription/w07-subscription-client.js'
+import { W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
+
+/** Read-only eligibility check; W07 re-resolves live seller, market, W06 policy and provider evidence. */
+export async function GET(request: Request): Promise<Response> {
+  try {
+    await enforceW01WriteRateLimit(request)
+    const principal = await resolveCookieSubscriptionPrincipal(request)
+    if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('checkCommerceMarketEligibility')
+
+    const denied = await authorizeOrderPermission(request, principal, 'order.create')
+    if (denied) return denied
+
+    const url = new URL(request.url)
+    const planId = url.searchParams.get('planId') ?? ''
+    const buyerMarketCode = validateBuyerMarketCode(url.searchParams.get('buyerMarketCode'))
+    if (url.searchParams.size !== 2 || !/^plan_[a-f0-9]{64}$/.test(planId) || !buyerMarketCode) {
+      return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid membership plan and buyer billing market are required')
+    }
+
+    const response = await callW07Subscription({
+      request,
+      pathname: '/commerce/market-eligibility?planId=' + encodeURIComponent(planId),
+      method: 'GET',
+      principal,
+      resolvedBuyerMarketCode: buyerMarketCode,
+    })
+    if (!response.ok) return response
+    const payload: unknown = await response.clone().json().catch((): null => null)
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return orderAdapterError(503, 'ELIGIBILITY_RESPONSE_INVALID', 'Market eligibility could not be verified')
+    }
+    const data = (payload as Record<string, unknown>).data
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        (data as Record<string, unknown>).eligible !== true ||
+        (data as Record<string, unknown>).marketCode !== buyerMarketCode ||
+        typeof (data as Record<string, unknown>).checkedAt !== 'string' ||
+        !Number.isFinite(Date.parse((data as Record<string, unknown>).checkedAt as string))) {
+      return orderAdapterError(503, 'ELIGIBILITY_RESPONSE_INVALID', 'Market eligibility could not be verified')
+    }
+    return response
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    if (error instanceof W07SubscriptionClientError) return orderAdapterError(error.status, error.code, error.message)
+    if (error instanceof W08CreatorClientError) return orderAdapterError(503, 'AUTHORIZATION_UNAVAILABLE', 'Order authorization unavailable')
+    return mapOrderAdapterError(error)
+  }
+}
