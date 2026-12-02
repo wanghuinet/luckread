@@ -19,7 +19,8 @@
     "Expired or revoked decisions cannot satisfy admission. A later decision does not rewrite prior order snapshots.",
     "The applicant cannot approve their own provider capability request; platform scope, If-Match version and Idempotency-Key are required for review decisions.",
     "No new Worker, Queue, Service Binding or D1 database is introduced. Existing W01-to-W07 and W07-to-W06 bindings are reused.",
-    "No remote Neon DDL, business-data import, real payment execution, tax-market activation or production cutover is authorized."
+    "No remote Neon DDL, business-data import, real payment execution, tax-market activation or production cutover is authorized.",
+    "A provider tuple can be reviewed again under a new request ID; the latest terminal decision governs, so a later rejection or revocation invalidates older approvals and a fresh approval can restore eligibility."
   ],
   "routes": [
     {

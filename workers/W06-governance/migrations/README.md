@@ -44,4 +44,5 @@ This slice is W06-owned governance metadata only. W07 remains authoritative for 
 - Disposable PostgreSQL 18.6 verifier: `scripts/neon/verify-provider-capability-review-schema-rehearsal.mjs`
 - W06 is the independent decision authority for tax calculation, tax invoicing and payment-processing provider capability evidence. Decisions are append-only and expire or revoke independently of W07 policy content.
 - W07 persists exact market-scoped provider references in immutable policy snapshots, verifies decisions before policy draft persistence, and re-verifies the exact decision tuple during each order admission.
+- Multiple review cycles for the same provider/capability/market/reference tuple are permitted under distinct request IDs. The latest terminal decision (APPROVED, REJECTED or REVOKED) governs; a later NEEDS_INFORMATION request does not invalidate a still-current approval, and expiry/revocation always fails closed.
 - This migration is local rehearsal only. Remote Neon DDL, provider production activation, real payments and production market launch remain blocked pending separate release approvals and real provider/legal/tax evidence.
