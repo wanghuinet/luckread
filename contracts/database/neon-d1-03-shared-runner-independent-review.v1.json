@@ -6,7 +6,7 @@
   "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "Independent D1-03 review includes W06 provider capability schema/ledger, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, and the local-only shared migration runner. The provider schema remains pending its dedicated PostgreSQL 18.6 rehearsal.",
+    "description": "Independent D1-03 review covers W06 provider capability schema/ledger, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, local-only six-entry shared schema rehearsal, and the still-blocked three-entry remote partial release path.",
     "reviewedMainCommit": "2bae4a5384cb86d7a754c9dde63d88515d5d020f",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -36,12 +36,20 @@
     },
     "reviewedSourcePins": [
       {
+        "path": ".github/workflows/neon-d1-03-reviewed-partial-remote-schema-apply.yml",
+        "gitBlobSha1": "f57a8e1c83f94b0385bd290a5d1c5c5f86741f82"
+      },
+      {
         "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
         "gitBlobSha1": "716524f49c543d8dd07990d59933aecc30513941"
       },
       {
         "path": "contracts/authz/permissions.json",
         "gitBlobSha1": "29c52e1317e0ed3eabbbe11fe028afb8f84875d8"
+      },
+      {
+        "path": "contracts/database/neon-d1-03-remote-runner-review.v1.json",
+        "gitBlobSha1": "b41ed4ac7902fa31f30dada57f0c55a892b3c7c7"
       },
       {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
@@ -101,11 +109,23 @@
       },
       {
         "path": "contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json",
-        "gitBlobSha1": "65999ebb309cf194d99324f7f3fa50332fa7c01b"
+        "gitBlobSha1": "77fc851b91f0bed523274bbcef5a38877cb58765"
       },
       {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
         "gitBlobSha1": "fb269371ba3f3d6952f019b7b6c47ad1315e0c7d"
+      },
+      {
+        "path": "scripts/neon/d1-03/assert-remote-apply-release.mjs",
+        "gitBlobSha1": "8b1e6cf4384f69006513794185acc21be99dbb96"
+      },
+      {
+        "path": "scripts/neon/d1-03/remote-runner-review.mjs",
+        "gitBlobSha1": "94be690399cd3aace4dc40a9301d2b7f1570ed9a"
+      },
+      {
+        "path": "scripts/neon/d1-03/remote-schema-runner.mjs",
+        "gitBlobSha1": "af47fce278f25eb3b8f38bdd33c3692deba2c718"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
@@ -299,7 +319,8 @@
     "W06 merchant market review uses a dedicated request/append-only decision/idempotency schema, distinct from content-only moderation, with a separate PG18 local rehearsal; historical d1Postflight evidence remains unchanged.",
     "W06 jurisdiction policy review is a separately owned three-table append-only schema, locally rehearsed on PostgreSQL 18.6 and admitted after the merchant-market review entry; this does not authorize remote DDL or market activation.",
     "W06 provider capability review is a distinct three-table append-only governance ledger; W07 policy drafts and order admission bind and recheck exact market-scoped tax and PSP capability decisions. Its schema requires its own PostgreSQL 18.6 rehearsal before shared-runner admission.",
-    "Provider capability decisions are captured in the immutable W07 order market-admission snapshot alongside tax and PSP route references."
+    "Provider capability decisions are captured in the immutable W07 order market-admission snapshot alongside tax and PSP route references.",
+    "The local D1-03 rehearsal now includes six manifest entries and 24 tables; the separate remote partial-release record still admits only its original three-entry/15-table scope and remains blocked after manifest drift."
   ],
   "remoteApplyReady": false,
   "businessDataImport": false,
