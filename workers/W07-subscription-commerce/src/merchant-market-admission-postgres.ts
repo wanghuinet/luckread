@@ -169,6 +169,7 @@ export async function resolveActiveCreatorMarketAdmission(
   const taxDecisions=providerCapabilityDecisionRefs.filter(x=>x.capabilityType==='TAX_CALCULATION')
   const pspDecisions=providerCapabilityDecisionRefs.filter(x=>x.capabilityType==='PAYMENT_PROCESSING')
   if(taxDecisions.length!==1||pspDecisions.length!==1)unavailable()
+  if(taxDecisions[0]!.providerReference!==row.tax_calculation_provider_ref||pspDecisions[0]!.providerReference!==row.psp_route_ref)unavailable()
   try {
     const checks=await Promise.all([
       verifyProviderCapabilityDecision({providerId:taxDecisions[0]!.providerId,capabilityType:'TAX_CALCULATION',marketCode,providerReference:taxDecisions[0]!.providerReference,decisionId:taxDecisions[0]!.decisionId}),

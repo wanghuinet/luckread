@@ -184,11 +184,14 @@ export async function createJurisdictionPolicyDraftPostgres(
     await client.query(
       `INSERT INTO jurisdiction_policy_versions
        (policy_id,market_code,product_type,transaction_type,policy_version,policy_hash,status,
-        product_seller_role,tax_collection_role,tax_classification_ref,
-        consumer_policy_ref,source_references,effective_from,effective_until,created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,'DRAFT','CREATOR',$7,$8,$9,$10::jsonb,$11,$12,$13)`,
+        product_seller_role,tax_collection_role,tax_classification_ref,tax_calculation_provider_ref,
+        psp_route_policy_ref,consumer_policy_ref,source_references,effective_from,effective_until,created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,'DRAFT','CREATOR',$7,$8,$9,$10,$11,$12::jsonb,$13,$14,$15)`,
       [input.policyId,input.marketCode,input.productType,input.transactionType,policyVersion,policyHash,
-       input.taxCollectionRole,input.taxClassificationRef,input.consumerPolicyRef,
+       input.taxCollectionRole,input.taxClassificationRef,
+       input.sourceReferences.find(source=>source.capabilityType==='TAX_CALCULATION')!.providerReference,
+       input.sourceReferences.find(source=>source.capabilityType==='PAYMENT_PROCESSING')!.providerReference,
+       input.consumerPolicyRef,
        JSON.stringify(input.sourceReferences.map((source) => ({
          sourceType: source.sourceType,
          jurisdiction: source.jurisdiction,

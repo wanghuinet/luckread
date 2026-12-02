@@ -20,7 +20,7 @@ const row = {
   psp_route_policy_ref: 'psp-policy:us-ca:v3',
   legal_policy_ref: 'jurisdiction:us-ca:subscription:v4',
   review_decision_ref: 'w06:decision:approved:123',
-  source_references:[{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:us-ca',evidenceRef:'pcrd_tax_123456789012'},{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:us-ca',evidenceRef:'pcrd_psp_123456789'}],
+  source_references:[{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:approved:v2',evidenceRef:'pcrd_tax_123456789012'},{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:us-ca',evidenceRef:'pcrd_psp_123456789'}],
   seller_establishment_country: 'US',
   seller_legal_form: 'LLC',
   seller_tax_residence_country: 'US',
@@ -78,7 +78,7 @@ describe('W07 active Creator market admission resolver', () => {
     const f=poolWith(),verify=vi.fn(async()=>true)
     await resolve(f.db,'creator_01','US-CA',async()=>true,verify)
     expect(verify).toHaveBeenCalledTimes(2)
-    expect(verify).toHaveBeenCalledWith({providerId:'tax-provider',capabilityType:'TAX_CALCULATION',marketCode:'US-CA',providerReference:'tax-provider:us-ca',decisionId:'pcrd_tax_123456789012'})
+    expect(verify).toHaveBeenCalledWith({providerId:'tax-provider',capabilityType:'TAX_CALCULATION',marketCode:'US-CA',providerReference:'tax-provider:approved:v2',decisionId:'pcrd_tax_123456789012'})
     expect(verify).toHaveBeenCalledWith({providerId:'psp-provider',capabilityType:'PAYMENT_PROCESSING',marketCode:'US-CA',providerReference:'psp-route:us-ca',decisionId:'pcrd_psp_123456789'})
   })
 
