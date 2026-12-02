@@ -30,7 +30,7 @@
       "publicPath": "/api/v1/commerce/orders",
       "internalPath": "/commerce/orders",
       "principalRequired": true,
-      "permission": "order.create",
+      "permission": "order.read",
       "minimumGlobalLayer": "L2",
       "idempotency": "Idempotency-Key",
       "maximumBodyBytes": 16384,
