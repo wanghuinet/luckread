@@ -69,7 +69,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json",
-        "gitBlobSha1": "d2325759266d3c4f09831a339b968ce073f977f1"
+        "gitBlobSha1": "b59f08d135f0c484557303c86e0c539b25e27f03"
       },
       {
         "path": "contracts/database/neon-d1-03-w09-owner-reconciliation.v1.json",
