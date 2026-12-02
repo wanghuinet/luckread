@@ -7,7 +7,7 @@ import {
   type AuthoritativelyPricedOrder,
   type OrderCreatePersistenceStore,
 } from './order-persistence.js'
-import { handleCommerceOrderRequest } from './order-http-runtime.js'
+import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
 import { getCommerceOrderPostgres } from './order-read-postgres.js'
 import { issueInvoiceForOrderPostgres } from './billing-document-postgres-persistence.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
@@ -105,6 +105,56 @@ function orderCreateStore(): OrderCreatePersistenceStore {
     },
   }
 }
+
+describe('W07 read-only commerce market eligibility preflight', () => {
+  it('resolves the exact membership plan and buyer market without pricing or persistence', async () => {
+    let captured: unknown
+    const resolveMarketAdmission = vi.fn(async (input: unknown) => {
+      captured = input
+      return explicitMarketAdmission
+    })
+    const response = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?planId=plan_' + 'a'.repeat(64), {
+        headers: { 'X-LuckRead-Resolved-Buyer-Market': 'US-CA' },
+      }),
+      { resolveMarketAdmission },
+    )
+    expect(response?.status).toBe(200)
+    expect(captured).toEqual({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] })
+    expect(resolveMarketAdmission).toHaveBeenCalledTimes(1)
+    const envelope = await parseResponse(response!)
+    expect(envelope.data).toMatchObject({ eligible: true, marketCode: 'US-CA' })
+    expect(JSON.stringify(envelope)).not.toContain('reviewDecisionRef')
+    expect(JSON.stringify(envelope)).not.toContain('taxDecisionRef')
+  })
+
+  it('rejects malformed plan or missing trusted market before admission lookup', async () => {
+    const resolveMarketAdmission = vi.fn(async () => explicitMarketAdmission)
+    const invalidPlan = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?planId=plan_invalid', {
+        headers: { 'X-LuckRead-Resolved-Buyer-Market': 'US-CA' },
+      }),
+      { resolveMarketAdmission },
+    )
+    expect(invalidPlan?.status).toBe(400)
+    const missingMarket = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?planId=plan_' + 'a'.repeat(64)),
+      { resolveMarketAdmission },
+    )
+    expect(missingMarket?.status).toBe(400)
+    expect(resolveMarketAdmission).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when current seller or jurisdiction admission is unavailable', async () => {
+    const response = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?planId=plan_' + 'a'.repeat(64), {
+        headers: { 'X-LuckRead-Resolved-Buyer-Market': 'US-CA' },
+      }),
+      { resolveMarketAdmission: async () => { throw new OrderPersistenceError('RESOURCE_NOT_FOUND', 404) } },
+    )
+    expect(response?.status).toBe(404)
+  })
+})
 
 describe('private W07 Neon commerce order HTTP handler', () => {
   it('does not claim routes outside the commerce order namespace', async () => {
