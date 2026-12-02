@@ -215,7 +215,7 @@ describe('W07 jurisdiction policy review approval consumption', () => {
         }
       }
       if (sql.includes('FROM jurisdiction_policy_admission_receipts WHERE policy_id=$1')) {
-        return { rows: [{policy_hash:approvedInput.policyHash,policy_decision_id:approvedInput.decisionId,tax_capability_decision_id:'pcrd_tax_123456789012',psp_capability_decision_id:'pcrd_psp_123456789012',idempotency_key:approvedInput.idempotencyKey}], rowCount:1 }
+        return { rows: [{policy_hash:approvedInput.policyHash,policy_decision_id:approvedInput.decisionId,tax_provider_id:'tax-provider',tax_provider_reference:'tax-provider:sg',tax_capability_decision_id:'pcrd_tax_123456789012',psp_provider_id:'psp-provider',psp_provider_reference:'psp-route:sg',psp_capability_decision_id:'pcrd_psp_123456789012',idempotency_key:approvedInput.idempotencyKey}], rowCount:1 }
       }
       if (sql.includes('FROM audit_events WHERE event_id=$1 FOR UPDATE')) {
         return { rows: options.previous ? [options.previous] : [], rowCount: options.previous ? 1 : 0 }
