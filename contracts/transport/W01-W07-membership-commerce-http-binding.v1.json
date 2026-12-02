@@ -209,6 +209,56 @@
       }
     },
     {
+      "operationId": "checkCommerceMarketEligibility",
+      "method": "GET",
+      "publicPath": "/api/v1/commerce/market-eligibility",
+      "internalPath": "/commerce/market-eligibility",
+      "principalRequired": true,
+      "permission": "order.create",
+      "minimumGlobalLayer": "L2",
+      "queryFields": [
+        "planId",
+        "buyerMarketCode"
+      ],
+      "serverControlledFields": [
+        "resolvedBuyerMarketCode",
+        "currentSellerAdmission",
+        "W06MarketReviewDecision",
+        "jurisdictionPolicyDecision",
+        "taxProviderCapabilityDecision",
+        "pspCapabilityDecision",
+        "checkedAt"
+      ],
+      "trustedServerContext": {
+        "header": "X-LuckRead-Resolved-Buyer-Market",
+        "authority": "W01 validates the explicit buyer billing market and forwards it only as a trusted Service Binding header. W07 independently re-resolves the exact plan's current seller/market admission, W06 approval, RENEWAL-independent INITIAL subscription transaction policy, and tax/PSP capability decisions.",
+        "forbiddenSources": [
+          "client-supplied headers",
+          "Accept-Language",
+          "profile display country",
+          "IP geolocation",
+          "GPS",
+          "card BIN"
+        ],
+        "evidenceSemantics": "BUYER_DECLARATION / DECLARED_UNVERIFIED; not residence or tax residence proof"
+      },
+      "successRule": "Read-only preflight returns eligible=true only after W07 verifies the exact current plan and buyer market against active creator/merchant qualification, W06-approved seller market review, current SUBSCRIPTION/INITIAL jurisdiction policy and current tax/PSP provider capability decisions. No order, price, payment attempt, entitlement, or invoice is created. W07 repeats all admission checks during order creation; a preflight result is advisory and never authorizes later payment.",
+      "failureModes": [
+        "400 for malformed plan or buyer-market declaration",
+        "404 when no exact active creator-market admission or approved policy exists",
+        "503 when database, W06 review verification or provider capability verification is unavailable"
+      ],
+      "cache": "NO_STORE",
+      "readWriteClassification": "READ_ONLY",
+      "idempotency": "NOT_APPLICABLE",
+      "antiAbuse": "W01 origin/IP, authenticated-account and fixed-endpoint rate limits; W08 order.create permission",
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newBinding": false
+      }
+    },
+    {
       "operationId": "getCommerceOrder",
       "method": "GET",
       "publicPath": "/api/v1/commerce/orders/{orderId}",
