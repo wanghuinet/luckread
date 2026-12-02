@@ -71,6 +71,7 @@ const explicitMarketAdmission = {
   pspRoutePolicyRef: 'psp-policy:us-ca:v3',
   legalPolicyRef: 'jurisdiction:us-ca:subscription:v4',
   reviewDecisionRef: 'w06:decision:approved:123',
+  providerCapabilityDecisionRefs: [{capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:approved:v2',decisionId:'pcrd_tax_123456789012'},{capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:us-ca',decisionId:'pcrd_psp_123456789'}],
   sellerEstablishmentCountry: 'US',
   sellerLegalForm: 'LLC' as const,
   sellerTaxResidenceCountry: 'US',
@@ -261,6 +262,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(resolvePricing).toHaveBeenCalledTimes(1)
     expect(capturedAdmission).toEqual(explicitMarketAdmission)
     expect(capturedSnapshot?.luckreadMarketAdmission).toEqual(explicitMarketAdmission)
+    expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({providerCapabilityDecisionRefs:explicitMarketAdmission.providerCapabilityDecisionRefs})
     expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({ buyerMarketDeclaration: { marketCode: 'US-CA', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED' } })
   })
 

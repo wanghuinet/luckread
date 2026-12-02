@@ -218,3 +218,38 @@
 
 后续人员查找政策审批消费时，先从本节的 W06 verifier 和 W07 audit receipt 两个现有所有者入口进入；不要重复开发同类 store 或状态机。
 
+
+
+## 11. Phase 2 provider capability review — W06/W07 implementation reuse (2026-12-02)
+
+本节记录 PR #2432 的内部复用边界。当前 PR 未从外部仓库复制、移植或 vendor 新源码，也未增加第三方 package dependency；因此没有新增外部 SPDX/NOTICE 义务。
+
+### 11.1 复用的既有内部实现
+
+| Reuse source | Existing capability reused | New consumer / extension |
+|---|---|---|
+| `workers/W06-governance/src/moderation-postgres-pool.ts` | W06-owned PostgreSQL pool type and runtime pool boundary | `provider-capability-review-store-postgres.ts` |
+| `workers/W06-governance/src/merchant-market-review-store-postgres.ts` | W06 transaction, row-lock, version/If-Match, idempotency and append-only decision patterns | New provider capability review request/decision store |
+| `workers/W09-platform/src/audit-event-postgres-adapter.ts` | Existing W09 audit SQL contract assertion and append-only audit authority | W06 provider capability review decision audit writes |
+| `workers/W01-payload/src/app/api/v1/admin/moderation/[[...path]]/route.ts` | Existing moderation route resolution, W08 authorization, W06/W07 service dispatch and request-body limits | Provider review list/decision and submission routes |
+| `workers/W08-creator/src/authz/casl-policy.ts` | Existing L7/L8 platform-admin CASL pattern and restricted/frozen account denies | New `provider.capability.review` action and subject |
+| `workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.ts` | Existing immutable policy version/hash/source-reference persistence | Exact tax/PSP provider IDs, references and W06 decision IDs |
+| `workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts` | Existing exact-market creator admission resolver and fail-closed W06 review verification | Per-order W06 tax and PSP capability re-verification |
+| `workers/W07-subscription-commerce/src/order-http-runtime.ts` | Existing immutable market-admission snapshot attachment | Persist exact provider capability tuple and decision IDs in order snapshot |
+
+### 11.2 New original implementation
+
+- W06-owned append-only tables and store: `provider_capability_review_requests`, `provider_capability_review_decisions`, `provider_capability_review_idempotency`.
+- New W06 internal operations: submit, list pending, decide/revoke, and verify an exact approved provider/capability/market/reference tuple.
+- W07 policy source references now bind exactly one `TAX_CALCULATION` and one `PAYMENT_PROCESSING` decision per market policy; provider references are persisted into immutable policy versions.
+- W07 verifies decisions before policy draft persistence and rechecks them for every order; order snapshots preserve capability type, provider ID, provider reference and decision ID.
+- The schema rehearsal reuses the existing PostgreSQL 18 local CI environment and existing W06 `W06_GOVERNANCE` Service Binding; no new Worker, Queue, Service Binding or database is introduced.
+
+### 11.3 Provenance and validation
+
+- Reuse classification: `REUSE_EXISTING` for the internal sources above; `ORIGINAL_IMPLEMENTATION` for the provider review store, exact-tuple verification, source-reference binding, order snapshot extension and tests.
+- External upstream repository / commit / license: `NOT_APPLICABLE — no external source copied or vendored in this PR`.
+- Third-party dependency delta: `NONE`.
+- Introducing PR: `wanghuinet/luckread#2432`.
+- Validation: exact-commit CI and disposable PostgreSQL 18.6 rehearsal are pending; do not record schema rehearsal as passed until the workflow artifact is available.
+- Release boundary: remote Neon DDL, provider production activation, real payments, tax-market activation and production cutover remain unauthorized.

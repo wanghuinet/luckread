@@ -121,6 +121,9 @@ D1-03 owns platform operational, governance and runtime state.
 | ModerationCase | W06 | Moderation/case workflow only |
 | ModerationDecision | W06 | Moderation decision workflow only |
 | Report / Appeal | W06 | Governance workflow only |
+| ProviderCapabilityReviewRequest | W06 | Provider capability evidence review request only |
+| ProviderCapabilityReviewDecision | W06 | Append-only provider capability approval, rejection and revocation decisions only |
+| ProviderCapabilityReviewIdempotency | W06 | Provider capability review decision idempotency only |
 | PlatformRuntime | W09 | Platform/runtime operations only |
 | RecoveryOperation | W09 | Recovery control state only |
 | ReconciliationOperation | W09 | Reconciliation control state only |

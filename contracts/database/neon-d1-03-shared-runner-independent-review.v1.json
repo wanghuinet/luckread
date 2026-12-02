@@ -6,7 +6,7 @@
   "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "The separate verifier reviews the D1-03 manifest, ownership/transport boundaries, source schema contracts, W06 canonical and Neon deployment configurations, W09/W10/W11 migration sources, PostgreSQL artifacts and shared-runner local-only restrictions. This is not a remote-apply approval or production release.",
+    "description": "Independent D1-03 review covers W06 provider capability schema/ledger, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, local-only six-entry shared schema rehearsal, and the still-blocked three-entry remote partial release path.",
     "reviewedMainCommit": "2bae4a5384cb86d7a754c9dde63d88515d5d020f",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -36,8 +36,28 @@
     },
     "reviewedSourcePins": [
       {
+        "path": ".github/workflows/neon-d1-03-reviewed-partial-remote-schema-apply.yml",
+        "gitBlobSha1": "f57a8e1c83f94b0385bd290a5d1c5c5f86741f82"
+      },
+      {
+        "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
+        "gitBlobSha1": "716524f49c543d8dd07990d59933aecc30513941"
+      },
+      {
+        "path": "contracts/authz/permissions.json",
+        "gitBlobSha1": "29c52e1317e0ed3eabbbe11fe028afb8f84875d8"
+      },
+      {
+        "path": "contracts/database/neon-d1-03-remote-runner-review.v1.json",
+        "gitBlobSha1": "b41ed4ac7902fa31f30dada57f0c55a892b3c7c7"
+      },
+      {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "0b415075499a1a46401c6c9f97da217423270535"
+        "gitBlobSha1": "576d67174b0aba4aa4c242c500d441912a2e0d8e"
+      },
+      {
+        "path": "contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
+        "gitBlobSha1": "18256a759898468ccb3bba87baaee4a4c96d0b18"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json",
@@ -46,6 +66,10 @@
       {
         "path": "contracts/database/neon-d1-03-w06-moderation-schema.v1.json",
         "gitBlobSha1": "2feac89859bfe5729d461e369a3bf33dcbe421bc"
+      },
+      {
+        "path": "contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json",
+        "gitBlobSha1": "b59f08d135f0c484557303c86e0c539b25e27f03"
       },
       {
         "path": "contracts/database/neon-d1-03-w09-owner-reconciliation.v1.json",
@@ -69,23 +93,95 @@
       },
       {
         "path": "contracts/transport/d1-03-entity-owner-boundary.v1.json",
-        "gitBlobSha1": "e271a1402d2f2600b88271c29f2e694be70f30c2"
+        "gitBlobSha1": "737895b84458572eaff5b2e216838ca7f9e651e9"
+      },
+      {
+        "path": "contracts/transport/W01-W06-moderation-http-binding.v1.json",
+        "gitBlobSha1": "da838ea2fd80cf94efee58f9c052dceba500d954"
+      },
+      {
+        "path": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "gitBlobSha1": "d61300e99517baad9de2cb1baa94328d8c9c270f"
       },
       {
         "path": "contracts/transport/W05-W09-notification-push-delivery.v1.json",
         "gitBlobSha1": "0e0f9f92b6f6aee11e693e7501892f7527e49feb"
       },
       {
+        "path": "contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json",
+        "gitBlobSha1": "3dff836fb352f8929003888a3c1d034bd45f7fb6"
+      },
+      {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
         "gitBlobSha1": "fb269371ba3f3d6952f019b7b6c47ad1315e0c7d"
+      },
+      {
+        "path": "docs/09-D1-DOMAIN-MASTER-v1.0.md",
+        "gitBlobSha1": "d1921221d2c0be7eb1b4b67f21bde486eb5727ca"
+      },
+      {
+        "path": "scripts/neon/d1-03/assert-remote-apply-release.mjs",
+        "gitBlobSha1": "8b1e6cf4384f69006513794185acc21be99dbb96"
+      },
+      {
+        "path": "scripts/neon/d1-03/remote-runner-review.mjs",
+        "gitBlobSha1": "94be690399cd3aace4dc40a9301d2b7f1570ed9a"
+      },
+      {
+        "path": "scripts/neon/d1-03/remote-schema-runner.mjs",
+        "gitBlobSha1": "828aa2d70059a03a0a8ef381e417b76ec693eea2"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
         "gitBlobSha1": "7119e954bd794f47d3b8d795ceda4e93e3af86aa"
       },
       {
+        "path": "scripts/verify-d1-03-entity-owner-boundary.mjs",
+        "gitBlobSha1": "b6f169752739d5cb83159350bdaba4944ace7060"
+      },
+      {
+        "path": "workers/W01-payload/src/app/api/v1/admin/moderation/[[...path]]/route.ts",
+        "gitBlobSha1": "6adac3e58518c69621602464e6c0d4dac2bddfca"
+      },
+      {
+        "path": "workers/W01-payload/src/moderation/w06-moderation-client.ts",
+        "gitBlobSha1": "b900df5ef5ae1c9e04bbbbee98735a7b2e2cd02d"
+      },
+      {
+        "path": "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
+        "gitBlobSha1": "f78932de413818d9702f1b32364df8f28e146f18"
+      },
+      {
         "path": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
         "gitBlobSha1": "37f88d89b85c63ee4e6558d423354aaf1c9311fd"
+      },
+      {
+        "path": "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql",
+        "gitBlobSha1": "af8509f0b90565f2845d6a0d4852e02829b4e702"
+      },
+      {
+        "path": "workers/W06-governance/migrations/0006_provider_capability_review_v1.sql",
+        "gitBlobSha1": "d7ef5da646f0f247609db711bfc4d494fe04bf7c"
+      },
+      {
+        "path": "workers/W06-governance/migrations/README.md",
+        "gitBlobSha1": "4238fdbcde6072796ecc797f31942311d804633c"
+      },
+      {
+        "path": "workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs",
+        "gitBlobSha1": "4f77afdec6daaf801483155402faafc6115d2d5d"
+      },
+      {
+        "path": "workers/W06-governance/scripts/neon/verify-jurisdiction-policy-review-schema-rehearsal.mjs",
+        "gitBlobSha1": "31c24f671975c918f750ae9899d29f0c2777ccc6"
+      },
+      {
+        "path": "workers/W06-governance/scripts/neon/verify-provider-capability-review-schema-rehearsal.mjs",
+        "gitBlobSha1": "cc43ce9553b3fd3333d710bb7aebfa728338f40e"
+      },
+      {
+        "path": "workers/W06-governance/src/index.ts",
+        "gitBlobSha1": "47313ca489e0108d718aa8ef6163515d26e71645"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql",
@@ -96,12 +192,60 @@
         "gitBlobSha1": "5878d0833925a58b564e5577fe3faa7ccfc9245b"
       },
       {
+        "path": "workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql",
+        "gitBlobSha1": "96ef06fa933f74bfa91d27d1262a00a360ef4278"
+      },
+      {
+        "path": "workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql",
+        "gitBlobSha1": "270d136cec216f40da635ed44e8c4443d36f6bba"
+      },
+      {
+        "path": "workers/W06-governance/src/provider-capability-review-store-postgres.test.ts",
+        "gitBlobSha1": "b756cd8a33fd09552825323187bc1e6b6baf4524"
+      },
+      {
+        "path": "workers/W06-governance/src/provider-capability-review-store-postgres.ts",
+        "gitBlobSha1": "f41bb7a4859bf2d10ef94411c59f006b816b4b86"
+      },
+      {
         "path": "workers/W06-governance/wrangler.jsonc",
         "gitBlobSha1": "dc0e20c80d28aed1129f2b0765d6ee0eaaacd8bb"
       },
       {
         "path": "workers/W06-governance/wrangler.neon.jsonc",
         "gitBlobSha1": "e61a86a235573689dad6ec2650d8fbbaa09c194c"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/index.ts",
+        "gitBlobSha1": "8298aa28b164fdb95132d61397ec527e019f5015"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
+        "gitBlobSha1": "97f397f97e031a096a273b0c12755a8b9c06178c"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.ts",
+        "gitBlobSha1": "33cd721ecb7928e591fb633bef814326f89fa507"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
+        "gitBlobSha1": "1485412ff9b8340e394cc4756b2b1d13cbb68bed"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
+        "gitBlobSha1": "588e3a55fd9f377600eb58dd8c7f5323a218ee72"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",
+        "gitBlobSha1": "34e937243f45cb152f793c7e9a336490fec8390a"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "gitBlobSha1": "c5858d1552f8337f63d916a81576cf80b75485d4"
+      },
+      {
+        "path": "workers/W08-creator/src/authz/casl-policy.ts",
+        "gitBlobSha1": "e0782f4fa11af252e330d353dd9ff4debe4c618b"
       },
       {
         "path": "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql",
@@ -122,26 +266,6 @@
       {
         "path": "workers/W11-growth-campaign-analytics-operations/wrangler.jsonc",
         "gitBlobSha1": "7ab936cb4f0680b2dc24b24590e4b771f51c3cf1"
-      },
-      {
-        "path": "contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
-        "gitBlobSha1": "18256a759898468ccb3bba87baaee4a4c96d0b18"
-      },
-      {
-        "path": "workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql",
-        "gitBlobSha1": "af8509f0b90565f2845d6a0d4852e02829b4e702"
-      },
-      {
-        "path": "workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql",
-        "gitBlobSha1": "96ef06fa933f74bfa91d27d1262a00a360ef4278"
-      },
-      {
-        "path": "workers/W06-governance/scripts/neon/verify-jurisdiction-policy-review-schema-rehearsal.mjs",
-        "gitBlobSha1": "31c24f671975c918f750ae9899d29f0c2777ccc6"
-      },
-      {
-        "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
-        "gitBlobSha1": "a827ae388d4cbb578a18723728de92fae7411b4d"
       }
     ],
     "admissionExtensionRehearsal": {
@@ -209,7 +333,12 @@
     "The shared runner accepts only the exact local PostgreSQL 18 target and explicitly rejects remote Neon execution.",
     "The shared PG18 run verified 15 tables, 22 indexes, 2 triggers, 1 trigger function, 2 same-domain foreign keys, and zero business rows.",
     "W06 merchant market review uses a dedicated request/append-only decision/idempotency schema, distinct from content-only moderation, with a separate PG18 local rehearsal; historical d1Postflight evidence remains unchanged.",
-    "W06 jurisdiction policy review is a separately owned three-table append-only schema, locally rehearsed on PostgreSQL 18.6 and admitted after the merchant-market review entry; this does not authorize remote DDL or market activation."
+    "W06 jurisdiction policy review is a separately owned three-table append-only schema, locally rehearsed on PostgreSQL 18.6 and admitted after the merchant-market review entry; this does not authorize remote DDL or market activation.",
+    "W06 provider capability review is a distinct three-table append-only governance ledger; W07 policy drafts and order admission bind and recheck exact market-scoped tax and PSP capability decisions. Its schema requires its own PostgreSQL 18.6 rehearsal before shared-runner admission.",
+    "Provider capability decisions are captured in the immutable W07 order market-admission snapshot alongside tax and PSP route references.",
+    "The local D1-03 rehearsal now includes six manifest entries and 24 tables; the separate remote partial-release record still admits only its original three-entry/15-table scope and remains blocked after manifest drift.",
+    "The W06 provider capability request, decision and idempotency entities are assigned to W06 in the D1-03 owner boundary and canonical D1 Domain Master; the W06 schema generator enforces that ownership.",
+    "W06 permits distinct review request IDs for the same provider tuple; the latest terminal decision supersedes earlier approvals, while expiry and revocation fail closed."
   ],
   "remoteApplyReady": false,
   "businessDataImport": false,

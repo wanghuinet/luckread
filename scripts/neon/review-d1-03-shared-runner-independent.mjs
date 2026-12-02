@@ -10,10 +10,15 @@ const paths = {
   review: 'contracts/database/neon-d1-03-shared-runner-independent-review.v1.json',
   manifest: 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json',
   entityBoundary: 'contracts/transport/d1-03-entity-owner-boundary.v1.json',
+  domainMaster: 'docs/09-D1-DOMAIN-MASTER-v1.0.md',
+  w06OwnerGenerator: 'workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs',
+  w06MigrationReadme: 'workers/W06-governance/migrations/README.md',
+  ownerBoundaryVerifier: 'scripts/verify-d1-03-entity-owner-boundary.mjs',
   accessBoundary: 'contracts/transport/worker-d1-access-boundary.v1.json',
   w06Schema: 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json',
   w06MarketSchema: 'contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json',
   w06JurisdictionSchema: 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json',
+  w06ProviderSchema: 'contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json',
   w09Schema: 'contracts/database/neon-d1-03-w09-platform-schema.v1.json',
   w10Schema: 'contracts/database/neon-d1-03-w10-execution-schema.v1.json',
   w09Reconciliation: 'contracts/database/neon-d1-03-w09-owner-reconciliation.v1.json',
@@ -28,6 +33,10 @@ const paths = {
   w06Artifact: 'workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql',
   w06MarketArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql',
   w06JurisdictionArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql',
+  w06ProviderArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql',
+  w06ProviderSource: 'workers/W06-governance/migrations/0006_provider_capability_review_v1.sql',
+  w06ProviderVerifier: 'workers/W06-governance/scripts/neon/verify-provider-capability-review-schema-rehearsal.mjs',
+  w06ProviderWorkflow: '.github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml',
   w06JurisdictionSource: 'workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql',
   w06MarketSource: 'workers/W06-governance/migrations/0004_merchant_market_review_v1.sql',
   w09Artifact: 'workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql',
@@ -84,6 +93,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   const w06Schema = readJson(paths.w06Schema, readSource)
   const w06MarketSchema = readJson(paths.w06MarketSchema, readSource)
   const w06JurisdictionSchema = readJson(paths.w06JurisdictionSchema, readSource)
+  const w06ProviderSchema = readJson(paths.w06ProviderSchema, readSource)
   const w09Schema = readJson(paths.w09Schema, readSource)
   const w10Schema = readJson(paths.w10Schema, readSource)
   const w09Reconciliation = readJson(paths.w09Reconciliation, readSource)
@@ -130,9 +140,9 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     pinnedPaths.add(pin.path)
   }
   for (const requiredPath of [
-    paths.sharedRunner, paths.manifest, paths.entityBoundary, paths.accessBoundary,
-    paths.w06Schema, paths.w06MarketSchema, paths.w06JurisdictionSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
-    paths.w06MarketArtifact, paths.w06MarketSource, paths.w06JurisdictionArtifact, paths.w06JurisdictionSource,
+    paths.sharedRunner, paths.manifest, paths.entityBoundary, paths.domainMaster, paths.w06OwnerGenerator, paths.w06MigrationReadme, paths.ownerBoundaryVerifier, paths.accessBoundary,
+    paths.w06Schema, paths.w06MarketSchema, paths.w06JurisdictionSchema, paths.w06ProviderSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
+    paths.w06MarketArtifact, paths.w06MarketSource, paths.w06JurisdictionArtifact, paths.w06JurisdictionSource, paths.w06ProviderArtifact, paths.w06ProviderSource, paths.w06ProviderVerifier, paths.w06ProviderWorkflow,
     paths.w09Artifact, paths.w10Artifact,
   ]) {
     if (!pinnedPaths.has(requiredPath)) fail('review does not pin required source: ' + requiredPath)
@@ -177,6 +187,13 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
       dependsOn: ['d1-03-w06-moderation-schema-v1'],
     },
     {
+      migrationId: 'd1-03-w06-provider-capability-review-v1',
+      ownerWorker: 'W06', logicalOwnerWorker: 'W06', order: 190,
+      artifact: paths.w06ProviderArtifact, contract: paths.w06ProviderSchema,
+      sourceMigration: paths.w06ProviderSource,
+      dependsOn: ['d1-03-w06-moderation-schema-v1'],
+    },
+    {
       migrationId: 'd1-03-w09-platform-schema-v1',
       ownerWorker: 'W09',
       logicalOwnerWorker: 'W09',
@@ -197,7 +214,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     },
   ]
   if (!Array.isArray(manifest.entries) || manifest.entries.length !== expectedEntries.length) {
-    fail('D1-03 must have exactly five ordered W06 moderation, W06 merchant-market review, W06 jurisdiction-policy review, W09 and W10 schema entries')
+    fail('D1-03 must have exactly six ordered W06 moderation, market review, jurisdiction policy review, provider capability review, W09 and W10 schema entries')
   }
   for (let index = 0; index < expectedEntries.length; index++) {
     const actual = manifest.entries[index]
@@ -209,7 +226,8 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
         actual.schemaContract !== expected.contract ||
         !sameSet(actual.artifactPaths, [expected.artifact]) ||
         !sameSet(actual.dependsOn ?? [], expected.dependsOn) ||
-        (expected.migrationConfigOwner && actual.migrationConfigOwner !== expected.migrationConfigOwner)) {
+        (expected.migrationConfigOwner && actual.migrationConfigOwner !== expected.migrationConfigOwner) ||
+        (expected.sourceMigration && !sameSet(actual.sourceMigrations ?? [], [expected.sourceMigration]))) {
       fail('D1-03 ordered migration/ledger owner mapping drifted at position ' + index)
     }
   }
@@ -221,6 +239,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   if (entityBoundary.domain !== 'D1-03' ||
       !sameSet(entityBoundary.owners?.W06 ?? [], [
         'ModerationCase','ModerationDecision','Report','Appeal',
+        'ProviderCapabilityReviewRequest','ProviderCapabilityReviewDecision','ProviderCapabilityReviewIdempotency',
       ]) ||
       !sameSet(entityBoundary.owners?.W09 ?? [], [
         'NotificationPushEndpoint','PlatformRuntime','ReconciliationOperation','RecoveryOperation',
@@ -306,6 +325,24 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     fail('W06 merchant market review schema must have exact three-table inventory and passed append-only PG18 evidence')
   }
   assertD103Target(w06JurisdictionSchema,'W06 jurisdiction policy review')
+  assertD103Target(w06ProviderSchema,'W06 provider capability review')
+  if (w06ProviderSchema.primaryOwner?.worker !== 'W06' ||
+      !String(w06ProviderSchema.status ?? '').includes('REHEARSAL_PASSED') ||
+      !sameSet(w06ProviderSchema.scope?.includedTables ?? [], [
+        'provider_capability_review_requests','provider_capability_review_decisions','provider_capability_review_idempotency',
+      ]) ||
+      w06ProviderSchema.totals?.tables !== 3 ||
+      w06ProviderSchema.totals?.explicitIndexes !== 3 ||
+      w06ProviderSchema.totals?.constraintIndexes !== 4 ||
+      w06ProviderSchema.totals?.triggers !== 2 ||
+      w06ProviderSchema.totals?.triggerFunctions !== 1 ||
+      w06ProviderSchema.totals?.foreignKeys !== 0 ||
+      w06ProviderSchema.verification?.updateRejected !== true ||
+      w06ProviderSchema.verification?.deleteRejected !== true ||
+      w06ProviderSchema.verification?.remainingFixtureRows !== 0 ||
+      w06ProviderSchema.verification?.remoteNeonTouched !== false) {
+    fail('W06 provider capability review schema must have exact three-table inventory and passed append-only PG18 evidence')
+  }
   if (w06JurisdictionSchema.primaryOwner?.worker !== 'W06' ||
       !String(w06JurisdictionSchema.status ?? '').includes('REHEARSAL_PASSED') ||
       !sameSet(w06JurisdictionSchema.scope?.includedTables ?? [], [

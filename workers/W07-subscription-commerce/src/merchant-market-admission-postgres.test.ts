@@ -20,6 +20,7 @@ const row = {
   psp_route_policy_ref: 'psp-policy:us-ca:v3',
   legal_policy_ref: 'jurisdiction:us-ca:subscription:v4',
   review_decision_ref: 'w06:decision:approved:123',
+  source_references:[{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:approved:v2',evidenceRef:'pcrd_tax_123456789012'},{sourceType:'PROVIDER_CAPABILITY',jurisdiction:'US-CA',capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:us-ca',evidenceRef:'pcrd_psp_123456789'}],
   seller_establishment_country: 'US',
   seller_legal_form: 'LLC',
   seller_tax_residence_country: 'US',
@@ -33,10 +34,14 @@ function poolWith(rows: Array<Record<string, unknown>> = [row], failure?: Error)
   return { db: { query, connect: vi.fn() } as unknown as W07WebhookPostgresPool, query }
 }
 
+const resolve = (db: W07WebhookPostgresPool, creator = 'creator_01', market = 'US-CA', review = async () => true, provider = async () => true) => resolveActiveCreatorMarketAdmission(db, creator, market, review, provider)
+
 describe('W07 active Creator market admission resolver', () => {
+  const verifyProvider=async()=>true
+  const resolve=(db:W07WebhookPostgresPool,creator='creator_01',market='US-CA',review=async()=>true,provider=verifyProvider)=>resolveActiveCreatorMarketAdmission(db,creator,market,review,provider)
   it('returns a server-owned active admission with separate product seller and tax collection roles', async () => {
     const f = poolWith()
-    const result = await resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true)
+    const result = await resolve(f.db)
     expect(result).toEqual({
       creatorId: 'creator_01',
       merchantId: 'mrc_' + 'A'.repeat(26),
@@ -54,6 +59,7 @@ describe('W07 active Creator market admission resolver', () => {
       pspRoutePolicyRef: 'psp-policy:us-ca:v3',
       legalPolicyRef: 'jurisdiction:us-ca:subscription:v4',
       reviewDecisionRef: 'w06:decision:approved:123',
+      providerCapabilityDecisionRefs:[{capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:approved:v2',decisionId:'pcrd_tax_123456789012'},{capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:us-ca',decisionId:'pcrd_psp_123456789'}],
       sellerEstablishmentCountry: 'US',
       sellerLegalForm: 'LLC',
       sellerTaxResidenceCountry: 'US',
@@ -70,43 +76,57 @@ describe('W07 active Creator market admission resolver', () => {
     expect(sql).toContain('p.psp_route_policy_ref = a.psp_route_ref')
   })
 
+  it('rechecks exact tax and PSP capability decisions for the admitted market on every resolution',async()=>{
+    const f=poolWith(),verify=vi.fn(async()=>true)
+    await resolve(f.db,'creator_01','US-CA',async()=>true,verify)
+    expect(verify).toHaveBeenCalledTimes(2)
+    expect(verify).toHaveBeenCalledWith({providerId:'tax-provider',capabilityType:'TAX_CALCULATION',marketCode:'US-CA',providerReference:'tax-provider:approved:v2',decisionId:'pcrd_tax_123456789012'})
+    expect(verify).toHaveBeenCalledWith({providerId:'psp-provider',capabilityType:'PAYMENT_PROCESSING',marketCode:'US-CA',providerReference:'psp-route:us-ca',decisionId:'pcrd_psp_123456789'})
+  })
+
+  it('fails closed when either provider capability decision is revoked, expired or unavailable',async()=>{
+    const f=poolWith()
+    await expect(resolve(f.db,'creator_01','US-CA',async()=>true,async()=>false)).rejects.toMatchObject({code:'RESOURCE_NOT_FOUND',status:404})
+    await expect(resolve(f.db,'creator_01','US-CA',async()=>true,async()=>{throw new Error('provider review unavailable')})).rejects.toMatchObject({code:'SERVICE_UNAVAILABLE',status:503})
+  })
+
   it('fails closed when W06 cannot confirm the exact approved decision snapshot', async () => {
     const f=poolWith()
-    await expect(resolveActiveCreatorMarketAdmission(f.db,'creator_01','US-CA',async()=>false))
+    await expect(resolve(f.db,'creator_01','US-CA',async()=>false))
       .rejects.toMatchObject({code:'RESOURCE_NOT_FOUND',status:404})
   })
 
   it('fails closed when the W06 decision verifier is unavailable', async () => {
     const f=poolWith()
-    await expect(resolveActiveCreatorMarketAdmission(f.db,'creator_01','US-CA',async()=>{throw new Error('unavailable')}))
+    await expect(resolve(f.db,'creator_01','US-CA',async()=>{throw new Error('unavailable')}))
       .rejects.toMatchObject({code:'SERVICE_UNAVAILABLE',status:503})
   })
 
   it('does not fall back to an older ACTIVE row when the latest market admission is not ACTIVE', async () => {
     const f = poolWith([])
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true))
+    await expect(resolve(f.db))
       .rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', status: 404 })
     expect(f.query).toHaveBeenCalledTimes(1)
   })
 
   it('rejects invalid market codes before database access', async () => {
     const f = poolWith()
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'us-ca', async () => true))
+    await expect(resolve(f.db,'creator_01','us-ca'))
       .rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 })
     expect(f.query).not.toHaveBeenCalled()
   })
 
   it('sanitizes Neon query failures', async () => {
     const f = poolWith([], new Error('private Neon credentials'))
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US', async () => true))
+    await expect(resolve(f.db,'creator_01','US'))
       .rejects.toBeInstanceOf(SubscriptionRuntimeError)
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US', async () => true))
+    await expect(resolve(f.db,'creator_01','US'))
       .rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 })
   })
 
   it('fails integrity checks for missing tax or PSP decisions', async () => {
     const f = poolWith([{ ...row, tax_decision_ref: null }])
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true))
+    await expect(resolve(f.db))
       .rejects.toMatchObject({ code: 'INTEGRITY_VIOLATION', status: 500 })
   })
 })
@@ -114,7 +134,7 @@ describe('W07 active Creator market admission resolver', () => {
 
   it('requires exact-market active subscription qualification and current approved INITIAL policy before admission', async () => {
     const f = poolWith()
-    await resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true)
+    await resolve(f.db)
     const sql = f.query.mock.calls[0]![0]
     expect(sql).toContain("q.capability = 'SUBSCRIPTION'")
     expect(sql).toContain("q.jurisdiction_country = split_part(a.market_code, '-', 1)")
@@ -141,13 +161,13 @@ describe('W07 active Creator market admission resolver', () => {
     ['W06 review decision', 'review_decision_ref'],
   ])('fails closed when the %s reference is absent', async (_label, field) => {
     const f = poolWith([{ ...row, [field]: null }])
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true))
+    await expect(resolve(f.db))
       .rejects.toMatchObject({ code: 'INTEGRITY_VIOLATION', status: 500 })
   })
 
   it('does not admit a market when the exact-market qualification or approved policy join yields no eligible row', async () => {
     const f = poolWith([])
-    await expect(resolveActiveCreatorMarketAdmission(f.db, 'creator_01', 'US-CA', async () => true))
+    await expect(resolve(f.db))
       .rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', status: 404 })
     const sql = f.query.mock.calls[0]![0]
     expect(sql).toContain('JOIN merchant_qualifications q')

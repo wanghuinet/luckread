@@ -735,6 +735,15 @@
       "auditRequired": true
     },
     {
+      "name": "provider.capability.review",
+      "resource": "provider_capability_review",
+      "action": "review",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
+      "auditRequired": true
+    },
+    {
       "name": "report.create",
       "resource": "report",
       "action": "create",

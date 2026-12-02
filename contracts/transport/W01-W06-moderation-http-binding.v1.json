@@ -493,6 +493,42 @@
         "NEEDS_INFORMATION",
         "REVOKED"
       ]
+    },
+    {
+      "operationId": "listProviderCapabilityReviews",
+      "method": "GET",
+      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews",
+      "internalPath": "/admin/provider-capability/reviews",
+      "principalRequired": true,
+      "permission": "provider.capability.review",
+      "resourceType": "ProviderCapabilityReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "platform",
+      "cache": "PRIVATE_NO_SHARED_CACHE",
+      "auditRequired": true,
+      "sourceOfTruth": "W06 independent provider capability review requests and append-only decision ledger."
+    },
+    {
+      "operationId": "decideProviderCapabilityReview",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews/{reviewRequestId}/decision",
+      "internalPath": "/admin/provider-capability/reviews/{reviewRequestId}/decision",
+      "principalRequired": true,
+      "permission": "provider.capability.review",
+      "resourceType": "ProviderCapabilityReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "W01 derives W08-authorized platform scope; W06 validates and persists it.",
+      "precondition": "If-Match",
+      "idempotency": "Idempotency-Key",
+      "auditRequired": true,
+      "cache": "NO_STORE",
+      "outcome": [
+        "APPROVED",
+        "REJECTED",
+        "NEEDS_INFORMATION",
+        "REVOKED"
+      ],
+      "safety": "Approval is only a governance decision; W07 must separately bind and recheck exact provider capability and market qualification. No provider is automatically activated."
     }
   ],
   "headers": {

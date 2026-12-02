@@ -22,6 +22,14 @@ const input: CreateJurisdictionPolicyDraftInput = {
     url: 'https://example.gov.sg/guidance',
     provision: 'Section 1',
     retrievedAt: '2026-12-01T00:00:00.000Z',
+  },{
+    sourceType:'PROVIDER_CAPABILITY',jurisdiction:'SG',title:'Tax provider capability',
+    url:'https://provider.example.com/capabilities/sg',provision:'Tax calculation',retrievedAt:'2026-12-01T00:00:00.000Z',
+    evidenceRef:'pcrd_tax_123456789012',capabilityType:'TAX_CALCULATION',providerId:'tax-provider',providerReference:'tax-provider:sg',
+  },{
+    sourceType:'PROVIDER_CAPABILITY',jurisdiction:'SG',title:'Payment provider capability',
+    url:'https://provider.example.com/routes/sg',provision:'Payment processing',retrievedAt:'2026-12-01T00:00:00.000Z',
+    evidenceRef:'pcrd_psp_123456789012',capabilityType:'PAYMENT_PROCESSING',providerId:'psp-provider',providerReference:'psp-route:sg',
   }],
   effectiveFrom: '2027-01-01T00:00:00.000Z',
   effectiveUntil: null,
@@ -73,6 +81,10 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
     expect(insert?.[0]).toContain('policy_hash')
     expect(insert?.[1]).toContain('REQUIRES_REVIEW')
     expect(insert?.[1]?.[5]).toMatch(/^[a-f0-9]{64}$/)
+    expect(insert?.[1]?.[8]).toBe('tax-provider:sg')
+    expect(insert?.[1]?.[9]).toBe('psp-route:sg')
+    const storedReferences=JSON.parse(String(insert?.[1]?.[11])) as Array<Record<string,unknown>>
+    expect(storedReferences.filter((source)=>source.sourceType==='PROVIDER_CAPABILITY')).toHaveLength(2)
   })
 
   it('hashes the complete canonical policy payload and changes the hash when policy content changes', async () => {
@@ -122,6 +134,16 @@ describe('W07 jurisdiction policy registry draft persistence', () => {
     }
     await expect(createJurisdictionPolicyDraftPostgres(f.pool, invalid))
       .rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 })
+    expect(f.pool.connect).not.toHaveBeenCalled()
+  })
+
+  it('requires one exact-market approved tax and payment provider decision reference before database access', async () => {
+    const f=poolWith()
+    const invalid={...input,sourceReferences:input.sourceReferences.filter(source=>source.capabilityType!=='PAYMENT_PROCESSING')}
+    await expect(createJurisdictionPolicyDraftPostgres(f.pool,invalid)).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+    expect(f.pool.connect).not.toHaveBeenCalled()
+    const wrongMarket={...input,sourceReferences:input.sourceReferences.map(source=>source.capabilityType==='TAX_CALCULATION'?{...source,jurisdiction:'US'}:source)}
+    await expect(createJurisdictionPolicyDraftPostgres(f.pool,wrongMarket)).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
     expect(f.pool.connect).not.toHaveBeenCalled()
   })
 
