@@ -82,7 +82,7 @@ BEGIN
   END IF;
   RAISE EXCEPTION 'jurisdiction policy admission receipts are append-only' USING ERRCODE='23514';
 END;
-$;
+$$;
 CREATE TRIGGER jurisdiction_policy_admission_receipt_append_only
 BEFORE INSERT OR UPDATE OR DELETE ON jurisdiction_policy_admission_receipts
 FOR EACH ROW EXECUTE FUNCTION w07_d104_jurisdiction_policy_admission_receipt_immutable();
