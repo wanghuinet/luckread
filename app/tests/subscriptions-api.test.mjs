@@ -10,6 +10,7 @@ mock.module('../lib/api-client.ts', () => ({
 }));
 
 const {
+  checkMembershipMarketEligibility,
   createMembershipOrder,
   createMembershipPaymentIntent,
   createSubscriptionPlanUpgradeCheckout,
@@ -155,6 +156,23 @@ test('rejects malformed creator filters before transport', () => {
   expect(calls).toHaveLength(0);
 });
 
+test('checks current buyer-market eligibility without creating an order', async () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  await checkMembershipMarketEligibility(planId, 'SG', { expectedAccountId: 'viewer-a' });
+
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.path).toBe('/commerce/market-eligibility?planId=' + planId + '&buyerMarketCode=SG');
+  expect(calls[0]?.options.method).toBe('GET');
+  expect(calls[0]?.options.body).toBeUndefined();
+  expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
+});
+
+test('rejects invalid market eligibility lookup inputs before transport', () => {
+  expect(() => checkMembershipMarketEligibility('plan_invalid', 'SG')).toThrow('valid published membership plan ID');
+  expect(() => checkMembershipMarketEligibility('plan_' + 'a'.repeat(64), 'sg')).toThrow('buyer billing country/region');
+  expect(calls).toHaveLength(0);
+});
+
 test('creates a fixed-price membership order without client price assertions', async () => {
   const planId = 'plan_' + 'a'.repeat(64);
   await createMembershipOrder(planId, { buyerMarketCode: 'SG' });
@@ -251,6 +269,7 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
   const drawer = readFileSync(new URL('../app/(drawer)/_layout.tsx', import.meta.url), 'utf8');
 
   expect(Object.keys(api).sort()).toEqual([
+    'checkMembershipMarketEligibility',
     'createMembershipOrder',
     'createMembershipPaymentIntent',
     'createSubscriptionPlanUpgradeCheckout',
