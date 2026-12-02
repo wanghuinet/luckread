@@ -511,7 +511,11 @@ export default function MembershipPlansScreen() {
       if (!eligibilityPayload || typeof eligibilityPayload !== 'object' || Array.isArray(eligibilityPayload) ||
           typeof (eligibilityPayload as Record<string, unknown>).eligible !== 'boolean' ||
           (eligibilityPayload as Record<string, unknown>).marketCode !== purchaseBuyerMarketCode ||
-          (eligibilityPayload as Record<string, unknown>).checkoutRecheckRequired !== true) {
+          (eligibilityPayload as Record<string, unknown>).checkoutRecheckRequired !== true ||
+          typeof (eligibilityPayload as Record<string, unknown>).checkedAt !== 'string' ||
+          !Number.isFinite(Date.parse((eligibilityPayload as Record<string, unknown>).checkedAt as string)) ||
+          ((eligibilityPayload as Record<string, unknown>).eligible === false &&
+            (eligibilityPayload as Record<string, unknown>).reasonCode !== 'MARKET_NOT_AVAILABLE')) {
         throw new Error('市场准入服务没有返回有效的可售状态，未创建订单。');
       }
       const isMarketEligible = (eligibilityPayload as Record<string, unknown>).eligible === true;
@@ -681,9 +685,10 @@ export default function MembershipPlansScreen() {
           onChangeText={(value) => {
             setBuyerMarketCode(value.toUpperCase());
             setMarketEligibilityByPlan({});
+            setCheckingMarketPlanId(null);
             setPurchaseMessage('');
           }}
-          editable={busyPlanId === null}
+          editable={busyPlanId === null && checkingMarketPlanId === null}
           placeholder="例如 SG 或 US-CA"
           className="min-h-11 rounded-xl border border-neutral-300 px-3 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
         />
