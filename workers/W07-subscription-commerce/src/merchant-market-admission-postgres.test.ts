@@ -67,7 +67,7 @@ describe('W07 active Creator market admission resolver', () => {
         marketCode: 'US-CA',
         evidenceType: 'BUYER_DECLARATION',
         evidenceStatus: 'DECLARED_UNVERIFIED',
-        resolvedAt: expect.stringMatching(/^\\d{4}-\\d{2}-\\d{2}T/),
+        resolvedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
       }),
     })
     expect(f.query).toHaveBeenCalledTimes(1)
