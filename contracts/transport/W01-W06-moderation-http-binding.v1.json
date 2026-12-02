@@ -529,20 +529,6 @@
         "REVOKED"
       ],
       "safety": "Approval is only a governance decision; W07 must separately bind and recheck exact provider capability and market qualification. No provider is automatically activated."
-    },
-    {
-      "operationId": "submitProviderCapabilityReview",
-      "method": "POST",
-      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews/submit",
-      "internalPath": "/internal/provider-capability/reviews/submit",
-      "principalRequired": true,
-      "permission": "provider.capability.review",
-      "resourceType": "ProviderCapabilityReview",
-      "minimumLayer": "L7",
-      "reviewerScope": "Platform administrator submits the exact provider, capability, market, reference and opaque evidence references; W06 remains the independent decision authority.",
-      "auditRequired": true,
-      "cache": "NO_STORE",
-      "safety": "Submission is not approval. W06 reviewer must be distinct from applicant; W07 order admission re-verifies exact unexpired approved decisions."
     }
   ],
   "headers": {

@@ -791,6 +791,20 @@
         "newQueue": false,
         "newServiceBinding": false
       }
+    },
+    {
+      "operationId": "submitProviderCapabilityReview",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews/submit",
+      "internalPath": "/internal/provider-capability/reviews/submit",
+      "principalRequired": true,
+      "permission": "provider.capability.review",
+      "resourceType": "ProviderCapabilityReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "W01 derives W08-authorized platform scope; W07 validates and forwards the platform applicant to W06.",
+      "rateLimit": "existing W07 write limiter",
+      "auditAuthority": "W06 append-only provider capability review request store",
+      "safety": "Submission is not approval. W06 reviewer must be distinct from applicant; W07 verifies exact W06 decision before policy draft persistence and at every order admission."
     }
   ],
   "trustBoundary": {
