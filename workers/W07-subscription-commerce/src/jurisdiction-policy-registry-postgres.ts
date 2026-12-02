@@ -262,7 +262,7 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
   policyHash: string
   decisionId: string
   status: typeof reviewApprovalStatus
-  admissionReady: false
+  admissionReady: true
   replayed: boolean
 }> {
   if (!/^jpv_[A-Za-z0-9_-]{12,100}$/.test(input.policyId) ||
