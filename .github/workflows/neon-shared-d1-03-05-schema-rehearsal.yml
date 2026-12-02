@@ -12,6 +12,7 @@ on:
       - 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json'
       - 'contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json'
       - 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json'
+      - 'contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json'
       - 'contracts/database/neon-d1-03-w09-platform-schema.v1.json'
       - 'contracts/database/neon-d1-03-w10-execution-schema.v1.json'
       - 'contracts/database/neon-d1-04-w07-*-schema.v1.json'
