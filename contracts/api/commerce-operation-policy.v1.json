@@ -649,7 +649,7 @@
       "status": "CONTRACTED_PARTIAL",
       "authorization": {
         "required": true,
-        "permission": "order.create",
+        "permission": "order.read",
         "scope": "self"
       },
       "resource": {
@@ -697,7 +697,7 @@
       },
       "security": [
         "W02_authenticated_buyer_principal_only",
-        "W08_order_create_permission_required",
+        "W08_order_read_permission_required",
         "buyer_market_is_explicit_unverified_declaration_not_residence_or_tax_residence",
         "W01_strips_browser_market_headers_and_forwards_only_validated_market_through_trusted_W07_binding_header",
         "W07_rechecks_exact_plan_active_creator_market_seller_qualification_W06_review_jurisdiction_policy_tax_and_PSP_capabilities",
