@@ -136,7 +136,7 @@ BEGIN
     RAISE EXCEPTION 'expected exact PSP capability decision binding';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-END $;
+END $$;
 
 INSERT INTO creator_merchant_associations
 (association_id,creator_id,merchant_id,creator_identity_authority,creator_identity_ref,
