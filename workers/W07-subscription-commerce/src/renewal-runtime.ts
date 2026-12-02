@@ -129,7 +129,6 @@ async function resolveAdmissionForSubscription(
       subscriptionId: subscription.subscription_id,
       subscriberId: subscription.subscriber_id,
       creatorId: subscription.creator_id,
-      planId: subscription.plan_id,
       entitlementSnapshotRef: subscription.entitlement_snapshot_ref,
       now,
     }, createRenewalAdmissionVerifiers(w06));
