@@ -10,6 +10,8 @@ const snapshot = {
   creatorId: 'creator_01',
   merchantId: 'merchant_01',
   marketCode: 'US-CA',
+  sellerEstablishmentCountry: 'US',
+  sellerTaxResidenceCountry: 'US',
   admissionId: 'mma_original',
   buyerMarketDeclaration: {
     marketCode: 'SG',
@@ -94,7 +96,8 @@ describe('W07 independent renewal jurisdiction admission', () => {
     const result = await resolveRenewalAdmissionSnapshot(f.db, input, verify)
 
     expect(result.transactionType).toBe('RENEWAL')
-    expect(result.creatorMarket.marketCode).toBe('US-CA')
+    expect(result.creatorMarket.marketCode).toBe('US')
+    expect(result.creatorMarket.sellerAdmissionMarketCode).toBe('US-CA')
     expect(result.buyerMarket.marketCode).toBe('SG')
     expect(result.buyerMarket.originalOrderId).toBe('ord_original')
     expect(result.buyerMarket.originalOrderLineId).toBe('line_original')
