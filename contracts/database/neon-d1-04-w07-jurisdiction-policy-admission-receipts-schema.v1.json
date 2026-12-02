@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
+  "title": "LuckRead W07 Jurisdiction Policy Admission Receipt Schema Contract",
+  "version": "1.0.0",
+  "status": "LOCAL_POSTGRES18_REHEARSAL_PENDING",
+  "target": {
+    "domainId": "D1-04",
+    "databaseName": "luckread_finance",
+    "postgresMajor": 18,
+    "remoteSchemaApplyAuthorized": false,
+    "businessDataImportAuthorized": false,
+    "productionCutoverAuthorized": false,
+    "remoteSchemaApplied": false
+  },
+  "owner": {
+    "worker": "W07",
+    "approvalAuthority": "W06",
+    "entities": ["JurisdictionPolicyAdmissionReceipt"],
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql"
+  },
+  "table": {
+    "name": "jurisdiction_policy_admission_receipts",
+    "primaryKey": "receipt_id",
+    "unique": [["policy_id", "policy_version"], ["policy_id", "idempotency_key"]],
+    "immutable": true,
+    "appendOnly": true,
+    "references": {
+      "policy_id": "jurisdiction_policy_versions.policy_id",
+      "policy_decision_id": "W06 jurisdiction policy approval decision",
+      "tax_capability_decision_id": "W06 TAX_CALCULATION provider capability approval",
+      "psp_capability_decision_id": "W06 PAYMENT_PROCESSING provider capability approval"
+    },
+    "exactTuple": ["policy_id", "market_code", "product_type", "transaction_type", "policy_version", "policy_hash"],
+    "providerBindings": ["tax_provider_id", "tax_provider_reference", "tax_capability_decision_id", "psp_provider_id", "psp_provider_reference", "psp_capability_decision_id"]
+  },
+  "invariants": [
+    "W07 never updates or deletes jurisdiction_policy_versions.",
+    "A DRAFT policy can satisfy creator market admission only when an exact immutable admission receipt exists.",
+    "The receipt is written only after W06 verifies the exact policy approval and both current provider capability approvals.",
+    "Runtime admission re-verifies W06 merchant-market and provider-capability decisions; a receipt is not a substitute for current approval status.",
+    "Missing, mismatched, expired, revoked or superseded decisions fail closed."
+  ],
+  "safety": {
+    "newWorkers": 0,
+    "newDatabases": 0,
+    "newQueues": 0,
+    "newServiceBindings": 0,
+    "remoteNeonDdlExecuted": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  }
+}
