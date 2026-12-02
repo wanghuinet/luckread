@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json",
   "title": "LuckRead D1-03 W06 Provider Capability Review PostgreSQL Schema",
   "version": "1.0.0",
-  "status": "W06_PROVIDER_CAPABILITY_REVIEW_SCHEMA_REHEARSAL_PENDING_LOCAL_ONLY_REMOTE_APPLY_BLOCKED",
+  "status": "W06_PROVIDER_CAPABILITY_REVIEW_SCHEMA_REHEARSED_LOCAL_ONLY_REMOTE_APPLY_BLOCKED",
   "target": {
     "domainId": "D1-03",
     "databaseName": "luckread_governance",
@@ -131,12 +131,19 @@
     }
   ],
   "verification": {
-    "status": "PENDING",
+    "status": "PASSED",
     "postgresMajor": 18,
     "remoteNeonTouched": false,
     "cloudflareD1Touched": false,
     "businessDataImported": false,
-    "productionCutoverAuthorized": false
+    "productionCutoverAuthorized": false,
+    "postgresVersion": "18.6",
+    "workflowRunId": 46838141216,
+    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/46838141216",
+    "verifiedHeadSha": "c8c4a6c73c4549ed9ac260f5d4f70c6e1ff271a1",
+    "artifactId": 15583580847,
+    "artifactName": "neon-d1-03-w06-moderation-postgres18-c8c4a6c73c4549ed9ac260f5d4f70c6e1ff271a1",
+    "artifactSha256": "sha256:e70af6d6f63241c75bb2314c172b02c461b0affbcc1b18b1e4841985f7570e48"
   },
   "totals": {
     "tables": 3,
