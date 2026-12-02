@@ -61,15 +61,21 @@ No raw address or identity-document data belongs in order snapshots or analytics
 - W11: aggregate commercial analytics only.
 - Existing Workers, databases, Queues and Service Bindings only. No new Worker, database, Queue, Service Binding or D1 runtime dependency.
 
-## 7. Rollout and acceptance gates
+## 7. Global-market acceptance gates (Decision: GLOBAL-OPENING-NO-LAUNCH-MARKET-2026-12-03)
 
-1. At least one launch market has a reviewed policy defining acceptable buyer input, seller admission, tax treatment and PSP route.
-2. W01 buyer market selection is authenticated, validated and never treated as stronger evidence than it is.
-3. W07 applies the market policy before new order/payment writes and records an immutable policy/evidence snapshot.
-4. Unsupported or unapproved markets are unavailable; a missing optional Sumsub integration does not disable unrelated approved markets.
+**Product release decision:** LuckRead has no first-launch country, no pilot-country prerequisite and no country-by-country product rollout sequence. The product target is one coordinated global-market opening. All countries/territories must be represented in the platform's market-policy and admission coverage; the platform must not designate one country as the launch market or treat another country as a later release batch.
+
+This global product target does **not** mean that every creator, offer or transaction is automatically authorized in every jurisdiction. The effective market/transaction decision remains evidence-based and fail-closed. Where applicable legal, tax, seller qualification, consumer-protection, privacy, refund/operational or PSP capability evidence is missing, stale, contradictory or not approved, the affected creator-market-offer transaction remains unavailable. That is a transaction-level compliance restriction, not a staged country launch.
+
+Acceptance gates:
+
+1. The market-policy registry and admission workflow cover the global country/territory scope without a designated launch market or country rollout batches; every jurisdiction has an explicit governed state (including review-required or unsupported where evidence is absent).
+2. W01 buyer market selection is authenticated, validated and never treated as stronger evidence than it is; declaration-only evidence is accepted only where the reviewed policy and applicable tax/payment setup permit it.
+3. W07 applies the effective creator-market and buyer-market policy before new order/payment writes and records immutable seller, jurisdiction-policy, evidence and tax-decision references/snapshots.
+4. Unsupported, unapproved or operationally unavailable creator-market-offer combinations are unavailable. A missing optional Sumsub integration does not disable unrelated combinations whose approved policy does not require it.
 5. Sensitive address fields, if collected, are encrypted and excluded from logs, analytics and order snapshots.
 6. Required tests, security checks and CI for the completed feature are green.
-7. No production payment, tax collection, provider production verification, database cutover or market enablement without its separate explicit approval.
+7. Global product availability does not itself authorize production payment, tax collection, provider production verification, database cutover or any market's live transaction enablement; each remains subject to its applicable evidence and explicit approval.
 
 ## 8. Non-negotiable prohibitions
 
