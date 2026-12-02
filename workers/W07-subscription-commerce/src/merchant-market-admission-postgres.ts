@@ -17,6 +17,8 @@ export type ActiveCreatorMarketAdmission = Readonly<{
   pspRouteRef: string
   pspRoutePolicyRef: string
   legalPolicyRef: string
+  policyHash: string
+  policyDecisionId: string
   reviewDecisionRef: string
   sellerEstablishmentCountry: string
   sellerLegalForm: 'INDIVIDUAL' | 'SOLE_PROPRIETOR' | 'CORPORATION' | 'LLC' | 'PARTNERSHIP' | 'NONPROFIT' | 'OTHER'
@@ -41,6 +43,7 @@ function unavailable(): never {
  */
 export type MerchantMarketReviewDecisionVerifier = (input:Readonly<{decisionId:string;creatorId:string;merchantId:string;marketCode:string;associationVersion:number;declarationVersion:number;policyVersion:string}>)=>Promise<boolean>
 export type ProviderCapabilityDecisionVerifier = (input:Readonly<{providerId:string;capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';marketCode:string;providerReference:string;decisionId:string}>)=>Promise<boolean>
+export type JurisdictionPolicyDecisionVerifier = (input:Readonly<{policyId:string;policyVersion:number;marketCode:string;productType:'MEMBERSHIP'|'SUBSCRIPTION';transactionType:'INITIAL';policyHash:string;decisionId:string}>)=>Promise<boolean>
 function parseProviderCapabilityDecisionRefs(value:unknown,marketCode:string):Array<{capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';providerId:string;providerReference:string;decisionId:string}> {
   let parsed=value
   if(typeof parsed==='string'){try{parsed=JSON.parse(parsed)}catch{return []}}
@@ -64,6 +67,7 @@ export async function resolveActiveCreatorMarketAdmission(
   marketCode: string,
   verifyReviewDecision: MerchantMarketReviewDecisionVerifier,
   verifyProviderCapabilityDecision: ProviderCapabilityDecisionVerifier,
+  verifyJurisdictionPolicyDecision: JurisdictionPolicyDecisionVerifier,
 ): Promise<ActiveCreatorMarketAdmission> {
   if (typeof creatorId !== 'string' || creatorId.length < 1 || creatorId.length > 128 ||
       !MARKET_CODE_PATTERN.test(marketCode)) {
@@ -86,6 +90,8 @@ export async function resolveActiveCreatorMarketAdmission(
          a.declaration_version::text AS declaration_version,
          p.product_seller_role, p.tax_collection_role,
          p.policy_version::text AS tax_policy_version,
+         p.policy_hash, p.product_type, p.transaction_type,
+         COALESCE(r.policy_decision_id,p.approval_ref) AS policy_decision_id,
          a.tax_decision_ref, p.tax_calculation_provider_ref, p.source_references,
          a.psp_route_ref, p.psp_route_policy_ref,
          a.legal_policy_ref, a.review_decision_ref,
@@ -110,6 +116,12 @@ export async function resolveActiveCreatorMarketAdmission(
         AND (q.expires_at IS NULL OR q.expires_at > now())
        JOIN jurisdiction_policy_versions p
          ON p.policy_id = a.legal_policy_ref
+       LEFT JOIN jurisdiction_policy_admission_receipts r
+         ON r.policy_id=p.policy_id AND r.market_code=p.market_code
+        AND r.product_type=p.product_type AND r.transaction_type=p.transaction_type
+        AND r.policy_version=p.policy_version AND r.policy_hash=p.policy_hash
+        AND r.tax_calculation_provider_ref=p.tax_calculation_provider_ref
+        AND r.psp_route_policy_ref=p.psp_route_policy_ref
         AND p.market_code = a.market_code
         AND p.product_type IN ('MEMBERSHIP', 'SUBSCRIPTION')
         AND p.transaction_type = 'INITIAL'
@@ -143,7 +155,7 @@ export async function resolveActiveCreatorMarketAdmission(
   const textFields = [
     'admission_id', 'creator_id', 'merchant_id', 'market_code',
     'tax_decision_ref', 'tax_calculation_provider_ref', 'psp_route_ref',
-    'psp_route_policy_ref', 'legal_policy_ref', 'review_decision_ref',
+    'psp_route_policy_ref', 'legal_policy_ref', 'policy_hash', 'policy_decision_id', 'review_decision_ref',
     'seller_establishment_country', 'seller_legal_form', 'seller_tax_residence_country',
   ] as const
   if (textFields.some((field) => typeof row[field] !== 'string' || (row[field] as string).length < 1) ||
@@ -171,6 +183,26 @@ export async function resolveActiveCreatorMarketAdmission(
     throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
   }
   if(!reviewVerified) unavailable()
+
+  const policyVersion = Number(row.tax_policy_version)
+  if (!Number.isSafeInteger(policyVersion) || typeof row.policy_hash !== 'string' ||
+      typeof row.policy_decision_id !== 'string' || !/^jprd_[A-Za-z0-9_-]{12,100}$/.test(row.policy_decision_id) ||
+      !['MEMBERSHIP','SUBSCRIPTION'].includes(String(row.product_type)) || row.transaction_type !== 'INITIAL') unavailable()
+  let policyVerified = false
+  try {
+    policyVerified = await verifyJurisdictionPolicyDecision({
+      policyId: row.legal_policy_ref as string,
+      policyVersion,
+      marketCode: row.market_code as string,
+      productType: row.product_type as 'MEMBERSHIP'|'SUBSCRIPTION',
+      transactionType: 'INITIAL',
+      policyHash: row.policy_hash,
+      decisionId: row.policy_decision_id,
+    })
+  } catch {
+    throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+  }
+  if (!policyVerified) unavailable()
 
   const providerCapabilityDecisionRefs=parseProviderCapabilityDecisionRefs(row.source_references,marketCode)
   const taxDecisions=providerCapabilityDecisionRefs.filter(x=>x.capabilityType==='TAX_CALCULATION')
@@ -204,6 +236,8 @@ export async function resolveActiveCreatorMarketAdmission(
     pspRouteRef: row.psp_route_ref as string,
     pspRoutePolicyRef: row.psp_route_policy_ref as string,
     legalPolicyRef: row.legal_policy_ref as string,
+    policyHash: row.policy_hash as string,
+    policyDecisionId: row.policy_decision_id as string,
     reviewDecisionRef: row.review_decision_ref as string,
     providerCapabilityDecisionRefs,
     sellerEstablishmentCountry: row.seller_establishment_country as string,
