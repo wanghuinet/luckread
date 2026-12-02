@@ -201,6 +201,49 @@ function mapOrderError(error: OrderPersistenceError | SubscriptionRuntimeError):
  * finance domain and never accepts customer/provider fields from the body. The
  * route is private to the existing W07_SUBSCRIPTION service binding.
  */
+/** Read-only preflight: checks the exact buyer market against current creator, seller, W06 policy and provider admission. It never prices or writes an order. */
+export async function handleCommerceMarketEligibilityRequest(
+  request: Request,
+  dependencies: Pick<OrderRuntimeDependencies, 'resolveMarketAdmission'>,
+): Promise<Response | null> {
+  const url = new URL(request.url);
+  if (url.pathname !== '/commerce/market-eligibility') return null;
+  if (request.method !== 'GET') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
+  try {
+    const planId = url.searchParams.get('planId') ?? '';
+    if (url.searchParams.size !== 1 || !/^plan_[a-f0-9]{64}$/.test(planId)) {
+      return errorResponse(400, 'VALIDATION_FAILED', 'A valid membership plan is required');
+    }
+    const buyerMarketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? '';
+    if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
+      return errorResponse(400, 'VALIDATION_FAILED', 'A valid buyer billing market is required');
+    }
+    if (!dependencies.resolveMarketAdmission) {
+      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market eligibility service unavailable');
+    }
+    const admission = await dependencies.resolveMarketAdmission({
+      items: [{ itemRef: planId, quantity: 1 }],
+    });
+    const declaration = admission.buyerMarketDeclaration;
+    if (admission.marketCode !== buyerMarketCode || !declaration ||
+        declaration.marketCode !== buyerMarketCode ||
+        declaration.evidenceType !== 'BUYER_DECLARATION' ||
+        declaration.evidenceStatus !== 'DECLARED_UNVERIFIED') {
+      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market eligibility could not be verified');
+    }
+    return Response.json({
+      data: { eligible: true, marketCode: buyerMarketCode, checkedAt: new Date().toISOString() },
+      requestId: 'req_' + crypto.randomUUID(),
+    }, { status: 200, headers: { 'cache-control': 'no-store' } });
+  } catch (error) {
+    if (error instanceof OrderPersistenceError || error instanceof SubscriptionRuntimeError) {
+      return mapOrderError(error);
+    }
+    console.error('W07 market eligibility preflight failed', error);
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market eligibility service unavailable');
+  }
+}
+
 export async function handleCommerceOrderRequest(
   request: Request,
   customerId: string,
