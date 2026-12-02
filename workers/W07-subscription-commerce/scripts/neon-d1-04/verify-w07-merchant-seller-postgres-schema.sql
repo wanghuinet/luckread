@@ -108,7 +108,7 @@ VALUES ('jpar_us_initial_v1','jpv_US_MEMBERSHIP_INITIAL_V1','US','MEMBERSHIP','I
  'psp-provider','psp-policy:us','pcrd_psp_123456789012','w06-reviewer-1',
  'req_receipt_test','corr_receipt_test','receipt-test-1',now());
 
-DO $
+DO $$
 BEGIN
   BEGIN
     INSERT INTO jurisdiction_policy_admission_receipts
