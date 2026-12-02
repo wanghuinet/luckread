@@ -80,7 +80,7 @@ const explicitMarketAdmission = {
 function postRequest(body: unknown, headers: Record<string, string> = {}): Request {
   return new Request('https://luckread-w07.internal/commerce/orders', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...headers },
+    headers: { 'content-type': 'application/json', 'X-LuckRead-Resolved-Buyer-Market': 'US-CA', ...headers },
     body: JSON.stringify(body),
   })
 }
@@ -114,6 +114,66 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         env,
       ),
     ).resolves.toBeNull()
+  })
+
+  it('rejects a missing trusted buyer-market header before admission lookup, pricing or persistence', async () => {
+    let persistenceReached = false
+    const resolveMarketAdmission = vi.fn(async () => explicitMarketAdmission)
+    const resolvePricing = vi.fn(async () => explicitTestPricing)
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      await args[4](args[3])
+      persistenceReached = true
+      return createResult
+    }) as typeof createCommerceOrder
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }, {
+        'Idempotency-Key': 'market_header_missing_01',
+        'X-LuckRead-Resolved-Buyer-Market': '',
+      }),
+      'user_42',
+      env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        resolveMarketAdmission,
+        resolvePricing,
+      },
+    )
+    expect(response?.status).toBe(503)
+    expect(resolveMarketAdmission).not.toHaveBeenCalled()
+    expect(resolvePricing).not.toHaveBeenCalled()
+    expect(persistenceReached).toBe(false)
+  })
+
+  it('rejects an admission or declaration snapshot for a different market before pricing and persistence', async () => {
+    let persistenceReached = false
+    const resolvePricing = vi.fn(async () => explicitTestPricing)
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      await args[4](args[3])
+      persistenceReached = true
+      return createResult
+    }) as typeof createCommerceOrder
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }, {
+        'Idempotency-Key': 'market_snapshot_mismatch_01',
+      }),
+      'user_42',
+      env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        resolveMarketAdmission: async () => ({
+          ...explicitMarketAdmission,
+          marketCode: 'US-NY',
+        }),
+        resolvePricing,
+      },
+    )
+    expect(response?.status).toBe(503)
+    expect(resolvePricing).not.toHaveBeenCalled()
+    expect(persistenceReached).toBe(false)
   })
 
   it('fails closed before order persistence when trusted market admission is unavailable', async () => {

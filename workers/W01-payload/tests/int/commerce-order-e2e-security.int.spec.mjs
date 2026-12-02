@@ -81,6 +81,12 @@ const marketAdmission = {
   sellerEstablishmentCountry: 'US',
   sellerLegalForm: 'LLC',
   sellerTaxResidenceCountry: 'US',
+  buyerMarketDeclaration: {
+    marketCode: 'US-CA',
+    evidenceType: 'BUYER_DECLARATION',
+    evidenceStatus: 'DECLARED_UNVERIFIED',
+    resolvedAt: '2026-11-28T12:00:00.000Z',
+  },
 }
 
 function membershipPlanRow(planId, priceMinor) {
