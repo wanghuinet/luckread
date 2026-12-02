@@ -377,8 +377,8 @@ BEGIN
               WHERE r.policy_id=p.policy_id AND r.market_code=p.market_code
                 AND r.product_type=p.product_type AND r.transaction_type=p.transaction_type
                 AND r.policy_version=p.policy_version AND r.policy_hash=p.policy_hash
-                AND r.tax_calculation_provider_ref=p.tax_calculation_provider_ref
-                AND r.psp_route_policy_ref=p.psp_route_policy_ref
+                AND r.tax_provider_reference=p.tax_calculation_provider_ref
+                AND r.psp_provider_reference=p.psp_route_policy_ref
             )
         ) THEN
           RAISE EXCEPTION 'active market admission requires the currently effective approved seller, jurisdiction, tax and PSP policy version' USING ERRCODE='23514';
