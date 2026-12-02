@@ -6,7 +6,7 @@ describe('W06 provider capability review',()=>{
   const db={query:vi.fn(async(sql:string)=>{
    if(sql==='BEGIN'||sql==='COMMIT')return{rows:[],rowCount:0}
    if(sql.includes('INSERT INTO provider_capability_review_requests'))return{rows:[{review_request_id:'pcr_request_new_123456'}],rowCount:1}
-   if(sql.includes('SELECT review_request_id,applicant_user_id,status,version,evidence_refs_json'))return{rows:[{review_request_id:'pcr_request_new_123456',provider_id:'tax-1',capability_type:'TAX_CALCULATION',market_code:'SG',provider_reference:'tax-sg',applicant_user_id:'admin-1',status:'PENDING',version:1,evidence_refs_json:['evidence:new']}],rowCount:1}
+   if(sql.includes('SELECT review_request_id,provider_id,capability_type,market_code,provider_reference,applicant_user_id,status,version,evidence_refs_json'))return{rows:[{review_request_id:'pcr_request_new_123456',provider_id:'tax-1',capability_type:'TAX_CALCULATION',market_code:'SG',provider_reference:'tax-sg',applicant_user_id:'admin-1',status:'PENDING',version:1,evidence_refs_json:['evidence:new']}],rowCount:1}
    return{rows:[],rowCount:1}
   }),release:vi.fn()}
   const pool={connect:vi.fn(async()=>db),query:vi.fn()} as never
@@ -14,6 +14,7 @@ describe('W06 provider capability review',()=>{
   const result=await store.submit({reviewRequestId:'pcr_request_new_123456',providerId:'tax-1',capabilityType:'TAX_CALCULATION',marketCode:'SG',providerReference:'tax-sg',applicantUserId:'admin-1',evidenceRefs:['evidence:new'],requestId:'req_12345678',correlationId:'corr-1',now:'2026-12-02T00:00:00.000Z'})
   expect(result).toMatchObject({reviewRequestId:'pcr_request_new_123456',status:'PENDING',replayed:false})
   expect(String(db.query.mock.calls[1]?.[0])).toContain('ON CONFLICT(review_request_id) DO NOTHING')
+  expect(String(db.query.mock.calls[2]?.[0])).toContain('SELECT review_request_id,provider_id,capability_type,market_code,provider_reference,applicant_user_id')
   expect(String(db.query.mock.calls[2]?.[0])).toContain('WHERE review_request_id=$1 FOR UPDATE')
   expect(db.release).toHaveBeenCalledOnce()
  })
