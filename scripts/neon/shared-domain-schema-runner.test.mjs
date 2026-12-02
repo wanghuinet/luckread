@@ -24,6 +24,13 @@ function loadManifest(domainId) {
 
 // Planner-only fixture: exercise artifact inventory while keeping the committed
 // admission contract PENDING until an exact PostgreSQL 18.6 rehearsal exists.
+const readSourceWithPendingProviderReviewFixture = (relativePath) => {
+  if (relativePath !== 'contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json') return readSource(relativePath)
+  const contract = JSON.parse(readSource(relativePath))
+  contract.status = 'W06_PROVIDER_CAPABILITY_REVIEW_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
+  return JSON.stringify(contract)
+}
+
 const readSourceWithPendingAdmissionFixture = (relativePath) => {
   if (relativePath !== 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json') return readSource(relativePath)
   const contract = JSON.parse(readSource(relativePath))
@@ -35,11 +42,14 @@ test('D1-03 manifest combines W06 moderation, W06 market review, W06 jurisdictio
   const manifest = loadManifest('D1-03')
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
-  const plan = buildDomainPlan(manifest, { readSource, readBytes })
-  assert.equal(plan.tables.length, 21)
-  assert.equal(plan.indexes.length, 28)
-  assert.equal(plan.triggers.length, 6)
-  assert.equal(plan.functions.length, 3)
+  const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingProviderReviewFixture, readBytes })
+  assert.equal(plan.entries.length, 6)
+  assert.equal(plan.tables.length, 24)
+  assert.equal(plan.indexes.length, 31)
+  assert.equal(plan.triggers.length, 8)
+  assert.equal(plan.functions.length, 4)
+  assert.equal(plan.entries[3].entry.migrationId, 'd1-03-w06-provider-capability-review-v1')
+  assert.equal(plan.entries[3].effects.tables.length, 3)
   assert.equal(plan.references.length, 2)
   assert.equal(plan.controlSeedRows, 0)
   const w10 = manifest.entries.find((entry) => entry.logicalOwnerWorker === 'W10')
@@ -49,6 +59,18 @@ test('D1-03 manifest combines W06 moderation, W06 market review, W06 jurisdictio
   assert.equal(plan.tables.includes('moderation_appeals'), false)
   assert.equal(plan.tables.includes('campaigns'), false)
   assert.equal(plan.tables.includes('growth_operations'), false)
+})
+
+test('D1-03 shared schema executor refuses a pending W06 provider capability review rehearsal contract', () => {
+  const manifest = loadManifest('D1-03')
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json') return readSource(relativePath)
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'W06_PROVIDER_CAPABILITY_REVIEW_SCHEMA_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
+    /source schema contract does not record a completed local rehearsal/)
 })
 
 test('D1-04 combines seven admitted source migrations and a native Merchant/Seller and creator-market admission slice in seven ordered PostgreSQL artifacts', () => {
