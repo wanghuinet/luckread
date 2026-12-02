@@ -162,9 +162,15 @@ export function validateManifestShape(manifest) {
       entry.ownerWorker === 'W07' &&
       Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0 &&
       sourceContractsValid
-    if (!sourceMigrationsValid || (entry.sourceMigrations.length === 0 && !admittedNativeMerchantSellerSlice) ||
+    const admittedNativeJurisdictionReceiptSlice = manifest.domainId === 'D1-04' &&
+      entry.migrationId === 'd1-04-w07-jurisdiction-policy-admission-receipts-v1' &&
+      entry.ownerWorker === 'W07' &&
+      Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0 &&
+      sourceContractsValid
+    if (!sourceMigrationsValid || (entry.sourceMigrations.length === 0 &&
+        !admittedNativeMerchantSellerSlice && !admittedNativeJurisdictionReceiptSlice) ||
         (entry.sourceMigrations.length > 0 && !sourceMigrationsValid)) {
-      errors.push('each migration must name safe admitted D1 source migrations or the exact W07 Merchant/Seller source-contract set: ' + String(entry.migrationId))
+      errors.push('each migration must name safe admitted D1 source migrations or an exact contracted W07 PostgreSQL-native schema slice: ' + String(entry.migrationId))
     }
     if (!isSafeRepositoryPath(entry.schemaContract)) {
       errors.push('each migration must name a safe source schema contract: ' + String(entry.migrationId))
