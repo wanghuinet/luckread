@@ -704,7 +704,8 @@
         "W07_rechecks_exact_plan_active_creator_market_seller_qualification_W06_review_jurisdiction_policy_tax_and_PSP_capabilities",
         "read_only_preflight_creates_no_order_quote_payment_attempt_invoice_or_entitlement",
         "order_creation_repeats_all_admission_checks_preflight_never_authorizes_future_payment",
-        "minimal_response_excludes_seller_review_policy_and_provider_decision_references"
+        "minimal_response_excludes_seller_review_policy_and_provider_decision_references",
+        "duplicate_or_unknown_query_parameters_are_rejected_before_w07_resolution"
       ],
       "evidence": {
         "openapi": "PASS",

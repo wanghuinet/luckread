@@ -109,6 +109,17 @@ describe('W01 membership market eligibility route', () => {
     expect(mocks.callW07Subscription).not.toHaveBeenCalled()
   })
 
+  it('rejects duplicate buyer-market query parameters before W07 resolution', async () => {
+    const request = new Request(
+      'https://www.luckread.com/api/v1/commerce/market-eligibility?planId=' + planId +
+        '&buyerMarketCode=SG&buyerMarketCode=US',
+      { headers: { Cookie: 'better-auth.session_token=test-session-cookie' } },
+    )
+    const response = await GET(request)
+    expect(response.status).toBe(400)
+    expect(mocks.callW07Subscription).not.toHaveBeenCalled()
+  })
+
   it('does not forward when W08 denies order.read', async () => {
     mocks.callW08Creator.mockResolvedValueOnce(Response.json({ data: { decision: 'DENY' } }))
     const response = await GET(requestFor())
