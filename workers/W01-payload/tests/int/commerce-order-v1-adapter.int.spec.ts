@@ -66,13 +66,13 @@ describe('v1 commerce order adapter', () => {
   })
 
   it('authorizes order creation using the W02-backed W08 CASL decision before calling W07', () => {
-    expect(createRoute).toContain("authorizeOrderPermission(request, principal, 'order.read')")
+    expect(createRoute).toContain("authorizeOrderPermission(request, principal, 'order.create')")
     expect(client).toContain("resourceType: 'Order'")
     expect(client).toContain("resourceAttributes: { ownerId: principal.userId }")
     expect(client).toContain("callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')")
     expect(createRoute).toContain("pathname: '/commerce/orders'")
     expect(createRoute).toContain("method: 'POST'")
-    expect(createRoute.indexOf("const denied = await authorizeOrderPermission(request, principal, 'order.read')")).toBeLessThan(createRoute.indexOf('const w07Response = await callW07Subscription'))
+    expect(createRoute.indexOf("const denied = await authorizeOrderPermission(request, principal, 'order.create')")).toBeLessThan(createRoute.indexOf('const w07Response = await callW07Subscription'))
   })
 
   it('bounds order requests and rejects missing or malformed idempotency keys before forwarding', () => {
@@ -180,7 +180,7 @@ describe('v1 commerce order adapter', () => {
 
   it('preflights buyer-market eligibility through W01 and W07 without creating an order', () => {
     expect(eligibilityRoute).toContain('export async function GET')
-    expect(eligibilityRoute).toContain("authorizeOrderPermission(request, principal, 'order.create')")
+    expect(eligibilityRoute).toContain("authorizeOrderPermission(request, principal, 'order.read')")
     expect(eligibilityRoute).toContain('validateBuyerMarketCode(url.searchParams.get(\'buyerMarketCode\'))')
     expect(eligibilityRoute).toContain("pathname: '/commerce/market-eligibility?planId='")
     expect(eligibilityRoute).toContain('resolvedBuyerMarketCode: buyerMarketCode')
