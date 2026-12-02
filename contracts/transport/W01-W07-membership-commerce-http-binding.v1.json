@@ -315,15 +315,20 @@
       "principalRequired": true,
       "permission": "order.create",
       "minimumGlobalLayer": "L2",
-      "queryParameters": {
-        "planId": "Required published membership plan ID; W07 resolves creator and immutable plan version from its authoritative membership store.",
-        "buyerMarketCode": "Required buyer-declared ISO country/region. W01 validates it and removes it from the internal URL/body.",
-        "selectedAmountMinor": "Optional positive integer required only for flexible-price offers; used solely to satisfy W07's authoritative offer resolver, never treated as a price quote or order amount."
-      },
       "trustedServerContext": {
         "header": "X-LuckRead-Resolved-Buyer-Market",
         "authority": "W01 derives the authenticated buyer, validates buyerMarketCode and forwards it only as a trusted W01→W07 service-binding header. Browser-supplied copies are ignored.",
-        "evidenceSemantics": "BUYER_DECLARATION / DECLARED_UNVERIFIED"
+        "evidenceSemantics": "BUYER_DECLARATION / DECLARED_UNVERIFIED",
+        "forbiddenSources": [
+          "client-supplied trusted-market headers",
+          "Accept-Language",
+          "profile display country",
+          "IP geolocation",
+          "GPS",
+          "card BIN"
+        ],
+        "format": "ISO 3166-1 alpha-2 country with optional approved region suffix, e.g. US-CA",
+        "missingOrUnverified": "400 for missing or invalid buyer declaration; eligible=false for no exact active creator-market admission or approved policy; 503 when database or W06 review/provider verification is unavailable."
       },
       "responseFields": [
         "eligible",
@@ -339,7 +344,15 @@
         "W01 is the only public ingress.",
         "Use existing W07_SUBSCRIPTION and W06_GOVERNANCE bindings.",
         "No new Worker, database, Queue, Service Binding, D1 runtime dependency or direct client-to-database access."
-      ]
+      ],
+      "query": {
+        "planId": "Required published membership plan ID; W07 resolves creator and immutable plan version from its authoritative membership store.",
+        "buyerMarketCode": "Required buyer-declared ISO country/region. W01 validates it and removes it from the internal URL/body.",
+        "selectedAmountMinor": "Optional positive integer required only for flexible-price offers; used solely to satisfy W07's authoritative offer resolver, never treated as a price quote or order amount."
+      },
+      "ownerScope": "W01 authorizes order.create for the authenticated buyer session; W07 resolves the published plan and creator from its own authoritative plan store. No creatorId or merchantId is accepted from the client.",
+      "responseAuthority": "W07 current membership plan and the same active creator-market admission resolver used by order creation; only a safe availability DTO is returned.",
+      "readWriteClassification": "READ_ONLY"
     },
     {
       "operationId": "listOwnMembershipPlans",
