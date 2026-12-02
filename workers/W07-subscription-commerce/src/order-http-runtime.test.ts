@@ -120,6 +120,7 @@ describe('W07 read-only commerce market eligibility preflight', () => {
       { resolveMarketAdmission },
     )
     expect(response?.status).toBe(200)
+    expect(response?.headers.get('cache-control')).toBe('no-store')
     expect(captured).toEqual({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] })
     expect(resolveMarketAdmission).toHaveBeenCalledTimes(1)
     const envelope = await parseResponse(response!)
@@ -153,6 +154,20 @@ describe('W07 read-only commerce market eligibility preflight', () => {
       { resolveMarketAdmission: async () => { throw new OrderPersistenceError('RESOURCE_NOT_FOUND', 404) } },
     )
     expect(response?.status).toBe(404)
+  })
+
+  it('rejects non-GET market eligibility requests without admission or side effects', async () => {
+    const resolveMarketAdmission = vi.fn(async () => explicitMarketAdmission)
+    const response = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?planId=plan_' + 'a'.repeat(64), {
+        method: 'POST',
+        headers: { 'X-LuckRead-Resolved-Buyer-Market': 'SG' },
+      }),
+      { resolveMarketAdmission },
+    )
+    expect(response?.status).toBe(404)
+    expect(response?.headers.get('cache-control')).toBe('no-store')
+    expect(resolveMarketAdmission).not.toHaveBeenCalled()
   })
 })
 

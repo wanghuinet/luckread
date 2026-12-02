@@ -705,7 +705,8 @@
         "read_only_preflight_creates_no_order_quote_payment_attempt_invoice_or_entitlement",
         "order_creation_repeats_all_admission_checks_preflight_never_authorizes_future_payment",
         "minimal_response_excludes_seller_review_policy_and_provider_decision_references",
-        "duplicate_or_unknown_query_parameters_are_rejected_before_w07_resolution"
+        "duplicate_or_unknown_query_parameters_are_rejected_before_w07_resolution",
+        "market_eligibility_endpoint_is_get_only_and_has_no_order_pricing_or_payment_side_effects"
       ],
       "evidence": {
         "openapi": "PASS",
