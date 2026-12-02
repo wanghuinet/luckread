@@ -81,6 +81,8 @@ describe('W01 buyer market eligibility route', () => {
       'https://luckread.example/api/v1/commerce/market-eligibility?planId=' + planId + '&buyerMarketCode=sg',
       'https://luckread.example/api/v1/commerce/market-eligibility?planId=' + planId + '&planId=' + planId + '&buyerMarketCode=SG',
       'https://luckread.example/api/v1/commerce/market-eligibility?planId=' + planId + '&buyerMarketCode=SG&creatorId=forged',
+      'https://luckread.example/api/v1/commerce/market-eligibility?planId=' + planId + '&buyerMarketCode=SG&selectedAmountMinor=0',
+      'https://luckread.example/api/v1/commerce/market-eligibility?planId=' + planId + '&buyerMarketCode=SG&selectedAmountMinor=1.5',
     ]
     for (const url of requests) {
       const response = await GET(new Request(url))
