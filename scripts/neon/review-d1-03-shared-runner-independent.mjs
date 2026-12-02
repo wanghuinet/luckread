@@ -325,6 +325,24 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     fail('W06 merchant market review schema must have exact three-table inventory and passed append-only PG18 evidence')
   }
   assertD103Target(w06JurisdictionSchema,'W06 jurisdiction policy review')
+  assertD103Target(w06ProviderSchema,'W06 provider capability review')
+  if (w06ProviderSchema.primaryOwner?.worker !== 'W06' ||
+      !String(w06ProviderSchema.status ?? '').includes('REHEARSAL_PASSED') ||
+      !sameSet(w06ProviderSchema.scope?.includedTables ?? [], [
+        'provider_capability_review_requests','provider_capability_review_decisions','provider_capability_review_idempotency',
+      ]) ||
+      w06ProviderSchema.totals?.tables !== 3 ||
+      w06ProviderSchema.totals?.explicitIndexes !== 3 ||
+      w06ProviderSchema.totals?.constraintIndexes !== 5 ||
+      w06ProviderSchema.totals?.triggers !== 2 ||
+      w06ProviderSchema.totals?.triggerFunctions !== 1 ||
+      w06ProviderSchema.totals?.foreignKeys !== 0 ||
+      w06ProviderSchema.verification?.updateRejected !== true ||
+      w06ProviderSchema.verification?.deleteRejected !== true ||
+      w06ProviderSchema.verification?.remainingFixtureRows !== 0 ||
+      w06ProviderSchema.verification?.remoteNeonTouched !== false) {
+    fail('W06 provider capability review schema must have exact three-table inventory and passed append-only PG18 evidence')
+  }
   if (w06JurisdictionSchema.primaryOwner?.worker !== 'W06' ||
       !String(w06JurisdictionSchema.status ?? '').includes('REHEARSAL_PASSED') ||
       !sameSet(w06JurisdictionSchema.scope?.includedTables ?? [], [
