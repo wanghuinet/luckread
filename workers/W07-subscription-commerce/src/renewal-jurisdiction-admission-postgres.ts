@@ -185,7 +185,7 @@ export async function resolveRenewalAdmissionSnapshot(
       "WITH latest AS (SELECT DISTINCT ON (creator_id, market_code) * " +
       "FROM merchant_market_admissions WHERE creator_id=$1 AND market_code=$2 " +
       "ORDER BY creator_id, market_code, declaration_version DESC, version DESC) " +
-      "SELECT a.admission_id, a.merchant_id, a.market_code, a.version::text AS admission_version, " +
+      "SELECT a.admission_id, a.merchant_id, a.market_code, a.seller_establishment_country, a.seller_tax_residence_country, a.version::text AS admission_version, " +
       "a.association_version::text AS association_version, a.declaration_version::text AS declaration_version, " +
       "a.review_decision_ref, a.legal_policy_ref, a.seller_qualification_ref " +
       "FROM latest a JOIN merchant_profiles m ON m.merchant_id=a.merchant_id AND m.status='ACTIVE' " +
@@ -205,6 +205,8 @@ export async function resolveRenewalAdmissionSnapshot(
   } catch { return unavailable() }
   const seller = sellerRows[0]
   if (!seller || !bounded(seller.merchant_id) || !bounded(seller.admission_id) ||
+      seller.seller_establishment_country !== creatorMarketCode ||
+      seller.seller_tax_residence_country !== sellerTaxResidenceCountry ||
       !bounded(seller.review_decision_ref) || !bounded(seller.legal_policy_ref) ||
       !bounded(seller.seller_qualification_ref)) invalid()
   const admissionVersion = positive(seller.admission_version)
