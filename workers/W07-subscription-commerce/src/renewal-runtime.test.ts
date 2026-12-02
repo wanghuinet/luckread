@@ -17,6 +17,15 @@ const CYCLE_START = '2026-10-28T00:00:00.000Z'
 const CYCLE_END = '2026-11-28T00:00:00.000Z'
 const SCAN_NOW = '2026-10-28T12:00:00.000Z'
 const CYCLE_ID = 'rcy_' + 'a'.repeat(26)
+const RENEWAL_ADMISSION = {
+  transactionType: 'RENEWAL' as const,
+  productType: 'SUBSCRIPTION' as const,
+  creatorId: 'creator_1',
+  creatorMarket: { marketCode: 'US-CA', merchantId: 'merchant_01', admissionId: 'mma_01', admissionVersion: 2, associationVersion: 1, declarationVersion: 1, reviewDecisionRef: 'review_01', sellerQualificationRef: 'qual_01' },
+  buyerMarket: { marketCode: 'SG', evidenceType: 'BUYER_DECLARATION' as const, evidenceStatus: 'DECLARED_UNVERIFIED' as const, originalOrderId: 'ord_original', originalOrderLineId: 'line_original', originalAdmissionRef: 'mma_original' },
+  policy: { transactionType: 'RENEWAL' as const, productType: 'SUBSCRIPTION' as const, policyId: 'policy_sg', policyVersion: 1, policyHash: 'a'.repeat(64), policyDecisionId: 'jprd_policy_123456789012', taxCollectionRole: 'CREATOR_COLLECTS', taxProviderId: 'taxjar', taxProviderReference: 'tax-sg-v1', taxCapabilityDecisionId: 'pcrd_tax_123456789012', pspProviderId: 'hyperswitch', pspProviderReference: 'psp-sg-v1', pspCapabilityDecisionId: 'pcrd_psp_123456789012', admittedAt: SCAN_NOW },
+  resolvedAt: SCAN_NOW,
+}
 
 const testEnv: RenewalRuntimeEnv = {
   W07_DATABASE_DRIVER: 'neon',
@@ -52,6 +61,7 @@ function makeCycle(overrides: Partial<RenewalCycleRow> = {}): RenewalCycleRow {
       priceMinor: 1000,
       currency: 'USD',
       benefits: ['member-posts'],
+      renewalAdmission: RENEWAL_ADMISSION,
     }),
     amount_minor: null,
     pricing_snapshot_json: null,
@@ -175,6 +185,7 @@ type ScanSubscription = {
   plan_id: string
   plan_version: number
   creator_id: string | null
+  entitlement_snapshot_ref: string | null
   status: 'TRIALING' | 'ACTIVE' | 'PAST_DUE'
   current_period_start: string
   current_period_end: string
@@ -196,6 +207,7 @@ function makeScanSubscription(overrides: Partial<ScanSubscription> = {}): ScanSu
     plan_id: 'plan_due',
     plan_version: 1,
     creator_id: 'creator_due',
+    entitlement_snapshot_ref: 'commerce-order:ord_original:line:line_original',
     status: 'ACTIVE',
     current_period_start: '2026-09-28T11:00:00.000Z',
     current_period_end: '2026-10-28T11:00:00.000Z',
@@ -225,6 +237,16 @@ function makeMembershipPool(options: {
     ) {
       if (sql.includes('FROM membership_subscription_scheduled_plan_changes')) {
         return { rows: [] as Row[], rowCount: 0 }
+      }
+      if (sql.includes('FROM membership_subscriptions WHERE subscription_id = $1')) {
+        const [subscriptionId, subscriberId] = values as [string, string]
+        const matched = subscriptions.find((row) => row.subscription_id === subscriptionId && row.subscriber_id === subscriberId)
+        const row = matched ? { ...matched, current_period_end: CYCLE_START } : {
+          subscription_id: subscriptionId, subscriber_id: subscriberId, plan_id: 'plan_' + 'b'.repeat(64),
+          plan_version: 1, creator_id: 'creator_1', entitlement_snapshot_ref: 'commerce-order:ord_original:line:line_original',
+          status: 'ACTIVE', current_period_end: CYCLE_START, trial_started_at: null, trial_ends_at: null, cancel_at: null,
+        }
+        return { rows: [row] as unknown as Row[], rowCount: 1 }
       }
       if (!sql.includes('FROM membership_subscriptions s')) {
         throw new Error('Unexpected membership PostgreSQL query: ' + sql)
@@ -274,6 +296,7 @@ function scannerSetup(options: {
     getRenewalCycleStore: () => cycleStore,
     getMembershipPostgresPool: () => membershipFixture.pool,
     resolvePricing: async () => { throw new Error('scan must not invoke pricing') },
+    resolveRenewalAdmission: async () => RENEWAL_ADMISSION,
   }
   return { env, cycleStore, membershipFixture, dependencies }
 }
@@ -361,6 +384,7 @@ describe('renewal cycle runtime', () => {
       getOrderCreateStore,
       getMembershipPostgresPool: () => membershipPool,
       createOrder,
+      resolveRenewalAdmission: async () => RENEWAL_ADMISSION,
     })).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 })
 
     expect(getOrderCreateStore).toHaveBeenCalledOnce()
@@ -376,6 +400,7 @@ describe('renewal cycle runtime', () => {
       getRenewalCycleStore: () => cycleStore,
       getOrderCreateStore: () => undefined,
       getMembershipPostgresPool: () => makeMembershipPool().pool,
+      resolveRenewalAdmission: async () => RENEWAL_ADMISSION,
       createProviderCharge: async () => {
         providerCalled = true
         throw new Error('provider must not be called without admitted pricing')
