@@ -317,7 +317,8 @@
       "minimumGlobalLayer": "L2",
       "queryParameters": {
         "planId": "Required published membership plan ID; W07 resolves creator and immutable plan version from its authoritative membership store.",
-        "buyerMarketCode": "Required buyer-declared ISO country/region. W01 validates it and removes it from the internal URL/body."
+        "buyerMarketCode": "Required buyer-declared ISO country/region. W01 validates it and removes it from the internal URL/body.",
+        "selectedAmountMinor": "Optional positive integer required only for flexible-price offers; used solely to satisfy W07's authoritative offer resolver, never treated as a price quote or order amount."
       },
       "trustedServerContext": {
         "header": "X-LuckRead-Resolved-Buyer-Market",
@@ -332,7 +333,7 @@
         "reasonCode"
       ],
       "responsePolicy": "Return only a safe market eligibility boolean and stable unavailable reason. Do not expose merchant identity, review details, tax evidence, provider references or internal risk signals. Cache-Control is no-store.",
-      "successRule": "W07 resolves the active public membership plan and invokes the same exact creator-market admission resolver used by order creation, including current seller qualification and W06 review/provider-capability decisions. Missing/inactive market or unavailable offer returns eligible=false without writes; database/W06 verifier outages fail closed with 503. The operation creates no order, quote, payment intent, entitlement or ledger fact. A positive result is advisory only; order creation repeats all admission and pricing checks.",
+      "successRule": "W07 resolves the active public membership plan (including a validated selectedAmountMinor for flexible-price offers) and invokes the same exact creator-market admission resolver used by order creation, including current seller qualification and W06 review/provider-capability decisions. Missing/inactive market or unavailable offer returns eligible=false without writes; database/W06 verifier outages fail closed with 503. The operation creates no order, quote, payment intent, entitlement or ledger fact. A positive result is advisory only; order creation repeats all admission and pricing checks.",
       "cache": "NO_STORE",
       "topologyConstraints": [
         "W01 is the only public ingress.",
