@@ -93,7 +93,7 @@
       },
       {
         "path": "contracts/transport/d1-03-entity-owner-boundary.v1.json",
-        "gitBlobSha1": "e271a1402d2f2600b88271c29f2e694be70f30c2"
+        "gitBlobSha1": "737895b84458572eaff5b2e216838ca7f9e651e9"
       },
       {
         "path": "contracts/transport/W01-W06-moderation-http-binding.v1.json",
