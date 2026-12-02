@@ -69,7 +69,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json",
-        "gitBlobSha1": "fefa74e3778f3d9598096b11367c41eec965c0f7"
+        "gitBlobSha1": "e52028315c9a74bedaec65de949aa526bf8b3a77"
       },
       {
         "path": "contracts/database/neon-d1-03-w09-owner-reconciliation.v1.json",
@@ -109,7 +109,7 @@
       },
       {
         "path": "contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json",
-        "gitBlobSha1": "b9e9fabd847368bfe3d8d2a43a5954e9256010af"
+        "gitBlobSha1": "3dff836fb352f8929003888a3c1d034bd45f7fb6"
       },
       {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
@@ -161,11 +161,11 @@
       },
       {
         "path": "workers/W06-governance/migrations/0006_provider_capability_review_v1.sql",
-        "gitBlobSha1": "213dbf9f829e456e0d79679d20a032afb087a34d"
+        "gitBlobSha1": "737dd8c7b04576b462b0a55192eaa49ffdd141f2"
       },
       {
         "path": "workers/W06-governance/migrations/README.md",
-        "gitBlobSha1": "042e8e3d9b71336a5828c8f8559035edf099888a"
+        "gitBlobSha1": "4238fdbcde6072796ecc797f31942311d804633c"
       },
       {
         "path": "workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs",
@@ -177,7 +177,7 @@
       },
       {
         "path": "workers/W06-governance/scripts/neon/verify-provider-capability-review-schema-rehearsal.mjs",
-        "gitBlobSha1": "01471c13c55a8a205354bcc436282db68feee570"
+        "gitBlobSha1": "cc43ce9553b3fd3333d710bb7aebfa728338f40e"
       },
       {
         "path": "workers/W06-governance/src/index.ts",
@@ -197,15 +197,15 @@
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql",
-        "gitBlobSha1": "c5ccefd0e31f599e62470244867923046a8a72c6"
+        "gitBlobSha1": "b0f1bdf7edbc8168a23033ea45e845e1d5ab14d0"
       },
       {
         "path": "workers/W06-governance/src/provider-capability-review-store-postgres.test.ts",
-        "gitBlobSha1": "d43fd5c1e049ba8cf285d90bcdf5daf133af2d7c"
+        "gitBlobSha1": "61777979303a70e96ed7b0ae28267495be952b22"
       },
       {
         "path": "workers/W06-governance/src/provider-capability-review-store-postgres.ts",
-        "gitBlobSha1": "f6dfe8c36b8b1c266396eacf37afd7529be6e554"
+        "gitBlobSha1": "e2ebbbe97ff0148a974b64c8b256b36221063777"
       },
       {
         "path": "workers/W06-governance/wrangler.jsonc",
@@ -337,7 +337,8 @@
     "W06 provider capability review is a distinct three-table append-only governance ledger; W07 policy drafts and order admission bind and recheck exact market-scoped tax and PSP capability decisions. Its schema requires its own PostgreSQL 18.6 rehearsal before shared-runner admission.",
     "Provider capability decisions are captured in the immutable W07 order market-admission snapshot alongside tax and PSP route references.",
     "The local D1-03 rehearsal now includes six manifest entries and 24 tables; the separate remote partial-release record still admits only its original three-entry/15-table scope and remains blocked after manifest drift.",
-    "The W06 provider capability request, decision and idempotency entities are assigned to W06 in the D1-03 owner boundary and canonical D1 Domain Master; the W06 schema generator enforces that ownership."
+    "The W06 provider capability request, decision and idempotency entities are assigned to W06 in the D1-03 owner boundary and canonical D1 Domain Master; the W06 schema generator enforces that ownership.",
+    "W06 permits distinct review request IDs for the same provider tuple; the latest terminal decision supersedes earlier approvals, while expiry and revocation fail closed."
   ],
   "remoteApplyReady": false,
   "businessDataImport": false,
