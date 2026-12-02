@@ -187,7 +187,7 @@ export type MembershipMarketEligibility = {
 export function fetchMembershipMarketEligibility(
   planId: string,
   buyerMarketCode: string,
-  options: { signal?: AbortSignal; expectedAccountId?: string } = {},
+  options: { signal?: AbortSignal; expectedAccountId?: string; selectedAmountMinor?: number } = {},
 ) {
   if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId)) {
     throw new TypeError('A valid published membership plan ID is required.');
@@ -196,7 +196,14 @@ export function fetchMembershipMarketEligibility(
       !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
     throw new TypeError('A valid buyer billing country/region is required.');
   }
+  const selectedAmountMinor = options.selectedAmountMinor;
+  if (selectedAmountMinor !== undefined &&
+      (!Number.isSafeInteger(selectedAmountMinor) || selectedAmountMinor < 1 ||
+        selectedAmountMinor > 2_147_483_647)) {
+    throw new RangeError('Selected membership amount must be a positive safe integer minor-unit value.');
+  }
   const query = new URLSearchParams({ planId, buyerMarketCode });
+  if (selectedAmountMinor !== undefined) query.set('selectedAmountMinor', String(selectedAmountMinor));
   return apiRequest<unknown>('/commerce/market-eligibility?' + query.toString(), {
     method: 'GET',
     signal: options.signal,
