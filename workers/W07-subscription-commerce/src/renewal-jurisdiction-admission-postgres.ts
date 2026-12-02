@@ -168,7 +168,8 @@ export async function resolveRenewalAdmissionSnapshot(
       !MARKET_CODE.test(String(creatorMarketCode)) ||
       declaration.evidenceType !== 'BUYER_DECLARATION' ||
       declaration.evidenceStatus !== 'DECLARED_UNVERIFIED' ||
-      !MARKET_CODE.test(String(buyerMarketCode))) invalid()
+      !MARKET_CODE.test(String(buyerMarketCode)) ||
+      !bounded(declaration.resolvedAt) || !Number.isFinite(Date.parse(declaration.resolvedAt))) invalid()
 
   let sellerRows: DbRow[]
   try {
@@ -217,7 +218,8 @@ export async function resolveRenewalAdmissionSnapshot(
     const result = await financeDb.query<DbRow>(
       "SELECT p.policy_id, p.policy_version::text AS policy_version, p.policy_hash, p.product_type, " +
       "p.transaction_type, p.product_seller_role, p.tax_collection_role, p.tax_calculation_provider_ref, " +
-      "p.psp_route_policy_ref, p.source_references, r.policy_decision_id, r.admitted_at " +
+      "p.psp_route_policy_ref, p.source_references, r.policy_decision_id, " +
+      "to_char(r.admitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS admitted_at " +
       "FROM jurisdiction_policy_versions p INNER JOIN jurisdiction_policy_admission_receipts r " +
       "ON r.policy_id=p.policy_id AND r.market_code=p.market_code AND r.product_type=p.product_type " +
       "AND r.transaction_type=p.transaction_type AND r.policy_version=p.policy_version AND r.policy_hash=p.policy_hash " +
@@ -237,7 +239,8 @@ export async function resolveRenewalAdmissionSnapshot(
       policy.product_type !== 'SUBSCRIPTION' || policy.transaction_type !== 'RENEWAL' ||
       policy.product_seller_role !== 'CREATOR' || !bounded(policy.tax_collection_role) ||
       !bounded(policy.tax_calculation_provider_ref) || !bounded(policy.psp_route_policy_ref) ||
-      !bounded(policy.admitted_at)) invalid()
+      !bounded(policy.admitted_at) ||
+      !['CREATOR_COLLECTS', 'PLATFORM_DEEMED_SUPPLIER', 'MARKETPLACE_FACILITATOR'].includes(String(policy.tax_collection_role))) invalid()
   const policyVersion = positive(policy.policy_version)
   if (!policyVersion) invalid()
   const providerRefs = parseProviderRefs(policy.source_references, buyerMarketCode as string)
