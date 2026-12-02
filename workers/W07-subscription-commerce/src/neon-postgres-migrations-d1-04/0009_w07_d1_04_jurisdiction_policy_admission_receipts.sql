@@ -361,21 +361,26 @@ BEGIN
           OR (NEW.expires_at IS NOT NULL AND NEW.expires_at<=now()) THEN
           RAISE EXCEPTION 'active market admission requires a current effective interval' USING ERRCODE='23514';
         END IF;
-        IF NOT EXISTS (SELECT 1 FROM public.jurisdiction_policy_versions p
-          WHERE p.policy_id=NEW.legal_policy_ref AND p.market_code=NEW.market_code
-            AND p.product_type IN ('MEMBERSHIP','SUBSCRIPTION') AND EXISTS (
+        IF NOT EXISTS (
+          SELECT 1 FROM public.jurisdiction_policy_versions p
+          WHERE p.policy_id=NEW.legal_policy_ref
+            AND p.market_code=NEW.market_code
+            AND p.product_type IN ('MEMBERSHIP','SUBSCRIPTION')
+            AND p.product_seller_role='CREATOR'
+            AND p.tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR')
+            AND p.policy_version::text=NEW.tax_policy_version
+            AND p.psp_route_policy_ref=NEW.psp_route_ref
+            AND p.effective_from<=now()
+            AND (p.effective_until IS NULL OR p.effective_until>now())
+            AND EXISTS (
               SELECT 1 FROM public.jurisdiction_policy_admission_receipts r
               WHERE r.policy_id=p.policy_id AND r.market_code=p.market_code
                 AND r.product_type=p.product_type AND r.transaction_type=p.transaction_type
                 AND r.policy_version=p.policy_version AND r.policy_hash=p.policy_hash
                 AND r.tax_calculation_provider_ref=p.tax_calculation_provider_ref
                 AND r.psp_route_policy_ref=p.psp_route_policy_ref
-            ))
-            AND p.product_seller_role='CREATOR'
-            AND p.tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR')
-            AND p.policy_version::text=NEW.tax_policy_version
-            AND p.psp_route_policy_ref=NEW.psp_route_ref
-            AND p.effective_from<=now() AND (p.effective_until IS NULL OR p.effective_until>now())) THEN
+            )
+        ) THEN
           RAISE EXCEPTION 'active market admission requires the currently effective approved seller, jurisdiction, tax and PSP policy version' USING ERRCODE='23514';
         END IF;
       END IF;
