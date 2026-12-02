@@ -11,7 +11,10 @@
       "ModerationCase",
       "ModerationDecision",
       "Report",
-      "Appeal"
+      "Appeal",
+      "ProviderCapabilityReviewRequest",
+      "ProviderCapabilityReviewDecision",
+      "ProviderCapabilityReviewIdempotency"
     ],
     "W09": [
       "NotificationPushEndpoint",

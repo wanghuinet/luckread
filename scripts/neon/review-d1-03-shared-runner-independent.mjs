@@ -14,7 +14,6 @@ const paths = {
   w06Schema: 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json',
   w06MarketSchema: 'contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json',
   w06JurisdictionSchema: 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json',
-  w06ProviderSchema: 'contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json',
   w09Schema: 'contracts/database/neon-d1-03-w09-platform-schema.v1.json',
   w10Schema: 'contracts/database/neon-d1-03-w10-execution-schema.v1.json',
   w09Reconciliation: 'contracts/database/neon-d1-03-w09-owner-reconciliation.v1.json',
@@ -29,10 +28,6 @@ const paths = {
   w06Artifact: 'workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql',
   w06MarketArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql',
   w06JurisdictionArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql',
-  w06ProviderArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql',
-  w06ProviderSource: 'workers/W06-governance/migrations/0006_provider_capability_review_v1.sql',
-  w06ProviderVerifier: 'workers/W06-governance/scripts/neon/verify-provider-capability-review-schema-rehearsal.mjs',
-  w06ProviderWorkflow: '.github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml',
   w06JurisdictionSource: 'workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql',
   w06MarketSource: 'workers/W06-governance/migrations/0004_merchant_market_review_v1.sql',
   w09Artifact: 'workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql',
@@ -89,7 +84,6 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   const w06Schema = readJson(paths.w06Schema, readSource)
   const w06MarketSchema = readJson(paths.w06MarketSchema, readSource)
   const w06JurisdictionSchema = readJson(paths.w06JurisdictionSchema, readSource)
-  const w06ProviderSchema = readJson(paths.w06ProviderSchema, readSource)
   const w09Schema = readJson(paths.w09Schema, readSource)
   const w10Schema = readJson(paths.w10Schema, readSource)
   const w09Reconciliation = readJson(paths.w09Reconciliation, readSource)
@@ -137,8 +131,8 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   }
   for (const requiredPath of [
     paths.sharedRunner, paths.manifest, paths.entityBoundary, paths.accessBoundary,
-    paths.w06Schema, paths.w06MarketSchema, paths.w06JurisdictionSchema, paths.w06ProviderSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
-    paths.w06MarketArtifact, paths.w06MarketSource, paths.w06JurisdictionArtifact, paths.w06JurisdictionSource, paths.w06ProviderArtifact, paths.w06ProviderSource, paths.w06ProviderVerifier, paths.w06ProviderWorkflow,
+    paths.w06Schema, paths.w06MarketSchema, paths.w06JurisdictionSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
+    paths.w06MarketArtifact, paths.w06MarketSource, paths.w06JurisdictionArtifact, paths.w06JurisdictionSource,
     paths.w09Artifact, paths.w10Artifact,
   ]) {
     if (!pinnedPaths.has(requiredPath)) fail('review does not pin required source: ' + requiredPath)
@@ -183,12 +177,6 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
       dependsOn: ['d1-03-w06-moderation-schema-v1'],
     },
     {
-      migrationId: 'd1-03-w06-provider-capability-review-v1',
-      ownerWorker: 'W06', logicalOwnerWorker: 'W06', order: 190,
-      artifact: paths.w06ProviderArtifact, contract: paths.w06ProviderSchema,
-      dependsOn: ['d1-03-w06-moderation-schema-v1'],
-    },
-    {
       migrationId: 'd1-03-w09-platform-schema-v1',
       ownerWorker: 'W09',
       logicalOwnerWorker: 'W09',
@@ -209,7 +197,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     },
   ]
   if (!Array.isArray(manifest.entries) || manifest.entries.length !== expectedEntries.length) {
-    fail('D1-03 must have exactly six ordered W06 moderation, market review, jurisdiction policy review, provider capability review, W09 and W10 schema entries')
+    fail('D1-03 must have exactly five ordered W06 moderation, W06 merchant-market review, W06 jurisdiction-policy review, W09 and W10 schema entries')
   }
   for (let index = 0; index < expectedEntries.length; index++) {
     const actual = manifest.entries[index]
@@ -233,6 +221,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   if (entityBoundary.domain !== 'D1-03' ||
       !sameSet(entityBoundary.owners?.W06 ?? [], [
         'ModerationCase','ModerationDecision','Report','Appeal',
+        'ProviderCapabilityReviewRequest','ProviderCapabilityReviewDecision','ProviderCapabilityReviewIdempotency',
       ]) ||
       !sameSet(entityBoundary.owners?.W09 ?? [], [
         'NotificationPushEndpoint','PlatformRuntime','ReconciliationOperation','RecoveryOperation',

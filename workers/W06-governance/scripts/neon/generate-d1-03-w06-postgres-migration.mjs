@@ -60,6 +60,9 @@ export function buildD103W06Migration({ readSource = (relativePath) => {
   if (!ownerBoundary.owners?.W06?.includes('ModerationCase') ||
       !ownerBoundary.owners?.W06?.includes('ModerationDecision') ||
       !ownerBoundary.owners?.W06?.includes('Report') ||
+      !ownerBoundary.owners?.W06?.includes('ProviderCapabilityReviewRequest') ||
+      !ownerBoundary.owners?.W06?.includes('ProviderCapabilityReviewDecision') ||
+      !ownerBoundary.owners?.W06?.includes('ProviderCapabilityReviewIdempotency') ||
       ownerBoundary.crossCutting?.AuditEvent?.owner !== 'W09') {
     throw new Error('D1-03 owner boundary must keep moderation in W06 and AuditEvent in W09')
   }
