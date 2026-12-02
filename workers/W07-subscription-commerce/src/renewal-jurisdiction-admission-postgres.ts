@@ -141,8 +141,7 @@ export async function resolveRenewalAdmissionSnapshot(
   verifiers: RenewalAdmissionVerifiers,
 ): Promise<RenewalAdmissionSnapshot> {
   if (!bounded(input.subscriptionId) || !bounded(input.subscriberId) ||
-      !bounded(input.creatorId) ||
-      !bounded(input.now) || !Number.isFinite(Date.parse(input.now))) invalid()
+      !bounded(input.creatorId)) invalid()
   const source = parseEntitlementRef(input.entitlementSnapshotRef)
   let orderRows: DbRow[]
   try {
