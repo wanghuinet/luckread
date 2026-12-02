@@ -93,7 +93,7 @@ const resolvePath = (segments: string[] | undefined): {
       service: 'W07',
     }
   }
-  if (parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') {
+  if ((parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') || (parts.length === 3 && parts[0] === 'provider-capability' && parts[1] === 'reviews' && parts[2] === 'submit')) {
     return {
       pathname: '/internal/jurisdiction-policy/drafts',
       needsBody: true,
@@ -114,6 +114,10 @@ const resolvePath = (segments: string[] | undefined): {
       needsBody: true,
       permission: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview', reviewerScope: 'platform' },
     }
+  }
+  if (parts.length === 3 && parts[0] === 'provider-capability' && parts[1] === 'reviews' && parts[2] === 'submit') {
+    return { pathname:'/internal/provider-capability/reviews/submit',needsBody:true,
+      permission:{permission:'provider.capability.review',resourceType:'ProviderCapabilityReview',reviewerScope:'platform'},service:'W07' }
   }
   if (parts.length === 2 && parts[0] === 'provider-capability' && parts[1] === 'reviews') {
     return { pathname: '/admin/provider-capability/reviews', needsBody: false,
@@ -286,6 +290,7 @@ export async function GET(request: Request, context: { params: Promise<{ path?: 
 export async function POST(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const parts = (await context.params).path ?? []
   if (!(parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') &&
+      !(parts.length === 3 && parts[0] === 'provider-capability' && parts[1] === 'reviews' && parts[2] === 'submit') &&
       !(parts.length === 3 && parts[0] === 'jurisdiction-policy' && parts[1] === 'approvals' && parts[2] === 'consume') &&
       !((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && ((parts[0] === 'merchant-market' || parts[0] === 'jurisdiction-policy') && parts[1] === 'reviews' && parts[3] === 'decision')))) {
     return jsonError(404, 'NOT_FOUND', 'Moderation route not found')

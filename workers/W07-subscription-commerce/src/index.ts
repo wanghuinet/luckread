@@ -313,6 +313,39 @@ export default {
         })
       }
 
+      if (new URL(request.url).pathname === '/internal/provider-capability/reviews/submit') {
+        if(request.method!=='POST')return new Response(null,{status:405,headers:{Allow:'POST'}})
+        await enforceRateLimit(request,runtimeEnv,'write')
+        requireTransport(request,'W01')
+        if(request.headers.has('Authorization')||request.headers.has('Cookie'))throw new SubscriptionRuntimeError('PERMISSION_DENIED',403)
+        const principal=requirePrincipal(request),layer=request.headers.get('X-LuckRead-Principal-Layer')?.trim()??''
+        if(!['L7','L8'].includes(layer))throw new SubscriptionRuntimeError('PERMISSION_DENIED',403)
+        const input=await readJsonBody(request)
+        if(!input||typeof input!=='object'||Array.isArray(input))throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+        const body=input as Record<string,unknown>
+        const allowed=new Set(['reviewRequestId','providerId','capabilityType','marketCode','providerReference','evidenceRefs'])
+        if(Object.keys(body).length!==allowed.size||Object.keys(body).some(k=>!allowed.has(k))||
+          typeof body.reviewRequestId!=='string'||typeof body.providerId!=='string'||
+          !['TAX_CALCULATION','TAX_INVOICING','PAYMENT_PROCESSING'].includes(String(body.capabilityType))||
+          typeof body.marketCode!=='string'||typeof body.providerReference!=='string'||
+          !Array.isArray(body.evidenceRefs))throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+        const w06=runtimeEnv.W06_GOVERNANCE
+        if(!w06)throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+        const correlation=request.headers.get('X-LuckRead-Correlation-Id')?.trim()||crypto.randomUUID()
+        const response=await w06.fetch(new Request('https://luckread-w06.internal/internal/provider-capability-reviews/submit',{
+          method:'POST',
+          headers:{'content-type':'application/json','X-LuckRead-Caller':'W07','X-LuckRead-Transport-Version':'1.0','X-LuckRead-Principal-User-Id':principal,'X-LuckRead-Principal-Layer':layer,'X-LuckRead-Correlation-Id':correlation,'X-LuckRead-Request-Id':'req_'+crypto.randomUUID().replaceAll('-','')},
+          body:JSON.stringify(body),
+        }))
+        const payload:unknown=await response.json().catch(()=>null)
+        if(!response.ok){
+          const status=response.status===400?400:response.status===403?403:response.status===409?409:503
+          throw new SubscriptionRuntimeError(status===400?'VALIDATION_FAILED':status===403?'PERMISSION_DENIED':status===409?'CONFLICT':'SERVICE_UNAVAILABLE',status)
+        }
+        if(!payload||typeof payload!=='object'||Array.isArray(payload)||(payload as Record<string,unknown>).data===undefined)throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+        return json({data:(payload as {data:unknown}).data,requestId:crypto.randomUUID()},response.status)
+      }
+
       if (new URL(request.url).pathname === '/internal/jurisdiction-policy/drafts') {
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
         await enforceRateLimit(request, runtimeEnv, 'write')
