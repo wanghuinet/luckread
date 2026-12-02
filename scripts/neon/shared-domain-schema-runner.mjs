@@ -301,8 +301,9 @@ function extractSqlEffects(sql) {
     .map((match) => match[1])
   const indexes = [...uncommented.matchAll(/^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
     .map((match) => match[1])
-  const functions = [...uncommented.matchAll(/^CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
-    .map((match) => match[1])
+  const functionDeclarations = [...uncommented.matchAll(/^CREATE\\s+(OR\\s+REPLACE\\s+)?FUNCTION\\s+(?:public\\s*\\.\\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
+  const functions = functionDeclarations.map((match) => match[2])
+  const replacedFunctions = functionDeclarations.filter((match) => match[1]).map((match) => match[2])
   const triggerOperations = [...uncommented.matchAll(/\b(DROP\s+TRIGGER\s+(?:IF\s+EXISTS\s+)?|CREATE\s+(?:CONSTRAINT\s+)?TRIGGER\s+)([A-Za-z_][A-Za-z0-9_$]*)/gim)]
     .map((match) => ({index:match.index,operation:/^DROP/i.test(match[1])?'DROP':'CREATE',name:match[2]}))
   const referenceCode = uncommented
@@ -310,7 +311,7 @@ function extractSqlEffects(sql) {
     .replace(/'(?:''|[^'])*'/g, ' ')
   const references = [...referenceCode.matchAll(/\bREFERENCES\s+(?:(?:public)\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
     .map((match) => match[1])
-  return {tables,indexes,functions,triggerOperations,references,uncommented}
+  return {tables,indexes,functions,replacedFunctions,triggerOperations,references,uncommented}
 }
 
 function bundleChecksum(relativePath, content) {
@@ -370,9 +371,13 @@ export function buildDomainPlan(manifest, {
       if (allIndexes.has(name)) fail('duplicate explicit index declaration across the domain manifest: ' + name)
       allIndexes.add(name)
     }
+    const replacedFunctions = new Set(effects.replacedFunctions)
     for (const name of effects.functions) {
-      if (functionNames.has(name)) fail('duplicate domain trigger function declaration: ' + name)
-      functionNames.add(name)
+      if (functionNames.has(name)) {
+        if (!replacedFunctions.has(name)) fail('duplicate domain trigger function declaration without CREATE OR REPLACE: ' + name)
+      } else {
+        functionNames.add(name)
+      }
     }
     for (const operation of effects.triggerOperations) {
       if (operation.operation === 'DROP') {
