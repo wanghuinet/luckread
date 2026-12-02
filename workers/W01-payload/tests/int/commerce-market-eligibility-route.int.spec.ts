@@ -80,6 +80,7 @@ describe('W01 membership market eligibility route', () => {
     const response = await GET(request)
 
     expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
     expect(mocks.enforceWriteRateLimit).toHaveBeenCalledWith(request)
     expect(mocks.enforceWriteAccountRateLimit).toHaveBeenCalledWith('buyer_market_test')
     expect(mocks.enforceWriteEndpointRateLimit).toHaveBeenCalledWith('checkCommerceMarketEligibility')
