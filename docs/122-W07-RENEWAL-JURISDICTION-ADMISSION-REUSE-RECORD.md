@@ -25,5 +25,6 @@ Status: implementation evidence for Phase 2; this record does not authorize prod
 - Missing or malformed original order lineage, inactive seller qualification, stale/revoked W06 decisions, missing receipt, unsupported tax/PSP capability, or policy tuple mismatch blocks the renewal.
 - The cycle admission evidence is persisted with the durable cycle and renewal order-line snapshot.
 - Revalidation occurs before pricing, order creation, payment-attempt creation, and provider submission.
-- Local PostgreSQL 18 rehearsal and required CI remain authoritative; this record does not claim remote Neon DDL was applied.
+- The dedicated PostgreSQL 18 rehearsal runs the resolver's real SQL against an isolated disposable schema with paid-order, seller-qualification, policy-receipt, and provider-capability fixtures; it does not apply remote Neon DDL or claim production schema deployment.
+- Required W07 runtime CI also runs the existing W01 → W07 → W06 commerce order security E2E matrix.
 - Real renewal execution remains disabled unless separately admitted through the existing runtime gate.
