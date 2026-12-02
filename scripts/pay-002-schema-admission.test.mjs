@@ -60,7 +60,7 @@ function validFixture() {
     remoteApplyReady: false,
     businessDataImport: false,
     productionCutoverAuthorized: false,
-    expected: { ...catalog, tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 103, triggerFunctions: 8 },
+    expected: { ...catalog, tables: 24, explicitIndexes: 44, constraintIndexes: 41, triggers: 104, triggerFunctions: 9 },
   }
   const sharedRunnerReview = {
     status: 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED',
@@ -73,6 +73,12 @@ function validFixture() {
         status: 'PASS', commitSha: sha, postgresMajor: 18, workflowRunId: 46133048169,
         artifactId: 15257958346, artifactZipSha256: digest,
         catalog: { tables: 23, explicitIndexes: 43, constraintIndexes: 38, triggers: 103, triggerFunctions: 8, foreignKeys: 0, businessRows: 0 },
+        remoteNeonTouched: false, remoteApplyReady: false,
+      },
+      policyAdmissionReceiptRehearsal: {
+        status: 'PASS', commitSha: sha, postgresMajor: 18, workflowRunId: 46133048170,
+        artifactId: 15257958347, artifactZipSha256: digest,
+        catalog: { tables: 24, explicitIndexes: 44, constraintIndexes: 41, triggers: 104, triggerFunctions: 9, foreignKeys: 0, businessRows: 0 },
         remoteNeonTouched: false, remoteApplyReady: false,
       },
     },
@@ -124,6 +130,15 @@ test('D1-04 schema admission does not treat historical 20-table review as extens
   const result = validatePay002D104SchemaEvidence(fixture)
   assert.equal(result.valid, false)
   assert.ok(result.errors.some((error) => /separate exact-commit PostgreSQL 18 rehearsal/.test(error)))
+})
+
+test('D1-04 schema admission rejects a pending jurisdiction receipt extension rehearsal', () => {
+  const fixture = validFixture()
+  fixture.sharedRunnerReview.review.policyAdmissionReceiptRehearsal.status = 'PENDING'
+  fixture.sharedRunnerReview.review.policyAdmissionReceiptRehearsal.workflowRunId = null
+  const result = validatePay002D104SchemaEvidence(fixture)
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => /jurisdiction policy admission receipt extension requires separate exact-commit/.test(error)))
 })
 
 test('D1-04 schema admission rejects missing source pin matches', () => {
