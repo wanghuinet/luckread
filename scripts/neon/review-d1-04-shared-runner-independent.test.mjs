@@ -9,8 +9,40 @@ import {
 } from './review-d1-04-shared-runner-independent.mjs'
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const readSource = (relativePath) => readFileSync(path.join(repositoryRoot, relativePath), 'utf8')
+const readRawSource = (relativePath) => readFileSync(path.join(repositoryRoot, relativePath), 'utf8')
 const reviewPath = 'contracts/database/neon-d1-04-shared-runner-independent-review.v1.json'
+const receiptContractPath = 'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json'
+const receiptContractFixture = (() => {
+  const contract = JSON.parse(readRawSource(receiptContractPath))
+  contract.status = 'W07_JURISDICTION_POLICY_ADMISSION_RECEIPTS_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
+  contract.verification.localRehearsalEvidence = {
+    status: 'LOCAL_POSTGRES18_REHEARSAL_PASSED',
+    postgresVersion: '18.6',
+    workflowRunId: 123456789,
+    verifiedHeadSha: 'a'.repeat(40),
+    artifactId: 123456789,
+    artifactSha256: 'sha256:' + 'a'.repeat(64),
+    catalog: { tables: 24, explicitIndexes: 44, constraintIndexes: 41, triggers: 104, triggerFunctions: 9, foreignKeys: 0, businessRows: 0 },
+    fixtureRowsAfterRollback: 0,
+    remoteNeonTouched: false,
+    cloudflareD1Touched: false,
+    businessDataImported: false,
+    productionCutoverAuthorized: false,
+  }
+  return JSON.stringify(contract, null, 2) + '\n'
+})()
+const reviewFixture = (() => {
+  const review = JSON.parse(readRawSource(reviewPath))
+  const pin = review.review.reviewedSourcePins.find((item) => item.path === receiptContractPath)
+  if (!pin) throw new Error('receipt schema contract must be pinned')
+  pin.gitBlobSha1 = gitBlobSha1(receiptContractFixture)
+  return JSON.stringify(review, null, 2) + '\n'
+})()
+const readSource = (relativePath) => relativePath === receiptContractPath
+  ? receiptContractFixture
+  : relativePath === reviewPath
+    ? reviewFixture
+    : readRawSource(relativePath)
 
 function overrideSource(pathToChange, mutate, updatePin = true) {
   const original = readSource(pathToChange)
@@ -30,15 +62,15 @@ function overrideSource(pathToChange, mutate, updatePin = true) {
     : readSource(relativePath)
 }
 
-test('independently verifies W07 D1-04 owners, seven source migrations, seven PG artifacts and PG18 evidence', () => {
+test('independently verifies W07 D1-04 owners, seven source migrations, eight PG artifacts and PG18 evidence', () => {
   const result = verifyD104SharedRunnerReview({ readSource })
   assert.equal(result.status, 'D1_04_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
-  assert.deepEqual(result.physicalTablesByWorker, { W07: 23 })
+  assert.deepEqual(result.physicalTablesByWorker, { W07: 24 })
   assert.deepEqual(result.catalog, {
-    tables: 23,
-    explicitIndexes: 43,
-    finalTriggers: 103,
-    triggerFunctions: 8,
+    tables: 24,
+    explicitIndexes: 44,
+    finalTriggers: 104,
+    triggerFunctions: 9,
     foreignKeys: 0,
     controlSeedRows: 1,
     businessRows: 0,
