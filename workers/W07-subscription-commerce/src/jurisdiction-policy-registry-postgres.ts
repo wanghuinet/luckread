@@ -320,36 +320,6 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
       throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
     }
 
-    const previous = await client.query<Record<string, unknown>>(
-      'SELECT action,actor_json,after_json FROM audit_events WHERE event_id=$1 FOR UPDATE',
-      [eventId],
-    )
-    if (previous.rows.length) {
-      const previousActor = typeof previous.rows[0]!.actor_json === 'string'
-        ? JSON.parse(String(previous.rows[0]!.actor_json))
-        : previous.rows[0]!.actor_json
-      const previousAfter = typeof previous.rows[0]!.after_json === 'string'
-        ? JSON.parse(String(previous.rows[0]!.after_json))
-        : previous.rows[0]!.after_json
-      if (!previousActor || typeof previousActor !== 'object' ||
-          (previousActor as Record<string, unknown>).actorId !== input.actorUserId ||
-          previous.rows[0]!.action !== 'jurisdiction.policy.review_approval_consumed' ||
-          !previousAfter || typeof previousAfter !== 'object' ||
-          (previousAfter as Record<string, unknown>).policyId !== input.policyId ||
-          (previousAfter as Record<string, unknown>).policyHash !== input.policyHash ||
-          (previousAfter as Record<string, unknown>).decisionId !== input.decisionId ||
-          (previousAfter as Record<string, unknown>).idempotencyKey !== input.idempotencyKey ||
-          Number((previousAfter as Record<string, unknown>).policyVersion) !== input.policyVersion) {
-        throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
-      }
-      await client.query('COMMIT')
-      inTransaction = false
-      return {
-        policyId: input.policyId, policyVersion: input.policyVersion, policyHash: input.policyHash,
-        decisionId: input.decisionId, status: reviewApprovalStatus, admissionReady: true, replayed: true,
-      }
-    }
-
     const sourceReferences = typeof policy.source_references === 'string' ? JSON.parse(policy.source_references) : policy.source_references
     const providerSources = Array.isArray(sourceReferences) ? sourceReferences.filter((source: Record<string, unknown>) => source.sourceType === 'PROVIDER_CAPABILITY') : []
     const tax = input.providerCapabilityDecisionRefs.find((item) => item.capabilityType === 'TAX_CALCULATION')
@@ -385,6 +355,36 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
         storedReceipt.tax_capability_decision_id !== tax.decisionId || storedReceipt.psp_capability_decision_id !== psp.decisionId ||
         storedReceipt.idempotency_key !== input.idempotencyKey) throw new JurisdictionPolicyRegistryError('CONFLICT',409)
 
+    const previous = await client.query<Record<string, unknown>>(
+      'SELECT action,actor_json,after_json FROM audit_events WHERE event_id=$1 FOR UPDATE',
+      [eventId],
+    )
+    if (previous.rows.length) {
+      const previousActor = typeof previous.rows[0]!.actor_json === 'string'
+        ? JSON.parse(String(previous.rows[0]!.actor_json))
+        : previous.rows[0]!.actor_json
+      const previousAfter = typeof previous.rows[0]!.after_json === 'string'
+        ? JSON.parse(String(previous.rows[0]!.after_json))
+        : previous.rows[0]!.after_json
+      if (!previousActor || typeof previousActor !== 'object' ||
+          (previousActor as Record<string, unknown>).actorId !== input.actorUserId ||
+          previous.rows[0]!.action !== 'jurisdiction.policy.review_approval_consumed' ||
+          !previousAfter || typeof previousAfter !== 'object' ||
+          (previousAfter as Record<string, unknown>).policyId !== input.policyId ||
+          (previousAfter as Record<string, unknown>).policyHash !== input.policyHash ||
+          (previousAfter as Record<string, unknown>).decisionId !== input.decisionId ||
+          (previousAfter as Record<string, unknown>).idempotencyKey !== input.idempotencyKey ||
+          Number((previousAfter as Record<string, unknown>).policyVersion) !== input.policyVersion) {
+        throw new JurisdictionPolicyRegistryError('CONFLICT', 409)
+      }
+      await client.query('COMMIT')
+      inTransaction = false
+      return {
+        policyId: input.policyId, policyVersion: input.policyVersion, policyHash: input.policyHash,
+        decisionId: input.decisionId, status: reviewApprovalStatus, admissionReady: true, replayed: true,
+      }
+    }
+
     const auditSql = [
       'INSERT INTO audit_events',
       '(event_id,request_id,trace_id,actor_json,action,target_type,target_id,before_json,after_json,reason,ip,user_agent,occurred_at)',
@@ -400,7 +400,7 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
       input.policyId,
       JSON.stringify({ status: 'DRAFT', policyHash: input.policyHash }),
       JSON.stringify(after),
-      'W06_APPROVED_DECISION_VERIFIED_PENDING_PROVIDER_ADMISSION',
+      'W06_POLICY_AND_PROVIDER_CAPABILITIES_VERIFIED_ADMISSION_RECEIPT_PERSISTED',
       input.now,
     ])
     await client.query('COMMIT')
