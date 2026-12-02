@@ -143,11 +143,11 @@ export function validatePay002D104SchemaEvidence({
       !Number.isSafeInteger(receiptExtension.workflowRunId) ||
       !Number.isSafeInteger(receiptExtension.artifactId) ||
       !SHA256.test(receiptExtension.artifactZipSha256 ?? '') ||
-      !isCount(receiptCatalog.tables, 24) ||
-      !isCount(receiptCatalog.explicitIndexes, 44) ||
-      !isCount(receiptCatalog.constraintIndexes, 41) ||
-      !isCount(receiptCatalog.triggers, 104) ||
-      !isCount(receiptCatalog.triggerFunctions, 9) ||
+      !isCount(receiptCatalog.tables, 28) ||
+      !isCount(receiptCatalog.explicitIndexes, 49) ||
+      !isCount(receiptCatalog.constraintIndexes, 50) ||
+      !isCount(receiptCatalog.triggers, 110) ||
+      !isCount(receiptCatalog.triggerFunctions, 10) ||
       !isCount(receiptCatalog.foreignKeys, 0) ||
       !isCount(receiptCatalog.businessRows, 0) ||
       receiptExtension.remoteNeonTouched !== false ||

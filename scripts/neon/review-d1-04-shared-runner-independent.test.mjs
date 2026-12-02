@@ -22,7 +22,7 @@ const receiptContractFixture = (() => {
     verifiedHeadSha: 'a'.repeat(40),
     artifactId: 123456789,
     artifactSha256: 'sha256:' + 'a'.repeat(64),
-    catalog: { tables: 24, explicitIndexes: 44, constraintIndexes: 41, triggers: 104, triggerFunctions: 9, foreignKeys: 0, businessRows: 0 },
+    catalog: { tables: 28, explicitIndexes: 49, constraintIndexes: 50, triggers: 110, triggerFunctions: 10, foreignKeys: 0, businessRows: 0 },
     fixtureRowsAfterRollback: 0,
     remoteNeonTouched: false,
     cloudflareD1Touched: false,

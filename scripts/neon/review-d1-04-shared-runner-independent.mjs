@@ -362,11 +362,11 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       /^([0-9a-f]{40})$/.test(sliceEvidence?.verifiedHeadSha ?? '') &&
       Number.isSafeInteger(sliceEvidence?.artifactId) &&
       /^sha256:[0-9a-f]{64}$/.test(sliceEvidence?.artifactSha256 ?? '') &&
-      admissionCatalog?.tables === 24 &&
-      admissionCatalog?.explicitIndexes === 44 &&
-      admissionCatalog?.constraintIndexes === 41 &&
-      admissionCatalog?.triggers === 104 &&
-      admissionCatalog?.triggerFunctions === 9 &&
+      admissionCatalog?.tables === 28 &&
+      admissionCatalog?.explicitIndexes === 49 &&
+      admissionCatalog?.constraintIndexes === 50 &&
+      admissionCatalog?.triggers === 110 &&
+      admissionCatalog?.triggerFunctions === 10 &&
       admissionCatalog?.foreignKeys === 0 &&
       admissionCatalog?.businessRows === 0 &&
       sliceEvidence?.fixtureRowsAfterRollback === 0

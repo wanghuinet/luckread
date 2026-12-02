@@ -275,13 +275,32 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
-        "gitBlobSha1": "a4ad344a1e1cf7284f8163cc282da8854ea94677"
+        "gitBlobSha1": "baf60c8b38fa58a2f09b64bb49914ac571aa8431"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql",
         "gitBlobSha1": "e82adaae9880d3b6a0f96d8b9d6cc5e071ed41f9"
       }
-    ]
+    ],
+    "policyAdmissionReceiptRehearsal": {
+      "status": "PASS",
+      "commitSha": "04f35f6870d59538c5088b3e51bf1acc53083a48",
+      "postgresMajor": 18,
+      "workflowRunId": 46864346479,
+      "artifactId": 15595845677,
+      "artifactZipSha256": "sha256:e14324083fa2e2aadee4de0c703fbd6f398add867dd2d5842421ea6d18eb6e83",
+      "catalog": {
+        "tables": 28,
+        "explicitIndexes": 49,
+        "constraintIndexes": 50,
+        "triggers": 110,
+        "triggerFunctions": 10,
+        "foreignKeys": 0,
+        "businessRows": 0
+      },
+      "remoteNeonTouched": false,
+      "remoteApplyReady": false
+    }
   },
   "reviewChecks": [
     "D1-04 is W07-only under the canonical Worker-to-D1 access boundary and retains the exact physical UUID.",
