@@ -651,12 +651,15 @@
       "openapiPath": "/commerce/market-eligibility",
       "domain": "subscription_entitlement_payment",
       "status": "DISCOVERED",
-      "featureIds": [],
+      "featureIds": [
+        "MON-003"
+      ],
       "schemaRef": "",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/commerce/market-eligibility",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
-        "contracts/api/api-inventory.v1.json"
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
       ]
     },
     {
