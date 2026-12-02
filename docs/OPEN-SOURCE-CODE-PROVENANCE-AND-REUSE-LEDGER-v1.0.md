@@ -203,8 +203,9 @@
 - 源存储：W07 D1-04 Neon PostgreSQL 既有 `audit_events` 表；现有迁移/Schema 以 `workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql` 和既有 W07 audit 写入为准。
 - 本次使用方：`workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.ts`
 - 复用行为：将已由 W06 核验的决议作为 append-only 审计回执记录；用确定性 event ID、精确政策哈希、decision ID 和 Idempotency-Key 处理重放/冲突。
-- 避免的重复实现：不新增 approval receipt table、outbox table 或第二套审计基础设施；不修改不可变的 `jurisdiction_policy_versions` 正文。
-- 当前回执状态：`REVIEW_APPROVED_PENDING_CAPABILITY_ADMISSION`，`admissionReady=false`；该记录不是市场激活。
+- 新增的专用准入凭证：`jurisdiction_policy_admission_receipts`（D1-04 Finance 域，迁移 `0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql`），只记录精确政策 ID/version/hash、W06 政策决议 ID、税务与支付能力决议 ID/提供方引用；唯一约束阻止同一政策版本出现冲突凭证，数据库触发器禁止 UPDATE/DELETE，并在 INSERT 时核对两条 provider source references。
+- `audit_events` 继续承担审计事实，不把它误作市场准入凭证；新增表不是第二套通用审计系统，而是供 PostgreSQL 写入保护和市场准入查询使用的不可变领域凭证。
+- 当前回执状态：`ADMISSION_READY`，`admissionReady=true` 仅表示精确政策与两类提供方决议已验证并持久化；不单独激活创作者市场或支付。实际市场准入时再次调用 W06 核验政策、商家市场审查、税务能力与支付能力是否仍有效。
 
 ### 10.3 复用既有 API、权限和 Service Binding
 
@@ -213,8 +214,9 @@
 - W07→W06：复用现有 `W06_GOVERNANCE` Service Binding 和既有 W07 transport headers；未新增 Binding。
 - W01→W07：复用现有 `W07_SUBSCRIPTION` Service Binding 和 `callW07Subscription` 客户端；未新增 Binding。
 - 复用分类：以上全部为 `REUSE_EXISTING`；本次没有从外部仓库复制或 vendor 任何新源码，没有新增第三方 package dependency，因此不产生新的外部 SPDX/NOTICE 条目。
-- 本次最小自研范围：只增加 W07 对既有核验结果的审计消费逻辑、W01/W07 入口接线及针对性测试；不自建通用工作流或审批平台。
-- 引入 PR：`wanghuinet/luckread#2420`；具体落地 commit 以该 PR 最新 HEAD 与对应文件历史为准。
+- 本次最小自研范围：增加 W07 对既有 W06 决议的消费时复核、专用不可变准入凭证、应用层/数据库层准入接线及针对性测试；不自建通用工作流或审批平台。
+- 本次新增能力复用既有 W06 `verify-approved-decision` 接口和 W07 `W06_GOVERNANCE` Service Binding；没有新建 Worker、DB 域、Queue 或 Binding。
+- 原审批消费入口由 PR `#2420` 引入；本次闭环在 PR `#2434` 中推进，后续落地 commit 以该 PR 最终合并记录为准。
 
 后续人员查找政策审批消费时，先从本节的 W06 verifier 和 W07 audit receipt 两个现有所有者入口进入；不要重复开发同类 store 或状态机。
 
