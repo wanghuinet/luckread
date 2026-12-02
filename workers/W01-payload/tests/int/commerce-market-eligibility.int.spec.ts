@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   enforcePublicReadRateLimit: vi.fn(async () => undefined),
-  resolveCookieSubscriptionPrincipal: vi.fn(async () => ({ userId: 'buyer_01', layer: 'L2' })),
+  resolveCookieSubscriptionPrincipal: vi.fn(async (): Promise<any> => ({ userId: 'buyer_01', layer: 'L2' })),
   authorizeOrderPermission: vi.fn(async () => null),
   callW07Subscription: vi.fn(async () => new Response(JSON.stringify({
     data: {
@@ -70,7 +70,6 @@ describe('W01 buyer market eligibility route', () => {
       pathname: '/commerce/market-eligibility?planId=' + planId + '&selectedAmountMinor=1250',
       method: 'GET',
       resolvedBuyerMarketCode: 'SG',
-      body: undefined,
     }))
   })
 
