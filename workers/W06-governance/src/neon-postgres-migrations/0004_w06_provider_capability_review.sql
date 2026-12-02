@@ -12,7 +12,7 @@ CREATE TABLE provider_capability_review_requests (
   evidence_refs_json JSONB NOT NULL CHECK (jsonb_typeof(evidence_refs_json)='array'),
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  version BIGINT NOT NULL DEFAULT 1 CHECK (version >= 1),
+  version BIGINT NOT NULL DEFAULT 1 CHECK (version >= 1)
 );
 CREATE INDEX ix_provider_capability_review_queue
   ON provider_capability_review_requests(status, created_at, review_request_id);
