@@ -150,7 +150,7 @@ function isSignedUnpaidTerminalPaymentEvent(rawBody: ArrayBuffer): boolean {
   }
 }
 
-function disputeLostPaymentIdFromSignedPayload(rawBody: ArrayBuffer): string | null {
+function disputeLostPaymentFromSignedPayload(rawBody: ArrayBuffer): Readonly<{ paymentId: string; amountMinor: number; currency: string }> | null {
   try {
     const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBody));
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
@@ -160,8 +160,13 @@ function disputeLostPaymentIdFromSignedPayload(rawBody: ArrayBuffer): string | n
     const resource = typeof content?.object === 'object' && content.object !== null &&
       !Array.isArray(content.object) ? content.object as Record<string, unknown> : null;
     const paymentId = resource?.payment_id;
+    const amountMinor = resource?.amount;
+    const currency = resource?.currency;
     return envelope.event_type === 'dispute_lost' && content?.type === 'dispute_details' &&
-      typeof paymentId === 'string' && /^pay_[A-Za-z0-9]{26}$/.test(paymentId) ? paymentId : null;
+      typeof paymentId === 'string' && /^pay_[A-Za-z0-9]{26}$/.test(paymentId) &&
+      typeof amountMinor === 'number' && Number.isSafeInteger(amountMinor) && amountMinor > 0 &&
+      typeof currency === 'string' && /^[A-Z]{3}$/.test(currency)
+      ? { paymentId, amountMinor, currency } : null;
   } catch {
     return null;
   }
@@ -310,15 +315,17 @@ export async function handleHyperswitchWebhookRequest(
         refundId,
       );
     }
-    const disputedPaymentId = nativeDispute ? disputeLostPaymentIdFromSignedPayload(rawBody) : null;
-    if (disputedPaymentId) {
+    const disputedPayment = nativeDispute ? disputeLostPaymentFromSignedPayload(rawBody) : null;
+    if (disputedPayment) {
       const membershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
       if (!membershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
       disputeGrantReconciliation = await (dependencies.reconcileDisputeSourceGrants ?? reconcileLostDisputeSourceGrants)(
         postgresPool,
         membershipPool,
-        disputedPaymentId,
+        disputedPayment.paymentId,
         env.HYPERSWITCH_MERCHANT_ID!,
+        disputedPayment.amountMinor,
+        disputedPayment.currency,
       );
     }
     const paymentId = (result.outcome === 'APPLIED' || result.outcome === 'DUPLICATE')
