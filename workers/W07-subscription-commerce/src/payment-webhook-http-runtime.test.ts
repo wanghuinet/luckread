@@ -122,6 +122,8 @@ function fixture(options: {
   const dependencies = {
     getWebhookPostgresPool,
     getMembershipPostgresPool: () => membershipPostgresPool,
+    reconcileRefundSourceGrants: vi.fn(async () => ({ outcome: 'APPLIED' as const, grantCount: 1 })),
+    reconcileDisputeSourceGrants: vi.fn(async () => ({ outcome: 'APPLIED' as const, grantCount: 1 })),
     receiveRefundWebhookPostgres: async (
       pool: W07WebhookPostgresPool,
       input: ReceiveHyperswitchWebhookInput,
