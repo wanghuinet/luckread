@@ -30,6 +30,7 @@ type GrantAccessRow = Record<string, unknown> & {
 }
 
 const statuses = new Set(['PENDING', 'ACTIVE', 'SUSPENDED', 'EXPIRED', 'REVOKED', 'REFUNDED'])
+const sourceTypes = new Set(['SUBSCRIPTION', 'LIFETIME_PURCHASE', 'SINGLE_CONTENT_PURCHASE', 'COLLECTION_PURCHASE', 'GIFT_REDEMPTION', 'GROUP_SEAT', 'FREE_TRIAL', 'ADMIN_COMPLIMENTARY'])
 const validDate = (value: unknown): value is string =>
   typeof value === 'string' && Number.isFinite(Date.parse(value))
 
@@ -63,7 +64,8 @@ export async function decideEntitlementGrantAccess(
   const sourceKeys = new Set<string>()
   for (const row of result.rows) {
     const sourceKey = row.source_type + ':' + row.source_id
-    if (!row.grant_id || !row.source_type || !row.source_id || sourceKeys.has(sourceKey) || row.subject_id !== input.beneficiaryId ||
+    if (typeof row.grant_id !== 'string' || !row.grant_id || !sourceTypes.has(row.source_type) ||
+        typeof row.source_id !== 'string' || !row.source_id || sourceKeys.has(sourceKey) || row.subject_id !== input.beneficiaryId ||
         row.beneficiary_id !== input.beneficiaryId || row.owner_type !== 'CREATOR' ||
         row.owner_id !== input.resourceScopeId || row.entitlement_key !== input.entitlementKey ||
         row.resource_scope_type !== input.resourceScopeType ||
