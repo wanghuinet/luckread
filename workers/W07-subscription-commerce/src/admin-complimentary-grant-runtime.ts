@@ -1,9 +1,9 @@
-import { createEntitlementGrant, type CreateGrantInput } from './entitlement-grant-postgres.js'
+import { createEntitlementGrant, GrantStoreError, type CreateGrantInput } from './entitlement-grant-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 
 type W06Binding = { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> }
 export class AdminComplimentaryGrantError extends Error {
-  constructor(readonly code: 'VALIDATION_FAILED' | 'PERMISSION_DENIED' | 'SERVICE_UNAVAILABLE', readonly status: number) {
+  constructor(readonly code: 'VALIDATION_FAILED' | 'PERMISSION_DENIED' | 'CONFLICT' | 'SERVICE_UNAVAILABLE', readonly status: number) {
     super(code)
     this.name = 'AdminComplimentaryGrantError'
   }
@@ -91,9 +91,13 @@ export async function createAdminComplimentaryGrant(input: Input) {
   }
   try {
     return await createEntitlementGrant(input.pool, grant, effectiveAt)
-  } catch {
+  } catch (error) {
     // The durable W06 intent remains. A retry with the same idempotency key
     // confirms that exact event before retrying the same deterministic Grant.
+    if (error instanceof GrantStoreError) {
+      if (error.code === 'CONFLICT') throw new AdminComplimentaryGrantError('CONFLICT', 409)
+      if (error.code === 'VALIDATION_FAILED') throw new AdminComplimentaryGrantError('VALIDATION_FAILED', 400)
+    }
     throw new AdminComplimentaryGrantError('SERVICE_UNAVAILABLE', 503)
   }
 }
