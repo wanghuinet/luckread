@@ -25,6 +25,7 @@ import {
 } from './founding-offer-reservations-postgres.js';
 import { getW07MembershipPostgresPool } from './neon/membership-database-runtime.js';
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js';
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
 
 
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & { HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string } };
@@ -215,7 +216,7 @@ export async function handleCommerceMarketEligibilityRequest(
       return errorResponse(400, 'VALIDATION_FAILED', 'A valid membership plan is required');
     }
     const buyerMarketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? '';
-    if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
+    if (!isCatalogMarketCode(buyerMarketCode)) {
       return errorResponse(400, 'VALIDATION_FAILED', 'A valid buyer billing market is required');
     }
     if (!dependencies.resolveMarketAdmission) {
@@ -301,7 +302,7 @@ export async function handleCommerceOrderRequest(
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
         }
         const buyerMarketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? '';
-        if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
+        if (!isCatalogMarketCode(buyerMarketCode)) {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
         }
         const marketAdmission = await dependencies.resolveMarketAdmission(validatedRequest);
