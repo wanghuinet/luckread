@@ -30,7 +30,7 @@ class MemoryMembershipPool implements W07WebhookPostgresPool {
           return { rows: structuredClone(this.dueRows) as Row[], rowCount: this.dueRows.length }
         }
         if (sql.includes('FROM membership_entitlement_grants WHERE source_type IN')) {
-          const rows = this.grants.filter((grant) => grant.source_id === values[0] && grant.beneficiary_id === values[1])
+          const rows = this.grants.filter((grant) => grant.source_id === values[0])
           return { rows: structuredClone(rows) as Row[], rowCount: rows.length }
         }
         if (sql.startsWith('UPDATE membership_entitlement_grants SET status')) {
