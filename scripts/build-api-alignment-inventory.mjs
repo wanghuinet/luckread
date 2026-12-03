@@ -173,8 +173,9 @@ if (missingFromInventory.length || missingFromOpenAPI.length) {
   process.exit(1);
 }
 
-// Preserve canonical OpenAPI source order. The committed alignment inventory
-// is intentionally ordered by the source document, not by method/path sorting.
+// Keep the canonical path-first ordering, then method ordering for operations
+// sharing a path. This matches the committed alignment inventory deterministically.
+records.sort((a, b) => `${a.path} ${a.method}`.localeCompare(`${b.path} ${b.method}`));
 const output = {
   version: '1.0.0',
   status: 'DISCOVERED',
