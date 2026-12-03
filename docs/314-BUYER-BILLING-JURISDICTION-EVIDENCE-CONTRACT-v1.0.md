@@ -88,3 +88,21 @@ Do not infer legal/tax residence from a buyer's country selector. Do not silentl
 - W07 matches the exact market code against the existing active creator-market admission, approved jurisdiction policy, seller qualification, PSP route and W06 decision. No fallback to country-only, creator country, IP, locale, GPS, card BIN or profile fields is allowed.
 - The immutable order-line snapshot records `BUYER_DECLARATION`, `DECLARED_UNVERIFIED`, the declared market and server resolution timestamp alongside the existing creator-market/policy snapshot. This does not assert verified residence or tax residence.
 - No separate buyer address, KYC, identity document or Sumsub SDK is required for this declaration-only checkout path. A market remains unavailable unless its existing reviewed admission and provider/tax decisions are active.
+
+## 10. Global country and territory scope catalog
+
+The machine-readable scope inventory is `contracts/market/global-jurisdiction-catalog.v1.json`.
+
+- It covers all 249 ISO 3166-1 alpha-2 records marked officially assigned in the pinned upstream snapshot. User-assigned codes are not silently treated as sovereign country/territory market codes; regional subdivisions and any non-ISO extensions require separate, exact policy records.
+- Every catalog record starts in `REVIEW_REQUIRED`. Catalog membership means only that a code is in global product scope; it is not permission to sell, collect tax, onboard a seller, process a payment, or claim legal compliance.
+- An order may proceed only when the exact buyer jurisdiction and creator-market/offer combination has current, reviewed W07 policy and all required W06 seller, tax, consumer/refund, privacy/data-transfer and production PSP decisions. No inheritance of `ACTIVE` from a neighboring or parent jurisdiction is permitted.
+- Missing, stale, contradictory or revoked evidence denies only the affected transaction/market combination; it must not be converted into a first-launch-market or country-by-country rollout prerequisite.
+- Catalog source, pinned revision, transformation and ODbL-1.0 attribution/share-alike obligations are recorded in the JSON and the repository reuse ledger.
+
+### 10.1 Acceptance gates
+
+1. Exactly 249 unique officially assigned alpha-2 records are present, sorted deterministically.
+2. Every record and each of its six evidence gates remains `REVIEW_REQUIRED` in the global baseline.
+3. CI rejects missing/duplicate/unsorted records, unexpected status promotion, incomplete evidence gates, changed source provenance, or weakened fail-closed defaults.
+4. The catalog is descriptive governance data only; no runtime transaction admission, market activation, production PSP configuration, tax collection, remote Neon DDL or deployment is authorized by this change.
+5. Source license and attribution obligations are preserved for the transformed database.
