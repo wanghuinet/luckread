@@ -46,8 +46,12 @@
       "classification": "AUTHORIZATION",
       "status": "PROPOSED",
       "evidenceRefs": [
-        "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
-      ]
+        "contracts/entity/ENTITLEMENT-GRANT-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/ENTITLEMENT-GRANT-D1-01-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql"
+      ],
+      "implementationRef": "contracts/entity/ENTITLEMENT-GRANT-ENTITY-CONTRACT.v1.json"
     },
     {
       "entityId": "ENT-IDENTITY",

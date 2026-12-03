@@ -49,14 +49,21 @@
       "entityName": "EntitlementGrant",
       "domainId": "D1-01",
       "entityStatus": "PROPOSED",
-      "implementationRef": "",
-      "persistenceStatus": "NOT_APPLICABLE",
-      "adapter": "",
-      "migrationRefs": [],
-      "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
+      "implementationRef": "workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "W07 native PostgreSQL via existing HYPERDRIVE_MEMBERSHIP_DB",
+      "migrationRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql"
+      ],
+      "fieldContractRef": "contracts/entity/ENTITLEMENT-GRANT-ENTITY-CONTRACT.v1.json",
       "evidenceRefs": [
-        "contracts/entity/entity-catalog.v1.json"
-      ]
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/ENTITLEMENT-GRANT-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/ENTITLEMENT-GRANT-D1-01-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql"
+      ],
+      "persistenceContractRef": "contracts/persistence/ENTITLEMENT-GRANT-D1-01-persistence.v1.json"
     },
     {
       "entityId": "ENT-IDENTITY",

@@ -68,14 +68,23 @@
     {
       "entityId": "ENT-ENTITLEMENT-GRANT",
       "catalogStatus": "PROPOSED",
-      "implementationStatus": "CONTRACT_ONLY",
-      "implementationRefs": [],
-      "schemaEvidenceRefs": [],
-      "migrationEvidenceRefs": [],
+      "implementationStatus": "IMPLEMENTED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts",
+        "workers/W07-subscription-commerce/src/entitlement-grant-postgres.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/persistence/ENTITLEMENT-GRANT-D1-01-persistence.v1.json",
+        "workers/W07-subscription-commerce/scripts/neon/templates/w07-entitlement-grants-postgres.sql"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql"
+      ],
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "No concrete implementation evidence recorded."
+        "Runtime/store and migration source are present on the Phase 3 branch; exact-head CI and PostgreSQL 18 runtime rehearsal have not yet passed.",
+        "Remote schema read-back is pending; no production DDL or deployment was performed."
       ],
       "status": "BLOCKED"
     },

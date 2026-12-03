@@ -1,0 +1,15 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "$id":"https://luckread.com/contracts/persistence/ENTITLEMENT-GRANT-D1-01-persistence.v1.json",
+ "version":"1.0.0","status":"CONTRACTED_NOT_VERIFIED",
+ "entityId":"ENT-ENTITLEMENT-GRANT",
+ "authority":{"domainId":"D1-01","primaryWorker":"W07","database":"existing Neon PostgreSQL membership database","connection":"existing HYPERDRIVE_MEMBERSHIP_DB"},
+ "tables":[
+  {"name":"membership_entitlement_grants","authority":"current source-scoped grant facts","unique":["source_type,source_id,beneficiary_id,entitlement_key,resource_scope_type,resource_scope_id"]},
+  {"name":"membership_entitlement_grant_events","authority":"append-only grant lifecycle history","unique":["grant_id,grant_version","grant_id,idempotency_key"]}
+ ],
+ "constraints":["No cross-database foreign keys.","No D1 runtime adapter or fallback.","ADMIN_COMPLIMENTARY requires finite expires_at, granted_by_actor_id and w06_audit_event_id; W07 must obtain W06 audit acknowledgement before inserting.","REVOKED and REFUNDED require revoke_reason.","Grant version is positive and updated with expected-version CAS.","Grant events are immutable and unique per grant version.","Idempotency is checked within the full grant identity so one source event may create multiple grants with distinct entitlement or resource scopes.","Terminal EXPIRED, REVOKED and REFUNDED grants cannot be reactivated."],
+ "runtime":{"module":"workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts","pool":"getW07MembershipPostgresPool","operations":["createEntitlementGrant","transitionEntitlementGrant"]},
+ "migration":{"template":"workers/W07-subscription-commerce/scripts/neon/templates/w07-entitlement-grants-postgres.sql","generator":"workers/W07-subscription-commerce/scripts/neon/generate-w07-entitlement-grants-postgres-migration.mjs","artifact":"workers/W07-subscription-commerce/src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql","remoteApplied":false},
+ "verification":{"unitTests":"workers/W07-subscription-commerce/src/entitlement-grant-postgres.test.ts","postgresql18RuntimeRehearsal":"PENDING","schemaReadback":"PENDING","productionCutoverAuthorized":false}
+}
