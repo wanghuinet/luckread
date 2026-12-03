@@ -472,7 +472,7 @@ describe('deterministic paid subscription grant reconciliation', () => {
       if (sql.includes('FROM membership_entitlement_grants')) return { rows: [], rowCount: 0 };
       throw new Error('unexpected membership query: ' + sql);
     });
-    const createGrant = vi.fn(async (_pool, grant, _now) => grant as never);
+    const createGrant = vi.fn(async () => ({} as never));
     const { env } = envFixture();
 
     const result = await reconcilePaidSubscriptionEntitlementGrant(env as never, {
