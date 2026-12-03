@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import type { CreateGrantInput } from './entitlement-grant-postgres.js'
 import { SubscriptionRuntimeError } from './subscription-runtime.js'
 import { startSubscriptionTrialPostgres } from './subscription-trial-postgres.js'
 import { trialSubscriptionId, type TrialSubscriptionRow } from './subscription-trial-contract.js'
@@ -96,8 +97,9 @@ describe('native PostgreSQL subscription trial runtime', () => {
       { rows: [subscriptionRow(subscriptionId, 'TRIALING') as unknown as Record<string, unknown>], rowCount: 1 },
     ])
     const { env, fetch } = environment()
+    const createGrant = vi.fn(async (_pool: W07WebhookPostgresPool, _input: CreateGrantInput, _now: string) => undefined)
     const result = await startSubscriptionTrialPostgres(
-      env, f.pool, subscriberId, { planId }, idempotencyKey, { now: () => now },
+      env, f.pool, subscriberId, { planId }, idempotencyKey, { now: () => now, createGrant },
     )
 
     expect(result).toMatchObject({
@@ -111,6 +113,11 @@ describe('native PostgreSQL subscription trial runtime', () => {
       replayed: false,
     })
     expect(fetch).toHaveBeenCalledTimes(1)
+    expect(createGrant).toHaveBeenCalledWith(f.pool, expect.objectContaining({
+      sourceType: 'FREE_TRIAL', sourceId: subscriptionId, beneficiaryId: subscriberId,
+      ownerId: creatorId, entitlementKey: 'creator.membership', status: 'ACTIVE',
+      effectiveAt: nowIso, expiresAt: trialEndsAt,
+    }), nowIso)
     expect(f.calls).toHaveLength(6)
     expect(f.calls[1]?.sql).toContain('FROM membership_plans p INNER JOIN membership_plan_versions')
     expect(f.calls[2]?.sql).toContain("SELECT $1, $2, $3, $4, $5, 'PENDING'")
@@ -133,13 +140,38 @@ describe('native PostgreSQL subscription trial runtime', () => {
       { rows: [subscriptionRow(subscriptionId, 'TRIALING') as unknown as Record<string, unknown>], rowCount: 1 },
     ])
     const { env, fetch } = environment()
+    const createGrant = vi.fn(async (_pool: W07WebhookPostgresPool, _input: CreateGrantInput, _now: string) => undefined)
     const result = await startSubscriptionTrialPostgres(
-      env, f.pool, subscriberId, { planId }, idempotencyKey, { now: () => now },
+      env, f.pool, subscriberId, { planId }, idempotencyKey, { now: () => now, createGrant },
     )
 
     expect(result).toMatchObject({ subscriptionId, status: 'TRIALING', replayed: true })
+    expect(createGrant).toHaveBeenCalledWith(f.pool, expect.objectContaining({
+      sourceType: 'FREE_TRIAL', sourceId: subscriptionId, status: 'ACTIVE',
+    }), nowIso)
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(f.calls[2]?.sql).toContain("status = 'PENDING'")
+  })
+
+  it('repairs a missing trial Grant when an already activated TRIALING request is replayed', async () => {
+    const subscriptionId = await trialSubscriptionId(subscriberId, idempotencyKey)
+    const f = poolWith([
+      { rows: [subscriptionRow(subscriptionId, 'TRIALING') as unknown as Record<string, unknown>], rowCount: 1 },
+    ])
+    const { env } = environment()
+    const createGrant = vi.fn(async (_pool: W07WebhookPostgresPool, _input: CreateGrantInput, _now: string) => undefined)
+    const result = await startSubscriptionTrialPostgres(
+      env, f.pool, subscriberId, { planId }, idempotencyKey,
+      { now: () => now, createGrant },
+    )
+    expect(result).toMatchObject({ subscriptionId, status: 'TRIALING', replayed: true })
+    expect(createGrant).toHaveBeenCalledTimes(1)
+    expect(createGrant.mock.calls[0]?.[1]).toMatchObject({
+      grantId: 'grant_trial_' + subscriptionId,
+      sourceType: 'FREE_TRIAL',
+      sourceId: subscriptionId,
+      status: 'ACTIVE',
+    })
   })
 
   it('does not activate or continue when W06 audit confirmation fails', async () => {

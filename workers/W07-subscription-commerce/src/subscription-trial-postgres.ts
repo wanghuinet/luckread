@@ -1,4 +1,5 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { createEntitlementGrant, type CreateGrantInput } from './entitlement-grant-postgres.js'
 import { SubscriptionRuntimeError, validateIdempotencyKey, validatePrincipal } from './subscription-runtime.js'
 import {
   addTrialDays,
@@ -19,6 +20,55 @@ type TrialIdDbRow = { subscription_id: string } & Record<string, unknown>
 
 function failUnavailable(): never {
   throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+}
+
+async function ensureTrialEntitlementGrant(
+  pool: W07WebhookPostgresPool,
+  row: TrialSubscriptionRow,
+  now: string,
+  createGrant: (pool: W07WebhookPostgresPool, input: CreateGrantInput, now: string) => Promise<unknown>,
+): Promise<void> {
+  if (!row.trial_started_at || !row.trial_ends_at ||
+      !Number.isFinite(Date.parse(row.trial_started_at)) ||
+      !Number.isFinite(Date.parse(row.trial_ends_at)) ||
+      Date.parse(row.trial_ends_at) <= Date.parse(row.trial_started_at) ||
+      !row.creator_id || !row.subscriber_id || !row.plan_id ||
+      !Number.isSafeInteger(row.plan_version) || row.plan_version < 1) {
+    throw new SubscriptionRuntimeError('INVALID_STATE', 409)
+  }
+  const input: CreateGrantInput = {
+    grantId: 'grant_trial_' + row.subscription_id,
+    subjectId: row.subscriber_id,
+    beneficiaryId: row.subscriber_id,
+    ownerType: 'CREATOR',
+    ownerId: row.creator_id,
+    sourceType: 'FREE_TRIAL',
+    sourceId: row.subscription_id,
+    planId: row.plan_id,
+    offerId: null,
+    sourceVersion: row.plan_version,
+    entitlementKey: 'creator.membership',
+    resourceScopeType: 'CREATOR',
+    resourceScopeId: row.creator_id,
+    effectiveAt: row.trial_started_at,
+    expiresAt: row.trial_ends_at,
+    status: Date.parse(row.trial_ends_at) <= Date.parse(now) ? 'EXPIRED' : 'ACTIVE',
+    grantReason: 'FREE_TRIAL_STARTED',
+    revokeReason: null,
+    idempotencyKey: 'free-trial-start:' + row.subscription_id,
+    correlationId: 'subscription-trial:' + row.subscription_id,
+    grantedByActorId: null,
+    w06AuditEventId: null,
+  }
+  try {
+    await createGrant(pool, input, now)
+  } catch (error) {
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : ''
+    if (code === 'CONFLICT') throw new SubscriptionRuntimeError('CONFLICT', 409)
+    throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
 }
 
 async function readTrialSubscription(
@@ -77,7 +127,7 @@ export async function startSubscriptionTrialPostgres(
   subscriberIdInput: string,
   input: unknown,
   idempotencyKeyInput: string | null,
-  dependencies: TrialDependencies = {},
+  dependencies: TrialDependencies & Readonly<{ createGrant?: (pool: W07WebhookPostgresPool, input: CreateGrantInput, now: string) => Promise<unknown> }> = {},
 ) {
   const subscriberId = validatePrincipal(subscriberIdInput)
   const planId = parsePlanId(input)
@@ -91,7 +141,12 @@ export async function startSubscriptionTrialPostgres(
         !existing.trial_started_at || !existing.trial_ends_at) {
       throw new SubscriptionRuntimeError('CONFLICT', 409)
     }
-    if (existing.status !== 'PENDING') return publicTrial(existing, true)
+    if (existing.status !== 'PENDING') {
+      if (existing.status === 'TRIALING') {
+        await ensureTrialEntitlementGrant(pool, existing, now, dependencies.createGrant ?? createEntitlementGrant)
+      }
+      return publicTrial(existing, true)
+    }
 
     const trialPeriodDays = await readPlanTrialDays(pool, existing.plan_id, existing.plan_version)
     await auditTrialStarted(env, existing, trialPeriodDays)
@@ -114,6 +169,7 @@ export async function startSubscriptionTrialPostgres(
     }
     existing = await readTrialSubscription(pool, subscriptionId)
     if (!existing || existing.status !== 'TRIALING') failUnavailable()
+    await ensureTrialEntitlementGrant(pool, existing, now, dependencies.createGrant ?? createEntitlementGrant)
     return publicTrial(existing, true)
   }
 
@@ -177,7 +233,9 @@ export async function startSubscriptionTrialPostgres(
     if (raced && raced.subscriber_id === subscriberId && raced.plan_id === planId &&
         raced.trial_started_at && raced.trial_ends_at) {
       return startSubscriptionTrialPostgres(
-        env, pool, subscriberId, input, idempotencyKey, { now: () => new Date(now) },
+        env, pool, subscriberId, input, idempotencyKey, {
+          now: () => new Date(now), createGrant: dependencies.createGrant,
+        },
       )
     }
     throw new SubscriptionRuntimeError('CONFLICT', 409)
@@ -205,5 +263,6 @@ export async function startSubscriptionTrialPostgres(
 
   const active = await readTrialSubscription(pool, subscriptionId)
   if (!active || active.status !== 'TRIALING') return failUnavailable()
+  await ensureTrialEntitlementGrant(pool, active, now, dependencies.createGrant ?? createEntitlementGrant)
   return publicTrial(active, false)
 }
