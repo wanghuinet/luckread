@@ -120,14 +120,17 @@ export async function reconcileSubscriptionGrantEventHistory(
         reason = 'GRANT_EVENT_SEQUENCE_INVALID'
         break
       }
-      if (i > 0 && (!previousStatus || !allowed[previousStatus].includes(event.to_status))) {
-        reason = 'GRANT_EVENT_TRANSITION_INVALID'
-        break
-      }
       const hasBefore = event.expires_at_before !== null
       const hasAfter = event.expires_at_after !== null
       if (hasBefore !== hasAfter) {
         reason = 'GRANT_PERIOD_EVENT_INCOMPLETE'
+        break
+      }
+      if (i > 0 && (!previousStatus ||
+        (previousStatus === event.to_status
+          ? !(hasBefore && hasAfter && event.expires_at_before !== event.expires_at_after)
+          : !allowed[previousStatus].includes(event.to_status)))) {
+        reason = 'GRANT_EVENT_TRANSITION_INVALID'
         break
       }
       if (hasBefore && hasAfter) {
