@@ -103,9 +103,11 @@ async function expireOneSubscription(
         Number(grant.version) < 1 ||
         !grant.effective_at || !Number.isFinite(Date.parse(grant.effective_at)) ||
         Date.parse(grant.effective_at) > Date.parse(now) ||
-        !grant.expires_at || !Number.isFinite(Date.parse(grant.expires_at)) ||
-        Date.parse(grant.expires_at) <= Date.parse(grant.effective_at) ||
-        grant.expires_at !== (grant.source_type === 'FREE_TRIAL' ? row.trial_ends_at : row.current_period_end) ||
+        (!TERMINAL.has(grant.status) && (
+          !grant.expires_at || !Number.isFinite(Date.parse(grant.expires_at)) ||
+          Date.parse(grant.expires_at) <= Date.parse(grant.effective_at) ||
+          grant.expires_at !== (grant.source_type === 'FREE_TRIAL' ? row.trial_ends_at : row.current_period_end)
+        )) ||
         (!TERMINAL.has(grant.status) && !EXPIRABLE.has(grant.status))) {
       return { expiredGrants: 0, reconciliationRequired: true }
     }
