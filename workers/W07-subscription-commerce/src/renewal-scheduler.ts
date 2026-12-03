@@ -217,6 +217,11 @@ export async function runRenewalScheduledBatch(
     afterRecovery.reconciliationRequired > 0 ||
     cycleResults.some((result) => result.state === 'RECONCILIATION_REQUIRED');
   const outcomeSyncPending = afterRecovery.pendingRetry > 0;
+  if (processFailures > 0 || reconciliationRequired || outcomeSyncPending) {
+    // A failed cycle may have an unknown provider-side effect. Defer all expiry
+    // writes until the next bounded pass has a clean renewal/outcome state.
+    return { status: 'PARTIAL', phase: 'EXPIRY' };
+  }
   let expiry: SubscriptionGrantExpiryResult;
   try {
     expiry = await (dependencies.expireDue ?? expireDueSubscriptionGrants)(
