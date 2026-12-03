@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/transport/W01-W07-admin-complimentary-entitlement-http-binding.v1.json",
+  "title": "W01 W07 W06 Admin Complimentary Entitlement Grant Binding",
+  "version": "1.0.0",
+  "status": "IMPLEMENTATION_IN_PROGRESS",
+  "purpose": "Issue a finite creator-scoped ADMIN_COMPLIMENTARY entitlement only after durable W06 audit acknowledgement.",
+  "flow": [
+    {
+      "caller": "W01",
+      "callee": "W07",
+      "serviceBinding": "W07_SUBSCRIPTION",
+      "publicPath": "/api/v1/admin/moderation/entitlements/complimentary-grants",
+      "internalPath": "/internal/entitlements/complimentary-grants",
+      "method": "POST",
+      "permission": "entitlement.grant.complimentary",
+      "minimumLayer": "L7",
+      "request": ["beneficiaryId", "creatorId", "entitlementKey", "expiresAt", "reason"],
+      "headers": ["Idempotency-Key", "X-LuckRead-Correlation-Id"],
+      "invariants": [
+        "W01 derives the authenticated administrator and authorizes through W08 CASL.",
+        "Only L7/L8 platform administrators may issue complimentary Grants.",
+        "Clients cannot provide actor identity, source identity, Grant identity, effectiveAt, or W06 audit identity.",
+        "The Grant scope is exactly CREATOR and resourceScopeId equals creatorId.",
+        "Expiry is finite and later than the durable W06 audit event time."
+      ]
+    },
+    {
+      "caller": "W07",
+      "callee": "W06",
+      "serviceBinding": "W06_GOVERNANCE",
+      "internalPath": "/internal/audit-events/admin-complimentary-grant-requested",
+      "method": "POST",
+      "invariants": [
+        "W06 accepts only the existing private W07 service transport.",
+        "W06 records the authenticated platform actor, exact immutable Grant identity, reason, expiry, correlation and idempotency reference.",
+        "W06 returns the first durable audit timestamp; retries reuse that timestamp.",
+        "W07 must not insert the Grant unless W06 returns a matching durable event acknowledgement."
+      ]
+    }
+  ],
+  "persistence": {
+    "worker": "W07",
+    "database": "existing Neon D1-01 membership database",
+    "table": "membership_entitlement_grants",
+    "sourceType": "ADMIN_COMPLIMENTARY",
+    "resourceScopeType": "CREATOR",
+    "newWorker": false,
+    "newDatabase": false,
+    "newQueue": false,
+    "newServiceBinding": false,
+    "schemaMigration": false
+  },
+  "safety": {
+    "clientGrantMutation": false,
+    "indefiniteGrant": false,
+    "productionDatabaseMutation": false,
+    "productionDeployment": false
+  }
+}
