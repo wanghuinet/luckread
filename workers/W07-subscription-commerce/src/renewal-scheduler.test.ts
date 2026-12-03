@@ -92,7 +92,7 @@ describe('W07 renewal scheduler completion status', () => {
     expect(statements[0].sql).toContain('FROM information_schema.tables');
     expect(statements[0].sql).toContain('table_name = ANY($1::text[])');
     expect(statements[0].values[0]).toEqual(expect.arrayContaining([
-      'orders', 'payments', 'subscription_renewal_cycles', 'subscription_renewal_scheduler_state',
+      'orders', 'payments', 'payment_method_revocation_requests', 'subscription_renewal_cycles', 'subscription_renewal_scheduler_state',
     ]));
   });
 
