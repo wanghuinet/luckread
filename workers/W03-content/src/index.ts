@@ -275,6 +275,7 @@ const resolveCreatorMembershipAccess = async (
         resourceScopeType: 'CREATOR',
         resourceScopeId: creatorId,
       }),
+      signal: AbortSignal.timeout(3_000),
     }))
   } catch {
     throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
