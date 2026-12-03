@@ -1,5 +1,6 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import { SubscriptionRuntimeError } from './subscription-runtime.js'
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 
 type Row = Record<string, unknown>
 type ReviewSubmitter = (input: Readonly<{
@@ -62,7 +63,7 @@ export async function submitCreatorMarketQualificationPostgres(
   if (
     !clean(command.creatorId, 128) ||
     !/^mrc_[A-Za-z0-9]{26}$/.test(command.merchantId) ||
-    !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(command.marketCode) ||
+    !isCatalogMarketCode(command.marketCode) ||
     !clean(command.applicantUserId, 256) ||
     !/^[A-Za-z0-9_-]{1,128}$/.test(command.idempotencyKey)
   ) {

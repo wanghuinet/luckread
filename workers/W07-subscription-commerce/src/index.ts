@@ -20,6 +20,7 @@ import { handleRevenueCatSubscriberReconciliationRequest } from './revenuecat-su
 import { previewSubscriptionPlanChange } from './subscription-plan-change-preview.js'
 import { createSubscriptionPlanUpgradeCheckout } from './subscription-plan-change-checkout.js'
 import { getScheduledPlanChangeStore, scheduleSubscriptionPlanDowngrade, scheduleSubscriptionBillingIntervalChange } from './subscription-plan-change-schedule.js'
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 import { startSubscriptionTrialPostgres } from './subscription-trial-postgres.js'
 import { listOwnedSavedPaymentMethods, revokeOwnedSavedPaymentMethod, PaymentMethodRuntimeError } from './payment-method-runtime.js'
 import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from './neon/payment-method-read-runtime.js'
@@ -716,7 +717,7 @@ export default {
           // client-supplied copies of this header, and forwards the declaration only
           // through the authenticated W01-to-W07 Service Binding context.
           const marketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
-          if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(marketCode)) {
+          if (!isCatalogMarketCode(marketCode)) {
             throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
           }
           const membershipPool = getW07MembershipPostgresPool(runtimeEnv)

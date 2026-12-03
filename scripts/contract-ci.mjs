@@ -805,6 +805,19 @@ async function checkGlobalJurisdictionCatalog() {
       catalog.source?.licenseUrl !== 'https://opendatacommons.org/licenses/odbl/1-0/') {
     fail(rel + ': pinned source attribution and ODbL-1.0 provenance are required');
   }
+  const runtimePath = resolve('contracts/market/global-jurisdiction-code-runtime.ts')
+  let runtimeSource = ''
+  try { runtimeSource = await readFile(runtimePath, 'utf8') } catch { fail('global jurisdiction runtime projection is missing'); }
+  const runtimeSet = runtimeSource.match(/OFFICIALLY_ASSIGNED_ISO_COUNTRY_CODES = new Set<string>\(\[([\s\S]*?)\]\)/)
+  const runtimeCodes = runtimeSet ? [...runtimeSet[1].matchAll(/'([A-Z]{2})'/g)].map((match) => match[1]) : []
+  if (!runtimeSet || JSON.stringify(runtimeCodes) !== JSON.stringify(codes)) {
+    fail('global jurisdiction runtime projection must exactly match the canonical 249-code catalog')
+  }
+  if (!runtimeSource.includes('isOfficiallyAssignedIsoCountryCode') ||
+      !runtimeSource.includes('isCatalogMarketCode') ||
+      !runtimeSource.includes('exact full marketCode policy')) {
+    fail('global jurisdiction runtime projection must distinguish official country codes from exact regional policy admission')
+  }
   counts.globalJurisdictions = entries.length;
 }
 

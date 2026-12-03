@@ -32,6 +32,15 @@ function poolFor(input: { applicantUserId?: string; idempotency?: Record<string,
   return {pool,client,statements}
 }
 
+describe('W06 merchant market review country catalog validation',()=>{
+  it('rejects user-assigned and unknown country codes before database access',async()=>{
+    const pool={connect:vi.fn(),query:vi.fn()} as never;
+    const store=createPostgresMerchantMarketReviewStore(pool);
+    for(const marketCode of ['XK','ZZ']) await expect(store.submitRequest({reviewRequestId:'mmrq_1234567890abcdef',merchantId:'mrc_01234567890123456789012345',creatorId:'creator_01',marketCode,associationVersion:2,declarationVersion:3,policyVersion:'policy_v1',applicantUserId:'creator_user_01',applicantLayer:'L3',requestId:'req_market_qual_01',correlationId:'market-qual-correlation',evidenceRefs:['evidence:business:01'],now:'2026-12-01T00:00:00.000Z'})).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400});
+    expect(pool.connect).not.toHaveBeenCalled();
+  });
+});
+
 describe('W06 merchant market review PostgreSQL store', () => {
   it('rejects applicant self-review before any decision or audit write', async () => {
     const f=poolFor({applicantUserId:'admin_user_01'})

@@ -1,5 +1,9 @@
 import {describe,it,expect,vi} from 'vitest'
 import {createPostgresProviderCapabilityReviewStore} from './provider-capability-review-store-postgres.js'
+describe('W06 provider capability market catalog validation',()=>{
+ it('rejects user-assigned and unknown country codes before database access',async()=>{const pool={connect:vi.fn(),query:vi.fn()} as never;const store=createPostgresProviderCapabilityReviewStore(pool);for(const marketCode of ['XK','ZZ'])await expect(store.submit({reviewRequestId:'pcr_request_12345678',providerId:'tax-1',capabilityType:'TAX_CALCULATION',marketCode,providerReference:'tax-ref',applicantUserId:'creator-1',evidenceRefs:['evidence:tax'],requestId:'req_12345678',correlationId:'corr-1',now:'2026-12-02T00:00:00.000Z'})).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400});expect(pool.connect).not.toHaveBeenCalled()});
+});
+
 describe('W06 provider capability review',()=>{
  it('rejects empty evidence before database access',async()=>{const pool={connect:vi.fn(),query:vi.fn()} as never;const s=createPostgresProviderCapabilityReviewStore(pool);await expect(s.submit({reviewRequestId:'pcr_request_12345678',providerId:'tax-1',capabilityType:'TAX_CALCULATION',marketCode:'SG',providerReference:'tax-sg',applicantUserId:'creator-1',evidenceRefs:[],requestId:'req_12345678',correlationId:'corr-1',now:'2026-12-02T00:00:00.000Z'})).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400});expect(pool.connect).not.toHaveBeenCalled()} )
  it('allows a fresh review request for the same provider tuple after an earlier review cycle',async()=>{

@@ -1,5 +1,6 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { resolveCookieContentPrincipal, type ContentPrincipal } from '../content/w03-content-client.js'
+import { isCatalogMarketCode } from '../../../../contracts/market/global-jurisdiction-code-runtime.js'
 
 type W07SubscriptionService = { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> }
 
@@ -37,7 +38,7 @@ export async function callW07Subscription(input: {
   if (input.principal.layer) headers.set('X-LuckRead-Principal-Layer', input.principal.layer)
   if (input.resolvedBuyerMarketCode !== undefined) {
     const marketCode = input.resolvedBuyerMarketCode
-    if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(marketCode)) throw new W07SubscriptionClientError(400, 'VALIDATION_FAILED', 'Buyer billing market is invalid')
+    if (!isCatalogMarketCode(marketCode)) throw new W07SubscriptionClientError(400, 'VALIDATION_FAILED', 'Buyer billing market is invalid')
     headers.set('X-LuckRead-Resolved-Buyer-Market', marketCode)
   }
   if (input.verifiedCreatorId !== undefined) {

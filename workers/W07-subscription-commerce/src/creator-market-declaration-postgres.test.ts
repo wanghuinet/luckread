@@ -85,7 +85,7 @@ describe('W07 creator multi-market declaration', () => {
   })
 
   it('rejects unknown, malformed and duplicate market declarations before connecting', async () => {
-    for (const markets of [['ZZ'], ['us'], ['GB','GB'], []]) {
+    for (const markets of [['ZZ'], ['XK'], ['us'], ['GB','GB'], []]) {
       const f = mockPool(async () => ({ rows: [] }))
       await expect(declareCreatorMarketsPostgres(f.pool, {...command,input:{...command.input,markets}}))
         .rejects.toBeInstanceOf(CreatorMarketDeclarationError)

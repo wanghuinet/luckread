@@ -1,8 +1,8 @@
 /// <reference types="@cloudflare/workers-types" />
 
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { isCatalogMarketCode, isOfficiallyAssignedIsoCountryCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 
-const MARKET_CODE = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/
 const ID = /^[A-Za-z0-9][A-Za-z0-9:_-]{0,254}$/
 const POLICY_DECISION = /^jprd_[A-Za-z0-9_-]{12,100}$/
 const CAPABILITY_DECISION = /^pcrd_[A-Za-z0-9_-]{12,100}$/
@@ -171,12 +171,12 @@ export async function resolveRenewalAdmissionSnapshot(
   const buyerMarketCode = declaration.marketCode
   if (admission.creatorId !== input.creatorId ||
       !bounded(admission.merchantId) || !bounded(admission.admissionId) ||
-      !/^[A-Z]{2}$/.test(String(creatorMarketCode)) ||
-      !/^[A-Z]{2}$/.test(String(sellerTaxResidenceCountry)) ||
-      !MARKET_CODE.test(String(sellerAdmissionMarketCode)) ||
+      !isOfficiallyAssignedIsoCountryCode(String(creatorMarketCode)) ||
+      !isOfficiallyAssignedIsoCountryCode(String(sellerTaxResidenceCountry)) ||
+      !isCatalogMarketCode(String(sellerAdmissionMarketCode)) ||
       declaration.evidenceType !== 'BUYER_DECLARATION' ||
       declaration.evidenceStatus !== 'DECLARED_UNVERIFIED' ||
-      !MARKET_CODE.test(String(buyerMarketCode)) ||
+      !isCatalogMarketCode(String(buyerMarketCode)) ||
       !bounded(declaration.resolvedAt) || !Number.isFinite(Date.parse(declaration.resolvedAt))) invalid()
 
   let sellerRows: DbRow[]

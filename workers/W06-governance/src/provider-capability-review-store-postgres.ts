@@ -1,12 +1,13 @@
 import { assertW09AuditEventStatement } from '../../W09-platform/src/audit-event-postgres-adapter.js'
 import type { W06ModerationPostgresPool } from './moderation-postgres-pool.js'
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 export type ProviderCapabilityType='TAX_CALCULATION'|'TAX_INVOICING'|'PAYMENT_PROCESSING'
 export type ProviderCapabilityOutcome='APPROVED'|'REJECTED'|'NEEDS_INFORMATION'|'REVOKED'
 export type ProviderCapabilityTuple=Readonly<{providerId:string;capabilityType:ProviderCapabilityType;marketCode:string;providerReference:string}>
 export class ProviderCapabilityReviewError extends Error{constructor(readonly code:string,readonly status:number){super(code)}}
 const AUDIT_SQL='INSERT INTO audit_events (event_id,request_id,trace_id,actor_json,action,target_type,target_id,before_json,after_json,reason,ip,user_agent,occurred_at) VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8::jsonb,$9::jsonb,$10,NULL,NULL,$11)'
 const validText=(v:unknown,n=256):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=n&&!/[\u0000-\u001f\u007f]/.test(v)
-const validTuple=(v:ProviderCapabilityTuple)=>validText(v.providerId,128)&&['TAX_CALCULATION','TAX_INVOICING','PAYMENT_PROCESSING'].includes(v.capabilityType)&&/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(v.marketCode)&&validText(v.providerReference,512)
+const validTuple=(v:ProviderCapabilityTuple)=>validText(v.providerId,128)&&['TAX_CALCULATION','TAX_INVOICING','PAYMENT_PROCESSING'].includes(v.capabilityType)&&isCatalogMarketCode(v.marketCode)&&validText(v.providerReference,512)
 const validEvidence=(v:unknown,required=false):v is string[]=>Array.isArray(v)&&v.length<=30&&(!required||v.length>0)&&v.every(x=>validText(x,512))
 export function createPostgresProviderCapabilityReviewStore(pool:W06ModerationPostgresPool){
  if(!assertW09AuditEventStatement(AUDIT_SQL))throw new Error('W09_AUDIT_EVENT_APPEND_ONLY_STATEMENT_REQUIRED')
