@@ -79,8 +79,8 @@ async function expireOneSubscription(
   const grants = await client.query<DueGrantRow & Record<string, unknown>>(
     'SELECT grant_id, subject_id, beneficiary_id, owner_type, owner_id, source_type, source_id, ' +
     'entitlement_key, resource_scope_type, resource_scope_id, status, version, ' +
-    "to_char(effective_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\\\"T\\\"HH24:MI:SS.MS\\\"Z\\\"') AS effective_at, " +
-    "CASE WHEN expires_at IS NULL THEN NULL ELSE to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\\\"T\\\"HH24:MI:SS.MS\\\"Z\\\"') END AS expires_at " +
+    "to_char(effective_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS effective_at, " +
+    "CASE WHEN expires_at IS NULL THEN NULL ELSE to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') END AS expires_at " +
     "FROM membership_entitlement_grants WHERE source_type IN ('SUBSCRIPTION','FREE_TRIAL') " +
     'AND source_id = $1 AND beneficiary_id = $2 ORDER BY grant_id FOR UPDATE',
     [row.subscription_id, row.subscriber_id],
