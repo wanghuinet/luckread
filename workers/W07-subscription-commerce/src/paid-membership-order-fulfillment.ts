@@ -952,3 +952,156 @@ export async function fulfillPaidMembershipOrder(
 
   return { outcome, fulfilledCount: 1 };
 }
+
+
+export type SubscriptionGrantReconciliationResult = Readonly<{
+  outcome: 'REBUILT' | 'ALREADY_CONSISTENT' | 'RECONCILIATION_REQUIRED';
+  grantId?: string;
+  reasonCode?: string;
+}>;
+
+/**
+ * Rebuilds a missing subscription grant only from the original verified payment,
+ * immutable order-line snapshot and the current W07 subscription state.
+ *
+ * This deliberately does not repair an existing mismatched grant. Refund or
+ * dispute evidence blocks reconstruction because those financial facts must be
+ * reconciled by their source-specific lifecycle handlers first.
+ */
+export async function reconcilePaidSubscriptionEntitlementGrant(
+  env: FulfillmentEnv,
+  input: Readonly<{ paymentId: string; merchantId: string; subscriptionId: string; now: string }>,
+  dependencies: FulfillmentDependencies = {},
+): Promise<SubscriptionGrantReconciliationResult> {
+  if (!PAYMENT_ID_PATTERN.test(input.paymentId) || !boundedId(input.merchantId) ||
+      !boundedId(input.subscriptionId) || !canonicalIso(input.now)) {
+    throw new PaidMembershipPurchaseFulfillmentError('VALIDATION_FAILED', 400);
+  }
+
+  const stores = selectedFulfillmentDatabases(env, dependencies);
+  const order = await readPaidOrder(stores.finance, input.paymentId, input.merchantId);
+  const lines = await readOrderLines(stores.finance, order.order_id);
+  if (lines.length !== 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'SOURCE_ORDER_LINE_NOT_UNIQUE' };
+  }
+  const line = lines[0]!;
+  if (line.item_type !== MEMBERSHIP_ITEM || !boundedId(line.order_line_id, 255) ||
+      !PLAN_ID_PATTERN.test(line.item_ref)) {
+    return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'SOURCE_NOT_SINGLE_MEMBERSHIP_ORDER' };
+  }
+
+  const snapshot = parseSnapshot(line.item_snapshot_json, line, order.order_currency);
+  await readPlanVersion(stores.membership, snapshot);
+  const expectedSubscriptionId = await subscriptionIdForPaidOrderLine(
+    order.order_id, line.order_line_id, order.customer_id,
+  );
+  if (expectedSubscriptionId !== input.subscriptionId) {
+    return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'SUBSCRIPTION_SOURCE_ID_MISMATCH' };
+  }
+
+  const initialPeriodEnd = addBillingPeriod(order.confirmed_at!, snapshot.billingInterval);
+  const subscription = await readExistingSubscription(stores.membership, input.subscriptionId);
+  if (!subscription || !matchesExistingSubscription(subscription, {
+    subscriptionId: input.subscriptionId,
+    subscriberId: order.customer_id,
+    orderId: order.order_id,
+    lineId: line.order_line_id,
+    snapshot,
+    periodStart: order.confirmed_at!,
+    periodEnd: initialPeriodEnd,
+  }) || !canonicalIso(subscription.current_period_end) ||
+      Date.parse(subscription.current_period_end) <= Date.parse(order.confirmed_at!)) {
+    return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'SUBSCRIPTION_LINEAGE_OR_PERIOD_MISMATCH' };
+  }
+
+  // A refund reservation/result or any dispute event means the payment source
+  // is not eligible for automatic grant reconstruction.
+  const refunds = await stores.finance.query<{ refund_id: string } & Record<string, unknown>>(
+    "SELECT refund_id FROM refunds WHERE payment_id = $1 AND status <> 'FAILED' ORDER BY refund_id ASC LIMIT 1",
+    [input.paymentId],
+  );
+  if (refunds.rows.length) {
+    return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'PAYMENT_HAS_REFUND_EVIDENCE' };
+  }
+  const disputes = await stores.finance.query<{ event_id: string } & Record<string, unknown>>(
+    "SELECT event_id FROM payment_provider_events WHERE merchant_id = $1 AND payment_id = $2 " +
+    "AND event_type LIKE 'dispute\\_%' ESCAPE '\\\\' ORDER BY event_id ASC LIMIT 1",
+    [input.merchantId, input.paymentId],
+  );
+  if (disputes.rows.length) {
+    return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'PAYMENT_HAS_DISPUTE_EVIDENCE' };
+  }
+
+  const expectedStatus: GrantStatus | null =
+    subscription.status === 'PAUSED' ? 'SUSPENDED' :
+    subscription.status === 'EXPIRED' || Date.parse(subscription.current_period_end) <= Date.parse(input.now)
+      ? 'EXPIRED' : subscription.status === 'ACTIVE' ? 'ACTIVE' : null;
+  if (!expectedStatus) {
+    return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'SUBSCRIPTION_STATE_NOT_REBUILDABLE' };
+  }
+
+  const existingGrants = await stores.membership.query<{
+    grant_id: string; subject_id: string; beneficiary_id: string; owner_type: string; owner_id: string;
+    source_type: string; source_id: string; plan_id: string | null; source_version: number | null;
+    entitlement_key: string; resource_scope_type: string; resource_scope_id: string;
+    effective_at: string; expires_at: string | null; status: GrantStatus;
+  } & Record<string, unknown>>(
+    'SELECT grant_id, subject_id, beneficiary_id, owner_type, owner_id, source_type, source_id, plan_id, ' +
+    'source_version, entitlement_key, resource_scope_type, resource_scope_id, ' +
+    "to_char(effective_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') AS effective_at, " +
+    "CASE WHEN expires_at IS NULL THEN NULL ELSE to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') END AS expires_at, status " +
+    'FROM membership_entitlement_grants WHERE source_type = $1 AND source_id = $2 AND beneficiary_id = $3 ' +
+    'AND entitlement_key = $4 AND resource_scope_type = $5 AND resource_scope_id = $6 ORDER BY grant_id ASC LIMIT 2',
+    ['SUBSCRIPTION', input.subscriptionId, order.customer_id, 'creator.membership', 'CREATOR', snapshot.creatorId],
+  );
+  if (existingGrants.rows.length > 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'DUPLICATE_SOURCE_GRANTS' };
+  }
+  const currentGrant = existingGrants.rows[0];
+  if (currentGrant) {
+    const matches = currentGrant.subject_id === order.customer_id &&
+      currentGrant.beneficiary_id === order.customer_id && currentGrant.owner_type === 'CREATOR' &&
+      currentGrant.owner_id === snapshot.creatorId && currentGrant.source_type === 'SUBSCRIPTION' &&
+      currentGrant.source_id === input.subscriptionId && currentGrant.plan_id === snapshot.planId &&
+      currentGrant.source_version === snapshot.planVersion &&
+      currentGrant.entitlement_key === 'creator.membership' &&
+      currentGrant.resource_scope_type === 'CREATOR' && currentGrant.resource_scope_id === snapshot.creatorId;
+    if (!matches || currentGrant.status !== expectedStatus ||
+        currentGrant.effective_at !== order.confirmed_at ||
+        currentGrant.expires_at !== subscription.current_period_end) {
+      return { outcome: 'RECONCILIATION_REQUIRED', grantId: currentGrant.grant_id,
+        reasonCode: 'EXISTING_GRANT_REQUIRES_SOURCE_REVIEW' };
+    }
+    return { outcome: 'ALREADY_CONSISTENT', grantId: currentGrant.grant_id };
+  }
+
+  const grantIdentity = 'subscription-entitlement-grant-v1\\u0000' +
+    input.subscriptionId + '\\u0000' + order.customer_id + '\\u0000creator.membership\\u0000CREATOR\\u0000' + snapshot.creatorId;
+  const grantId = 'grant_' + await sha256BytesToHex(new TextEncoder().encode(grantIdentity));
+  const grant: CreateGrantInput = {
+    grantId,
+    subjectId: order.customer_id,
+    beneficiaryId: order.customer_id,
+    ownerType: 'CREATOR',
+    ownerId: snapshot.creatorId,
+    sourceType: 'SUBSCRIPTION',
+    sourceId: input.subscriptionId,
+    planId: snapshot.planId,
+    offerId: null,
+    sourceVersion: snapshot.planVersion,
+    entitlementKey: 'creator.membership',
+    resourceScopeType: 'CREATOR',
+    resourceScopeId: snapshot.creatorId,
+    effectiveAt: order.confirmed_at!,
+    expiresAt: subscription.current_period_end,
+    status: expectedStatus,
+    grantReason: 'deterministic subscription grant reconstruction from verified payment',
+    revokeReason: null,
+    idempotencyKey: 'subscription-payment:' + order.order_id + ':' + line.order_line_id,
+    correlationId: 'payment:' + input.paymentId,
+    grantedByActorId: null,
+    w06AuditEventId: null,
+  };
+  await (dependencies.createGrant ?? createEntitlementGrant)(stores.membership, grant, input.now);
+  return { outcome: 'REBUILT', grantId };
+}
