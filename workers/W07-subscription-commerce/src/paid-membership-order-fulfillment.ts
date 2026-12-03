@@ -921,8 +921,8 @@ export async function fulfillPaidMembershipOrder(
   // grant. The deterministic grant identity lets a webhook retry repair a
   // subscription that committed before grant persistence without duplicating
   // the source/beneficiary/entitlement/scope tuple.
-  const grantIdentity = 'subscription-entitlement-grant-v1\\u0000' +
-    subscriptionId + '\\u0000' + order.customer_id + '\\u0000creator.membership\\u0000CREATOR\\u0000' + snapshot.creatorId;
+  const grantIdentity = 'subscription-entitlement-grant-v1\u0000' +
+    subscriptionId + '\u0000' + order.customer_id + '\u0000creator.membership\u0000CREATOR\u0000' + snapshot.creatorId;
   const grantId = 'grant_' + await sha256BytesToHex(new TextEncoder().encode(grantIdentity));
   const grant: CreateGrantInput = {
     grantId,

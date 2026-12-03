@@ -155,10 +155,11 @@ describe('native PostgreSQL paid membership order fulfillment', () => {
     })
 
     const { env } = envFixture()
+    const createGrant = vi.fn(async () => ({} as never))
     const result = await fulfillPaidMembershipOrder(env, paymentId, merchantId, {
       getFinancePostgresPool: () => finance.pool,
       getMembershipPostgresPool: () => membership.pool,
-      createGrant: vi.fn(async () => ({} as never)),
+      createGrant,
     })
 
     expect(result).toEqual({ outcome: 'APPLIED', fulfilledCount: 1 })
@@ -169,6 +170,20 @@ describe('native PostgreSQL paid membership order fulfillment', () => {
     expect(membership.query.mock.calls[2]?.[0]).toContain('ON CONFLICT (subscription_id) DO NOTHING RETURNING subscription_id')
     expect(membership.query.mock.calls[2]?.[1]).toEqual(expect.arrayContaining([subscriberId, targetPlanId, creatorId]))
     expect(subscriptionReadCount).toBe(2)
+    expect(createGrant).toHaveBeenCalledWith(membership.pool, expect.objectContaining({
+      subjectId: subscriberId,
+      beneficiaryId: subscriberId,
+      ownerType: 'CREATOR',
+      ownerId: creatorId,
+      sourceType: 'SUBSCRIPTION',
+      planId: targetPlanId,
+      sourceVersion: 2,
+      entitlementKey: 'creator.membership',
+      resourceScopeType: 'CREATOR',
+      resourceScopeId: creatorId,
+      effectiveAt: orderConfirmedAt,
+      status: 'ACTIVE',
+    }), orderConfirmedAt)
   })
 
   it('applies a paid plan upgrade with one PostgreSQL transaction before the W06 audit', async () => {
