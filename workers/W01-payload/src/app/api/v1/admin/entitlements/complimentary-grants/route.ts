@@ -72,7 +72,7 @@ async function post(request: Request): Promise<Response> {
     return creatorServiceUnavailable(error)
   }
   if (!authorization.ok) return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
-  const payload: unknown = await authorization.json().catch(() => null)
+  const payload: unknown = await authorization.json().catch((): null => null)
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
