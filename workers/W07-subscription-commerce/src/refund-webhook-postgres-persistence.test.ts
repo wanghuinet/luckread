@@ -311,7 +311,7 @@ describe('W07 native PostgreSQL Hyperswitch refund webhook', () => {
     const result = await receiveHyperswitchRefundWebhookPostgres(fake.pool, input, dependencies)
     expect(result?.outcome).toBe('RECONCILIATION_REQUIRED')
     expect(fake.receipt?.state).toBe('RECONCILIATION_REQUIRED')
-    expect(fake.receipt?.outcome_code).toBe('REFUND_ENTITLEMENT_POLICY_NOT_ADMITTED')
+    expect(fake.receipt?.outcome_code).toBe('REFUND_SOURCE_GRANT_RECONCILIATION_PENDING')
     expect(fake.refund?.status).toBe('SUCCEEDED')
     expect(fake.calls[0]?.sql).toBe('BEGIN')
 
