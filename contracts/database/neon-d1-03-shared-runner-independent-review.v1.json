@@ -101,7 +101,7 @@
       },
       {
         "path": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
-        "gitBlobSha1": "b4ee6989d001e710306ed9844edf31c5e87d41ee"
+        "gitBlobSha1": "9c23690ba2d8e87bb863c999cb8d21adaedb6d0a"
       },
       {
         "path": "contracts/transport/W05-W09-notification-push-delivery.v1.json",
@@ -149,7 +149,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
-        "gitBlobSha1": "f78932de413818d9702f1b32364df8f28e146f18"
+        "gitBlobSha1": "1c902e8943e64f865eeb572b4d45cb2ba227302d"
       },
       {
         "path": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
@@ -217,7 +217,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/index.ts",
-        "gitBlobSha1": "abfa19d17b1e057e3dc8e7aaa633f2c28cd98de4"
+        "gitBlobSha1": "661d7aaa7242f4f71f49df7e7260dac8b66c694b"
       },
       {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
@@ -237,11 +237,11 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",
-        "gitBlobSha1": "34e937243f45cb152f793c7e9a336490fec8390a"
+        "gitBlobSha1": "f0b2ad904e3f0e928af6cfae5546985c15f4a71e"
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
-        "gitBlobSha1": "c5858d1552f8337f63d916a81576cf80b75485d4"
+        "gitBlobSha1": "ce0183213937fc4d7e608278fe364d03d4226eb5"
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
@@ -321,6 +321,23 @@
       "artifactId": 15512776264,
       "artifactName": "neon-d1-03-w06-moderation-postgres18-588c74d6fccc4da5f3614c730d3e656e1068fd58",
       "artifactSha256": "dac73423195dcf5620fdc00eb78c14f89fef3b8dbbd6f6b53582e61a762b962a"
+    },
+    "postReviewSourceReconciliation": {
+      "reviewedAtMainCommit": "5020a81b89216a8671066d1742192de965fcbce2",
+      "purpose": "Refresh five exact source pins after the merged buyer-market and provider-capability commerce admission work; preserve the original PostgreSQL 18 rehearsal evidence as historical evidence.",
+      "reviewedPaths": [
+        "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts"
+      ],
+      "findings": [
+        "The updated W01/W07 transport contract and order integration require exact buyer-market declaration, active creator-market admission and W06-approved market-scoped tax/PSP capability decisions before order writes.",
+        "The W07 market-eligibility preflight is read-only; order creation remains fail-closed when the exact active admission, current policy, provider capability, pricing or PSP route is unavailable.",
+        "The refreshed W01/W07 integration files do not alter the D1-03 owner manifest, D1-03 SQL artifacts, shared schema runner, W06 migration ownership, W09/W10 migration ownership, or D1-03 Wrangler migration bindings.",
+        "The original PG18 local rehearsal evidence remains historical and unchanged; this reconciliation does not authorize remote DDL, business-data import, production cutover or market activation."
+      ]
     }
   },
   "reviewChecks": [
