@@ -19,7 +19,7 @@ const events = [{
   grant_id: 'grant_1', grant_version: '1', from_status: null, to_status: 'ACTIVE',
   idempotency_key: 'create_1', expires_at_before: null, expires_at_after: null,
 }]
-function pool(sub = subscription, grants: unknown[] = [grant], history: unknown[] = events) {
+function pool(sub: typeof subscription | null = subscription, grants: unknown[] = [grant], history: unknown[] = events) {
   const calls: string[] = []
   const value = {
     async query(sql: string) {
