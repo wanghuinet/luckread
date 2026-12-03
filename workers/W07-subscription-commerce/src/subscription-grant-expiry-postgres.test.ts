@@ -119,6 +119,7 @@ describe('W07 subscription and trial Grant expiry', () => {
 
   it('expires a free-trial Grant only after its trial end', async () => {
     const membership = new MemoryMembershipPool([due('TRIALING')], [grant('FREE_TRIAL')])
+    membership.subscriptionStatus = 'TRIALING'
     const result = await expireDueSubscriptionGrants(membership, new MemoryFinancePool(false), new Date(NOW))
 
     expect(result.expiredSubscriptions).toBe(1)
