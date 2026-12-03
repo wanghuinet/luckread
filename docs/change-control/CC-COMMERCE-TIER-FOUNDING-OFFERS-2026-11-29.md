@@ -57,4 +57,13 @@ Deliver one coherent Phase 2 vertical slice across W07 membership-plan authority
 ## Deployment gate
 
 This change is not deployable until the full test set and exact-head CI pass, review blockers are resolved, migration artifacts are reviewed, and separate seller/tax production admission is satisfied. Merging code does not authorize remote DDL, production cutover, or real payment activation.
-\n\n## Admitted product decision — refund and founding capacity\n\n**Decision: CONFIRMED by product owner on 2026-12-03.**\n\n1. A founding reservation becomes permanently consumed once committed. Full refund, partial refund, chargeback, subscription termination, creator suspension and account closure do not restore its capacity.\n2. Refund/chargeback may adjust only entitlement grants attributable to the exact originating order/source. Other independent grants remain untouched.\n3. Every source-grant mutation must be idempotent, auditable and bound to the original order, payment, refund and grant identities.\n4. If the authoritative grant lifecycle or exact source linkage is not yet available, the refund fact is persisted but the receipt remains `RECONCILIATION_REQUIRED`; no broad revoke, seat restoration or false completion is permitted.\n
+
+
+## Admitted product decision — refund and founding capacity
+
+**Decision: CONFIRMED by product owner on 2026-12-03.**
+
+1. A founding reservation becomes permanently consumed once committed. Full refund, partial refund, chargeback, subscription termination, creator suspension and account closure do not restore its capacity.
+2. Refund/chargeback may adjust only entitlement grants attributable to the exact originating order/source. Other independent grants remain untouched.
+3. Every source-grant mutation must be idempotent, auditable and bound to the original order, payment, refund and grant identities.
+4. If the authoritative grant lifecycle or exact source linkage is not yet available, the refund fact is persisted but the receipt remains `RECONCILIATION_REQUIRED`; no broad revoke, seat restoration or false completion is permitted.
