@@ -1,48 +1,73 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/transport/W03-W07-content-entitlement-http-binding.v1.json",
-  "title": "W03 to W07 Content Entitlement Decision Binding",
-  "version": "1.0.0",
-  "status": "CONTRACTED_PARTIAL",
-  "purpose": "Allow W03, the content authority, to obtain a bounded membership-access decision from W07 without transferring content authority or subscription persistence.",
+  "title": "W03 to W07 Grant-backed Content Entitlement Decision Binding",
+  "version": "2.0.0",
+  "status": "IMPLEMENTED_PENDING_CI",
+  "purpose": "W03 obtains bounded entitlement grant facts from W07 over the existing service binding; W03 remains the final content authorization authority.",
   "callerWorker": "W03",
   "calleeWorker": "W07",
   "serviceBinding": "W07_SUBSCRIPTION",
   "endpoint": {
     "method": "POST",
-    "path": "/internal/entitlements/check-creator-membership",
+    "path": "/internal/entitlements/decision",
     "request": {
       "contentType": "application/json",
       "properties": {
-        "creatorId": {
+        "entitlementKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^[a-z][a-z0-9._-]*$"
+        },
+        "resourceScopeType": {
+          "enum": [
+            "CREATOR",
+            "CONTENT",
+            "COLLECTION",
+            "GLOBAL"
+          ]
+        },
+        "resourceScopeId": {
           "type": "string",
           "minLength": 1,
           "maxLength": 256
         }
       },
       "required": [
-        "creatorId"
+        "entitlementKey",
+        "resourceScopeType",
+        "resourceScopeId"
       ],
       "additionalProperties": false,
-      "subscriberIdentity": "X-LuckRead-Principal-User-Id from trusted W01 -> W03 transport; never supplied in request body"
+      "beneficiaryIdentity": "X-LuckRead-Principal-User-Id from trusted W01 -> W03 transport; never supplied in request body"
     },
     "response": {
       "properties": {
         "data": {
+          "type": "object",
           "properties": {
             "allowed": {
               "type": "boolean"
             },
             "reason": {
               "enum": [
-                "ACTIVE_CREATOR_MEMBERSHIP",
-                "MEMBERSHIP_REQUIRED"
+                "GRANT_ACTIVE",
+                "GRANT_REQUIRED",
+                "RECONCILIATION_REQUIRED"
               ]
             }
-          }
+          },
+          "required": [
+            "allowed",
+            "reason"
+          ],
+          "additionalProperties": false
         }
       },
       "doesNotExpose": [
+        "grantId",
+        "sourceId",
         "subscriptionId",
         "planId",
         "paymentId",
@@ -55,19 +80,21 @@
   "invariants": [
     "Only W03 is accepted as transport caller for this operation.",
     "Cookie and Authorization headers are forbidden on the W03 -> W07 service request.",
-    "W07 is authoritative for membership subscription state and paid-through time.",
-    "A decision allows access only for ACTIVE or TRIALING subscription state, matching subscriber and creator, current_period_start <= now < current_period_end, and cancel_at is null or in the future.",
+    "W07 reads persisted membership_entitlement_grants from its Neon membership database; subscription status alone never grants access.",
+    "A grant authorizes only when beneficiary, entitlement key, resource scope, owner scope, ACTIVE status, effective_at <= now, and expires_at is null or strictly greater than now all match.",
+    "Multiple independent source grants are evaluated independently; a suspended, revoked, refunded or expired source does not cancel another active source.",
+    "Malformed or inconsistent grant facts and unsupported scope ownership return RECONCILIATION_REQUIRED and deny access.",
+    "Current implementation admits CREATOR scope for creator.membership; CONTENT, COLLECTION and GLOBAL scopes remain fail-closed until their owner mapping is implemented.",
     "W03 remains authoritative for content identity, publication state, accessMode, content body and media references.",
     "No payment, order, subscription or entitlement state is written by this query.",
-    "No new Worker, D1, Queue or runtime namespace is introduced.",
-    "Unavailable or malformed W07 responses fail closed at W03; membership access is never inferred from client state."
+    "No new Worker, database, Queue or Service Binding is introduced."
   ],
   "requiredEvidence": [
     "transport tests",
-    "period-boundary tests",
-    "owner-scope tests",
+    "grant status and period-boundary tests",
+    "beneficiary and owner-scope tests",
+    "independent source-grant tests",
     "paid-content leak tests",
     "exact-head W03/W07 CI"
-  ],
-  "statusRationale": "Source integration is proposed in PR #1426; contract admission remains blocked on the repository-wide unified alignment gates."
+  ]
 }
