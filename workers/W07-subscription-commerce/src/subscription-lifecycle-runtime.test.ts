@@ -286,6 +286,20 @@ describe('W07 subscription lifecycle runtime', () => {
     expect(membership.audits.map((event) => event.values?.[3])).toEqual(['PAUSE', 'PAUSE'])
   })
 
+  it('keeps the pause receipt pending and rolls back PAUSED when source grants cannot be synchronized', async () => {
+    membership.grants = []
+    await expect(call(membership, 'pause', 'pause-grant-recovery', 7))
+      .rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 })
+    expect(membership.row.status).toBe('PAUSING')
+    expect([...membership.receipts.values()][0]?.result_status).toBe('PENDING')
+    membership.grants = [{ grant_id: 'grant_sub_1', status: 'ACTIVE', version: 1,
+      effective_at: '2026-11-27T12:00:00.000Z', expires_at: PERIOD_END }]
+    const recovered = await call(membership, 'pause', 'pause-grant-recovery', 7)
+    expect(recovered.data.status).toBe('PAUSED')
+    expect(membership.grants[0]?.status).toBe('SUSPENDED')
+    expect([...membership.receipts.values()][0]?.result_status).not.toBe('PENDING')
+  })
+
   it('does not complete a pause while a provider renewal is in flight and allows safe retry', async () => {
     membership.unresolved = true
     const blocked = await call(membership, 'pause', 'pause-key-2', 7, new MemoryFinancePool(true))
