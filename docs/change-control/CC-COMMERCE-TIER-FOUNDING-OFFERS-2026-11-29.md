@@ -17,7 +17,7 @@ Deliver one coherent Phase 2 vertical slice across W07 membership-plan authority
 5. Persist the selected amount, price mode, range, currency, plan ID and immutable plan version in the OrderLine item snapshot. Never recalculate an existing order from a later plan version.
 6. Extend creator plan create/update DTO validation, response validation, creator UI and W06 audit payloads consistently. W01 remains the only public API boundary; W07 remains plan/pricing authority.
 7. FOUNDING offers support both FIXED pricing and optional FLEXIBLE minimum/suggested/maximum pricing. Both modes require a positive immutable founding capacity; flexible checkout selection must remain within the plan-version range and be persisted in the immutable order snapshot.
-8. Once a plan becomes FOUNDING, subsequent versions preserve FOUNDING and the exact original capacity. Refund/chargeback/termination seat restoration remains outside this change and unresolved.
+8. Once a plan becomes FOUNDING, subsequent versions preserve FOUNDING and the exact original capacity. Refund/chargeback/termination never restores a committed founding seat; refund effects are limited to grants from the exact originating order.
 7. Implement bounded founding-offer capacity and a database-serialized reservation lifecycle in W07's existing membership database. Reservation expiry/compensation must be idempotent; no cache counter may be the capacity authority. Do not create a new Worker, database, Queue or Service Binding.
 8. Preserve the current W07 D1-01 / D1-04 database separation. Cross-database work must use a recoverable saga with explicit idempotency and compensation; no claim of a distributed transaction.
 
@@ -31,7 +31,7 @@ Deliver one coherent Phase 2 vertical slice across W07 membership-plan authority
 - A flexible amount is an explicit buyer selection, not a client assertion of payment or entitlement.
 - A plan version update never changes an existing subscription or order snapshot.
 - Founding capacity is serialized in the W07 membership database. A pending reservation has a bounded expiry and stable idempotency identity; payment confirmation must come only from the verified W07 payment path.
-- Refund/chargeback capacity-release policy is intentionally NOT decided by this change. No implementation may silently assume that refund or subscription termination restores a consumed founding seat. The policy remains a separate product decision gate. Expired/failed unpaid holds may be released.
+- Committed founding capacity is permanently consumed and is never restored by refund, chargeback, subscription termination, creator suspension or account closure. Expired/failed unpaid holds may be released only after finance-authoritative reconciliation. Refund/chargeback may adjust only entitlement grants created by the exact originating order; it must not revoke other active grants for the same beneficiary or resource. If source-grant linkage is unavailable, retain the durable refund fact as reconciliation-required and fail closed.
 
 ## Explicit non-actions
 
@@ -57,3 +57,4 @@ Deliver one coherent Phase 2 vertical slice across W07 membership-plan authority
 ## Deployment gate
 
 This change is not deployable until the full test set and exact-head CI pass, review blockers are resolved, migration artifacts are reviewed, and separate seller/tax production admission is satisfied. Merging code does not authorize remote DDL, production cutover, or real payment activation.
+\n\n## Admitted product decision — refund and founding capacity\n\n**Decision: CONFIRMED by product owner on 2026-12-03.**\n\n1. A founding reservation becomes permanently consumed once committed. Full refund, partial refund, chargeback, subscription termination, creator suspension and account closure do not restore its capacity.\n2. Refund/chargeback may adjust only entitlement grants attributable to the exact originating order/source. Other independent grants remain untouched.\n3. Every source-grant mutation must be idempotent, auditable and bound to the original order, payment, refund and grant identities.\n4. If the authoritative grant lifecycle or exact source linkage is not yet available, the refund fact is persisted but the receipt remains `RECONCILIATION_REQUIRED`; no broad revoke, seat restoration or false completion is permitted.\n
