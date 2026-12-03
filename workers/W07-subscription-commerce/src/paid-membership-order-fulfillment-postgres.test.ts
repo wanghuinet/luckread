@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresClient, W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
-import { fulfillPaidMembershipOrder } from './paid-membership-order-fulfillment.js'
+import { fulfillPaidMembershipOrder, reconcilePaidSubscriptionEntitlementGrant } from './paid-membership-order-fulfillment.js'
 
 const paymentId = 'pay_' + 'b'.repeat(26)
 const merchantId = 'merchant_1'
@@ -426,3 +426,159 @@ describe('native PostgreSQL paid membership order fulfillment', () => {
   });
 
 })
+
+
+describe('deterministic paid subscription grant reconciliation', () => {
+  async function subscriptionIdForFixture() {
+    const material = new TextEncoder().encode(
+      'paid-membership-order-line-v1\u0000' + subscriberId + '\u0000' + orderId + '\u0000' + lineId,
+    );
+    const digest = await crypto.subtle.digest('SHA-256', material);
+    const hex = Array.from(new Uint8Array(digest)).map((value) => value.toString(16).padStart(2, '0')).join('');
+    return 'sub_' + hex;
+  }
+
+  function subscriptionRow(subscriptionId: string, status = 'ACTIVE') {
+    return {
+      subscription_id: subscriptionId,
+      subscriber_id: subscriberId,
+      plan_id: targetPlanId,
+      plan_version: 2,
+      creator_id: creatorId,
+      status,
+      started_at: orderConfirmedAt,
+      current_period_start: orderConfirmedAt,
+      current_period_end: '2026-12-18T12:00:00.000Z',
+      entitlement_snapshot_ref: 'commerce-order:' + orderId + ':line:' + lineId,
+    };
+  }
+
+  it('rebuilds only a missing grant from the verified immutable paid order lineage', async () => {
+    const offer = snapshot();
+    const line = orderLine(offer, 500);
+    const subscriptionId = await subscriptionIdForFixture();
+    const finance = nativePool(async (sql) => {
+      if (sql.includes('FROM payments AS p')) return { rows: [paidOrder(500)], rowCount: 1 };
+      if (sql.includes('FROM order_lines WHERE order_id = $1')) return { rows: [line], rowCount: 1 };
+      if (sql.includes('FROM refunds WHERE payment_id')) return { rows: [], rowCount: 0 };
+      if (sql.includes('FROM payment_provider_events')) return { rows: [], rowCount: 0 };
+      throw new Error('unexpected finance query: ' + sql);
+    });
+    const membership = nativePool(async (sql) => {
+      if (sql.includes('FROM membership_plans AS p')) return { rows: [planRow()], rowCount: 1 };
+      if (sql.includes('FROM membership_subscriptions WHERE subscription_id = $1 LIMIT 1')) {
+        return { rows: [subscriptionRow(subscriptionId)], rowCount: 1 };
+      }
+      if (sql.includes('FROM membership_entitlement_grants')) return { rows: [], rowCount: 0 };
+      throw new Error('unexpected membership query: ' + sql);
+    });
+    const createGrant = vi.fn(async () => ({} as never));
+    const { env } = envFixture();
+
+    const result = await reconcilePaidSubscriptionEntitlementGrant(env as never, {
+      paymentId, merchantId, subscriptionId, now: '2026-11-20T12:00:00.000Z',
+    }, {
+      getFinancePostgresPool: () => finance.pool,
+      getMembershipPostgresPool: () => membership.pool,
+      createGrant,
+    });
+
+    expect(result).toMatchObject({ outcome: 'REBUILT', grantId: expect.stringMatching(/^grant_[a-f0-9]{64}$/) });
+    expect(createGrant).toHaveBeenCalledWith(membership.pool, expect.objectContaining({
+      sourceType: 'SUBSCRIPTION',
+      sourceId: subscriptionId,
+      status: 'ACTIVE',
+      effectiveAt: orderConfirmedAt,
+      expiresAt: '2026-12-18T12:00:00.000Z',
+      grantReason: 'verified subscription payment',
+    }), '2026-11-20T12:00:00.000Z');
+  });
+
+  it('does not rebuild a source with refund evidence', async () => {
+    const offer = snapshot();
+    const line = orderLine(offer, 500);
+    const subscriptionId = await subscriptionIdForFixture();
+    const finance = nativePool(async (sql) => {
+      if (sql.includes('FROM payments AS p')) return { rows: [paidOrder(500)], rowCount: 1 };
+      if (sql.includes('FROM order_lines WHERE order_id = $1')) return { rows: [line], rowCount: 1 };
+      if (sql.includes('FROM refunds WHERE payment_id')) return { rows: [{ refund_id: 'ref_existing' }], rowCount: 1 };
+      throw new Error('unexpected finance query: ' + sql);
+    });
+    const membership = nativePool(async (sql) => {
+      if (sql.includes('FROM membership_plans AS p')) return { rows: [planRow()], rowCount: 1 };
+      if (sql.includes('FROM membership_subscriptions WHERE subscription_id = $1 LIMIT 1')) {
+        return { rows: [subscriptionRow(subscriptionId)], rowCount: 1 };
+      }
+      throw new Error('unexpected membership query: ' + sql);
+    });
+    const createGrant = vi.fn();
+    const { env } = envFixture();
+
+    const result = await reconcilePaidSubscriptionEntitlementGrant(env as never, {
+      paymentId, merchantId, subscriptionId, now: '2026-11-20T12:00:00.000Z',
+    }, {
+      getFinancePostgresPool: () => finance.pool,
+      getMembershipPostgresPool: () => membership.pool,
+      createGrant: createGrant as never,
+    });
+
+    expect(result).toMatchObject({ outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'PAYMENT_HAS_REFUND_EVIDENCE' });
+    expect(createGrant).not.toHaveBeenCalled();
+  });
+
+  it('never reconstructs a terminal grant or overwrites its source decision', async () => {
+    const offer = snapshot();
+    const line = orderLine(offer, 500);
+    const subscriptionId = await subscriptionIdForFixture();
+    const finance = nativePool(async (sql) => {
+      if (sql.includes('FROM payments AS p')) return { rows: [paidOrder(500)], rowCount: 1 };
+      if (sql.includes('FROM order_lines WHERE order_id = $1')) return { rows: [line], rowCount: 1 };
+      if (sql.includes('FROM refunds WHERE payment_id')) return { rows: [], rowCount: 0 };
+      if (sql.includes('FROM payment_provider_events')) return { rows: [], rowCount: 0 };
+      throw new Error('unexpected finance query: ' + sql);
+    });
+    const terminalGrant = {
+      grant_id: 'grant_terminal',
+      subject_id: subscriberId,
+      beneficiary_id: subscriberId,
+      owner_type: 'CREATOR',
+      owner_id: creatorId,
+      source_type: 'SUBSCRIPTION',
+      source_id: subscriptionId,
+      plan_id: targetPlanId,
+      source_version: 2,
+      entitlement_key: 'creator.membership',
+      resource_scope_type: 'CREATOR',
+      resource_scope_id: creatorId,
+      effective_at: orderConfirmedAt,
+      expires_at: '2026-12-18T12:00:00.000Z',
+      status: 'REFUNDED',
+    };
+    const membership = nativePool(async (sql) => {
+      if (sql.includes('FROM membership_plans AS p')) return { rows: [planRow()], rowCount: 1 };
+      if (sql.includes('FROM membership_subscriptions WHERE subscription_id = $1 LIMIT 1')) {
+        return { rows: [subscriptionRow(subscriptionId)], rowCount: 1 };
+      }
+      if (sql.includes('FROM membership_entitlement_grants')) return { rows: [terminalGrant], rowCount: 1 };
+      throw new Error('unexpected membership query: ' + sql);
+    });
+    const createGrant = vi.fn();
+    const { env } = envFixture();
+
+    const result = await reconcilePaidSubscriptionEntitlementGrant(env as never, {
+      paymentId, merchantId, subscriptionId, now: '2026-11-20T12:00:00.000Z',
+    }, {
+      getFinancePostgresPool: () => finance.pool,
+      getMembershipPostgresPool: () => membership.pool,
+      createGrant: createGrant as never,
+    });
+
+    expect(result).toMatchObject({
+      outcome: 'RECONCILIATION_REQUIRED',
+      grantId: 'grant_terminal',
+      reasonCode: 'EXISTING_GRANT_REQUIRES_SOURCE_REVIEW',
+    });
+    expect(createGrant).not.toHaveBeenCalled();
+  });
+
+});
