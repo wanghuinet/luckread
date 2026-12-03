@@ -308,6 +308,8 @@ describe('Neon finance renewal outcome to Neon membership Subscription synchroni
     const replay = await syncTerminalRenewalCycleToSubscription(e.value, CYCLE_ID, syncDependencies(e));
     expect(replay.outcome).toBe('ALREADY_APPLIED');
     expect(e.membershipStore.subscription?.version).toBe(4);
+    expect(e.membershipStore.grants[0]).toMatchObject({ status: 'ACTIVE', expires_at: CYCLE_END, version: 2 });
+    expect(e.membershipStore.grantEvents).toHaveLength(1);
   });
 
   it('keeps Finance pending when the membership subscription CAS loses a concurrent update', async () => {
@@ -331,6 +333,8 @@ describe('Neon finance renewal outcome to Neon membership Subscription synchroni
       status: 'PAST_DUE', current_period_start: START, current_period_end: CYCLE_START, version: 4,
     });
     expect(e.financeStore.cycle).toMatchObject({ subscription_sync_state: 'APPLIED' });
+    expect(e.membershipStore.grants[0]).toMatchObject({ status: 'ACTIVE', expires_at: CYCLE_START, version: 1 });
+    expect(e.membershipStore.grantEvents).toHaveLength(0);
   });
 
   it('does not reactivate canceled or paused subscriptions after a late successful payment', async () => {
