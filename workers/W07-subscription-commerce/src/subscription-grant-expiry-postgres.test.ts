@@ -131,6 +131,7 @@ describe('W07 subscription and trial Grant expiry', () => {
 
   it('preserves refunded or revoked source Grants and never revives terminal history', async () => {
     const terminal = grant('SUBSCRIPTION', 'REFUNDED')
+    terminal.expires_at = '2026-11-15T00:00:00.000Z'
     const membership = new MemoryMembershipPool([due()], [terminal])
     const result = await expireDueSubscriptionGrants(membership, new MemoryFinancePool(false), new Date(NOW))
 
