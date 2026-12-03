@@ -24,7 +24,7 @@ import {
 } from './neon/payment-method-read-runtime.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
 import { receiveHyperswitchRefundWebhookPostgres } from './refund-webhook-postgres-persistence.js';
-import { reconcileSucceededRefundSourceGrants, type RefundSourceGrantReconciliationResult } from './refund-source-grant-reconciliation.js';
+import { reconcileSucceededRefundSourceGrants, reconcileLostDisputeSourceGrants, type RefundSourceGrantReconciliationResult } from './refund-source-grant-reconciliation.js';
 import { receiveHyperswitchPaymentWebhookPostgres } from './payment-webhook-payment-postgres.js';
 import { receiveHyperswitchMandateWebhookPostgres } from './mandate-webhook-postgres-persistence.js'
 import { receiveHyperswitchDisputeWebhookPostgres } from './dispute-webhook-postgres-persistence.js';
@@ -53,6 +53,7 @@ type HyperswitchWebhookRuntimeDependencies = Readonly<{
   getMembershipPostgresPool?: (env: HyperswitchWebhookRuntimeEnv) => W07WebhookPostgresPool | undefined;
   receiveRefundWebhookPostgres?: typeof receiveHyperswitchRefundWebhookPostgres;
   reconcileRefundSourceGrants?: typeof reconcileSucceededRefundSourceGrants;
+  reconcileDisputeSourceGrants?: typeof reconcileLostDisputeSourceGrants;
   receivePaymentWebhookPostgres?: typeof receiveHyperswitchPaymentWebhookPostgres;
   receiveMandateWebhookPostgres?: typeof receiveHyperswitchMandateWebhookPostgres;
   receiveDisputeWebhookPostgres?: typeof receiveHyperswitchDisputeWebhookPostgres;
@@ -146,6 +147,23 @@ function isSignedUnpaidTerminalPaymentEvent(rawBody: ArrayBuffer): boolean {
     return eventType === 'payment_failed' || eventType === 'payment_cancelled' || eventType === 'payment_expired';
   } catch {
     return false;
+  }
+}
+
+function disputeLostPaymentIdFromSignedPayload(rawBody: ArrayBuffer): string | null {
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBody));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+    const envelope = parsed as Record<string, unknown>;
+    const content = typeof envelope.content === 'object' && envelope.content !== null &&
+      !Array.isArray(envelope.content) ? envelope.content as Record<string, unknown> : null;
+    const resource = typeof content?.object === 'object' && content.object !== null &&
+      !Array.isArray(content.object) ? content.object as Record<string, unknown> : null;
+    const paymentId = resource?.payment_id;
+    return envelope.event_type === 'dispute_lost' && content?.type === 'dispute_details' &&
+      typeof paymentId === 'string' && /^pay_[A-Za-z0-9]{26}$/.test(paymentId) ? paymentId : null;
+  } catch {
+    return null;
   }
 }
 
@@ -281,6 +299,7 @@ export async function handleHyperswitchWebhookRequest(
     let pendingRecovery: RenewalPendingRecoveryResult | undefined;
     let purchaseFulfillment: PaidMembershipPurchaseFulfillmentResult | undefined;
     let refundGrantReconciliation: RefundSourceGrantReconciliationResult | undefined;
+    let disputeGrantReconciliation: RefundSourceGrantReconciliationResult | undefined;
     const refundId = nativeRefund ? refundIdFromSignedPayload(rawBody) : null;
     if (refundId) {
       const membershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
@@ -289,6 +308,17 @@ export async function handleHyperswitchWebhookRequest(
         postgresPool,
         membershipPool,
         refundId,
+      );
+    }
+    const disputedPaymentId = nativeDispute ? disputeLostPaymentIdFromSignedPayload(rawBody) : null;
+    if (disputedPaymentId) {
+      const membershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
+      if (!membershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
+      disputeGrantReconciliation = await (dependencies.reconcileDisputeSourceGrants ?? reconcileLostDisputeSourceGrants)(
+        postgresPool,
+        membershipPool,
+        disputedPaymentId,
+        env.HYPERSWITCH_MERCHANT_ID,
       );
     }
     const paymentId = (result.outcome === 'APPLIED' || result.outcome === 'DUPLICATE')
@@ -362,13 +392,17 @@ export async function handleHyperswitchWebhookRequest(
       }
     }
     const response = receiptResponse(result, subscriptionSync, pendingRecovery, purchaseFulfillment);
-    if (!refundGrantReconciliation) return response;
+    if (!refundGrantReconciliation && !disputeGrantReconciliation) return response;
     const body = await response.json() as Record<string, unknown>;
     const data = typeof body.data === 'object' && body.data !== null ? body.data as Record<string, unknown> : {};
-    return Response.json({ ...body, data: { ...data, refundGrantReconciliation } }, {
-      status: response.status,
-      headers: { 'cache-control': 'no-store' },
-    });
+    return Response.json({
+      ...body,
+      data: {
+        ...data,
+        ...(refundGrantReconciliation ? { refundGrantReconciliation } : {}),
+        ...(disputeGrantReconciliation ? { disputeGrantReconciliation } : {}),
+      },
+    }, { status: response.status, headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     if (error instanceof PaymentPersistenceError) {
       if (error.code === 'INVALID_SIGNATURE') {
