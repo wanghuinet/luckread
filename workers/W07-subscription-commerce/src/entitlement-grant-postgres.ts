@@ -121,3 +121,63 @@ export async function transitionEntitlementGrant(pool:W07WebhookPostgresPool,i:T
     throw new GrantStoreError('SERVICE_UNAVAILABLE',503)
   }finally{c.release()}
 }
+
+export type ReviseGrantPeriodInput = Readonly<{
+  grantId:string; expectedVersion:number; sourceType:'SUBSCRIPTION'; sourceId:string
+  beneficiaryId:string; expiresAt:string; reason:string; actorId:string|null
+  idempotencyKey:string; correlationId:string; now:string
+}>
+
+/**
+ * Changes only the period of the exact subscription-source grant.
+ * The grant row and its immutable event are committed in one PostgreSQL transaction.
+ */
+export async function reviseSubscriptionEntitlementGrantPeriod(
+  pool:W07WebhookPostgresPool,
+  i:ReviseGrantPeriodInput,
+):Promise<EntitlementGrant>{
+  if(!str(i.grantId)||!Number.isSafeInteger(i.expectedVersion)||i.expectedVersion<1||
+    !str(i.sourceId)||!str(i.beneficiaryId)||!date(i.expiresAt)||!str(i.reason,1000)||
+    !str(i.idempotencyKey)||!str(i.correlationId)||!date(i.now)||
+    (i.actorId!==null&&!str(i.actorId)))throw new GrantStoreError('VALIDATION_FAILED',400)
+  const c=await pool.connect();let tx=false
+  try{
+    await c.query('BEGIN');tx=true
+    const found=await c.query<Row>('SELECT '+cols+' FROM membership_entitlement_grants WHERE grant_id=$1 FOR UPDATE',[i.grantId])
+    const current=found.rows[0]
+    if(!current)throw new GrantStoreError('NOT_FOUND',404)
+    if(current.source_type!=='SUBSCRIPTION'||current.source_id!==i.sourceId||
+      current.beneficiary_id!==i.beneficiaryId)throw new GrantStoreError('CONFLICT',409)
+    if(Date.parse(i.expiresAt)<=Date.parse(current.effective_at))throw new GrantStoreError('VALIDATION_FAILED',400)
+    const fp=await sha256([i.grantId,i.expectedVersion,i.sourceType,i.sourceId,i.beneficiaryId,
+      i.expiresAt,i.reason,i.actorId,i.correlationId])
+    const replay=await c.query<{request_fingerprint:string}&Record<string,unknown>>(
+      'SELECT request_fingerprint FROM membership_entitlement_grant_events WHERE grant_id=$1 AND idempotency_key=$2',
+      [i.grantId,i.idempotencyKey])
+    if(replay.rows[0]){
+      if(replay.rows[0].request_fingerprint!==fp)throw new GrantStoreError('CONFLICT',409)
+      await c.query('COMMIT');tx=false;return map(current)
+    }
+    if(current.version!==i.expectedVersion||!['ACTIVE','SUSPENDED','PENDING'].includes(current.status)||
+      current.expires_at===i.expiresAt)throw new GrantStoreError('CONFLICT',409)
+    const nextResult=await c.query<Row>(
+      'UPDATE membership_entitlement_grants SET expires_at=$1::timestamptz,version=version+1,updated_at=$2::timestamptz '+
+      'WHERE grant_id=$3 AND version=$4 AND source_type=$5 AND source_id=$6 AND beneficiary_id=$7 RETURNING '+cols,
+      [i.expiresAt,i.now,i.grantId,i.expectedVersion,'SUBSCRIPTION',i.sourceId,i.beneficiaryId])
+    const next=nextResult.rows[0]
+    if(!next)throw new GrantStoreError('CONFLICT',409)
+    await c.query(
+      'INSERT INTO membership_entitlement_grant_events '+
+      '(event_id,grant_id,grant_version,from_status,to_status,actor_id,reason,idempotency_key,request_fingerprint,correlation_id,expires_at_before,expires_at_after,created_at) '+
+      'VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8,$9,$10::timestamptz,$11::timestamptz,$12::timestamptz)',
+      ['gev_'+crypto.randomUUID(),i.grantId,next.version,current.status,i.actorId,i.reason,
+        i.idempotencyKey,fp,i.correlationId,current.expires_at,i.expiresAt,i.now])
+    await c.query('COMMIT');tx=false;return map(next)
+  }catch(e){
+    if(tx)await c.query('ROLLBACK').catch(()=>undefined)
+    if(e instanceof GrantStoreError)throw e
+    const code=typeof e==='object'&&e!==null&&'code'in e?String((e as {code?:unknown}).code??''):''
+    if(code==='23505')throw new GrantStoreError('CONFLICT',409)
+    throw new GrantStoreError('SERVICE_UNAVAILABLE',503)
+  }finally{c.release()}
+}
