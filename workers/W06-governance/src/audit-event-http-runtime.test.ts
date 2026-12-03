@@ -346,6 +346,7 @@ describe('W06 direct AuditEvent HTTP persistence', () => {
       action: 'membership.entitlement.admin_complimentary.requested',
       targetType: 'EntitlementGrant',
       targetId: body.grantId,
+      reason: body.reason,
       after: {
         beneficiaryId: body.beneficiaryId,
         creatorId: body.creatorId,
