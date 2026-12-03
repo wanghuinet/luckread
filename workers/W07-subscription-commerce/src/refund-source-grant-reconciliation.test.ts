@@ -115,7 +115,7 @@ describe('W07 refund source grant reconciliation', () => {
     const fake = pool()
     const paymentId = 'pay_' + 'c'.repeat(26)
     const result = await reconcileLostDisputeSourceGrants(
-      fake.finance, fake.membership, paymentId, 'merchant_1', '2026-12-03T12:00:00.000Z',
+      fake.finance, fake.membership, paymentId, 'merchant_1', 300, 'USD', '2026-12-03T12:00:00.000Z',
     )
     expect(result).toEqual({ outcome: 'APPLIED', grantCount: 2 })
     expect(transitionEntitlementGrant).toHaveBeenCalledTimes(2)
@@ -138,7 +138,7 @@ describe('W07 refund source grant reconciliation', () => {
       order_total: '300', order_currency: 'USD',
     }] })
     const result = await reconcileLostDisputeSourceGrants(
-      partial.finance, partial.membership, 'pay_' + 'c'.repeat(26), 'merchant_1', '2026-12-03T12:00:00.000Z',
+      partial.finance, partial.membership, 'pay_' + 'c'.repeat(26), 'merchant_1', 150, 'USD', '2026-12-03T12:00:00.000Z',
     )
     expect(result.reasonCode).toBe('DISPUTE_PAYMENT_NOT_FULL_ORDER')
     expect(transitionEntitlementGrant).not.toHaveBeenCalled()
