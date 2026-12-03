@@ -20,6 +20,7 @@ const w07OrderRuntime = read('../W07-subscription-commerce/src/order-http-runtim
 const w07Index = read('../W07-subscription-commerce/src/index.ts')
 const commerceOpenApiSync = read('../../scripts/sync-rc-openapi.mjs')
 const commerceOperationPolicy = JSON.parse(read('../../contracts/api/commerce-operation-policy.v1.json'))
+const globalJurisdictionCatalog = JSON.parse(read('../../contracts/market/global-jurisdiction-catalog.v1.json'))
 const w07MarketAdmission = read('../W07-subscription-commerce/src/merchant-market-admission-postgres.ts')
 const orderPersistence = read('../W07-subscription-commerce/src/order-persistence.ts')
 const wrangler = read('wrangler.jsonc')
@@ -30,6 +31,11 @@ describe('v1 commerce order adapter', () => {
     expect(validateBuyerMarketCode('US-CA')).toBe('US-CA')
     expect(validateBuyerMarketCode('sg')).toBeNull()
     expect(validateBuyerMarketCode('ZZ')).toBeNull()
+    expect(validateBuyerMarketCode('XK')).toBeNull()
+    expect(validateBuyerMarketCode('AQ')).toBe('AQ')
+    for (const jurisdiction of globalJurisdictionCatalog.jurisdictions) {
+      expect(validateBuyerMarketCode(jurisdiction.marketCode)).toBe(jurisdiction.marketCode)
+    }
     expect(validateBuyerMarketCode('US-')).toBeNull()
   })
 
