@@ -81,7 +81,8 @@ const grant = (sourceType = 'SUBSCRIPTION', status = 'ACTIVE'): Grant => ({
   grant_id: 'grant_1', subject_id: 'user_1', beneficiary_id: 'user_1', owner_type: 'CREATOR',
   owner_id: 'creator_1', source_type: sourceType, source_id: 'sub_1',
   entitlement_key: 'creator.membership', resource_scope_type: 'CREATOR', resource_scope_id: 'creator_1',
-  status, version: 2,
+  status, version: 2, effective_at: '2026-11-01T00:00:00.000Z',
+  expires_at: '2026-12-01T00:00:00.000Z',
 })
 
 describe('W07 subscription and trial Grant expiry', () => {
