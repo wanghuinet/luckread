@@ -26,7 +26,7 @@ async function ensureTrialEntitlementGrant(
   pool: W07WebhookPostgresPool,
   row: TrialSubscriptionRow,
   now: string,
-  createGrant: typeof createEntitlementGrant,
+  createGrant: (pool: W07WebhookPostgresPool, input: CreateGrantInput, now: string) => Promise<unknown>,
 ): Promise<void> {
   if (!row.trial_started_at || !row.trial_ends_at ||
       !Number.isFinite(Date.parse(row.trial_started_at)) ||
@@ -127,7 +127,7 @@ export async function startSubscriptionTrialPostgres(
   subscriberIdInput: string,
   input: unknown,
   idempotencyKeyInput: string | null,
-  dependencies: TrialDependencies & Readonly<{ createGrant?: typeof createEntitlementGrant }> = {},
+  dependencies: TrialDependencies & Readonly<{ createGrant?: (pool: W07WebhookPostgresPool, input: CreateGrantInput, now: string) => Promise<unknown> }> = {},
 ) {
   const subscriberId = validatePrincipal(subscriberIdInput)
   const planId = parsePlanId(input)
