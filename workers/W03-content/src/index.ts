@@ -260,7 +260,7 @@ const resolveCreatorMembershipAccess = async (
   if (!correlationId || !layer) throw new ContentRuntimeError('UNAUTHENTICATED', 401)
   let response: Response
   try {
-    response = await service.fetch(new Request('https://luckread-w07.internal/internal/entitlements/check-creator-membership', {
+    response = await service.fetch(new Request('https://luckread-w07.internal/internal/entitlements/decision', {
       method: 'POST',
       headers: {
         'content-type': 'application/json; charset=utf-8',
@@ -270,7 +270,12 @@ const resolveCreatorMembershipAccess = async (
         'X-LuckRead-Principal-User-Id': subscriberId,
         'X-LuckRead-Principal-Layer': layer,
       },
-      body: JSON.stringify({ creatorId }),
+      body: JSON.stringify({
+        entitlementKey: 'creator.membership',
+        resourceScopeType: 'CREATOR',
+        resourceScopeId: creatorId,
+      }),
+      signal: AbortSignal.timeout(3_000),
     }))
   } catch {
     throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
@@ -286,14 +291,12 @@ const resolveCreatorMembershipAccess = async (
   const data = (payload as { data?: unknown }).data
   if (!data || typeof data !== 'object' || Array.isArray(data) ||
       typeof (data as { allowed?: unknown }).allowed !== 'boolean' ||
-      !['ACTIVE_CREATOR_MEMBERSHIP', 'MEMBERSHIP_REQUIRED'].includes(String((data as { reason?: unknown }).reason))) {
+      !['GRANT_ACTIVE', 'GRANT_REQUIRED', 'RECONCILIATION_REQUIRED'].includes(String((data as { reason?: unknown }).reason))) {
     throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
   }
   const decision = data as { allowed: boolean; reason: string }
-  // Reject internally contradictory policy DTOs rather than accepting a boolean
-  // that disagrees with W07's auditable reason code.
-  if ((decision.allowed && decision.reason !== 'ACTIVE_CREATOR_MEMBERSHIP') ||
-      (!decision.allowed && decision.reason !== 'MEMBERSHIP_REQUIRED')) {
+  if ((decision.allowed && decision.reason !== 'GRANT_ACTIVE') ||
+      (!decision.allowed && decision.reason === 'GRANT_ACTIVE')) {
     throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
   }
   return decision.allowed

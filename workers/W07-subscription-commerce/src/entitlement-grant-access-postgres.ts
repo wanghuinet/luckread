@@ -1,0 +1,86 @@
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+
+export type EntitlementGrantAccessInput = Readonly<{
+  beneficiaryId: string
+  entitlementKey: string
+  resourceScopeType: 'CREATOR' | 'CONTENT' | 'COLLECTION' | 'GLOBAL'
+  resourceScopeId: string
+  now: string
+}>
+
+export type EntitlementGrantAccessDecision = Readonly<{
+  allowed: boolean
+  reason: 'GRANT_ACTIVE' | 'GRANT_REQUIRED' | 'RECONCILIATION_REQUIRED'
+}>
+
+type GrantAccessRow = Record<string, unknown> & {
+  grant_id: string
+  source_type: string
+  source_id: string
+  subject_id: string
+  beneficiary_id: string
+  owner_type: string
+  owner_id: string
+  entitlement_key: string
+  resource_scope_type: string
+  resource_scope_id: string
+  effective_at: string
+  expires_at: string | null
+  status: string
+}
+
+const statuses = new Set(['PENDING', 'ACTIVE', 'SUSPENDED', 'EXPIRED', 'REVOKED', 'REFUNDED'])
+const sourceTypes = new Set(['SUBSCRIPTION', 'LIFETIME_PURCHASE', 'SINGLE_CONTENT_PURCHASE', 'COLLECTION_PURCHASE', 'GIFT_REDEMPTION', 'GROUP_SEAT', 'FREE_TRIAL', 'ADMIN_COMPLIMENTARY'])
+const validDate = (value: unknown): value is string =>
+  typeof value === 'string' && Number.isFinite(Date.parse(value))
+
+/**
+ * W07 exposes only grant-derived facts. W03 remains the final content authority.
+ * A creator-wide membership query is deliberately scoped to the exact creator
+ * owner and resource scope; unsupported scope ownership fails closed.
+ */
+export async function decideEntitlementGrantAccess(
+  pool: W07WebhookPostgresPool,
+  input: EntitlementGrantAccessInput,
+): Promise<EntitlementGrantAccessDecision> {
+  if (!input.beneficiaryId || !input.entitlementKey || !input.resourceScopeId ||
+      !validDate(input.now) || input.resourceScopeType !== 'CREATOR') {
+    return { allowed: false, reason: 'RECONCILIATION_REQUIRED' }
+  }
+
+  const result = await pool.query<GrantAccessRow>(
+    'SELECT grant_id, source_type, source_id, subject_id, beneficiary_id, owner_type, owner_id, entitlement_key, ' +
+    'resource_scope_type, resource_scope_id, effective_at::text AS effective_at, ' +
+    'expires_at::text AS expires_at, status ' +
+    'FROM membership_entitlement_grants ' +
+    'WHERE beneficiary_id = $1 AND entitlement_key = $2 AND resource_scope_type = $3 ' +
+    'AND resource_scope_id = $4 ORDER BY grant_id LIMIT 101',
+    [input.beneficiaryId, input.entitlementKey, input.resourceScopeType, input.resourceScopeId],
+  )
+
+  if (result.rows.length > 100) return { allowed: false, reason: 'RECONCILIATION_REQUIRED' }
+  const now = Date.parse(input.now)
+  let active = false
+  const sourceKeys = new Set<string>()
+  for (const row of result.rows) {
+    const sourceKey = row.source_type + ':' + row.source_id
+    if (typeof row.grant_id !== 'string' || !row.grant_id || !sourceTypes.has(row.source_type) ||
+        typeof row.source_id !== 'string' || !row.source_id || sourceKeys.has(sourceKey) || row.subject_id !== input.beneficiaryId ||
+        row.beneficiary_id !== input.beneficiaryId || row.owner_type !== 'CREATOR' ||
+        row.owner_id !== input.resourceScopeId || row.entitlement_key !== input.entitlementKey ||
+        row.resource_scope_type !== input.resourceScopeType ||
+        row.resource_scope_id !== input.resourceScopeId || !statuses.has(row.status) ||
+        !validDate(row.effective_at) ||
+        (row.expires_at !== null && !validDate(row.expires_at))) {
+      return { allowed: false, reason: 'RECONCILIATION_REQUIRED' }
+    }
+    sourceKeys.add(sourceKey)
+    if (row.status === 'ACTIVE' && Date.parse(row.effective_at) <= now &&
+        (row.expires_at === null || Date.parse(row.expires_at) > now)) {
+      active = true
+    }
+  }
+  return active
+    ? { allowed: true, reason: 'GRANT_ACTIVE' }
+    : { allowed: false, reason: 'GRANT_REQUIRED' }
+}

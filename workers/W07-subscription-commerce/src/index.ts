@@ -1,6 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 
-import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, hasActiveCreatorMembership, listActiveMembershipPlans, listCreatorMembershipPlans, listSubscriptions, parseBoundedPositiveInt, publishMembershipPlan, transitionMembershipPlanLifecycle, SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
+import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, listActiveMembershipPlans, listCreatorMembershipPlans, listSubscriptions, parseBoundedPositiveInt, publishMembershipPlan, transitionMembershipPlanLifecycle, SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
+import { decideEntitlementGrantAccess } from './entitlement-grant-access-postgres.js'
 import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
@@ -287,31 +288,41 @@ export default {
         if (reconciliationResponse) return reconciliationResponse
       }
 
-      // W03 may ask for a bounded membership decision; this endpoint never
-      // returns subscription, plan, payment, order, or financial records.
-      if (new URL(request.url).pathname === '/internal/entitlements/check-creator-membership') {
+      // W03 receives only a bounded decision derived from persisted entitlement Grants.
+      if (new URL(request.url).pathname === '/internal/entitlements/decision') {
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
         await enforceRateLimit(request, runtimeEnv, 'read')
         requireTransport(request, 'W03')
         if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
           throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
         }
-        const subscriberId = validatePrincipal(request.headers.get('X-LuckRead-Principal-User-Id')?.trim() ?? '')
+        const beneficiaryId = validatePrincipal(request.headers.get('X-LuckRead-Principal-User-Id')?.trim() ?? '')
         requireLayer(request)
         const input = await readJsonBody(request)
+        const allowedKeys = new Set(['entitlementKey', 'resourceScopeType', 'resourceScopeId'])
         if (!input || typeof input !== 'object' || Array.isArray(input) ||
-            Object.keys(input as Record<string, unknown>).length !== 1 ||
-            !Object.hasOwn(input, 'creatorId') ||
-            typeof (input as { creatorId?: unknown }).creatorId !== 'string') {
+            Object.keys(input as Record<string, unknown>).length !== allowedKeys.size ||
+            Object.keys(input as Record<string, unknown>).some(key => !allowedKeys.has(key)) ||
+            typeof (input as { entitlementKey?: unknown }).entitlementKey !== 'string' ||
+            typeof (input as { resourceScopeType?: unknown }).resourceScopeType !== 'string' ||
+            typeof (input as { resourceScopeId?: unknown }).resourceScopeId !== 'string') {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
-        const creatorId = validatePrincipal((input as { creatorId: string }).creatorId)
+        const body = input as { entitlementKey: string; resourceScopeType: string; resourceScopeId: string }
+        if (!/^[a-z][a-z0-9._-]{0,159}$/.test(body.entitlementKey) ||
+            !['CREATOR', 'CONTENT', 'COLLECTION', 'GLOBAL'].includes(body.resourceScopeType)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const resourceScopeId = validatePrincipal(body.resourceScopeId)
         const membershipStore = getW07MembershipPostgresPool(runtimeEnv)
-        const allowed = await hasActiveCreatorMembership(membershipStore, subscriberId, creatorId)
-        return json({
-          data: { allowed, reason: allowed ? 'ACTIVE_CREATOR_MEMBERSHIP' : 'MEMBERSHIP_REQUIRED' },
-          requestId: crypto.randomUUID(),
+        const decision = await decideEntitlementGrantAccess(membershipStore, {
+          beneficiaryId,
+          entitlementKey: body.entitlementKey,
+          resourceScopeType: body.resourceScopeType as 'CREATOR' | 'CONTENT' | 'COLLECTION' | 'GLOBAL',
+          resourceScopeId,
+          now: new Date().toISOString(),
         })
+        return json({ data: decision, requestId: crypto.randomUUID() })
       }
 
       if (new URL(request.url).pathname === '/internal/provider-capability/reviews/submit') {
