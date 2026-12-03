@@ -65,9 +65,23 @@ class MemoryMembershipPool implements W07WebhookPostgresPool {
 }
 
 class MemoryFinancePool implements W07WebhookPostgresPool {
-  constructor(private readonly unresolved: boolean) {}
-  async query<Row extends Record<string, unknown> = Record<string, unknown>>(): Promise<{ rows: Row[]; rowCount: number | null }> {
-    const rows = this.unresolved ? [{ cycle_id: 'cycle_1' }] : []
+  constructor(
+    private readonly unresolved: boolean,
+    private readonly retryableFailure = false,
+    private readonly activeMandate = false,
+  ) {}
+  async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql = ''): Promise<{ rows: Row[]; rowCount: number | null }> {
+    let rows: Array<Record<string, unknown>> = []
+    if (sql.includes("state = 'FAILED'")) {
+      rows = this.retryableFailure ? [{
+        merchant_id: 'merchant_1', subscriber_id: 'user_1',
+        payment_method_id: 'pm_1', mandate_record_id: 'mandate_1', attempt_number: 2,
+      }] : []
+    } else if (sql.includes('SELECT 1 AS active FROM payment_mandates')) {
+      rows = this.activeMandate ? [{ active: 1 }] : []
+    } else if (this.unresolved) {
+      rows = [{ cycle_id: 'cycle_1' }]
+    }
     return { rows: rows as Row[], rowCount: rows.length }
   }
   async connect(): Promise<W07WebhookPostgresClient> { throw new Error('Finance read does not open a transaction') }
