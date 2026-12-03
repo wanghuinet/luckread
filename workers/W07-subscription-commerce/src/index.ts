@@ -2,7 +2,7 @@
 
 import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, listActiveMembershipPlans, listCreatorMembershipPlans, listSubscriptions, parseBoundedPositiveInt, publishMembershipPlan, transitionMembershipPlanLifecycle, SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
 import { decideEntitlementGrantAccess } from './entitlement-grant-access-postgres.js'
-import { createAdminComplimentaryGrant } from './admin-complimentary-grant-runtime.js'
+import { createAdminComplimentaryGrant, AdminComplimentaryGrantError } from './admin-complimentary-grant-runtime.js'
 import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
