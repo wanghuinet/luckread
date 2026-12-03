@@ -173,7 +173,15 @@ if (missingFromInventory.length || missingFromOpenAPI.length) {
   process.exit(1);
 }
 
-records.sort((a, b) => `${a.method} ${a.path}`.localeCompare(`${b.method} ${b.path}`));
+// Keep path-first, then method ordering with locale-independent comparison.
+// OpenAPI template braces are normalized only for sorting so templated paths
+// retain the canonical order before literal sibling paths across Node/ICU versions.
+const stableSortKey = (value) => value.replaceAll('{', '!').replaceAll('}', '~');
+records.sort((a, b) => {
+  const left = stableSortKey(`${a.path} ${a.method}`);
+  const right = stableSortKey(`${b.path} ${b.method}`);
+  return left < right ? -1 : left > right ? 1 : 0;
+});
 const output = {
   version: '1.0.0',
   status: 'DISCOVERED',
