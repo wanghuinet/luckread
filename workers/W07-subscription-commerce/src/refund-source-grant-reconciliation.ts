@@ -154,3 +154,109 @@ export async function reconcileSucceededRefundSourceGrants(
     grantCount: changed + alreadyTerminal,
   }
 }
+
+/**
+ * A terminal dispute_lost event is treated as a chargeback only when the
+ * succeeded payment covers the complete order and maps to one membership line.
+ * Open/won/other dispute states never enter this path.
+ */
+export async function reconcileLostDisputeSourceGrants(
+  financePool: W07WebhookPostgresPool,
+  membershipPool: W07WebhookPostgresPool,
+  paymentId: string,
+  merchantId: string,
+  now = new Date().toISOString(),
+): Promise<RefundSourceGrantReconciliationResult> {
+  if (!/^pay_[A-Za-z0-9]{26}$/.test(paymentId) || !validId(merchantId) ||
+      !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_SOURCE_INPUT_INVALID' }
+  }
+  const payments = await financePool.query<{
+    order_id: string; customer_id: string; merchant_id: string; payment_status: string;
+    payment_amount: string | number; payment_currency: string; order_total: string | number; order_currency: string;
+  } & Record<string, unknown>>(
+    'SELECT p.order_id, p.customer_id, p.merchant_id, p.status AS payment_status, ' +
+    'p.amount_minor::text AS payment_amount, p.currency AS payment_currency, ' +
+    'o.total_minor::text AS order_total, o.currency AS order_currency ' +
+    'FROM payments p INNER JOIN orders o ON o.order_id = p.order_id AND o.customer_id = p.customer_id ' +
+    'WHERE p.provider = $1 AND p.payment_id = $2 AND p.merchant_id = $3 LIMIT 2',
+    ['hyperswitch', paymentId, merchantId],
+  )
+  if (payments.rows.length !== 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_PAYMENT_NOT_UNIQUE' }
+  }
+  const payment = payments.rows[0]
+  const paymentAmount = safeInteger(payment.payment_amount)
+  const orderTotal = safeInteger(payment.order_total)
+  if (payment.payment_status !== 'succeeded' || !validId(payment.order_id) ||
+      !validId(payment.customer_id) || payment.merchant_id !== merchantId ||
+      paymentAmount === null || orderTotal === null || paymentAmount !== orderTotal ||
+      payment.payment_currency !== payment.order_currency || !/^[A-Z]{3}$/.test(payment.payment_currency)) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_PAYMENT_NOT_FULL_ORDER' }
+  }
+  const lines = await financePool.query<OrderLineRow & Record<string, unknown>>(
+    'SELECT order_line_id, item_type, quantity::text AS quantity, line_total_minor::text AS line_total_minor ' +
+    'FROM order_lines WHERE order_id = $1 ORDER BY order_line_id ASC LIMIT 2',
+    [payment.order_id],
+  )
+  if (lines.rows.length !== 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_ORDER_LINE_NOT_UNIQUE' }
+  }
+  const line = lines.rows[0]
+  if (line.item_type !== 'MEMBERSHIP_PLAN' || !validId(line.order_line_id) ||
+      safeInteger(line.quantity) !== 1 || safeInteger(line.line_total_minor) !== orderTotal) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_NOT_EXACT_MEMBERSHIP_LINE' }
+  }
+  const snapshotRef = 'commerce-order:' + payment.order_id + ':line:' + line.order_line_id
+  const subscriptions = await membershipPool.query<SubscriptionRow & Record<string, unknown>>(
+    'SELECT subscription_id, subscriber_id, creator_id FROM membership_subscriptions ' +
+    'WHERE entitlement_snapshot_ref = $1 AND subscriber_id = $2 LIMIT 2',
+    [snapshotRef, payment.customer_id],
+  )
+  if (subscriptions.rows.length !== 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_SUBSCRIPTION_SOURCE_NOT_UNIQUE' }
+  }
+  const subscription = subscriptions.rows[0]
+  if (!validId(subscription.subscription_id) || !validId(subscription.subscriber_id) ||
+      !validId(subscription.creator_id) || subscription.subscriber_id !== payment.customer_id) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_SUBSCRIPTION_IDENTITY_MISMATCH' }
+  }
+  const grants = await membershipPool.query<GrantRow & Record<string, unknown>>(
+    'SELECT grant_id, status, version::text AS version, source_type, source_id, beneficiary_id, owner_type, owner_id ' +
+    'FROM membership_entitlement_grants WHERE source_type = $1 AND source_id = $2 AND beneficiary_id = $3 ' +
+    'ORDER BY grant_id ASC LIMIT 101',
+    ['SUBSCRIPTION', subscription.subscription_id, subscription.subscriber_id],
+  )
+  if (grants.rows.length === 0 || grants.rows.length > 100) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_SOURCE_GRANTS_MISSING_OR_EXCESSIVE' }
+  }
+  let changed = 0
+  let terminal = 0
+  for (const grant of grants.rows) {
+    if (!validId(grant.grant_id) || grant.source_type !== 'SUBSCRIPTION' ||
+        grant.source_id !== subscription.subscription_id || grant.beneficiary_id !== subscription.subscriber_id ||
+        grant.owner_type !== 'CREATOR' || grant.owner_id !== subscription.creator_id ||
+        !Number.isSafeInteger(Number(grant.version)) || Number(grant.version) < 1) {
+      return { outcome: 'RECONCILIATION_REQUIRED', grantCount: changed, reasonCode: 'DISPUTE_GRANT_SOURCE_IDENTITY_MISMATCH' }
+    }
+    if (grant.status === 'REFUNDED' || grant.status === 'EXPIRED' || grant.status === 'REVOKED') {
+      terminal++
+      continue
+    }
+    if (!['PENDING', 'ACTIVE', 'SUSPENDED'].includes(grant.status)) {
+      return { outcome: 'RECONCILIATION_REQUIRED', grantCount: changed, reasonCode: 'DISPUTE_GRANT_STATUS_UNSUPPORTED' }
+    }
+    await transitionEntitlementGrant(membershipPool, {
+      grantId: grant.grant_id,
+      expectedVersion: Number(grant.version),
+      status: 'REVOKED',
+      reason: 'PROVIDER_DISPUTE_LOST:' + paymentId,
+      actorId: null,
+      idempotencyKey: 'dispute-lost-source-grant:' + paymentId + ':' + grant.grant_id,
+      correlationId: 'dispute-lost:' + paymentId,
+      now,
+    })
+    changed++
+  }
+  return { outcome: changed > 0 ? 'APPLIED' : 'ALREADY_APPLIED', grantCount: changed + terminal }
+}
