@@ -22,7 +22,7 @@ describe('W07 admin complimentary Grant orchestration', () => {
     const w06 = { fetch: vi.fn(async (request: Request) => {
       auditRequest = request
       const body = await request.json() as { eventId: string }
-      return Response.json({ eventId: body.eventId, occurredAt: '2026-12-04T00:00:01.000Z', replayed: false }, { status: 201 })
+      return Response.json({ eventId: body.eventId, occurredAt: '2026-12-04T00:00:01.000Z', correlationId: 'corr_admin_grant', replayed: false }, { status: 201 })
     }) }
     await createAdminComplimentaryGrant({ ...input, w06 })
     expect(auditRequest?.url).toContain('/internal/audit-events/admin-complimentary-grant-requested')
@@ -42,7 +42,7 @@ describe('W07 admin complimentary Grant orchestration', () => {
     createGrant.mockResolvedValue({ grantId: 'grt_admin_complimentary_test', status: 'ACTIVE' })
     const w06 = { fetch: vi.fn(async (request: Request) => {
       const body = await request.json() as { eventId: string }
-      return Response.json({ eventId: body.eventId, occurredAt: '2026-12-04T00:00:01.000Z', replayed: true }, { status: 200 })
+      return Response.json({ eventId: body.eventId, occurredAt: '2026-12-04T00:00:01.000Z', correlationId: 'corr_admin_grant', replayed: true }, { status: 200 })
     }) }
     await createAdminComplimentaryGrant({ ...input, w06 })
     await createAdminComplimentaryGrant({ ...input, now: '2026-12-04T00:05:00.000Z', w06 })
