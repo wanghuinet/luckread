@@ -286,6 +286,16 @@ describe('W07 subscription lifecycle runtime', () => {
     expect(membership.audits.map((event) => event.values?.[3])).toEqual(['PAUSE', 'PAUSE'])
   })
 
+  it('never revives a terminal grant while pausing and resuming the same subscription source', async () => {
+    membership.grants.push({ grant_id: 'grant_expired_1', status: 'EXPIRED', version: 4,
+      effective_at: '2026-10-01T00:00:00.000Z', expires_at: '2026-11-01T00:00:00.000Z' })
+    const paused = await call(membership, 'pause', 'pause-terminal-source', 7)
+    const resumed = await call(membership, 'resume', 'resume-terminal-source', paused.data.version)
+    expect(resumed.data.status).toBe('ACTIVE')
+    expect(membership.grants.find((grant) => grant.grant_id === 'grant_expired_1'))
+      .toMatchObject({ status: 'EXPIRED', version: 4, expires_at: '2026-11-01T00:00:00.000Z' })
+  })
+
   it('keeps the pause receipt pending and rolls back PAUSED when source grants cannot be synchronized', async () => {
     membership.grants = []
     await expect(call(membership, 'pause', 'pause-grant-recovery', 7))
