@@ -1,15 +1,10 @@
 import { callW08Creator, W08CreatorClientError } from '../auth/w08-creator-client.js'
 import type { ContentPrincipal } from '../content/w03-content-client.js'
+import { isCatalogMarketCode } from '../../../../contracts/market/global-jurisdiction-code-runtime.js'
 
 /** Buyer-declared checkout routing fact; not proof of residence or tax residence. */
 export function validateBuyerMarketCode(value: unknown): string | null {
-  if (typeof value !== 'string' || value !== value.trim() || value.length > 11 || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(value)) return null
-  const country = value.split('-')[0]!
-  try {
-    const label = new Intl.DisplayNames(['en'], { type: 'region' }).of(country)
-    if (typeof label !== 'string' || !label || label === country || label === 'Unknown Region') return null
-  } catch { return null }
-  return value
+  return typeof value === 'string' && value.length <= 11 && isCatalogMarketCode(value) ? value : null
 }
 
 export type OrderPermission = 'order.create' | 'order.read'
