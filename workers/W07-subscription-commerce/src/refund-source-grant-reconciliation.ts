@@ -165,9 +165,12 @@ export async function reconcileLostDisputeSourceGrants(
   membershipPool: W07WebhookPostgresPool,
   paymentId: string,
   merchantId: string,
+  disputeAmountMinor: number,
+  disputeCurrency: string,
   now = new Date().toISOString(),
 ): Promise<RefundSourceGrantReconciliationResult> {
   if (!/^pay_[A-Za-z0-9]{26}$/.test(paymentId) || !validId(merchantId) ||
+      !Number.isSafeInteger(disputeAmountMinor) || disputeAmountMinor < 1 || !/^[A-Z]{3}$/.test(disputeCurrency) ||
       !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_SOURCE_INPUT_INVALID' }
   }
@@ -191,7 +194,8 @@ export async function reconcileLostDisputeSourceGrants(
   if (payment.payment_status !== 'succeeded' || !validId(payment.order_id) ||
       !validId(payment.customer_id) || payment.merchant_id !== merchantId ||
       paymentAmount === null || orderTotal === null || paymentAmount !== orderTotal ||
-      payment.payment_currency !== payment.order_currency || !/^[A-Z]{3}$/.test(payment.payment_currency)) {
+      paymentAmount !== disputeAmountMinor || payment.payment_currency !== payment.order_currency ||
+      payment.payment_currency !== disputeCurrency || !/^[A-Z]{3}$/.test(payment.payment_currency)) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_PAYMENT_NOT_FULL_ORDER' }
   }
   const lines = await financePool.query<OrderLineRow & Record<string, unknown>>(
