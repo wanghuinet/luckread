@@ -221,7 +221,10 @@ export async function runRenewalScheduledBatch(
   if (processFailures > 0 || reconciliationRequired || outcomeSyncPending) {
     // A failed cycle may have an unknown provider-side effect. Defer all expiry
     // writes until the next bounded pass has a clean renewal/outcome state.
-    return { status: 'PARTIAL', phase: 'EXPIRY' };
+    return {
+      status: 'PARTIAL', phase: 'EXPIRY', dueScan,
+      processed: cycleResults.length, processFailures, cycleResults, beforeRecovery, afterRecovery,
+    };
   }
   let expiry: SubscriptionGrantExpiryResult;
   try {
