@@ -9,7 +9,7 @@ import {
   type W07MembershipDatabaseRuntimeEnv,
 } from './neon/membership-database-runtime.js';
 import type { W07WebhookPostgresClient, W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
-import { createEntitlementGrant, type CreateGrantInput } from './entitlement-grant-postgres.js';
+import { createEntitlementGrant, type CreateGrantInput, type GrantStatus } from './entitlement-grant-postgres.js';
 
 type PaidOrderRow = Readonly<{
   payment_id: string;
@@ -1025,20 +1025,21 @@ export async function reconcilePaidSubscriptionEntitlementGrant(
   }
   const disputes = await stores.finance.query<{ event_id: string } & Record<string, unknown>>(
     "SELECT event_id FROM payment_provider_events WHERE merchant_id = $1 AND payment_id = $2 " +
-    "AND event_type LIKE 'dispute\\_%' ESCAPE '\\\\' ORDER BY event_id ASC LIMIT 1",
+    "AND event_type LIKE 'dispute%' ORDER BY event_id ASC LIMIT 1",
     [input.merchantId, input.paymentId],
   );
   if (disputes.rows.length) {
     return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'PAYMENT_HAS_DISPUTE_EVIDENCE' };
   }
 
-  const expectedStatus: GrantStatus | null =
-    subscription.status === 'PAUSED' ? 'SUSPENDED' :
-    subscription.status === 'EXPIRED' || Date.parse(subscription.current_period_end) <= Date.parse(input.now)
-      ? 'EXPIRED' : subscription.status === 'ACTIVE' ? 'ACTIVE' : null;
-  if (!expectedStatus) {
+  // Only restore the untouched initial paid period. Renewed, paused, cancelled,
+  // or expired subscriptions require their own ordered lifecycle replay; using
+  // the mutable current period as an initial grant would break webhook replay.
+  if (subscription.status !== 'ACTIVE' || subscription.current_period_end !== initialPeriodEnd ||
+      Date.parse(input.now) >= Date.parse(initialPeriodEnd)) {
     return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'SUBSCRIPTION_STATE_NOT_REBUILDABLE' };
   }
+  const expectedStatus: GrantStatus = 'ACTIVE';
 
   const existingGrants = await stores.membership.query<{
     grant_id: string; subject_id: string; beneficiary_id: string; owner_type: string; owner_id: string;
@@ -1095,7 +1096,7 @@ export async function reconcilePaidSubscriptionEntitlementGrant(
     effectiveAt: order.confirmed_at!,
     expiresAt: subscription.current_period_end,
     status: expectedStatus,
-    grantReason: 'deterministic subscription grant reconstruction from verified payment',
+    grantReason: 'verified subscription payment',
     revokeReason: null,
     idempotencyKey: 'subscription-payment:' + order.order_id + ':' + line.order_line_id,
     correlationId: 'payment:' + input.paymentId,
