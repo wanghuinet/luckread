@@ -53,11 +53,11 @@ describe('W07 Grant-backed entitlement access', () => {
 
   it('denies grants outside their effective period and terminal or suspended states', async () => {
     const pool = poolWithRows([
-      grant({ status: 'SUSPENDED' }),
-      grant({ grant_id: 'future', effective_at: '2027-01-01T00:00:00.000Z' }),
-      grant({ grant_id: 'expired', expires_at: '2026-12-03T12:00:00.000Z' }),
-      grant({ grant_id: 'revoked', status: 'REVOKED' }),
-      grant({ grant_id: 'refunded', status: 'REFUNDED' }),
+      grant({ status: 'SUSPENDED', source_id: 'subscription_suspended' }),
+      grant({ grant_id: 'future', source_id: 'subscription_future', effective_at: '2027-01-01T00:00:00.000Z' }),
+      grant({ grant_id: 'expired', source_id: 'subscription_expired', expires_at: '2026-12-03T12:00:00.000Z' }),
+      grant({ grant_id: 'revoked', source_id: 'subscription_revoked', status: 'REVOKED' }),
+      grant({ grant_id: 'refunded', source_id: 'subscription_refunded', status: 'REFUNDED' }),
     ])
     await expect(decideEntitlementGrantAccess(pool, input)).resolves.toEqual({
       allowed: false, reason: 'GRANT_REQUIRED',
