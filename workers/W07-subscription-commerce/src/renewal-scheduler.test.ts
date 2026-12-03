@@ -53,6 +53,7 @@ function dependencies(options: TestOptions = {}): RenewalScheduledDependencies {
     },
     processCycle: async (_env, cycleId): Promise<RenewalProcessResult> =>
       options.cycleResult ?? { cycleId, state: 'PREPARED', action: 'PREPARED' },
+    expireDue: async () => ({ scanned: 0, expiredSubscriptions: 0, expiredGrants: 0, pendingRenewal: 0, reconciliationRequired: 0 }),
   };
 }
 
@@ -103,6 +104,7 @@ describe('W07 renewal scheduler completion status', () => {
       expect(result.processFailures).toBe(0);
       expect(result.afterRecovery?.reconciliationRequired).toBe(0);
       expect(result.afterRecovery?.pendingRetry).toBe(0);
+      expect(result.expiry).toEqual({ scanned: 0, expiredSubscriptions: 0, expiredGrants: 0, pendingRenewal: 0, reconciliationRequired: 0 });
     }
   });
 
