@@ -507,7 +507,7 @@ describe('deterministic paid subscription grant reconciliation', () => {
     const membership = nativePool(async (sql) => {
       if (sql.includes('FROM membership_plans AS p')) return { rows: [planRow()], rowCount: 1 };
       if (sql.includes('FROM membership_subscriptions WHERE subscription_id = $1 LIMIT 1')) {
-        return { rows: [subscriptionRow(subscriptionId, 'PAUSED')], rowCount: 1 };
+        return { rows: [subscriptionRow(subscriptionId)], rowCount: 1 };
       }
       throw new Error('unexpected membership query: ' + sql);
     });
@@ -525,8 +525,6 @@ describe('deterministic paid subscription grant reconciliation', () => {
     expect(result).toMatchObject({ outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'PAYMENT_HAS_REFUND_EVIDENCE' });
     expect(createGrant).not.toHaveBeenCalled();
   });
-});
-
 
   it('never reconstructs a terminal grant or overwrites its source decision', async () => {
     const offer = snapshot();
@@ -582,3 +580,5 @@ describe('deterministic paid subscription grant reconciliation', () => {
     });
     expect(createGrant).not.toHaveBeenCalled();
   });
+
+});
