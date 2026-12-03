@@ -33,7 +33,7 @@ describe('W07 Grant-backed entitlement access', () => {
     await expect(decideEntitlementGrantAccess(pool, input)).resolves.toEqual({
       allowed: true, reason: 'GRANT_ACTIVE',
     })
-    expect((pool.query as ReturnType<typeof vi.fn>)).toHaveBeenCalledWith(
+    expect(pool.query).toHaveBeenCalledWith(
       expect.stringContaining('FROM membership_entitlement_grants'),
       ['user_reader', 'creator.membership', 'CREATOR', 'creator_one'],
     )
@@ -72,7 +72,7 @@ describe('W07 Grant-backed entitlement access', () => {
   it('does not authorize unsupported resource scopes', async () => {
     const pool = poolWithRows([grant()])
     await expect(decideEntitlementGrantAccess(pool, {
-      ...input, resourceScopeType: 'CONTENT' as 'CREATOR',
+      ...input, resourceScopeType: 'CONTENT',
     })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
     expect(pool.query).not.toHaveBeenCalled()
   })
