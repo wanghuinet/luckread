@@ -94,6 +94,8 @@ BLOCKED is not PASS.
 - Payment intent validates the hold before and after finance attempt persistence; a race that releases the hold prevents provider-intent creation. A delayed signed success commits only when finance `confirmed_at` is before hold expiry and the order snapshot points to the matching reservation.
 - Signed success commits the founding seat before membership fulfillment. Duplicate webhook delivery retries the commit idempotently. Released/expired/committed reservations cannot be silently reopened or double-committed.
 - Creator ownership, stale If-Match, idempotency-key body mismatch and missing durable audit all fail closed.
-- Refund/chargeback/termination seat-restoration behavior remains BLOCKED until its explicit product decision is admitted; tests must prove no implicit seat restoration.
+- A committed founding seat remains consumed permanently after full/partial refund, chargeback, subscription termination, creator suspension or account closure; no refund or lifecycle path may release or decrement committed capacity.
+- Refund/chargeback reconciliation is scoped to the exact originating order/source grant. A second valid grant for the same beneficiary/resource remains active after the first source is refunded; duplicate and replayed refund events do not revoke it twice.
+- If source-to-grant linkage or authoritative grant mutation is unavailable, preserve the verified refund fact and return `RECONCILIATION_REQUIRED`; do not claim entitlement completion, issue a global revoke, or restore founding capacity.
 - PostgreSQL 18 migration rehearsal verifies fresh schema, upgrade compatibility, source/template parity and rollback/recovery behavior. No remote DDL is authorized by this contract change.
 
