@@ -16,6 +16,7 @@ import { getW07PaymentWebhookPostgresPool } from './neon/payment-method-read-run
 import { getW07RenewalCycleStore, type RenewalCycleStore } from './renewal-cycle-postgres.js';
 import { getW07MembershipPostgresPool } from './neon/membership-database-runtime.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
+import { expireDueSubscriptionGrants, type SubscriptionGrantExpiryResult } from './subscription-grant-expiry-postgres.js';
 
 const MAX_CYCLES_PER_TICK = 5;
 const MAX_OUTCOMES_PER_TICK = 10;
@@ -47,7 +48,7 @@ export type RenewalScheduledBatchResult =
     }>
   | Readonly<{
       status: 'PARTIAL';
-      phase: 'OUTCOME_SYNC_BEFORE' | 'DUE_SCAN' | 'OUTCOME_SYNC_AFTER';
+      phase: 'OUTCOME_SYNC_BEFORE' | 'DUE_SCAN' | 'OUTCOME_SYNC_AFTER' | 'EXPIRY';
       beforeRecovery?: OutcomeBatch;
     }>
   | Readonly<{
@@ -58,6 +59,7 @@ export type RenewalScheduledBatchResult =
       cycleResults: readonly RenewalProcessResult[];
       beforeRecovery: OutcomeBatch;
       afterRecovery: OutcomeBatch | null;
+      expiry: SubscriptionGrantExpiryResult;
     }>;
 
 export type RenewalScheduledDependencies = Readonly<{
@@ -73,6 +75,8 @@ export type RenewalScheduledDependencies = Readonly<{
   resolvePricing?: RenewalRuntimeDependencies['resolvePricing'];
   /** Optional smaller bound for a single durable Workflow invocation. */
   maxCyclesPerBatch?: number;
+  expireDue?: typeof expireDueSubscriptionGrants;
+  now?: () => Date;
 }>;
 
 async function readFinanceTableNames(
@@ -210,9 +214,18 @@ export async function runRenewalScheduledBatch(
     afterRecovery.reconciliationRequired > 0 ||
     cycleResults.some((result) => result.state === 'RECONCILIATION_REQUIRED');
   const outcomeSyncPending = afterRecovery.pendingRetry > 0;
+  let expiry: SubscriptionGrantExpiryResult;
+  try {
+    expiry = await (dependencies.expireDue ?? expireDueSubscriptionGrants)(
+      membershipPool, selectedFinancePool, (dependencies.now ?? (() => new Date()))(), 25,
+    );
+  } catch {
+    return { status: 'PARTIAL', phase: 'EXPIRY' };
+  }
+  const expiryIncomplete = expiry.pendingRenewal > 0 || expiry.reconciliationRequired > 0;
 
   return {
-    status: processFailures === 0 && !reconciliationRequired && !outcomeSyncPending
+    status: processFailures === 0 && !reconciliationRequired && !outcomeSyncPending && !expiryIncomplete
       ? 'COMPLETED'
       : 'PARTIAL',
     dueScan,
@@ -221,5 +234,6 @@ export async function runRenewalScheduledBatch(
     cycleResults,
     beforeRecovery,
     afterRecovery,
+    expiry,
   };
 }
