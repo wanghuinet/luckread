@@ -31,7 +31,7 @@ const grant = (id: string, status = 'ACTIVE') => ({
   source_id: 'sub_1', beneficiary_id: 'user_1', owner_type: 'CREATOR', owner_id: 'creator_1',
 })
 
-function pool(rows: { refund?: unknown[]; lines?: unknown[]; subscriptions?: unknown[]; grants?: unknown[] } = {}) {
+function pool(rows: { refund?: unknown[]; payment?: unknown[]; lines?: unknown[]; subscriptions?: unknown[]; grants?: unknown[] } = {}) {
   const calls: Array<{ sql: string; values: unknown[] }> = []
   const finance = {
     async query(sql: string, values: unknown[] = []) {
