@@ -341,6 +341,15 @@
       "scope": "own"
     },
     {
+      "name": "entitlement.grant.complimentary",
+      "resource": "entitlement",
+      "action": "grant_complimentary",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
+      "auditRequired": true
+    },
+    {
       "name": "feature_flag.manage",
       "resource": "feature_flag",
       "action": "manage",
