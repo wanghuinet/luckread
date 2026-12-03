@@ -338,7 +338,7 @@ export default {
         if (!['L7', 'L8'].includes(actorLayer)) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
         const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
-        const requestId = request.headers.get('X-LuckRead-Request-Id')?.trim() ?? ''
+        const requestId = request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', '')
         const value = await readJsonBody(request)
         if (!value || typeof value !== 'object' || Array.isArray(value)) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         const body = value as Record<string, unknown>
@@ -1140,7 +1140,7 @@ export default {
     } catch (error) {
       if (error instanceof AdminComplimentaryGrantError) {
         return json({ error: { code: error.code, message: error.code === 'VALIDATION_FAILED' ? 'invalid complimentary grant request' :
-          error.code === 'PERMISSION_DENIED' ? 'permission denied' : 'service unavailable', details: {} }, requestId: crypto.randomUUID() }, error.status)
+          error.code === 'PERMISSION_DENIED' ? 'permission denied' : error.code === 'CONFLICT' ? 'complimentary grant conflicts with an existing entitlement' : 'service unavailable', details: {} }, requestId: crypto.randomUUID() }, error.status)
       }
       if (error instanceof CreatorMarketDeclarationError) {
         const message = error.code === 'VALIDATION_FAILED' ? 'validation failed' :
