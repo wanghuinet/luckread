@@ -235,7 +235,8 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
       expect.stringContaining("UPDATE membership_subscription_renewal_cycle_applications SET outcome = 'ACTIVE'"),
       'COMMIT',
     ])
-    expect(f.transactionCalls[3]?.values).toEqual([6, originalPlanId, 1, updatedAt, 'rcy_' + 'd'.repeat(26), 5])
+    const promotion = f.transactionCalls.find((call) => call.sql.includes("UPDATE membership_subscription_renewal_cycle_applications SET outcome = 'ACTIVE'"))
+    expect(promotion?.values).toEqual([6, originalPlanId, 1, updatedAt, 'rcy_' + 'd'.repeat(26), 5])
   })
 
   it('rejects PAST_DUE receipt promotion when the subscription period start is not before the cycle', async () => {
@@ -277,6 +278,9 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
     expect(f.transactionCalls.map(x => x.sql)).toEqual([
       'BEGIN', expect.stringContaining('FROM membership_subscription_renewal_cycle_applications'),
       expect.stringContaining('UPDATE membership_subscriptions SET plan_id'),
+      expect.stringContaining('FROM membership_entitlement_grants'),
+      expect.stringContaining('UPDATE membership_entitlement_grants SET expires_at'),
+      expect.stringContaining('INSERT INTO membership_entitlement_grant_events'),
       expect.stringContaining("UPDATE membership_subscription_renewal_cycle_applications SET outcome = 'ACTIVE'"),
       'ROLLBACK',
     ])
@@ -286,7 +290,14 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
   it('rolls back when cycle receipt insertion conflicts after subscription CAS', async () => {
     const f = postgresPool(async (sql) => { if (sql === 'BEGIN' || sql === 'ROLLBACK') return { rows: [], rowCount: null }; if (sql.includes('UPDATE membership_subscriptions SET plan_id')) return { rows: [{ subscription_id: subscriptionId }], rowCount: 1 }; throw new Error('unexpected PostgreSQL statement') }, { receiptInsertRows: [] })
     await expect(applyRenewalSubscriptionUpdatePostgres(f.pool, input(false))).resolves.toBe('CAS_LOST')
-    expect(f.transactionCalls.map(x => x.sql)).toEqual(['BEGIN', expect.stringContaining('FROM membership_subscription_renewal_cycle_applications'), expect.stringContaining('UPDATE membership_subscriptions SET plan_id'), expect.stringContaining('INSERT INTO membership_subscription_renewal_cycle_applications'), 'ROLLBACK'])
+    expect(f.transactionCalls.map(x => x.sql)).toEqual([
+      'BEGIN', expect.stringContaining('FROM membership_subscription_renewal_cycle_applications'),
+      expect.stringContaining('UPDATE membership_subscriptions SET plan_id'),
+      expect.stringContaining('FROM membership_entitlement_grants'),
+      expect.stringContaining('UPDATE membership_entitlement_grants SET expires_at'),
+      expect.stringContaining('INSERT INTO membership_entitlement_grant_events'),
+      expect.stringContaining('INSERT INTO membership_subscription_renewal_cycle_applications'), 'ROLLBACK',
+    ])
     expect(f.transactionCalls.some(x => x.sql === 'COMMIT')).toBe(false)
   })
 
