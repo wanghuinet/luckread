@@ -24,6 +24,7 @@ import {
 } from './neon/payment-method-read-runtime.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
 import { receiveHyperswitchRefundWebhookPostgres } from './refund-webhook-postgres-persistence.js';
+import { reconcileSucceededRefundSourceGrants, type RefundSourceGrantReconciliationResult } from './refund-source-grant-reconciliation.js';
 import { receiveHyperswitchPaymentWebhookPostgres } from './payment-webhook-payment-postgres.js';
 import { receiveHyperswitchMandateWebhookPostgres } from './mandate-webhook-postgres-persistence.js'
 import { receiveHyperswitchDisputeWebhookPostgres } from './dispute-webhook-postgres-persistence.js';
@@ -51,6 +52,7 @@ type HyperswitchWebhookRuntimeDependencies = Readonly<{
   getWebhookPostgresPool?: (env: HyperswitchWebhookRuntimeEnv) => W07WebhookPostgresPool | undefined;
   getMembershipPostgresPool?: (env: HyperswitchWebhookRuntimeEnv) => W07WebhookPostgresPool | undefined;
   receiveRefundWebhookPostgres?: typeof receiveHyperswitchRefundWebhookPostgres;
+  reconcileRefundSourceGrants?: typeof reconcileSucceededRefundSourceGrants;
   receivePaymentWebhookPostgres?: typeof receiveHyperswitchPaymentWebhookPostgres;
   receiveMandateWebhookPostgres?: typeof receiveHyperswitchMandateWebhookPostgres;
   receiveDisputeWebhookPostgres?: typeof receiveHyperswitchDisputeWebhookPostgres;
@@ -144,6 +146,24 @@ function isSignedUnpaidTerminalPaymentEvent(rawBody: ArrayBuffer): boolean {
     return eventType === 'payment_failed' || eventType === 'payment_cancelled' || eventType === 'payment_expired';
   } catch {
     return false;
+  }
+}
+
+function refundIdFromSignedPayload(rawBody: ArrayBuffer): string | null {
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBody));
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+    const envelope = parsed as Record<string, unknown>;
+    const content = typeof envelope.content === 'object' && envelope.content !== null &&
+      !Array.isArray(envelope.content) ? envelope.content as Record<string, unknown> : null;
+    const resource = typeof content?.object === 'object' && content.object !== null &&
+      !Array.isArray(content.object) ? content.object as Record<string, unknown> : null;
+    const eventType = envelope.event_type;
+    const refundId = resource?.refund_id;
+    return eventType === 'refund_succeeded' && content?.type === 'refund_details' &&
+      typeof refundId === 'string' && /^ref_[A-Za-z0-9]{26}$/.test(refundId) ? refundId : null;
+  } catch {
+    return null;
   }
 }
 
@@ -260,6 +280,17 @@ export async function handleHyperswitchWebhookRequest(
     let subscriptionSync: RenewalOutcomeSyncResult | undefined;
     let pendingRecovery: RenewalPendingRecoveryResult | undefined;
     let purchaseFulfillment: PaidMembershipPurchaseFulfillmentResult | undefined;
+    let refundGrantReconciliation: RefundSourceGrantReconciliationResult | undefined;
+    const refundId = nativeRefund ? refundIdFromSignedPayload(rawBody) : null;
+    if (refundId) {
+      const membershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
+      if (!membershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
+      refundGrantReconciliation = await (dependencies.reconcileRefundSourceGrants ?? reconcileSucceededRefundSourceGrants)(
+        postgresPool,
+        membershipPool,
+        refundId,
+      );
+    }
     const paymentId = (result.outcome === 'APPLIED' || result.outcome === 'DUPLICATE')
       ? paymentIdFromSignedPayload(rawBody)
       : null;
@@ -330,7 +361,14 @@ export async function handleHyperswitchWebhookRequest(
         pendingRecovery = await recover(renewalEnv, { limit: 10 });
       }
     }
-    return receiptResponse(result, subscriptionSync, pendingRecovery, purchaseFulfillment);
+    const response = receiptResponse(result, subscriptionSync, pendingRecovery, purchaseFulfillment);
+    if (!refundGrantReconciliation) return response;
+    const body = await response.json() as Record<string, unknown>;
+    const data = typeof body.data === 'object' && body.data !== null ? body.data as Record<string, unknown> : {};
+    return Response.json({ ...body, data: { ...data, refundGrantReconciliation } }, {
+      status: response.status,
+      headers: { 'cache-control': 'no-store' },
+    });
   } catch (error) {
     if (error instanceof PaymentPersistenceError) {
       if (error.code === 'INVALID_SIGNATURE') {
