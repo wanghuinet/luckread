@@ -44,6 +44,8 @@ DECLARE
     'membership_subscription_plan_change_attempts',
     'membership_subscription_scheduled_plan_changes',
     'membership_subscription_renewal_cycle_applications',
+    'membership_entitlement_grants',
+    'membership_entitlement_grant_events',
     'membership_subscription_lifecycle_audit',
     'membership_subscription_lifecycle_operation_receipts',
     'membership_subscriptions',
