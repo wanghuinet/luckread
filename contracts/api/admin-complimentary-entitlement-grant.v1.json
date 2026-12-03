@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/api/admin-complimentary-entitlement-grant.v1.json",
+  "title": "LuckRead Admin Complimentary Entitlement Grant API Contract",
+  "version": "1.0.0",
+  "domain": "subscription_entitlement_payment",
+  "purpose": "Authorize and issue a finite creator-scoped ADMIN_COMPLIMENTARY Grant through W01, W07 and W06.",
+  "invariants": [
+    "The authenticated platform administrator is derived by W01 and authorized by W08 using entitlement.grant.complimentary.",
+    "Only L7/L8 platform administrators may issue complimentary Grants; restricted accounts are denied.",
+    "The client supplies beneficiary, creator scope, entitlement key, finite expiry and reason only; actor, source, Grant, effective time and W06 event identities are server-derived.",
+    "W07 must receive a matching durable W06 audit acknowledgement before inserting the Grant in the existing Neon D1-01 membership database.",
+    "W06 audit replay returns the original event time and correlation identity; retries reuse the exact deterministic Grant identity.",
+    "Reusing the same administrator Idempotency-Key with changed request facts is a conflict.",
+    "The grant scope is CREATOR and resourceScopeId must equal creatorId.",
+    "No indefinite grant, production database mutation, schema migration or production deployment is part of this operation."
+  ],
+  "definitions": {
+    "ResourceId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+    },
+    "EntitlementKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[a-z][a-z0-9._-]{0,159}$"
+    }
+  },
+  "operations": [
+    {
+      "operationId": "createAdminComplimentaryEntitlementGrant",
+      "method": "POST",
+      "path": "/admin/entitlements/complimentary-grants",
+      "auth": {
+        "required": true,
+        "permission": "entitlement.grant.complimentary",
+        "scope": "platform",
+        "minimumLayer": "L7"
+      },
+      "request": {
+        "required": [
+          "beneficiaryId",
+          "creatorId",
+          "entitlementKey",
+          "expiresAt",
+          "reason"
+        ],
+        "properties": {
+          "beneficiaryId": {
+            "$ref": "#/definitions/ResourceId"
+          },
+          "creatorId": {
+            "$ref": "#/definitions/ResourceId"
+          },
+          "entitlementKey": {
+            "$ref": "#/definitions/EntitlementKey"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "additionalProperties": false
+      },
+      "success": {
+        "status": 201,
+        "idempotent": true,
+        "sourceType": "ADMIN_COMPLIMENTARY",
+        "scope": "CREATOR"
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "VALIDATION_FAILED",
+        "CONFLICT",
+        "RATE_LIMITED",
+        "SERVICE_UNAVAILABLE"
+      ],
+      "idempotency": {
+        "required": true,
+        "keyHeader": "Idempotency-Key",
+        "identity": "administrator + idempotency key",
+        "conflictOnChangedFacts": true
+      },
+      "audit": {
+        "required": true,
+        "worker": "W06",
+        "beforeGrantPersistence": true,
+        "actor": "authenticated administrator",
+        "event": "membership.entitlement.admin_complimentary.requested"
+      },
+      "persistence": {
+        "worker": "W07",
+        "database": "D1-01 Neon membership",
+        "table": "membership_entitlement_grants"
+      },
+      "cache": {
+        "mode": "NONE",
+        "shared": false
+      },
+      "events": {
+        "asyncMax": 0,
+        "fanoutMax": 0
+      },
+      "security": {
+        "clientGrantMutation": false,
+        "actorIdentityFromBody": false,
+        "sourceIdentityFromBody": false,
+        "grantIdentityFromBody": false
+      }
+    }
+  ]
+}
