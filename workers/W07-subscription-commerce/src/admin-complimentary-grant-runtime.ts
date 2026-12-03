@@ -39,11 +39,9 @@ export async function createAdminComplimentaryGrant(input: Input) {
       Date.parse(input.expiresAt) <= Date.parse(input.now)) {
     throw new AdminComplimentaryGrantError('VALIDATION_FAILED', 400)
   }
-  const identity = {
-    actorId: input.actorId, beneficiaryId: input.beneficiaryId, creatorId: input.creatorId,
-    entitlementKey: input.entitlementKey, expiresAt: new Date(input.expiresAt).toISOString(),
-    reason: input.reason, idempotencyKey: input.idempotencyKey,
-  }
+  // The idempotency identity is actor + key only. W06 compares the complete
+  // immutable request body, so reusing this key with changed facts conflicts.
+  const identity = { actorId: input.actorId, idempotencyKey: input.idempotencyKey }
   const key = (await digest(identity)).slice(0, 48)
   const grantId = 'grt_admin_complimentary_' + key
   const sourceId = 'admin_complimentary_' + key
