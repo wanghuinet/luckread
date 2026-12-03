@@ -735,10 +735,10 @@
       },
       "resource": {
         "class": "BOUNDED_COMPOSITION",
-        "d1ReadMax": 0,
-        "d1WriteMax": 1,
-        "d1ReadRowsMax": 0,
-        "d1WriteRowsMax": 1,
+        "d1ReadMax": 2,
+        "d1WriteMax": 2,
+        "d1ReadRowsMax": 1,
+        "d1WriteRowsMax": 2,
         "rpcMax": 3,
         "requestBodyBytesMax": 16384,
         "responseBytesMax": 8192
