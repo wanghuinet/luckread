@@ -75,13 +75,25 @@ function input(scheduled = true): ApplyRenewalSubscriptionUpdateInput {
 
 function postgresPool(
   handler: (sql: string, values: unknown[]) => Promise<{ rows: Array<Record<string, unknown>>; rowCount: number | null }>,
-  options: { receiptRow?: Record<string, unknown> | null; receiptInsertRows?: Array<Record<string, unknown>>; receiptUpdateRows?: Array<Record<string, unknown>> } = {},
+  options: { receiptRow?: Record<string, unknown> | null; receiptInsertRows?: Array<Record<string, unknown>>; receiptUpdateRows?: Array<Record<string, unknown>>; grantRows?: Array<Record<string, unknown>>; grantUpdateRows?: Array<Record<string, unknown>> } = {},
 ) {
   const transactionCalls: Array<{ sql: string; values: unknown[] }> = []
   const query = vi.fn(async (sql: string, values: unknown[] = []) => handler(sql, values))
   const client = {
     query: vi.fn(async (sql: string, values: unknown[] = []) => {
       transactionCalls.push({ sql, values })
+      if (sql.includes('FROM membership_entitlement_grants')) {
+        const rows = options.grantRows ?? [{
+          grant_id: 'grant_renewal_01', status: 'ACTIVE', version: 1,
+          effective_at: oldStart, expires_at: cycleStart,
+        }]
+        return { rows, rowCount: rows.length }
+      }
+      if (sql.startsWith('UPDATE membership_entitlement_grants SET expires_at')) {
+        const rows = options.grantUpdateRows ?? [{ grant_id: 'grant_renewal_01', version: 2 }]
+        return { rows, rowCount: rows.length }
+      }
+      if (sql.startsWith('INSERT INTO membership_entitlement_grant_events')) return { rows: [], rowCount: 1 }
       if (sql.includes('FROM membership_subscription_renewal_cycle_applications')) return { rows: options.receiptRow ? [options.receiptRow] : [], rowCount: options.receiptRow ? 1 : 0 }
       if (sql.includes('INSERT INTO membership_subscription_renewal_cycle_applications')) { const rows = options.receiptInsertRows ?? [{ cycle_id: 'rcy_' + 'd'.repeat(26) }]; return { rows, rowCount: rows.length } }
       if (sql.includes('UPDATE membership_subscription_renewal_cycle_applications SET outcome')) { const rows = options.receiptUpdateRows ?? [{ cycle_id: 'rcy_' + 'd'.repeat(26) }]; return { rows, rowCount: rows.length } }
@@ -129,6 +141,9 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
       'BEGIN', expect.stringContaining('FROM membership_subscription_renewal_cycle_applications'),
       expect.stringContaining('UPDATE membership_subscriptions SET plan_id'),
       expect.stringContaining("UPDATE membership_subscription_scheduled_plan_changes SET status = 'APPLIED'"),
+      expect.stringContaining('FROM membership_entitlement_grants'),
+      expect.stringContaining('UPDATE membership_entitlement_grants SET expires_at'),
+      expect.stringContaining('INSERT INTO membership_entitlement_grant_events'),
       expect.stringContaining('INSERT INTO membership_subscription_renewal_cycle_applications'), 'COMMIT',
     ])
     expect(f.transactionCalls[2]?.sql).toContain('version = $13')
@@ -167,6 +182,9 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
     expect(f.transactionCalls.map(x => x.sql)).toEqual([
       'BEGIN', expect.stringContaining('FROM membership_subscription_renewal_cycle_applications'),
       expect.stringContaining('UPDATE membership_subscriptions SET plan_id'),
+      expect.stringContaining('FROM membership_entitlement_grants'),
+      expect.stringContaining('UPDATE membership_entitlement_grants SET expires_at'),
+      expect.stringContaining('INSERT INTO membership_entitlement_grant_events'),
       expect.stringContaining('INSERT INTO membership_subscription_renewal_cycle_applications'), 'COMMIT',
     ])
   })
@@ -211,10 +229,14 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
     expect(f.transactionCalls.map(x => x.sql)).toEqual([
       'BEGIN', expect.stringContaining('FROM membership_subscription_renewal_cycle_applications'),
       expect.stringContaining('UPDATE membership_subscriptions SET plan_id'),
+      expect.stringContaining('FROM membership_entitlement_grants'),
+      expect.stringContaining('UPDATE membership_entitlement_grants SET expires_at'),
+      expect.stringContaining('INSERT INTO membership_entitlement_grant_events'),
       expect.stringContaining("UPDATE membership_subscription_renewal_cycle_applications SET outcome = 'ACTIVE'"),
       'COMMIT',
     ])
-    expect(f.transactionCalls[3]?.values).toEqual([6, originalPlanId, 1, updatedAt, 'rcy_' + 'd'.repeat(26), 5])
+    const promotion = f.transactionCalls.find((call) => call.sql.includes("UPDATE membership_subscription_renewal_cycle_applications SET outcome = 'ACTIVE'"))
+    expect(promotion?.values).toEqual([6, originalPlanId, 1, updatedAt, 'rcy_' + 'd'.repeat(26), 5])
   })
 
   it('rejects PAST_DUE receipt promotion when the subscription period start is not before the cycle', async () => {
@@ -256,6 +278,9 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
     expect(f.transactionCalls.map(x => x.sql)).toEqual([
       'BEGIN', expect.stringContaining('FROM membership_subscription_renewal_cycle_applications'),
       expect.stringContaining('UPDATE membership_subscriptions SET plan_id'),
+      expect.stringContaining('FROM membership_entitlement_grants'),
+      expect.stringContaining('UPDATE membership_entitlement_grants SET expires_at'),
+      expect.stringContaining('INSERT INTO membership_entitlement_grant_events'),
       expect.stringContaining("UPDATE membership_subscription_renewal_cycle_applications SET outcome = 'ACTIVE'"),
       'ROLLBACK',
     ])
@@ -265,8 +290,66 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
   it('rolls back when cycle receipt insertion conflicts after subscription CAS', async () => {
     const f = postgresPool(async (sql) => { if (sql === 'BEGIN' || sql === 'ROLLBACK') return { rows: [], rowCount: null }; if (sql.includes('UPDATE membership_subscriptions SET plan_id')) return { rows: [{ subscription_id: subscriptionId }], rowCount: 1 }; throw new Error('unexpected PostgreSQL statement') }, { receiptInsertRows: [] })
     await expect(applyRenewalSubscriptionUpdatePostgres(f.pool, input(false))).resolves.toBe('CAS_LOST')
-    expect(f.transactionCalls.map(x => x.sql)).toEqual(['BEGIN', expect.stringContaining('FROM membership_subscription_renewal_cycle_applications'), expect.stringContaining('UPDATE membership_subscriptions SET plan_id'), expect.stringContaining('INSERT INTO membership_subscription_renewal_cycle_applications'), 'ROLLBACK'])
+    expect(f.transactionCalls.map(x => x.sql)).toEqual([
+      'BEGIN', expect.stringContaining('FROM membership_subscription_renewal_cycle_applications'),
+      expect.stringContaining('UPDATE membership_subscriptions SET plan_id'),
+      expect.stringContaining('FROM membership_entitlement_grants'),
+      expect.stringContaining('UPDATE membership_entitlement_grants SET expires_at'),
+      expect.stringContaining('INSERT INTO membership_entitlement_grant_events'),
+      expect.stringContaining('INSERT INTO membership_subscription_renewal_cycle_applications'), 'ROLLBACK',
+    ])
     expect(f.transactionCalls.some(x => x.sql === 'COMMIT')).toBe(false)
+  })
+
+  it('revises every active exact-source grant before committing the renewal receipt', async () => {
+    const f = postgresPool(async (sql) => {
+      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [], rowCount: null }
+      if (sql.includes('UPDATE membership_subscriptions SET plan_id')) return { rows: [{ subscription_id: subscriptionId }], rowCount: 1 }
+      throw new Error('unexpected PostgreSQL statement')
+    }, { grantRows: [
+      { grant_id: 'grant_renewal_01', status: 'ACTIVE', version: 3, effective_at: oldStart, expires_at: cycleStart },
+      { grant_id: 'grant_renewal_02', status: 'ACTIVE', version: 8, effective_at: oldStart, expires_at: cycleStart },
+    ] })
+    await expect(applyRenewalSubscriptionUpdatePostgres(f.pool, input(false))).resolves.toBe('APPLIED')
+    const grantUpdates = f.transactionCalls.filter((call) => call.sql.startsWith('UPDATE membership_entitlement_grants SET expires_at'))
+    expect(grantUpdates).toHaveLength(2)
+    expect(grantUpdates[0]?.values).toEqual([cycleEnd, updatedAt, 'grant_renewal_01', subscriptionId, subscriberId, 3, cycleStart])
+    expect(grantUpdates[1]?.values).toEqual([cycleEnd, updatedAt, 'grant_renewal_02', subscriptionId, subscriberId, 8, cycleStart])
+    const grantEvents = f.transactionCalls.filter((call) => call.sql.startsWith('INSERT INTO membership_entitlement_grant_events'))
+    expect(grantEvents).toHaveLength(2)
+    expect(grantEvents[0]?.values.slice(7, 9)).toEqual([cycleStart, cycleEnd])
+    expect(f.transactionCalls.at(-2)?.sql).toContain('INSERT INTO membership_subscription_renewal_cycle_applications')
+    expect(f.transactionCalls.at(-1)?.sql).toBe('COMMIT')
+  })
+
+  it('rolls back subscription and cycle receipt when an exact-source grant period does not match the paid cycle boundary', async () => {
+    const f = postgresPool(async (sql) => {
+      if (sql === 'BEGIN' || sql === 'ROLLBACK' || sql === 'COMMIT') return { rows: [], rowCount: null }
+      if (sql.includes('UPDATE membership_subscriptions SET plan_id')) return { rows: [{ subscription_id: subscriptionId }], rowCount: 1 }
+      throw new Error('unexpected PostgreSQL statement')
+    }, { grantRows: [{
+      grant_id: 'grant_renewal_01', status: 'ACTIVE', version: 1,
+      effective_at: oldStart, expires_at: '2026-12-02T12:00:00.000Z',
+    }] })
+    await expect(applyRenewalSubscriptionUpdatePostgres(f.pool, input(false)))
+      .rejects.toThrow('W07_RENEWAL_OUTCOME_POSTGRES_UNAVAILABLE')
+    expect(f.transactionCalls.at(-1)?.sql).toBe('ROLLBACK')
+    expect(f.transactionCalls.some((call) => call.sql.includes('INSERT INTO membership_subscription_renewal_cycle_applications'))).toBe(false)
+  })
+
+  it('does not extend a terminal grant during successful renewal replay', async () => {
+    const f = postgresPool(async (sql) => {
+      if (sql === 'BEGIN' || sql === 'ROLLBACK' || sql === 'COMMIT') return { rows: [], rowCount: null }
+      if (sql.includes('UPDATE membership_subscriptions SET plan_id')) return { rows: [{ subscription_id: subscriptionId }], rowCount: 1 }
+      throw new Error('unexpected PostgreSQL statement')
+    }, { grantRows: [{
+      grant_id: 'grant_renewal_01', status: 'REFUNDED', version: 5,
+      effective_at: oldStart, expires_at: cycleStart,
+    }] })
+    await expect(applyRenewalSubscriptionUpdatePostgres(f.pool, input(false)))
+      .rejects.toThrow('W07_RENEWAL_OUTCOME_POSTGRES_UNAVAILABLE')
+    expect(f.transactionCalls.at(-1)?.sql).toBe('ROLLBACK')
+    expect(f.transactionCalls.some((call) => call.sql.startsWith('UPDATE membership_entitlement_grants SET expires_at'))).toBe(false)
   })
 
   it('rolls back and sanitizes database errors', async () => {

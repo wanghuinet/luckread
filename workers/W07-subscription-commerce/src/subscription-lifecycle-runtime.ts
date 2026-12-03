@@ -359,6 +359,76 @@ async function updateLifecycleFence(
   }
 }
 
+/**
+ * Keeps subscription-source grants in the same PostgreSQL transaction as the
+ * subscription lifecycle transition and its idempotency receipt. This prevents
+ * a completed lifecycle receipt from hiding a failed grant synchronization.
+ */
+async function syncSubscriptionSourceGrants(
+  client: W07WebhookPostgresClient,
+  input: {
+    subscriptionId: string
+    subscriberId: string
+    action: 'pause' | 'resume'
+    expiresAt: string
+    idempotencyHash: string
+    now: string
+  },
+): Promise<void> {
+  const grants = await client.query<{
+    grant_id: string
+    status: string
+    version: number
+    effective_at: string
+    expires_at: string | null
+  } & Record<string, unknown>>(
+    'SELECT grant_id, status, version, ' +
+    "to_char(effective_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS effective_at, " +
+    "CASE WHEN expires_at IS NULL THEN NULL ELSE to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') END AS expires_at " +
+    "FROM membership_entitlement_grants WHERE source_type = 'SUBSCRIPTION' AND source_id = $1 AND beneficiary_id = $2 ORDER BY grant_id FOR UPDATE",
+    [input.subscriptionId, input.subscriberId],
+  )
+  if (grants.rows.length === 0) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+
+  const nextStatus = input.action === 'pause' ? 'SUSPENDED' : 'ACTIVE'
+  const reason = input.action === 'pause' ? 'subscription paused' : 'subscription resumed'
+  const correlationId = 'subscription-lifecycle:' + input.idempotencyHash
+  for (const grant of grants.rows) {
+    // Terminal source grants are immutable: lifecycle replay must never revive
+    // an expired, refunded, or revoked entitlement.
+    if (['EXPIRED', 'REVOKED', 'REFUNDED'].includes(grant.status)) continue
+    if (grant.status !== (input.action === 'pause' ? 'ACTIVE' : 'SUSPENDED')) {
+      throw new SubscriptionRuntimeError('CONFLICT', 409)
+    }
+    if (Date.parse(input.expiresAt) <= Date.parse(grant.effective_at)) {
+      throw new SubscriptionRuntimeError('CONFLICT', 409)
+    }
+    const fingerprint = await hash(JSON.stringify([
+      grant.grant_id, grant.version, nextStatus, reason, null, correlationId,
+      input.action === 'resume' ? input.expiresAt : grant.expires_at,
+    ]))
+    const idempotencyKey = 'subscription-lifecycle:' + input.idempotencyHash + ':' + grant.grant_id
+    const changed = await client.query<{ grant_id: string; version: number } & Record<string, unknown>>(
+      'UPDATE membership_entitlement_grants SET status = $1, ' +
+      'expires_at = CASE WHEN $1 = \'ACTIVE\' THEN $2::timestamptz ELSE expires_at END, ' +
+      'revoke_reason = NULL, version = version + 1, updated_at = $3::timestamptz ' +
+      'WHERE grant_id = $4 AND source_type = \'SUBSCRIPTION\' AND source_id = $5 AND beneficiary_id = $6 ' +
+      'AND status = $7 AND version = $8 RETURNING grant_id, version',
+      [nextStatus, input.expiresAt, input.now, grant.grant_id, input.subscriptionId,
+       input.subscriberId, grant.status, grant.version],
+    )
+    if (changed.rows.length !== 1) throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
+    await client.query(
+      'INSERT INTO membership_entitlement_grant_events ' +
+      '(event_id, grant_id, grant_version, from_status, to_status, actor_id, reason, idempotency_key, request_fingerprint, correlation_id, expires_at_before, expires_at_after, created_at) ' +
+      'VALUES ($1, $2, $3, $4, $5, NULL, $6, $7, $8, $9, $10::timestamptz, $11::timestamptz, $12::timestamptz)',
+      ['gev_' + crypto.randomUUID(), grant.grant_id, changed.rows[0]!.version, grant.status,
+       nextStatus, reason, idempotencyKey, fingerprint, correlationId, grant.expires_at,
+       input.action === 'resume' ? input.expiresAt : grant.expires_at, input.now],
+    )
+  }
+}
+
 async function finalizePause(
   membershipStore: W07WebhookPostgresPool,
   input: {
@@ -397,6 +467,11 @@ async function finalizePause(
       operation: 'PAUSE', fromStatus: 'PAUSING', toStatus: 'PAUSED',
       fromVersion: row.version, toVersion: next.version, now: input.now,
       metadata: { remainingSeconds: row.pause_remaining_seconds },
+    })
+    await syncSubscriptionSourceGrants(client, {
+      subscriptionId: row.subscription_id, subscriberId: input.subscriberId,
+      action: 'pause', expiresAt: row.current_period_end,
+      idempotencyHash: input.idempotencyHash, now: input.now,
     })
     const response = responseFromRow(next)
     await completeReceipt(client, input.subscriberId, input.idempotencyHash, response, input.now)
@@ -583,6 +658,13 @@ async function applySimpleLifecycle(
       throw new SubscriptionRuntimeError('CONFLICT', 409)
     }
     if (!updated) throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
+    if (input.action === 'resume') {
+      await syncSubscriptionSourceGrants(client, {
+        subscriptionId: row.subscription_id, subscriberId: input.subscriberId,
+        action: 'resume', expiresAt: updated.current_period_end,
+        idempotencyHash: input.idempotencyHash, now: input.now,
+      })
+    }
     if (updated.version !== row.version) {
       await writeAudit(client, {
         subscriptionId: row.subscription_id, subscriberId: input.subscriberId,

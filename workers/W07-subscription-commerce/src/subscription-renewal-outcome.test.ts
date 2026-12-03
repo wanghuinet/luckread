@@ -56,6 +56,8 @@ class MemoryStore {
   pendingScanLimit: number | null = null;
   failPendingScan = false;
   failSubscriptionCas = false;
+  grants = [{ grant_id: 'grant_renewal_01', status: 'ACTIVE', version: 1, effective_at: START, expires_at: CYCLE_START }];
+  grantEvents: Array<{ sql: string; values: unknown[] }> = [];
 
   constructor(
     public cycle: Cycle | null,
@@ -144,6 +146,28 @@ function membershipPoolFor(store: MemoryStore): W07WebhookPostgresPool {
   ) => {
     if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') {
       return { rows: [] as Row[], rowCount: 0 };
+    }
+    if (sql.includes('FROM membership_entitlement_grants')) {
+      const [subscriptionId, beneficiaryId] = values;
+      if (store.subscription?.subscription_id !== subscriptionId || store.subscription.subscriber_id !== beneficiaryId) {
+        return { rows: [] as Row[], rowCount: 0 };
+      }
+      return { rows: store.grants.map((grant) => ({ ...grant } as Row)), rowCount: store.grants.length };
+    }
+    if (sql.startsWith('UPDATE membership_entitlement_grants SET expires_at')) {
+      const [, , grantId, subscriptionId, beneficiaryId, expectedVersion, expectedExpiry] = values;
+      const grant = store.grants.find((entry) => entry.grant_id === grantId);
+      if (!grant || store.subscription?.subscription_id !== subscriptionId || store.subscription.subscriber_id !== beneficiaryId ||
+          grant.version !== expectedVersion || grant.status !== 'ACTIVE' || grant.expires_at !== expectedExpiry) {
+        return { rows: [] as Row[], rowCount: 0 };
+      }
+      grant.expires_at = String(values[0]);
+      grant.version += 1;
+      return { rows: [{ grant_id: grantId, version: grant.version } as Row], rowCount: 1 };
+    }
+    if (sql.startsWith('INSERT INTO membership_entitlement_grant_events')) {
+      store.grantEvents.push({ sql, values: [...values] });
+      return { rows: [] as Row[], rowCount: 1 };
     }
     if (sql.includes('FROM membership_subscription_renewal_cycle_applications')) {
       return { rows: [] as Row[], rowCount: 0 };
@@ -278,10 +302,14 @@ describe('Neon finance renewal outcome to Neon membership Subscription synchroni
       status: 'ACTIVE', current_period_start: CYCLE_START, current_period_end: CYCLE_END, version: 4,
     });
     expect(e.financeStore.cycle).toMatchObject({ subscription_sync_state: 'APPLIED', subscription_sync_error_code: null });
+    expect(e.membershipStore.grants[0]).toMatchObject({ status: 'ACTIVE', expires_at: CYCLE_END, version: 2 });
+    expect(e.membershipStore.grantEvents).toHaveLength(1);
 
     const replay = await syncTerminalRenewalCycleToSubscription(e.value, CYCLE_ID, syncDependencies(e));
     expect(replay.outcome).toBe('ALREADY_APPLIED');
     expect(e.membershipStore.subscription?.version).toBe(4);
+    expect(e.membershipStore.grants[0]).toMatchObject({ status: 'ACTIVE', expires_at: CYCLE_END, version: 2 });
+    expect(e.membershipStore.grantEvents).toHaveLength(1);
   });
 
   it('keeps Finance pending when the membership subscription CAS loses a concurrent update', async () => {
@@ -305,6 +333,8 @@ describe('Neon finance renewal outcome to Neon membership Subscription synchroni
       status: 'PAST_DUE', current_period_start: START, current_period_end: CYCLE_START, version: 4,
     });
     expect(e.financeStore.cycle).toMatchObject({ subscription_sync_state: 'APPLIED' });
+    expect(e.membershipStore.grants[0]).toMatchObject({ status: 'ACTIVE', expires_at: CYCLE_START, version: 1 });
+    expect(e.membershipStore.grantEvents).toHaveLength(0);
   });
 
   it('does not reactivate canceled or paused subscriptions after a late successful payment', async () => {

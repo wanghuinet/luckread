@@ -14,6 +14,7 @@ type Row = {
   pause_remaining_seconds: number | null
   version: number
 }
+type GrantRow = { grant_id: string; status: string; version: number; effective_at: string; expires_at: string | null }
 type Receipt = {
   request_fingerprint: string
   expected_subscription_version: number
@@ -38,6 +39,8 @@ class MemoryLifecyclePool implements W07WebhookPostgresPool {
     version: 7,
   }
   receipts = new Map<string, Receipt>()
+  grants: GrantRow[] = [{ grant_id: 'grant_sub_1', status: 'ACTIVE', version: 1, effective_at: '2026-11-27T12:00:00.000Z', expires_at: PERIOD_END }]
+  grantEvents: Array<{ sql: string; values: unknown[] }> = []
   audits: Array<Record<string, unknown>> = []
   scheduledChange: {
     status: 'SCHEDULED' | 'CANCELLED'
@@ -62,14 +65,14 @@ class MemoryLifecyclePool implements W07WebhookPostgresPool {
 
   async connect(): Promise<W07WebhookPostgresClient> {
     const pool = this
-    let snapshot: { row: Row; receipts: Map<string, Receipt>; audits: Array<Record<string, unknown>>; scheduledChange: MemoryLifecyclePool['scheduledChange'] } | null = null
+    let snapshot: { row: Row; receipts: Map<string, Receipt>; grants: GrantRow[]; grantEvents: Array<{ sql: string; values: unknown[] }>; audits: Array<Record<string, unknown>>; scheduledChange: MemoryLifecyclePool['scheduledChange'] } | null = null
     return {
       query: async <RowType extends Record<string, unknown> = Record<string, unknown>>(
         sql: string,
         values: unknown[] = [],
       ) => {
         if (sql === 'BEGIN') {
-          snapshot = { row: structuredClone(pool.row), receipts: structuredClone(pool.receipts), audits: structuredClone(pool.audits), scheduledChange: structuredClone(pool.scheduledChange) }
+          snapshot = { row: structuredClone(pool.row), receipts: structuredClone(pool.receipts), grants: structuredClone(pool.grants), grantEvents: structuredClone(pool.grantEvents), audits: structuredClone(pool.audits), scheduledChange: structuredClone(pool.scheduledChange) }
           return { rows: [] as RowType[], rowCount: 0 }
         }
         if (sql === 'COMMIT') {
@@ -80,6 +83,8 @@ class MemoryLifecyclePool implements W07WebhookPostgresPool {
           if (snapshot) {
             pool.row = snapshot.row
             pool.receipts = snapshot.receipts
+            pool.grants = snapshot.grants
+            pool.grantEvents = snapshot.grantEvents
             pool.audits = snapshot.audits
             pool.scheduledChange = snapshot.scheduledChange
           }
@@ -96,6 +101,26 @@ class MemoryLifecyclePool implements W07WebhookPostgresPool {
     sql: string,
     values: unknown[],
   ): Promise<{ rows: Array<Record<string, unknown>>; rowCount: number | null }> {
+    if (sql.includes('FROM membership_entitlement_grants')) {
+      const [subscriptionId, beneficiaryId] = values
+      const rows = this.row.subscription_id === subscriptionId && this.row.subscriber_id === beneficiaryId
+        ? this.grants.map((grant) => structuredClone(grant)) : []
+      return { rows, rowCount: rows.length }
+    }
+    if (sql.startsWith('UPDATE membership_entitlement_grants SET status = $1')) {
+      const [status, expiresAt, , grantId, subscriptionId, beneficiaryId, expectedStatus, expectedVersion] = values
+      const grant = this.grants.find((entry) => entry.grant_id === grantId)
+      if (!grant || this.row.subscription_id !== subscriptionId || this.row.subscriber_id !== beneficiaryId ||
+          grant.status !== expectedStatus || grant.version !== expectedVersion) return { rows: [], rowCount: 0 }
+      grant.status = String(status)
+      if (status === 'ACTIVE') grant.expires_at = String(expiresAt)
+      grant.version += 1
+      return { rows: [{ grant_id: grant.grant_id, version: grant.version }], rowCount: 1 }
+    }
+    if (sql.startsWith('INSERT INTO membership_entitlement_grant_events')) {
+      this.grantEvents.push({ sql, values: [...values] })
+      return { rows: [], rowCount: 1 }
+    }
     if (sql.includes('FROM membership_subscription_lifecycle_operation_receipts')) {
       const key = String(values[0]) + ':' + String(values[1])
       const receipt = this.receipts.get(key)
@@ -256,7 +281,33 @@ describe('W07 subscription lifecycle runtime', () => {
     expect(result.data.status).toBe('PAUSED')
     expect(membership.row.pause_remaining_seconds).toBe(2_592_000)
     expect(membership.row.current_period_end).toBe(PERIOD_END)
+    expect(membership.grants[0]).toMatchObject({ status: 'SUSPENDED', version: 2, expires_at: PERIOD_END })
+    expect(membership.grantEvents).toHaveLength(1)
     expect(membership.audits.map((event) => event.values?.[3])).toEqual(['PAUSE', 'PAUSE'])
+  })
+
+  it('never revives a terminal grant while pausing and resuming the same subscription source', async () => {
+    membership.grants.push({ grant_id: 'grant_expired_1', status: 'EXPIRED', version: 4,
+      effective_at: '2026-10-01T00:00:00.000Z', expires_at: '2026-11-01T00:00:00.000Z' })
+    const paused = await call(membership, 'pause', 'pause-terminal-source', 7)
+    const resumed = await call(membership, 'resume', 'resume-terminal-source', paused.data.version)
+    expect(resumed.data.status).toBe('ACTIVE')
+    expect(membership.grants.find((grant) => grant.grant_id === 'grant_expired_1'))
+      .toMatchObject({ status: 'EXPIRED', version: 4, expires_at: '2026-11-01T00:00:00.000Z' })
+  })
+
+  it('keeps the pause receipt pending and rolls back PAUSED when source grants cannot be synchronized', async () => {
+    membership.grants = []
+    await expect(call(membership, 'pause', 'pause-grant-recovery', 7))
+      .rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 })
+    expect(membership.row.status).toBe('PAUSING')
+    expect([...membership.receipts.values()][0]?.result_status).toBe('PENDING')
+    membership.grants = [{ grant_id: 'grant_sub_1', status: 'ACTIVE', version: 1,
+      effective_at: '2026-11-27T12:00:00.000Z', expires_at: PERIOD_END }]
+    const recovered = await call(membership, 'pause', 'pause-grant-recovery', 7)
+    expect(recovered.data.status).toBe('PAUSED')
+    expect(membership.grants[0]?.status).toBe('SUSPENDED')
+    expect([...membership.receipts.values()][0]?.result_status).not.toBe('PENDING')
   })
 
   it('does not complete a pause while a provider renewal is in flight and allows safe retry', async () => {
@@ -279,6 +330,10 @@ describe('W07 subscription lifecycle runtime', () => {
     expect(resumed.data.currentPeriodStart).toBe(NOW)
     expect(resumed.data.currentPeriodEnd).toBe(PERIOD_END)
     expect(membership.row.pause_remaining_seconds).toBeNull()
+    expect(membership.grants[0]).toMatchObject({ status: 'ACTIVE', version: 3, expires_at: PERIOD_END })
+    expect(membership.grantEvents).toHaveLength(2)
+    expect(membership.grantEvents[1]?.values?.[10]).toBe(PERIOD_END)
+    expect(membership.grantEvents[1]?.values?.[11]).toBe(NOW)
   })
 
   it('moves a scheduled downgrade to the extended period boundary when a paused subscription resumes', async () => {
@@ -296,6 +351,7 @@ describe('W07 subscription lifecycle runtime', () => {
       new MemoryFinancePool(false), new Date('2026-12-07T12:00:00.000Z'),
     )
     expect(resumed.data.currentPeriodEnd).toBe('2027-01-06T12:00:00.000Z')
+    expect(membership.grants[0]).toMatchObject({ status: 'ACTIVE', expires_at: '2027-01-06T12:00:00.000Z' })
     expect(membership.scheduledChange).toMatchObject({
       status: 'SCHEDULED',
       expected_subscription_version: resumed.data.version,
@@ -323,6 +379,7 @@ describe('W07 subscription lifecycle runtime', () => {
     expect(result.data.status).toBe('ACTIVE')
     expect(result.data.cancelAt).toBe(PERIOD_END)
     expect(membership.row.version).toBe(8)
+    expect(membership.grants[0]).toMatchObject({ status: 'ACTIVE', expires_at: PERIOD_END })
   })
 
   it('keeps a cancellation receipt pending while an already-submitted renewal reconciles', async () => {
@@ -342,6 +399,7 @@ describe('W07 subscription lifecycle runtime', () => {
     const paused = await call(membership, 'pause', 'pause-key-4', 7)
     const canceled = await call(membership, 'cancel', 'cancel-key-4', paused.data.version)
     expect(canceled.data.status).toBe('CANCELED')
+    expect(membership.grants[0]).toMatchObject({ status: 'SUSPENDED', expires_at: PERIOD_END })
     await expect(call(membership, 'resume', 'resume-key-4', canceled.data.version))
       .rejects.toMatchObject({ code: 'CONFLICT', status: 409 })
   })
