@@ -333,7 +333,7 @@ describe('W07 subscription lifecycle runtime', () => {
     expect(membership.grants[0]).toMatchObject({ status: 'ACTIVE', version: 3, expires_at: PERIOD_END })
     expect(membership.grantEvents).toHaveLength(2)
     expect(membership.grantEvents[1]?.values?.[10]).toBe(PERIOD_END)
-    expect(membership.grantEvents[1]?.values?.[11]).toBe(PERIOD_END)
+    expect(membership.grantEvents[1]?.values?.[11]).toBe(NOW)
   })
 
   it('moves a scheduled downgrade to the extended period boundary when a paused subscription resumes', async () => {
