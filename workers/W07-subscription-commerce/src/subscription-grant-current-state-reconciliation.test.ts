@@ -12,7 +12,7 @@ const grant = {
   owner_type: 'CREATOR', owner_id: 'creator_1', source_type: 'SUBSCRIPTION',
   source_id: 'sub_1', entitlement_key: 'creator.membership',
   resource_scope_type: 'CREATOR', resource_scope_id: 'creator_1',
-  status: 'ACTIVE', effective_at: '2026-12-01T00:00:00.000Z',
+  status: 'ACTIVE', version: '1', effective_at: '2026-12-01T00:00:00.000Z',
   expires_at: '2027-01-01T00:00:00.000Z',
 }
 const events = [{
@@ -43,20 +43,20 @@ describe('subscription Grant current-state reconciliation', () => {
   })
   it('requires reconciliation for a paused subscription with an active Grant', async () => {
     const result = await reconcileSubscriptionGrantCurrentState(
-      pool({ ...subscription, status: 'PAUSED' }).value)
+      pool({ ...subscription, status: 'PAUSED' }).value, 'sub_1')
     expect(result.issues[0]?.reasonCode).toBe('GRANT_LIFECYCLE_STATUS_MISMATCH')
   })
   it('requires reconciliation for a mismatched creator scope or period', async () => {
     const result = await reconcileSubscriptionGrantCurrentState(
-      pool(subscription, [{ ...grant, resource_scope_id: 'creator_other' }]).value)
+      pool(subscription, [{ ...grant, resource_scope_id: 'creator_other' }]).value, 'sub_1')
     expect(result.issues[0]?.reasonCode).toBe('GRANT_SUBSCRIPTION_IDENTITY_MISMATCH')
     const period = await reconcileSubscriptionGrantCurrentState(
-      pool(subscription, [{ ...grant, expires_at: '2027-02-01T00:00:00.000Z' }]).value)
+      pool(subscription, [{ ...grant, expires_at: '2027-02-01T00:00:00.000Z' }]).value, 'sub_1')
     expect(period.issues[0]?.reasonCode).toBe('GRANT_PERIOD_MISMATCH')
   })
   it('never treats a canceled or expired subscription as an active entitlement', async () => {
     const result = await reconcileSubscriptionGrantCurrentState(
-      pool({ ...subscription, status: 'CANCELED' }).value)
+      pool({ ...subscription, status: 'CANCELED' }).value, 'sub_1')
     expect(result.issues[0]?.reasonCode).toBe('TERMINAL_SUBSCRIPTION_HAS_NONTERMINAL_GRANT')
   })
   it('fails closed for missing subscription or source Grants', async () => {
