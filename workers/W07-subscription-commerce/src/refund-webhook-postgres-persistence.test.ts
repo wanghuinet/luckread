@@ -213,7 +213,7 @@ const dependencies = {
 const PAYLOAD_HASH = 'a'.repeat(64)
 
 describe('W07 native PostgreSQL Hyperswitch refund webhook', () => {
-  it('persists a successful refund but requires entitlement-policy reconciliation before acknowledging completion', async () => {
+  it('persists a successful refund but waits for exact-order grant reconciliation', async () => {
     const parsed = envelope()
     const fake = fakePool()
     const result = await persistHyperswitchRefundEnvelopePostgres(
@@ -232,7 +232,7 @@ describe('W07 native PostgreSQL Hyperswitch refund webhook', () => {
       'SUCCEEDED', PROVIDER_UPDATED, NOW, REFUND_ID, 2, MERCHANT, PAYMENT_ID, 300, 'USD',
     ])
     expect(fake.receipt?.state).toBe('RECONCILIATION_REQUIRED')
-    expect(fake.receipt?.outcome_code).toBe('REFUND_ENTITLEMENT_POLICY_NOT_ADMITTED')
+    expect(fake.receipt?.outcome_code).toBe('REFUND_SOURCE_GRANT_RECONCILIATION_PENDING')
     expect(fake.refund?.status).toBe('SUCCEEDED')
     expect(fake.refund?.version).toBe('3')
     expect(fake.calls.at(-1)?.sql).toBe('COMMIT')
