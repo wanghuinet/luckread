@@ -1,5 +1,6 @@
 import { assertW09AuditEventStatement } from '../../W09-platform/src/audit-event-postgres-adapter.js'
 import type { W06ModerationPostgresPool } from './moderation-postgres-pool.js'
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 
 export type PolicyEvidenceKind = 'LEGAL_REVIEW' | 'TAX_REVIEW' | 'PROVIDER_CAPABILITY'
 export type PolicyEvidenceRef = Readonly<{ kind: PolicyEvidenceKind; reference: string }>
@@ -19,7 +20,7 @@ const validText = (v: unknown, max: number): v is string =>
 const validTuple = (v: PolicyReviewTuple) =>
   /^jpv_[A-Za-z0-9_-]{12,100}$/.test(v.policyId) &&
   Number.isSafeInteger(v.policyVersion) && v.policyVersion > 0 &&
-  /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(v.marketCode) &&
+  isCatalogMarketCode(v.marketCode) &&
   ['PAID_ARTICLE','PAID_VIDEO','MEMBERSHIP','SUBSCRIPTION'].includes(v.productType) &&
   ['INITIAL','RENEWAL','UPGRADE','DOWNGRADE','REFUND','DISPUTE'].includes(v.transactionType) &&
   /^[a-f0-9]{64}$/.test(v.policyHash)
