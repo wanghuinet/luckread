@@ -46,9 +46,11 @@ describe('subscription Grant event history reconciliation', () => {
   it('rejects broken status transitions and terminal-state resurrection in history', async () => {
     const broken = [
       events[0],
-      { ...events[1], from_status: 'REFUNDED', to_status: 'ACTIVE', expires_at_before: null, expires_at_after: null },
+      { ...events[1], from_status: 'ACTIVE', to_status: 'REFUNDED', expires_at_before: null, expires_at_after: null },
+      { ...events[1], grant_version: '3', from_status: 'REFUNDED', to_status: 'ACTIVE',
+        idempotency_key: 'resurrect_1', expires_at_before: null, expires_at_after: null },
     ]
-    const fake = pool([{ ...grant, status: 'ACTIVE' }], broken)
+    const fake = pool([{ ...grant, version: '3', status: 'ACTIVE' }], broken)
     const result = await reconcileSubscriptionGrantEventHistory(fake.value, 'sub_1')
     expect(result.issues[0]?.reasonCode).toBe('GRANT_EVENT_TRANSITION_INVALID')
   })
