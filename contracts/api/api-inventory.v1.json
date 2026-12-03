@@ -415,7 +415,7 @@
         "AUTHZ-003",
         "MON-006"
       ],
-      "schema_ref": "contracts/api/admin-complimentary-entitlement-grant.v1.json#/operations/0"
+      "schema_ref": "contracts/api/admin-complimentary-entitlement-grant.v1.json"
     }
   },
   "operation_overrides": {
