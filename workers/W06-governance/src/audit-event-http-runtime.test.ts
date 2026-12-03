@@ -339,8 +339,8 @@ describe('W06 direct AuditEvent HTTP persistence', () => {
     )
     const first = await worker.fetch(makeRequest(body, 'req_admin_grant_first'), env as never)
     expect(first.status).toBe(201)
-    const firstResult = await first.json() as { eventId: string; occurredAt: string; replayed: boolean }
-    expect(firstResult).toMatchObject({ eventId: body.eventId, replayed: false })
+    const firstResult = await first.json() as { eventId: string; occurredAt: string; correlationId: string; replayed: boolean }
+    expect(firstResult).toMatchObject({ eventId: body.eventId, correlationId: 'corr_admin_grant', replayed: false })
     expect(fake.rows.get(body.eventId)).toMatchObject({
       actor: { actorId: 'platform_admin_1', actorType: 'admin', layer: 'L7' },
       action: 'membership.entitlement.admin_complimentary.requested',
@@ -363,6 +363,7 @@ describe('W06 direct AuditEvent HTTP persistence', () => {
     await expect(replay.json()).resolves.toMatchObject({
       eventId: body.eventId,
       occurredAt: firstResult.occurredAt,
+      correlationId: firstResult.correlationId,
       replayed: true,
     })
     expect(fake.append).toHaveBeenCalledOnce()
