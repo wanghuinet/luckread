@@ -53,7 +53,7 @@ describe('W07 admin complimentary Grant orchestration', () => {
   it('rejects a changed request that reuses the same administrator idempotency key', async () => {
     const w06 = { fetch: vi.fn(async () => new Response(JSON.stringify({ error: 'AUDIT_EVENT_CONFLICT' }), { status: 409 })) }
     await expect(createAdminComplimentaryGrant({ ...input, reason: 'changed business facts', w06 }))
-      .rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' })
+      .rejects.toMatchObject({ code: 'CONFLICT' })
     expect(createGrant).not.toHaveBeenCalled()
   })
 
