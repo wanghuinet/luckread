@@ -1,5 +1,6 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import { SubscriptionRuntimeError } from './subscription-runtime.js'
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 
 export type ActiveCreatorMarketAdmission = Readonly<{
   creatorId: string
@@ -28,8 +29,6 @@ export type ActiveCreatorMarketAdmission = Readonly<{
 }>
 
 type AdmissionRow = Record<string, unknown>
-
-const MARKET_CODE_PATTERN = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/
 
 function unavailable(): never {
   // Do not disclose whether a creator, merchant or market exists in another scope.
@@ -70,7 +69,7 @@ export async function resolveActiveCreatorMarketAdmission(
   verifyJurisdictionPolicyDecision: JurisdictionPolicyDecisionVerifier,
 ): Promise<ActiveCreatorMarketAdmission> {
   if (typeof creatorId !== 'string' || creatorId.length < 1 || creatorId.length > 128 ||
-      !MARKET_CODE_PATTERN.test(marketCode)) {
+      !isCatalogMarketCode(marketCode)) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   }
 
