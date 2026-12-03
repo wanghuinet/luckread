@@ -85,6 +85,8 @@ export async function reconcileSubscriptionGrantCurrentState(
     : ['ACTIVE', 'TRIALING', 'PAST_DUE'].includes(subscription.status) ? 'ACTIVE' : null
   if (!validId(subscription.subscriber_id) || !validId(subscription.creator_id) ||
       !validId(subscription.current_period_start) || !validId(subscription.current_period_end) ||
+      !Number.isFinite(Date.parse(subscription.current_period_start)) ||
+      !Number.isFinite(Date.parse(subscription.current_period_end)) ||
       Date.parse(subscription.current_period_end) <= Date.parse(subscription.current_period_start)) {
     issues.push({ grantId: '', reasonCode: 'SUBSCRIPTION_IDENTITY_OR_PERIOD_INVALID' })
   }
@@ -115,7 +117,11 @@ export async function reconcileSubscriptionGrantCurrentState(
         reason = 'GRANT_PERIOD_MISMATCH'
       }
     }
-    if (!reason && ['CANCELED', 'EXPIRED'].includes(subscription.status) && !terminal.has(grant.status)) {
+    if (!reason && subscription.status === 'CANCELED' &&
+        !terminal.has(grant.status) && grant.status !== 'SUSPENDED') {
+      reason = 'TERMINAL_SUBSCRIPTION_HAS_NONTERMINAL_GRANT'
+    }
+    if (!reason && subscription.status === 'EXPIRED' && !terminal.has(grant.status)) {
       reason = 'TERMINAL_SUBSCRIPTION_HAS_NONTERMINAL_GRANT'
     }
     if (reason) issues.push({ grantId: validId(grant.grant_id) ? grant.grant_id : '', reasonCode: reason })
