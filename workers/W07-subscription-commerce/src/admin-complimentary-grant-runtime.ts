@@ -24,7 +24,7 @@ type Input = Readonly<{
   now: string
 }>
 const validText = (v: unknown, max = 256): v is string =>
-  typeof v === 'string' && v.length > 0 && v.length <= max && v.trim() === v && !/[\\u0000-\\u001f\\u007f]/.test(v)
+  typeof v === 'string' && v.length > 0 && v.length <= max && v.trim() === v && !/[\u0000-\u001f\u007f]/.test(v)
 const digest = async (value: unknown) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
   new TextEncoder().encode(JSON.stringify(value)))), b => b.toString(16).padStart(2, '0')).join('')
 
@@ -48,12 +48,11 @@ export async function createAdminComplimentaryGrant(input: Input) {
   const grantId = 'grt_admin_complimentary_' + key
   const sourceId = 'admin_complimentary_' + key
   const eventId = 'evt_admin_complimentary_' + key
-  const effectiveAt = new Date(input.now).toISOString()
   const expiresAt = new Date(input.expiresAt).toISOString()
   const auditBody = {
     eventId, grantId, beneficiaryId: input.beneficiaryId, creatorId: input.creatorId, sourceId,
     entitlementKey: input.entitlementKey, resourceScopeType: 'CREATOR', resourceScopeId: input.creatorId,
-    effectiveAt, expiresAt, reason: input.reason, idempotencyKey: input.idempotencyKey,
+    expiresAt, reason: input.reason, idempotencyKey: input.idempotencyKey,
   }
   let audit: Response
   try {
@@ -76,9 +75,12 @@ export async function createAdminComplimentaryGrant(input: Input) {
   }
   const auditResult: unknown = await audit.json().catch(() => null)
   if (!audit.ok || !auditResult || typeof auditResult !== 'object' ||
-      (auditResult as Record<string, unknown>).eventId !== eventId) {
+      (auditResult as Record<string, unknown>).eventId !== eventId ||
+      typeof (auditResult as Record<string, unknown>).occurredAt !== 'string' ||
+      !Number.isFinite(Date.parse((auditResult as Record<string, unknown>).occurredAt as string))) {
     throw new AdminComplimentaryGrantError('SERVICE_UNAVAILABLE', 503)
   }
+  const effectiveAt = new Date((auditResult as Record<string, unknown>).occurredAt as string).toISOString()
   const grant: CreateGrantInput = {
     grantId, subjectId: input.beneficiaryId, beneficiaryId: input.beneficiaryId,
     ownerType: 'CREATOR', ownerId: input.creatorId, sourceType: 'ADMIN_COMPLIMENTARY', sourceId,
