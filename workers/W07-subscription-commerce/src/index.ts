@@ -1138,6 +1138,10 @@ export default {
       const result = await getSubscription(membershipReadStore, principal, operation.subscriptionId)
       return json({ data: result, requestId: crypto.randomUUID() }, 200, result.etag)
     } catch (error) {
+      if (error instanceof AdminComplimentaryGrantError) {
+        return json({ error: { code: error.code, message: error.code === 'VALIDATION_FAILED' ? 'invalid complimentary grant request' :
+          error.code === 'PERMISSION_DENIED' ? 'permission denied' : 'service unavailable', details: {} }, requestId: crypto.randomUUID() }, error.status)
+      }
       if (error instanceof CreatorMarketDeclarationError) {
         const message = error.code === 'VALIDATION_FAILED' ? 'validation failed' :
           error.code === 'RESOURCE_NOT_FOUND' ? 'merchant not found' :
