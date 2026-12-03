@@ -107,6 +107,7 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'media.upload',
   'comment.create',
   'subscription.manage.any',
+  'entitlement.grant.complimentary',
   'order.create',
   'payment.refund',
   'membership.plan.create.own',
