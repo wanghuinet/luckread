@@ -26,6 +26,9 @@ const REQUIRED_MEMBERSHIP_TABLES = [
   'membership_plans',
   'membership_plan_versions',
   'membership_subscription_scheduled_plan_changes',
+  'membership_entitlement_grants',
+  'membership_entitlement_grant_events',
+  'membership_subscription_lifecycle_audit',
 ] as const;
 
 const REQUIRED_FINANCE_TABLES = [
