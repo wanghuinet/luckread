@@ -1,3 +1,4 @@
+import { sha256BytesToHex } from '../../W10-async/src/canonical-json-idempotency.js'
 import type { W07WebhookPostgresClient, W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import type { ScheduledSubscriptionPlanDowngrade } from './subscription-plan-change-schedule.js'
 import type { SubscriptionOutcomeRow } from './subscription-renewal-outcome.js'
@@ -131,6 +132,60 @@ async function updateSubscriptionForRenewalPostgres(
   return result.rows.length === 1
 }
 
+async function reviseRenewedSubscriptionGrants(
+  client: W07WebhookPostgresClient,
+  cycle: ApplyRenewalSubscriptionUpdateInput['cycle'],
+  now: string,
+): Promise<void> {
+  const grants = await client.query<{
+    grant_id: string
+    status: string
+    version: number
+    effective_at: string
+    expires_at: string | null
+  } & Record<string, unknown>>(
+    'SELECT grant_id, status, version, ' +
+    "to_char(effective_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS effective_at, " +
+    "CASE WHEN expires_at IS NULL THEN NULL ELSE to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') END AS expires_at " +
+    "FROM membership_entitlement_grants WHERE source_type = 'SUBSCRIPTION' AND source_id = $1 AND beneficiary_id = $2 ORDER BY grant_id FOR UPDATE",
+    [cycle.subscription_id, cycle.subscriber_id],
+  )
+  if (grants.rows.length === 0) throw new Error('W07_RENEWAL_GRANT_SOURCE_MISSING')
+  let revisedCount = 0
+  for (const grant of grants.rows) {
+    if (['EXPIRED', 'REVOKED', 'REFUNDED'].includes(grant.status)) continue
+    if (grant.status !== 'ACTIVE' || grant.expires_at !== cycle.cycle_start ||
+        Date.parse(cycle.cycle_end) <= Date.parse(grant.effective_at)) {
+      throw new Error('W07_RENEWAL_GRANT_PERIOD_MISMATCH')
+    }
+    const reason = 'verified subscription renewal payment'
+    const correlationId = 'subscription-renewal:' + cycle.cycle_id
+    const idempotencyKey = 'subscription-renewal:' + cycle.cycle_id + ':' + grant.grant_id
+    const fingerprint = await sha256BytesToHex(new TextEncoder().encode(JSON.stringify([
+      grant.grant_id, grant.version, 'ACTIVE', reason, null, correlationId,
+      grant.expires_at, cycle.cycle_end,
+    ])))
+    const updated = await client.query<{ grant_id: string; version: number } & Record<string, unknown>>(
+      'UPDATE membership_entitlement_grants SET expires_at = $1::timestamptz, ' +
+      'version = version + 1, updated_at = $2::timestamptz ' +
+      "WHERE grant_id = $3 AND source_type = 'SUBSCRIPTION' AND source_id = $4 AND beneficiary_id = $5 " +
+      "AND status = 'ACTIVE' AND version = $6 AND expires_at = $7::timestamptz RETURNING grant_id, version",
+      [cycle.cycle_end, now, grant.grant_id, cycle.subscription_id, cycle.subscriber_id,
+       grant.version, cycle.cycle_start],
+    )
+    if (updated.rows.length !== 1) throw new Error('W07_RENEWAL_GRANT_CAS_LOST')
+    await client.query(
+      'INSERT INTO membership_entitlement_grant_events ' +
+      '(event_id, grant_id, grant_version, from_status, to_status, actor_id, reason, idempotency_key, request_fingerprint, correlation_id, expires_at_before, expires_at_after, created_at) ' +
+      'VALUES ($1, $2, $3, \'ACTIVE\', \'ACTIVE\', NULL, $4, $5, $6, $7, $8::timestamptz, $9::timestamptz, $10::timestamptz)',
+      ['gev_' + crypto.randomUUID(), grant.grant_id, updated.rows[0]!.version, reason,
+       idempotencyKey, fingerprint, correlationId, grant.expires_at, cycle.cycle_end, now],
+    )
+    revisedCount += 1
+  }
+  if (revisedCount === 0) throw new Error('W07_RENEWAL_ACTIVE_GRANT_MISSING')
+}
+
 /**
  * Apply renewal state and, when present, the scheduled plan-change marker in a
  * single D1-01 PostgreSQL transaction. A lost CAS rolls the entire pair back.
@@ -190,6 +245,9 @@ export async function applyRenewalSubscriptionUpdatePostgres(
       }
 
       const applied = await updateSubscriptionForRenewalPostgres(client, input)
+      if (applied && input.nextStatus === 'ACTIVE') {
+        await reviseRenewedSubscriptionGrants(client, input.cycle, input.updatedAt)
+      }
       if (!applied) {
         await client.query('ROLLBACK')
         settled = true
@@ -213,6 +271,9 @@ export async function applyRenewalSubscriptionUpdatePostgres(
       return 'APPLIED'
     }
     const applied = await updateSubscriptionForRenewalPostgres(client, input)
+    if (applied && input.nextStatus === 'ACTIVE') {
+      await reviseRenewedSubscriptionGrants(client, input.cycle, input.updatedAt)
+    }
     if (!applied) {
       await client.query('ROLLBACK')
       settled = true
