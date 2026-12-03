@@ -75,7 +75,6 @@ describe('W07 unified entitlement grant PostgreSQL store',()=>{
  it('rejects a period revision when the grant belongs to another subscription source',async()=>{
   const otherSource={...row,source_id:'sub_other'}
   const f=fixture(sql=>sql.includes('FROM membership_entitlement_grants')?[otherSource]:[])
-  const {reviseSubscriptionEntitlementGrantPeriod}=await import('./entitlement-grant-postgres.js')
   await expect(reviseSubscriptionEntitlementGrantPeriod(f.pool,{
    grantId:'grant_1',expectedVersion:1,sourceType:'SUBSCRIPTION',sourceId:'sub_1',
    beneficiaryId:'user_1',expiresAt:'2027-02-01T00:00:00.000Z',
