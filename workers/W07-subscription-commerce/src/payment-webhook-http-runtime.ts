@@ -318,7 +318,7 @@ export async function handleHyperswitchWebhookRequest(
         postgresPool,
         membershipPool,
         disputedPaymentId,
-        env.HYPERSWITCH_MERCHANT_ID,
+        env.HYPERSWITCH_MERCHANT_ID!,
       );
     }
     const paymentId = (result.outcome === 'APPLIED' || result.outcome === 'DUPLICATE')
