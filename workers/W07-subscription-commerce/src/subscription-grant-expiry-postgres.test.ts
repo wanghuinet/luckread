@@ -8,6 +8,7 @@ type Grant = {
   grant_id: string; subject_id: string; beneficiary_id: string; owner_type: string; owner_id: string
   source_type: string; source_id: string; entitlement_key: string; resource_scope_type: string
   resource_scope_id: string; status: string; version: number
+  effective_at: string; expires_at: string | null
 }
 
 class MemoryMembershipPool implements W07WebhookPostgresPool {
