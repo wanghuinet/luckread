@@ -11,6 +11,8 @@ const input = {
 }
 const grant = (overrides: Record<string, unknown> = {}) => ({
   grant_id: 'grant_1',
+  source_type: 'SUBSCRIPTION',
+  source_id: 'subscription_1',
   subject_id: 'user_reader',
   beneficiary_id: 'user_reader',
   owner_type: 'CREATOR',
@@ -42,7 +44,7 @@ describe('W07 Grant-backed entitlement access', () => {
   it('keeps independently sourced active grants valid when another source is suspended', async () => {
     const pool = poolWithRows([
       grant({ grant_id: 'grant_suspended', status: 'SUSPENDED' }),
-      grant({ grant_id: 'grant_active' }),
+      grant({ grant_id: 'grant_active', source_id: 'subscription_2' }),
     ])
     await expect(decideEntitlementGrantAccess(pool, input)).resolves.toMatchObject({
       allowed: true, reason: 'GRANT_ACTIVE',
@@ -64,6 +66,16 @@ describe('W07 Grant-backed entitlement access', () => {
 
   it('fails closed when grant identity or owner scope is inconsistent', async () => {
     const pool = poolWithRows([grant({ owner_id: 'another_creator' })])
+    await expect(decideEntitlementGrantAccess(pool, input)).resolves.toEqual({
+      allowed: false, reason: 'RECONCILIATION_REQUIRED',
+    })
+  })
+
+  it('requires unique source identity for each grant in the same scope', async () => {
+    const pool = poolWithRows([
+      grant({ grant_id: 'grant_1', source_id: 'subscription_same' }),
+      grant({ grant_id: 'grant_2', source_id: 'subscription_same' }),
+    ])
     await expect(decideEntitlementGrantAccess(pool, input)).resolves.toEqual({
       allowed: false, reason: 'RECONCILIATION_REQUIRED',
     })
