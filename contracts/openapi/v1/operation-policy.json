@@ -1956,12 +1956,14 @@
         "mode": "permission"
       },
       "permissions": [
-        "moderation.read"
+        "entitlement.grant.complimentary"
       ],
       "auditRequired": true,
       "optimisticLockRequired": false,
-      "idempotencyRequired": false,
-      "stateMachine": "none"
+      "idempotencyRequired": true,
+      "stateMachine": "none",
+      "x-luckread-contract-status": "CONTRACTED_PARTIAL",
+      "x-luckread-source": "contracts/api/commerce-operation-policy.v1.json"
     },
     {
       "operationId": "decideModerationCase",
@@ -3213,19 +3215,6 @@
       "stateMachine": "none",
       "x-luckread-contract-status": "CONTRACTED_PARTIAL",
       "x-luckread-source": "contracts/api/notification-operation-policy.v1.json"
-    },
-    {
-      "operationId": "createAdminComplimentaryEntitlementGrant",
-      "auth": {
-        "mode": "permission"
-      },
-      "permissions": [
-        "entitlement.grant.complimentary"
-      ],
-      "auditRequired": true,
-      "optimisticLockRequired": false,
-      "idempotencyRequired": true,
-      "stateMachine": "none"
     }
   ]
 }
