@@ -1,4 +1,5 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { isCatalogMarketCode, isOfficiallyAssignedIsoCountryCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 
 export type CreatorMarketDeclarationCommand = Readonly<{
   creatorId: string
@@ -28,19 +29,9 @@ export class CreatorMarketDeclarationError extends Error {
 type Row = Record<string, unknown>
 
 const LEGAL_FORMS = new Set(['INDIVIDUAL','SOLE_PROPRIETOR','CORPORATION','LLC','PARTNERSHIP','NONPROFIT','OTHER'])
-const MARKET_PATTERN = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/
 const clean = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value === value.trim() && value.length > 0 &&
   value.length <= max && !/[\u0000-\u001f\u007f]/.test(value)
-
-function knownCountryCode(code: string): boolean {
-  try {
-    const display = new Intl.DisplayNames(['en'], { type: 'region' }).of(code)
-    return typeof display === 'string' && display.length > 0 && display !== code && display !== 'Unknown Region'
-  } catch {
-    return false
-  }
-}
 
 function parseInput(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -49,17 +40,14 @@ function parseInput(value: unknown) {
   const body = value as Record<string, unknown>
   const keys = Object.keys(body).sort()
   if (keys.join(',') !== 'markets,sellerEstablishmentCountry,sellerLegalForm,sellerTaxResidenceCountry' ||
-      !clean(body.sellerEstablishmentCountry, 2) || !/^[A-Z]{2}$/.test(body.sellerEstablishmentCountry) ||
-      !knownCountryCode(body.sellerEstablishmentCountry) ||
-      !clean(body.sellerTaxResidenceCountry, 2) || !/^[A-Z]{2}$/.test(body.sellerTaxResidenceCountry) ||
-      !knownCountryCode(body.sellerTaxResidenceCountry) ||
+      !clean(body.sellerEstablishmentCountry, 2) || !isOfficiallyAssignedIsoCountryCode(body.sellerEstablishmentCountry) ||
+      !clean(body.sellerTaxResidenceCountry, 2) || !isOfficiallyAssignedIsoCountryCode(body.sellerTaxResidenceCountry) ||
       typeof body.sellerLegalForm !== 'string' || !LEGAL_FORMS.has(body.sellerLegalForm) ||
       !Array.isArray(body.markets) || body.markets.length < 1 || body.markets.length > 50) {
     throw new CreatorMarketDeclarationError('VALIDATION_FAILED', 400)
   }
   const markets = body.markets as unknown[]
-  if (!markets.every((item) => typeof item === 'string' && MARKET_PATTERN.test(item) &&
-      knownCountryCode(item.split('-')[0]!))) {
+  if (!markets.every((item) => isCatalogMarketCode(item))) {
     throw new CreatorMarketDeclarationError('VALIDATION_FAILED', 400)
   }
   const normalized = [...markets as string[]].sort()
