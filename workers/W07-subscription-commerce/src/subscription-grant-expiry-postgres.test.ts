@@ -133,6 +133,39 @@ describe('W07 subscription and trial Grant expiry', () => {
     expect(membership.auditEvents).toHaveLength(0)
   })
 
+  it('fails closed when a source Grant belongs to a different beneficiary', async () => {
+    const mismatched = grant()
+    mismatched.subject_id = 'user_other'
+    mismatched.beneficiary_id = 'user_other'
+    const membership = new MemoryMembershipPool([due()], [mismatched])
+    const result = await expireDueSubscriptionGrants(membership, new MemoryFinancePool(false), new Date(NOW))
+
+    expect(result.reconciliationRequired).toBe(1)
+    expect(result.expiredSubscriptions).toBe(0)
+    expect(membership.grants[0]?.status).toBe('ACTIVE')
+    expect(membership.auditEvents).toHaveLength(0)
+  })
+
+  it('fails closed when a source has duplicate entitlement and resource-scope keys', async () => {
+    const duplicate = { ...grant(), grant_id: 'grant_2', version: 1 }
+    const membership = new MemoryMembershipPool([due()], [grant(), duplicate])
+    const result = await expireDueSubscriptionGrants(membership, new MemoryFinancePool(false), new Date(NOW))
+
+    expect(result.reconciliationRequired).toBe(1)
+    expect(result.expiredSubscriptions).toBe(0)
+    expect(membership.grants.every((item) => item.status === 'ACTIVE')).toBe(true)
+  })
+
+  it('keeps a confirmed failed renewal pending while its exact mandate remains retryable', async () => {
+    const membership = new MemoryMembershipPool([due()], [grant()])
+    const result = await expireDueSubscriptionGrants(
+      membership, new MemoryFinancePool(false, true, true), new Date(NOW),
+    )
+
+    expect(result.pendingRenewal).toBe(1)
+    expect(result.expiredSubscriptions).toBe(0)
+    expect(membership.grants[0]?.status).toBe('ACTIVE')
+  })
   it('does not expire while a provider renewal outcome is unresolved', async () => {
     const membership = new MemoryMembershipPool([due()], [grant()])
     const result = await expireDueSubscriptionGrants(membership, new MemoryFinancePool(true), new Date(NOW))
