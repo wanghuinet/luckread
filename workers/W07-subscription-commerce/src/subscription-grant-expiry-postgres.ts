@@ -1,4 +1,5 @@
 import type { W07WebhookPostgresClient, W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { isExactRenewalMandateActivePostgres } from './payment-method-read-store-postgres.js'
 
 type DueSubscriptionRow = {
   subscription_id: string
@@ -64,7 +65,34 @@ async function hasUnresolvedRenewal(
     'ORDER BY updated_at DESC, cycle_id ASC LIMIT 1',
     [subscriptionId],
   )
-  return result.rows.length > 0
+  if (result.rows.length > 0) return true
+
+  // A confirmed failure may still be retried with the exact same active
+  // mandate. Do not expire its subscription while that bounded retry path
+  // remains eligible; the renewal runtime caps attempts at twenty.
+  const retryable = await financePool.query<{
+    merchant_id: string
+    subscriber_id: string
+    payment_method_id: string | null
+    mandate_record_id: string | null
+    attempt_number: number
+  } & Record<string, unknown>>(
+    "SELECT merchant_id, subscriber_id, payment_method_id, mandate_record_id, " +
+    "attempt_number::double precision AS attempt_number FROM subscription_renewal_cycles " +
+    "WHERE subscription_id = $1 AND state = 'FAILED' AND subscription_sync_state = 'APPLIED' " +
+    "AND provider_response_status IN ('failed','expired') AND attempt_number < 20 " +
+    'ORDER BY updated_at DESC, cycle_id ASC LIMIT 1',
+    [subscriptionId],
+  )
+  const cycle = retryable.rows[0]
+  if (!cycle || !cycle.payment_method_id || !cycle.mandate_record_id ||
+      !cycle.merchant_id || !cycle.subscriber_id || !Number.isSafeInteger(Number(cycle.attempt_number))) {
+    return false
+  }
+  return isExactRenewalMandateActivePostgres(
+    financePool, cycle.mandate_record_id, cycle.merchant_id,
+    cycle.subscriber_id, cycle.payment_method_id,
+  )
 }
 
 async function expireOneSubscription(
