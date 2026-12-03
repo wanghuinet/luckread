@@ -18,6 +18,14 @@ async function createFingerprint(){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(['CREATE',immutable,input.status,input.revokeReason])))
  return Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('')
 }
+
+async function revisionFingerprint(){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([
+  'grant_1',1,'SUBSCRIPTION','sub_1','user_1','2027-02-01T00:00:00.000Z',
+  'subscription resumed',null,'corr_resume_1'
+ ])))
+ return Array.from(new Uint8Array(bytes)).map(x=>x.toString(16).padStart(2,'0')).join('')
+}
 function fixture(handler:(sql:string,values:unknown[])=>Record<string,unknown>[]){
  const calls:Array<{sql:string;values:unknown[]}>=[]
  const client={query:vi.fn(async(sql:string,values:unknown[]=[])=>(calls.push({sql,values}),{rows:handler(sql,values),rowCount:1})),release:vi.fn()}
@@ -72,6 +80,22 @@ describe('W07 unified entitlement grant PostgreSQL store',()=>{
   expect(event?.values).toContain('2027-02-01T00:00:00.000Z')
   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
  })
+
+ it('replays a completed period revision without applying another version',async()=>{
+  const revised={...row,expires_at:'2027-02-01T00:00:00.000Z',version:2}
+  const fp=await revisionFingerprint()
+  const f=fixture(sql=>sql.includes('FROM membership_entitlement_grants')?[revised]:
+    sql.includes('FROM membership_entitlement_grant_events')?[{request_fingerprint:fp}]:[])
+  await expect(reviseSubscriptionEntitlementGrantPeriod(f.pool,{
+   grantId:'grant_1',expectedVersion:1,sourceType:'SUBSCRIPTION',sourceId:'sub_1',
+   beneficiaryId:'user_1',expiresAt:'2027-02-01T00:00:00.000Z',
+   reason:'subscription resumed',actorId:null,idempotencyKey:'resume_sub_1_v1',
+   correlationId:'corr_resume_1',now:'2026-12-15T00:00:00.000Z'
+  })).resolves.toMatchObject({expiresAt:'2027-02-01T00:00:00.000Z',version:2})
+  expect(f.calls.some(x=>x.sql.startsWith('UPDATE membership_entitlement_grants'))).toBe(false)
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+
  it('rejects a period revision when the grant belongs to another subscription source',async()=>{
   const otherSource={...row,source_id:'sub_other'}
   const f=fixture(sql=>sql.includes('FROM membership_entitlement_grants')?[otherSource]:[])
