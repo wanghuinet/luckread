@@ -2147,6 +2147,55 @@ export default {
       }
     }
 
+    if (request.method === 'POST' && url.pathname === '/internal/audit-events/admin-complimentary-grant-requested') {
+      let transport: ReturnType<typeof requireW07Transport>
+      try { transport = requireW07Transport(request) }
+      catch (error) { return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+      const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+      if (!['L7', 'L8'].includes(layer)) return json({ error: 'PERMISSION_DENIED' }, 403)
+      let value: unknown
+      try { value = await readBoundedAuditJson(request, 4096) }
+      catch { return json({ error: 'INVALID_ADMIN_COMPLIMENTARY_GRANT_AUDIT' }, 400) }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return json({ error: 'INVALID_ADMIN_COMPLIMENTARY_GRANT_AUDIT' }, 400)
+      const input = value as Record<string, unknown>
+      const allowed = new Set(['eventId', 'grantId', 'beneficiaryId', 'creatorId', 'sourceId', 'entitlementKey',
+        'resourceScopeType', 'resourceScopeId', 'effectiveAt', 'expiresAt', 'reason', 'idempotencyKey'])
+      const textFields = ['eventId', 'grantId', 'beneficiaryId', 'creatorId', 'sourceId', 'entitlementKey',
+        'resourceScopeId', 'effectiveAt', 'expiresAt', 'reason', 'idempotencyKey']
+      if (Object.keys(input).length !== allowed.size || Object.keys(input).some(key => !allowed.has(key)) ||
+          textFields.some(key => typeof input[key] !== 'string' || !(input[key] as string).trim() || (input[key] as string).length > 1024) ||
+          input.resourceScopeType !== 'CREATOR' || input.resourceScopeId !== input.creatorId ||
+          !Number.isFinite(Date.parse(input.effectiveAt as string)) || !Number.isFinite(Date.parse(input.expiresAt as string)) ||
+          Date.parse(input.expiresAt as string) <= Date.parse(input.effectiveAt as string) ||
+          request.headers.get('Idempotency-Key') !== input.idempotencyKey) {
+        return json({ error: 'INVALID_ADMIN_COMPLIMENTARY_GRANT_AUDIT' }, 400)
+      }
+      const event: AuditEvent = {
+        eventId: input.eventId as string,
+        requestId: transport.requestId,
+        traceId: transport.correlationId,
+        actor: { actorId: transport.userId, actorType: 'admin', layer: layer as 'L7' | 'L8' },
+        action: 'membership.entitlement.admin_complimentary.requested',
+        targetType: 'EntitlementGrant',
+        targetId: input.grantId as string,
+        before: {},
+        after: {
+          beneficiaryId: input.beneficiaryId,
+          creatorId: input.creatorId,
+          sourceId: input.sourceId,
+          entitlementKey: input.entitlementKey,
+          resourceScopeType: input.resourceScopeType,
+          resourceScopeId: input.resourceScopeId,
+          effectiveAt: input.effectiveAt,
+          expiresAt: input.expiresAt,
+          reason: input.reason,
+          idempotencyKey: input.idempotencyKey,
+        },
+        occurredAt: new Date().toISOString(),
+      }
+      return persistMembershipPlanMutationRequestAudit(env, event)
+    }
+
     return new Response(null, { status: 404 })
   },
 
