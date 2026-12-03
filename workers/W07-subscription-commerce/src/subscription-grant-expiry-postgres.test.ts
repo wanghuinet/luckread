@@ -72,15 +72,15 @@ class MemoryFinancePool implements W07WebhookPostgresPool {
   ) {}
   async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql = ''): Promise<{ rows: Row[]; rowCount: number | null }> {
     let rows: Array<Record<string, unknown>> = []
-    if (sql.includes("state = 'FAILED'")) {
+    if (sql.includes('SELECT cycle_id FROM subscription_renewal_cycles')) {
+      rows = this.unresolved ? [{ cycle_id: 'cycle_1' }] : []
+    } else if (sql.includes('SELECT merchant_id, subscriber_id')) {
       rows = this.retryableFailure ? [{
         merchant_id: 'merchant_1', subscriber_id: 'user_1',
         payment_method_id: 'pm_1', mandate_record_id: 'mandate_1', attempt_number: 2,
       }] : []
     } else if (sql.includes('SELECT 1 AS active FROM payment_mandates')) {
       rows = this.activeMandate ? [{ active: 1 }] : []
-    } else if (this.unresolved) {
-      rows = [{ cycle_id: 'cycle_1' }]
     }
     return { rows: rows as Row[], rowCount: rows.length }
   }
