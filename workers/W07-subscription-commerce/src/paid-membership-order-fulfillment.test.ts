@@ -162,6 +162,7 @@ function fixture(overrides: {
     dependencies: {
       getFinancePostgresPool: () => financePool,
       getMembershipPostgresPool: () => membershipPool,
+      createGrant: async () => ({} as never),
     },
   };
 }
