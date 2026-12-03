@@ -81,6 +81,7 @@ export async function createAdminComplimentaryGrant(input: Input) {
     throw new AdminComplimentaryGrantError('SERVICE_UNAVAILABLE', 503)
   }
   const effectiveAt = new Date((auditResult as Record<string, unknown>).occurredAt as string).toISOString()
+  if (Date.parse(expiresAt) <= Date.parse(effectiveAt)) throw new AdminComplimentaryGrantError('VALIDATION_FAILED', 400)
   const grant: CreateGrantInput = {
     grantId, subjectId: input.beneficiaryId, beneficiaryId: input.beneficiaryId,
     ownerType: 'CREATOR', ownerId: input.creatorId, sourceType: 'ADMIN_COMPLIMENTARY', sourceId,
