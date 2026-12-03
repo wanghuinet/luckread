@@ -2159,14 +2159,13 @@ export default {
       if (!value || typeof value !== 'object' || Array.isArray(value)) return json({ error: 'INVALID_ADMIN_COMPLIMENTARY_GRANT_AUDIT' }, 400)
       const input = value as Record<string, unknown>
       const allowed = new Set(['eventId', 'grantId', 'beneficiaryId', 'creatorId', 'sourceId', 'entitlementKey',
-        'resourceScopeType', 'resourceScopeId', 'effectiveAt', 'expiresAt', 'reason', 'idempotencyKey'])
+        'resourceScopeType', 'resourceScopeId', 'expiresAt', 'reason', 'idempotencyKey'])
       const textFields = ['eventId', 'grantId', 'beneficiaryId', 'creatorId', 'sourceId', 'entitlementKey',
         'resourceScopeId', 'effectiveAt', 'expiresAt', 'reason', 'idempotencyKey']
       if (Object.keys(input).length !== allowed.size || Object.keys(input).some(key => !allowed.has(key)) ||
           textFields.some(key => typeof input[key] !== 'string' || !(input[key] as string).trim() || (input[key] as string).length > 1024) ||
           input.resourceScopeType !== 'CREATOR' || input.resourceScopeId !== input.creatorId ||
-          !Number.isFinite(Date.parse(input.effectiveAt as string)) || !Number.isFinite(Date.parse(input.expiresAt as string)) ||
-          Date.parse(input.expiresAt as string) <= Date.parse(input.effectiveAt as string) ||
+          !Number.isFinite(Date.parse(input.expiresAt as string)) ||
           request.headers.get('Idempotency-Key') !== input.idempotencyKey) {
         return json({ error: 'INVALID_ADMIN_COMPLIMENTARY_GRANT_AUDIT' }, 400)
       }
@@ -2186,14 +2185,38 @@ export default {
           entitlementKey: input.entitlementKey,
           resourceScopeType: input.resourceScopeType,
           resourceScopeId: input.resourceScopeId,
-          effectiveAt: input.effectiveAt,
           expiresAt: input.expiresAt,
           reason: input.reason,
           idempotencyKey: input.idempotencyKey,
         },
         occurredAt: new Date().toISOString(),
       }
-      return persistMembershipPlanMutationRequestAudit(env, event)
+      let store: AuditEventStore
+      let existing: AuditEvent | null
+      try {
+        store = getW06AuditEventStore(env)
+        existing = await store.findByEventId(event.eventId)
+      } catch {
+        return json({ error: 'AUDIT_EVENT_LOOKUP_FAILED' }, 503)
+      }
+      if (existing) {
+        if (!matchesMembershipPlanMutationRequestAudit(existing, event)) return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
+        return json({ eventId: event.eventId, occurredAt: existing.occurredAt, replayed: true }, 200)
+      }
+      try {
+        await store.append(event)
+        return json({ eventId: event.eventId, occurredAt: event.occurredAt, replayed: false }, 201)
+      } catch {
+        try {
+          const raced = await store.findByEventId(event.eventId)
+          if (raced && matchesMembershipPlanMutationRequestAudit(raced, event)) {
+            return json({ eventId: event.eventId, occurredAt: raced.occurredAt, replayed: true }, 200)
+          }
+        } catch {
+          // An uncertain audit result must keep the Grant mutation closed.
+        }
+        return json({ error: 'AUDIT_EVENT_PERSISTENCE_FAILED' }, 503)
+      }
     }
 
     return new Response(null, { status: 404 })
