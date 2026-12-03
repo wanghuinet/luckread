@@ -51,8 +51,8 @@ async function readBoundedJson(request: Request, maxBytes: number): Promise<Boun
 }
 
 type RequiredModerationPermission = Readonly<{
-  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'provider.capability.review' | 'jurisdiction.policy.manage' | 'entitlement.grant.complimentary'
-  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'ProviderCapabilityReview' | 'JurisdictionPolicy' | 'EntitlementGrant'
+  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'provider.capability.review' | 'jurisdiction.policy.manage'
+  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'ProviderCapabilityReview' | 'JurisdictionPolicy'
   reviewerScope?: 'platform'
 }>
 
@@ -63,14 +63,6 @@ const resolvePath = (segments: string[] | undefined): {
   service?: 'W07'
 } | null => {
   const parts = (segments ?? []).map((segment) => decodeURIComponent(segment))
-  if (parts.length === 2 && parts[0] === 'entitlements' && parts[1] === 'complimentary-grants') {
-    return {
-      pathname: '/internal/entitlements/complimentary-grants',
-      needsBody: true,
-      permission: { permission: 'entitlement.grant.complimentary', resourceType: 'EntitlementGrant', reviewerScope: 'platform' },
-      service: 'W07',
-    }
-  }
   if (parts.length === 1 && parts[0] === 'queue') {
     return {
       pathname: '/admin/moderation/queue',
@@ -204,7 +196,7 @@ async function authorizeModerationRequest(
     result.resourceType !== required.resourceType ||
     result.policyVersion !== 'casl-l0-l8-v1' ||
     result.layer !== principal.layer ||
-    (['merchant.market.review', 'jurisdiction.policy.review', 'provider.capability.review', 'jurisdiction.policy.manage', 'entitlement.grant.complimentary'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
+    (['merchant.market.review', 'jurisdiction.policy.review', 'provider.capability.review', 'jurisdiction.policy.manage'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
   ) {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
@@ -284,9 +276,6 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
 
 export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
   const parts = (await context.params).path ?? []
-  if (parts.length === 2 && parts[0] === 'entitlements' && parts[1] === 'complimentary-grants') {
-    return new Response(null, { status: 405, headers: { Allow: 'POST', 'cache-control': 'no-store' } })
-  }
   if (parts.length === 3 && parts[0] === 'provider-capability' && parts[1] === 'reviews' && parts[2] === 'submit') {
     return new Response(null, { status: 405, headers: { Allow: 'POST', 'cache-control': 'no-store' } })
   }
@@ -306,7 +295,6 @@ export async function POST(request: Request, context: { params: Promise<{ path?:
   if (!(parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') &&
       !(parts.length === 3 && parts[0] === 'provider-capability' && parts[1] === 'reviews' && parts[2] === 'submit') &&
       !(parts.length === 3 && parts[0] === 'jurisdiction-policy' && parts[1] === 'approvals' && parts[2] === 'consume') &&
-       !(parts.length === 2 && parts[0] === 'entitlements' && parts[1] === 'complimentary-grants') &&
       !((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && (parts[0] === 'merchant-market' || parts[0] === 'jurisdiction-policy' || parts[0] === 'provider-capability') && parts[1] === 'reviews' && parts[3] === 'decision'))) {
     return jsonError(404, 'NOT_FOUND', 'Moderation route not found')
   }
