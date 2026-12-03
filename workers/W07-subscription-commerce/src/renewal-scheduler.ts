@@ -37,6 +37,7 @@ const REQUIRED_FINANCE_TABLES = [
   'payments',
   'payment_mandates',
   'saved_payment_methods',
+  'payment_method_revocation_requests',
   'subscription_renewal_cycles',
   'subscription_renewal_scheduler_state',
 ] as const;
