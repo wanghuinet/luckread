@@ -282,11 +282,11 @@ const run = async (request: Request, context: { params: Promise<{ path?: string[
   }
 }
 
+export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
+  const parts = (await context.params).path ?? []
   if (parts.length === 2 && parts[0] === 'entitlements' && parts[1] === 'complimentary-grants') {
     return new Response(null, { status: 405, headers: { Allow: 'POST', 'cache-control': 'no-store' } })
   }
-export async function GET(request: Request, context: { params: Promise<{ path?: string[] }> }) {
-  const parts = (await context.params).path ?? []
   if (parts.length === 3 && parts[0] === 'provider-capability' && parts[1] === 'reviews' && parts[2] === 'submit') {
     return new Response(null, { status: 405, headers: { Allow: 'POST', 'cache-control': 'no-store' } })
   }
