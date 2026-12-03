@@ -158,6 +158,7 @@ describe('native PostgreSQL paid membership order fulfillment', () => {
     const result = await fulfillPaidMembershipOrder(env, paymentId, merchantId, {
       getFinancePostgresPool: () => finance.pool,
       getMembershipPostgresPool: () => membership.pool,
+      createGrant: vi.fn(async () => ({} as never)),
     })
 
     expect(result).toEqual({ outcome: 'APPLIED', fulfilledCount: 1 })
@@ -243,6 +244,7 @@ describe('native PostgreSQL paid membership order fulfillment', () => {
     const result = await fulfillPaidMembershipOrder(env, paymentId, merchantId, {
       getFinancePostgresPool: () => finance.pool,
       getMembershipPostgresPool: () => membership.pool,
+      createGrant: vi.fn(async () => ({} as never)),
     })
 
     expect(result).toEqual({ outcome: 'APPLIED', fulfilledCount: 1 })
@@ -327,6 +329,7 @@ describe('native PostgreSQL paid membership order fulfillment', () => {
     const result = await fulfillPaidMembershipOrder(env, paymentId, merchantId, {
       getFinancePostgresPool: () => finance.pool,
       getMembershipPostgresPool: () => membership.pool,
+      createGrant: vi.fn(async () => ({} as never)),
     })
 
     expect(result).toEqual({
@@ -397,6 +400,7 @@ describe('native PostgreSQL paid membership order fulfillment', () => {
     const result = await fulfillPaidMembershipOrder(env, paymentId, merchantId, {
       getFinancePostgresPool: () => finance.pool,
       getMembershipPostgresPool: () => membership.pool,
+      createGrant: vi.fn(async () => ({} as never)),
     });
 
     expect(result).toEqual({ outcome: 'APPLIED', fulfilledCount: 1 });
