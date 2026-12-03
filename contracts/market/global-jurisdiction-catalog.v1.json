@@ -1,0 +1,3773 @@
+{
+  "$id": "https://luckread.com/contracts/market/global-jurisdiction-catalog.v1.json",
+  "title": "LuckRead Global Country and Territory Governance Catalog",
+  "version": "1.0.0",
+  "status": "GLOBAL_SCOPE_CATALOG_REVIEW_REQUIRED",
+  "decision": "GLOBAL-OPENING-NO-LAUNCH-MARKET-2026-12-03",
+  "scope": {
+    "codeSystem": "ISO_3166_1_ALPHA_2",
+    "coverage": "All officially assigned ISO 3166-1 alpha-2 country and territory codes in the pinned source snapshot",
+    "countryTerritoryCount": 249,
+    "regionalMarketCodes": "Region-specific codes such as US-CA are separate exact policy scopes and are not inferred from the country baseline",
+    "nonIsoCodes": "User-assigned codes are excluded from the ISO baseline and require a separately governed extension record"
+  },
+  "defaultPolicy": {
+    "governanceState": "REVIEW_REQUIRED",
+    "transactionAdmission": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+    "inheritance": "No country or region inherits ACTIVE status from a parent, neighbor, currency, language, provider coverage claim or another jurisdiction",
+    "meaning": "This catalog establishes global scope only. It is not legal, tax, consumer-protection, privacy, seller-qualification or PSP approval."
+  },
+  "source": {
+    "repository": "mledoze/countries",
+    "revision": "5d15c0ff8c87ef2f1f8e944093522d4b2de2dd5b",
+    "file": "countries.json",
+    "url": "https://github.com/mledoze/countries/blob/5d15c0ff8c87ef2f1f8e944093522d4b2de2dd5b/countries.json",
+    "license": "ODbL-1.0",
+    "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "attribution": "mledoze/countries contributors",
+    "transformation": "Retain only cca2 records whose source status is officially-assigned; use common English name; sort by alpha-2 code; assign every record REVIEW_REQUIRED with explicit evidence gates."
+  },
+  "jurisdictions": [
+    {
+      "marketCode": "AD",
+      "displayName": "Andorra",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AE",
+      "displayName": "United Arab Emirates",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AF",
+      "displayName": "Afghanistan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AG",
+      "displayName": "Antigua and Barbuda",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AI",
+      "displayName": "Anguilla",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AL",
+      "displayName": "Albania",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AM",
+      "displayName": "Armenia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AO",
+      "displayName": "Angola",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AQ",
+      "displayName": "Antarctica",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AR",
+      "displayName": "Argentina",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AS",
+      "displayName": "American Samoa",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AT",
+      "displayName": "Austria",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AU",
+      "displayName": "Australia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AW",
+      "displayName": "Aruba",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AX",
+      "displayName": "Åland Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "AZ",
+      "displayName": "Azerbaijan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BA",
+      "displayName": "Bosnia and Herzegovina",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BB",
+      "displayName": "Barbados",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BD",
+      "displayName": "Bangladesh",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BE",
+      "displayName": "Belgium",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BF",
+      "displayName": "Burkina Faso",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BG",
+      "displayName": "Bulgaria",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BH",
+      "displayName": "Bahrain",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BI",
+      "displayName": "Burundi",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BJ",
+      "displayName": "Benin",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BL",
+      "displayName": "Saint Barthélemy",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BM",
+      "displayName": "Bermuda",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BN",
+      "displayName": "Brunei",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BO",
+      "displayName": "Bolivia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BQ",
+      "displayName": "Caribbean Netherlands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BR",
+      "displayName": "Brazil",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BS",
+      "displayName": "Bahamas",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BT",
+      "displayName": "Bhutan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BV",
+      "displayName": "Bouvet Island",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BW",
+      "displayName": "Botswana",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BY",
+      "displayName": "Belarus",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "BZ",
+      "displayName": "Belize",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CA",
+      "displayName": "Canada",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CC",
+      "displayName": "Cocos (Keeling) Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CD",
+      "displayName": "DR Congo",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CF",
+      "displayName": "Central African Republic",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CG",
+      "displayName": "Congo",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CH",
+      "displayName": "Switzerland",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CI",
+      "displayName": "Ivory Coast",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CK",
+      "displayName": "Cook Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CL",
+      "displayName": "Chile",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CM",
+      "displayName": "Cameroon",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CN",
+      "displayName": "China",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CO",
+      "displayName": "Colombia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CR",
+      "displayName": "Costa Rica",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CU",
+      "displayName": "Cuba",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CV",
+      "displayName": "Cape Verde",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CW",
+      "displayName": "Curaçao",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CX",
+      "displayName": "Christmas Island",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CY",
+      "displayName": "Cyprus",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "CZ",
+      "displayName": "Czechia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "DE",
+      "displayName": "Germany",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "DJ",
+      "displayName": "Djibouti",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "DK",
+      "displayName": "Denmark",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "DM",
+      "displayName": "Dominica",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "DO",
+      "displayName": "Dominican Republic",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "DZ",
+      "displayName": "Algeria",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "EC",
+      "displayName": "Ecuador",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "EE",
+      "displayName": "Estonia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "EG",
+      "displayName": "Egypt",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "EH",
+      "displayName": "Western Sahara",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ER",
+      "displayName": "Eritrea",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ES",
+      "displayName": "Spain",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ET",
+      "displayName": "Ethiopia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "FI",
+      "displayName": "Finland",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "FJ",
+      "displayName": "Fiji",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "FK",
+      "displayName": "Falkland Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "FM",
+      "displayName": "Micronesia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "FO",
+      "displayName": "Faroe Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "FR",
+      "displayName": "France",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GA",
+      "displayName": "Gabon",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GB",
+      "displayName": "United Kingdom",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GD",
+      "displayName": "Grenada",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GE",
+      "displayName": "Georgia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GF",
+      "displayName": "French Guiana",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GG",
+      "displayName": "Guernsey",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GH",
+      "displayName": "Ghana",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GI",
+      "displayName": "Gibraltar",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GL",
+      "displayName": "Greenland",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GM",
+      "displayName": "Gambia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GN",
+      "displayName": "Guinea",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GP",
+      "displayName": "Guadeloupe",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GQ",
+      "displayName": "Equatorial Guinea",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GR",
+      "displayName": "Greece",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GS",
+      "displayName": "South Georgia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GT",
+      "displayName": "Guatemala",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GU",
+      "displayName": "Guam",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GW",
+      "displayName": "Guinea-Bissau",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "GY",
+      "displayName": "Guyana",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "HK",
+      "displayName": "Hong Kong",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "HM",
+      "displayName": "Heard Island and McDonald Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "HN",
+      "displayName": "Honduras",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "HR",
+      "displayName": "Croatia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "HT",
+      "displayName": "Haiti",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "HU",
+      "displayName": "Hungary",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ID",
+      "displayName": "Indonesia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "IE",
+      "displayName": "Ireland",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "IL",
+      "displayName": "Israel",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "IM",
+      "displayName": "Isle of Man",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "IN",
+      "displayName": "India",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "IO",
+      "displayName": "British Indian Ocean Territory",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "IQ",
+      "displayName": "Iraq",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "IR",
+      "displayName": "Iran",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "IS",
+      "displayName": "Iceland",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "IT",
+      "displayName": "Italy",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "JE",
+      "displayName": "Jersey",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "JM",
+      "displayName": "Jamaica",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "JO",
+      "displayName": "Jordan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "JP",
+      "displayName": "Japan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KE",
+      "displayName": "Kenya",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KG",
+      "displayName": "Kyrgyzstan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KH",
+      "displayName": "Cambodia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KI",
+      "displayName": "Kiribati",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KM",
+      "displayName": "Comoros",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KN",
+      "displayName": "Saint Kitts and Nevis",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KP",
+      "displayName": "North Korea",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KR",
+      "displayName": "South Korea",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KW",
+      "displayName": "Kuwait",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KY",
+      "displayName": "Cayman Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "KZ",
+      "displayName": "Kazakhstan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LA",
+      "displayName": "Laos",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LB",
+      "displayName": "Lebanon",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LC",
+      "displayName": "Saint Lucia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LI",
+      "displayName": "Liechtenstein",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LK",
+      "displayName": "Sri Lanka",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LR",
+      "displayName": "Liberia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LS",
+      "displayName": "Lesotho",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LT",
+      "displayName": "Lithuania",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LU",
+      "displayName": "Luxembourg",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LV",
+      "displayName": "Latvia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "LY",
+      "displayName": "Libya",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MA",
+      "displayName": "Morocco",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MC",
+      "displayName": "Monaco",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MD",
+      "displayName": "Moldova",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ME",
+      "displayName": "Montenegro",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MF",
+      "displayName": "Saint Martin",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MG",
+      "displayName": "Madagascar",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MH",
+      "displayName": "Marshall Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MK",
+      "displayName": "North Macedonia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ML",
+      "displayName": "Mali",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MM",
+      "displayName": "Myanmar",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MN",
+      "displayName": "Mongolia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MO",
+      "displayName": "Macau",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MP",
+      "displayName": "Northern Mariana Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MQ",
+      "displayName": "Martinique",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MR",
+      "displayName": "Mauritania",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MS",
+      "displayName": "Montserrat",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MT",
+      "displayName": "Malta",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MU",
+      "displayName": "Mauritius",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MV",
+      "displayName": "Maldives",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MW",
+      "displayName": "Malawi",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MX",
+      "displayName": "Mexico",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MY",
+      "displayName": "Malaysia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "MZ",
+      "displayName": "Mozambique",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NA",
+      "displayName": "Namibia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NC",
+      "displayName": "New Caledonia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NE",
+      "displayName": "Niger",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NF",
+      "displayName": "Norfolk Island",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NG",
+      "displayName": "Nigeria",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NI",
+      "displayName": "Nicaragua",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NL",
+      "displayName": "Netherlands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NO",
+      "displayName": "Norway",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NP",
+      "displayName": "Nepal",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NR",
+      "displayName": "Nauru",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NU",
+      "displayName": "Niue",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "NZ",
+      "displayName": "New Zealand",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "OM",
+      "displayName": "Oman",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PA",
+      "displayName": "Panama",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PE",
+      "displayName": "Peru",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PF",
+      "displayName": "French Polynesia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PG",
+      "displayName": "Papua New Guinea",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PH",
+      "displayName": "Philippines",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PK",
+      "displayName": "Pakistan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PL",
+      "displayName": "Poland",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PM",
+      "displayName": "Saint Pierre and Miquelon",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PN",
+      "displayName": "Pitcairn Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PR",
+      "displayName": "Puerto Rico",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PS",
+      "displayName": "Palestine",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PT",
+      "displayName": "Portugal",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PW",
+      "displayName": "Palau",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "PY",
+      "displayName": "Paraguay",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "QA",
+      "displayName": "Qatar",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "RE",
+      "displayName": "Réunion",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "RO",
+      "displayName": "Romania",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "RS",
+      "displayName": "Serbia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "RU",
+      "displayName": "Russia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "RW",
+      "displayName": "Rwanda",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SA",
+      "displayName": "Saudi Arabia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SB",
+      "displayName": "Solomon Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SC",
+      "displayName": "Seychelles",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SD",
+      "displayName": "Sudan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SE",
+      "displayName": "Sweden",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SG",
+      "displayName": "Singapore",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SH",
+      "displayName": "Saint Helena, Ascension and Tristan da Cunha",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SI",
+      "displayName": "Slovenia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SJ",
+      "displayName": "Svalbard and Jan Mayen",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SK",
+      "displayName": "Slovakia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SL",
+      "displayName": "Sierra Leone",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SM",
+      "displayName": "San Marino",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SN",
+      "displayName": "Senegal",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SO",
+      "displayName": "Somalia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SR",
+      "displayName": "Suriname",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SS",
+      "displayName": "South Sudan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ST",
+      "displayName": "São Tomé and Príncipe",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SV",
+      "displayName": "El Salvador",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SX",
+      "displayName": "Sint Maarten",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SY",
+      "displayName": "Syria",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "SZ",
+      "displayName": "Eswatini",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TC",
+      "displayName": "Turks and Caicos Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TD",
+      "displayName": "Chad",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TF",
+      "displayName": "French Southern and Antarctic Lands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TG",
+      "displayName": "Togo",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TH",
+      "displayName": "Thailand",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TJ",
+      "displayName": "Tajikistan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TK",
+      "displayName": "Tokelau",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TL",
+      "displayName": "Timor-Leste",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TM",
+      "displayName": "Turkmenistan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TN",
+      "displayName": "Tunisia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TO",
+      "displayName": "Tonga",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TR",
+      "displayName": "Türkiye",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TT",
+      "displayName": "Trinidad and Tobago",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TV",
+      "displayName": "Tuvalu",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TW",
+      "displayName": "Taiwan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "TZ",
+      "displayName": "Tanzania",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "UA",
+      "displayName": "Ukraine",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "UG",
+      "displayName": "Uganda",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "UM",
+      "displayName": "United States Minor Outlying Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "US",
+      "displayName": "United States",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "UY",
+      "displayName": "Uruguay",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "UZ",
+      "displayName": "Uzbekistan",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "VA",
+      "displayName": "Vatican City",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "VC",
+      "displayName": "Saint Vincent and the Grenadines",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "VE",
+      "displayName": "Venezuela",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "VG",
+      "displayName": "British Virgin Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "VI",
+      "displayName": "United States Virgin Islands",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "VN",
+      "displayName": "Vietnam",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "VU",
+      "displayName": "Vanuatu",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "WF",
+      "displayName": "Wallis and Futuna",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "WS",
+      "displayName": "Samoa",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "YE",
+      "displayName": "Yemen",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "YT",
+      "displayName": "Mayotte",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ZA",
+      "displayName": "South Africa",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ZM",
+      "displayName": "Zambia",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    },
+    {
+      "marketCode": "ZW",
+      "displayName": "Zimbabwe",
+      "assignmentStatus": "ISO_3166_1_OFFICIALLY_ASSIGNED",
+      "governanceState": "REVIEW_REQUIRED",
+      "admissionRule": "DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE",
+      "evidenceGates": {
+        "creatorSellerEligibility": "REVIEW_REQUIRED",
+        "buyerAndSellerJurisdiction": "REVIEW_REQUIRED",
+        "digitalTaxTreatment": "REVIEW_REQUIRED",
+        "consumerProtectionAndRefunds": "REVIEW_REQUIRED",
+        "privacyAndDataTransfer": "REVIEW_REQUIRED",
+        "productionPspCapabilities": "REVIEW_REQUIRED"
+      }
+    }
+  ],
+  "license": {
+    "database": "Open Database License (ODbL-1.0)",
+    "url": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "attribution": "mledoze/countries contributors",
+    "shareAlike": "This transformed database remains subject to ODbL-1.0 share-alike obligations."
+  }
+}

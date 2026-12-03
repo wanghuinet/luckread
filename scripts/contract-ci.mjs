@@ -749,6 +749,65 @@ async function checkOpenApi() {
   counts.openapi = pathCount
 }
 
+/* ------------------------------------------------ global jurisdiction catalog */
+async function checkGlobalJurisdictionCatalog() {
+  const rel = 'market/global-jurisdiction-catalog.v1.json';
+  const catalog = await loadJson(join(CONTRACTS_ROOT, rel));
+  if (!catalog) return;
+  if (catalog.version !== '1.0.0' ||
+      catalog.status !== 'GLOBAL_SCOPE_CATALOG_REVIEW_REQUIRED' ||
+      catalog.decision !== 'GLOBAL-OPENING-NO-LAUNCH-MARKET-2026-12-03') {
+    fail(rel + ': version/status/global-opening decision is not canonical');
+  }
+  if (catalog.scope?.codeSystem !== 'ISO_3166_1_ALPHA_2' ||
+      catalog.scope?.countryTerritoryCount !== 249) {
+    fail(rel + ': scope must pin all 249 officially assigned ISO 3166-1 alpha-2 country/territory codes');
+  }
+  const entries = catalog.jurisdictions ?? [];
+  const codes = entries.map((entry) => entry?.marketCode);
+  if (entries.length !== 249 || new Set(codes).size !== entries.length) {
+    fail(rel + ': jurisdiction records must contain exactly 249 unique codes');
+  }
+  if (JSON.stringify(codes) !== JSON.stringify([...codes].sort())) {
+    fail(rel + ': jurisdiction records must be sorted by alpha-2 marketCode');
+  }
+  const requiredGates = [
+    'creatorSellerEligibility',
+    'buyerAndSellerJurisdiction',
+    'digitalTaxTreatment',
+    'consumerProtectionAndRefunds',
+    'privacyAndDataTransfer',
+    'productionPspCapabilities',
+  ];
+  for (const entry of entries) {
+    if (!/^[A-Z]{2}$/.test(entry?.marketCode ?? '') ||
+        entry?.assignmentStatus !== 'ISO_3166_1_OFFICIALLY_ASSIGNED' ||
+        typeof entry?.displayName !== 'string' || !entry.displayName.trim() ||
+        entry?.governanceState !== 'REVIEW_REQUIRED' ||
+        entry?.admissionRule !== 'DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE') {
+      fail(rel + ': malformed or prematurely admitted jurisdiction record ' + String(entry?.marketCode));
+      continue;
+    }
+    const gates = entry.evidenceGates ?? {};
+    if (Object.keys(gates).sort().join(',') !== [...requiredGates].sort().join(',') ||
+        requiredGates.some((gate) => gates[gate] !== 'REVIEW_REQUIRED')) {
+      fail(rel + ': all six evidence gates must remain explicitly REVIEW_REQUIRED for ' + entry.marketCode);
+    }
+  }
+  if (catalog.defaultPolicy?.governanceState !== 'REVIEW_REQUIRED' ||
+      catalog.defaultPolicy?.transactionAdmission !== 'DENY_UNLESS_EXACT_ACTIVE_CREATOR_MARKET_AND_BUYER_JURISDICTION_EVIDENCE' ||
+      catalog.defaultPolicy?.inheritance?.includes('No country or region inherits ACTIVE status') !== true) {
+    fail(rel + ': default policy must remain explicit and fail-closed without inherited ACTIVE state');
+  }
+  if (catalog.source?.repository !== 'mledoze/countries' ||
+      catalog.source?.revision !== '5d15c0ff8c87ef2f1f8e944093522d4b2de2dd5b' ||
+      catalog.source?.license !== 'ODbL-1.0' ||
+      catalog.source?.licenseUrl !== 'https://opendatacommons.org/licenses/odbl/1-0/') {
+    fail(rel + ': pinned source attribution and ODbL-1.0 provenance are required');
+  }
+  counts.globalJurisdictions = entries.length;
+}
+
 /* -------------------------------------------------------------------- main */
 const domain = process.argv[2]
 const runAll = !domain
@@ -759,6 +818,7 @@ if (domain && !supported.includes(domain)) {
 }
 
 await checkUpstreamImmutabilityContract()
+await checkGlobalJurisdictionCatalog()
 
 const common = runAll || domain === 'common' ? await checkCommon() : null
 const { enumValues } = runAll || domain === 'enums' ? await checkEnums() : { enumValues: {} }

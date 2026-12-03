@@ -255,3 +255,16 @@
 - Introducing PR: `wanghuinet/luckread#2432`.
 - Validation: exact-commit CI and disposable PostgreSQL 18.6 rehearsal are pending; do not record schema rehearsal as passed until the workflow artifact is available.
 - Release boundary: remote Neon DDL, provider production activation, real payments, tax-market activation and production cutover remain unauthorized.
+
+
+## 12. Global jurisdiction catalog data provenance
+
+- Artifact: `contracts/market/global-jurisdiction-catalog.v1.json`.
+- Purpose: complete ISO 3166-1 alpha-2 country/territory scope inventory with explicit fail-closed governance defaults; it is not a legal/tax/provider approval dataset.
+- Upstream data: `mledoze/countries`, pinned to commit `5d15c0ff8c87ef2f1f8e944093522d4b2de2dd5b`, source file `countries.json`.
+- Attribution: mledoze/countries contributors.
+- License: Open Database License (ODbL-1.0), https://opendatacommons.org/licenses/odbl/1-0/. The catalog is a transformed subset of the upstream database; preserve attribution and ODbL share-alike obligations for this derived database in subsequent redistribution.
+- Transformation: retain only the 249 records marked `officially-assigned`; omit the single `user-assigned` XK record from the ISO baseline; retain alpha-2 code and common English name; sort by code; assign `REVIEW_REQUIRED` to every evidence gate.
+- No upstream executable code was copied; no runtime dependency was added.
+- Refresh rule: any source revision or record-count change requires an explicit reviewed catalog update and a corresponding CI validator update; never silently auto-activate newly listed jurisdictions.
+- Safety boundary: catalog presence is not market admission. Exact W07 creator-market admission, W06 decisions, tax/PSP capability and buyer-market transaction checks remain authoritative and fail closed.
