@@ -109,8 +109,9 @@ async function expireOneSubscription(
     const reason = grant.source_type === 'FREE_TRIAL'
       ? 'free trial period expired'
       : 'subscription period expired'
-    const correlationId = 'subscription-expiry:' + row.subscription_id
-    const idempotencyKey = 'subscription-expiry:' + row.subscription_id + ':' + grant.grant_id
+    const identityHash = await fingerprint([row.subscription_id, grant.grant_id])
+    const correlationId = 'subscription-expiry:' + identityHash
+    const idempotencyKey = 'subscription-expiry:' + identityHash
     const requestFingerprint = await fingerprint([
       grant.grant_id, version, 'EXPIRED', reason, null, correlationId,
     ])
