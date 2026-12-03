@@ -364,7 +364,7 @@ export default {
           requestId,
           now: new Date().toISOString(),
         })
-        return json({ data: result, requestId: crypto.randomUUID() }, 201)
+        return json({ data: { grantId: result.grantId, sourceType: result.sourceType, status: result.status, effectiveAt: result.effectiveAt, expiresAt: result.expiresAt }, requestId: crypto.randomUUID() }, 201)
       }
 
       if (new URL(request.url).pathname === '/internal/provider-capability/reviews/submit') {
