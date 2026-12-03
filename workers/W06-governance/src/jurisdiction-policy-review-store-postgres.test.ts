@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import { validPolicyEvidenceRefs, createPostgresJurisdictionPolicyReviewStore, JurisdictionPolicyReviewError } from './jurisdiction-policy-review-store-postgres.js'
 
+describe('W06 jurisdiction policy review country catalog validation',()=>{
+  it('rejects user-assigned and unknown country codes before database access',async()=>{
+    const pool={connect:vi.fn(),query:vi.fn()} as never;
+    const store=createPostgresJurisdictionPolicyReviewStore(pool);
+    for(const marketCode of ['XK','ZZ']) await expect(store.submit({reviewRequestId:'jpr_request_12345678',policyId:'jpv_123456789012',policyVersion:1,marketCode,productType:'SUBSCRIPTION',transactionType:'INITIAL',policyHash:'a'.repeat(64),applicantUserId:'applicant-1',evidenceRefs:[{kind:'LEGAL_REVIEW',reference:'legal:1'}],requestId:'req_12345678',correlationId:'corr-1',now:'2026-12-01T00:00:00.000Z'})).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400});
+    expect(pool.connect).not.toHaveBeenCalled();
+  });
+});
+
 describe('W06 jurisdiction policy review evidence validation', () => {
   it('requires distinct legal, tax and provider evidence classes for approval', () => {
     expect(validPolicyEvidenceRefs([
