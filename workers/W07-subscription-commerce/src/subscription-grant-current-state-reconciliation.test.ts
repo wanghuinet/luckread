@@ -38,7 +38,7 @@ describe('subscription Grant current-state reconciliation', () => {
     const result = await reconcileSubscriptionGrantCurrentState(fake.value, 'sub_1')
     expect(result.outcome).toBe('CONSISTENT')
     expect(result.issues).toEqual([])
-    expect(fake.calls).toHaveLength(3)
+    expect(fake.calls).toHaveLength(4)
     expect(fake.calls.every(sql => !/^(INSERT|UPDATE|DELETE|BEGIN)/i.test(sql.trim()))).toBe(true)
   })
   it('requires reconciliation for a paused subscription with an active Grant', async () => {
