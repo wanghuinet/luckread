@@ -1951,6 +1951,19 @@
       "stateMachine": "none"
     },
     {
+      "operationId": "listModerationCasesOp",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "moderation.read"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none"
+    },
+    {
       "operationId": "decideModerationCase",
       "auth": {
         "mode": "permission"
@@ -3200,22 +3213,6 @@
       "stateMachine": "none",
       "x-luckread-contract-status": "CONTRACTED_PARTIAL",
       "x-luckread-source": "contracts/api/notification-operation-policy.v1.json"
-    },
-    {
-      "operationId": "createAdminComplimentaryEntitlementGrant",
-      "method": "POST",
-      "path": "/admin/entitlements/complimentary-grants",
-      "auth": {
-        "mode": "permission"
-      },
-      "permissions": [
-        "entitlement.grant.complimentary"
-      ],
-      "auditRequired": true,
-      "optimisticLockRequired": false,
-      "idempotencyRequired": true,
-      "stateMachine": "none",
-      "x-luckread-source": "contracts/api/admin-complimentary-entitlement-grant.v1.json"
     }
   ]
 }
