@@ -431,7 +431,7 @@ describe('native PostgreSQL paid membership order fulfillment', () => {
 describe('deterministic paid subscription grant reconciliation', () => {
   async function subscriptionIdForFixture() {
     const material = new TextEncoder().encode(
-      'paid-membership-order-line-v1\\u0000' + subscriberId + '\\u0000' + orderId + '\\u0000' + lineId,
+      'paid-membership-order-line-v1\u0000' + subscriberId + '\u0000' + orderId + '\u0000' + lineId,
     );
     const digest = await crypto.subtle.digest('SHA-256', material);
     const hex = Array.from(new Uint8Array(digest)).map((value) => value.toString(16).padStart(2, '0')).join('');
@@ -494,7 +494,7 @@ describe('deterministic paid subscription grant reconciliation', () => {
     }), '2026-11-20T12:00:00.000Z');
   });
 
-  it('does not rebuild a paused subscription or a source with refund evidence', async () => {
+  it('does not rebuild a source with refund evidence', async () => {
     const offer = snapshot();
     const line = orderLine(offer, 500);
     const subscriptionId = await subscriptionIdForFixture();
