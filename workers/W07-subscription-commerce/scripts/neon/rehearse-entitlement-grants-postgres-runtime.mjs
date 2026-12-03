@@ -9,7 +9,7 @@ const pool=new Pool({connectionString,options:'-c search_path='+schema+',public'
 const admin=new Pool({connectionString,max:1})
 const now='2026-12-03T00:00:00.000Z'
 const base={
- grantId:'grant_phase3_subscription',subjectId:'identity_user_phase3',beneficiaryId:'user_phase3',
+ grantId:'grant_phase3_subscription',subjectId:'user_phase3',beneficiaryId:'user_phase3',
  ownerType:'CREATOR',ownerId:'creator_phase3',sourceType:'SUBSCRIPTION',sourceId:'subscription_phase3',
  planId:'plan_phase3',offerId:null,sourceVersion:1,entitlementKey:'creator.membership',
  resourceScopeType:'CREATOR',resourceScopeId:'creator_phase3',effectiveAt:now,expiresAt:'2027-01-03T00:00:00.000Z',
