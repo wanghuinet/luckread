@@ -379,6 +379,7 @@ describe('W07 subscription lifecycle runtime', () => {
     expect(result.data.status).toBe('ACTIVE')
     expect(result.data.cancelAt).toBe(PERIOD_END)
     expect(membership.row.version).toBe(8)
+    expect(membership.grants[0]).toMatchObject({ status: 'ACTIVE', expires_at: PERIOD_END })
   })
 
   it('keeps a cancellation receipt pending while an already-submitted renewal reconciles', async () => {
@@ -398,6 +399,7 @@ describe('W07 subscription lifecycle runtime', () => {
     const paused = await call(membership, 'pause', 'pause-key-4', 7)
     const canceled = await call(membership, 'cancel', 'cancel-key-4', paused.data.version)
     expect(canceled.data.status).toBe('CANCELED')
+    expect(membership.grants[0]).toMatchObject({ status: 'SUSPENDED', expires_at: PERIOD_END })
     await expect(call(membership, 'resume', 'resume-key-4', canceled.data.version))
       .rejects.toMatchObject({ code: 'CONFLICT', status: 409 })
   })
