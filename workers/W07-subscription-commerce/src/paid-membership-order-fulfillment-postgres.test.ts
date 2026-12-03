@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresClient, W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
-import { fulfillPaidMembershipOrder } from './paid-membership-order-fulfillment.js'
+import { fulfillPaidMembershipOrder, reconcilePaidSubscriptionEntitlementGrant } from './paid-membership-order-fulfillment.js'
 
 const paymentId = 'pay_' + 'b'.repeat(26)
 const merchantId = 'merchant_1'
