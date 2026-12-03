@@ -185,8 +185,8 @@ export async function expireDueSubscriptionGrants(
     transaction = true
     const due = await client.query<DueSubscriptionRow & Record<string, unknown>>(
       "SELECT subscription_id, subscriber_id, creator_id, status, " +
-      "to_char(current_period_end AT TIME ZONE 'UTC', 'YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') AS current_period_end, " +
-      "CASE WHEN trial_ends_at IS NULL THEN NULL ELSE to_char(trial_ends_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') END AS trial_ends_at " +
+      "to_char(current_period_end AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS current_period_end, " +
+      "CASE WHEN trial_ends_at IS NULL THEN NULL ELSE to_char(trial_ends_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') END AS trial_ends_at " +
       'FROM membership_subscriptions WHERE ' +
       "((status = 'TRIALING' AND trial_ends_at IS NOT NULL AND trial_ends_at <= $1::timestamptz) OR " +
       " (status IN ('ACTIVE','PAST_DUE','CANCELED') AND current_period_end <= $1::timestamptz AND (cancel_at IS NULL OR cancel_at <= $1::timestamptz))) " +
