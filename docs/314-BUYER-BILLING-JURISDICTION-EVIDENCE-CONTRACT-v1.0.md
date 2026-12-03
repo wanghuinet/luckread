@@ -69,7 +69,7 @@ This global product target does **not** mean that every creator, offer or transa
 
 Acceptance gates:
 
-1. The market-policy registry and admission workflow cover the global country/territory scope without a designated launch market or country rollout batches; every jurisdiction has an explicit governed state (including review-required or unsupported where evidence is absent).
+1. The market-policy registry and admission workflow cover the global country/territory scope without a designated launch market or country rollout batches. `contracts/market/global-jurisdiction-catalog.v1.json` enumerates all 249 officially assigned ISO 3166-1 alpha-2 countries/territories; each begins in `REVIEW_REQUIRED` with separate seller, buyer/seller jurisdiction, digital-tax, consumer/refund, privacy/data-transfer and production-PSP evidence gates. This catalog establishes coverage only: it does not approve any jurisdiction, activate a market, or override an exact region-specific policy. No country or region inherits `ACTIVE` from another jurisdiction.
 2. W01 buyer market selection is authenticated, validated and never treated as stronger evidence than it is; declaration-only evidence is accepted only where the reviewed policy and applicable tax/payment setup permit it.
 3. W07 applies the effective creator-market and buyer-market policy before new order/payment writes and records immutable seller, jurisdiction-policy, evidence and tax-decision references/snapshots.
 4. Unsupported, unapproved or operationally unavailable creator-market-offer combinations are unavailable. A missing optional Sumsub integration does not disable unrelated combinations whose approved policy does not require it.
