@@ -175,7 +175,14 @@ if (missingFromInventory.length || missingFromOpenAPI.length) {
 
 // Keep the canonical path-first ordering, then method ordering for operations
 // sharing a path. This matches the committed alignment inventory deterministically.
-records.sort((a, b) => `${a.path} ${a.method}`.localeCompare(`${b.path} ${b.method}`));
+// Keep path-first, then method ordering with locale-independent comparison.
+// Normalize OpenAPI template braces only for sorting; preserve original paths.
+const stableSortKey = (value) => value.replaceAll('{', '!').replaceAll('}', '~');
+records.sort((a, b) => {
+  const left = stableSortKey(`${a.path} ${a.method}`);
+  const right = stableSortKey(`${b.path} ${b.method}`);
+  return left < right ? -1 : left > right ? 1 : 0;
+});
 const output = {
   version: '1.0.0',
   status: 'DISCOVERED',
