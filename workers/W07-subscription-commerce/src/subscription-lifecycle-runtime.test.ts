@@ -65,7 +65,7 @@ class MemoryLifecyclePool implements W07WebhookPostgresPool {
 
   async connect(): Promise<W07WebhookPostgresClient> {
     const pool = this
-    let snapshot: { row: Row; receipts: Map<string, Receipt>; grants: GrantRow[]; grantEvents: Array<Record<string, unknown>>; audits: Array<Record<string, unknown>>; scheduledChange: MemoryLifecyclePool['scheduledChange'] } | null = null
+    let snapshot: { row: Row; receipts: Map<string, Receipt>; grants: GrantRow[]; grantEvents: Array<{ sql: string; values: unknown[] }>; audits: Array<Record<string, unknown>>; scheduledChange: MemoryLifecyclePool['scheduledChange'] } | null = null
     return {
       query: async <RowType extends Record<string, unknown> = Record<string, unknown>>(
         sql: string,
@@ -341,6 +341,7 @@ describe('W07 subscription lifecycle runtime', () => {
       new MemoryFinancePool(false), new Date('2026-12-07T12:00:00.000Z'),
     )
     expect(resumed.data.currentPeriodEnd).toBe('2027-01-06T12:00:00.000Z')
+    expect(membership.grants[0]).toMatchObject({ status: 'ACTIVE', expires_at: '2027-01-06T12:00:00.000Z' })
     expect(membership.scheduledChange).toMatchObject({
       status: 'SCHEDULED',
       expected_subscription_version: resumed.data.version,
