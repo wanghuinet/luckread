@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/market/global-jurisdiction-catalog.v1.json",
   "title": "LuckRead Global Country and Territory Governance Catalog",
   "version": "1.0.0",
