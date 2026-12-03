@@ -233,7 +233,9 @@ export async function startSubscriptionTrialPostgres(
     if (raced && raced.subscriber_id === subscriberId && raced.plan_id === planId &&
         raced.trial_started_at && raced.trial_ends_at) {
       return startSubscriptionTrialPostgres(
-        env, pool, subscriberId, input, idempotencyKey, { now: () => new Date(now) },
+        env, pool, subscriberId, input, idempotencyKey, {
+          now: () => new Date(now), createGrant: dependencies.createGrant,
+        },
       )
     }
     throw new SubscriptionRuntimeError('CONFLICT', 409)
