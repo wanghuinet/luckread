@@ -40,7 +40,7 @@ class MemoryLifecyclePool implements W07WebhookPostgresPool {
   }
   receipts = new Map<string, Receipt>()
   grants: GrantRow[] = [{ grant_id: 'grant_sub_1', status: 'ACTIVE', version: 1, effective_at: '2026-11-27T12:00:00.000Z', expires_at: PERIOD_END }]
-  grantEvents: Array<Record<string, unknown>> = []
+  grantEvents: Array<{ sql: string; values: unknown[] }> = []
   audits: Array<Record<string, unknown>> = []
   scheduledChange: {
     status: 'SCHEDULED' | 'CANCELLED'
@@ -118,7 +118,7 @@ class MemoryLifecyclePool implements W07WebhookPostgresPool {
       return { rows: [{ grant_id: grant.grant_id, version: grant.version }], rowCount: 1 }
     }
     if (sql.startsWith('INSERT INTO membership_entitlement_grant_events')) {
-      this.grantEvents.push({ sql, values })
+      this.grantEvents.push({ sql, values: [...values] })
       return { rows: [], rowCount: 1 }
     }
     if (sql.includes('FROM membership_subscription_lifecycle_operation_receipts')) {
