@@ -2178,6 +2178,7 @@ export default {
         action: 'membership.entitlement.admin_complimentary.requested',
         targetType: 'EntitlementGrant',
         targetId: input.grantId as string,
+        reason: input.reason as string,
         before: {},
         after: {
           beneficiaryId: input.beneficiaryId,
