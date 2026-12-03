@@ -149,15 +149,15 @@ function membershipPoolFor(store: MemoryStore): W07WebhookPostgresPool {
     }
     if (sql.includes('FROM membership_entitlement_grants')) {
       const [subscriptionId, beneficiaryId] = values;
-      if (this.subscription?.subscription_id !== subscriptionId || this.subscription.subscriber_id !== beneficiaryId) {
+      if (store.subscription?.subscription_id !== subscriptionId || store.subscription.subscriber_id !== beneficiaryId) {
         return { rows: [] as Row[], rowCount: 0 };
       }
-      return { rows: this.grants.map((grant) => ({ ...grant } as Row)), rowCount: this.grants.length };
+      return { rows: store.grants.map((grant) => ({ ...grant } as Row)), rowCount: store.grants.length };
     }
     if (sql.startsWith('UPDATE membership_entitlement_grants SET expires_at')) {
       const [, , grantId, subscriptionId, beneficiaryId, expectedVersion, expectedExpiry] = values;
-      const grant = this.grants.find((entry) => entry.grant_id === grantId);
-      if (!grant || this.subscription?.subscription_id !== subscriptionId || this.subscription.subscriber_id !== beneficiaryId ||
+      const grant = store.grants.find((entry) => entry.grant_id === grantId);
+      if (!grant || store.subscription?.subscription_id !== subscriptionId || store.subscription.subscriber_id !== beneficiaryId ||
           grant.version !== expectedVersion || grant.status !== 'ACTIVE' || grant.expires_at !== expectedExpiry) {
         return { rows: [] as Row[], rowCount: 0 };
       }
@@ -166,7 +166,7 @@ function membershipPoolFor(store: MemoryStore): W07WebhookPostgresPool {
       return { rows: [{ grant_id: grantId, version: grant.version } as Row], rowCount: 1 };
     }
     if (sql.startsWith('INSERT INTO membership_entitlement_grant_events')) {
-      this.grantEvents.push({ sql, values: [...values] });
+      store.grantEvents.push({ sql, values: [...values] });
       return { rows: [] as Row[], rowCount: 1 };
     }
     if (sql.includes('FROM membership_subscription_renewal_cycle_applications')) {
