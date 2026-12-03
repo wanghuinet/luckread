@@ -54,6 +54,15 @@ function poolWith(options: { latest?: number; failAudit?: boolean; existingPolic
   return { pool, query, calls, client }
 }
 
+describe('W07 jurisdiction policy country catalog validation',()=>{
+  it('rejects user-assigned and unknown country codes before database access',async()=>{
+    const f=poolWith();
+    await expect(createJurisdictionPolicyDraftPostgres(f.pool,{...input,marketCode:'XK'})).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400});
+    await expect(createJurisdictionPolicyDraftPostgres(f.pool,{...input,marketCode:'ZZ'})).rejects.toMatchObject({code:'VALIDATION_FAILED',status:400});
+    expect(f.pool.connect).not.toHaveBeenCalled();
+  });
+});
+
 describe('W07 jurisdiction policy registry draft persistence', () => {
   it('creates the next immutable DRAFT version and audits it in the same transaction', async () => {
     const f = poolWith({ latest: 4 })
