@@ -1,5 +1,6 @@
 import { Pool } from 'pg'
 import { createEntitlementGrant, transitionEntitlementGrant } from '../../src/entitlement-grant-postgres.ts'
+import { decideEntitlementGrantAccess } from '../../src/entitlement-grant-access-postgres.ts'
 
 const connectionString=process.env.W07_ENTITLEMENT_GRANT_POSTGRES_DATABASE_URL
 if(!connectionString) throw new Error('W07_ENTITLEMENT_GRANT_POSTGRES_DATABASE_URL is required')
@@ -36,6 +37,16 @@ try{
   grantReason:'second entitlement from same subscription source',
  },now)
  assert(second.status==='ACTIVE'&&third.status==='ACTIVE','independent source grants did not activate')
+ const alternateMembership=await createEntitlementGrant(store,{
+  ...base,grantId:'grant_phase3_alternate_subscription',sourceId:'subscription_phase3_alternate',
+  idempotencyKey:'event_phase3_alternate_subscription',correlationId:'corr_phase3_alternate_subscription',
+  grantReason:'independent verified subscription source for the same creator membership scope',
+ },now)
+ assert(second.status==='ACTIVE'&&third.status==='ACTIVE'&&alternateMembership.status==='ACTIVE','independent source grants did not activate')
+ const accessInput={beneficiaryId:base.beneficiaryId,entitlementKey:base.entitlementKey,
+  resourceScopeType:'CREATOR',resourceScopeId:base.ownerId,now}
+ const initialAccess=await decideEntitlementGrantAccess(store,accessInput)
+ assert(initialAccess.allowed&&initialAccess.reason==='GRANT_ACTIVE','two independent membership sources did not authorize creator access')
  const suspended=await transitionEntitlementGrant(store,{
   grantId:first.grantId,expectedVersion:1,status:'SUSPENDED',reason:'source paused',
   actorId:null,idempotencyKey:'event_phase3_pause',correlationId:'corr_phase3_pause',now,
@@ -48,6 +59,20 @@ try{
  assert(revoked.status==='REVOKED'&&revoked.version===3,'source revoke failed')
  const survivors=await pool.query("SELECT grant_id,status FROM membership_entitlement_grants WHERE grant_id=ANY($1::text[]) ORDER BY grant_id",[[second.grantId,third.grantId]])
  assert(survivors.rows.length===2&&survivors.rows.every(r=>r.status==='ACTIVE'),'revoking one source affected an independent grant')
+ const afterPrimaryRevoke=await decideEntitlementGrantAccess(store,accessInput)
+ assert(afterPrimaryRevoke.allowed&&afterPrimaryRevoke.reason==='GRANT_ACTIVE','revoking the primary subscription incorrectly removed access backed by the alternate source')
+ const expiredAlternate=await transitionEntitlementGrant(store,{
+  grantId:alternateMembership.grantId,expectedVersion:1,status:'EXPIRED',reason:'alternate subscription period ended',
+  actorId:null,idempotencyKey:'event_phase3_alternate_expiry',correlationId:'corr_phase3_alternate_expiry',now,
+ })
+ assert(expiredAlternate.status==='EXPIRED'&&expiredAlternate.version===2,'alternate subscription source did not expire independently')
+ const afterAllSourcesTerminal=await decideEntitlementGrantAccess(store,accessInput)
+ assert(!afterAllSourcesTerminal.allowed&&afterAllSourcesTerminal.reason==='GRANT_REQUIRED','terminal membership sources continued to authorize access')
+ let expiredReactivationRejected=false
+ try{
+  await transitionEntitlementGrant(store,{grantId:alternateMembership.grantId,expectedVersion:2,status:'ACTIVE',reason:'attempted terminal resurrection',actorId:null,idempotencyKey:'event_phase3_alternate_resurrection',correlationId:'corr_phase3_alternate_resurrection',now})
+ }catch(e){expiredReactivationRejected=e?.code==='CONFLICT'}
+ assert(expiredReactivationRejected,'expired alternate source was resurrected')
  let staleRejected=false
  try{
   await transitionEntitlementGrant(store,{grantId:first.grantId,expectedVersion:2,status:'ACTIVE',reason:'stale replay',actorId:null,idempotencyKey:'event_phase3_stale',correlationId:'corr_phase3_stale',now})
@@ -59,7 +84,7 @@ try{
  try{await pool.query("UPDATE membership_entitlement_grant_events SET reason='tampered' WHERE grant_id=$1",[first.grantId])}
  catch(e){immutableRejected=e?.code==='23514'}
  assert(immutableRejected,'grant event history accepted mutation')
- console.log(JSON.stringify({status:'W07_ENTITLEMENT_GRANT_POSTGRES18_REHEARSAL_PASS',concurrentIdempotency:true,sourceIsolation:true,multipleGrantsPerSource:true,versionCas:true,terminalStateGuard:true,appendOnlyEvents:true}))
+ console.log(JSON.stringify({status:'W07_ENTITLEMENT_GRANT_POSTGRES18_REHEARSAL_PASS',concurrentIdempotency:true,sourceIsolation:true,multipleGrantsPerSource:true,multipleMembershipSourcesSameScope:true,accessSurvivesSingleSourceRevocation:true,accessDeniedAfterAllSourcesTerminal:true,expiredGrantCannotResurrect:true,versionCas:true,terminalStateGuard:true,appendOnlyEvents:true}))
 }finally{
  await pool.end()
  await admin.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE').catch(()=>undefined)
