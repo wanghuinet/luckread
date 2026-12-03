@@ -2104,10 +2104,12 @@ paths:
                       effectiveAt: { type: string, format: date-time }
                       expiresAt: { type: string, format: date-time }
                   requestId: { type: string }
-        '400': { $ref: '#/components/responses/ClientError' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/ClientError' }
         '409': { $ref: '#/components/responses/ClientError' }
-        '503': { $ref: '#/components/responses/ServerError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
   /admin/moderation:
     get:
