@@ -110,8 +110,8 @@ async function expireOneSubscription(
     "to_char(effective_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS effective_at, " +
     "CASE WHEN expires_at IS NULL THEN NULL ELSE to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') END AS expires_at " +
     "FROM membership_entitlement_grants WHERE source_type IN ('SUBSCRIPTION','FREE_TRIAL') " +
-    'AND source_id = $1 AND beneficiary_id = $2 ORDER BY grant_id FOR UPDATE',
-    [row.subscription_id, row.subscriber_id],
+    'AND source_id = $1 ORDER BY grant_id FOR UPDATE',
+    [row.subscription_id],
   )
   if (grants.rows.length === 0) {
     return { expiredGrants: 0, reconciliationRequired: true }
