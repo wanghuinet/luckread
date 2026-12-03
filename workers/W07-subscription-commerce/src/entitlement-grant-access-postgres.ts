@@ -15,6 +15,8 @@ export type EntitlementGrantAccessDecision = Readonly<{
 
 type GrantAccessRow = Record<string, unknown> & {
   grant_id: string
+  source_type: string
+  source_id: string
   subject_id: string
   beneficiary_id: string
   owner_type: string
@@ -46,7 +48,7 @@ export async function decideEntitlementGrantAccess(
   }
 
   const result = await pool.query<GrantAccessRow>(
-    'SELECT grant_id, subject_id, beneficiary_id, owner_type, owner_id, entitlement_key, ' +
+    'SELECT grant_id, source_type, source_id, subject_id, beneficiary_id, owner_type, owner_id, entitlement_key, ' +
     'resource_scope_type, resource_scope_id, effective_at::text AS effective_at, ' +
     'expires_at::text AS expires_at, status ' +
     'FROM membership_entitlement_grants ' +
@@ -58,8 +60,10 @@ export async function decideEntitlementGrantAccess(
   if (result.rows.length > 100) return { allowed: false, reason: 'RECONCILIATION_REQUIRED' }
   const now = Date.parse(input.now)
   let active = false
+  const sourceKeys = new Set<string>()
   for (const row of result.rows) {
-    if (!row.grant_id || row.subject_id !== input.beneficiaryId ||
+    const sourceKey = row.source_type + ':' + row.source_id
+    if (!row.grant_id || !row.source_type || !row.source_id || sourceKeys.has(sourceKey) || row.subject_id !== input.beneficiaryId ||
         row.beneficiary_id !== input.beneficiaryId || row.owner_type !== 'CREATOR' ||
         row.owner_id !== input.resourceScopeId || row.entitlement_key !== input.entitlementKey ||
         row.resource_scope_type !== input.resourceScopeType ||
@@ -68,6 +72,7 @@ export async function decideEntitlementGrantAccess(
         (row.expires_at !== null && !validDate(row.expires_at))) {
       return { allowed: false, reason: 'RECONCILIATION_REQUIRED' }
     }
+    sourceKeys.add(sourceKey)
     if (row.status === 'ACTIVE' && Date.parse(row.effective_at) <= now &&
         (row.expires_at === null || Date.parse(row.expires_at) > now)) {
       active = true
