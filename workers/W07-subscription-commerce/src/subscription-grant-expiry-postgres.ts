@@ -117,8 +117,10 @@ async function expireOneSubscription(
     return { expiredGrants: 0, reconciliationRequired: true }
   }
 
+  const naturalKeys = new Set<string>()
   for (const grant of grants.rows) {
-    if (grant.subject_id !== row.subscriber_id ||
+    const naturalKey = JSON.stringify([grant.beneficiary_id, grant.entitlement_key, grant.resource_scope_type, grant.resource_scope_id])
+    if (naturalKeys.has(naturalKey) || grant.subject_id !== row.subscriber_id ||
         grant.beneficiary_id !== row.subscriber_id ||
         grant.owner_type !== 'CREATOR' ||
         grant.owner_id !== row.creator_id ||
@@ -139,6 +141,7 @@ async function expireOneSubscription(
         (!TERMINAL.has(grant.status) && !EXPIRABLE.has(grant.status))) {
       return { expiredGrants: 0, reconciliationRequired: true }
     }
+    naturalKeys.add(naturalKey)
   }
 
   let expiredGrants = 0
