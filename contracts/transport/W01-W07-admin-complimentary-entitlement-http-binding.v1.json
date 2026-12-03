@@ -10,7 +10,7 @@
       "caller": "W01",
       "callee": "W07",
       "serviceBinding": "W07_SUBSCRIPTION",
-      "publicPath": "/api/v1/admin/moderation/entitlements/complimentary-grants",
+      "publicPath": "/api/v1/admin/entitlements/complimentary-grants",
       "internalPath": "/internal/entitlements/complimentary-grants",
       "method": "POST",
       "permission": "entitlement.grant.complimentary",
