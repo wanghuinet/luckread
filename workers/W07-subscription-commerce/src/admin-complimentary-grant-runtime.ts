@@ -72,6 +72,8 @@ export async function createAdminComplimentaryGrant(input: Input) {
     throw new AdminComplimentaryGrantError('SERVICE_UNAVAILABLE', 503)
   }
   const auditResult: unknown = await audit.json().catch(() => null)
+  if (audit.status === 409) throw new AdminComplimentaryGrantError('CONFLICT', 409)
+  if (audit.status === 400) throw new AdminComplimentaryGrantError('VALIDATION_FAILED', 400)
   if (!audit.ok || !auditResult || typeof auditResult !== 'object' ||
       (auditResult as Record<string, unknown>).eventId !== eventId ||
       typeof (auditResult as Record<string, unknown>).occurredAt !== 'string' ||
