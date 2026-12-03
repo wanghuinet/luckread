@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import { transitionEntitlementGrant } from './entitlement-grant-postgres.js'
-import { reconcileSucceededRefundSourceGrants } from './refund-source-grant-reconciliation.js'
+import { reconcileSucceededRefundSourceGrants, reconcileLostDisputeSourceGrants } from './refund-source-grant-reconciliation.js'
 
 vi.mock('./entitlement-grant-postgres.js', () => ({
   transitionEntitlementGrant: vi.fn(),
@@ -36,7 +36,7 @@ function pool(rows: { refund?: unknown[]; lines?: unknown[]; subscriptions?: unk
   const finance = {
     async query(sql: string, values: unknown[] = []) {
       calls.push({ sql, values })
-      if (sql.includes('FROM refunds')) return { rows: rows.refund ?? [refund], rowCount: 1 }
+      if (sql.includes('FROM payments')) return { rows: rows.payment ?? [{ order_id: refund.order_id, customer_id: refund.customer_id, merchant_id: 'merchant_1', payment_status: 'succeeded', payment_amount: '300', payment_currency: 'USD', order_total: '300', order_currency: 'USD' }], rowCount: 1 }\n      if (sql.includes('FROM refunds')) return { rows: rows.refund ?? [refund], rowCount: 1 }
       if (sql.includes('FROM order_lines')) return { rows: rows.lines ?? [line], rowCount: 1 }
       throw new Error('Unexpected finance query: ' + sql)
     },
