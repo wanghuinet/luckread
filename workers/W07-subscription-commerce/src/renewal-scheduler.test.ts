@@ -53,6 +53,7 @@ function dependencies(options: TestOptions = {}): RenewalScheduledDependencies {
     },
     processCycle: async (_env, cycleId): Promise<RenewalProcessResult> =>
       options.cycleResult ?? { cycleId, state: 'PREPARED', action: 'PREPARED' },
+    expireDue: async () => ({ scanned: 0, expiredSubscriptions: 0, expiredGrants: 0, pendingRenewal: 0, reconciliationRequired: 0 }),
   };
 }
 
@@ -91,7 +92,7 @@ describe('W07 renewal scheduler completion status', () => {
     expect(statements[0].sql).toContain('FROM information_schema.tables');
     expect(statements[0].sql).toContain('table_name = ANY($1::text[])');
     expect(statements[0].values[0]).toEqual(expect.arrayContaining([
-      'orders', 'payments', 'subscription_renewal_cycles', 'subscription_renewal_scheduler_state',
+      'orders', 'payments', 'payment_method_revocation_requests', 'subscription_renewal_cycles', 'subscription_renewal_scheduler_state',
     ]));
   });
 
@@ -103,6 +104,7 @@ describe('W07 renewal scheduler completion status', () => {
       expect(result.processFailures).toBe(0);
       expect(result.afterRecovery?.reconciliationRequired).toBe(0);
       expect(result.afterRecovery?.pendingRetry).toBe(0);
+      expect(result.expiry).toEqual({ scanned: 0, expiredSubscriptions: 0, expiredGrants: 0, pendingRenewal: 0, reconciliationRequired: 0 });
     }
   });
 
@@ -186,6 +188,7 @@ describe('W07 renewal scheduler completion status', () => {
         processed.push(cycleId)
         return { cycleId, state: 'PREPARED', action: 'PREPARED' }
       },
+      expireDue: async () => ({ scanned: 0, expiredSubscriptions: 0, expiredGrants: 0, pendingRenewal: 0, reconciliationRequired: 0 }),
       maxCyclesPerBatch: 1,
     }
 
