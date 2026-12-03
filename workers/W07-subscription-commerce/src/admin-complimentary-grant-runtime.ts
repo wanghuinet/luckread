@@ -75,10 +75,12 @@ export async function createAdminComplimentaryGrant(input: Input) {
   if (!audit.ok || !auditResult || typeof auditResult !== 'object' ||
       (auditResult as Record<string, unknown>).eventId !== eventId ||
       typeof (auditResult as Record<string, unknown>).occurredAt !== 'string' ||
+      typeof (auditResult as Record<string, unknown>).correlationId !== 'string' ||
       !Number.isFinite(Date.parse((auditResult as Record<string, unknown>).occurredAt as string))) {
     throw new AdminComplimentaryGrantError('SERVICE_UNAVAILABLE', 503)
   }
   const effectiveAt = new Date((auditResult as Record<string, unknown>).occurredAt as string).toISOString()
+  const effectiveCorrelationId = (auditResult as Record<string, unknown>).correlationId as string
   if (Date.parse(expiresAt) <= Date.parse(effectiveAt)) throw new AdminComplimentaryGrantError('VALIDATION_FAILED', 400)
   const grant: CreateGrantInput = {
     grantId, subjectId: input.beneficiaryId, beneficiaryId: input.beneficiaryId,
@@ -86,7 +88,7 @@ export async function createAdminComplimentaryGrant(input: Input) {
     planId: null, offerId: null, sourceVersion: null, entitlementKey: input.entitlementKey,
     resourceScopeType: 'CREATOR', resourceScopeId: input.creatorId,
     effectiveAt, expiresAt, status: 'ACTIVE', grantReason: input.reason, revokeReason: null,
-    idempotencyKey: 'admin-complimentary:' + key, correlationId: input.correlationId,
+    idempotencyKey: 'admin-complimentary:' + key, correlationId: effectiveCorrelationId,
     grantedByActorId: input.actorId, w06AuditEventId: eventId,
   }
   try {
