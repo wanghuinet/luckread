@@ -529,6 +529,7 @@ describe('W07 scheduled renewal batch', () => {
       syncPending,
       scanDue,
       processCycle,
+      expireDue: vi.fn(async () => ({ scanned: 0, expiredSubscriptions: 0, expiredGrants: 0, pendingRenewal: 0, reconciliationRequired: 0 })),
     }
     return { env, dependencies, readFinanceTableNames, readMembershipTableNames, syncPending, scanDue, processCycle }
   }
