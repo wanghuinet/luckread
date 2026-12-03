@@ -257,6 +257,7 @@
         "GET /v1/payments/{paymentId}",
         "GET /v1/plans",
         "GET /v1/subscriptions",
+        "POST /v1/admin/entitlements/complimentary-grants",
         "POST /v1/buyer/jurisdiction/verification-session",
         "POST /v1/commerce/orders",
         "POST /v1/entitlements/check",
@@ -407,6 +408,14 @@
         "GOV-005"
       ],
       "schema_ref": "contracts/api/report-appeal.v1.json#/operations/1"
+    },
+    "createAdminComplimentaryEntitlementGrant": {
+      "feature_ids": [
+        "ADMIN-006",
+        "AUTHZ-003",
+        "MON-006"
+      ],
+      "schema_ref": "contracts/api/admin-complimentary-entitlement-grant.v1.json#/operations/0"
     }
   },
   "operation_overrides": {
@@ -430,6 +439,20 @@
         "workers/W01-payload/src/app/api/v1/notification-preferences/route.ts",
         "workers/W05-social/src/index.ts",
         "workers/W05-social/src/social-closure-runtime.ts",
+        "workers/W06-governance/src/index.ts"
+      ]
+    },
+    "createAdminComplimentaryEntitlementGrant": {
+      "status": "CONTRACTED_PARTIAL",
+      "schema_ref": "contracts/api/admin-complimentary-entitlement-grant.v1.json",
+      "source_refs": [
+        "contracts/api/admin-complimentary-entitlement-grant.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "contracts/transport/W01-W07-admin-complimentary-entitlement-http-binding.v1.json",
+        "workers/W01-payload/src/app/api/v1/admin/entitlements/complimentary-grants/route.ts",
+        "workers/W07-subscription-commerce/src/admin-complimentary-grant-runtime.ts",
         "workers/W06-governance/src/index.ts"
       ]
     }
