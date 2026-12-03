@@ -2202,16 +2202,16 @@ export default {
       }
       if (existing) {
         if (!matchesMembershipPlanMutationRequestAudit(existing, event)) return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
-        return json({ eventId: event.eventId, occurredAt: existing.occurredAt, replayed: true }, 200)
+        return json({ eventId: event.eventId, occurredAt: existing.occurredAt, correlationId: existing.traceId, replayed: true }, 200)
       }
       try {
         await store.append(event)
-        return json({ eventId: event.eventId, occurredAt: event.occurredAt, replayed: false }, 201)
+        return json({ eventId: event.eventId, occurredAt: event.occurredAt, correlationId: event.traceId, replayed: false }, 201)
       } catch {
         try {
           const raced = await store.findByEventId(event.eventId)
           if (raced && matchesMembershipPlanMutationRequestAudit(raced, event)) {
-            return json({ eventId: event.eventId, occurredAt: raced.occurredAt, replayed: true }, 200)
+            return json({ eventId: event.eventId, occurredAt: raced.occurredAt, correlationId: raced.traceId, replayed: true }, 200)
           }
         } catch {
           // An uncertain audit result must keep the Grant mutation closed.
