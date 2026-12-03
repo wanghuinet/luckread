@@ -54,13 +54,11 @@ describe('W07 unified entitlement grant PostgreSQL store',()=>{
   const f=fixture(sql=>sql.includes('FROM membership_entitlement_grants')?[revoked]:[])
   await expect(transitionEntitlementGrant(f.pool,{grantId:'grant_1',expectedVersion:2,status:'ACTIVE',reason:'retry',actorId:null,idempotencyKey:'again',correlationId:'corr_3',now:'2026-12-02T00:00:00.000Z'})).rejects.toMatchObject({code:'CONFLICT'})
  })
-})
 
  it('revises only the exact subscription source period and appends before/after expiry evidence',async()=>{
   const revised={...row,expires_at:'2027-02-01T00:00:00.000Z',version:2}
   const f=fixture(sql=>sql.includes('FROM membership_entitlement_grants')?[row]:
     sql.startsWith('UPDATE membership_entitlement_grants')?[revised]:[])
-  const {reviseSubscriptionEntitlementGrantPeriod}=await import('./entitlement-grant-postgres.js')
   await expect(reviseSubscriptionEntitlementGrantPeriod(f.pool,{
    grantId:'grant_1',expectedVersion:1,sourceType:'SUBSCRIPTION',sourceId:'sub_1',
    beneficiaryId:'user_1',expiresAt:'2027-02-01T00:00:00.000Z',
@@ -86,3 +84,4 @@ describe('W07 unified entitlement grant PostgreSQL store',()=>{
   })).rejects.toMatchObject({code:'CONFLICT'})
   expect(f.calls.some(x=>x.sql.startsWith('UPDATE membership_entitlement_grants'))).toBe(false)
  })
+})
