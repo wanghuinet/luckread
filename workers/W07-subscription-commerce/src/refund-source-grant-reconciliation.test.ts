@@ -109,4 +109,37 @@ describe('W07 refund source grant reconciliation', () => {
     expect(result).toEqual({ outcome: 'ALREADY_APPLIED', grantCount: 2 })
     expect(transitionEntitlementGrant).not.toHaveBeenCalled()
   })
+
+  it('revokes only the exact subscription source after a full-order dispute is lost', async () => {
+    const fake = pool()
+    const paymentId = 'pay_' + 'c'.repeat(26)
+    const result = await reconcileLostDisputeSourceGrants(
+      fake.finance, fake.membership, paymentId, 'merchant_1', '2026-12-03T12:00:00.000Z',
+    )
+    expect(result).toEqual({ outcome: 'APPLIED', grantCount: 2 })
+    expect(transitionEntitlementGrant).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(transitionEntitlementGrant).mock.calls.map(call => call[1])).toEqual([
+      expect.objectContaining({
+        grantId: 'grant_1', status: 'REVOKED',
+        idempotencyKey: 'dispute-lost-source-grant:' + paymentId + ':grant_1',
+      }),
+      expect.objectContaining({
+        grantId: 'grant_2', status: 'REVOKED',
+        idempotencyKey: 'dispute-lost-source-grant:' + paymentId + ':grant_2',
+      }),
+    ])
+  })
+
+  it('does not revoke a membership grant for partial or mismatched chargebacks', async () => {
+    const partial = pool({ payment: [{
+      order_id: refund.order_id, customer_id: refund.customer_id, merchant_id: 'merchant_1',
+      payment_status: 'succeeded', payment_amount: '150', payment_currency: 'USD',
+      order_total: '300', order_currency: 'USD',
+    }] })
+    const result = await reconcileLostDisputeSourceGrants(
+      partial.finance, partial.membership, 'pay_' + 'c'.repeat(26), 'merchant_1', '2026-12-03T12:00:00.000Z',
+    )
+    expect(result.reasonCode).toBe('DISPUTE_PAYMENT_NOT_FULL_ORDER')
+    expect(transitionEntitlementGrant).not.toHaveBeenCalled()
+  })
 })
