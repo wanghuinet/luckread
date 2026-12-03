@@ -1,0 +1,156 @@
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { transitionEntitlementGrant, type GrantStatus } from './entitlement-grant-postgres.js'
+
+type RefundSourceRow = Readonly<{
+  refund_id: string
+  order_id: string
+  customer_id: string
+  amount_minor: string | number
+  currency: string
+  status: string
+}>
+type OrderLineRow = Readonly<{
+  order_line_id: string
+  item_type: string
+  quantity: string | number
+  line_total_minor: string | number
+}>
+type SubscriptionRow = Readonly<{
+  subscription_id: string
+  subscriber_id: string
+  creator_id: string
+}>
+type GrantRow = Readonly<{
+  grant_id: string
+  status: GrantStatus
+  version: string | number
+  source_type: string
+  source_id: string
+  beneficiary_id: string
+  owner_type: string
+  owner_id: string
+}>
+
+export type RefundSourceGrantReconciliationResult = Readonly<{
+  outcome: 'APPLIED' | 'ALREADY_APPLIED' | 'RECONCILIATION_REQUIRED'
+  grantCount: number
+  reasonCode?: string
+}>
+
+function safeInteger(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : Number.NaN
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null
+}
+function validId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.length <= 256 &&
+    value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value)
+}
+
+/**
+ * Cross-database saga: finance remains the refund fact authority; membership
+ * grants are changed only after an exact full-order-line source mapping.
+ * Every grant transition is independently idempotent, so retries resume safely.
+ */
+export async function reconcileSucceededRefundSourceGrants(
+  financePool: W07WebhookPostgresPool,
+  membershipPool: W07WebhookPostgresPool,
+  refundId: string,
+  now = new Date().toISOString(),
+): Promise<RefundSourceGrantReconciliationResult> {
+  if (!validId(refundId) || !Number.isFinite(Date.parse(now)) || new Date(now).toISOString() !== now) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_SOURCE_INPUT_INVALID' }
+  }
+
+  const refundResult = await financePool.query<RefundSourceRow & Record<string, unknown>>(
+    'SELECT refund_id, order_id, customer_id, amount_minor::text AS amount_minor, currency, status ' +
+    'FROM refunds WHERE refund_id = $1 AND provider = $2 LIMIT 2',
+    [refundId, 'hyperswitch'],
+  )
+  if (refundResult.rows.length !== 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_SOURCE_NOT_UNIQUE' }
+  }
+  const refund = refundResult.rows[0]
+  const refundAmount = safeInteger(refund.amount_minor)
+  if (refund.status !== 'SUCCEEDED' || !validId(refund.order_id) || !validId(refund.customer_id) ||
+      refundAmount === null || refundAmount < 1 || !/^[A-Z]{3}$/.test(refund.currency)) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_SOURCE_NOT_SETTLED' }
+  }
+
+  const lines = await financePool.query<OrderLineRow & Record<string, unknown>>(
+    'SELECT order_line_id, item_type, quantity::text AS quantity, line_total_minor::text AS line_total_minor ' +
+    'FROM order_lines WHERE order_id = $1 ORDER BY order_line_id ASC LIMIT 2',
+    [refund.order_id],
+  )
+  if (lines.rows.length !== 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_ORDER_LINE_NOT_UNIQUE' }
+  }
+  const line = lines.rows[0]
+  const quantity = safeInteger(line.quantity)
+  const lineAmount = safeInteger(line.line_total_minor)
+  if (line.item_type !== 'MEMBERSHIP_PLAN' || !validId(line.order_line_id) ||
+      quantity !== 1 || lineAmount === null || lineAmount !== refundAmount) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_NOT_EXACT_MEMBERSHIP_LINE' }
+  }
+
+  const snapshotRef = 'commerce-order:' + refund.order_id + ':line:' + line.order_line_id
+  const subscriptions = await membershipPool.query<SubscriptionRow & Record<string, unknown>>(
+    'SELECT subscription_id, subscriber_id, creator_id FROM membership_subscriptions ' +
+    'WHERE entitlement_snapshot_ref = $1 AND subscriber_id = $2 LIMIT 2',
+    [snapshotRef, refund.customer_id],
+  )
+  if (subscriptions.rows.length !== 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_SUBSCRIPTION_SOURCE_NOT_UNIQUE' }
+  }
+  const subscription = subscriptions.rows[0]
+  if (!validId(subscription.subscription_id) || !validId(subscription.subscriber_id) ||
+      !validId(subscription.creator_id) || subscription.subscriber_id !== refund.customer_id) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_SUBSCRIPTION_IDENTITY_MISMATCH' }
+  }
+
+  const grants = await membershipPool.query<GrantRow & Record<string, unknown>>(
+    'SELECT grant_id, status, version::text AS version, source_type, source_id, beneficiary_id, owner_type, owner_id ' +
+    'FROM membership_entitlement_grants WHERE source_type = $1 AND source_id = $2 AND beneficiary_id = $3 ' +
+    'ORDER BY grant_id ASC LIMIT 101',
+    ['SUBSCRIPTION', subscription.subscription_id, subscription.subscriber_id],
+  )
+  if (grants.rows.length === 0 || grants.rows.length > 100) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_SOURCE_GRANTS_MISSING_OR_EXCESSIVE' }
+  }
+
+  let changed = 0
+  let alreadyTerminal = 0
+  for (const grant of grants.rows) {
+    if (!validId(grant.grant_id) || grant.source_type !== 'SUBSCRIPTION' ||
+        grant.source_id !== subscription.subscription_id || grant.beneficiary_id !== subscription.subscriber_id ||
+        grant.owner_type !== 'CREATOR' || grant.owner_id !== subscription.creator_id ||
+        !Number.isSafeInteger(Number(grant.version)) || Number(grant.version) < 1) {
+      return { outcome: 'RECONCILIATION_REQUIRED', grantCount: changed, reasonCode: 'REFUND_GRANT_SOURCE_IDENTITY_MISMATCH' }
+    }
+    if (grant.status === 'REFUNDED') {
+      alreadyTerminal++
+      continue
+    }
+    if (grant.status === 'EXPIRED' || grant.status === 'REVOKED') {
+      alreadyTerminal++
+      continue
+    }
+    if (!['PENDING', 'ACTIVE', 'SUSPENDED'].includes(grant.status)) {
+      return { outcome: 'RECONCILIATION_REQUIRED', grantCount: changed, reasonCode: 'REFUND_GRANT_STATUS_UNSUPPORTED' }
+    }
+    await transitionEntitlementGrant(membershipPool, {
+      grantId: grant.grant_id,
+      expectedVersion: Number(grant.version),
+      status: 'REFUNDED',
+      reason: 'PROVIDER_REFUND_SUCCEEDED:' + refundId,
+      actorId: null,
+      idempotencyKey: 'refund-source-grant:' + refundId + ':' + grant.grant_id,
+      correlationId: 'refund:' + refundId,
+      now,
+    })
+    changed++
+  }
+  return {
+    outcome: changed > 0 ? 'APPLIED' : 'ALREADY_APPLIED',
+    grantCount: changed + alreadyTerminal,
+  }
+}
