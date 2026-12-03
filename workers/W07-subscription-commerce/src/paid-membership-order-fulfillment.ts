@@ -1049,8 +1049,8 @@ export async function reconcilePaidSubscriptionEntitlementGrant(
   } & Record<string, unknown>>(
     'SELECT grant_id, subject_id, beneficiary_id, owner_type, owner_id, source_type, source_id, plan_id, ' +
     'source_version, entitlement_key, resource_scope_type, resource_scope_id, ' +
-    "to_char(effective_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') AS effective_at, " +
-    "CASE WHEN expires_at IS NULL THEN NULL ELSE to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') END AS expires_at, status " +
+    "to_char(effective_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS effective_at, " +
+    "CASE WHEN expires_at IS NULL THEN NULL ELSE to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') END AS expires_at, status " +
     'FROM membership_entitlement_grants WHERE source_type = $1 AND source_id = $2 AND beneficiary_id = $3 ' +
     'AND entitlement_key = $4 AND resource_scope_type = $5 AND resource_scope_id = $6 ORDER BY grant_id ASC LIMIT 2',
     ['SUBSCRIPTION', input.subscriptionId, order.customer_id, 'creator.membership', 'CREATOR', snapshot.creatorId],
@@ -1076,8 +1076,8 @@ export async function reconcilePaidSubscriptionEntitlementGrant(
     return { outcome: 'ALREADY_CONSISTENT', grantId: currentGrant.grant_id };
   }
 
-  const grantIdentity = 'subscription-entitlement-grant-v1\\u0000' +
-    input.subscriptionId + '\\u0000' + order.customer_id + '\\u0000creator.membership\\u0000CREATOR\\u0000' + snapshot.creatorId;
+  const grantIdentity = 'subscription-entitlement-grant-v1\u0000' +
+    input.subscriptionId + '\u0000' + order.customer_id + '\u0000creator.membership\u0000CREATOR\u0000' + snapshot.creatorId;
   const grantId = 'grant_' + await sha256BytesToHex(new TextEncoder().encode(grantIdentity));
   const grant: CreateGrantInput = {
     grantId,
