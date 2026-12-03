@@ -1,0 +1,79 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { decideEntitlementGrantAccess } from './entitlement-grant-access-postgres.js'
+
+const input = {
+  beneficiaryId: 'user_reader',
+  entitlementKey: 'creator.membership',
+  resourceScopeType: 'CREATOR' as const,
+  resourceScopeId: 'creator_one',
+  now: '2026-12-03T12:00:00.000Z',
+}
+const grant = (overrides: Record<string, unknown> = {}) => ({
+  grant_id: 'grant_1',
+  subject_id: 'user_reader',
+  beneficiary_id: 'user_reader',
+  owner_type: 'CREATOR',
+  owner_id: 'creator_one',
+  entitlement_key: 'creator.membership',
+  resource_scope_type: 'CREATOR',
+  resource_scope_id: 'creator_one',
+  effective_at: '2026-12-01T00:00:00.000Z',
+  expires_at: '2027-01-01T00:00:00.000Z',
+  status: 'ACTIVE',
+  ...overrides,
+})
+const poolWithRows = (rows: Record<string, unknown>[]) => ({
+  query: vi.fn(async () => ({ rows, rowCount: rows.length })),
+}) as unknown as W07WebhookPostgresPool
+
+describe('W07 Grant-backed entitlement access', () => {
+  it('allows an active grant only for the exact beneficiary, entitlement and creator scope', async () => {
+    const pool = poolWithRows([grant()])
+    await expect(decideEntitlementGrantAccess(pool, input)).resolves.toEqual({
+      allowed: true, reason: 'GRANT_ACTIVE',
+    })
+    expect((pool.query as ReturnType<typeof vi.fn>)).toHaveBeenCalledWith(
+      expect.stringContaining('FROM membership_entitlement_grants'),
+      ['user_reader', 'creator.membership', 'CREATOR', 'creator_one'],
+    )
+  })
+
+  it('keeps independently sourced active grants valid when another source is suspended', async () => {
+    const pool = poolWithRows([
+      grant({ grant_id: 'grant_suspended', status: 'SUSPENDED' }),
+      grant({ grant_id: 'grant_active' }),
+    ])
+    await expect(decideEntitlementGrantAccess(pool, input)).resolves.toMatchObject({
+      allowed: true, reason: 'GRANT_ACTIVE',
+    })
+  })
+
+  it('denies grants outside their effective period and terminal or suspended states', async () => {
+    const pool = poolWithRows([
+      grant({ status: 'SUSPENDED' }),
+      grant({ grant_id: 'future', effective_at: '2027-01-01T00:00:00.000Z' }),
+      grant({ grant_id: 'expired', expires_at: '2026-12-03T12:00:00.000Z' }),
+      grant({ grant_id: 'revoked', status: 'REVOKED' }),
+      grant({ grant_id: 'refunded', status: 'REFUNDED' }),
+    ])
+    await expect(decideEntitlementGrantAccess(pool, input)).resolves.toEqual({
+      allowed: false, reason: 'GRANT_REQUIRED',
+    })
+  })
+
+  it('fails closed when grant identity or owner scope is inconsistent', async () => {
+    const pool = poolWithRows([grant({ owner_id: 'another_creator' })])
+    await expect(decideEntitlementGrantAccess(pool, input)).resolves.toEqual({
+      allowed: false, reason: 'RECONCILIATION_REQUIRED',
+    })
+  })
+
+  it('does not authorize unsupported resource scopes', async () => {
+    const pool = poolWithRows([grant()])
+    await expect(decideEntitlementGrantAccess(pool, {
+      ...input, resourceScopeType: 'CONTENT' as 'CREATOR',
+    })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
+    expect(pool.query).not.toHaveBeenCalled()
+  })
+})
