@@ -303,4 +303,73 @@ describe('W06 direct AuditEvent HTTP persistence', () => {
     expect(raced.status).toBe(200)
     await expect(raced.json()).resolves.toMatchObject({ eventId: input.eventId, replayed: true })
   })
+
+  it('persists and replays a W07-requested platform complimentary Grant audit before issuance', async () => {
+    const fake = createStore()
+    getAuditEventStore.mockReturnValue(fake.store)
+    const body = {
+      eventId: 'evt_admin_complimentary_001',
+      grantId: 'grt_admin_complimentary_001',
+      beneficiaryId: 'member_001',
+      creatorId: 'creator_001',
+      sourceId: 'admin_complimentary_001',
+      entitlementKey: 'creator.membership',
+      resourceScopeType: 'CREATOR',
+      resourceScopeId: 'creator_001',
+      expiresAt: '2026-12-10T00:00:00.000Z',
+      reason: 'time-limited customer support compensation',
+      idempotencyKey: 'admin_grant_0001',
+    }
+    const makeRequest = (payload: unknown, requestId: string) => new Request(
+      'https://w06.internal/internal/audit-events/admin-complimentary-grant-requested',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'X-LuckRead-Caller': 'W07',
+          'X-LuckRead-Transport-Version': '1.0',
+          'X-LuckRead-Principal-User-Id': 'platform_admin_1',
+          'X-LuckRead-Principal-Layer': 'L7',
+          'X-LuckRead-Correlation-Id': 'corr_admin_grant',
+          'X-LuckRead-Request-Id': requestId,
+          'Idempotency-Key': 'admin_grant_0001',
+        },
+        body: JSON.stringify(payload),
+      },
+    )
+    const first = await worker.fetch(makeRequest(body, 'req_admin_grant_first'), env as never)
+    expect(first.status).toBe(201)
+    const firstResult = await first.json() as { eventId: string; occurredAt: string; replayed: boolean }
+    expect(firstResult).toMatchObject({ eventId: body.eventId, replayed: false })
+    expect(fake.rows.get(body.eventId)).toMatchObject({
+      actor: { actorId: 'platform_admin_1', actorType: 'admin', layer: 'L7' },
+      action: 'membership.entitlement.admin_complimentary.requested',
+      targetType: 'EntitlementGrant',
+      targetId: body.grantId,
+      after: {
+        beneficiaryId: body.beneficiaryId,
+        creatorId: body.creatorId,
+        sourceId: body.sourceId,
+        entitlementKey: body.entitlementKey,
+        resourceScopeType: 'CREATOR',
+        resourceScopeId: body.creatorId,
+        expiresAt: body.expiresAt,
+        reason: body.reason,
+        idempotencyKey: body.idempotencyKey,
+      },
+    })
+    const replay = await worker.fetch(makeRequest(body, 'req_admin_grant_replay'), env as never)
+    expect(replay.status).toBe(200)
+    await expect(replay.json()).resolves.toMatchObject({
+      eventId: body.eventId,
+      occurredAt: firstResult.occurredAt,
+      replayed: true,
+    })
+    expect(fake.append).toHaveBeenCalledOnce()
+
+    const conflict = await worker.fetch(makeRequest({ ...body, reason: 'different reason' }, 'req_admin_grant_conflict'), env as never)
+    expect(conflict.status).toBe(409)
+    expect(fake.append).toHaveBeenCalledOnce()
+  })
+
 })
