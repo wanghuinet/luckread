@@ -1,4 +1,5 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 
 export type JurisdictionPolicyProduct = 'PAID_ARTICLE' | 'PAID_VIDEO' | 'MEMBERSHIP' | 'SUBSCRIPTION'
 export type JurisdictionPolicyTransaction = 'INITIAL' | 'RENEWAL' | 'UPGRADE' | 'DOWNGRADE' | 'REFUND' | 'DISPUTE'
@@ -50,7 +51,6 @@ export class JurisdictionPolicyRegistryError extends Error {
   }
 }
 
-const marketPattern = /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/
 const products = new Set<JurisdictionPolicyProduct>(['PAID_ARTICLE', 'PAID_VIDEO', 'MEMBERSHIP', 'SUBSCRIPTION'])
 const transactions = new Set<JurisdictionPolicyTransaction>(['INITIAL', 'RENEWAL', 'UPGRADE', 'DOWNGRADE', 'REFUND', 'DISPUTE'])
 const taxRoles = new Set<JurisdictionTaxCollectionRole>(['CREATOR_COLLECTS', 'PLATFORM_DEEMED_SUPPLIER', 'MARKETPLACE_FACILITATOR', 'REQUIRES_REVIEW'])
@@ -92,7 +92,7 @@ async function computePolicyHash(input: CreateJurisdictionPolicyDraftInput, poli
 
 function validateInput(input: CreateJurisdictionPolicyDraftInput): void {
   if (!/^jpv_[A-Za-z0-9_-]{12,100}$/.test(input.policyId) ||
-      !marketPattern.test(input.marketCode) ||
+      !isCatalogMarketCode(input.marketCode) ||
       !products.has(input.productType) ||
       !transactions.has(input.transactionType) ||
       !taxRoles.has(input.taxCollectionRole) ||
@@ -268,7 +268,7 @@ export async function consumeJurisdictionPolicyReviewApprovalPostgres(
 }> {
   if (!/^jpv_[A-Za-z0-9_-]{12,100}$/.test(input.policyId) ||
       !Number.isSafeInteger(input.policyVersion) || input.policyVersion < 1 ||
-      !marketPattern.test(input.marketCode) ||
+      !isCatalogMarketCode(input.marketCode) ||
       !products.has(input.productType) ||
       !transactions.has(input.transactionType) ||
       !/^[a-f0-9]{64}$/.test(input.policyHash) ||
