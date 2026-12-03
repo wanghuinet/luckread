@@ -105,7 +105,7 @@ describe('W03 content contract core', () => {
           w07Calls += 1
           w07Capture.request = input instanceof Request ? input : new Request(input, init)
           return Response.json({
-            data: { allowed: true, reason: 'ACTIVE_CREATOR_MEMBERSHIP' },
+            data: { allowed: true, reason: 'GRANT_ACTIVE' },
             requestId: 'req_w07_test',
           })
         },
@@ -172,11 +172,11 @@ describe('W03 content contract core', () => {
       data: { isPublic: false, isMemberContent: true, allowed: true },
     })
     expect(w07Calls).toBe(1)
-    expect(w07Capture.request?.url).toContain('/internal/entitlements/check-creator-membership')
+    expect(w07Capture.request?.url).toContain('/internal/entitlements/decision')
     expect(w07Capture.request?.headers.get('X-LuckRead-Caller')).toBe('W03')
     expect(w07Capture.request?.headers.get('X-LuckRead-Principal-User-Id')).toBe('user_subscriber')
     expect(w07Capture.request?.headers.get('Cookie')).toBeNull()
-    expect(await w07Capture.request?.json()).toEqual({ creatorId: 'creator_1' })
+    expect(await w07Capture.request?.json()).toEqual({ entitlementKey: 'creator.membership', resourceScopeType: 'CREATOR', resourceScopeId: 'creator_1' })
 
     // Without a logged-in member, a member-only reference must not be exposed as public.
     w07Calls = 0
@@ -372,7 +372,7 @@ describe('W03 content contract core', () => {
         fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
           entitlementChecks += 1
           const forwarded = input instanceof Request ? input : new Request(input, init)
-          expect(forwarded.url).toContain('/internal/entitlements/check-creator-membership')
+          expect(forwarded.url).toContain('/internal/entitlements/decision')
           expect(await forwarded.json()).toEqual({ creatorId: 'private_creator' })
           return Response.json({
             data: {
