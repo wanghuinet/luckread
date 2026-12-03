@@ -1,12 +1,12 @@
 import {
   callW07Subscription,
   W07SubscriptionClientError,
-} from '../../../../../subscription/w07-subscription-client.js'
+} from '../../../../../../subscription/w07-subscription-client.js'
 import {
   callW08Creator,
   creatorServiceUnavailable,
-} from '../../../../../auth/w08-creator-client.js'
-import { resolveCookieContentPrincipal } from '../../../../../content/w03-content-client.js'
+} from '../../../../../../auth/w08-creator-client.js'
+import { resolveCookieContentPrincipal } from '../../../../../../content/w03-content-client.js'
 
 const jsonError = (status: number, code: string, message: string) =>
   Response.json(
