@@ -263,7 +263,7 @@ describe('W03 content contract core', () => {
           expect(forwarded.headers.get('X-LuckRead-Principal-User-Id')).toBe('reader_user');
           expect(await forwarded.json()).toEqual({ creatorId: 'creator_1' });
           return Response.json({
-            data: { allowed, reason: reasonOverride ?? (allowed ? 'ACTIVE_CREATOR_MEMBERSHIP' : 'MEMBERSHIP_REQUIRED') },
+            data: { allowed, reason: reasonOverride ?? (allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED') },
             requestId: 'req-membership-test',
           }, { status: providerStatus });
         },
@@ -309,7 +309,7 @@ describe('W03 content contract core', () => {
     });
     expect(providerCalls).toBe(2);
 
-    reasonOverride = 'MEMBERSHIP_REQUIRED';
+    reasonOverride = 'GRANT_REQUIRED';
     const contradictory = await neonWorker.fetch(makeRequest(), env);
     expect(contradictory.status).toBe(503);
     await expect(contradictory.json()).resolves.toMatchObject({
@@ -373,11 +373,11 @@ describe('W03 content contract core', () => {
           entitlementChecks += 1
           const forwarded = input instanceof Request ? input : new Request(input, init)
           expect(forwarded.url).toContain('/internal/entitlements/decision')
-          expect(await forwarded.json()).toEqual({ creatorId: 'private_creator' })
+          expect(await forwarded.json()).toEqual({ entitlementKey: 'creator.membership', resourceScopeType: 'CREATOR', resourceScopeId: 'private_creator' })
           return Response.json({
             data: {
               allowed,
-              reason: allowed ? 'ACTIVE_CREATOR_MEMBERSHIP' : 'MEMBERSHIP_REQUIRED',
+              reason: allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED',
             },
             requestId: 'req-shared-body-test',
           })
