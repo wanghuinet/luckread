@@ -188,6 +188,7 @@ describe('W07 renewal scheduler completion status', () => {
         processed.push(cycleId)
         return { cycleId, state: 'PREPARED', action: 'PREPARED' }
       },
+      expireDue: async () => ({ scanned: 0, expiredSubscriptions: 0, expiredGrants: 0, pendingRenewal: 0, reconciliationRequired: 0 }),
       maxCyclesPerBatch: 1,
     }
 
