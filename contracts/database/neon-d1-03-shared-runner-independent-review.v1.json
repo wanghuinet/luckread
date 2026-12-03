@@ -149,7 +149,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
-        "gitBlobSha1": "1c902e8943e64f865eeb572b4d45cb2ba227302d"
+        "gitBlobSha1": "2373715b3a1cdb966de40c241dc03d01428b182f"
       },
       {
         "path": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
@@ -201,11 +201,11 @@
       },
       {
         "path": "workers/W06-governance/src/provider-capability-review-store-postgres.test.ts",
-        "gitBlobSha1": "b756cd8a33fd09552825323187bc1e6b6baf4524"
+        "gitBlobSha1": "d6dd49bf04c7e2f9fa5729a597b92832600d9070"
       },
       {
         "path": "workers/W06-governance/src/provider-capability-review-store-postgres.ts",
-        "gitBlobSha1": "f41bb7a4859bf2d10ef94411c59f006b816b4b86"
+        "gitBlobSha1": "16a2434e919c20b342099dcc5d07bd92cbbac023"
       },
       {
         "path": "workers/W06-governance/wrangler.jsonc",
@@ -217,15 +217,15 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/index.ts",
-        "gitBlobSha1": "661d7aaa7242f4f71f49df7e7260dac8b66c694b"
+        "gitBlobSha1": "ee93ecb14e8cca53c1c692b20b649d3f5aa574a9"
       },
       {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
-        "gitBlobSha1": "6459367d8e2302366ccb5c59659819404cef3741"
+        "gitBlobSha1": "e1fca0f073caca94d1e9e54d8baa362675e51daa"
       },
       {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.ts",
-        "gitBlobSha1": "72c124b4724f7ee4e069c5aee8a29fa7753bed73"
+        "gitBlobSha1": "261cce811f84245028f890a533437e05315eae66"
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
@@ -233,7 +233,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
-        "gitBlobSha1": "5d1ef926522162d1cd35c9cbaf5264dc1c22bee4"
+        "gitBlobSha1": "467f98fcf0d24daa9dccc4546e9af725b08e3d70"
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",
@@ -241,7 +241,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
-        "gitBlobSha1": "ce0183213937fc4d7e608278fe364d03d4226eb5"
+        "gitBlobSha1": "d967f8c34c41392b9a61d5e752b978c278c86ee2"
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
@@ -330,13 +330,20 @@
         "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
         "workers/W07-subscription-commerce/src/index.ts",
         "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",
-        "workers/W07-subscription-commerce/src/order-http-runtime.ts"
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W06-governance/src/provider-capability-review-store-postgres.test.ts",
+        "workers/W06-governance/src/provider-capability-review-store-postgres.ts",
+        "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.ts",
+        "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts"
       ],
       "findings": [
         "The updated W01/W07 transport contract and order integration require exact buyer-market declaration, active creator-market admission and W06-approved market-scoped tax/PSP capability decisions before order writes.",
         "The W07 market-eligibility preflight is read-only; order creation remains fail-closed when the exact active admission, current policy, provider capability, pricing or PSP route is unavailable.",
         "The refreshed W01/W07 integration files do not alter the D1-03 owner manifest, D1-03 SQL artifacts, shared schema runner, W06 migration ownership, W09/W10 migration ownership, or D1-03 Wrangler migration bindings.",
-        "The original PG18 local rehearsal evidence remains historical and unchanged; this reconciliation does not authorize remote DDL, business-data import, production cutover or market activation."
+        "The original PG18 local rehearsal evidence remains historical and unchanged; this reconciliation does not authorize remote DDL, business-data import, production cutover or market activation.",
+        "The catalog integration adds a deterministic ISO code validator at existing W01/W06/W07 trust boundaries and exact 249-code parity enforcement; W06/W07 store changes are validation-only and do not add or alter D1-03 tables, migrations, migration ownership, or Wrangler D1 bindings.",
+        "The W01 catalog iteration and W06/W07 negative tests add regression coverage only; no D1-03 runner or remote-apply gate was weakened."
       ]
     }
   },
