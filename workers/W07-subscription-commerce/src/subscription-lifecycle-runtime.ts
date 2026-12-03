@@ -394,6 +394,9 @@ async function syncSubscriptionSourceGrants(
   const reason = input.action === 'pause' ? 'subscription paused' : 'subscription resumed'
   const correlationId = 'subscription-lifecycle:' + input.idempotencyHash
   for (const grant of grants.rows) {
+    // Terminal source grants are immutable: lifecycle replay must never revive
+    // an expired, refunded, or revoked entitlement.
+    if (['EXPIRED', 'REVOKED', 'REFUNDED'].includes(grant.status)) continue
     if (grant.status !== (input.action === 'pause' ? 'ACTIVE' : 'SUSPENDED')) {
       throw new SubscriptionRuntimeError('CONFLICT', 409)
     }
