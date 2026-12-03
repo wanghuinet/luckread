@@ -18,7 +18,8 @@ class MemoryMembershipPool implements W07WebhookPostgresPool {
   subscriptionStatus = 'ACTIVE'
   constructor(readonly dueRows: Array<Record<string, unknown>>, readonly grants: Grant[]) {}
 
-  async query<Row extends Record<string, unknown> = Record<string, unknown>>(): Promise<{ rows: Row[]; rowCount: number | null }> {
+  async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string, values: unknown[] = []): Promise<{ rows: Row[]; rowCount: number | null }> {
+    void sql; void values
     throw new Error('Membership transaction client expected')
   }
 
@@ -71,7 +72,8 @@ class MemoryFinancePool implements W07WebhookPostgresPool {
     private readonly retryableFailure = false,
     private readonly activeMandate = false,
   ) {}
-  async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql = ''): Promise<{ rows: Row[]; rowCount: number | null }> {
+  async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string, values: unknown[] = []): Promise<{ rows: Row[]; rowCount: number | null }> {
+    void values
     let rows: Array<Record<string, unknown>> = []
     if (sql.includes('SELECT cycle_id FROM subscription_renewal_cycles')) {
       rows = this.unresolved ? [{ cycle_id: 'cycle_1' }] : []
