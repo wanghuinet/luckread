@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/v1/transport/W01-W07-admin-complimentary-entitlement-http-binding.v1.json",
   "title": "W01 W07 W06 Admin Complimentary Entitlement Grant Binding",
   "version": "1.0.0",
-  "status": "IMPLEMENTATION_IN_PROGRESS",
+  "status": "CONTRACTED_PARTIAL",
   "purpose": "Issue a finite creator-scoped ADMIN_COMPLIMENTARY entitlement only after durable W06 audit acknowledgement.",
   "flow": [
     {
@@ -15,8 +15,17 @@
       "method": "POST",
       "permission": "entitlement.grant.complimentary",
       "minimumLayer": "L7",
-      "request": ["beneficiaryId", "creatorId", "entitlementKey", "expiresAt", "reason"],
-      "headers": ["Idempotency-Key", "X-LuckRead-Correlation-Id"],
+      "request": [
+        "beneficiaryId",
+        "creatorId",
+        "entitlementKey",
+        "expiresAt",
+        "reason"
+      ],
+      "headers": [
+        "Idempotency-Key",
+        "X-LuckRead-Correlation-Id"
+      ],
       "invariants": [
         "W01 derives the authenticated administrator and authorizes through W08 CASL.",
         "Only L7/L8 platform administrators may issue complimentary Grants.",
@@ -55,6 +64,7 @@
     "clientGrantMutation": false,
     "indefiniteGrant": false,
     "productionDatabaseMutation": false,
-    "productionDeployment": false
+    "productionDeployment": false,
+    "securityE2E": "PENDING"
   }
 }
