@@ -344,20 +344,20 @@ async function processRefundInTransaction(
     'RETURNING refund_id',
     [expectedStatus, providerUpdatedAt, now, refund.refund_id, version, envelope.merchantId, paymentId, amount, currency],
   )
-  // A provider-confirmed refund is a durable money movement, but it is not
-  // the end of the commerce lifecycle. Until the source-scoped entitlement and
-  // founding-seat restoration policy is admitted, do not acknowledge the refund
-  // event as fully applied. Keep the refund fact, and leave the provider receipt
-  // in a manual reconciliation-required state rather than silently preserving
-  // or revoking membership access.
-  const refundNeedsEntitlementPolicy = expectedStatus === 'SUCCEEDED';
+  // The product policy is admitted: a committed founding seat is never restored
+  // by refund, chargeback or termination; only grants sourced from this exact
+  // order may be adjusted. The source-scoped grant reconciler is not yet wired
+  // into this finance webhook, so persist the provider-confirmed refund fact but
+  // keep completion pending. Never infer a global entitlement revoke or release
+  // a founding reservation from this finance-only transaction.
+  const refundNeedsSourceGrantReconciliation = expectedStatus === 'SUCCEEDED';
   const stored = updated.rows[0]
     ? await finalizeReceipt(
       client,
       envelope,
       payloadHash,
-      refundNeedsEntitlementPolicy ? 'RECONCILIATION_REQUIRED' : 'APPLIED',
-      refundNeedsEntitlementPolicy ? 'REFUND_ENTITLEMENT_POLICY_NOT_ADMITTED' : null,
+      refundNeedsSourceGrantReconciliation ? 'RECONCILIATION_REQUIRED' : 'APPLIED',
+      refundNeedsSourceGrantReconciliation ? 'REFUND_SOURCE_GRANT_RECONCILIATION_PENDING' : null,
       now,
     )
     : await finalizeReceipt(

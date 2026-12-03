@@ -530,8 +530,8 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     expect(refund.postgresPaymentCalls).toHaveLength(0);
     expect(refund.postgresMandateCalls).toHaveLength(0);
     expect(refund.syncCalls).toHaveLength(0);
-    // Refund is a finance lifecycle event, not an admitted founding-seat restoration policy.
-    // Until the product decision is approved, it must never release a committed founding reservation.
+    // The admitted policy permanently consumes committed founding capacity.
+    // Refund handling may reconcile only grants from its exact order and never releases this seat.
     expect(refund.foundingReleaseCalls).toHaveLength(0);
     expect(refund.foundingCommitCalls).toHaveLength(0);
   });
