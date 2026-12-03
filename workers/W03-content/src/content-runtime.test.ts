@@ -261,7 +261,7 @@ describe('W03 content contract core', () => {
           const forwarded = input instanceof Request ? input : new Request(input, init);
           expect(forwarded.headers.get('X-LuckRead-Caller')).toBe('W03');
           expect(forwarded.headers.get('X-LuckRead-Principal-User-Id')).toBe('reader_user');
-          expect(await forwarded.json()).toEqual({ creatorId: 'creator_1' });
+          expect(await forwarded.json()).toEqual({ entitlementKey: 'creator.membership', resourceScopeType: 'CREATOR', resourceScopeId: 'creator_1' });
           return Response.json({
             data: { allowed, reason: reasonOverride ?? (allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED') },
             requestId: 'req-membership-test',
