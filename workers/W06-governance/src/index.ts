@@ -2151,6 +2151,7 @@ export default {
       let transport: ReturnType<typeof requireW07Transport>
       try { transport = requireW07Transport(request) }
       catch (error) { return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+      if (request.headers.has('Authorization') || request.headers.has('Cookie')) return json({ error: 'PERMISSION_DENIED' }, 403)
       const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
       if (!['L7', 'L8'].includes(layer)) return json({ error: 'PERMISSION_DENIED' }, 403)
       let value: unknown
@@ -2161,7 +2162,7 @@ export default {
       const allowed = new Set(['eventId', 'grantId', 'beneficiaryId', 'creatorId', 'sourceId', 'entitlementKey',
         'resourceScopeType', 'resourceScopeId', 'expiresAt', 'reason', 'idempotencyKey'])
       const textFields = ['eventId', 'grantId', 'beneficiaryId', 'creatorId', 'sourceId', 'entitlementKey',
-        'resourceScopeId', 'effectiveAt', 'expiresAt', 'reason', 'idempotencyKey']
+        'resourceScopeId', 'expiresAt', 'reason', 'idempotencyKey']
       if (Object.keys(input).length !== allowed.size || Object.keys(input).some(key => !allowed.has(key)) ||
           textFields.some(key => typeof input[key] !== 'string' || !(input[key] as string).trim() || (input[key] as string).length > 1024) ||
           input.resourceScopeType !== 'CREATOR' || input.resourceScopeId !== input.creatorId ||
