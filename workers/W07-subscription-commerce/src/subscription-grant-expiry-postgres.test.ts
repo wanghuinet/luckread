@@ -29,11 +29,11 @@ class MemoryMembershipPool implements W07WebhookPostgresPool {
         this.statements.push({ sql, values })
         if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [], rowCount: 0 }
         if (sql.includes('FROM membership_subscriptions WHERE') && sql.includes('FOR UPDATE SKIP LOCKED')) {
-          return { rows: structuredClone(this.dueRows) as Row[], rowCount: this.dueRows.length }
+          return { rows: structuredClone(this.dueRows) as unknown as Row[], rowCount: this.dueRows.length }
         }
         if (sql.includes('FROM membership_entitlement_grants WHERE source_type IN')) {
           const rows = this.grants.filter((grant) => grant.source_id === values[0])
-          return { rows: structuredClone(rows) as Row[], rowCount: rows.length }
+          return { rows: structuredClone(rows) as unknown as Row[], rowCount: rows.length }
         }
         if (sql.startsWith('UPDATE membership_entitlement_grants SET status')) {
           const [now, grantId, sourceType, sourceId, beneficiaryId, status, version] = values
@@ -41,7 +41,7 @@ class MemoryMembershipPool implements W07WebhookPostgresPool {
             item.source_id === sourceId && item.beneficiary_id === beneficiaryId && item.status === status && item.version === version)
           if (!grant) return { rows: [], rowCount: 0 }
           grant.status = 'EXPIRED'; grant.version += 1
-          return { rows: [{ grant_id: grant.grant_id, version: grant.version }] as Row[], rowCount: 1 }
+          return { rows: [{ grant_id: grant.grant_id, version: grant.version }] as unknown as Row[], rowCount: 1 }
         }
         if (sql.startsWith('INSERT INTO membership_entitlement_grant_events')) {
           this.grantEvents.push(values)
@@ -53,7 +53,7 @@ class MemoryMembershipPool implements W07WebhookPostgresPool {
             return { rows: [], rowCount: 0 }
           }
           this.subscriptionStatus = 'EXPIRED'
-          return { rows: [{ subscription_id: subscriptionId }] as Row[], rowCount: 1 }
+          return { rows: [{ subscription_id: subscriptionId }] as unknown as Row[], rowCount: 1 }
         }
         if (sql.startsWith('INSERT INTO membership_subscription_lifecycle_audit')) {
           this.auditEvents.push(values)
