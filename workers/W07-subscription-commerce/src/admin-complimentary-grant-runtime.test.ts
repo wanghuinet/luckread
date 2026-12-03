@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAdminComplimentaryGrant, AdminComplimentaryGrantError } from './admin-complimentary-grant-runtime.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 
@@ -15,6 +15,7 @@ const input = {
 }
 
 describe('W07 admin complimentary Grant orchestration', () => {
+  beforeEach(() => createGrant.mockReset())
   it('requires a durable W06 audit acknowledgement before creating the Grant', async () => {
     createGrant.mockResolvedValue({ grantId: 'grt_admin_complimentary_test', status: 'ACTIVE' })
     let auditRequest: Request | undefined
@@ -47,6 +48,13 @@ describe('W07 admin complimentary Grant orchestration', () => {
     await createAdminComplimentaryGrant({ ...input, now: '2026-12-04T00:05:00.000Z', w06 })
     expect(createGrant).toHaveBeenCalledTimes(2)
     expect(createGrant.mock.calls[0]?.[1]).toEqual(createGrant.mock.calls[1]?.[1])
+  })
+
+  it('rejects a changed request that reuses the same administrator idempotency key', async () => {
+    const w06 = { fetch: vi.fn(async () => new Response(JSON.stringify({ error: 'AUDIT_EVENT_CONFLICT' }), { status: 409 })) }
+    await expect(createAdminComplimentaryGrant({ ...input, reason: 'changed business facts', w06 }))
+      .rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' })
+    expect(createGrant).not.toHaveBeenCalled()
   })
 
   it('fails closed when W06 audit is unavailable or expiry is not finite and future', async () => {
