@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import type { CreateGrantInput } from './entitlement-grant-postgres.js'
 import { SubscriptionRuntimeError } from './subscription-runtime.js'
 import { startSubscriptionTrialPostgres } from './subscription-trial-postgres.js'
 import { trialSubscriptionId, type TrialSubscriptionRow } from './subscription-trial-contract.js'
@@ -96,7 +97,7 @@ describe('native PostgreSQL subscription trial runtime', () => {
       { rows: [subscriptionRow(subscriptionId, 'TRIALING') as unknown as Record<string, unknown>], rowCount: 1 },
     ])
     const { env, fetch } = environment()
-    const createGrant = vi.fn(async () => undefined)
+    const createGrant = vi.fn(async (_pool: W07WebhookPostgresPool, _input: CreateGrantInput, _now: string) => undefined)
     const result = await startSubscriptionTrialPostgres(
       env, f.pool, subscriberId, { planId }, idempotencyKey, { now: () => now, createGrant },
     )
@@ -139,7 +140,7 @@ describe('native PostgreSQL subscription trial runtime', () => {
       { rows: [subscriptionRow(subscriptionId, 'TRIALING') as unknown as Record<string, unknown>], rowCount: 1 },
     ])
     const { env, fetch } = environment()
-    const createGrant = vi.fn(async () => undefined)
+    const createGrant = vi.fn(async (_pool: W07WebhookPostgresPool, _input: CreateGrantInput, _now: string) => undefined)
     const result = await startSubscriptionTrialPostgres(
       env, f.pool, subscriberId, { planId }, idempotencyKey, { now: () => now, createGrant },
     )
@@ -158,7 +159,7 @@ describe('native PostgreSQL subscription trial runtime', () => {
       { rows: [subscriptionRow(subscriptionId, 'TRIALING') as unknown as Record<string, unknown>], rowCount: 1 },
     ])
     const { env } = environment()
-    const createGrant = vi.fn(async () => undefined)
+    const createGrant = vi.fn(async (_pool: W07WebhookPostgresPool, _input: CreateGrantInput, _now: string) => undefined)
     const result = await startSubscriptionTrialPostgres(
       env, f.pool, subscriberId, { planId }, idempotencyKey,
       { now: () => now, createGrant },
