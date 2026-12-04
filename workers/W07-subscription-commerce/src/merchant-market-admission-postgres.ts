@@ -250,11 +250,5 @@ export async function resolveActiveCreatorMarketAdmission(
     sellerEstablishmentCountry: row.seller_establishment_country as string,
     sellerLegalForm: row.seller_legal_form as ActiveCreatorMarketAdmission['sellerLegalForm'],
     sellerTaxResidenceCountry: row.seller_tax_residence_country as string,
-    buyerMarketDeclaration: {
-      marketCode: row.market_code as string,
-      evidenceType: 'BUYER_DECLARATION',
-      evidenceStatus: 'DECLARED_UNVERIFIED',
-      resolvedAt: new Date().toISOString(),
-    },
   }
 }
