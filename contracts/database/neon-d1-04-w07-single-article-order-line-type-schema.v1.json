@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json",
   "title": "W07 D1-04 Single Article Order Line Type Schema",
   "version": "1.0.0",
-  "status": "CONTRACTED_LOCAL_REHEARSAL_PENDING",
+  "status": "LOCAL_POSTGRES18_REHEARSAL_PENDING",
   "domainId": "D1-04",
   "logicalOwnerWorker": "W07",
   "databaseName": "luckread_finance",
@@ -33,5 +33,75 @@
     "newQueue": false,
     "newServiceBinding": false,
     "crossDomainForeignKeys": 0
+  },
+  "target": {
+    "domainId": "D1-04",
+    "databaseName": "luckread_finance",
+    "cloudflareD1DatabaseUuid": "9bfb89a5-fbb5-45b1-a2ee-eab674b0d736",
+    "cloudflareD1DatabaseName": "unimportant",
+    "binding": "D1_04",
+    "postgresMajor": 18,
+    "remoteSchemaApplied": false,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W07",
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql"
+  },
+  "scope": {
+    "migrationKind": "NEW_W07_POSTGRESQL_CONSTRAINT_ONLY_SCHEMA_SLICE",
+    "includedTables": [],
+    "includedSourceMigrations": [],
+    "targetTable": "order_lines",
+    "targetColumn": "item_type",
+    "allowedValues": [
+      "CONTENT",
+      "SINGLE_ARTICLE",
+      "MEMBERSHIP_PLAN",
+      "DIGITAL_GOOD",
+      "BUNDLE"
+    ]
+  },
+  "schema": {
+    "tables": {},
+    "totals": {
+      "tables": 0,
+      "explicitIndexes": 0,
+      "triggers": 0,
+      "triggerFunctions": 0,
+      "foreignKeys": 0
+    }
+  },
+  "verification": {
+    "noRemoteOperations": [
+      "no remote Neon DDL",
+      "no Cloudflare D1 writes",
+      "no business data import",
+      "no production cutover"
+    ],
+    "localRehearsalEvidence": {
+      "status": "PENDING",
+      "postgresVersion": "18.6",
+      "workflowRunId": null,
+      "verifiedHeadSha": null,
+      "artifactId": null,
+      "artifactSha256": null,
+      "catalog": {
+        "tables": 24,
+        "businessRows": 0
+      },
+      "fixtureRowsAfterRollback": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    }
+  },
+  "safety": {
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
   }
 }
