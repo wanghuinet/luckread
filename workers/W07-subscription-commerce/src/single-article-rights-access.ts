@@ -158,7 +158,7 @@ export async function enforceCurrentSingleArticleRightsForAccess(input: Readonly
       status: 'REVOKED',
       reason: 'W06_RIGHTS_DECISION_NO_LONGER_CURRENT:' + snapshot.rightsDecisionId + ':' + snapshot.rightsDecisionVersion,
       actorId: null,
-      idempotencyKey: await idempotencyKey(grant.grant_id + '\\u0000' + snapshot.rightsDecisionId + '\\u0000' + snapshot.rightsDecisionVersion),
+      idempotencyKey: await idempotencyKey(grant.grant_id + '\u0000' + snapshot.rightsDecisionId + '\u0000' + snapshot.rightsDecisionVersion),
       correlationId: input.correlationId,
       now: input.now,
     })
