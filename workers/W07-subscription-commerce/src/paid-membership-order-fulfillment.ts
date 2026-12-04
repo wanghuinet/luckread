@@ -311,7 +311,7 @@ async function fulfillPaidSingleArticleOrder(
   }
   const sourceId = 'commerce-order:' + order.order_id + ':line:' + line.order_line_id;
   const grantIdentity = 'single-content-purchase-entitlement-grant-v1\u0000' +
-    sourceId + '\\u0000' + order.customer_id + '\\u0000' + snapshot.contentId;
+    sourceId + '\u0000' + order.customer_id + '\u0000' + snapshot.contentId;
   const grantId = 'grant_' + await sha256BytesToHex(new TextEncoder().encode(grantIdentity));
   const grant: CreateGrantInput = {
     grantId,
