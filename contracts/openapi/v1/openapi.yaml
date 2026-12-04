@@ -2527,6 +2527,7 @@ paths:
       x-luckread-runtime-status: CONTRACTED_PARTIAL
       parameters:
         - $ref: '#/components/parameters/IdempotencyKeyRequired'
+        - $ref: '#/components/parameters/IfMatchRequired'
       requestBody:
         required: true
         content:
@@ -2549,6 +2550,8 @@ paths:
       responses:
         '201': { description: Rights request submitted to W06. }
         '200': { description: Idempotent replay of the same rights request. }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '4XX': { $ref: '#/components/responses/ClientError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
