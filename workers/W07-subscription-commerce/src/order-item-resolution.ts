@@ -47,9 +47,10 @@ function toPlanIds(items: readonly CreateCommerceOrderItem[]): string[] {
 }
 
 /**
- * Resolve one immutable order item through its owning W07 database: membership
- * plans from D1-01 and single-article offers from D1-04 finance. Prices and
- * rights references come only from current server-owned rows, never the client.
+ * Resolve one immutable order item from W07's D1-01 membership database:
+ * membership plans and single-article ArticleOffers are both stored there.
+ * D1-04 finance remains the authority for order/payment facts and receives the
+ * immutable OrderLine snapshot; it is never used for catalog reads.
  * This function performs no writes, provider requests, order creation or
  * entitlement changes; unsupported item families fail closed.
  */
