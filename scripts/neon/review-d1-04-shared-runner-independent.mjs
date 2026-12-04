@@ -211,7 +211,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const pins = review.review?.reviewedSourcePins
-  if (!Array.isArray(pins) || pins.length !== 53) fail('review must pin all W07 contracts, seven D1 sources, nine PG artifacts, generators, tests, templates and supporting schema rehearsal sources')
+  if (!Array.isArray(pins) || pins.length !== 54) fail('review must pin all W07 contracts, seven D1 sources, nine PG artifacts, generators, tests, templates and supporting schema rehearsal sources')
   const pinnedPaths = new Set()
   for (const pin of pins) {
     if (!pin || typeof pin.path !== 'string' || pinnedPaths.has(pin.path) ||
