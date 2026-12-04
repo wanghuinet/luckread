@@ -151,11 +151,11 @@
       },
       {
         "path": "scripts/neon/review-d1-04-shared-runner-independent.mjs",
-        "gitBlobSha1": "c3edf0566a58e2b20a366a8035bc011f5de5c791"
+        "gitBlobSha1": "eb83e32254497796d50308e0d133c20cb466d990"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "80617931199cb1cd0a7b8f54c86ad855665f5f32"
+        "gitBlobSha1": "fdaa294cb0c2f252e1ac4129ff9e55de56ac3d90"
       },
       {
         "path": "workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql",
@@ -267,11 +267,11 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
-        "gitBlobSha1": "95ba31f68e8e7e5b3dfbbd72e4de85d22aa8d985"
+        "gitBlobSha1": "5413e6fe9a02424b2f085ecf0906732d58ff58d0"
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
-        "gitBlobSha1": "50e0b4515f28541444d237d5648b48df7d197d4e"
+        "gitBlobSha1": "c4d053b1b0d2a8dcf7c1aa12397f82db4276f984"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql",
