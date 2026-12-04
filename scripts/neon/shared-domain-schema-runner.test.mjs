@@ -182,6 +182,18 @@ test('shared schema executor refuses a pending jurisdiction policy admission rec
     /source schema contract does not record a completed local rehearsal/)
 })
 
+test('shared schema executor refuses a pending paid-article market admission function rehearsal contract', () => {
+  const manifest = loadManifest('D1-04')
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json') return readSourceWithPendingAdmissionFixture(relativePath)
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'W07_PAID_ARTICLE_MARKET_ADMISSION_POSTGRES18_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
+    /source schema contract does not record a completed local rehearsal/)
+})
+
 test('D1-05 remains local-rehearsal eligible but remote-admission blocked', () => {
   const manifest = loadManifest('D1-05')
   const shape = validateManifestShape(manifest)
