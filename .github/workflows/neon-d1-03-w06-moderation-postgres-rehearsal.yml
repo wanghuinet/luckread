@@ -9,6 +9,7 @@ on:
       - 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json'
       - 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json'
       - 'contracts/database/neon-d1-03-w06-rights-commercial-license-schema.v1.json'
+      - 'contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json'
       - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
       - 'contracts/transport/d1-03-entity-owner-boundary.v1.json'
       - 'contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json'
