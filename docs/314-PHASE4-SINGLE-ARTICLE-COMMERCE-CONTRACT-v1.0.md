@@ -61,6 +61,8 @@ Offer states: `DRAFT → RIGHTS_PENDING → READY_TO_PUBLISH → ACTIVE`; termin
 
 The public request may contain content ID, proposed price, currency, territory selection and evidence references. It must not contain authoritative creator ID, approved rights state, tax amount, final price, payment state or entitlement state.
 
+For one-off article sales, W07 must resolve the exact W06 jurisdiction policy `productType = PAID_ARTICLE` and `transactionType = INITIAL`, backed by an approved `DIGITAL_GOODS` seller qualification for the creator and buyer market. A `MEMBERSHIP` or `SUBSCRIPTION` policy/qualification must never satisfy article-sale admission. The immutable order snapshot records the admitted product type and buyer-market declaration; missing, stale or mismatched seller, tax, PSP or policy evidence fails closed.
+
 ## 5. Data contract
 
 W07 owns:
