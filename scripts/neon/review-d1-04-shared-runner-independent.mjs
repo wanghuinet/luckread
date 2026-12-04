@@ -255,9 +255,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     fail('D1-04 must retain the independent review and remote release blockers')
   }
   if (!sameSet(manifest.entries?.map((entry) => entry.migrationId),expectedIds) ||
-      manifest.entries.length !== 9 ||
+      manifest.entries.length !== 10 ||
       manifest.sourceMigrationCount !== 7) {
-    fail('D1-04 must contain nine ordered PG artifacts: seven source translations plus two W07 PostgreSQL-native schema slices and one W07 PostgreSQL-native constraint-only slice')
+    fail('D1-04 must contain ten ordered PG artifacts: seven source translations plus two W07 PostgreSQL-native schema slices, one W07 PostgreSQL-native constraint-only slice and one W07 PostgreSQL-native function replacement')
   }
   if (!Array.isArray(manifest.seedRows) || manifest.seedRows.length !== 1) {
     fail('D1-04 must admit exactly one explicit scheduler control seed')
