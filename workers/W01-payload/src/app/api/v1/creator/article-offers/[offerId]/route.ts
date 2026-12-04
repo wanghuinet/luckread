@@ -96,7 +96,7 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Re
         !Number.isSafeInteger(input.priceMinor) || Number(input.priceMinor) < 1 ||
         typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
         !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 || input.territoryCodes.length > 50 ||
-        !input.territoryCodes.every(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code)) ||
+        !input.territoryCodes.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(code))) ||
         new Set(input.territoryCodes).size !== input.territoryCodes.length) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Article offer terms are invalid')
     }
