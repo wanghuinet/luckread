@@ -27,6 +27,7 @@ import {
   getW06ModerationCaseDetailReadStore,
   getW06ModerationDecisionWriteStore,
   getW06ModerationPostgresPool,
+  getW06RightsLicenseLifecycleStore,
   type W06ModerationDatabaseRuntimeEnv,
 } from './neon/moderation-database-runtime.js'
 
