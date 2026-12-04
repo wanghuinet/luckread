@@ -250,7 +250,7 @@ describe('W07 ArticleOffer rights-gated publication', () => {
   }
   const aggregate = {
     offer_id: 'aof_publish', content_id: 'content_01', creator_id: 'creator_user_01',
-    current_version: 1, status: 'DRAFT', version: 1, created_by: 'creator_user_01',
+    current_version: 1, status: 'RIGHTS_PENDING', version: 2, created_by: 'creator_user_01',
     created_at: '2026-12-04T10:00:00.000Z',
   }
   const publishCommand = (pool: W07WebhookPostgresPool, w06: { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> }) => ({
