@@ -155,7 +155,7 @@ describe('PAY-002 single-article offer resolution', () => {
     expect(result.currency).toBe('USD');
     expect(result.items).toHaveLength(1);
     expect(result.items[0]).toMatchObject({
-      itemType: 'CONTENT', itemRef: offerId, itemVersion: '3',
+      itemType: 'SINGLE_ARTICLE', itemRef: offerId, itemVersion: '3',
       quantity: 1, unitAmountMinor: 1200, currency: 'USD',
     });
     expect(JSON.parse(result.items[0]!.itemSnapshotJson)).toEqual({
