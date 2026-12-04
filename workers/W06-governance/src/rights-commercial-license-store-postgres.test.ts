@@ -10,12 +10,12 @@ const input = {
   at: '2026-12-04T00:00:00.000Z',
 }
 
-function fixture(overrides: Record<string, unknown> = {}) {
+function fixture(overrides: Record<string, unknown> = {}, options: { noRow?: boolean; failOn?: string } = {}) {
   const statements: Array<{sql:string;values?:unknown[]}> = []
   const client = {
     query: vi.fn(async (sql: string, values?: unknown[]) => {
       statements.push({sql,values})
-      if (sql.startsWith('SELECT l.license_id')) return { rows: [{
+      if (sql.startsWith('SELECT l.license_id')) return options.noRow ? { rows: [], rowCount: 0 } : { rows: [{
         license_id:'rcl_123',licensor_ref:'creator_123',work_ref:'work_123',
         use_case:'SINGLE_CONTENT_SALE',territory_codes_json:['SG','US-CA'],
         effective_at:'2026-12-01T00:00:00.000Z',expires_at:null,
@@ -23,6 +23,7 @@ function fixture(overrides: Record<string, unknown> = {}) {
         verification_state:'VERIFIED',evidence_version:4,provenance_refs_json:['provenance:1'],
         ...overrides,
       }],rowCount:1}
+      if (options.failOn && sql.startsWith(options.failOn)) throw new Error('database unavailable')
       return {rows:[],rowCount:1}
     }),
     release:vi.fn(),
@@ -53,6 +54,37 @@ describe('W06 exact-scope commercial rights verifier',()=>{
     const f=fixture({verification_state:'DISPUTED'})
     const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
     expect(result).toMatchObject({verified:false,reasonCode:'RIGHTS_PROVENANCE_NOT_VERIFIED'})
+  })
+
+  it('denies a revoked license even when its rights provenance remains verified',async()=>{
+    const f=fixture({license_status:'REVOKED'})
+    const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
+    expect(result).toMatchObject({verified:false,reasonCode:'RIGHTS_LICENSE_NOT_APPROVED'})
+  })
+
+  it('denies an expired license and a license that is not yet effective',async()=>{
+    const expired=fixture({expires_at:'2026-12-03T23:59:59.000Z'})
+    const expiredResult=await createPostgresRightsCommercialLicenseStore(expired.pool).verifyAndRecord(input)
+    expect(expiredResult).toMatchObject({verified:false,reasonCode:'RIGHTS_LICENSE_EXPIRED'})
+    const future=fixture({effective_at:'2026-12-05T00:00:00.000Z'})
+    const futureResult=await createPostgresRightsCommercialLicenseStore(future.pool).verifyAndRecord(input)
+    expect(futureResult).toMatchObject({verified:false,reasonCode:'RIGHTS_LICENSE_NOT_YET_EFFECTIVE'})
+  })
+
+  it('fails closed when no exact license exists without fabricating a decision row',async()=>{
+    const f=fixture({}, {noRow:true})
+    const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
+    expect(result).toMatchObject({verified:false,decisionId:null,reasonCode:'RIGHTS_LICENSE_NOT_FOUND'})
+    expect(f.statements.some(x=>x.sql.startsWith('INSERT INTO rights_license_decisions'))).toBe(false)
+    expect(f.statements.at(-1)?.sql).toBe('COMMIT')
+  })
+
+  it('rolls back and maps database failures to service unavailable',async()=>{
+    const f=fixture({}, {failOn:'INSERT INTO rights_license_decisions'})
+    await expect(createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input))
+      .rejects.toMatchObject({code:'SERVICE_UNAVAILABLE',status:503})
+    expect(f.statements.at(-1)?.sql).toBe('ROLLBACK')
+    expect(f.client.release).toHaveBeenCalledOnce()
   })
 
   it('rejects malformed territory and identity before database access',async()=>{
