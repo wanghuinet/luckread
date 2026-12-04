@@ -81,10 +81,49 @@ describe('W07 Grant-backed entitlement access', () => {
     })
   })
 
+  it('allows a single-content purchase only for the exact content scope while retaining creator ownership', async () => {
+    const pool = poolWithRows([grant({
+      source_type: 'SINGLE_CONTENT_PURCHASE',
+      source_id: 'order_line_123',
+      entitlement_key: 'content.purchase',
+      owner_id: 'creator_seller',
+      resource_scope_type: 'CONTENT',
+      resource_scope_id: 'content_article_123',
+    })])
+    await expect(decideEntitlementGrantAccess(pool, {
+      ...input,
+      entitlementKey: 'content.purchase',
+      resourceScopeType: 'CONTENT',
+      resourceScopeId: 'content_article_123',
+    })).resolves.toEqual({ allowed: true, reason: 'GRANT_ACTIVE' })
+    expect(pool.query).toHaveBeenCalledWith(
+      expect.stringContaining('FROM membership_entitlement_grants'),
+      ['user_reader', 'content.purchase', 'CONTENT', 'content_article_123'],
+    )
+  })
+
+  it('fails closed when a content grant is not owned by a creator', async () => {
+    const pool = poolWithRows([grant({
+      source_type: 'SINGLE_CONTENT_PURCHASE',
+      source_id: 'order_line_123',
+      entitlement_key: 'content.purchase',
+      owner_type: 'PLATFORM',
+      owner_id: 'platform',
+      resource_scope_type: 'CONTENT',
+      resource_scope_id: 'content_article_123',
+    })])
+    await expect(decideEntitlementGrantAccess(pool, {
+      ...input,
+      entitlementKey: 'content.purchase',
+      resourceScopeType: 'CONTENT',
+      resourceScopeId: 'content_article_123',
+    })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
+  })
+
   it('does not authorize unsupported resource scopes', async () => {
     const pool = poolWithRows([grant()])
     await expect(decideEntitlementGrantAccess(pool, {
-      ...input, resourceScopeType: 'CONTENT',
+      ...input, resourceScopeType: 'COLLECTION',
     })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
     expect(pool.query).not.toHaveBeenCalled()
   })
