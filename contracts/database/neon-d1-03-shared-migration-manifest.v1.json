@@ -132,13 +132,29 @@
         "workers/W09-platform/migrations-d1-03/0002_w10_async_execution_state.sql"
       ],
       "scope": "W10 logical execution-state schema translated from the W09-owned D1-03 migration configuration. Ledger owner_worker remains W09, matching the canonical D1 migration-config owner."
+    },
+    {
+      "migrationId": "d1-03-w06-rights-commercial-license-v1",
+      "order": 195,
+      "ownerWorker": "W06",
+      "logicalOwnerWorker": "W06",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W06-governance/src/neon-postgres-migrations/0005_w06_rights_commercial_license.sql"
+      ],
+      "dependsOn": [
+        "d1-03-w06-moderation-schema-v1"
+      ],
+      "schemaContract": "contracts/database/neon-d1-03-w06-rights-commercial-license-schema.v1.json",
+      "sourceMigrations": [],
+      "scope": "W06 authoritative rights provenance references and exact-scope SINGLE_CONTENT_SALE license records/append-only decisions; local rehearsal only, no remote DDL or production activation."
     }
   ],
   "expected": {
-    "tables": 24,
-    "explicitIndexes": 31,
-    "triggers": 8,
-    "triggerFunctions": 4,
+    "tables": 27,
+    "explicitIndexes": 34,
+    "triggers": 10,
+    "triggerFunctions": 5,
     "foreignKeys": 2,
     "businessRows": 0,
     "controlSeedRows": 0
@@ -149,7 +165,8 @@
     "W06 jurisdiction policy and merchant market review remain schema-only local rehearsals; no remote Neon DDL or production cutover is authorized.",
     "D1-03 still requires the independent shared-runner review and separate release authorization.",
     "W06 jurisdiction-policy review schema admission is local-only; separate remote release authorization remains required.",
-    "W06 provider capability review schema is pending local PostgreSQL 18 rehearsal and independent review; no remote Neon DDL or production market activation is authorized."
+    "W06 provider capability review schema is pending local PostgreSQL 18 rehearsal and independent review; no remote Neon DDL or production market activation is authorized.",
+    "W06 rights commercial-license schema is newly registered and requires local PostgreSQL 18 rehearsal, L5/L6 evidence population, independent review and final admission before any remote DDL."
   ],
   "safety": {
     "newWorkers": 0,
