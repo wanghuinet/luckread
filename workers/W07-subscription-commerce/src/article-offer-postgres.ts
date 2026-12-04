@@ -401,7 +401,7 @@ export async function publishArticleOfferPostgres(
   command: PublishArticleOfferCommand,
 ): Promise<ArticleOffer> {
   if (!clean(command.actorId) || !clean(command.verifiedCreatorId) ||
-      command.actorId !== command.verifiedCreatorId || !clean(command.offerId) ||
+      !clean(command.offerId) ||
       !Number.isSafeInteger(command.expectedVersion) || command.expectedVersion < 1 ||
       !iso(command.now) || !clean(command.requestId) || !clean(command.correlationId) ||
       !command.w06 || typeof command.w06.fetch !== 'function') {
