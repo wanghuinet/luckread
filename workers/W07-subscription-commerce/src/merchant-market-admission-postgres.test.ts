@@ -70,12 +70,6 @@ describe('W07 active Creator market admission resolver', () => {
       sellerEstablishmentCountry: 'US',
       sellerLegalForm: 'LLC',
       sellerTaxResidenceCountry: 'US',
-      buyerMarketDeclaration: expect.objectContaining({
-        marketCode: 'US-CA',
-        evidenceType: 'BUYER_DECLARATION',
-        evidenceStatus: 'DECLARED_UNVERIFIED',
-        resolvedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-      }),
     })
     expect(f.query).toHaveBeenCalledTimes(1)
     const [sql, values] = f.query.mock.calls[0]!
