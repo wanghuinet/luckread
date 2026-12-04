@@ -22,7 +22,8 @@ const makePool = (handler: (sql: string, values?: unknown[]) => Promise<{ rows: 
   ({ query: vi.fn(handler), connect: vi.fn() }) as unknown as W07WebhookPostgresPool
 const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPostgresPool, verified: boolean) => ({
   membershipPool, financePool,
-  w06: { fetch: vi.fn(async (request: Request) => {
+  w06: { fetch: vi.fn(async (input: RequestInfo | URL) => {
+    const request = input instanceof Request ? input : new Request(input)
     const body = await request.json() as Record<string, unknown>
     expect(body).toMatchObject({
       workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01', territoryCode: 'SG',
@@ -32,7 +33,7 @@ const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPo
       workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01',
       useCase: 'SINGLE_ARTICLE_SALE', territoryCode: 'SG',
     } })
-  } }) as { fetch: (request: Request) => Promise<Response> },
+  } }) as { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> },
   beneficiaryId: 'buyer_01', contentId: 'content_01', creatorId: 'creator_01',
   correlationId: 'corr_01', requestId: 'req_01', now: '2026-12-04T10:00:00.000Z',
 })
