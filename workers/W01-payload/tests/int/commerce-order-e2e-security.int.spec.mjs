@@ -333,11 +333,14 @@ function postRequest(body, key) {
   const checkoutBody = body && typeof body === 'object' && !Array.isArray(body)
     ? { buyerMarketCode: 'US-CA', ...body }
     : body
-  return new Request('https://www.luckread.com/api/v1/commerce/orders', {
+  const request = new Request('https://www.luckread.com/api/v1/commerce/orders', {
     method: 'POST',
     headers,
     body: JSON.stringify(checkoutBody),
   })
+  // Model Cloudflare's trusted edge country + region; client body remains only an assertion.
+  Object.defineProperty(request, 'cf', { value: { country: 'US', regionCode: 'CA' } })
+  return request
 }
 
 function getRequest(orderId) {
