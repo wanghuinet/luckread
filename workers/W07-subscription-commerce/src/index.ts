@@ -5,7 +5,7 @@ import { decideEntitlementGrantAccess } from './entitlement-grant-access-postgre
 import { enforceCurrentSingleArticleRightsForAccess } from './single-article-rights-access.js'
 import { createAdminComplimentaryGrant, AdminComplimentaryGrantError } from './admin-complimentary-grant-runtime.js'
 import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
-import { resolveCommerceOrderItems } from './order-item-resolution.js'
+import { resolveCommerceOrderItems, type ResolvedCommerceOrderItems } from './order-item-resolution.js'
 import {
   ArticleOfferError,
   createArticleOfferDraftPostgres,
@@ -1237,10 +1237,13 @@ export default {
           return { ...admission, buyerMarketDeclaration: {
             marketCode, evidenceType: 'BUYER_DECLARATION' as const,
             evidenceStatus: 'DECLARED_UNVERIFIED' as const, resolvedAt: new Date().toISOString(),
-          } }
+          }, resolvedItems: resolved }
         },
         ...(isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
-          ? { resolvePricing: (input: unknown) => resolveDemoCommercePricing(runtimeEnv, input) }
+          ? { resolvePricing: (input: unknown, marketAdmission: { resolvedItems?: ResolvedCommerceOrderItems }) => {
+              if (!marketAdmission.resolvedItems) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+              return resolveDemoCommercePricing(runtimeEnv, input, { resolvedItems: marketAdmission.resolvedItems })
+            } }
           : {}),
       }
       const marketEligibilityResponse = await handleCommerceMarketEligibilityRequest(request, orderDependencies)
