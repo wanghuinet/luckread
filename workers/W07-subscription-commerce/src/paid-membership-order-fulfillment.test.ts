@@ -282,11 +282,11 @@ describe('paid membership order fulfillment', () => {
       offerId, offerVersion: 3, contentId, contentVersion: '12',
       creatorId: 'creator_1', sellerRole: 'CREATOR', sellerId: 'creator_1',
       entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
-      priceMinor: 1200, currency: 'USD', territoryCodes: ['WORLDWIDE', 'US-CA'],
+      priceMinor: 1200, currency: 'USD', territoryCodes: ['US'],
       rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 4,
       priceDecisionRef: null,
-      luckreadMarketAdmission: { marketCode: 'US', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
-        marketCode: 'US', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt,
+      luckreadMarketAdmission: { marketCode: 'US-CA', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
+        marketCode: 'US-CA', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt,
       } },
     };
     const f = fixture({
