@@ -1,4 +1,3 @@
-import { resolveCookieContentPrincipal, W03ContentClientError } from '../../../../../content/w03-content-client.js'
 import { callW07Subscription, W07SubscriptionClientError } from '../../../../../subscription/w07-subscription-client.js'
 
 type RouteContext = { params: Promise<{ offerId: string }> }
@@ -8,13 +7,11 @@ const errorResponse = (status: number, code: string, message: string) =>
 
 export async function GET(request: Request, context: RouteContext): Promise<Response> {
   try {
-    const principal = await resolveCookieContentPrincipal(request)
-    if (principal instanceof Response) return principal
     const { offerId } = await context.params
     if (!/^aof_[a-f0-9]{64}$/.test(offerId)) return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Article offer not found')
     const response = await callW07Subscription({
       request, pathname: `/commerce/article-offers/${encodeURIComponent(offerId)}`,
-      method: 'GET', principal,
+      method: 'GET',
     })
     if (!response.ok) return response
     const envelope: unknown = await response.clone().json().catch((): null => null)
@@ -37,7 +34,6 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
     return response
   } catch (error) {
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
-    if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Article offer access unavailable')
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Article offer service unavailable')
   }
 }
