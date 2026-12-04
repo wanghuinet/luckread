@@ -82,28 +82,32 @@
     },
     "reviewedSourcePins": [
       {
-        "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "d479cc1f06d80c3d2e298d20f39b4cff5d2e7672"
+        "path": ".github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml",
+        "gitBlobSha1": "9aa7945a40a46d77377edf71d8c0b4b454ce33de"
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "c3cacdaf12e87429cf4b16cb17694c5358b15a11"
+        "gitBlobSha1": "25a7155ee2a0878ffaff1269295f7c6242f28ec4"
       },
       {
-        "path": "contracts/transport/worker-d1-access-boundary.v1.json",
-        "gitBlobSha1": "fb269371ba3f3d6952f019b7b6c47ad1315e0c7d"
+        "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
+        "gitBlobSha1": "baf60c8b38fa58a2f09b64bb49914ac571aa8431"
       },
       {
-        "path": "workers/W07-subscription-commerce/wrangler.jsonc",
-        "gitBlobSha1": "0e22591d91d4a517ada03ff027aefe039e404273"
+        "path": "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
+        "gitBlobSha1": "2cd99931b872ec67d3eefee946cc378172506d63"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-order-payment-schema.v1.json",
         "gitBlobSha1": "b74244b6bbb6bfa92c27f560d1cb248667ba387b"
       },
       {
-        "path": "contracts/database/neon-d1-04-w07-saved-methods-mandates-schema.v1.json",
-        "gitBlobSha1": "61608c5f73c8b8a6530c3aed977766d8c03a7c88"
+        "path": "contracts/database/neon-d1-04-w07-payment-method-revocation-schema.v1.json",
+        "gitBlobSha1": "4169c04075c40a41a7376dc6d5c1342b023a869e"
+      },
+      {
+        "path": "contracts/database/neon-d1-04-w07-refunds-billing-documents-schema.v1.json",
+        "gitBlobSha1": "07038c1ffb505af57b7b3518975cf51b6eb6c3e1"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-renewal-cycles-schema.v1.json",
@@ -114,12 +118,36 @@
         "gitBlobSha1": "d425dfe71068110072edcf0922a847fa54422190"
       },
       {
-        "path": "contracts/database/neon-d1-04-w07-refunds-billing-documents-schema.v1.json",
-        "gitBlobSha1": "07038c1ffb505af57b7b3518975cf51b6eb6c3e1"
+        "path": "contracts/database/neon-d1-04-w07-saved-methods-mandates-schema.v1.json",
+        "gitBlobSha1": "61608c5f73c8b8a6530c3aed977766d8c03a7c88"
       },
       {
-        "path": "contracts/database/neon-d1-04-w07-payment-method-revocation-schema.v1.json",
-        "gitBlobSha1": "4169c04075c40a41a7376dc6d5c1342b023a869e"
+        "path": "contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json",
+        "gitBlobSha1": "39d91c5eb64800d226f351c9818cee33ad628974"
+      },
+      {
+        "path": "contracts/transport/worker-d1-access-boundary.v1.json",
+        "gitBlobSha1": "fb269371ba3f3d6952f019b7b6c47ad1315e0c7d"
+      },
+      {
+        "path": "docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md",
+        "gitBlobSha1": "03141afd008ac6f008789cae408bd3a1b0e6ea59"
+      },
+      {
+        "path": "docs/118-MERCHANT-SELLER-DATA-CONTRACT-v1.0.md",
+        "gitBlobSha1": "7dbce0e5aa0ad7c1029c5169dfc26222c75fac37"
+      },
+      {
+        "path": "docs/121-MERCHANT-SELLER-PERMISSION-AND-SECURITY-CONTRACT-v1.0.md",
+        "gitBlobSha1": "474514ad29fd78894734ec91604ea163d2d973a7"
+      },
+      {
+        "path": "scripts/neon/review-d1-04-shared-runner-independent.mjs",
+        "gitBlobSha1": "7d9fff7d0e98e385ffb09584993bd305d71b6f82"
+      },
+      {
+        "path": "scripts/neon/shared-domain-schema-runner.mjs",
+        "gitBlobSha1": "775f44222cbab84a0c1d723101047a0df45f33a3"
       },
       {
         "path": "workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql",
@@ -150,6 +178,86 @@
         "gitBlobSha1": "3593b1f624fbbdcca593e9cfea1d2049d0db937e"
       },
       {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.mjs",
+        "gitBlobSha1": "b12d4da5aa1175de7618b1d42cdf538309c480e4"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.test.mjs",
+        "gitBlobSha1": "5729b3d573b5460269e46c834840ab0d7bafb6f5"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-payment-method-revocation-postgres-migration.mjs",
+        "gitBlobSha1": "0d283a61ef35fdfd2e8a0222d063c67221abb487"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-payment-method-revocation-postgres-migration.test.mjs",
+        "gitBlobSha1": "09463d5822cd344c272869f38d78f9634be009dd"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-refunds-billing-documents-postgres-migration.mjs",
+        "gitBlobSha1": "84cbf72d8366639e71de01b8d3d81b56fb09a0e0"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-refunds-billing-documents-postgres-migration.test.mjs",
+        "gitBlobSha1": "60e1aece63337bb4c134f009a100b0b23e8a59f0"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-renewal-cycles-postgres-migration.mjs",
+        "gitBlobSha1": "7ec5b3626cec3c2d7ed09b68b2caa959caa23e6b"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-renewal-cycles-postgres-migration.test.mjs",
+        "gitBlobSha1": "4eae9ddc26c8d2180f0fdb85a9f1b0678cb0ef5a"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-revenuecat-webhook-postgres-migration.mjs",
+        "gitBlobSha1": "638a44c307f8b4b0cf8c9d424c5d8940d3cad20c"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-revenuecat-webhook-postgres-migration.test.mjs",
+        "gitBlobSha1": "ab4f380c69de93d2fd9f077e588e48ce367402db"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-saved-methods-mandates-postgres-migration.mjs",
+        "gitBlobSha1": "10b3438018df1f678051a90c14eb6c81dc13378e"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-saved-methods-mandates-postgres-migration.test.mjs",
+        "gitBlobSha1": "b9bcbc241fc1fc70ea571a479ed8620e7067fbe7"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-order-payment-postgres.sql",
+        "gitBlobSha1": "c408514ec113c35982499eba182a480c8258a49c"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-payment-method-revocation-postgres.sql",
+        "gitBlobSha1": "136f24d37686ea7988ba854f6d11a9b6cfb38f5d"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-refunds-billing-documents-postgres.sql",
+        "gitBlobSha1": "b6755bf92756b70577526b6f3ebfa5e50ccf0f64"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-renewal-cycles-postgres.sql",
+        "gitBlobSha1": "ccf3d9a691f799d2f832034b2dd85b0321d3411d"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-revenuecat-webhook-postgres.sql",
+        "gitBlobSha1": "357e03a2975450f26de04d1c3aa2afd393219ecb"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-saved-methods-mandates-postgres.sql",
+        "gitBlobSha1": "0b9edf5d1cabd6b84e065f30c98b6fcb17a94949"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
+        "gitBlobSha1": "e0023d2f4dd874d6b89abb12b6e8575151730eea"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-single-article-order-line-type.sql",
+        "gitBlobSha1": "dd4ea2a6683720ff5fd9e38bc74de80bd88d8cb7"
+      },
+      {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql",
         "gitBlobSha1": "27020aef0c4cd911b290b159553d3c41f9705c0c"
       },
@@ -174,112 +282,20 @@
         "gitBlobSha1": "7b790ed1b3499330f87c9368cfe3b74009535f95"
       },
       {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.mjs",
-        "gitBlobSha1": "b12d4da5aa1175de7618b1d42cdf538309c480e4"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.test.mjs",
-        "gitBlobSha1": "5729b3d573b5460269e46c834840ab0d7bafb6f5"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-saved-methods-mandates-postgres-migration.mjs",
-        "gitBlobSha1": "10b3438018df1f678051a90c14eb6c81dc13378e"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-saved-methods-mandates-postgres-migration.test.mjs",
-        "gitBlobSha1": "b9bcbc241fc1fc70ea571a479ed8620e7067fbe7"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-renewal-cycles-postgres-migration.mjs",
-        "gitBlobSha1": "7ec5b3626cec3c2d7ed09b68b2caa959caa23e6b"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-renewal-cycles-postgres-migration.test.mjs",
-        "gitBlobSha1": "4eae9ddc26c8d2180f0fdb85a9f1b0678cb0ef5a"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-revenuecat-webhook-postgres-migration.mjs",
-        "gitBlobSha1": "638a44c307f8b4b0cf8c9d424c5d8940d3cad20c"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-revenuecat-webhook-postgres-migration.test.mjs",
-        "gitBlobSha1": "ab4f380c69de93d2fd9f077e588e48ce367402db"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-refunds-billing-documents-postgres-migration.mjs",
-        "gitBlobSha1": "84cbf72d8366639e71de01b8d3d81b56fb09a0e0"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-refunds-billing-documents-postgres-migration.test.mjs",
-        "gitBlobSha1": "60e1aece63337bb4c134f009a100b0b23e8a59f0"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-payment-method-revocation-postgres-migration.mjs",
-        "gitBlobSha1": "0d283a61ef35fdfd2e8a0222d063c67221abb487"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-payment-method-revocation-postgres-migration.test.mjs",
-        "gitBlobSha1": "09463d5822cd344c272869f38d78f9634be009dd"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-order-payment-postgres.sql",
-        "gitBlobSha1": "c408514ec113c35982499eba182a480c8258a49c"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-saved-methods-mandates-postgres.sql",
-        "gitBlobSha1": "0b9edf5d1cabd6b84e065f30c98b6fcb17a94949"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-renewal-cycles-postgres.sql",
-        "gitBlobSha1": "ccf3d9a691f799d2f832034b2dd85b0321d3411d"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-revenuecat-webhook-postgres.sql",
-        "gitBlobSha1": "357e03a2975450f26de04d1c3aa2afd393219ecb"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-refunds-billing-documents-postgres.sql",
-        "gitBlobSha1": "b6755bf92756b70577526b6f3ebfa5e50ccf0f64"
-      },
-      {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-payment-method-revocation-postgres.sql",
-        "gitBlobSha1": "136f24d37686ea7988ba854f6d11a9b6cfb38f5d"
-      },
-      {
-        "path": "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
-        "gitBlobSha1": "2cd99931b872ec67d3eefee946cc378172506d63"
-      },
-      {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql",
         "gitBlobSha1": "e8cb80f38b057e2ba3c6a7daa93a3f70c91ee279"
       },
       {
-        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
-        "gitBlobSha1": "e0023d2f4dd874d6b89abb12b6e8575151730eea"
-      },
-      {
-        "path": ".github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml",
-        "gitBlobSha1": "2b7bad9f53984c1bf1b30063e143a1385c9df98f"
-      },
-      {
-        "path": "docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md",
-        "gitBlobSha1": "03141afd008ac6f008789cae408bd3a1b0e6ea59"
-      },
-      {
-        "path": "docs/118-MERCHANT-SELLER-DATA-CONTRACT-v1.0.md",
-        "gitBlobSha1": "7dbce0e5aa0ad7c1029c5169dfc26222c75fac37"
-      },
-      {
-        "path": "docs/121-MERCHANT-SELLER-PERMISSION-AND-SECURITY-CONTRACT-v1.0.md",
-        "gitBlobSha1": "474514ad29fd78894734ec91604ea163d2d973a7"
-      },
-      {
-        "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
-        "gitBlobSha1": "baf60c8b38fa58a2f09b64bb49914ac571aa8431"
-      },
-      {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql",
         "gitBlobSha1": "e82adaae9880d3b6a0f96d8b9d6cc5e071ed41f9"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql",
+        "gitBlobSha1": "4e1c60b3b1f927311c9f1bc2bdceec9be3d95202"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/wrangler.jsonc",
+        "gitBlobSha1": "0e22591d91d4a517ada03ff027aefe039e404273"
       }
     ],
     "policyAdmissionReceiptRehearsal": {
