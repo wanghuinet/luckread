@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/transport/W03-W07-content-entitlement-http-binding.v1.json",
   "title": "W03 to W07 Grant-backed Content Entitlement Decision Binding",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "status": "IMPLEMENTED_PENDING_CI",
   "purpose": "W03 obtains bounded entitlement grant facts from W07 over the existing service binding; W03 remains the final content authorization authority.",
   "callerWorker": "W03",
@@ -107,6 +107,14 @@
         "provider data",
         "financial data"
       ]
+    },
+    "headers": {
+      "X-LuckRead-Resolved-Buyer-Market": {
+        "requiredWhen": "entitlementKey=content.purchase",
+        "source": "W03 forwards only the trusted W01 edge-resolved country/region header; W03 does not infer it from user payload, profile or stored purchase snapshot.",
+        "validation": "Must be a supported market code from the canonical global jurisdiction registry.",
+        "purpose": "W07 rechecks current W06 commercial-rights territory at the buyer's actual access location, not only the market recorded at purchase."
+      }
     }
   },
   "invariants": [
@@ -119,7 +127,8 @@
     "W03 remains authoritative for content identity, publication state, accessMode, content body and media references.",
     "No payment, order, subscription or entitlement state is written by this query.",
     "No new Worker, database, Queue or Service Binding is introduced.",
-    "W07 admits CREATOR scope only when owner_id equals resourceScopeId; it admits CONTENT scope only for CREATOR-owned grants with the exact content resourceScopeId. W03 validates the canonical content-to-creator ownership mapping before allowing body or media access."
+    "W07 admits CREATOR scope only when owner_id equals resourceScopeId; it admits CONTENT scope only for CREATOR-owned grants with the exact content resourceScopeId. W03 validates the canonical content-to-creator ownership mapping before allowing body or media access.",
+    "For content.purchase access, W03 must forward the current W01 edge-resolved buyer market to W07; W07 checks that current territory against the purchase's licensed territory and the current W06 rights decision. A purchase-time market snapshot is not a substitute for current access location."
   ],
   "requiredEvidence": [
     "transport tests",
