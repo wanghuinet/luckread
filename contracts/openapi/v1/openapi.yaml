@@ -2571,6 +2571,7 @@ paths:
       x-luckread-runtime-status: CONTRACTED_PARTIAL
       parameters:
         - $ref: '#/components/parameters/IfMatchRequired'
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
       responses:
         '200': { description: Offer published and rights decision reference persisted. }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
