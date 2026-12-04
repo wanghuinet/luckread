@@ -350,12 +350,21 @@ BEGIN
         END IF;
         IF NOT EXISTS (SELECT 1 FROM public.merchant_qualifications q
           WHERE q.qualification_id=NEW.seller_qualification_ref
-            AND q.merchant_id=NEW.merchant_id AND q.capability='SUBSCRIPTION'
+            AND q.merchant_id=NEW.merchant_id AND q.capability = CASE
+             WHEN EXISTS (
+               SELECT 1 FROM public.jurisdiction_policy_versions product_policy
+               WHERE product_policy.policy_id=NEW.legal_policy_ref
+                 AND product_policy.market_code=NEW.market_code
+                 AND product_policy.product_type='PAID_ARTICLE'
+                 AND product_policy.transaction_type='INITIAL'
+             ) THEN 'DIGITAL_GOODS'
+             ELSE 'SUBSCRIPTION'
+           END
             AND q.jurisdiction_country=split_part(NEW.market_code,'-',1)
             AND q.jurisdiction_region IS NOT DISTINCT FROM NULLIF(split_part(NEW.market_code,'-',2),'')
             AND q.status='APPROVED'
             AND (q.expires_at IS NULL OR q.expires_at>now())) THEN
-          RAISE EXCEPTION 'active market admission requires an approved subscription seller qualification for its market' USING ERRCODE='23514';
+          RAISE EXCEPTION 'active market admission requires the product-specific approved seller qualification for its market' USING ERRCODE='23514';
         END IF;
         IF NEW.effective_at IS NULL OR NEW.effective_at>now()
           OR (NEW.expires_at IS NOT NULL AND NEW.expires_at<=now()) THEN
@@ -365,7 +374,8 @@ BEGIN
           SELECT 1 FROM public.jurisdiction_policy_versions p
           WHERE p.policy_id=NEW.legal_policy_ref
             AND p.market_code=NEW.market_code
-            AND p.product_type IN ('MEMBERSHIP','SUBSCRIPTION')
+            AND p.product_type IN ('PAID_ARTICLE','MEMBERSHIP','SUBSCRIPTION')
+            AND p.transaction_type='INITIAL'
             AND p.product_seller_role='CREATOR'
             AND p.tax_collection_role IN ('CREATOR_COLLECTS','PLATFORM_DEEMED_SUPPLIER','MARKETPLACE_FACILITATOR')
             AND p.policy_version::text=NEW.tax_policy_version
