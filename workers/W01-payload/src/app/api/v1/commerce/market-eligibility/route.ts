@@ -47,8 +47,9 @@ export async function GET(request: Request): Promise<Response> {
         !(planId === null ? /^aof_[a-f0-9]{64}$/.test(itemRef) : /^plan_[a-f0-9]{64}$/.test(itemRef))) {
       return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid membership plan or single-article offer and buyer market assertion are required')
     }
+    if (!assertedBuyerMarketCode) return orderAdapterError(400, 'VALIDATION_FAILED', 'Buyer market assertion is invalid')
     if (!buyerMarketCode) return orderAdapterError(503, 'BUYER_MARKET_UNAVAILABLE', 'Trusted buyer market could not be resolved')
-    if (!assertedBuyerMarketCode || assertedBuyerMarketCode !== buyerMarketCode) {
+    if (assertedBuyerMarketCode !== buyerMarketCode) {
       return orderAdapterError(403, 'BUYER_MARKET_MISMATCH', 'Buyer market assertion does not match trusted edge geolocation')
     }
 
