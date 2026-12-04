@@ -68,7 +68,8 @@ jobs:
           node scripts/neon/generate-w07-flexible-offer-pricing-postgres-migration.mjs
           node scripts/neon/generate-w07-founding-offer-reservations-postgres-migration.mjs
           node scripts/neon/generate-w07-entitlement-grants-postgres-migration.mjs
-          git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql
+          node scripts/neon/generate-w07-single-article-offers-postgres-migration.mjs
+          git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql src/neon-postgres-migrations/0008_w07_single_article_offers.sql
 
       - name: Reject SQLite-only SQL constructs
         working-directory: workers/W07-subscription-commerce
@@ -100,6 +101,9 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \\
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \\
+            --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0008_w07_single_article_offers.sql
 
       - name: Rehearse populated legacy fixed-price plan upgrade on PostgreSQL 18
         env:
@@ -221,6 +225,15 @@ jobs:
             --dbname luckread_schema --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql \
             > workers/W07-subscription-commerce/artifacts/neon/w07-d1-01-membership-postgres-schema-postflight.json
+
+      - name: Verify single-article offer constraints, immutable versions, idempotency and audit
+        env:
+          PGPASSWORD: schema_generator_local_only
+        run: |
+          set -euo pipefail
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 --no-psqlrc \
+            --file workers/W07-subscription-commerce/scripts/neon/verify-w07-single-article-offers-postgres-schema.sql
 
       - name: Upload W07 PostgreSQL schema evidence
         uses: actions/upload-artifact@v4
