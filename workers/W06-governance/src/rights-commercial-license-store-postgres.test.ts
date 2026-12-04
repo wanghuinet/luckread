@@ -44,7 +44,13 @@ describe('W06 exact-scope commercial rights verifier',()=>{
     expect(f.client.release).toHaveBeenCalledOnce()
   })
 
-  it('accepts a WORLDWIDE license for a specific buyer territory',async()=>{\n    const f=fixture({territory_codes_json:['WORLDWIDE']})\n    const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)\n    expect(result).toMatchObject({verified:true,reasonCode:'RIGHTS_LICENSE_APPROVED'})\n  })\n\n  it('denies an otherwise approved license when the exact territory is absent',async()=>{
+  it('accepts a WORLDWIDE license for a specific buyer territory',async()=>{
+    const f=fixture({territory_codes_json:['WORLDWIDE']})
+    const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
+    expect(result).toMatchObject({verified:true,reasonCode:'RIGHTS_LICENSE_APPROVED'})
+  })
+
+  it('denies an otherwise approved license when the exact territory is absent',async()=>{
     const f=fixture({territory_codes_json:['US-CA']})
     const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
     expect(result).toMatchObject({verified:false,reasonCode:'RIGHTS_TERRITORY_NOT_COVERED'})
