@@ -908,6 +908,9 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
             ? (creatorId) => resolveCreatorMembershipAccess(request, env, viewerUserId, creatorId)
             : undefined,
           mediaReferenceReadStore,
+          viewerUserId
+            ? (creatorId, contentId) => resolveSingleContentPurchaseAccess(request, env, viewerUserId, creatorId, contentId)
+            : undefined,
         )
         return json({ data: access, requestId: createRequestId() })
       }
@@ -1541,8 +1544,15 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
             if (rows.length > 50) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
             for (const row of rows) {
               if (principalUserId && principalUserId === row.owner_user_id) continue
-              if (!principalUserId || !row.creator_id || !resolveMembership ||
-                  !(await resolveMembership(row.creator_id))) {
+              if (!principalUserId || !row.creator_id || !resolveMembership) {
+                bodyReferenceAllowed = false
+                break
+              }
+              const member = await resolveMembership(row.creator_id)
+              const purchased = !member
+                ? await resolveSingleContentPurchaseAccess(request, env, principalUserId, row.creator_id, row.content_id)
+                : false
+              if (!member && !purchased) {
                 bodyReferenceAllowed = false
                 break
               }
