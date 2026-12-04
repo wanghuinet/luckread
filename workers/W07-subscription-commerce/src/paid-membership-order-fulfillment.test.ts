@@ -309,6 +309,7 @@ describe('paid membership order fulfillment', () => {
       ownerType: 'CREATOR', ownerId: 'creator_1',
       sourceType: 'SINGLE_CONTENT_PURCHASE',
       sourceId: 'commerce-order:ord_purchase_01:line:line_01',
+      grantId: 'grant_918e9eac3a8f89c263f05ad2e3ba04eeec850fe038ff5fdf4476985e2b47c89f',
       planId: null, offerId, sourceVersion: 3,
       entitlementKey: 'content.purchase',
       resourceScopeType: 'CONTENT', resourceScopeId: contentId,
