@@ -1237,8 +1237,8 @@ export default {
             commercialSnapshot.sourceType === 'SINGLE_CONTENT_PURCHASE' ? 'PAID_ARTICLE' : undefined,
           )
           return { ...admission, buyerMarketDeclaration: {
-            marketCode, evidenceType: 'BUYER_DECLARATION' as const,
-            evidenceStatus: 'DECLARED_UNVERIFIED' as const, resolvedAt: new Date().toISOString(),
+            marketCode, evidenceType: 'EDGE_GEOLOCATION' as const,
+            evidenceStatus: 'SERVER_RESOLVED' as const, resolvedAt: new Date().toISOString(),
           }, resolvedItems: resolved }
         },
         ...(isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
