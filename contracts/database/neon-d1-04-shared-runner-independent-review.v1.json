@@ -3,10 +3,10 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
   "title": "LuckRead D1-04 Shared Schema Runner Independent Review",
   "version": "1.0.0",
-  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PENDING_SINGLE_ARTICLE_REHEARSAL_REMOTE_APPLY_BLOCKED",
+  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "Independent read-only review of W07 D1-04 ownership, seven existing D1 source-to-PG18 translations, the additive Merchant/Seller PostgreSQL-native slice, final trigger/catalog state, exact scheduler control metadata and shared-ledger local-only execution. This is not remote apply approval.",
+    "description": "Independent read-only review of W07 D1-04 ownership, seven existing D1 source-to-PG18 translations, the additive Merchant/Seller PostgreSQL-native slice, final trigger/catalog state, exact scheduler control metadata and shared-ledger local-only execution. This is not remote apply approval. The single-article PAID_ARTICLE market-admission function replacement passed disposable PostgreSQL 18.6 rehearsal on 2026-12-04 (28 tables, 49 explicit indexes, 50 constraint indexes, 110 triggers, 10 trigger functions, zero foreign keys, zero business rows; fixtures rolled back). No remote Neon, D1, business-data import or production cutover was performed.",
     "reviewedMainCommit": "3d08f094ad263fe03ff6e122a9bfef2ffe62ad09",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -103,7 +103,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json",
-        "gitBlobSha1": "ec9bf3b36332af34ea12245102b4bbaa07dcd8db"
+        "gitBlobSha1": "25264e249cc90120f64169a344c79e9f1032665c"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-payment-method-revocation-schema.v1.json",
