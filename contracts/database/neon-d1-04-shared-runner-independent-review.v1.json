@@ -143,7 +143,7 @@
       },
       {
         "path": "scripts/neon/review-d1-04-shared-runner-independent.mjs",
-        "gitBlobSha1": "7d9fff7d0e98e385ffb09584993bd305d71b6f82"
+        "gitBlobSha1": "6345bbe770e2ad20874e14918fee2eaad10fc010"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
