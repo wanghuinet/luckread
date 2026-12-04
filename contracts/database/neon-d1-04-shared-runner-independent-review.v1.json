@@ -87,7 +87,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "25a7155ee2a0878ffaff1269295f7c6242f28ec4"
+        "gitBlobSha1": "b8d8b6e50292b2c7501cc54e92c9132b99b9b12a"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
