@@ -371,12 +371,12 @@ export default {
           )
           return json({ data: {
             offerId: result.offerId, contentId: result.contentId, creatorId: result.creatorId,
-            status: result.status, currentVersion: result.currentVersion,
+            status: result.status, currentVersion: result.currentVersion, version: result.version,
             offer: {
               version: result.offer.version, priceMinor: result.offer.priceMinor,
               currency: result.offer.currency, territoryCodes: result.offer.territoryCodes,
             },
-          }, requestId: crypto.randomUUID() }, 200, '"lr-public-offer-v' + result.currentVersion + '"')
+          }, requestId: crypto.randomUUID() }, 200, '"lr-offer-v' + result.version + '"')
         } catch (error) {
           if (error instanceof ArticleOfferError) return json({
             error: { code: error.code, message: 'active article offer could not be read', details: {} },
