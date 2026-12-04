@@ -10,7 +10,6 @@ import {
   mapOrderAdapterError,
   orderAdapterError,
   validateBuyerMarketCode,
-  resolveTrustedBuyerMarketCode,
 } from '../../../../../commerce/w07-commerce-client.js'
 import { resolveCookieSubscriptionPrincipal, callW07Subscription, W07SubscriptionClientError } from '../../../../../subscription/w07-subscription-client.js'
 import { W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
@@ -41,16 +40,11 @@ export async function GET(request: Request): Promise<Response> {
     const planId = url.searchParams.get('planId')
     const offerId = url.searchParams.get('offerId')
     const itemRef = planId ?? offerId ?? ''
-    const buyerMarketCode = resolveTrustedBuyerMarketCode(request)
-    const assertedBuyerMarketCode = validateBuyerMarketCode(url.searchParams.get('buyerMarketCode'))
+    const buyerMarketCode = validateBuyerMarketCode(url.searchParams.get('buyerMarketCode'))
     if (url.searchParams.size !== 2 ||
-        !(planId === null ? /^aof_[a-f0-9]{64}$/.test(itemRef) : /^plan_[a-f0-9]{64}$/.test(itemRef))) {
-      return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid membership plan or single-article offer and buyer market assertion are required')
-    }
-    if (!assertedBuyerMarketCode) return orderAdapterError(400, 'VALIDATION_FAILED', 'Buyer market assertion is invalid')
-    if (!buyerMarketCode) return orderAdapterError(503, 'BUYER_MARKET_UNAVAILABLE', 'Trusted buyer market could not be resolved')
-    if (assertedBuyerMarketCode !== buyerMarketCode) {
-      return orderAdapterError(403, 'BUYER_MARKET_MISMATCH', 'Buyer market assertion does not match trusted edge geolocation')
+        !(planId === null ? /^aof_[a-f0-9]{64}$/.test(itemRef) : /^plan_[a-f0-9]{64}$/.test(itemRef)) ||
+        !buyerMarketCode) {
+      return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid membership plan or single-article offer and buyer billing market are required')
     }
 
     const response = await callW07Subscription({
