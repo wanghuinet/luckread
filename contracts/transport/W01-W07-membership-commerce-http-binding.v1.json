@@ -860,7 +860,7 @@
     {
       "operationId": "getActiveSingleArticleOffer",
       "method": "GET",
-      "publicPath": "/api/v1/commerce/article-offers/{offerId}",
+      "publicPath": "/api/v1/article-offers/{offerId}",
       "internalPath": "/commerce/article-offers/{offerId}",
       "principalRequired": true,
       "minimumGlobalLayer": "L2",
@@ -879,7 +879,7 @@
     {
       "operationId": "createOwnSingleArticleOffer",
       "method": "POST",
-      "publicPath": "/api/v1/commerce/article-offers",
+      "publicPath": "/api/v1/creator/articles/{contentId}/offers",
       "internalPath": "/internal/article-offers",
       "principalRequired": true,
       "permission": "article.offer.create.own",
@@ -913,8 +913,8 @@
     },
     {
       "operationId": "reviseOwnSingleArticleOffer",
-      "method": "PUT",
-      "publicPath": "/api/v1/commerce/article-offers/{offerId}",
+      "method": "PATCH",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}",
       "internalPath": "/internal/article-offers/{offerId}",
       "principalRequired": true,
       "permission": "article.offer.update.own",
@@ -947,7 +947,7 @@
     {
       "operationId": "publishOwnSingleArticleOffer",
       "method": "POST",
-      "publicPath": "/api/v1/commerce/article-offers/{offerId}/publish",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}/publish",
       "internalPath": "/internal/article-offers/publish",
       "principalRequired": true,
       "permission": "article.offer.publish.own",
@@ -959,6 +959,69 @@
         "rightsDecisionVersion"
       ],
       "successRule": "W01 refreshes canonical W03 content ownership/version; W07 independently verifies current W06 SINGLE_ARTICLE_SALE approval for every declared territory before atomically publishing an immutable offer version.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "submitSingleArticleRights",
+      "method": "POST",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}/submit-rights",
+      "internalPath": "/internal/rights-commercial-licenses/submit",
+      "principalRequired": true,
+      "permission": "rights_commercial_license.submit",
+      "minimumGlobalLayer": "L3",
+      "idempotency": "Idempotency-Key",
+      "requestFields": [
+        "rightsBasis",
+        "evidenceRefs",
+        "effectiveAt",
+        "expiresAt"
+      ],
+      "serverControlledFields": [
+        "workRef",
+        "contentVersion",
+        "licensorRef",
+        "territoryCodes",
+        "requestId",
+        "status"
+      ],
+      "successRule": "W01 loads the creator-owned offer from W07 and derives exact W03 content/creator/version and offer territories; W06 owns the rights request and independent review.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "suspendSingleArticleOffer",
+      "method": "POST",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}/suspend",
+      "internalPath": "/internal/article-offers/suspend",
+      "principalRequired": true,
+      "permission": "article.offer.suspend.own",
+      "minimumGlobalLayer": "L3",
+      "precondition": "If-Match",
+      "idempotency": "Idempotency-Key",
+      "requestFields": [
+        "reasonCode"
+      ],
+      "serverControlledFields": [
+        "status",
+        "version",
+        "updatedAt"
+      ],
+      "successRule": "W07 atomically transitions the creator-owned ACTIVE offer to SUSPENDED, preventing new orders while preserving existing orders and Grants.",
       "cache": "NO_STORE",
       "auditRequired": true,
       "topologyConstraints": {
