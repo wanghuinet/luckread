@@ -19,6 +19,8 @@ export type ArticleOfferDraftInput = Readonly<{
 
 export type ArticleOfferCommand = Readonly<{
   actorId: string
+  /** Canonical creator identity independently resolved by W03. */
+  verifiedCreatorId: string
   idempotencyKey: string
   input: ArticleOfferDraftInput
   now: string
@@ -67,7 +69,8 @@ const iso = (value: unknown): value is string =>
 
 function validateCommand(command: ArticleOfferCommand): void {
   const input = command.input
-  if (!clean(command.actorId) || !clean(command.idempotencyKey) ||
+  if (!clean(command.actorId) || !clean(command.verifiedCreatorId) ||
+      command.verifiedCreatorId !== input.creatorId || !clean(command.idempotencyKey) ||
       !/^[A-Za-z0-9_-]{1,128}$/.test(command.idempotencyKey) ||
       !clean(command.requestId) || !clean(command.correlationId) || !iso(command.now) ||
       !input || !clean(input.contentId) || !clean(input.creatorId) || !clean(input.contentVersion) ||
