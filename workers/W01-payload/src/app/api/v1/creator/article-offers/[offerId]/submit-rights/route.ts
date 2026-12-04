@@ -6,7 +6,7 @@ import {
   rateLimitResponse,
 } from '../../../../../../../auth/traffic-limit.js'
 import { callW08Creator, W08CreatorClientError } from '../../../../../../../auth/w08-creator-client.js'
-import { resolveCookieContentPrincipal } from '../../../../../../../content/w03-content-client.js'
+import { resolveCookieContentPrincipal, resolveVerifiedContentCreatorId } from '../../../../../../../content/w03-content-client.js'
 import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../../subscription/w07-subscription-client.js'
 import { callW06Moderation, W06ModerationClientError } from '../../../../../../../moderation/w06-moderation-client.js'
 
@@ -74,18 +74,18 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     if (!body || typeof body !== 'object' || Array.isArray(body)) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid rights submission')
     const input = body as Record<string, unknown>
     const allowed = new Set(['rightsBasis', 'evidenceRefs', 'effectiveAt', 'expiresAt'])
-    if (Object.keys(input).length !== allowed.size || Object.keys(input).some(key => !allowed.has(key)) ||
+    if (Object.keys(input).some(key => !allowed.has(key)) ||
+        !Object.hasOwn(input, 'rightsBasis') || !Object.hasOwn(input, 'evidenceRefs') || !Object.hasOwn(input, 'effectiveAt') ||
         !['OWNERSHIP', 'EXCLUSIVE_RIGHTS', 'NON_EXCLUSIVE_RIGHTS', 'AGENCY_AUTHORITY', 'CONTRACTUAL_AUTHORITY'].includes(String(input.rightsBasis)) ||
         !Array.isArray(input.evidenceRefs) || input.evidenceRefs.length < 1 || input.evidenceRefs.length > 50 ||
         !input.evidenceRefs.every(ref => typeof ref === 'string' && ref.trim().length > 0 && ref.length <= 512) ||
         typeof input.effectiveAt !== 'string' || !Number.isFinite(Date.parse(input.effectiveAt)) ||
-        (input.expiresAt !== null && (typeof input.expiresAt !== 'string' || !Number.isFinite(Date.parse(input.expiresAt)) ||
+        (input.expiresAt !== undefined && input.expiresAt !== null && (typeof input.expiresAt !== 'string' || !Number.isFinite(Date.parse(input.expiresAt)) ||
           Date.parse(input.expiresAt) <= Date.parse(input.effectiveAt)))) {
       return errorResponse(422, 'VALIDATION_FAILED', 'Rights basis, evidence and effective window are invalid')
     }
 
-    const creatorId = await import('../../../../../../../content/w03-content-client.js')
-      .then(module => module.resolveVerifiedContentCreatorId(request, principal))
+    const creatorId = await resolveVerifiedContentCreatorId(request, principal)
     if (creatorId instanceof Response) return creatorId
     const offerResponse = await callW07Subscription({
       request, pathname: `/internal/article-offers/${encodeURIComponent(offerId)}`,
@@ -117,7 +117,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         rightsBasis: input.rightsBasis,
         territoryCodes: offer.territoryCodes,
         effectiveAt: input.effectiveAt,
-        expiresAt: input.expiresAt,
+        expiresAt: input.expiresAt ?? null,
         evidenceRefs: input.evidenceRefs,
       },
       permissionContext: {
