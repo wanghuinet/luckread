@@ -35,3 +35,12 @@ The GitHub Actions workflow .github/workflows/neon-d1-01-w07-membership-schema.y
 The generated SQL and disposable PostgreSQL rehearsal verify the schema shape locally; they are not evidence of a remote Neon DDL operation. Read the bootstrap/ledger contracts and deployment evidence for actual remote schema and Worker rollout status. This source file does not authorize remote DDL or production cutover.
 
 W07 now has native PostgreSQL runtime Stores and the Neon membership binding. Keep schema-generation inputs separate from runtime code; do not reintroduce D1 adapters or fallback paths. Any production deployment or authority change remains a separately evidenced release action.
+
+
+## Single-article ArticleOffer catalogue (Phase 4)
+
+W07 D1-01 migration `0008_w07_single_article_offers.sql` owns the creator ArticleOffer aggregate, immutable ArticleOfferVersion snapshots, idempotency receipts and append-only offer audit. It stores opaque W03 content/version and W06 rights-decision references only; it creates no cross-domain foreign keys and contains no D1-04 order/payment tables.
+
+The migration is generated from `scripts/neon/templates/w07-single-article-offers-postgres.sql` by `scripts/neon/generate-w07-single-article-offers-postgres-migration.mjs` and is registered as `D1-01-W07-SINGLE-ARTICLE-OFFERS-0008`. The W07 PostgreSQL 18 workflow applies it only to its disposable CI database and runs `scripts/neon/verify-w07-single-article-offers-postgres-schema.sql`, which verifies the schema, local-only references, immutable version/audit triggers, positive price constraints and idempotency uniqueness, then rolls back synthetic rows.
+
+This schema is not remote Neon apply evidence and does not implement ArticleOffer HTTP/runtime behavior or authorize article-sale order creation. Those remain separately gated.
