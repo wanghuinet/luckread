@@ -42,7 +42,7 @@ export function createPostgresRightsLicenseLifecycleStore(pool:W06ModerationPost
     await db.query(AUDIT_SQL,[
      'evt_rights_license_submitted_'+input.requestId,input.transportRequestId,input.correlationId,
      JSON.stringify({actorId:input.applicantUserId,actorType:'user',layer:input.applicantLayer}),
-     'rights.commercial_license.submitted','RightsCommercialLicenseRequest',input.requestId,
+     'article_rights.submitted','RightsCommercialLicenseRequest',input.requestId,
      JSON.stringify({status:'NONE'}),
      JSON.stringify({status:'PENDING',workRef:input.workRef,contentVersion:input.contentVersion,licensorRef:input.licensorRef,rightsBasis:input.rightsBasis,useCase:'SINGLE_ARTICLE_SALE',territoryCodes:input.territoryCodes,evidenceReferenceCount:input.evidenceRefs.length,version:1}),
      'RIGHTS_COMMERCIAL_LICENSE_SUBMITTED',input.now,
@@ -107,7 +107,7 @@ export function createPostgresRightsLicenseLifecycleStore(pool:W06ModerationPost
     await db.query(AUDIT_SQL,[
      'evt_rights_license_decision_'+input.decisionId,input.transportRequestId,input.correlationId,
      JSON.stringify({actorId:input.reviewerUserId,actorType:'admin',layer:input.reviewerLayer}),
-     'rights.commercial_license.review_decided','RightsCommercialLicenseRequest',input.requestId,
+     input.outcome==='APPROVED'?'article_rights.approved':input.outcome==='REJECTED'?'article_rights.rejected':input.outcome==='DISPUTED'?'article_rights.disputed':input.outcome==='REVOKED'?'article_rights.revoked':input.outcome==='EXPIRED'?'article_rights.expired':'article_rights.needs_information','RightsCommercialLicenseRequest',input.requestId,
      JSON.stringify({status:String(row.status),version}),
      JSON.stringify({status:input.outcome,version:next,decisionId:input.decisionId,workRef:String(row.work_ref),contentVersion:Number(row.content_version),licensorRef:String(row.licensor_ref)}),
      input.reasonCode,input.now,
