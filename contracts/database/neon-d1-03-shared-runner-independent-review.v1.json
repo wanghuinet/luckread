@@ -6,7 +6,7 @@
   "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "Independent D1-03 review covers W06 provider capability schema/ledger, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, local-only six-entry shared schema rehearsal, and the still-blocked three-entry remote partial release path. The single-article W06 rights request/reviewer lifecycle and W01 transport adapters are included as a local-only extension draft; its 0006 migration now has a dedicated disposable PostgreSQL 18 rehearsal workflow; the run result is pending and is not yet admitted to the shared D1-03 ledger or remote apply.",
+    "description": "Independent D1-03 review covers W06 moderation, merchant-market, jurisdiction-policy, provider-capability and rights-commercial-license schemas/ledgers, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, and the local-only shared PostgreSQL 18 rehearsal. W06 rights migration 0006 passed its disposable PostgreSQL 18 rehearsal (three tables, three explicit indexes, four constraint indexes, two append-only triggers, one trigger function, no foreign keys; UPDATE/DELETE rejected; fixtures rolled back) and is now registered in the shared local manifest. This does not authorize remote Neon DDL or production cutover; the refreshed independent review must pass on the updated manifest and source pins.",
     "reviewedMainCommit": "2bae4a5384cb86d7a754c9dde63d88515d5d020f",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -53,7 +53,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "576d67174b0aba4aa4c242c500d441912a2e0d8e"
+        "gitBlobSha1": "5453004a04c2f5938f1a2b00977e04b7f9c08daa"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
@@ -297,7 +297,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json",
-        "gitBlobSha1": "ddc68017179c5baa3c1268630a60ac4a0fe73c1f"
+        "gitBlobSha1": "494a9aa7414448212c81f7ca430822095591af4e"
       }
     ],
     "admissionExtensionRehearsal": {
@@ -377,6 +377,41 @@
         "The catalog integration adds a deterministic ISO code validator at existing W01/W06/W07 trust boundaries and exact 249-code parity enforcement; W06/W07 store changes are validation-only and do not add or alter D1-03 tables, migrations, migration ownership, or Wrangler D1 bindings.",
         "The W01 catalog iteration and W06/W07 negative tests add regression coverage only; no D1-03 runner or remote-apply gate was weakened."
       ]
+    },
+    "admissionExtensionRehearsalRightsCommercialLicense": {
+      "domainId": "D1-03",
+      "databaseName": "luckread_governance",
+      "localDatabaseName": "luckread_d1_03_w06_rehearsal",
+      "postgresMajor": 18,
+      "tables": 3,
+      "explicitIndexes": 3,
+      "constraintIndexes": 4,
+      "triggers": 2,
+      "triggerFunctions": 1,
+      "foreignKeys": 0,
+      "businessRows": 0,
+      "updateRejected": true,
+      "deleteRejected": true,
+      "fixtureRollbackVerified": true,
+      "emptyBusinessTables": true,
+      "remainingFixtureRows": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false,
+      "workflowRunId": 47295089105,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/47295089105",
+      "workflowJobId": 144913878010,
+      "verifiedHeadSha": "8c3ffdce1acba8878bead5d68bae9f1ca4d71751",
+      "artifactId": 15822445854,
+      "artifactName": "neon-d1-03-w06-moderation-postgres18-8c3ffdce1acba8878bead5d68bae9f1ca4d71751",
+      "artifactZipSha256": "sha256:5ea36ea02fb6208040a7cece353836c27683575cbe51e3ca3e9bbd27ecd11507",
+      "migrationArtifactSha256": "9092476d7d42d0c5135d067911ba0f03a7b35c2fe9e6e16687ff0ec64551b5d8"
+    },
+    "reviewRefresh": {
+      "status": "PENDING",
+      "reason": "The rights review migration has just been added to the shared migration manifest; this contract's source pins are synchronized, and the independent shared-runner review must pass on the resulting commit before this extension is considered independently reviewed.",
+      "remoteApplyAuthorized": false
     }
   },
   "reviewChecks": [
