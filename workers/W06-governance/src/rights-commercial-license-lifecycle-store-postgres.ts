@@ -39,6 +39,25 @@ export function createPostgresRightsLicenseLifecycleStore(pool:W06ModerationPost
     return {requestId:input.requestId,status:'PENDING',version:1,replayed:false}
    }catch(e){if(open)await db.query('ROLLBACK').catch(()=>undefined);mapError(e)}finally{db.release()}
   },
+  async verify(input:{workRef:string;contentVersion:number;licensorRef:string;territoryCode:string;at:string}){
+   if(!text(input.workRef)||!Number.isSafeInteger(input.contentVersion)||input.contentVersion<1||!text(input.licensorRef)||!(/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(input.territoryCode)||input.territoryCode==='WORLDWIDE')||!stamp(input.at))throw new RightsLicenseLifecycleError('VALIDATION_FAILED',400)
+   try{
+    const result=await pool.query<Record<string,unknown>>(`SELECT d.decision_id,d.request_id,d.request_version,d.work_ref,d.content_version,d.licensor_ref,d.use_case,d.territory_codes_json,d.outcome,d.reviewer_user_id,d.effective_at,d.expires_at,r.status AS request_status,r.version AS current_request_version
+      FROM rights_commercial_license_review_decisions d
+      JOIN rights_commercial_license_requests r ON r.request_id=d.request_id
+      WHERE d.work_ref=$1 AND d.content_version=$2 AND d.licensor_ref=$3
+        AND d.use_case='SINGLE_ARTICLE_SALE' AND d.outcome='APPROVED'
+        AND d.territory_codes_json @> to_jsonb(ARRAY[$4]::text[])
+        AND r.status='APPROVED'
+        AND d.effective_at <= $5::timestamptz
+        AND (d.expires_at IS NULL OR d.expires_at > $5::timestamptz)
+      ORDER BY d.created_at DESC,d.decision_id DESC LIMIT 1`,
+      [input.workRef,input.contentVersion,input.licensorRef,input.territoryCode,input.at])
+    const row=result.rows[0]
+    if(!row)return {verified:false,reason:'NO_CURRENT_APPROVED_DECISION'}
+    return {verified:true,decisionId:String(row.decision_id),requestId:String(row.request_id),requestVersion:Number(row.request_version),workRef:String(row.work_ref),contentVersion:Number(row.content_version),licensorRef:String(row.licensor_ref),useCase:String(row.use_case),territoryCode:input.territoryCode,effectiveAt:new Date(String(row.effective_at)).toISOString(),expiresAt:row.expires_at===null?null:new Date(String(row.expires_at)).toISOString()}
+   }catch(e){mapError(e)}
+  },
   async decide(input:RightsLicenseReviewInput){
    if(!/^rlrq_[A-Za-z0-9_-]{12,100}$/.test(input.requestId)||!/^rld_[A-Za-z0-9_-]{12,100}$/.test(input.decisionId)||!text(input.reviewerUserId)||input.reviewerLayer!=='L7'&&!['L8'].includes(input.reviewerLayer)||!['APPROVED','REJECTED','NEEDS_INFORMATION','DISPUTED','REVOKED','EXPIRED'].includes(input.outcome)||!text(input.reasonCode,128)||!refs(input.evidenceRefs,input.outcome==='APPROVED')||!Number.isSafeInteger(input.expectedVersion)||input.expectedVersion<1||!/^v?[1-9][0-9]*$/.test(input.ifMatch.replace(/^W\//,'').replaceAll('"',''))||!stamp(input.effectiveAt)||input.expiresAt!==null&&(!stamp(input.expiresAt)||Date.parse(input.expiresAt)<=Date.parse(input.effectiveAt))||!stamp(input.now))throw new RightsLicenseLifecycleError('VALIDATION_FAILED',400)
    const db=await pool.connect();let open=false
