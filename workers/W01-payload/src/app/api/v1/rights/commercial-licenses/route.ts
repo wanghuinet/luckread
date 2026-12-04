@@ -32,21 +32,21 @@ export async function POST(request:Request){
  headers.delete('host');headers.delete('content-length')
  headers.set('content-type','application/json; charset=utf-8')
  const authorization=await callW08Creator(new Request(request.url,{method:'POST',headers,body:JSON.stringify({
-  action:'rights.commercial-license.submit.own',
+  action:'rights_commercial_license.submit',
   resourceType:'RightsCommercialLicenseRequest',
   resourceAttributes:{ownerId:principal.userId},
  })}),'/internal/authz/check-permission','POST')
  if(!authorization.ok)return errorResponse(503,'SERVICE_UNAVAILABLE','Authorization service unavailable')
  const authValue:unknown=await authorization.json().catch(():null=>null)
  const auth=authValue&&typeof authValue==='object'?(authValue as {data?:Record<string,unknown>}).data:undefined
- if(!auth||auth.decision!=='ALLOW'||auth.action!=='rights.commercial-license.submit.own'||
+ if(!auth||auth.decision!=='ALLOW'||auth.action!=='rights_commercial_license.submit'||
     auth.resourceType!=='RightsCommercialLicenseRequest'||auth.policyVersion!=='casl-l0-l8-v1'||
     auth.layer!==principal.layer)return errorResponse(403,'PERMISSION_DENIED','Creator rights application permission required')
  try{
   return await callW06Moderation({
    request,pathname:'/internal/rights-commercial-licenses/submit',method:'POST',principal,body,
    permissionContext:{
-    decision:'ALLOW',permission:'rights.commercial-license.submit.own',
+    decision:'ALLOW',permission:'rights_commercial_license.submit',
     resourceType:'RightsCommercialLicenseRequest',policyVersion:'casl-l0-l8-v1',
     subjectId:principal.userId,layer:principal.layer,reviewerScope:'own',
    },
