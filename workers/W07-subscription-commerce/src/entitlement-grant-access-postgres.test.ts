@@ -110,7 +110,6 @@ describe('W07 Grant-backed entitlement access', () => {
       entitlementKey: 'content.purchase',
       resourceScopeType: 'CONTENT',
       resourceScopeId: 'content_article_123',
-      resourceOwnerId: 'creator_seller',
     })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
     expect(pool.query).not.toHaveBeenCalled()
   })
@@ -130,6 +129,7 @@ describe('W07 Grant-backed entitlement access', () => {
       entitlementKey: 'content.purchase',
       resourceScopeType: 'CONTENT',
       resourceScopeId: 'content_article_123',
+      resourceOwnerId: 'creator_seller',
     })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
   })
 
