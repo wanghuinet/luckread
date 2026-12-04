@@ -189,6 +189,27 @@
         "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
       ],
       "scope": "Add the contract-defined SINGLE_ARTICLE order-line item type to the existing W07-owned D1-04 order_lines constraint; no new tables or cross-domain references."
+    },
+    {
+      "migrationId": "d1-04-w07-paid-article-market-admission-v1",
+      "order": 1000,
+      "ownerWorker": "W07",
+      "logicalOwnerWorker": "W07",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql"
+      ],
+      "dependsOn": [
+        "d1-04-w07-single-article-order-line-type-v1"
+      ],
+      "schemaContract": "contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json",
+      "sourceMigrations": [],
+      "sourceContracts": [
+        "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
+        "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
+        "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+      ],
+      "scope": "Replace the existing W07-owned market admission guard to admit PAID_ARTICLE only with DIGITAL_GOODS qualification and current W06-approved INITIAL policy receipts; no new tables, triggers, indexes or cross-domain references."
     }
   ],
   "sourceMigrationCount": 7,
