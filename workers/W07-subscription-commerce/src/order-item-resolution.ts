@@ -107,7 +107,7 @@ export async function resolveCommerceOrderItems(
         !Array.isArray(territories) || territories.length < 1 || territories.length > 50 ||
         !territories.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || isCatalogMarketCode(code))) ||
         new Set(territories).size !== territories.length ||
-        (buyerMarketCode !== undefined && !territories.includes(buyerMarketCode) && !territories.includes('WORLDWIDE')) ||
+        (buyerMarketCode !== undefined && !territories.includes(buyerMarketCode) && !territories.includes(buyerMarketCode.split('-')[0]) && !territories.includes('WORLDWIDE')) ||
         typeof row.rights_decision_id !== 'string' || !row.rights_decision_id.trim() ||
         !Number.isSafeInteger(row.rights_decision_version) || Number(row.rights_decision_version) < 1 ||
         (row.price_decision_ref !== null && typeof row.price_decision_ref !== 'string')) {
