@@ -26,7 +26,7 @@ export type ActiveCreatorMarketAdmission = Readonly<{
   sellerLegalForm: 'INDIVIDUAL' | 'SOLE_PROPRIETOR' | 'CORPORATION' | 'LLC' | 'PARTNERSHIP' | 'NONPROFIT' | 'OTHER'
   sellerTaxResidenceCountry: string
   providerCapabilityDecisionRefs: readonly Readonly<{ capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING'; providerId:string; providerReference:string; decisionId:string }>[]
-  buyerMarketDeclaration?: Readonly<{ marketCode: string; evidenceType: 'BUYER_DECLARATION'; evidenceStatus: 'DECLARED_UNVERIFIED'; resolvedAt: string }>
+  buyerMarketDeclaration?: Readonly<{ marketCode: string; evidenceType: 'EDGE_GEOLOCATION'; evidenceStatus: 'SERVER_RESOLVED'; resolvedAt: string }>
 }>
 
 type AdmissionRow = Record<string, unknown>
