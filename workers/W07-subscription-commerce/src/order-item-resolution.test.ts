@@ -191,6 +191,14 @@ describe('PAY-002 single-article offer resolution', () => {
     );
   });
 
+  it('admits a country-level rights territory for its buyer sub-markets', async () => {
+    const { db } = articleDb({ ...articleRow, territory_codes_json: '["US"]' });
+    const result = await resolveCommerceOrderItems(membership.db, db, {
+      items: [{ itemRef: offerId, quantity: 1 }],
+    }, 'US-CA');
+    expect(result.items[0]).toMatchObject({ itemType: 'SINGLE_ARTICLE', itemRef: offerId });
+  });
+
   it('admits a WORLDWIDE rights territory for any catalog buyer market', async () => {
     const { db } = articleDb({ ...articleRow, territory_codes_json: '["WORLDWIDE"]' });
     const result = await resolveCommerceOrderItems(membership.db, db, {
