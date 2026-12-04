@@ -83,8 +83,8 @@ const marketAdmission = {
   sellerTaxResidenceCountry: 'US',
   buyerMarketDeclaration: {
     marketCode: 'US-CA',
-    evidenceType: 'BUYER_DECLARATION',
-    evidenceStatus: 'DECLARED_UNVERIFIED',
+    evidenceType: 'EDGE_GEOLOCATION',
+    evidenceStatus: 'SERVER_RESOLVED',
     resolvedAt: '2026-11-28T12:00:00.000Z',
   },
 }
