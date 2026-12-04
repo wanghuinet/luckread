@@ -1,0 +1,271 @@
+import { sha256BytesToHex } from '../../W10-async/src/canonical-json-idempotency.js'
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+
+export class ArticleOfferError extends Error {
+  constructor(readonly code: 'VALIDATION_FAILED' | 'PRECONDITION_REQUIRED' | 'PRECONDITION_FAILED' | 'RESOURCE_NOT_FOUND' | 'CONFLICT' | 'INTEGRITY_VIOLATION' | 'SERVICE_UNAVAILABLE', readonly status: number) {
+    super(code)
+  }
+}
+
+export type ArticleOfferDraftInput = Readonly<{
+  contentId: string
+  creatorId: string
+  contentVersion: string
+  priceMinor: number
+  currency: string
+  territoryCodes: readonly string[]
+}>
+
+export type ArticleOfferCommand = Readonly<{
+  actorId: string
+  idempotencyKey: string
+  input: ArticleOfferDraftInput
+  now: string
+  requestId: string
+  correlationId: string
+}>
+
+export type ArticleOfferVersion = Readonly<{
+  offerId: string
+  version: number
+  contentId: string
+  creatorId: string
+  contentVersion: string
+  priceMinor: number
+  currency: string
+  territoryCodes: readonly string[]
+  rightsDecisionId: string | null
+  rightsDecisionVersion: number | null
+  priceDecisionRef: string | null
+  createdBy: string
+  createdAt: string
+}>
+
+export type ArticleOffer = Readonly<{
+  offerId: string
+  contentId: string
+  creatorId: string
+  currentVersion: number
+  status: 'DRAFT' | 'RIGHTS_PENDING' | 'READY_TO_PUBLISH' | 'ACTIVE' | 'SUSPENDED' | 'REJECTED' | 'EXPIRED' | 'REVOKED' | 'WITHDRAWN'
+  version: number
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+  offer: ArticleOfferVersion
+  replayed: boolean
+}>
+
+type Row = Record<string, unknown>
+const MAX_ID = 256
+const clean = (value: unknown): value is string =>
+  typeof value === 'string' && value === value.trim() && value.length > 0 &&
+  value.length <= MAX_ID && !/[\u0000-\u001f\u007f]/.test(value)
+const iso = (value: unknown): value is string =>
+  typeof value === 'string' && Number.isFinite(Date.parse(value)) &&
+  new Date(value).toISOString() === value
+
+function validateCommand(command: ArticleOfferCommand): void {
+  const input = command.input
+  if (!clean(command.actorId) || !clean(command.idempotencyKey) ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(command.idempotencyKey) ||
+      !clean(command.requestId) || !clean(command.correlationId) || !iso(command.now) ||
+      !input || !clean(input.contentId) || !clean(input.creatorId) || !clean(input.contentVersion) ||
+      !Number.isSafeInteger(input.priceMinor) || input.priceMinor < 1 || input.priceMinor > 2_147_483_647 ||
+      typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
+      !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 ||
+      input.territoryCodes.length > 50 || !input.territoryCodes.every(isCatalogMarketCode) ||
+      new Set(input.territoryCodes).size !== input.territoryCodes.length) {
+    throw new ArticleOfferError('VALIDATION_FAILED', 400)
+  }
+}
+
+const digest = async (value: string): Promise<string> => {
+  try {
+    return await sha256BytesToHex(new TextEncoder().encode(value))
+  } catch {
+    throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+  }
+}
+
+const readVersion = async (pool: W07WebhookPostgresPool, offerId: string, version: number): Promise<ArticleOfferVersion> => {
+  const result = await pool.query<Row>(
+    `SELECT v.offer_id, v.offer_version, o.content_id, o.creator_id, v.content_version,
+            v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
+            v.rights_decision_version, v.price_decision_ref, v.created_by,
+            to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+       FROM article_offer_versions v
+       JOIN article_offers o ON o.offer_id=v.offer_id
+      WHERE v.offer_id=$1 AND v.offer_version=$2`,
+    [offerId, version],
+  )
+  const row = result.rows[0]
+  if (!row) throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+  let territories: unknown
+  try { territories = JSON.parse(String(row.territory_codes_json)) } catch {
+    throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+  }
+  if (!Array.isArray(territories) || !territories.every(isCatalogMarketCode)) {
+    throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+  }
+  return {
+    offerId: String(row.offer_id), version: Number(row.offer_version),
+    contentId: String(row.content_id), creatorId: String(row.creator_id),
+    contentVersion: String(row.content_version), priceMinor: Number(row.price_minor),
+    currency: String(row.currency), territoryCodes: territories as string[],
+    rightsDecisionId: row.rights_decision_id === null ? null : String(row.rights_decision_id),
+    rightsDecisionVersion: row.rights_decision_version === null ? null : Number(row.rights_decision_version),
+    priceDecisionRef: row.price_decision_ref === null ? null : String(row.price_decision_ref),
+    createdBy: String(row.created_by), createdAt: String(row.created_at),
+  }
+}
+
+/** Create a private draft. Caller must supply creator/content identity resolved by trusted W01/W03 boundaries. */
+export async function createArticleOfferDraftPostgres(
+  pool: W07WebhookPostgresPool, command: ArticleOfferCommand,
+): Promise<ArticleOffer> {
+  validateCommand(command)
+  const input = command.input
+  const canonicalInput = JSON.stringify({
+    contentId: input.contentId, creatorId: input.creatorId, contentVersion: input.contentVersion,
+    priceMinor: input.priceMinor, currency: input.currency, territoryCodes: [...input.territoryCodes].sort(),
+  })
+  const fingerprint = await digest(canonicalInput)
+  const keyHash = await digest(command.idempotencyKey)
+  const offerId = 'aof_' + await digest(command.actorId + '\u0000' + command.idempotencyKey)
+  const client = await pool.connect()
+  let open = false
+  try {
+    await client.query('BEGIN'); open = true
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [command.actorId + '\u0000' + keyHash])
+    const prior = await client.query<Row>(
+      `SELECT request_fingerprint, offer_id, offer_version
+         FROM article_offer_idempotency_receipts
+        WHERE actor_id=$1 AND idempotency_key_hash=$2 FOR UPDATE`,
+      [command.actorId, keyHash],
+    )
+    if (prior.rows[0]) {
+      const row = prior.rows[0]
+      if (row.request_fingerprint !== fingerprint) throw new ArticleOfferError('CONFLICT', 409)
+      const offerIdExisting = String(row.offer_id)
+      const version = Number(row.offer_version)
+      const aggregate = await client.query<Row>(
+        `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
+                to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
+           FROM article_offers WHERE offer_id=$1`,
+        [offerIdExisting],
+      )
+      const offer = aggregate.rows[0]
+      if (!offer) throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+      const versionResult = await client.query<Row>(
+        `SELECT offer_id, offer_version, $2::text AS content_id, $3::text AS creator_id,
+                content_version, price_minor, currency, territory_codes_json, rights_decision_id,
+                rights_decision_version, price_decision_ref, created_by,
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+           FROM article_offer_versions WHERE offer_id=$1 AND offer_version=$4`,
+        [offerIdExisting, String(offer.content_id), String(offer.creator_id), version],
+      )
+      const v = versionResult.rows[0]
+      if (!v) throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+      const versionData = await readVersionFromRow(v)
+      await client.query('COMMIT'); open = false
+      return { offerId: String(offer.offer_id), contentId: String(offer.content_id), creatorId: String(offer.creator_id),
+        currentVersion: Number(offer.current_version), status: String(offer.status) as ArticleOffer['status'],
+        version: Number(offer.version), createdBy: String(offer.created_by), createdAt: String(offer.created_at),
+        updatedAt: String(offer.updated_at), offer: versionData, replayed: true }
+    }
+
+    await client.query(
+      `INSERT INTO article_offers
+        (offer_id, content_id, creator_id, current_version, status, version, created_by, created_at, updated_at)
+       VALUES ($1,$2,$3,1,'DRAFT',1,$4,$5::timestamptz,$5::timestamptz)`,
+      [offerId, input.contentId, input.creatorId, command.actorId, command.now],
+    )
+    await client.query(
+      `INSERT INTO article_offer_versions
+        (offer_id, offer_version, content_version, price_minor, currency, territory_codes_json,
+         created_by, created_at)
+       VALUES ($1,1,$2,$3,$4,$5,$6,$7::timestamptz)`,
+      [offerId, input.contentVersion, input.priceMinor, input.currency,
+        JSON.stringify([...input.territoryCodes].sort()), command.actorId, command.now],
+    )
+    await client.query(
+      `INSERT INTO article_offer_audit
+        (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
+         request_id, correlation_id, occurred_at)
+       VALUES ($1,$2,1,$3,'CREATED',NULL,'DRAFT',$4,$5,$6::timestamptz)`,
+      ['aoe_' + await digest(offerId + '\u0000CREATED'), offerId, command.actorId,
+        command.requestId, command.correlationId, command.now],
+    )
+    await client.query(
+      `INSERT INTO article_offer_idempotency_receipts
+        (receipt_id, actor_id, idempotency_key_hash, request_fingerprint, offer_id,
+         offer_version, response_json, created_at)
+       VALUES ($1,$2,$3,$4,$5,1,$6::jsonb,$7::timestamptz)`,
+      ['aor_' + await digest(command.actorId + '\u0000' + keyHash), command.actorId,
+        keyHash, fingerprint, offerId, JSON.stringify({ offerId, version: 1 }), command.now],
+    )
+    await client.query('COMMIT'); open = false
+    return {
+      offerId, contentId: input.contentId, creatorId: input.creatorId, currentVersion: 1,
+      status: 'DRAFT', version: 1, createdBy: command.actorId, createdAt: command.now,
+      updatedAt: command.now,
+      offer: { offerId, version: 1, contentId: input.contentId, creatorId: input.creatorId,
+        contentVersion: input.contentVersion, priceMinor: input.priceMinor, currency: input.currency,
+        territoryCodes: [...input.territoryCodes].sort(), rightsDecisionId: null,
+        rightsDecisionVersion: null, priceDecisionRef: null, createdBy: command.actorId, createdAt: command.now },
+      replayed: false,
+    }
+  } catch (error) {
+    if (open) { try { await client.query('ROLLBACK') } catch { /* preserve original error */ } }
+    if (error instanceof ArticleOfferError) throw error
+    throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+  } finally { client.release() }
+}
+
+async function readVersionFromRow(row: Row): Promise<ArticleOfferVersion> {
+  let territories: unknown
+  try { territories = JSON.parse(String(row.territory_codes_json)) } catch {
+    throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+  }
+  if (!Array.isArray(territories) || !territories.every(isCatalogMarketCode)) {
+    throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+  }
+  return {
+    offerId: String(row.offer_id), version: Number(row.offer_version),
+    contentId: String(row.content_id), creatorId: String(row.creator_id),
+    contentVersion: String(row.content_version), priceMinor: Number(row.price_minor),
+    currency: String(row.currency), territoryCodes: territories as string[],
+    rightsDecisionId: row.rights_decision_id === null ? null : String(row.rights_decision_id),
+    rightsDecisionVersion: row.rights_decision_version === null ? null : Number(row.rights_decision_version),
+    priceDecisionRef: row.price_decision_ref === null ? null : String(row.price_decision_ref),
+    createdBy: String(row.created_by), createdAt: String(row.created_at),
+  }
+}
+
+/** Read only an offer owned by the authenticated creator; callers never receive unpublished drafts from this path. */
+export async function getOwnedArticleOfferPostgres(
+  pool: W07WebhookPostgresPool, creatorId: string, offerId: string,
+): Promise<ArticleOffer> {
+  if (!clean(creatorId) || !clean(offerId)) throw new ArticleOfferError('VALIDATION_FAILED', 400)
+  try {
+    const result = await pool.query<Row>(
+      `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
+              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
+              to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
+         FROM article_offers WHERE offer_id=$1 AND creator_id=$2`,
+      [offerId, creatorId],
+    )
+    const row = result.rows[0]
+    if (!row) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+    const offer = await readVersion(pool, offerId, Number(row.current_version))
+    return { offerId, contentId: String(row.content_id), creatorId, currentVersion: Number(row.current_version),
+      status: String(row.status) as ArticleOffer['status'], version: Number(row.version),
+      createdBy: String(row.created_by), createdAt: String(row.created_at), updatedAt: String(row.updated_at),
+      offer, replayed: false }
+  } catch (error) {
+    if (error instanceof ArticleOfferError) throw error
+    throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+  }
+}
