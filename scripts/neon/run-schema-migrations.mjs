@@ -194,7 +194,7 @@ function validateManifest(checksums) {
        ledgerContract.execution?.runnerStatus === 'NOT_IMPLEMENTED'))
   const releaseEnabled = isRemoteApplyReleased(manifest, ledgerContract)
   if (manifest.domainId !== 'D1-01' || manifest.databaseName !== 'luckread' ||
-      manifest.postgresMajor !== 18 || manifest.entries?.length !== 21 ||
+      manifest.postgresMajor !== 18 || manifest.entries?.length !== 22 ||
       manifest.businessDataImport !== false || manifest.productionCutoverAuthorized !== false ||
       (!releaseBlocked && !releaseEnabled)) {
     fail('D1-01 manifest must remain the 22-entry schema-only contract with a consistent remote release gate')
