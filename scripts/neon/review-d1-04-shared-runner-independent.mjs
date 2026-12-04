@@ -23,6 +23,7 @@ const contractPaths = [
   'contracts/database/neon-d1-04-w07-payment-method-revocation-schema.v1.json',
   'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json',
   'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json',
+  'contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json',
 ]
 const sourcePaths = [
   'workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql',
@@ -42,6 +43,7 @@ const artifactPaths = [
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0006_w07_d1_04_payment_method_revocation.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql',
+  'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql',
 ]
 const generatorPaths = [
   'workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.mjs',
@@ -63,6 +65,7 @@ const merchantSellerSupportingPaths = [
   'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql',
   'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql',
+  'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-single-article-order-line-type.sql',
   '.github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml',
   'docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md',
   'docs/118-MERCHANT-SELLER-DATA-CONTRACT-v1.0.md',
@@ -96,6 +99,7 @@ const expectedIds = [
   'd1-04-w07-payment-method-revocation-v1',
   'd1-04-w07-merchant-seller-schema-v1',
   'd1-04-w07-jurisdiction-policy-admission-receipts-v1',
+  'd1-04-w07-single-article-order-line-type-v1',
 ]
 const seedTable = 'subscription_renewal_scheduler_state'
 const expectedSeed = {
@@ -207,7 +211,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const pins = review.review?.reviewedSourcePins
-  if (!Array.isArray(pins) || pins.length !== 50) fail('review must pin all W07 contracts, seven D1 sources, seven PG artifacts, generators, tests, templates and Merchant/Seller source contracts')
+  if (!Array.isArray(pins) || pins.length !== 52) fail('review must pin all W07 contracts, seven D1 sources, seven PG artifacts, generators, tests, templates and Merchant/Seller source contracts')
   const pinnedPaths = new Set()
   for (const pin of pins) {
     if (!pin || typeof pin.path !== 'string' || pinnedPaths.has(pin.path) ||
@@ -245,9 +249,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     fail('D1-04 must retain the independent review and remote release blockers')
   }
   if (!sameSet(manifest.entries?.map((entry) => entry.migrationId),expectedIds) ||
-      manifest.entries.length !== 8 ||
+      manifest.entries.length !== 9 ||
       manifest.sourceMigrationCount !== 7) {
-    fail('D1-04 must contain eight ordered PG artifacts: six translations of seven admitted D1 source migrations plus two separately contracted W07 PostgreSQL-native schema slices')
+    fail('D1-04 must contain nine ordered PG artifacts: seven source translations plus two W07 PostgreSQL-native schema slices and one W07 PostgreSQL-native constraint-only slice')
   }
   if (!Array.isArray(manifest.seedRows) || manifest.seedRows.length !== 1) {
     fail('D1-04 must admit exactly one explicit scheduler control seed')
@@ -315,10 +319,10 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       if (!sameSet(entrySources,sourcePaths.slice(0,2))) {
         fail('W07 initial order/payment artifact must map to source migrations 0001 and 0002')
       }
-    } else if (index === 6 || index === 7) {
+    } else if (index === 6 || index === 7 || index === 8) {
       if (entrySources.length !== 0 ||
           !sameSet(entry.sourceContracts ?? [],merchantSourceContractsForReview(contract)) ||
-          contract.scope?.migrationKind !== 'NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION') {
+          contract.scope?.migrationKind !== (index === 8 ? 'NEW_W07_POSTGRESQL_CONSTRAINT_ONLY_SCHEMA_SLICE' : 'NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION')) {
         fail('W07 PostgreSQL-native migration must be linked to its exact schema source contracts without inventing a D1 source migration')
       }
     } else if (entrySources.length !== 1 ||
@@ -369,6 +373,16 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       admissionCatalog?.triggerFunctions === 10 &&
       admissionCatalog?.foreignKeys === 0 &&
       admissionCatalog?.businessRows === 0 &&
+      sliceEvidence?.fixtureRowsAfterRollback === 0
+    )
+    const singleArticleEvidenceComplete = index !== 8 || (
+      sliceEvidence?.status === 'LOCAL_POSTGRES18_REHEARSAL_PASSED' &&
+      Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
+      /^([0-9a-f]{40})$/.test(sliceEvidence?.verifiedHeadSha ?? '') &&
+      Number.isSafeInteger(sliceEvidence?.artifactId) &&
+      /^sha256:[0-9a-f]{64}$/.test(sliceEvidence?.artifactSha256 ?? '') &&
+      sliceEvidence?.catalog?.tables === 24 &&
+      sliceEvidence?.catalog?.businessRows === 0 &&
       sliceEvidence?.fixtureRowsAfterRollback === 0
     )
     if (sliceEvidence?.postgresVersion !== '18.6' ||
@@ -445,13 +459,20 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     const sliceTableMatch = index === 0
       ? effects.tables.every((table) => Object.hasOwn(contract.schema?.tables ?? {},table))
       : sameSet(effects.tables,contract.scope?.includedTables)
+    const constraintOnlySlice = index === 8 && effects.tables.length === 0 &&
+      contract.scope?.migrationKind === 'NEW_W07_POSTGRESQL_CONSTRAINT_ONLY_SCHEMA_SLICE';
     if (!sliceTableMatch) {
       fail('W07 PostgreSQL artifact tables do not match slice contract: ' + entries[index].artifactPaths[0])
+    }
+    if (index === 8 && (!sql.includes('ALTER TABLE order_lines') ||
+        !sql.includes('DROP CONSTRAINT order_lines_item_type_check') ||
+        !sql.includes("'SINGLE_ARTICLE'"))) {
+      fail('D1-04 SINGLE_ARTICLE slice must only extend the existing order_lines item_type check constraint')
     }
     if (effects.foreignKeys.length !== 0) {
       fail('D1-04 W07 artifact must not create any foreign keys: ' + entries[index].artifactPaths[0])
     }
-    if (effects.tables.length === 0) fail('W07 PostgreSQL artifact declares no tables: ' + entries[index].artifactPaths[0])
+    if (effects.tables.length === 0 && !constraintOnlySlice) fail('W07 PostgreSQL artifact declares no tables: ' + entries[index].artifactPaths[0])
     for (const name of effects.tables) {
       if (allTables.includes(name)) fail('duplicate D1-04 table declaration: ' + name)
       allTables.push(name)
@@ -492,7 +513,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     })
   }
 
-  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables]
+  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables,...contracts[8].scope.includedTables]
   if (allTables.length !== 24 ||
       !sameSet(allTables,expectedFinalTables) ||
       new Set(allIndexes).size !== 44 ||
