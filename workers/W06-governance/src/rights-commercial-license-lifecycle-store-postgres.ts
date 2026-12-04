@@ -25,6 +25,7 @@ export function createPostgresRightsLicenseLifecycleStore(pool:W06ModerationPost
    const db=await pool.connect();let open=false
    try{
     await db.query('BEGIN');open=true
+    await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[input.applicantUserId+':'+input.idempotencyKey])
     const prior=await db.query<Record<string,unknown>>('SELECT request_hash,request_id FROM rights_commercial_license_request_idempotency WHERE applicant_user_id=$1 AND idempotency_key=$2 FOR UPDATE',[input.applicantUserId,input.idempotencyKey])
     if(prior.rows[0]){
      if(prior.rows[0].request_hash!==input.requestHash)throw new RightsLicenseLifecycleError('IDEMPOTENCY_KEY_REUSE_CONFLICT',422)
@@ -75,6 +76,14 @@ export function createPostgresRightsLicenseLifecycleStore(pool:W06ModerationPost
     const q=await db.query<Record<string,unknown>>('SELECT * FROM rights_commercial_license_requests WHERE request_id=$1 FOR UPDATE',[input.requestId])
     const row=q.rows[0];if(!row)throw new RightsLicenseLifecycleError('NOT_FOUND',404)
     if(row.applicant_user_id===input.reviewerUserId)throw new RightsLicenseLifecycleError('PERMISSION_DENIED',403)
+    const replay=await db.query<Record<string,unknown>>('SELECT request_id,request_version,outcome,reviewer_user_id,reason_code,evidence_refs_json,effective_at,expires_at FROM rights_commercial_license_review_decisions WHERE decision_id=$1',[input.decisionId])
+    if(replay.rows[0]){
+     const prior=replay.rows[0]
+     const same=prior.request_id===input.requestId&&prior.reviewer_user_id===input.reviewerUserId&&prior.outcome===input.outcome&&prior.reason_code===input.reasonCode&&JSON.stringify(prior.evidence_refs_json)===JSON.stringify(input.evidenceRefs)&&new Date(String(prior.effective_at)).toISOString()===new Date(input.effectiveAt).toISOString()&&(prior.expires_at===null?input.expiresAt===null:new Date(String(prior.expires_at)).toISOString()=== (input.expiresAt===null?null:new Date(input.expiresAt).toISOString()))
+     if(!same)throw new RightsLicenseLifecycleError('IDEMPOTENCY_KEY_REUSE_CONFLICT',422)
+     await db.query('COMMIT');open=false
+     return {requestId:input.requestId,decisionId:input.decisionId,outcome:input.outcome,version:Number(prior.request_version)+1,replayed:true}
+    }
     const version=Number(row.version),match=/^(?:W\/)?"?v?(\d+)"?$/.exec(input.ifMatch.trim())
     if(!match||Number(match[1])!==version||input.expectedVersion!==version)throw new RightsLicenseLifecycleError('PRECONDITION_FAILED',412)
     const allowed=input.outcome==='REVOKED'||input.outcome==='DISPUTED'||input.outcome==='EXPIRED'?row.status==='APPROVED':['PENDING','NEEDS_INFORMATION'].includes(String(row.status))
