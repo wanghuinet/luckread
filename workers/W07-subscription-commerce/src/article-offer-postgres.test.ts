@@ -107,7 +107,7 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
       }
       if (sql.includes('FROM article_offers WHERE offer_id=$1')) return { rows: [{
         offer_id: 'aof_existing', content_id: 'content_01', creator_id: 'creator_user_01',
-        current_version: 1, status: 'DRAFT', version: 1, created_by: 'creator_user_01',
+        current_version: 1, status: 'RIGHTS_PENDING', version: 2, created_by: 'creator_user_01',
         created_at: command.now, updated_at: command.now,
       }] }
       if (sql.includes('FROM article_offer_versions v')) return { rows: [storedVersion({ offer_id: 'aof_existing' })] }
@@ -255,7 +255,7 @@ describe('W07 ArticleOffer rights-gated publication', () => {
   }
   const publishCommand = (pool: W07WebhookPostgresPool, w06: { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> }) => ({
     pool, w06, actorId: 'creator_user_01', verifiedCreatorId: 'creator_user_01',
-    offerId: 'aof_publish', expectedVersion: 1, now: '2026-12-04T11:00:00.000Z',
+    offerId: 'aof_publish', expectedVersion: 1, idempotencyKey: 'publish-article-01', now: '2026-12-04T11:00:00.000Z',
     requestId: 'request_publish', correlationId: 'correlation_publish',
   })
 
@@ -281,13 +281,15 @@ describe('W07 ArticleOffer rights-gated publication', () => {
     }) }
     const result = await publishArticleOfferPostgres(publishCommand(pool, w06))
     expect(result).toMatchObject({
-      currentVersion: 2, version: 2, status: 'ACTIVE',
+      currentVersion: 2, version: 3, status: 'ACTIVE',
       offer: { version: 2, rightsDecisionId: 'rld_approved_123456', rightsDecisionVersion: 2 },
     })
     expect(w06.fetch).toHaveBeenCalledTimes(2)
     const insert = calls.find(call => call.sql.includes('INSERT INTO article_offer_versions'))
     expect(insert?.values).toContain('rld_approved_123456')
     expect(insert?.values).toContain(2)
+    expect(calls.some(call => call.sql.includes("status='READY_TO_PUBLISH'"))).toBe(true)
+    expect(calls.some(call => call.sql.includes("'RIGHTS_APPROVED'"))).toBe(true)
     expect(calls.some(call => call.sql.includes("status='ACTIVE'"))).toBe(true)
     expect(client.release).toHaveBeenCalledOnce()
   })
