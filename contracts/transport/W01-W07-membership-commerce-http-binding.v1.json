@@ -966,7 +966,8 @@
         "newQueue": false,
         "newServiceBinding": false,
         "crossD1Transactions": 0
-      }
+      },
+      "idempotency": "Idempotency-Key"
     },
     {
       "operationId": "suspendSingleArticleOffer",
