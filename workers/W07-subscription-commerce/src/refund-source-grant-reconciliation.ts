@@ -98,7 +98,7 @@ async function reconcileSingleArticlePurchaseGrant(
   if (!validId(grant.grant_id) || grant.source_type !== 'SINGLE_CONTENT_PURCHASE' ||
       grant.source_id !== sourceId || grant.beneficiary_id !== customerId ||
       grant.owner_type !== 'CREATOR' || grant.owner_id !== snapshot.creatorId ||
-      grant.entitlement_key !== 'content.purchase' || grant.resource_scope_type !== 'SINGLE_ARTICLE' ||
+      grant.entitlement_key !== 'content.purchase' || grant.resource_scope_type !== 'CONTENT' ||
       grant.resource_scope_id !== snapshot.contentId ||
       !Number.isSafeInteger(Number(grant.version)) || Number(grant.version) < 1) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_GRANT_IDENTITY_MISMATCH' }
