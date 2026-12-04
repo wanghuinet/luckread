@@ -1108,7 +1108,7 @@ export default {
             throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
           }
           const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
-          const resolved = await resolveCommerceOrderItems(membershipPool, input, marketCode)
+          const resolved = await resolveCommerceOrderItems(membershipPool, financePool, input, marketCode)
           if (resolved.items.length !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
           let snapshot: unknown
           try { snapshot = JSON.parse(resolved.items[0]!.itemSnapshotJson) as unknown }
