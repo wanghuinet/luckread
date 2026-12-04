@@ -81,6 +81,18 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
     expect(f.pool.connect).not.toHaveBeenCalled()
   })
 
+  it('accepts the explicit WORLDWIDE territory scope without inventing a first market', async () => {
+    const f = mockPool(async (sql) => {
+      if (sql.includes('FROM article_offer_idempotency_receipts')) return { rows: [] }
+      return { rows: [], rowCount: 1 }
+    })
+    const result = await createArticleOfferDraftPostgres(f.pool, {
+      ...command, idempotencyKey: 'article-offer-worldwide-01',
+      input: { ...command.input, territoryCodes: ['WORLDWIDE'] },
+    })
+    expect(result.offer.territoryCodes).toEqual(['WORLDWIDE'])
+  })
+
   it('replays the original result when the same idempotency key and payload are repeated', async () => {
     const f = mockPool(async (sql) => {
       if (sql.includes('FROM article_offer_idempotency_receipts')) {
