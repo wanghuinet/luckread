@@ -125,6 +125,7 @@ jobs:
           node --check workers/W06-governance/scripts/neon/verify-merchant-market-review-schema-rehearsal.mjs
           node --check workers/W06-governance/scripts/neon/verify-jurisdiction-policy-review-schema-rehearsal.mjs
           node --check workers/W06-governance/scripts/neon/verify-provider-capability-review-schema-rehearsal.mjs
+          node --check workers/W06-governance/scripts/neon/verify-rights-commercial-license-review-schema-rehearsal.mjs
           node --check workers/W06-governance/scripts/rehearse-moderation-write-postgres-runtime.mjs
           node --test workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.test.mjs
           node workers/W06-governance/scripts/neon/generate-d1-03-w06-postgres-migration.mjs
@@ -217,6 +218,23 @@ jobs:
             --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W06-governance/scripts/neon/verify-rights-commercial-license-schema-rehearsal.sql
 
+      - name: Apply W06 rights application and independent review schema to disposable PostgreSQL 18
+        env:
+          D1_03_W06_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_d1_03_w06_rehearsal
+        run: |
+          set -euo pipefail
+          psql "$D1_03_W06_LOCAL_DATABASE_URL" \
+            --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
+            --file workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql
+
+      - name: Verify W06 rights application and independent review schema catalog and append-only guards
+        working-directory: workers/W02-identity
+        env:
+          D1_03_W06_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_d1_03_w06_rehearsal
+          D1_03_W06_RIGHTS_REVIEW_POSTGRES_REPORT: ../../artifacts/neon/d1-03-w06-rights-commercial-license-review-postflight.json
+          REHEARSAL_SOURCE_COMMIT_SHA: ${{ github.sha }}
+        run: node ../../workers/W06-governance/scripts/neon/verify-rights-commercial-license-review-schema-rehearsal.mjs
+
       - name: Apply the W09-owned AuditEvent schema to the shared D1-03 rehearsal database
         env:
           D1_03_W06_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_d1_03_w06_rehearsal
@@ -252,5 +270,6 @@ jobs:
             artifacts/neon/d1-03-w06-merchant-market-review-postflight.json
             artifacts/neon/d1-03-w06-jurisdiction-policy-review-postflight.json
             artifacts/neon/d1-03-w06-provider-capability-review-postflight.json
+            artifacts/neon/d1-03-w06-rights-commercial-license-review-postflight.json
           if-no-files-found: error
           retention-days: 90
