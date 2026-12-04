@@ -9,9 +9,10 @@ import {
   SubscriptionRuntimeError,
 } from './subscription-runtime.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
 
 export type ResolvedCommerceOrderItem = Readonly<{
-  itemType: 'MEMBERSHIP_PLAN';
+  itemType: 'MEMBERSHIP_PLAN' | 'CONTENT';
   itemRef: string;
   /** Immutable version is stored as text in the OrderLine contract. */
   itemVersion: string;
@@ -28,6 +29,7 @@ export type ResolvedCommerceOrderItems = Readonly<{
 }>;
 
 const MEMBERSHIP_PLAN_ID_PATTERN = /^plan_[a-f0-9]{64}$/;
+const ARTICLE_OFFER_ID_PATTERN = /^aof_[a-f0-9]{64}$/;
 const MAX_ITEM_SNAPSHOT_BYTES = 65_536;
 
 function invalidItemReference(): never {
@@ -53,6 +55,7 @@ function toPlanIds(items: readonly CreateCommerceOrderItem[]): string[] {
 export async function resolveCommerceOrderItems(
   db: W07WebhookPostgresPool,
   input: unknown,
+  buyerMarketCode?: string,
 ): Promise<ResolvedCommerceOrderItems> {
   const validated = validateCreateCommerceOrderRequest(input);
   if (!validated.ok) {
@@ -66,6 +69,71 @@ export async function resolveCommerceOrderItems(
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
   }
 
+  const firstItem = validated.value.items[0]!;
+  if (ARTICLE_OFFER_ID_PATTERN.test(firstItem.itemRef)) {
+    if (firstItem.selectedAmountMinor !== undefined || (buyerMarketCode !== undefined && !isCatalogMarketCode(buyerMarketCode))) {
+      throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
+    }
+    const result = await db.query<Record<string, unknown>>(
+      'SELECT o.offer_id, o.content_id, o.creator_id, o.current_version, o.status, ' +
+      'v.offer_version, v.content_version, v.price_minor::double precision AS price_minor, ' +
+      'v.currency, v.territory_codes_json, v.rights_decision_id, v.rights_decision_version, v.price_decision_ref ' +
+      'FROM article_offers o JOIN article_offer_versions v ' +
+      'ON v.offer_id=o.offer_id AND v.offer_version=o.current_version ' +
+      'WHERE o.offer_id=$1 AND o.status=\'ACTIVE\' LIMIT 2',
+      [firstItem.itemRef],
+    );
+    if (result.rows.length !== 1) invalidItemReference();
+    const row = result.rows[0]!;
+    let territories: unknown;
+    try { territories = JSON.parse(String(row.territory_codes_json)) as unknown; }
+    catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500); }
+    if (typeof row.offer_id !== 'string' || row.offer_id !== firstItem.itemRef ||
+        typeof row.content_id !== 'string' || !row.content_id.trim() ||
+        typeof row.creator_id !== 'string' || !row.creator_id.trim() ||
+        !Number.isSafeInteger(row.current_version) || Number(row.current_version) < 1 ||
+        Number(row.offer_version) !== Number(row.current_version) ||
+        typeof row.content_version !== 'string' || !row.content_version.trim() ||
+        !Number.isSafeInteger(row.price_minor) || Number(row.price_minor) < 1 || Number(row.price_minor) > 2_147_483_647 ||
+        typeof row.currency !== 'string' || !/^[A-Z]{3}$/.test(row.currency) ||
+        !Array.isArray(territories) || territories.length < 1 || territories.length > 50 ||
+        !territories.every(code => typeof code === 'string' && isCatalogMarketCode(code)) ||
+        new Set(territories).size !== territories.length ||
+        (buyerMarketCode !== undefined && !territories.includes(buyerMarketCode)) ||
+        typeof row.rights_decision_id !== 'string' || !row.rights_decision_id.trim() ||
+        !Number.isSafeInteger(row.rights_decision_version) || Number(row.rights_decision_version) < 1 ||
+        (row.price_decision_ref !== null && typeof row.price_decision_ref !== 'string')) {
+      invalidItemReference();
+    }
+    const price = Number(row.price_minor);
+    const snapshot = {
+      offerId: row.offer_id,
+      offerVersion: Number(row.offer_version),
+      contentId: row.content_id,
+      contentVersion: row.content_version,
+      creatorId: row.creator_id,
+      sellerRole: 'CREATOR',
+      sellerId: row.creator_id,
+      entitlementKey: 'content.purchase',
+      sourceType: 'SINGLE_CONTENT_PURCHASE',
+      priceMinor: price,
+      currency: row.currency,
+      territoryCodes: [...territories as string[]].sort(),
+      rightsDecisionId: row.rights_decision_id,
+      rightsDecisionVersion: Number(row.rights_decision_version),
+      priceDecisionRef: row.price_decision_ref,
+    };
+    const itemSnapshotJson = JSON.stringify(snapshot);
+    if (new TextEncoder().encode(itemSnapshotJson).byteLength > MAX_ITEM_SNAPSHOT_BYTES) {
+      throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
+    }
+    return {
+      currency: row.currency,
+      items: [{ itemType: 'CONTENT', itemRef: String(row.offer_id),
+        itemVersion: String(row.offer_version), quantity: 1,
+        unitAmountMinor: price, currency: String(row.currency), itemSnapshotJson }],
+    };
+  }
   const planIds = toPlanIds(validated.value.items);
   const plans = await resolvePurchasableMembershipPlanOffers(db, planIds);
   const planById = new Map<string, (typeof plans)[number]>();
