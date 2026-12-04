@@ -59,7 +59,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       ? (currentEnvelope as { data?: Record<string, unknown> }).data : undefined
     const version = Number(match[1])
     if (!current || current.offerId !== offerId || current.creatorId !== creatorId ||
-        !['DRAFT', 'READY_TO_PUBLISH'].includes(String(current.status)) || current.version !== version ||
+        !['RIGHTS_PENDING', 'READY_TO_PUBLISH'].includes(String(current.status)) || current.version !== version ||
         !current.offer || typeof current.offer !== 'object' ||
         typeof current.contentId !== 'string') {
       return errorResponse(412, 'PRECONDITION_FAILED', 'Article offer version or ownership changed')
