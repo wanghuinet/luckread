@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json",
+  "title": "LuckRead D1-03 W06 Single-Article Rights Application and Review PostgreSQL Schema",
+  "version": "1.0.0",
+  "status": "DRAFT_LOCAL_REHEARSAL_PENDING_NOT_LEDGER_ADMITTED",
+  "target": {
+    "domainId": "D1-03",
+    "databaseName": "luckread_governance",
+    "postgresMajor": 18,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false,
+    "cloudflareD1DatabaseUuid": "bda1d247-a371-4244-91ae-aef96034db7f"
+  },
+  "primaryOwner": {
+    "worker": "W06",
+    "entities": [
+      "RightsCommercialLicenseRequest",
+      "RightsCommercialLicenseReviewDecision",
+      "RightsCommercialLicenseRequestIdempotency"
+    ],
+    "postgresArtifact": "workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql"
+  },
+  "scope": {
+    "includedTables": [
+      "rights_commercial_license_requests",
+      "rights_commercial_license_review_decisions",
+      "rights_commercial_license_request_idempotency"
+    ],
+    "excludedEntities": [
+      {
+        "entity": "AuditEvent",
+        "reason": "W09 remains audit authority; W06 must append through the existing W09 adapter and must not create an owned audit table."
+      },
+      {
+        "entity": "Article",
+        "reason": "W03 remains authoritative for content identity and version; W06 stores only opaque exact references."
+      },
+      {
+        "entity": "ArticleOffer",
+        "reason": "W07 remains authoritative for commercial offers and pricing."
+      }
+    ]
+  },
+  "schema": {
+    "rights_commercial_license_requests": {
+      "columns": [
+        "request_id",
+        "work_ref",
+        "content_version",
+        "licensor_ref",
+        "applicant_user_id",
+        "rights_basis",
+        "use_case",
+        "territory_codes_json",
+        "effective_at",
+        "expires_at",
+        "evidence_refs_json",
+        "status",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "constraints": [
+        "Application binds an exact work, immutable content version, licensor, SINGLE_ARTICLE_SALE use case, territory set and evidence references.",
+        "Applicant identity is derived from trusted W01 transport and cannot be supplied by the request body.",
+        "No cross-domain foreign keys; W03 and W07 references remain opaque."
+      ],
+      "explicitIndexes": [
+        "ix_rights_license_requests_review_queue",
+        "ix_rights_license_requests_exact_scope"
+      ]
+    },
+    "rights_commercial_license_review_decisions": {
+      "columns": [
+        "decision_id",
+        "request_id",
+        "request_version",
+        "work_ref",
+        "content_version",
+        "licensor_ref",
+        "use_case",
+        "territory_codes_json",
+        "outcome",
+        "reviewer_user_id",
+        "reason_code",
+        "evidence_refs_json",
+        "effective_at",
+        "expires_at",
+        "created_at"
+      ],
+      "constraints": [
+        "Reviewer must differ from applicant and must be an independently authorized L7/L8 platform reviewer.",
+        "Decisions are append-only and protected by PostgreSQL UPDATE/DELETE triggers.",
+        "One decision per request version; If-Match optimistic concurrency is required.",
+        "W07 verifies only the exact current APPROVED decision and fails closed for mismatched or inactive territory/content/version."
+      ],
+      "explicitIndexes": [
+        "ix_rights_commercial_license_review_decisions_exact"
+      ]
+    },
+    "rights_commercial_license_request_idempotency": {
+      "columns": [
+        "applicant_user_id",
+        "idempotency_key",
+        "request_hash",
+        "request_id",
+        "created_at"
+      ],
+      "constraints": [
+        "Applicant and idempotency key are unique.",
+        "An identical request hash replays the original application; key reuse with different facts conflicts."
+      ],
+      "explicitIndexes": []
+    }
+  },
+  "totals": {
+    "tables": 3,
+    "explicitIndexes": 3,
+    "constraintIndexes": 4,
+    "triggers": 2,
+    "triggerFunctions": 1,
+    "foreignKeys": 0
+  },
+  "verification": {
+    "status": "PENDING",
+    "postgresMajor": 18,
+    "remoteNeonTouched": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false,
+    "updateRejected": false,
+    "deleteRejected": false,
+    "remainingFixtureRows": null
+  },
+  "safety": {
+    "newWorkers": 0,
+    "newD1Databases": 0,
+    "newQueues": 0,
+    "newServiceBindings": 0,
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "productionCutoverAuthorized": false
+  }
+}
