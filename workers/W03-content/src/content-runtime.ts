@@ -633,12 +633,14 @@ const emptyIdempotency = (): IdempotencyRow => ({
 })
 
 export type CreatorMembershipAccessResolver = (creatorId: string) => Promise<boolean>
+export type SingleContentPurchaseAccessResolver = (creatorId: string, contentId: string) => Promise<boolean>
 
 export async function getContent(
   readStore: ContentDetailReadStore,
   contentId: string,
   principalUserId: string | null,
   resolveCreatorMembershipAccess?: CreatorMembershipAccessResolver,
+  resolveSingleContentPurchaseAccess?: SingleContentPurchaseAccessResolver,
 ): Promise<ContentRecord> {
   assertContentReference(contentId)
   const row = await readStore.getContent(contentId, principalUserId)
@@ -651,6 +653,9 @@ export async function getContent(
   let allowed = false
   if (principalUserId && content.creatorId && resolveCreatorMembershipAccess) {
     allowed = await resolveCreatorMembershipAccess(content.creatorId)
+  }
+  if (!allowed && principalUserId && content.creatorId && resolveSingleContentPurchaseAccess) {
+    allowed = await resolveSingleContentPurchaseAccess(content.creatorId, content.id)
   }
   if (allowed) return { ...content, accessGranted: true }
   // Keep a discoverable paywall shell, but never expose body or private media
