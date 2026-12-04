@@ -189,6 +189,15 @@ describe('PAY-002 single-article offer resolution', () => {
     );
   });
 
+  it('admits a WORLDWIDE rights territory for any catalog buyer market', async () => {
+    const { db } = articleDb({ ...articleRow, territory_codes_json: '["WORLDWIDE"]' });
+    const result = await resolveCommerceOrderItems(db, {
+      items: [{ itemRef: offerId, quantity: 1 }],
+    }, 'NZ');
+    const snapshot = JSON.parse(result.items[0]!.itemSnapshotJson) as Record<string, unknown>;
+    expect(snapshot.territoryCodes).toEqual(['WORLDWIDE']);
+  });
+
   it('fails closed when the buyer market is invalid or the article database read fails', async () => {
     const { db, queries } = articleDb(articleRow);
     await expectRuntimeError(
