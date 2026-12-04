@@ -84,10 +84,10 @@
     "A grant authorizes only when beneficiary, entitlement key, resource scope, owner scope, ACTIVE status, effective_at <= now, and expires_at is null or strictly greater than now all match.",
     "Multiple independent source grants are evaluated independently; a suspended, revoked, refunded or expired source does not cancel another active source.",
     "Malformed or inconsistent grant facts and unsupported scope ownership return RECONCILIATION_REQUIRED and deny access.",
-    "Current implementation admits CREATOR scope for creator.membership; CONTENT, COLLECTION and GLOBAL scopes remain fail-closed until their owner mapping is implemented.",
     "W03 remains authoritative for content identity, publication state, accessMode, content body and media references.",
     "No payment, order, subscription or entitlement state is written by this query.",
-    "No new Worker, database, Queue or Service Binding is introduced."
+    "No new Worker, database, Queue or Service Binding is introduced.",
+    "W07 admits CREATOR scope only when owner_id equals resourceScopeId; it admits CONTENT scope only for CREATOR-owned grants with the exact content resourceScopeId. W03 validates the canonical content-to-creator ownership mapping before allowing body or media access."
   ],
   "requiredEvidence": [
     "transport tests",
