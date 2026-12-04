@@ -55,7 +55,7 @@ const articleOfferRow = {
 describe('PAY-002 native PostgreSQL single-article offer resolution', () => {
   it('resolves the active immutable article offer into a creator-seller CONTENT order line', async () => {
     const f = poolWith([articleOfferRow])
-    const result = await resolveCommerceOrderItems(f.pool, {
+    const result = await resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: articleOfferId, quantity: 1 }],
     }, 'SG')
     expect(result).toMatchObject({
@@ -78,21 +78,21 @@ describe('PAY-002 native PostgreSQL single-article offer resolution', () => {
 
   it('fails closed when the buyer market is outside the immutable article offer territory', async () => {
     const f = poolWith([articleOfferRow])
-    await expect(resolveCommerceOrderItems(f.pool, {
+    await expect(resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: articleOfferId, quantity: 1 }],
     }, 'JP')).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', status: 404 })
   })
 
   it('fails closed when an active article offer lacks its exact approved rights decision', async () => {
     const f = poolWith([{ ...articleOfferRow, rights_decision_id: null, rights_decision_version: null }])
-    await expect(resolveCommerceOrderItems(f.pool, {
+    await expect(resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: articleOfferId, quantity: 1 }],
     }, 'SG')).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', status: 404 })
   })
 
   it('rejects multi-quantity article purchases before reading the offer', async () => {
     const f = poolWith([articleOfferRow])
-    await expect(resolveCommerceOrderItems(f.pool, {
+    await expect(resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: articleOfferId, quantity: 2 }],
     }, 'SG')).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 })
     expect(f.calls).toHaveLength(0)
@@ -103,7 +103,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
   it('builds the OrderLine price and immutable offer snapshot from the current public Neon plan version', async () => {
     const f = poolWith()
 
-    const result = await resolveCommerceOrderItems(f.pool, {
+    const result = await resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: planId, quantity: 1 }],
     })
 
@@ -152,7 +152,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
       maximum_price_minor: 5000,
     }])
 
-    const result = await resolveCommerceOrderItems(f.pool, {
+    const result = await resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: planId, quantity: 1, selectedAmountMinor: 3200 }],
     })
 
@@ -184,7 +184,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
       offer_kind: 'FOUNDING',
       founding_capacity: 25,
     }])
-    const result = await resolveCommerceOrderItems(f.pool, {
+    const result = await resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: planId, quantity: 1, selectedAmountMinor: 3200 }],
     })
     expect(result.items[0]?.unitAmountMinor).toBe(3200)
@@ -212,7 +212,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
         maximum_price_minor: 5000,
       }])
       const item = { itemRef: planId, quantity: 1, ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }) }
-      await expect(resolveCommerceOrderItems(f.pool, { items: [item] }))
+      await expect(resolveCommerceOrderItems(f.pool, f.pool, { items: [item] }))
         .rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 })
     }
   })
@@ -220,7 +220,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
   it('does not resolve a private, draft, retired or missing-current-version offer', async () => {
     const f = poolWith([])
 
-    await expect(resolveCommerceOrderItems(f.pool, {
+    await expect(resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: planId, quantity: 1 }],
     })).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', status: 404 })
   })
@@ -228,10 +228,10 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
   it('maps native database failures to a sanitized service error', async () => {
     const f = poolWith([], new Error('private Neon connection details'))
 
-    await expect(resolveCommerceOrderItems(f.pool, {
+    await expect(resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: planId, quantity: 1 }],
     })).rejects.toBeInstanceOf(SubscriptionRuntimeError)
-    await expect(resolveCommerceOrderItems(f.pool, {
+    await expect(resolveCommerceOrderItems(f.pool, f.pool, {
       items: [{ itemRef: planId, quantity: 1 }],
     })).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 })
   })
