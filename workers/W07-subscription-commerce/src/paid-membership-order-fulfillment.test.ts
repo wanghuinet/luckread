@@ -285,7 +285,7 @@ describe('paid membership order fulfillment', () => {
       priceMinor: 1200, currency: 'USD', territoryCodes: ['WORLDWIDE', 'US-CA'],
       rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 4,
       priceDecisionRef: null,
-      luckreadMarketAdmission: { marketCode: 'US', buyerMarketDeclaration: {
+      luckreadMarketAdmission: { marketCode: 'US', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
         marketCode: 'US', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt,
       } },
     };
@@ -325,7 +325,7 @@ describe('paid membership order fulfillment', () => {
       entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
       priceMinor: 1200, currency: 'USD', territoryCodes: ['SG'],
       rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 1, priceDecisionRef: null,
-      luckreadMarketAdmission: { marketCode: 'SG', buyerMarketDeclaration: {
+      luckreadMarketAdmission: { marketCode: 'SG', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
         marketCode: 'SG', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt,
       } },
     };
