@@ -18,8 +18,8 @@ type ArticlePurchaseSnapshot = Readonly<{
     marketCode: string;
     productType: 'PAID_ARTICLE';
     buyerMarketDeclaration: Readonly<{
-      marketCode: string; evidenceType: 'BUYER_DECLARATION';
-      evidenceStatus: 'DECLARED_UNVERIFIED'; resolvedAt: string;
+      marketCode: string; evidenceType: 'EDGE_GEOLOCATION';
+      evidenceStatus: 'SERVER_RESOLVED'; resolvedAt: string;
     }>;
   }>;
 }>
@@ -52,7 +52,7 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
       new Set(value.territoryCodes).size !== value.territoryCodes.length ||
       typeof buyerMarketCode !== 'string' || !isCatalogMarketCode(buyerMarketCode) || productType !== 'PAID_ARTICLE' ||
       !declaration || declaration.marketCode !== buyerMarketCode ||
-      declaration.evidenceType !== 'BUYER_DECLARATION' || declaration.evidenceStatus !== 'DECLARED_UNVERIFIED' ||
+      declaration.evidenceType !== 'EDGE_GEOLOCATION' || declaration.evidenceStatus !== 'SERVER_RESOLVED' ||
       typeof declaration.resolvedAt !== 'string' || !Number.isFinite(Date.parse(declaration.resolvedAt)) ||
       (!value.territoryCodes.includes(buyerMarketCode) && !value.territoryCodes.includes(buyerMarketCode.split('-')[0]) && !value.territoryCodes.includes('WORLDWIDE'))) return null
   return value as unknown as ArticlePurchaseSnapshot
