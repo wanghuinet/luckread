@@ -175,6 +175,14 @@ export function validateManifestShape(manifest) {
       entry.artifactPaths?.[0] === 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql' &&
       Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0 &&
       sourceContractsValid
+    const admittedNativePaidArticleMarketAdmissionSlice = manifest.domainId === 'D1-04' &&
+      entry.migrationId === 'd1-04-w07-paid-article-market-admission-v1' &&
+      entry.ownerWorker === 'W07' &&
+      entry.logicalOwnerWorker === 'W07' &&
+      entry.schemaContract === 'contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json' &&
+      entry.artifactPaths?.[0] === 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql' &&
+      Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0 &&
+      sourceContractsValid
     const admittedNativeW06RightsReviewSlice = manifest.domainId === 'D1-03' &&
       entry.migrationId === 'd1-03-w06-rights-commercial-license-review-v1' &&
       entry.ownerWorker === 'W06' &&
@@ -184,7 +192,7 @@ export function validateManifestShape(manifest) {
       Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0
     if (!sourceMigrationsValid || (entry.sourceMigrations.length === 0 &&
         !admittedNativeMerchantSellerSlice && !admittedNativeJurisdictionReceiptSlice &&
-        !admittedNativeSingleArticleOrderLineTypeSlice && !admittedNativeW06RightsReviewSlice) ||
+        !admittedNativeSingleArticleOrderLineTypeSlice && !admittedNativePaidArticleMarketAdmissionSlice && !admittedNativeW06RightsReviewSlice) ||
         (entry.sourceMigrations.length > 0 && !sourceMigrationsValid)) {
       errors.push('each migration must name safe admitted D1 source migrations or an exact contracted W07 PostgreSQL-native schema slice: ' + String(entry.migrationId))
     }
