@@ -1,0 +1,65 @@
+/** Revisions are bound to the current W03 article version, never to client-supplied content identity. */
+export async function PATCH(request: Request, context: RouteContext): Promise<Response> {
+  try {
+    await enforceW01WriteRateLimit(request)
+    const principal = await resolveCookieContentPrincipal(request)
+    if (principal instanceof Response) return principal
+    await enforceW01WriteAccountRateLimit(principal.userId)
+    await enforceW01WriteEndpointRateLimit('reviseArticleOffer')
+    const { offerId } = await context.params
+    if (!/^aof_[a-f0-9]{64}$/.test(offerId)) return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Article offer not found')
+    if (!principal.layer || !/^L[34]$/.test(principal.layer)) return errorResponse(403, 'PERMISSION_DENIED', 'Creator permission required')
+    const ifMatch = request.headers.get('If-Match')?.trim() ?? ''
+    if (!/^"lr-offer-v[1-9][0-9]*"$/.test(ifMatch)) return errorResponse(428, 'PRECONDITION_REQUIRED', 'A valid If-Match offer version is required')
+    const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) return errorResponse(428, 'PRECONDITION_REQUIRED', 'A valid Idempotency-Key is required')
+    const body = await readBoundedBody(request)
+    if (isResponse(body)) return body
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return errorResponse(422, 'VALIDATION_FAILED', 'Invalid article offer update')
+    const input = body as Record<string, unknown>
+    const allowed = new Set(['priceMinor', 'currency', 'territoryCodes'])
+    if (Object.keys(input).length !== allowed.size || Object.keys(input).some(key => !allowed.has(key)) ||
+        !Number.isSafeInteger(input.priceMinor) || Number(input.priceMinor) < 1 ||
+        typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
+        !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 || input.territoryCodes.length > 50 ||
+        !input.territoryCodes.every(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code)) ||
+        new Set(input.territoryCodes).size !== input.territoryCodes.length) {
+      return errorResponse(422, 'VALIDATION_FAILED', 'Article offer terms are invalid')
+    }
+
+    const denied = await authorizeUpdate(request, principal.userId, principal.layer)
+    if (denied) return denied
+    const creatorId = await resolveVerifiedContentCreatorId(request, principal)
+    if (creatorId instanceof Response) return creatorId
+
+    const currentResponse = await callW07Subscription({
+      request, pathname: `/internal/article-offers/${encodeURIComponent(offerId)}`,
+      method: 'GET', principal, verifiedCreatorId: creatorId,
+    })
+    if (!currentResponse.ok) return currentResponse
+    const currentEnvelope: unknown = await currentResponse.json().catch((): null => null)
+    const current = currentEnvelope && typeof currentEnvelope === 'object' && !Array.isArray(currentEnvelope)
+      ? (currentEnvelope as { data?: Record<string, unknown> }).data : undefined
+    if (!current || current.offerId !== offerId || current.creatorId !== creatorId ||
+        typeof current.contentId !== 'string' || !['DRAFT', 'RIGHTS_PENDING', 'READY_TO_PUBLISH'].includes(String(current.status))) {
+      return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Editable article offer not found')
+    }
+
+    const canonical = await readCanonicalArticle(request, principal, creatorId, current.contentId, creatorId)
+    if (canonical instanceof Response) return canonical
+    return await callW07Subscription({
+      request, pathname: `/internal/article-offers/${encodeURIComponent(offerId)}`,
+      method: 'PUT', principal, verifiedCreatorId: creatorId,
+      body: { contentVersion: canonical.version, priceMinor: input.priceMinor,
+        currency: input.currency, territoryCodes: input.territoryCodes },
+    })
+  } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
+    if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
+    if (error instanceof W08CreatorClientError) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization service unavailable')
+    if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Canonical content could not be verified')
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Article offer update unavailable')
+  }
+}
+
+export const dynamic = 'force-dynamic'
