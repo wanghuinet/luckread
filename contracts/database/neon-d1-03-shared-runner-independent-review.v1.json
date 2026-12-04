@@ -217,7 +217,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/index.ts",
-        "gitBlobSha1": "ee93ecb14e8cca53c1c692b20b649d3f5aa574a9"
+        "gitBlobSha1": "5281083c871b8afd6985253918af4e9a96ccd3fc"
       },
       {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
@@ -245,7 +245,7 @@
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
-        "gitBlobSha1": "e0782f4fa11af252e330d353dd9ff4debe4c618b"
+        "gitBlobSha1": "f1ad3fb6c2fac5fe3e98cd4386afaaa5c92c9f9c"
       },
       {
         "path": "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql",
