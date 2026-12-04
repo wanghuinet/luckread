@@ -1,6 +1,7 @@
 import { transitionEntitlementGrant } from './entitlement-grant-postgres.js'
 import { SubscriptionRuntimeError } from './subscription-runtime.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 
 type W06RightsVerifier = Readonly<{
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
@@ -13,6 +14,13 @@ type ArticlePurchaseSnapshot = Readonly<{
   creatorId: string; sellerRole: 'CREATOR'; sellerId: string;
   sourceType: 'SINGLE_CONTENT_PURCHASE'; entitlementKey: 'content.purchase';
   rightsDecisionId: string; rightsDecisionVersion: number; territoryCodes: string[];
+  luckreadMarketAdmission: Readonly<{
+    marketCode: string;
+    buyerMarketDeclaration: Readonly<{
+      marketCode: string; evidenceType: 'BUYER_DECLARATION';
+      evidenceStatus: 'DECLARED_UNVERIFIED'; resolvedAt: string;
+    }>;
+  }>;
 }>
 
 const bounded = (value: unknown, max = 256): value is string =>
@@ -22,6 +30,12 @@ const bounded = (value: unknown, max = 256): value is string =>
 function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: string): ArticlePurchaseSnapshot | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const value = raw as Record<string, unknown>
+  const admission = value.luckreadMarketAdmission;
+  const marketAdmission = admission && typeof admission === 'object' && !Array.isArray(admission)
+    ? admission as Record<string, unknown> : null;
+  const declaration = marketAdmission?.buyerMarketDeclaration && typeof marketAdmission.buyerMarketDeclaration === 'object' && !Array.isArray(marketAdmission.buyerMarketDeclaration)
+    ? marketAdmission.buyerMarketDeclaration as Record<string, unknown> : null;
+  const buyerMarketCode = marketAdmission?.marketCode;
   if (!bounded(value.offerId) || !/^aof_[a-f0-9]{64}$/.test(value.offerId) ||
       !Number.isSafeInteger(value.offerVersion) || Number(value.offerVersion) < 1 ||
       value.contentId !== contentId || !bounded(value.contentVersion) ||
@@ -29,10 +43,16 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
       value.sellerId !== creatorId || value.sourceType !== 'SINGLE_CONTENT_PURCHASE' ||
       value.entitlementKey !== 'content.purchase' || !bounded(value.rightsDecisionId) ||
       !Number.isSafeInteger(value.rightsDecisionVersion) || Number(value.rightsDecisionVersion) < 1 ||
+      !Number.isSafeInteger(Number(value.contentVersion)) || Number(value.contentVersion) < 1 ||
       !Array.isArray(value.territoryCodes) || value.territoryCodes.length < 1 ||
       value.territoryCodes.length > 50 ||
-      !value.territoryCodes.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(code))) ||
-      new Set(value.territoryCodes).size !== value.territoryCodes.length) return null
+      !value.territoryCodes.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || isCatalogMarketCode(code))) ||
+      new Set(value.territoryCodes).size !== value.territoryCodes.length ||
+      typeof buyerMarketCode !== 'string' || !isCatalogMarketCode(buyerMarketCode) ||
+      !declaration || declaration.marketCode !== buyerMarketCode ||
+      declaration.evidenceType !== 'BUYER_DECLARATION' || declaration.evidenceStatus !== 'DECLARED_UNVERIFIED' ||
+      typeof declaration.resolvedAt !== 'string' || !Number.isFinite(Date.parse(declaration.resolvedAt)) ||
+      (!value.territoryCodes.includes(buyerMarketCode) && !value.territoryCodes.includes('WORLDWIDE'))) return null
   return value as unknown as ArticlePurchaseSnapshot
 }
 
