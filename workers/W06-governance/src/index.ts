@@ -19,6 +19,7 @@ import { MerchantMarketReviewStoreError, createPostgresMerchantMarketReviewStore
 import { JurisdictionPolicyReviewError, createPostgresJurisdictionPolicyReviewStore, validPolicyEvidenceRefs, type PolicyEvidenceRef, type PolicyReviewTuple } from './jurisdiction-policy-review-store-postgres.js'
 import { ProviderCapabilityReviewError, createPostgresProviderCapabilityReviewStore, type ProviderCapabilityTuple, type ProviderCapabilityOutcome } from './provider-capability-review-store-postgres.js'
 import { RightsLicenseLifecycleError } from './rights-commercial-license-lifecycle-store-postgres.js'
+import { RightsCommercialLicenseStoreError } from './rights-commercial-license-store-postgres.js'
 import {
   getW06AuditEventStore,
   getW06ModerationQueueReadStore,
@@ -1306,6 +1307,7 @@ export default {
           requestHash,
           now:new Date().toISOString(),
         } as Parameters<ReturnType<typeof getW06RightsLicenseLifecycleStore>['submit']>[0])
+        if (!result) throw new RightsLicenseLifecycleError('SERVICE_UNAVAILABLE',503)
         return json({data:result,requestId:principal.requestId},result.replayed?200:201)
       } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
     }
