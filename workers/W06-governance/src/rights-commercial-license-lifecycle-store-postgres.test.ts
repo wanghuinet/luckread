@@ -23,11 +23,22 @@ describe('W06 rights license application and independent review lifecycle',()=>{
    expect(sql).toContain('d.request_version = r.version - 1')
    expect(sql).toContain("'[\"WORLDWIDE\"]'::jsonb")
    expect(sql).toContain("d.territory_codes_json @> to_jsonb(ARRAY[$4]::text[])")
+   expect(sql).toContain("split_part($4, '-', 1)")
    expect(values).toEqual([base.workRef,7,base.licensorRef,'SG',base.now])
    return {rows:[{decision_id:'rld_current_0001',request_id:base.requestId,request_version:1,work_ref:base.workRef,content_version:7,licensor_ref:base.licensorRef,use_case:'SINGLE_ARTICLE_SALE',effective_at:base.now,expires_at:null}],rowCount:1}
   })
   const result=await createPostgresRightsLicenseLifecycleStore(f.pool).verify({workRef:base.workRef,contentVersion:7,licensorRef:base.licensorRef,territoryCode:'SG',at:base.now})
   expect(result).toMatchObject({verified:true,decisionId:'rld_current_0001',contentVersion:7,territoryCode:'SG'})
+ })
+ it('allows a country-level rights decision to cover the buyer sub-market while checking the exact buyer market',async()=>{
+  const f=fixture()
+  f.pool.query=vi.fn(async(sql:string,values?:unknown[])=>{
+   expect(sql).toContain("split_part($4, '-', 1)")
+   expect(values).toEqual([base.workRef,7,base.licensorRef,'US-CA',base.now])
+   return {rows:[{decision_id:'rld_country_0001',request_id:base.requestId,request_version:1,work_ref:base.workRef,content_version:7,licensor_ref:base.licensorRef,use_case:'SINGLE_ARTICLE_SALE',effective_at:base.now,expires_at:null}],rowCount:1}
+  })
+  const result=await createPostgresRightsLicenseLifecycleStore(f.pool).verify({workRef:base.workRef,contentVersion:7,licensorRef:base.licensorRef,territoryCode:'US-CA',at:base.now})
+  expect(result).toMatchObject({verified:true,decisionId:'rld_country_0001',territoryCode:'US-CA'})
  })
  it('fails closed when no current approved W06 decision matches the requested territory',async()=>{
   const f=fixture()
