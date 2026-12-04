@@ -269,7 +269,7 @@ export function createArticleOfferDraft(
       typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
       !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 ||
       input.territoryCodes.length > 50 ||
-      !input.territoryCodes.every(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code)) ||
+      !input.territoryCodes.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(code))) ||
       new Set(input.territoryCodes).size !== input.territoryCodes.length) {
     throw new TypeError('Article offer terms are invalid.');
   }
