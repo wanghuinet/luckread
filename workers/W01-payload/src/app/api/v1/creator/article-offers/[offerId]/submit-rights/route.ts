@@ -11,6 +11,13 @@ import { callW07Subscription, W07SubscriptionClientError } from '../../../../../
 import { callW06Moderation, W06ModerationClientError } from '../../../../../../../moderation/w06-moderation-client.js'
 
 type RouteContext = { params: Promise<{ offerId: string }> }
+const W06_RIGHTS_BASIS: Record<string, string> = {
+  OWNERSHIP: 'AUTHORSHIP',
+  EXCLUSIVE_RIGHTS: 'EXCLUSIVE_LICENSE',
+  NON_EXCLUSIVE_RIGHTS: 'NON_EXCLUSIVE_LICENSE',
+  AGENCY_AUTHORITY: 'ASSIGNMENT',
+  CONTRACTUAL_AUTHORITY: 'OTHER_DOCUMENTED_BASIS',
+}
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` },
     { status, headers: { 'cache-control': 'no-store' } })
@@ -114,7 +121,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         workRef: offerData.contentId,
         contentVersion: Number(offer.contentVersion),
         licensorRef: creatorId,
-        rightsBasis: input.rightsBasis,
+        rightsBasis: W06_RIGHTS_BASIS[String(input.rightsBasis)],
         territoryCodes: offer.territoryCodes,
         effectiveAt: input.effectiveAt,
         expiresAt: input.expiresAt ?? null,
