@@ -252,8 +252,101 @@ export function fetchActiveSingleArticleOffer(
   if (typeof offerId !== 'string' || !ARTICLE_OFFER_ID_PATTERN.test(offerId)) {
     throw new TypeError('A valid single-article offer ID is required.');
   }
-  return apiRequest<unknown>('/commerce/article-offers/' + encodeURIComponent(offerId), {
+  return apiRequest<unknown>('/article-offers/' + encodeURIComponent(offerId), {
     method: 'GET', signal: options.signal, expectedAccountId: options.expectedAccountId,
+  });
+}
+
+/** Create a creator-owned article offer draft; W01 resolves canonical content ownership/version. */
+export function createArticleOfferDraft(
+  contentId: string,
+  input: { priceMinor: number; currency: string; territoryCodes: string[]; expectedAccountId?: string },
+) {
+  if (typeof contentId !== 'string' || contentId.length < 1 || contentId.length > 256) {
+    throw new TypeError('A valid article content ID is required.');
+  }
+  if (!Number.isSafeInteger(input.priceMinor) || input.priceMinor < 1 || input.priceMinor > 2_147_483_647 ||
+      typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
+      !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 ||
+      input.territoryCodes.length > 50 ||
+      !input.territoryCodes.every(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code)) ||
+      new Set(input.territoryCodes).size !== input.territoryCodes.length) {
+    throw new TypeError('Article offer terms are invalid.');
+  }
+  return apiRequest<unknown>('/creator/articles/' + encodeURIComponent(contentId) + '/offers', {
+    method: 'POST',
+    body: JSON.stringify({
+      priceMinor: input.priceMinor, currency: input.currency,
+      territoryCodes: input.territoryCodes,
+    }),
+    expectedAccountId: input.expectedAccountId,
+  });
+}
+
+/** Revise an unpublished article offer with aggregate-version CAS. */
+export function reviseArticleOfferDraft(
+  offerId: string,
+  ifMatch: string,
+  input: { priceMinor: number; currency: string; territoryCodes: string[]; expectedAccountId?: string },
+) {
+  if (typeof offerId !== 'string' || !ARTICLE_OFFER_ID_PATTERN.test(offerId) ||
+      typeof ifMatch !== 'string' || !/^"lr-offer-v[1-9][0-9]*"$/.test(ifMatch)) {
+    throw new TypeError('A valid article offer ID and ETag are required.');
+  }
+  return apiRequest<unknown>('/creator/article-offers/' + encodeURIComponent(offerId), {
+    method: 'PATCH', headers: { 'If-Match': ifMatch },
+    body: JSON.stringify({
+      priceMinor: input.priceMinor, currency: input.currency,
+      territoryCodes: input.territoryCodes,
+    }),
+    expectedAccountId: input.expectedAccountId,
+  });
+}
+
+/** Submit creator evidence to W06; content, creator and territories are derived from the stored offer. */
+export function submitSingleArticleRights(
+  offerId: string,
+  input: { rightsBasis: string; evidenceRefs: string[]; effectiveAt: string; expiresAt?: string | null; expectedAccountId?: string },
+) {
+  if (typeof offerId !== 'string' || !ARTICLE_OFFER_ID_PATTERN.test(offerId)) {
+    throw new TypeError('A valid article offer ID is required.');
+  }
+  return apiRequest<unknown>('/creator/article-offers/' + encodeURIComponent(offerId) + '/submit-rights', {
+    method: 'POST',
+    body: JSON.stringify({
+      rightsBasis: input.rightsBasis, evidenceRefs: input.evidenceRefs,
+      effectiveAt: input.effectiveAt, expiresAt: input.expiresAt ?? null,
+    }),
+    expectedAccountId: input.expectedAccountId,
+  });
+}
+
+/** Publish only after current W06 rights and W07 commercial admission succeed. */
+export function publishSingleArticleOffer(
+  offerId: string, ifMatch: string, options: { expectedAccountId?: string } = {},
+) {
+  if (typeof offerId !== 'string' || !ARTICLE_OFFER_ID_PATTERN.test(offerId) ||
+      typeof ifMatch !== 'string' || !/^"lr-offer-v[1-9][0-9]*"$/.test(ifMatch)) {
+    throw new TypeError('A valid article offer ID and ETag are required.');
+  }
+  return apiRequest<unknown>('/creator/article-offers/' + encodeURIComponent(offerId) + '/publish', {
+    method: 'POST', headers: { 'If-Match': ifMatch }, body: JSON.stringify({}),
+    expectedAccountId: options.expectedAccountId,
+  });
+}
+
+/** Stop new sales without changing existing orders or purchase Grants. */
+export function suspendSingleArticleOffer(
+  offerId: string, ifMatch: string, reasonCode: string, options: { expectedAccountId?: string } = {},
+) {
+  if (typeof offerId !== 'string' || !ARTICLE_OFFER_ID_PATTERN.test(offerId) ||
+      typeof ifMatch !== 'string' || !/^"lr-offer-v[1-9][0-9]*"$/.test(ifMatch) ||
+      typeof reasonCode !== 'string' || !/^[A-Za-z0-9._-]{1,128}$/.test(reasonCode)) {
+    throw new TypeError('A valid article offer ID, ETag and suspension reason are required.');
+  }
+  return apiRequest<unknown>('/creator/article-offers/' + encodeURIComponent(offerId) + '/suspend', {
+    method: 'POST', headers: { 'If-Match': ifMatch }, body: JSON.stringify({ reasonCode }),
+    expectedAccountId: options.expectedAccountId,
   });
 }
 
