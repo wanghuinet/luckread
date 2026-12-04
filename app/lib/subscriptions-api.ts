@@ -228,6 +228,83 @@ export function createMembershipOrder(
   });
 }
 
+export type ActiveSingleArticleOffer = {
+  offerId: string;
+  contentId: string;
+  creatorId: string;
+  status: 'ACTIVE';
+  currentVersion: number;
+  offer: {
+    version: number;
+    priceMinor: number;
+    currency: string;
+    territoryCodes: string[];
+  };
+};
+
+const ARTICLE_OFFER_ID_PATTERN = /^aof_[a-f0-9]{64}$/;
+
+/** Read only a currently active single-article offer through W01 -> W07. */
+export function fetchActiveSingleArticleOffer(
+  offerId: string,
+  options: { signal?: AbortSignal; expectedAccountId?: string } = {},
+) {
+  if (typeof offerId !== 'string' || !ARTICLE_OFFER_ID_PATTERN.test(offerId)) {
+    throw new TypeError('A valid single-article offer ID is required.');
+  }
+  return apiRequest<unknown>('/commerce/article-offers/' + encodeURIComponent(offerId), {
+    method: 'GET', signal: options.signal, expectedAccountId: options.expectedAccountId,
+  });
+}
+
+/** Check the buyer-declared market against current seller, provider and W06 rights admission. */
+export function checkSingleArticleMarketEligibility(
+  offerId: string,
+  buyerMarketCode: string,
+  options: { expectedAccountId?: string } = {},
+) {
+  if (typeof offerId !== 'string' || !ARTICLE_OFFER_ID_PATTERN.test(offerId)) {
+    throw new TypeError('A valid single-article offer ID is required.');
+  }
+  if (typeof buyerMarketCode !== 'string' || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
+    throw new TypeError('A valid buyer billing country/region is required.');
+  }
+  const query = new URLSearchParams({ offerId, buyerMarketCode });
+  return apiRequest<unknown>('/commerce/market-eligibility?' + query.toString(), {
+    method: 'GET', expectedAccountId: options.expectedAccountId,
+  });
+}
+
+/** Create a customer-owned single-article order; amount, seller and tax remain server-resolved. */
+export function createSingleArticleOrder(
+  offerId: string,
+  options: { buyerMarketCode: string; expectedAccountId?: string },
+) {
+  if (typeof offerId !== 'string' || !ARTICLE_OFFER_ID_PATTERN.test(offerId)) {
+    throw new TypeError('A valid single-article offer ID is required.');
+  }
+  const buyerMarketCode = options?.buyerMarketCode;
+  if (typeof buyerMarketCode !== 'string' ||
+      !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
+    throw new TypeError('A valid buyer billing country/region is required.');
+  }
+  return apiRequest<unknown>('/commerce/orders', {
+    method: 'POST',
+    body: JSON.stringify({ buyerMarketCode, items: [{ itemRef: offerId, quantity: 1 }] }),
+    expectedAccountId: options.expectedAccountId,
+  });
+}
+
+/** Create a payment intent for an existing paid order, including single-article orders. */
+export function createSingleArticlePaymentIntent(orderId: string, options: { expectedAccountId?: string } = {}) {
+  if (typeof orderId !== 'string' || !/^ord_[A-Za-z0-9_-]{1,90}$/.test(orderId)) {
+    throw new TypeError('A valid single-article order ID is required.');
+  }
+  return apiRequest<unknown>('/payments/intents', {
+    method: 'POST', body: JSON.stringify({ orderId }), expectedAccountId: options.expectedAccountId,
+  });
+}
+
 /** Create an unconfirmed Hyperswitch intent for an existing customer-owned order. */
 export function createMembershipPaymentIntent(orderId: string, options: { expectedAccountId?: string } = {}) {
   if (typeof orderId !== 'string' || !/^ord_[A-Za-z0-9_-]{1,90}$/.test(orderId)) {
