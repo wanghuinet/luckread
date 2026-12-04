@@ -106,9 +106,13 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       ? (offerEnvelope as { data?: Record<string, unknown> }).data : undefined
     const offer = offerData?.offer && typeof offerData.offer === 'object' && !Array.isArray(offerData.offer)
       ? offerData.offer as Record<string, unknown> : undefined
-    if (!offerData || offerData.offerId !== offerId || offerData.creatorId !== creatorId ||
-        !Number.isSafeInteger(offerData.version) || offerData.version !== Number(match[1]) ||
-        !['DRAFT', 'RIGHTS_PENDING'].includes(String(offerData.status)) ||
+    if (!offerData || offerData.offerId !== offerId || offerData.creatorId !== creatorId) {
+      return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Article offer not found')
+    }
+    if (!Number.isSafeInteger(offerData.version) || offerData.version !== Number(match[1])) {
+      return errorResponse(412, 'PRECONDITION_FAILED', 'Article offer version changed')
+    }
+    if (!['DRAFT', 'RIGHTS_PENDING'].includes(String(offerData.status)) ||
         typeof offerData.contentId !== 'string' || !offer ||
         typeof offer.contentVersion !== 'string' || !/^[1-9][0-9]*$/.test(offer.contentVersion) ||
         !Array.isArray(offer.territoryCodes) ||
