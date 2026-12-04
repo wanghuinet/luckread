@@ -19,6 +19,7 @@ import { MerchantMarketReviewStoreError, createPostgresMerchantMarketReviewStore
 import { JurisdictionPolicyReviewError, createPostgresJurisdictionPolicyReviewStore, validPolicyEvidenceRefs, type PolicyEvidenceRef, type PolicyReviewTuple } from './jurisdiction-policy-review-store-postgres.js'
 import { ProviderCapabilityReviewError, createPostgresProviderCapabilityReviewStore, type ProviderCapabilityTuple, type ProviderCapabilityOutcome } from './provider-capability-review-store-postgres.js'
 import { RightsCommercialLicenseStoreError, createPostgresRightsCommercialLicenseStore } from './rights-commercial-license-store-postgres.js'
+import { RightsLicenseLifecycleError } from './rights-commercial-license-lifecycle-store-postgres.js'
 import {
   getW06AuditEventStore,
   getW06ModerationQueueReadStore,
@@ -190,6 +191,7 @@ const MODERATION_OPERATION_PERMISSIONS = {
   listJurisdictionPolicyReviews: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview' },
   reviewProviderCapability: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview' },
   listProviderCapabilityReviews: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview' },
+  reviewRightsCommercialLicense: { permission: 'rights.commercial-license.review', resourceType: 'RightsCommercialLicenseRequest' },
 } as const
 
 type ModerationOperationId = keyof typeof MODERATION_OPERATION_PERMISSIONS
@@ -203,7 +205,7 @@ const requireModerationPermission = (
   const required = MODERATION_OPERATION_PERMISSIONS[operationId]
   if (
     !/^L[0-8]$/.test(principal.layer) ||
-    Number(principal.layer.slice(1)) < (operationId === 'reviewMerchantMarket' || operationId === 'listMerchantMarketReviews' || operationId === 'reviewJurisdictionPolicy' || operationId === 'listJurisdictionPolicyReviews' || operationId === 'reviewProviderCapability' || operationId === 'listProviderCapabilityReviews' ? 7 : 6) ||
+    Number(principal.layer.slice(1)) < (operationId === 'reviewMerchantMarket' || operationId === 'listMerchantMarketReviews' || operationId === 'reviewJurisdictionPolicy' || operationId === 'listJurisdictionPolicyReviews' || operationId === 'reviewProviderCapability' || operationId === 'listProviderCapabilityReviews' || operationId === 'reviewRightsCommercialLicense' ? 7 : 6) ||
     !required ||
     request.headers.get('X-LuckRead-Authz-Decision') !== 'ALLOW' ||
     request.headers.get('X-LuckRead-Authz-Permission') !== required.permission ||
@@ -316,6 +318,17 @@ const errorResponse = (error: unknown, requestId?: string): Response => {
   if (error instanceof MerchantMarketReviewStoreError) {
     const code = canonicalErrorCode(error.code)
     const message = error.code === 'NOT_FOUND' ? 'Market review request not found' : error.code === 'PERMISSION_DENIED' ? 'Permission denied' : error.code === 'VALIDATION_FAILED' ? 'Invalid market qualification request' : error.code === 'CONFLICT' ? 'A different market qualification request already exists' : error.code === 'PRECONDITION_FAILED' ? 'Market review request has changed' : error.code === 'INVALID_STATE' ? 'Market review request is not pending' : error.code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' ? 'Idempotency-Key cannot be reused with different input' : 'Market review service unavailable'
+    return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, error.status)
+  }
+  if (error instanceof RightsLicenseLifecycleError) {
+    const code = canonicalErrorCode(error.code)
+    const message = error.code === 'NOT_FOUND' ? 'Rights application not found' :
+      error.code === 'PERMISSION_DENIED' ? 'Independent reviewer separation required' :
+      error.code === 'PRECONDITION_FAILED' ? 'Rights application has changed' :
+      error.code === 'INVALID_STATE' ? 'Rights application is not in a reviewable state' :
+      error.code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' ? 'Idempotency-Key cannot be reused with different input' :
+      error.code === 'VALIDATION_FAILED' ? 'Invalid rights application or review decision' :
+      'Rights review service unavailable'
     return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, error.status)
   }
   if (error instanceof RightsCommercialLicenseStoreError) {
@@ -1262,6 +1275,61 @@ export default {
       } catch (error) {
         return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim())
       }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/internal/rights-commercial-licenses/submit') {
+      try {
+        const principal = requireW01Transport(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) throw new ModerationRuntimeError('PRECONDITION_REQUIRED',428)
+        const body = await readBoundedAuditJson(request, 16_384) as Record<string,unknown>
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).sort().join(',') !== ['contentVersion','effectiveAt','evidenceRefs','expiresAt','licensorRef','rightsBasis','territoryCodes','workRef'].sort().join(',') ||
+            typeof body.workRef !== 'string' || !Number.isSafeInteger(body.contentVersion) ||
+            typeof body.licensorRef !== 'string' || typeof body.rightsBasis !== 'string' ||
+            !Array.isArray(body.territoryCodes) || !Array.isArray(body.evidenceRefs) ||
+            typeof body.effectiveAt !== 'string' ||
+            (body.expiresAt !== null && typeof body.expiresAt !== 'string')) {
+          throw new ModerationRuntimeError('VALIDATION_FAILED',400)
+        }
+        const normalized = {workRef:body.workRef,contentVersion:Number(body.contentVersion),licensorRef:body.licensorRef,rightsBasis:body.rightsBasis,territoryCodes:body.territoryCodes,effectiveAt:body.effectiveAt,expiresAt:body.expiresAt,evidenceRefs:body.evidenceRefs}
+        const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(normalized)))
+        const requestHash = [...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('')
+        const result = await getW06RightsLicenseLifecycleStore(env).submit({
+          requestId:'rlrq_'+crypto.randomUUID().replaceAll('-',''),
+          ...normalized,
+          applicantUserId:principal.userId,
+          idempotencyKey,
+          requestHash,
+          now:new Date().toISOString(),
+        } as Parameters<ReturnType<typeof getW06RightsLicenseLifecycleStore>['submit']>[0])
+        return json({data:result,requestId:principal.requestId},result.replayed?200:201)
+      } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+    }
+
+    if (request.method === 'POST' && /^\/admin\/rights-commercial-licenses\/[^/]+\/decision$/.test(url.pathname)) {
+      try {
+        const principal = requireW01Transport(request)
+        requireModerationPermission('reviewRightsCommercialLicense',principal,request)
+        if (request.headers.get('X-LuckRead-Authz-Resource-Scope') !== 'platform') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        const requestId = decodeURIComponent(url.pathname.split('/')[3])
+        const ifMatch = request.headers.get('If-Match')?.trim() ?? ''
+        if (!ifMatch) throw new ModerationRuntimeError('PRECONDITION_REQUIRED',428)
+        const body = await readBoundedAuditJson(request,8192) as Record<string,unknown>
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).sort().join(',') !== ['decisionId','effectiveAt','evidenceRefs','expectedVersion','expiresAt','outcome','reasonCode'].sort().join(',') ||
+            typeof body.decisionId !== 'string' || typeof body.outcome !== 'string' ||
+            typeof body.reasonCode !== 'string' || !Array.isArray(body.evidenceRefs) ||
+            !Number.isSafeInteger(body.expectedVersion) || typeof body.effectiveAt !== 'string' ||
+            (body.expiresAt !== null && typeof body.expiresAt !== 'string')) throw new ModerationRuntimeError('VALIDATION_FAILED',400)
+        const result = await getW06RightsLicenseLifecycleStore(env).decide({
+          requestId,decisionId:body.decisionId,reviewerUserId:principal.userId,reviewerLayer:principal.layer,
+          outcome:body.outcome as 'APPROVED'|'REJECTED'|'NEEDS_INFORMATION'|'DISPUTED'|'REVOKED'|'EXPIRED',
+          reasonCode:body.reasonCode,evidenceRefs:body.evidenceRefs as string[],expectedVersion:Number(body.expectedVersion),
+          ifMatch,effectiveAt:body.effectiveAt,expiresAt:body.expiresAt as string|null,now:new Date().toISOString(),
+        })
+        return json({data:result,requestId:principal.requestId},201)
+      } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
     }
 
     if (request.method === 'POST' && url.pathname === '/internal/rights-commercial-licenses/verify') {
