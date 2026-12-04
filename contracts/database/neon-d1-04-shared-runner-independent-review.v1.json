@@ -255,7 +255,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-single-article-order-line-type.sql",
-        "gitBlobSha1": "dd4ea2a6683720ff5fd9e38bc74de80bd88d8cb7"
+        "gitBlobSha1": "025f2966166fe8983630aa37999439bc9a771dee"
       },
       {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql",
