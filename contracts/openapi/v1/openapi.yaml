@@ -2463,7 +2463,7 @@ paths:
                   minItems: 1
                   maxItems: 50
                   uniqueItems: true
-                  items: { type: string, pattern: '^(?:[A-Z]{2}(?:-[A-Z0-9]{1,8})?|WORLDWIDE)
+                  items: { type: string, pattern: '^(?:[A-Z]{2}(?:-[A-Z0-9]{1,8})?|WORLDWIDE)$' }
       responses:
         '201': { description: Private draft created; response is no-store. }
         '200': { description: Idempotent replay of the same draft. }
@@ -2503,7 +2503,7 @@ paths:
                   minItems: 1
                   maxItems: 50
                   uniqueItems: true
-                  items: { type: string, pattern: '^(?:[A-Z]{2}(?:-[A-Z0-9]{1,8})?|WORLDWIDE) }
+                  items: { type: string, pattern: '^(?:[A-Z]{2}(?:-[A-Z0-9]{1,8})?|WORLDWIDE)$' }
       responses:
         '200': { description: New immutable draft version created. }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
