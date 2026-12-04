@@ -185,6 +185,7 @@ type SingleArticlePurchaseSnapshot = Readonly<{
   priceDecisionRef: string | null;
   luckreadMarketAdmission: Readonly<{
     marketCode: string;
+    productType: 'PAID_ARTICLE';
     buyerMarketDeclaration: Readonly<{
       marketCode: string;
       evidenceType: 'BUYER_DECLARATION';
@@ -211,6 +212,9 @@ function parseSingleArticlePurchaseSnapshot(
   const buyerMarketCode = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
     ? (marketAdmission as Record<string, unknown>).marketCode
     : undefined;
+  const admissionProductType = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
+    ? (marketAdmission as Record<string, unknown>).productType
+    : undefined;
   if (!ARTICLE_OFFER_ID_PATTERN.test(line.item_ref) ||
       !boundedId(line.order_line_id, 255) ||
       line.item_version !== String(snapshot.offerVersion) ||
@@ -221,6 +225,7 @@ function parseSingleArticlePurchaseSnapshot(
       !Number.isSafeInteger(snapshot.offerVersion) || Number(snapshot.offerVersion) < 1 ||
       !boundedId(snapshot.contentId) || !boundedId(snapshot.contentVersion) ||
       !Number.isSafeInteger(Number(snapshot.contentVersion)) || Number(snapshot.contentVersion) < 1 ||
+      admissionProductType !== 'PAID_ARTICLE' ||
       !boundedId(snapshot.creatorId) || snapshot.sellerRole !== 'CREATOR' ||
       snapshot.sellerId !== snapshot.creatorId ||
       snapshot.entitlementKey !== 'content.purchase' ||
