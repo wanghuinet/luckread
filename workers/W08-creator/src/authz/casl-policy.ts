@@ -118,6 +118,7 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'article.offer.create.own',
   'article.offer.update.own',
   'article.offer.publish.own',
+  'article.offer.suspend.own',
   'merchant.market.review',
   'jurisdiction.policy.review',
   'provider.capability.review',
@@ -269,6 +270,7 @@ function addL3Rules(
   grant('article.offer.create.own', 'ArticleOffer', selfOwnerCondition(subjectId))
   grant('article.offer.update.own', 'ArticleOffer', selfOwnerCondition(subjectId))
   grant('article.offer.publish.own', 'ArticleOffer', selfOwnerCondition(subjectId))
+  grant('article.offer.suspend.own', 'ArticleOffer', selfOwnerCondition(subjectId))
   grant('merchant.market.declare.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.read.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.qualify.own', 'MerchantMarket', selfOwnerCondition(subjectId))
