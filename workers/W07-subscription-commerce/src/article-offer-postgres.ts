@@ -269,3 +269,90 @@ export async function getOwnedArticleOfferPostgres(
     throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
   }
 }
+
+
+export type ReviseArticleOfferCommand = Readonly<{
+  actorId: string
+  offerId: string
+  expectedVersion: number
+  input: Omit<ArticleOfferDraftInput, 'creatorId' | 'contentId'> & { contentId?: string; creatorId?: string }
+  now: string
+  requestId: string
+  correlationId: string
+}>
+
+/** Append a new immutable version using optimistic concurrency; publication remains a separate gated operation. */
+export async function reviseArticleOfferPostgres(
+  pool: W07WebhookPostgresPool, command: ReviseArticleOfferCommand,
+): Promise<ArticleOffer> {
+  if (!clean(command.actorId) || !clean(command.offerId) || !iso(command.now) ||
+      !clean(command.requestId) || !clean(command.correlationId) ||
+      !Number.isSafeInteger(command.expectedVersion) || command.expectedVersion < 1) {
+    throw new ArticleOfferError('VALIDATION_FAILED', 400)
+  }
+  const client = await pool.connect()
+  let open = false
+  try {
+    await client.query('BEGIN'); open = true
+    const locked = await client.query<Row>(
+      `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
+              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+         FROM article_offers WHERE offer_id=$1 FOR UPDATE`,
+      [command.offerId],
+    )
+    const current = locked.rows[0]
+    if (!current) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+    if (String(current.creator_id) !== command.actorId) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+    if (Number(current.version) !== command.expectedVersion) throw new ArticleOfferError('PRECONDITION_FAILED', 412)
+    if (!['DRAFT', 'RIGHTS_PENDING', 'READY_TO_PUBLISH'].includes(String(current.status))) {
+      throw new ArticleOfferError('CONFLICT', 409)
+    }
+    const input = command.input
+    const contentId = input.contentId ?? String(current.content_id)
+    const creatorId = input.creatorId ?? String(current.creator_id)
+    if (contentId !== String(current.content_id) || creatorId !== String(current.creator_id) ||
+        !clean(input.contentVersion) || !Number.isSafeInteger(input.priceMinor) ||
+        input.priceMinor < 1 || input.priceMinor > 2_147_483_647 ||
+        typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
+        !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 ||
+        input.territoryCodes.length > 50 || !input.territoryCodes.every(isCatalogMarketCode) ||
+        new Set(input.territoryCodes).size !== input.territoryCodes.length) {
+      throw new ArticleOfferError('VALIDATION_FAILED', 400)
+    }
+    const nextVersion = Number(current.current_version) + 1
+    const nextAggregateVersion = Number(current.version) + 1
+    await client.query(
+      `INSERT INTO article_offer_versions
+        (offer_id, offer_version, content_version, price_minor, currency, territory_codes_json,
+         created_by, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::timestamptz)`,
+      [command.offerId, nextVersion, input.contentVersion, input.priceMinor, input.currency,
+        JSON.stringify([...input.territoryCodes].sort()), command.actorId, command.now],
+    )
+    await client.query(
+      `UPDATE article_offers
+          SET current_version=$2, status='DRAFT', version=$3, updated_at=$4::timestamptz
+        WHERE offer_id=$1 AND version=$5`,
+      [command.offerId, nextVersion, nextAggregateVersion, command.now, command.expectedVersion],
+    )
+    await client.query(
+      `INSERT INTO article_offer_audit
+        (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
+         request_id, correlation_id, occurred_at)
+       VALUES ($1,$2,$3,$4,'REVISED',$5,'DRAFT',$6,$7,$8::timestamptz)`,
+      ['aoe_' + await digest(command.offerId + '\\u0000REVISED\\u0000' + nextVersion),
+        command.offerId, nextVersion, command.actorId, String(current.status),
+        command.requestId, command.correlationId, command.now],
+    )
+    await client.query('COMMIT'); open = false
+    const offer = await readVersion(pool, command.offerId, nextVersion)
+    return { offerId: command.offerId, contentId: String(current.content_id),
+      creatorId: String(current.creator_id), currentVersion: nextVersion, status: 'DRAFT',
+      version: nextAggregateVersion, createdBy: String(current.created_by),
+      createdAt: String(current.created_at), updatedAt: command.now, offer, replayed: false }
+  } catch (error) {
+    if (open) { try { await client.query('ROLLBACK') } catch { /* preserve original error */ } }
+    if (error instanceof ArticleOfferError) throw error
+    throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+  } finally { client.release() }
+}
