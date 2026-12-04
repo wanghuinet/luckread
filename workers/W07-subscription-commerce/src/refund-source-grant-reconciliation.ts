@@ -63,7 +63,7 @@ async function reconcileSingleArticlePurchaseGrant(
   correlationId: string,
   now: string,
 ): Promise<RefundSourceGrantReconciliationResult> {
-  if (line.item_type !== 'CONTENT' || !validId(line.order_line_id) ||
+  if (line.item_type !== 'SINGLE_ARTICLE' || !validId(line.order_line_id) ||
       safeInteger(line.quantity) !== 1 || safeInteger(line.line_total_minor) === null ||
       !validId(line.item_ref) || !line.item_version || !line.item_snapshot_json) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_LINE_INVALID' }
@@ -98,7 +98,7 @@ async function reconcileSingleArticlePurchaseGrant(
   if (!validId(grant.grant_id) || grant.source_type !== 'SINGLE_CONTENT_PURCHASE' ||
       grant.source_id !== sourceId || grant.beneficiary_id !== customerId ||
       grant.owner_type !== 'CREATOR' || grant.owner_id !== snapshot.creatorId ||
-      grant.entitlement_key !== 'content.purchase' || grant.resource_scope_type !== 'CONTENT' ||
+      grant.entitlement_key !== 'content.purchase' || grant.resource_scope_type !== 'SINGLE_ARTICLE' ||
       grant.resource_scope_id !== snapshot.contentId ||
       !Number.isSafeInteger(Number(grant.version)) || Number(grant.version) < 1) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_GRANT_IDENTITY_MISMATCH' }
@@ -159,7 +159,7 @@ export async function reconcileSucceededRefundSourceGrants(
   const line = lines.rows[0]
   const quantity = safeInteger(line.quantity)
   const lineAmount = safeInteger(line.line_total_minor)
-  if (line.item_type === 'CONTENT') {
+  if (line.item_type === 'SINGLE_ARTICLE') {
     if (quantity !== 1 || lineAmount === null || lineAmount !== refundAmount) {
       return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_NOT_EXACT_CONTENT_LINE' }
     }
@@ -289,7 +289,7 @@ export async function reconcileLostDisputeSourceGrants(
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_ORDER_LINE_NOT_UNIQUE' }
   }
   const line = lines.rows[0]
-  if (line.item_type === 'CONTENT') {
+  if (line.item_type === 'SINGLE_ARTICLE') {
     if (safeInteger(line.quantity) !== 1 || safeInteger(line.line_total_minor) !== orderTotal) {
       return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_NOT_EXACT_CONTENT_LINE' }
     }
