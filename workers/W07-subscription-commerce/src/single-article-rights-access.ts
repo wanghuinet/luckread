@@ -16,6 +16,7 @@ type ArticlePurchaseSnapshot = Readonly<{
   rightsDecisionId: string; rightsDecisionVersion: number; territoryCodes: string[];
   luckreadMarketAdmission: Readonly<{
     marketCode: string;
+    productType: 'PAID_ARTICLE';
     buyerMarketDeclaration: Readonly<{
       marketCode: string; evidenceType: 'BUYER_DECLARATION';
       evidenceStatus: 'DECLARED_UNVERIFIED'; resolvedAt: string;
@@ -36,6 +37,7 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
   const declaration = marketAdmission?.buyerMarketDeclaration && typeof marketAdmission.buyerMarketDeclaration === 'object' && !Array.isArray(marketAdmission.buyerMarketDeclaration)
     ? marketAdmission.buyerMarketDeclaration as Record<string, unknown> : null;
   const buyerMarketCode = marketAdmission?.marketCode;
+  const productType = marketAdmission?.productType;
   if (!bounded(value.offerId) || !/^aof_[a-f0-9]{64}$/.test(value.offerId) ||
       !Number.isSafeInteger(value.offerVersion) || Number(value.offerVersion) < 1 ||
       value.contentId !== contentId || !bounded(value.contentVersion) ||
