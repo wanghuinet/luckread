@@ -43,6 +43,44 @@ try{
   grantReason:'independent verified subscription source for the same creator membership scope',
  },now)
  assert(second.status==='ACTIVE'&&third.status==='ACTIVE'&&alternateMembership.status==='ACTIVE','independent source grants did not activate')
+ const adminGrantInput={
+  ...base,grantId:'grant_phase3_admin_complimentary',subjectId:'admin_comp_beneficiary_phase3',
+  beneficiaryId:'admin_comp_beneficiary_phase3',sourceType:'ADMIN_COMPLIMENTARY',
+  sourceId:'admin_complimentary_phase3',planId:null,offerId:null,sourceVersion:null,
+  entitlementKey:'creator.membership',resourceScopeType:'CREATOR',resourceScopeId:'creator_phase3',
+  expiresAt:'2026-12-10T00:00:00.000Z',grantReason:'time-limited support compensation',
+  idempotencyKey:'event_phase3_admin_complimentary',correlationId:'corr_phase3_admin_complimentary',
+  grantedByActorId:'platform_admin_phase3',w06AuditEventId:'evt_phase3_admin_complimentary',
+ }
+ const adminGrant=await createEntitlementGrant(store,adminGrantInput,now)
+ const adminGrantReplay=await createEntitlementGrant(store,adminGrantInput,now)
+ assert(adminGrant.grantId===adminGrantReplay.grantId&&adminGrant.status==='ACTIVE','admin complimentary Grant did not replay idempotently')
+ const adminGrantRow=await pool.query('SELECT granted_by_actor_id,w06_audit_event_id,expires_at FROM membership_entitlement_grants WHERE grant_id=$1',[adminGrant.grantId])
+ assert(adminGrantRow.rows.length===1&&adminGrantRow.rows[0].granted_by_actor_id==='platform_admin_phase3'&&
+  adminGrantRow.rows[0].w06_audit_event_id==='evt_phase3_admin_complimentary'&&
+  new Date(adminGrantRow.rows[0].expires_at).toISOString()==='2026-12-10T00:00:00.000Z',
+  'admin complimentary Grant actor, audit or finite expiry was not persisted')
+ const adminAccess=await decideEntitlementGrantAccess(store,{
+  beneficiaryId:'admin_comp_beneficiary_phase3',entitlementKey:'creator.membership',
+  resourceScopeType:'CREATOR',resourceScopeId:'creator_phase3',now,
+ })
+ assert(adminAccess.allowed&&adminAccess.reason==='GRANT_ACTIVE','active admin complimentary Grant did not authorize creator membership')
+ const adminAccessAfterExpiry=await decideEntitlementGrantAccess(store,{
+  beneficiaryId:'admin_comp_beneficiary_phase3',entitlementKey:'creator.membership',
+  resourceScopeType:'CREATOR',resourceScopeId:'creator_phase3',now:'2026-12-11T00:00:00.000Z',
+ })
+ assert(!adminAccessAfterExpiry.allowed&&adminAccessAfterExpiry.reason==='GRANT_REQUIRED',
+  'expired admin complimentary Grant continued to authorize creator membership')
+ let unboundedAdminGrantRejected=false
+ try{
+  await createEntitlementGrant(store,{
+   ...adminGrantInput,grantId:'grant_phase3_admin_complimentary_unbounded',
+   sourceId:'admin_complimentary_phase3_unbounded',expiresAt:null,
+   idempotencyKey:'event_phase3_admin_complimentary_unbounded',
+   w06AuditEventId:'evt_phase3_admin_complimentary_unbounded',
+  },now)
+ }catch(e){unboundedAdminGrantRejected=e?.code==='VALIDATION_FAILED'}
+ assert(unboundedAdminGrantRejected,'admin complimentary Grant accepted an indefinite expiry')
  const accessInput={beneficiaryId:base.beneficiaryId,entitlementKey:base.entitlementKey,
   resourceScopeType:'CREATOR',resourceScopeId:base.ownerId,now}
  const initialAccess=await decideEntitlementGrantAccess(store,accessInput)
@@ -84,7 +122,7 @@ try{
  try{await pool.query("UPDATE membership_entitlement_grant_events SET reason='tampered' WHERE grant_id=$1",[first.grantId])}
  catch(e){immutableRejected=e?.code==='23514'}
  assert(immutableRejected,'grant event history accepted mutation')
- console.log(JSON.stringify({status:'W07_ENTITLEMENT_GRANT_POSTGRES18_REHEARSAL_PASS',concurrentIdempotency:true,sourceIsolation:true,multipleGrantsPerSource:true,multipleMembershipSourcesSameScope:true,accessSurvivesSingleSourceRevocation:true,accessDeniedAfterAllSourcesTerminal:true,expiredGrantCannotResurrect:true,versionCas:true,terminalStateGuard:true,appendOnlyEvents:true}))
+ console.log(JSON.stringify({status:'W07_ENTITLEMENT_GRANT_POSTGRES18_REHEARSAL_PASS',concurrentIdempotency:true,sourceIsolation:true,multipleGrantsPerSource:true,multipleMembershipSourcesSameScope:true,accessSurvivesSingleSourceRevocation:true,accessDeniedAfterAllSourcesTerminal:true,expiredGrantCannotResurrect:true,adminComplimentaryGrantPersistence:true,adminComplimentaryGrantActorAndAuditBound:true,adminComplimentaryGrantFiniteExpiry:true,adminComplimentaryGrantAccessExpires:true,versionCas:true,terminalStateGuard:true,appendOnlyEvents:true}))
 }finally{
  await pool.end()
  await admin.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE').catch(()=>undefined)

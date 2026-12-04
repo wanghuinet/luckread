@@ -1951,6 +1951,21 @@
       "stateMachine": "none"
     },
     {
+      "operationId": "createAdminComplimentaryEntitlementGrant",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "entitlement.grant.complimentary"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": true,
+      "stateMachine": "none",
+      "x-luckread-contract-status": "CONTRACTED_PARTIAL",
+      "x-luckread-source": "contracts/api/commerce-operation-policy.v1.json"
+    },
+    {
       "operationId": "decideModerationCase",
       "auth": {
         "mode": "permission"

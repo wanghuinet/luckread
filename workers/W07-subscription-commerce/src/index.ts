@@ -2,6 +2,7 @@
 
 import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, listActiveMembershipPlans, listCreatorMembershipPlans, listSubscriptions, parseBoundedPositiveInt, publishMembershipPlan, transitionMembershipPlanLifecycle, SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
 import { decideEntitlementGrantAccess } from './entitlement-grant-access-postgres.js'
+import { createAdminComplimentaryGrant, AdminComplimentaryGrantError } from './admin-complimentary-grant-runtime.js'
 import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
@@ -323,6 +324,47 @@ export default {
           now: new Date().toISOString(),
         })
         return json({ data: decision, requestId: crypto.randomUUID() })
+      }
+
+      if (new URL(request.url).pathname === '/internal/entitlements/complimentary-grants') {
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const actorId = requirePrincipal(request)
+        const actorLayer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+        if (!['L7', 'L8'].includes(actorLayer)) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
+        const requestId = request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', '')
+        const value = await readJsonBody(request)
+        if (!value || typeof value !== 'object' || Array.isArray(value)) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        const body = value as Record<string, unknown>
+        const allowed = new Set(['beneficiaryId', 'creatorId', 'entitlementKey', 'expiresAt', 'reason'])
+        if (Object.keys(body).length !== allowed.size || Object.keys(body).some(key => !allowed.has(key)) ||
+            typeof body.beneficiaryId !== 'string' || typeof body.creatorId !== 'string' ||
+            typeof body.entitlementKey !== 'string' || typeof body.expiresAt !== 'string' ||
+            typeof body.reason !== 'string' || !idempotencyKey || idempotencyKey.length > 128) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const result = await createAdminComplimentaryGrant({
+          pool: getW07MembershipPostgresPool(runtimeEnv),
+          w06: runtimeEnv.W06_GOVERNANCE,
+          actorId,
+          actorLayer: actorLayer as 'L7' | 'L8',
+          beneficiaryId: body.beneficiaryId,
+          creatorId: body.creatorId,
+          entitlementKey: body.entitlementKey,
+          expiresAt: body.expiresAt,
+          reason: body.reason,
+          idempotencyKey,
+          correlationId,
+          requestId,
+          now: new Date().toISOString(),
+        })
+        return json({ data: { grantId: result.grantId, sourceType: result.sourceType, status: result.status, effectiveAt: result.effectiveAt, expiresAt: result.expiresAt }, requestId: crypto.randomUUID() }, 201)
       }
 
       if (new URL(request.url).pathname === '/internal/provider-capability/reviews/submit') {
@@ -1096,6 +1138,10 @@ export default {
       const result = await getSubscription(membershipReadStore, principal, operation.subscriptionId)
       return json({ data: result, requestId: crypto.randomUUID() }, 200, result.etag)
     } catch (error) {
+      if (error instanceof AdminComplimentaryGrantError) {
+        return json({ error: { code: error.code, message: error.code === 'VALIDATION_FAILED' ? 'invalid complimentary grant request' :
+          error.code === 'PERMISSION_DENIED' ? 'permission denied' : error.code === 'CONFLICT' ? 'complimentary grant conflicts with an existing entitlement' : 'service unavailable', details: {} }, requestId: crypto.randomUUID() }, error.status)
+      }
       if (error instanceof CreatorMarketDeclarationError) {
         const message = error.code === 'VALIDATION_FAILED' ? 'validation failed' :
           error.code === 'RESOURCE_NOT_FOUND' ? 'merchant not found' :

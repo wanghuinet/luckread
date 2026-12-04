@@ -667,3 +667,12 @@ describe('creator market qualification authorization', () => {
     expect(evaluate({ layer:'L3', accountState:'RESTRICTED', action:'merchant.market.qualify.own', resourceType:'MerchantMarket', resourceAttributes:{ownerId:'user-1'} }).decision).toBe('DENY')
   })
 })
+
+ 
+describe('platform complimentary entitlement authorization', () => {
+  it('allows only L7/L8 platform administrators to issue time-limited complimentary Grants', () => {
+    expect(evaluate({ layer: 'L7', action: 'entitlement.grant.complimentary', resourceType: 'EntitlementGrant' }).decision).toBe('ALLOW')
+    expect(evaluate({ layer: 'L8', action: 'entitlement.grant.complimentary', resourceType: 'EntitlementGrant' }).decision).toBe('ALLOW')
+    expect(evaluate({ layer: 'L6', action: 'entitlement.grant.complimentary', resourceType: 'EntitlementGrant' }).decision).toBe('DENY')
+  })
+})

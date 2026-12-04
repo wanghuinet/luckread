@@ -79,6 +79,7 @@ export const SUPPORTED_AUTHZ_SUBJECTS = [
   'Secret',
   'SecurityConfig',
   'AuditLog',
+  'EntitlementGrant',
 ] as const
 
 const PUBLIC_READ_ACTIONS = new Set([
@@ -106,6 +107,7 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'media.upload',
   'comment.create',
   'subscription.manage.any',
+  'entitlement.grant.complimentary',
   'order.create',
   'payment.refund',
   'membership.plan.create.own',
@@ -136,6 +138,7 @@ const ADMIN_ONLY_ACTIONS = new Set([
   'jurisdiction.policy.review',
   'provider.capability.review',
   'jurisdiction.policy.manage',
+  'entitlement.grant.complimentary',
   'content.unpublish.any',
   'content.hide',
   'comment.moderate',
@@ -316,6 +319,7 @@ function addL7Rules(
   })
   grant('org.manage.any', 'Organization')
   grant('subscription.manage.any', 'Subscription')
+  grant('entitlement.grant.complimentary', 'EntitlementGrant')
   grant('config.manage', 'PlatformConfig')
   grant('feature_flag.manage', 'FeatureFlag')
 }

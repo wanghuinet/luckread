@@ -2055,6 +2055,62 @@ paths:
               schema: { $ref: '#/components/schemas/Organization' }
         '4XX': { $ref: '#/components/responses/ClientError' }
 
+  /admin/entitlements/complimentary-grants:
+    post:
+      tags: [Admin]
+      summary: Issue a time-limited complimentary creator membership entitlement
+      description: >
+        Requires the entitlement.grant.complimentary platform permission and an L7/L8
+        administrator. W07 must persist a matching immutable W06 audit event before
+        creating the ADMIN_COMPLIMENTARY Grant. The client cannot choose actor, source,
+        Grant, effective-time, or audit-event identities.
+      operationId: createAdminComplimentaryEntitlementGrant
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [beneficiaryId, creatorId, entitlementKey, expiresAt, reason]
+              properties:
+                beneficiaryId: { $ref: '#/components/schemas/ResourceId' }
+                creatorId: { $ref: '#/components/schemas/ResourceId' }
+                entitlementKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 160
+                  pattern: "^[a-z][a-z0-9._-]{0,159}$"
+                expiresAt: { type: string, format: date-time }
+                reason: { type: string, minLength: 1, maxLength: 1000 }
+      responses:
+        '201':
+          description: Complimentary Grant created after durable W06 audit acknowledgement.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    required: [grantId, sourceType, status, effectiveAt, expiresAt]
+                    properties:
+                      grantId: { $ref: '#/components/schemas/ResourceId' }
+                      sourceType: { type: string, const: ADMIN_COMPLIMENTARY }
+                      status: { type: string, const: ACTIVE }
+                      effectiveAt: { type: string, format: date-time }
+                      expiresAt: { type: string, format: date-time }
+                  requestId: { type: string }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /admin/moderation:
     get:
       tags: [Admin]

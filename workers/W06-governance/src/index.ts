@@ -2147,6 +2147,80 @@ export default {
       }
     }
 
+    if (request.method === 'POST' && url.pathname === '/internal/audit-events/admin-complimentary-grant-requested') {
+      let transport: ReturnType<typeof requireW07Transport>
+      try { transport = requireW07Transport(request) }
+      catch (error) { return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+      if (request.headers.has('Authorization') || request.headers.has('Cookie')) return json({ error: 'PERMISSION_DENIED' }, 403)
+      const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+      if (!['L7', 'L8'].includes(layer)) return json({ error: 'PERMISSION_DENIED' }, 403)
+      let value: unknown
+      try { value = await readBoundedAuditJson(request, 4096) }
+      catch { return json({ error: 'INVALID_ADMIN_COMPLIMENTARY_GRANT_AUDIT' }, 400) }
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return json({ error: 'INVALID_ADMIN_COMPLIMENTARY_GRANT_AUDIT' }, 400)
+      const input = value as Record<string, unknown>
+      const allowed = new Set(['eventId', 'grantId', 'beneficiaryId', 'creatorId', 'sourceId', 'entitlementKey',
+        'resourceScopeType', 'resourceScopeId', 'expiresAt', 'reason', 'idempotencyKey'])
+      const textFields = ['eventId', 'grantId', 'beneficiaryId', 'creatorId', 'sourceId', 'entitlementKey',
+        'resourceScopeId', 'expiresAt', 'reason', 'idempotencyKey']
+      if (Object.keys(input).length !== allowed.size || Object.keys(input).some(key => !allowed.has(key)) ||
+          textFields.some(key => typeof input[key] !== 'string' || !(input[key] as string).trim() || (input[key] as string).length > 1024) ||
+          input.resourceScopeType !== 'CREATOR' || input.resourceScopeId !== input.creatorId ||
+          !Number.isFinite(Date.parse(input.expiresAt as string)) ||
+          request.headers.get('Idempotency-Key') !== input.idempotencyKey) {
+        return json({ error: 'INVALID_ADMIN_COMPLIMENTARY_GRANT_AUDIT' }, 400)
+      }
+      const event: AuditEvent = {
+        eventId: input.eventId as string,
+        requestId: transport.requestId,
+        traceId: transport.correlationId,
+        actor: { actorId: transport.userId, actorType: 'admin', layer: layer as 'L7' | 'L8' },
+        action: 'membership.entitlement.admin_complimentary.requested',
+        targetType: 'EntitlementGrant',
+        targetId: input.grantId as string,
+        reason: input.reason as string,
+        before: {},
+        after: {
+          beneficiaryId: input.beneficiaryId,
+          creatorId: input.creatorId,
+          sourceId: input.sourceId,
+          entitlementKey: input.entitlementKey,
+          resourceScopeType: input.resourceScopeType,
+          resourceScopeId: input.resourceScopeId,
+          expiresAt: input.expiresAt,
+          reason: input.reason,
+          idempotencyKey: input.idempotencyKey,
+        },
+        occurredAt: new Date().toISOString(),
+      }
+      let store: AuditEventStore
+      let existing: AuditEvent | null
+      try {
+        store = getW06AuditEventStore(env)
+        existing = await store.findByEventId(event.eventId)
+      } catch {
+        return json({ error: 'AUDIT_EVENT_LOOKUP_FAILED' }, 503)
+      }
+      if (existing) {
+        if (!matchesMembershipPlanMutationRequestAudit(existing, event)) return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
+        return json({ eventId: event.eventId, occurredAt: existing.occurredAt, correlationId: existing.traceId, replayed: true }, 200)
+      }
+      try {
+        await store.append(event)
+        return json({ eventId: event.eventId, occurredAt: event.occurredAt, correlationId: event.traceId, replayed: false }, 201)
+      } catch {
+        try {
+          const raced = await store.findByEventId(event.eventId)
+          if (raced && matchesMembershipPlanMutationRequestAudit(raced, event)) {
+            return json({ eventId: event.eventId, occurredAt: raced.occurredAt, correlationId: raced.traceId, replayed: true }, 200)
+          }
+        } catch {
+          // An uncertain audit result must keep the Grant mutation closed.
+        }
+        return json({ error: 'AUDIT_EVENT_PERSISTENCE_FAILED' }, 503)
+      }
+    }
+
     return new Response(null, { status: 404 })
   },
 
