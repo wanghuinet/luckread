@@ -114,7 +114,7 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
     const current = currentEnvelope && typeof currentEnvelope === 'object' && !Array.isArray(currentEnvelope)
       ? (currentEnvelope as { data?: Record<string, unknown> }).data : undefined
     if (!current || current.offerId !== offerId || current.creatorId !== creatorId ||
-        typeof current.contentId !== 'string' || current.status !== 'DRAFT') {
+        typeof current.contentId !== 'string' || !['DRAFT', 'RIGHTS_PENDING', 'READY_TO_PUBLISH'].includes(String(current.status))) {
       return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Editable article offer not found')
     }
 
