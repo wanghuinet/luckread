@@ -315,8 +315,8 @@ function extractSqlEffects(sql) {
     .replace(/^--.*$/gm, '')
   const tables = [...uncommented.matchAll(/^CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:public\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
     .map((match) => match[1])
-  const alteredTables = [...uncommented.matchAll(/^ALTER\s+TABLE(?:\s+IF\s+EXISTS)?\s+(?:ONLY\s+)?(?:public\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
-    .map((match) => match[1])
+  const alteredTables = [...new Set([...uncommented.matchAll(/^ALTER\s+TABLE(?:\s+IF\s+EXISTS)?\s+(?:ONLY\s+)?(?:public\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
+    .map((match) => match[1]))]
   const indexes = [...uncommented.matchAll(/^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
     .map((match) => match[1])
   const functionDeclarations = [...uncommented.matchAll(/^CREATE\s+(OR\s+REPLACE\s+)?FUNCTION\s+(?:public\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
