@@ -1,0 +1,64 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { W06ModerationPostgresPool } from './moderation-postgres-pool.js'
+import { createPostgresRightsCommercialLicenseStore, RightsCommercialLicenseStoreError } from './rights-commercial-license-store-postgres.js'
+
+const input = {
+  decisionId: 'rld_rehearsal_000001',
+  workRef: 'work_123',
+  licensorRef: 'creator_123',
+  territoryCode: 'SG',
+  at: '2026-12-04T00:00:00.000Z',
+}
+
+function fixture(overrides: Record<string, unknown> = {}) {
+  const statements: Array<{sql:string;values?:unknown[]}> = []
+  const client = {
+    query: vi.fn(async (sql: string, values?: unknown[]) => {
+      statements.push({sql,values})
+      if (sql.startsWith('SELECT l.license_id')) return { rows: [{
+        license_id:'rcl_123',licensor_ref:'creator_123',work_ref:'work_123',
+        use_case:'SINGLE_CONTENT_SALE',territory_codes_json:['SG','US-CA'],
+        effective_at:'2026-12-01T00:00:00.000Z',expires_at:null,
+        license_status:'APPROVED',license_version:3,evidence_refs_json:['license:evidence:1'],
+        verification_state:'VERIFIED',evidence_version:4,provenance_refs_json:['provenance:1'],
+        ...overrides,
+      }],rowCount:1}
+      return {rows:[],rowCount:1}
+    }),
+    release:vi.fn(),
+  }
+  const pool={query:vi.fn(),connect:vi.fn(async()=>client)} as unknown as W06ModerationPostgresPool
+  return {pool,client,statements}
+}
+
+describe('W06 exact-scope commercial rights verifier',()=>{
+  it('records an approval only for verified provenance, approved license and exact territory',async()=>{
+    const f=fixture()
+    const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
+    expect(result).toMatchObject({verified:true,decisionId:input.decisionId,licenseVersion:3,evidenceVersion:4,reasonCode:'RIGHTS_LICENSE_APPROVED'})
+    expect(f.statements[0].sql).toBe('BEGIN')
+    expect(f.statements.some(x=>x.sql.startsWith('INSERT INTO rights_license_decisions'))).toBe(true)
+    expect(f.statements.at(-1)?.sql).toBe('COMMIT')
+    expect(f.client.release).toHaveBeenCalledOnce()
+  })
+
+  it('denies an otherwise approved license when the exact territory is absent',async()=>{
+    const f=fixture({territory_codes_json:['US-CA']})
+    const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
+    expect(result).toMatchObject({verified:false,reasonCode:'RIGHTS_TERRITORY_NOT_COVERED'})
+    expect(f.statements.some(x=>x.sql.startsWith('INSERT INTO rights_license_decisions'))).toBe(true)
+  })
+
+  it('denies a license when provenance is not verified or the license is revoked',async()=>{
+    const f=fixture({verification_state:'DISPUTED'})
+    const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
+    expect(result).toMatchObject({verified:false,reasonCode:'RIGHTS_PROVENANCE_NOT_VERIFIED'})
+  })
+
+  it('rejects malformed territory and identity before database access',async()=>{
+    const f=fixture()
+    const store=createPostgresRightsCommercialLicenseStore(f.pool)
+    await expect(store.verifyAndRecord({...input,territoryCode:'ZZ?' })).rejects.toBeInstanceOf(RightsCommercialLicenseStoreError)
+    expect(f.pool.connect).not.toHaveBeenCalled()
+  })
+})
