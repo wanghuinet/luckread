@@ -52,11 +52,6 @@ function validId(value: unknown): value is string {
     value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value)
 }
 
-type SingleArticleRefundSnapshot = Readonly<{
-  offerId: string; offerVersion: number; contentId: string; contentVersion: string;
-  creatorId: string; sellerRole: string; sellerId: string; entitlementKey: string;
-  sourceType: string; rightsDecisionId: string; rightsDecisionVersion: number;
-}>
 async function reconcileSingleArticlePurchaseGrant(
   membershipPool: W07WebhookPostgresPool,
   orderId: string,
