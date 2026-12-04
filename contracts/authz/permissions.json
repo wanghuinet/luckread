@@ -494,6 +494,14 @@
       "auditRequired": true
     },
     {
+      "name": "rights.commercial-license.submit.own",
+      "resource": "rights_commercial_license",
+      "action": "submit",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
       "name": "rights.commercial-license.review",
       "resource": "rights_commercial_license",
       "action": "review",
