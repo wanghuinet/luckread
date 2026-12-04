@@ -1,6 +1,6 @@
 /// <reference types="@cloudflare/workers-types" />
 
-import { resolveCommerceOrderItems } from './order-item-resolution.js';
+import { resolveCommerceOrderItems, type ResolvedCommerceOrderItems } from './order-item-resolution.js';
 import type { AuthoritativelyPricedOrder } from './order-persistence.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
 import { applyDemoTaxPricing, isDemoPricingEnabled } from './demo-tax-pricing.js';
@@ -30,6 +30,7 @@ export type DemoCommercePricingEnv = Readonly<{
 type DemoCommercePricingDependencies = Readonly<{
   getMembershipPostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
   getFinancePostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
+  resolvedItems?: ResolvedCommerceOrderItems;
   resolveItems?: typeof resolveCommerceOrderItems;
   applyTaxJar?: typeof applyTaxJarSandboxPricing;
 }>;
@@ -66,9 +67,11 @@ export async function resolveDemoCommercePricing(
   }
 
   const resolveItems = dependencies.resolveItems ?? resolveCommerceOrderItems;
-  const membershipStore = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
-  const financeStore = (dependencies.getFinancePostgresPool ?? getW07PaymentWebhookPostgresPool)(env);
-  const resolved = await resolveItems(membershipStore, financeStore, input);
+  const resolved = dependencies.resolvedItems ?? await resolveItems(
+    (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env),
+    (dependencies.getFinancePostgresPool ?? getW07PaymentWebhookPostgresPool)(env),
+    input,
+  );
 
   if (env.COMMERCE_DEMO_TAX_PROVIDER === 'synthetic') {
     return applyDemoTaxPricing(resolved);
