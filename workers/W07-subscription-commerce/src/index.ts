@@ -300,16 +300,20 @@ export default {
         const beneficiaryId = validatePrincipal(request.headers.get('X-LuckRead-Principal-User-Id')?.trim() ?? '')
         requireLayer(request)
         const input = await readJsonBody(request)
-        const allowedKeys = new Set(['entitlementKey', 'resourceScopeType', 'resourceScopeId'])
+        const allowedKeys = new Set(['entitlementKey', 'resourceScopeType', 'resourceScopeId', 'resourceOwnerId'])
         if (!input || typeof input !== 'object' || Array.isArray(input) ||
             Object.keys(input as Record<string, unknown>).length !== allowedKeys.size ||
             Object.keys(input as Record<string, unknown>).some(key => !allowedKeys.has(key)) ||
             typeof (input as { entitlementKey?: unknown }).entitlementKey !== 'string' ||
             typeof (input as { resourceScopeType?: unknown }).resourceScopeType !== 'string' ||
-            typeof (input as { resourceScopeId?: unknown }).resourceScopeId !== 'string') {
+            typeof (input as { resourceScopeId?: unknown }).resourceScopeId !== 'string' ||
+            ((input as { resourceScopeType?: unknown }).resourceScopeType === 'CONTENT' &&
+              typeof (input as { resourceOwnerId?: unknown }).resourceOwnerId !== 'string') ||
+            ((input as { resourceScopeType?: unknown }).resourceScopeType !== 'CONTENT' &&
+              Object.hasOwn(input as object, 'resourceOwnerId'))) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
-        const body = input as { entitlementKey: string; resourceScopeType: string; resourceScopeId: string }
+        const body = input as { entitlementKey: string; resourceScopeType: string; resourceScopeId: string; resourceOwnerId?: string }
         if (!/^[a-z][a-z0-9._-]{0,159}$/.test(body.entitlementKey) ||
             !['CREATOR', 'CONTENT', 'COLLECTION', 'GLOBAL'].includes(body.resourceScopeType)) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
@@ -321,6 +325,7 @@ export default {
           entitlementKey: body.entitlementKey,
           resourceScopeType: body.resourceScopeType as 'CREATOR' | 'CONTENT' | 'COLLECTION' | 'GLOBAL',
           resourceScopeId,
+          ...(body.resourceScopeType === 'CONTENT' ? { resourceOwnerId: validatePrincipal(body.resourceOwnerId!) } : {}),
           now: new Date().toISOString(),
         })
         return json({ data: decision, requestId: crypto.randomUUID() })
