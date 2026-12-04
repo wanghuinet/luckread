@@ -18,6 +18,7 @@ import { createReport, ReportRuntimeError } from './report-runtime'
 import { MerchantMarketReviewStoreError, createPostgresMerchantMarketReviewStore } from './merchant-market-review-store-postgres.js'
 import { JurisdictionPolicyReviewError, createPostgresJurisdictionPolicyReviewStore, validPolicyEvidenceRefs, type PolicyEvidenceRef, type PolicyReviewTuple } from './jurisdiction-policy-review-store-postgres.js'
 import { ProviderCapabilityReviewError, createPostgresProviderCapabilityReviewStore, type ProviderCapabilityTuple, type ProviderCapabilityOutcome } from './provider-capability-review-store-postgres.js'
+import { RightsCommercialLicenseStoreError, createPostgresRightsCommercialLicenseStore } from './rights-commercial-license-store-postgres.js'
 import {
   getW06AuditEventStore,
   getW06ModerationQueueReadStore,
@@ -315,6 +316,11 @@ const errorResponse = (error: unknown, requestId?: string): Response => {
   if (error instanceof MerchantMarketReviewStoreError) {
     const code = canonicalErrorCode(error.code)
     const message = error.code === 'NOT_FOUND' ? 'Market review request not found' : error.code === 'PERMISSION_DENIED' ? 'Permission denied' : error.code === 'VALIDATION_FAILED' ? 'Invalid market qualification request' : error.code === 'CONFLICT' ? 'A different market qualification request already exists' : error.code === 'PRECONDITION_FAILED' ? 'Market review request has changed' : error.code === 'INVALID_STATE' ? 'Market review request is not pending' : error.code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' ? 'Idempotency-Key cannot be reused with different input' : 'Market review service unavailable'
+    return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, error.status)
+  }
+  if (error instanceof RightsCommercialLicenseStoreError) {
+    const code = canonicalErrorCode(error.code)
+    const message = error.code === 'VALIDATION_FAILED' ? 'Invalid rights verification request' : 'Rights verification service unavailable'
     return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, error.status)
   }
   if (error instanceof ModerationRuntimeError) {
@@ -1253,6 +1259,30 @@ export default {
           ...(await getModerationCase(getW06ModerationCaseDetailReadStore(env), principal.userId, decodeURIComponent(caseMatch[1]))),
           requestId: principal.requestId,
         })
+      } catch (error) {
+        return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim())
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/internal/rights-commercial-licenses/verify') {
+      try {
+        const transport = requireW07Transport(request)
+        if (transport.userId !== 'W07') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        const body = await readBoundedAuditJson(request, 8192) as Record<string, unknown>
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).length !== 3 ||
+            typeof body.workRef !== 'string' || typeof body.licensorRef !== 'string' ||
+            typeof body.territoryCode !== 'string') {
+          throw new ModerationRuntimeError('VALIDATION_FAILED',400)
+        }
+        const result = await createPostgresRightsCommercialLicenseStore(getW06ModerationPostgresPool(env)).verifyAndRecord({
+          decisionId: 'rld_' + crypto.randomUUID().replaceAll('-', ''),
+          workRef: body.workRef,
+          licensorRef: body.licensorRef,
+          territoryCode: body.territoryCode,
+          at: new Date().toISOString(),
+        })
+        return json({ data: result, requestId: transport.requestId })
       } catch (error) {
         return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim())
       }
