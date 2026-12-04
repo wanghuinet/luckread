@@ -160,11 +160,15 @@ export async function POST(request: Request): Promise<Response> {
     const data = result && typeof result === 'object' && !Array.isArray(result)
       ? (result as { data?: Record<string, unknown> }).data
       : undefined
+    const offer = data?.offer && typeof data.offer === 'object' && !Array.isArray(data.offer)
+      ? data.offer as Record<string, unknown> : undefined
     if (!data || typeof data.offerId !== 'string' || !/^aof_[a-f0-9]{64}$/.test(data.offerId) ||
         data.contentId !== input.contentId || data.creatorId !== creatorId ||
-        data.status !== 'DRAFT' || data.currentVersion !== 1 || data.version !== 1 ||
-        !data.offer || typeof data.offer !== 'object' ||
-        (data.offer as Record<string, unknown>).contentVersion !== String(canonical.version)) {
+        !['DRAFT', 'RIGHTS_PENDING', 'READY_TO_PUBLISH', 'ACTIVE', 'SUSPENDED', 'REJECTED', 'EXPIRED', 'REVOKED', 'WITHDRAWN'].includes(String(data.status)) ||
+        !Number.isSafeInteger(data.currentVersion) || Number(data.currentVersion) < 1 ||
+        !Number.isSafeInteger(data.version) || Number(data.version) < 1 ||
+        !offer || !Number.isSafeInteger(offer.version) || Number(offer.version) < 1 ||
+        offer.contentVersion !== String(canonical.version)) {
       return errorResponse(503, 'ARTICLE_OFFER_RESPONSE_INVALID', 'Article offer result could not be verified')
     }
     return response
