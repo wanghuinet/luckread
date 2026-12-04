@@ -49,7 +49,7 @@
     "reviewedSourcePins": [
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "a2ffdf686552a6ac7567fc5d4d106d76bf50db9e"
+        "gitBlobSha1": "d479cc1f06d80c3d2e298d20f39b4cff5d2e7672"
       },
       {
         "path": "contracts/database/neon-d1-05-shared-migration-manifest.v1.json",
