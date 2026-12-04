@@ -102,6 +102,28 @@ describe('W03 published media reference read store', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('allows an exact content purchase to unlock its protected media without unlocking sibling content', async () => {
+    const protectedRow = {
+      id: 'article_paid_1', owner_user_id: 'creator_owner', creator_id: 'creator_001',
+      content_type: 'article' as const, access_mode: 'MEMBERS_ONLY' as const,
+    }
+    let purchaseChecks = 0
+    const result = await resolvePublishedMediaReferenceAccess(
+      'https://img.luckread.com/media/photo.png',
+      'reader_001',
+      async () => false,
+      { async listPublishedMediaReferences() { return [protectedRow] } },
+      async (creatorId, contentId) => {
+        purchaseChecks += 1
+        expect(creatorId).toBe('creator_001')
+        expect(contentId).toBe('article_paid_1')
+        return true
+      },
+    )
+    expect(result).toEqual({ isPublic: false, isMemberContent: true, allowed: true })
+    expect(purchaseChecks).toBe(1)
+  })
+
   it('allows the W03 authorization decision to use an injected provider store', async () => {
     let called = false
     const store = {
