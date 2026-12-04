@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import {
   createArticleOfferDraftPostgres, getOwnedArticleOfferPostgres,
-  reviseArticleOfferPostgres, type ArticleOfferCommand,
+  reviseArticleOfferPostgres, publishArticleOfferPostgres, type ArticleOfferCommand,
 } from './article-offer-postgres.js'
 
 const command: ArticleOfferCommand = {
@@ -155,5 +155,123 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
     })).rejects.toMatchObject({ code: 'PRECONDITION_FAILED', status: 412 })
     expect(f.calls.some(x => x.sql.includes('INSERT INTO article_offer_versions'))).toBe(false)
     expect(f.calls.some(x => x.sql === 'ROLLBACK')).toBe(true)
+  })
+})
+
+
+describe('W07 ArticleOffer rights-gated publication', () => {
+  const publishDraft = {
+    offer_id: 'aof_publish', offer_version: 1, content_id: 'content_01', creator_id: 'creator_user_01',
+    content_version: '7', price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
+    rights_decision_id: null, rights_decision_version: null, price_decision_ref: null,
+    created_by: 'creator_user_01', created_at: '2026-12-04T10:00:00.000Z',
+  }
+  const aggregate = {
+    offer_id: 'aof_publish', content_id: 'content_01', creator_id: 'creator_user_01',
+    current_version: 1, status: 'DRAFT', version: 1, created_by: 'creator_user_01',
+    created_at: '2026-12-04T10:00:00.000Z',
+  }
+  const publishCommand = (pool: W07WebhookPostgresPool, w06: { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> }) => ({
+    pool, w06, actorId: 'creator_user_01', verifiedCreatorId: 'creator_user_01',
+    offerId: 'aof_publish', expectedVersion: 1, now: '2026-12-04T11:00:00.000Z',
+    requestId: 'request_publish', correlationId: 'correlation_publish',
+  })
+
+  it('requires the same exact approved W06 decision for every territory and appends a rights-bound version', async () => {
+    const calls: Array<{ sql: string; values: unknown[] }> = []
+    const client = {
+      query: vi.fn(async (sql: string, values: unknown[] = []) => {
+        calls.push({ sql, values })
+        if (sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')) return { rows: [aggregate] }
+        if (sql.includes('FROM article_offer_versions v JOIN article_offers')) return { rows: [publishDraft] }
+        return { rows: [], rowCount: 1 }
+      }),
+      release: vi.fn(),
+    }
+    const pool = { query: vi.fn(), connect: vi.fn(async () => client) } as unknown as W07WebhookPostgresPool
+    let count = 0
+    const w06 = { fetch: vi.fn(async (request: Request) => {
+      const body = await request.json() as Record<string, unknown>
+      count++
+      return Response.json({ data: {
+        verified: true, decisionId: 'rld_approved_123456', requestVersion: 2,
+        workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_user_01',
+        useCase: 'SINGLE_ARTICLE_SALE', territoryCode: body.territoryCode,
+      } })
+    }) }
+    const result = await publishArticleOfferPostgres(publishCommand(pool, w06))
+    expect(result).toMatchObject({
+      currentVersion: 2, version: 2, status: 'ACTIVE',
+      offer: { version: 2, rightsDecisionId: 'rld_approved_123456', rightsDecisionVersion: 2 },
+    })
+    expect(w06.fetch).toHaveBeenCalledTimes(2)
+    const insert = calls.find(call => call.sql.includes('INSERT INTO article_offer_versions'))
+    expect(insert?.values).toContain('rld_approved_123456')
+    expect(insert?.values).toContain(2)
+    expect(calls.some(call => call.sql.includes("status='ACTIVE'"))).toBe(true)
+    expect(client.release).toHaveBeenCalledOnce()
+  })
+
+  it('fails closed when one territory has no current approved decision', async () => {
+    const calls: Array<{ sql: string; values: unknown[] }> = []
+    const client = {
+      query: vi.fn(async (sql: string, values: unknown[] = []) => {
+        calls.push({ sql, values })
+        if (sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')) return { rows: [aggregate] }
+        if (sql.includes('FROM article_offer_versions v JOIN article_offers')) return { rows: [publishDraft] }
+        return { rows: [], rowCount: 1 }
+      }),
+      release: vi.fn(),
+    }
+    const pool = { query: vi.fn(), connect: vi.fn(async () => client) } as unknown as W07WebhookPostgresPool
+    const w06 = { fetch: vi.fn(async () => Response.json({ data: { verified: false, reason: 'NO_CURRENT_APPROVED_DECISION' } })) }
+    await expect(publishArticleOfferPostgres(publishCommand(pool, w06))).rejects.toMatchObject({
+      code: 'PRECONDITION_FAILED', status: 412,
+    })
+    expect(calls.some(call => call.sql.includes('INSERT INTO article_offer_versions'))).toBe(false)
+    expect(calls.some(call => call.sql === 'ROLLBACK')).toBe(true)
+  })
+
+  it('rejects different per-territory decision identities because one immutable version stores one decision', async () => {
+    const calls: Array<{ sql: string; values: unknown[] }> = []
+    const client = {
+      query: vi.fn(async (sql: string, values: unknown[] = []) => {
+        calls.push({ sql, values })
+        if (sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')) return { rows: [aggregate] }
+        if (sql.includes('FROM article_offer_versions v JOIN article_offers')) return { rows: [publishDraft] }
+        return { rows: [], rowCount: 1 }
+      }),
+      release: vi.fn(),
+    }
+    const pool = { query: vi.fn(), connect: vi.fn(async () => client) } as unknown as W07WebhookPostgresPool
+    let count = 0
+    const w06 = { fetch: vi.fn(async (request: Request) => {
+      const body = await request.json() as Record<string, unknown>
+      count++
+      return Response.json({ data: {
+        verified: true, decisionId: count === 1 ? 'rld_first_123456' : 'rld_second_123456',
+        requestVersion: 2, workRef: 'content_01', contentVersion: 7,
+        licensorRef: 'creator_user_01', useCase: 'SINGLE_ARTICLE_SALE',
+        territoryCode: body.territoryCode,
+      } })
+    }) }
+    await expect(publishArticleOfferPostgres(publishCommand(pool, w06))).rejects.toMatchObject({
+      code: 'PRECONDITION_FAILED', status: 412,
+    })
+    expect(calls.some(call => call.sql.includes('INSERT INTO article_offer_versions'))).toBe(false)
+  })
+
+  it('rejects stale aggregate versions before requesting rights verification', async () => {
+    const client = {
+      query: vi.fn(async (sql: string) => sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')
+        ? { rows: [{ ...aggregate, version: 2 }] } : { rows: [] }),
+      release: vi.fn(),
+    }
+    const pool = { query: vi.fn(), connect: vi.fn(async () => client) } as unknown as W07WebhookPostgresPool
+    const w06 = { fetch: vi.fn(async () => Response.json({ data: { verified: true } })) }
+    await expect(publishArticleOfferPostgres(publishCommand(pool, w06))).rejects.toMatchObject({
+      code: 'PRECONDITION_FAILED', status: 412,
+    })
+    expect(w06.fetch).not.toHaveBeenCalled()
   })
 })
