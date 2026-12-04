@@ -45,7 +45,7 @@
       },
       {
         "path": "contracts/authz/permissions.json",
-        "gitBlobSha1": "5ceea4482c3e1975fbaa666ac4ab44d05505cc70"
+        "gitBlobSha1": "05c2ae8f24d4ea256f25330272c9a4ceb85ccfbd"
       },
       {
         "path": "contracts/database/neon-d1-03-remote-runner-review.v1.json",
@@ -181,7 +181,7 @@
       },
       {
         "path": "workers/W06-governance/src/index.ts",
-        "gitBlobSha1": "5ef5aeee4d2e9c8abbd7c62ad0fe8ffa0bda4ed6"
+        "gitBlobSha1": "339b7a71df036cc6808bb5dfcba45fb3c1aaf1ba"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql",
@@ -245,7 +245,7 @@
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
-        "gitBlobSha1": "d11e2eef3686f3b7d8ff90e6dcce5ef0f37fd1c5"
+        "gitBlobSha1": "32ae75733ffa062bcf249b13c0ca0617f1667a39"
       },
       {
         "path": "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql",
