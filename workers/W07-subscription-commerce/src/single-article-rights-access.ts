@@ -67,7 +67,7 @@ export async function enforceCurrentSingleArticleRightsForAccess(input: Readonly
   try {
     grants = await input.membershipPool.query<GrantRow>(
       'SELECT grant_id, source_id, version, status, owner_id, source_type ' +
-      'FROM membership_entitlement_grants WHERE beneficiary_id=$1 AND owner_type=\'CREATOR\' ' +
+      'FROM membership_entitlement_grants WHERE subject_id=$1 AND beneficiary_id=$1 AND owner_type=\'CREATOR\' ' +
       'AND owner_id=$2 AND entitlement_key=\'content.purchase\' AND resource_scope_type=\'CONTENT\' ' +
       'AND resource_scope_id=$3 AND status=\'ACTIVE\' ORDER BY created_at DESC LIMIT 10',
       [input.beneficiaryId, input.creatorId, input.contentId],
