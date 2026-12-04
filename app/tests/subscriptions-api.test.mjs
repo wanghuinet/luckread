@@ -336,3 +336,25 @@ test('single-article rights submission requires a matching offer version precond
   expect(operation).toContain("'412': { $ref: '#/components/responses/PreconditionFailed' }");
   expect(operation).toContain("'428': { $ref: '#/components/responses/PreconditionRequired' }");
 });
+
+
+test('W01 resolves checkout market from trusted Cloudflare edge geolocation and rejects client-selected markets', () => {
+  const commerceClient = readFileSync(new URL(
+    '../../workers/W01-payload/src/commerce/w07-commerce-client.ts',
+    import.meta.url,
+  ), 'utf8');
+  const orderRoute = readFileSync(new URL(
+    '../../workers/W01-payload/src/app/api/v1/commerce/orders/route.ts',
+    import.meta.url,
+  ), 'utf8');
+  const eligibilityRoute = readFileSync(new URL(
+    '../../workers/W01-payload/src/app/api/v1/commerce/market-eligibility/route.ts',
+    import.meta.url,
+  ), 'utf8');
+  expect(commerceClient).toContain("request.headers.get('cf-ipcountry')");
+  expect(commerceClient).toContain('edge?.regionCode');
+  expect(orderRoute).toContain('resolveTrustedBuyerMarketCode(request)');
+  expect(orderRoute).toContain('assertedBuyerMarketCode !== buyerMarketCode');
+  expect(eligibilityRoute).toContain('resolveTrustedBuyerMarketCode(request)');
+  expect(eligibilityRoute).toContain('assertedBuyerMarketCode !== buyerMarketCode');
+});
