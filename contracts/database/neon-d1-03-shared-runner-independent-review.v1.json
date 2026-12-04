@@ -41,7 +41,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
-        "gitBlobSha1": "e3d12732759b3c0f1e55f2ee2704769e22be533a"
+        "gitBlobSha1": "e7344e9b2710645417a445161e1155036e5cd0ac"
       },
       {
         "path": "contracts/authz/permissions.json",
@@ -294,6 +294,10 @@
       {
         "path": "workers/W06-governance/src/index.test.ts",
         "gitBlobSha1": "a68cd9924c8c01a7265f2cbda43b2769657e2657"
+      },
+      {
+        "path": "contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json",
+        "gitBlobSha1": "ddc68017179c5baa3c1268630a60ac4a0fe73c1f"
       }
     ],
     "admissionExtensionRehearsal": {
