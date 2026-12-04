@@ -12,7 +12,7 @@ const snapshot = {
   sourceType: 'SINGLE_CONTENT_PURCHASE', entitlementKey: 'content.purchase',
   rightsDecisionId: 'rld_approved_123456', rightsDecisionVersion: 3,
   territoryCodes: ['SG', 'US'],
-  luckreadMarketAdmission: { marketCode: 'US', buyerMarketDeclaration: {
+  luckreadMarketAdmission: { marketCode: 'US', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
     marketCode: 'US', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: '2026-12-04T10:00:00.000Z',
   } },
 }
