@@ -31,18 +31,43 @@ const receiptContractFixture = (() => {
   }
   return JSON.stringify(contract, null, 2) + '\n'
 })()
+const singleArticleContractPath = 'contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json'
+const singleArticleContractFixture = (() => {
+  const contract = JSON.parse(readRawSource(singleArticleContractPath))
+  contract.status = 'W07_SINGLE_ARTICLE_ORDER_LINE_TYPE_POSTGRES18_REHEARSAL_PASSED_TEST_FIXTURE'
+  contract.verification.localRehearsalEvidence = {
+    status: 'LOCAL_POSTGRES18_REHEARSAL_PASSED',
+    postgresVersion: '18.6',
+    workflowRunId: 123456790,
+    verifiedHeadSha: 'b'.repeat(40),
+    artifactId: 123456790,
+    artifactSha256: 'sha256:' + 'b'.repeat(64),
+    catalog: { tables: 24, businessRows: 0 },
+    fixtureRowsAfterRollback: 0,
+    remoteNeonTouched: false,
+    cloudflareD1Touched: false,
+    businessDataImported: false,
+    productionCutoverAuthorized: false,
+  }
+  return JSON.stringify(contract, null, 2) + '\n'
+})()
 const reviewFixture = (() => {
   const review = JSON.parse(readRawSource(reviewPath))
   const pin = review.review.reviewedSourcePins.find((item) => item.path === receiptContractPath)
   if (!pin) throw new Error('receipt schema contract must be pinned')
   pin.gitBlobSha1 = gitBlobSha1(receiptContractFixture)
+  const singleArticlePin = review.review.reviewedSourcePins.find((item) => item.path === singleArticleContractPath)
+  if (!singleArticlePin) throw new Error('single article schema contract must be pinned')
+  singleArticlePin.gitBlobSha1 = gitBlobSha1(singleArticleContractFixture)
   return JSON.stringify(review, null, 2) + '\n'
 })()
 const readSource = (relativePath) => relativePath === receiptContractPath
   ? receiptContractFixture
-  : relativePath === reviewPath
-    ? reviewFixture
-    : readRawSource(relativePath)
+  : relativePath === singleArticleContractPath
+    ? singleArticleContractFixture
+    : relativePath === reviewPath
+      ? reviewFixture
+      : readRawSource(relativePath)
 
 function overrideSource(pathToChange, mutate, updatePin = true) {
   const original = readSource(pathToChange)
@@ -62,7 +87,7 @@ function overrideSource(pathToChange, mutate, updatePin = true) {
     : readSource(relativePath)
 }
 
-test('independently verifies W07 D1-04 owners, seven source migrations, eight PG artifacts and PG18 evidence', () => {
+test('independently verifies W07 D1-04 owners, seven source migrations, nine PG artifacts and PG18 evidence', () => {
   const result = verifyD104SharedRunnerReview({ readSource })
   assert.equal(result.status, 'D1_04_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
   assert.deepEqual(result.physicalTablesByWorker, { W07: 24 })
@@ -88,6 +113,15 @@ test('independently verifies W07 D1-04 owners, seven source migrations, eight PG
     migration: 6,
   }])
   assert.equal(result.safety.remoteApplyReady, false)
+})
+
+test('fails closed if the single-article migration does not admit the contract item type', () => {
+  const artifactPath = 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql'
+  const source = overrideSource(artifactPath, (text) => text.replaceAll("'SINGLE_ARTICLE'", "'CONTENT_ONLY'"))
+  assert.throws(
+    () => verifyD104SharedRunnerReview({ readSource: source }),
+    /SINGLE_ARTICLE slice must only extend the existing order_lines item_type check constraint/,
+  )
 })
 
 test('fails closed if D1-04 shared manifest enables remote apply', () => {
