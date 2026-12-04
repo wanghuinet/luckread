@@ -278,7 +278,7 @@ describe('paid membership order fulfillment', () => {
     const f = fixture({
       order: { amount_minor: 1200, total_minor: 1200 },
       line: {
-        item_type: 'CONTENT', item_ref: offerId, item_version: '3',
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '3',
         unit_amount_minor: 1200, line_total_minor: 1200,
         item_snapshot_json: JSON.stringify(snapshot),
       },
@@ -297,7 +297,7 @@ describe('paid membership order fulfillment', () => {
       sourceId: 'commerce-order:ord_purchase_01:line:line_01',
       planId: null, offerId, sourceVersion: 3,
       entitlementKey: 'content.purchase',
-      resourceScopeType: 'CONTENT', resourceScopeId: contentId,
+      resourceScopeType: 'SINGLE_ARTICLE', resourceScopeId: contentId,
       effectiveAt: orderConfirmedAt, expiresAt: null, status: 'ACTIVE',
       correlationId: 'payment:pay_' + 'b'.repeat(26),
     });
@@ -314,15 +314,15 @@ describe('paid membership order fulfillment', () => {
     };
     const cases = [
       fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
-        item_type: 'CONTENT', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
         line_total_minor: 1200, item_snapshot_json: JSON.stringify({ ...valid, sellerId: 'creator_2' }),
       } }),
       fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
-        item_type: 'CONTENT', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
         line_total_minor: 1200, item_snapshot_json: JSON.stringify({ ...valid, rightsDecisionId: '' }),
       } }),
       fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
-        item_type: 'CONTENT', item_ref: offerId, item_version: '2', unit_amount_minor: 1200,
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '2', unit_amount_minor: 1200,
         line_total_minor: 1200, item_snapshot_json: JSON.stringify(valid),
       } }),
     ];
