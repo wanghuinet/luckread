@@ -191,6 +191,7 @@ const MODERATION_OPERATION_PERMISSIONS = {
   listJurisdictionPolicyReviews: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview' },
   reviewProviderCapability: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview' },
   listProviderCapabilityReviews: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview' },
+  submitRightsCommercialLicense: { permission: 'rights.commercial-license.submit.own', resourceType: 'RightsCommercialLicenseRequest' },
   reviewRightsCommercialLicense: { permission: 'rights.commercial-license.review', resourceType: 'RightsCommercialLicenseRequest' },
 } as const
 
@@ -205,7 +206,7 @@ const requireModerationPermission = (
   const required = MODERATION_OPERATION_PERMISSIONS[operationId]
   if (
     !/^L[0-8]$/.test(principal.layer) ||
-    Number(principal.layer.slice(1)) < (operationId === 'reviewMerchantMarket' || operationId === 'listMerchantMarketReviews' || operationId === 'reviewJurisdictionPolicy' || operationId === 'listJurisdictionPolicyReviews' || operationId === 'reviewProviderCapability' || operationId === 'listProviderCapabilityReviews' || operationId === 'reviewRightsCommercialLicense' ? 7 : 6) ||
+    Number(principal.layer.slice(1)) < (operationId === 'submitRightsCommercialLicense' ? 3 : operationId === 'reviewMerchantMarket' || operationId === 'listMerchantMarketReviews' || operationId === 'reviewJurisdictionPolicy' || operationId === 'listJurisdictionPolicyReviews' || operationId === 'reviewProviderCapability' || operationId === 'listProviderCapabilityReviews' || operationId === 'reviewRightsCommercialLicense' ? 7 : 6) ||
     !required ||
     request.headers.get('X-LuckRead-Authz-Decision') !== 'ALLOW' ||
     request.headers.get('X-LuckRead-Authz-Permission') !== required.permission ||
@@ -1280,6 +1281,8 @@ export default {
     if (request.method === 'POST' && url.pathname === '/internal/rights-commercial-licenses/submit') {
       try {
         const principal = requireW01Transport(request)
+        requireModerationPermission('submitRightsCommercialLicense',principal,request)
+        if (request.headers.get('X-LuckRead-Authz-Resource-Scope') !== 'own') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
         const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) throw new ModerationRuntimeError('PRECONDITION_REQUIRED',428)
         const body = await readBoundedAuditJson(request, 16_384) as Record<string,unknown>
