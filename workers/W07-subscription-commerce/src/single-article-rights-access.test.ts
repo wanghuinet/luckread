@@ -128,7 +128,7 @@ describe('W07 current W06 rights enforcement for single-article content access',
     const params = input(membership, finance, true)
     params.w06.fetch = vi.fn(async () => { throw new Error('unavailable') })
     await expect(enforceCurrentSingleArticleRightsForAccess(params)).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 })
-    expect(transition).not.toHaveBeenCalled()
+    expect(mocks.transition).not.toHaveBeenCalled()
   })
 
   it('fails closed for an order-line snapshot that no longer matches the requested content', async () => {
@@ -137,6 +137,6 @@ describe('W07 current W06 rights enforcement for single-article content access',
     const params = input(membership, finance, true)
     await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(false)
     expect(params.w06.fetch).not.toHaveBeenCalled()
-    expect(transition).not.toHaveBeenCalled()
+    expect(mocks.transition).not.toHaveBeenCalled()
   })
 })
