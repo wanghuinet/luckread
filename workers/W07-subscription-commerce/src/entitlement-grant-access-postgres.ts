@@ -49,7 +49,8 @@ export async function decideEntitlementGrantAccess(
 ): Promise<EntitlementGrantAccessDecision> {
   if (!input.beneficiaryId || !input.entitlementKey || !input.resourceScopeId ||
       !validDate(input.now) ||
-      (input.resourceScopeType !== 'CREATOR' && input.resourceScopeType !== 'CONTENT')) {
+      (input.resourceScopeType !== 'CREATOR' && input.resourceScopeType !== 'CONTENT') ||
+      (input.resourceScopeType === 'CONTENT' && (!input.resourceOwnerId || input.resourceOwnerId.length > 256))) {
     return { allowed: false, reason: 'RECONCILIATION_REQUIRED' }
   }
 
