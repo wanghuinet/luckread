@@ -270,6 +270,8 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
 
   expect(Object.keys(api).sort()).toEqual([
     'checkMembershipMarketEligibility',
+    'checkSingleArticleMarketEligibility',
+    'createArticleOfferDraft',
     'createMembershipOrder',
     'createMembershipPaymentIntent',
     'createSingleArticleOrder',
