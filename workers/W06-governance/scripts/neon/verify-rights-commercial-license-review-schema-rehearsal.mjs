@@ -46,7 +46,7 @@ try{
  const remaining=await client.query(`SELECT
  (SELECT count(*)::int FROM rights_commercial_license_requests WHERE request_id=$1)+
  (SELECT count(*)::int FROM rights_commercial_license_review_decisions WHERE decision_id=$2)+
- (SELECT count(*)::int FROM rights_commercial_license_request_idempotency WHERE applicant_user_id=$3 AS rows`,[marker+'-request',marker+'-decision',marker+'-applicant'])
+ (SELECT count(*)::int FROM rights_commercial_license_request_idempotency WHERE applicant_user_id=$3) AS rows`,[marker+'-request',marker+'-decision',marker+'-applicant'])
  checks.fixtureRollbackVerified=remaining.rows[0].rows===0
  assert.ok(checks.updateRejected&&checks.deleteRejected&&checks.fixtureRollbackVerified)
  const version=Number((await client.query('SHOW server_version_num')).rows[0].server_version_num.toString().slice(0,2))
