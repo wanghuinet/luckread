@@ -116,7 +116,7 @@ describe('shared Demo commerce pricing resolver', () => {
 
     expect(result).toEqual(priced);
     expect(resolveItems).toHaveBeenCalledTimes(1);
-    expect(resolveItems).toHaveBeenCalledWith(membershipPool, input);
+    expect(resolveItems).toHaveBeenCalledWith(membershipPool, financePool, input);
     expect(resolveItems).not.toHaveBeenCalledWith(membershipPool, financePool, renewalInput);
   });
 });
