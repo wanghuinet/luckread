@@ -479,7 +479,7 @@ export async function runD104RemoteApply({
 
     const finalRows = await readLedgerRows(client)
     assertD104LedgerRows(manifest, plan, finalRows)
-    if (finalRows.length !== plan.entries.length) fail('D1-04 runner did not commit all six ordered W07 migrations')
+    if (finalRows.length !== plan.entries.length) fail('D1-04 runner did not commit all nine ordered W07 migrations')
     const catalog = await verifyFinalCatalog(client, manifest, plan)
     const report = {
       reportType: 'NEON_D1_04_SCHEMA_ONLY_RUNNER_REMOTE_POSTFLIGHT',
