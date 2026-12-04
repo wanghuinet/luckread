@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import {
-  ArticleOfferError, createArticleOfferDraftPostgres, getOwnedArticleOfferPostgres,
+  createArticleOfferDraftPostgres, getOwnedArticleOfferPostgres,
   reviseArticleOfferPostgres, type ArticleOfferCommand,
 } from './article-offer-postgres.js'
 
