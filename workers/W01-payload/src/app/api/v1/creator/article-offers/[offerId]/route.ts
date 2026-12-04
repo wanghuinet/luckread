@@ -1,3 +1,77 @@
+import {
+  TrafficLimitError,
+  enforceW01WriteAccountRateLimit,
+  enforceW01WriteEndpointRateLimit,
+  enforceW01WriteRateLimit,
+  rateLimitResponse,
+} from '../../../../../../auth/traffic-limit.js'
+import { callW08Creator, W08CreatorClientError } from '../../../../../../auth/w08-creator-client.js'
+import { callW03Content, resolveCookieContentPrincipal, resolveVerifiedContentCreatorId, W03ContentClientError } from '../../../../../../content/w03-content-client.js'
+import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../subscription/w07-subscription-client.js'
+
+type RouteContext = { params: Promise<{ offerId: string }> }
+const errorResponse = (status: number, code: string, message: string) =>
+  Response.json({ error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` },
+    { status, headers: { 'cache-control': 'no-store' } })
+
+function isResponse(value: unknown): value is Response { return value instanceof Response }
+
+async function readBoundedBody(request: Request): Promise<unknown | Response> {
+  const declaredLength = Number(request.headers.get('content-length') ?? '0')
+  if (Number.isFinite(declaredLength) && declaredLength > 16_384) return errorResponse(400, 'VALIDATION_FAILED', 'Article offer update is too large')
+  if (!request.body) return errorResponse(400, 'VALIDATION_FAILED', 'A JSON article offer update is required')
+  const reader = request.body.getReader(), chunks: Uint8Array[] = []
+  let byteLength = 0
+  try {
+    while (true) {
+      const part = await reader.read()
+      if (part.done) break
+      byteLength += part.value.byteLength
+      if (byteLength > 16_384) { await reader.cancel(); return errorResponse(400, 'VALIDATION_FAILED', 'Article offer update is too large') }
+      chunks.push(part.value)
+    }
+  } catch { return errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON article offer update is required') }
+  const bytes = new Uint8Array(byteLength); let offset = 0
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
+  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown }
+  catch { return errorResponse(400, 'VALIDATION_FAILED', 'A valid JSON article offer update is required') }
+}
+
+async function authorizeUpdate(request: Request, ownerId: string, layer: string): Promise<Response | null> {
+  const headers = new Headers(request.headers); headers.delete('host'); headers.delete('content-length')
+  headers.set('content-type', 'application/json; charset=utf-8')
+  const response = await callW08Creator(new Request(request.url, {
+    method: 'POST', headers,
+    body: JSON.stringify({ action: 'article.offer.update.own', resourceType: 'ArticleOffer', resourceAttributes: { ownerId } }),
+  }), '/internal/authz/check-permission', 'POST')
+  if (!response.ok) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization unavailable')
+  const envelope: unknown = await response.json().catch((): null => null)
+  const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+    ? (envelope as { data?: Record<string, unknown> }).data : undefined
+  return data?.decision === 'ALLOW' && data.action === 'article.offer.update.own' &&
+    data.resourceType === 'ArticleOffer' && data.policyVersion === 'casl-l0-l8-v1' && data.layer === layer
+    ? null : errorResponse(403, 'PERMISSION_DENIED', 'Single-article offer update permission required')
+}
+
+async function readCanonicalArticle(request: Request, principal: { userId: string; layer: string | null; verified?: boolean },
+  creatorId: string, contentId: string, expectedCreatorId: string): Promise<{ version: string } | Response> {
+  const response = await callW03Content({
+    request, pathname: `/internal/content/contents/${encodeURIComponent(contentId)}`,
+    method: 'GET', principal, verifiedCreatorId: creatorId,
+  })
+  if (!response.ok) return response
+  const value: unknown = await response.json().catch((): null => null)
+  const data = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : undefined
+  if (!data || data.id !== contentId || data.ownerUserId !== principal.userId ||
+      data.creatorId !== expectedCreatorId || data.contentType !== 'article' ||
+      data.state !== 'PUBLISHED' || data.accessMode !== 'MEMBERS_ONLY' ||
+      !Number.isSafeInteger(data.version) || Number(data.version) < 1) {
+    return errorResponse(412, 'CONTENT_NOT_ELIGIBLE', 'The canonical article is no longer eligible for a single-purchase offer')
+  }
+  return { version: String(data.version) }
+}
+
+/** Public buyer read exposes only an active offer and its server-priced terms. */
 /** Revisions are bound to the current W03 article version, never to client-supplied content identity. */
 export async function PATCH(request: Request, context: RouteContext): Promise<Response> {
   try {
@@ -41,7 +115,7 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Re
     const current = currentEnvelope && typeof currentEnvelope === 'object' && !Array.isArray(currentEnvelope)
       ? (currentEnvelope as { data?: Record<string, unknown> }).data : undefined
     if (!current || current.offerId !== offerId || current.creatorId !== creatorId ||
-        typeof current.contentId !== 'string' || current.status !== 'DRAFT') {
+        typeof current.contentId !== 'string' || !['DRAFT', 'RIGHTS_PENDING', 'READY_TO_PUBLISH'].includes(String(current.status))) {
       return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Editable article offer not found')
     }
 
