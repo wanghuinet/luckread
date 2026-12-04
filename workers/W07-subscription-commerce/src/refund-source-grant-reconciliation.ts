@@ -14,6 +14,9 @@ type OrderLineRow = Readonly<{
   item_type: string
   quantity: string | number
   line_total_minor: string | number
+  item_ref?: string
+  item_version?: string
+  item_snapshot_json?: string
 }>
 type SubscriptionRow = Readonly<{
   subscription_id: string
@@ -29,6 +32,9 @@ type GrantRow = Readonly<{
   beneficiary_id: string
   owner_type: string
   owner_id: string
+  entitlement_key?: string
+  resource_scope_type?: string
+  resource_scope_id?: string
 }>
 
 export type RefundSourceGrantReconciliationResult = Readonly<{
@@ -44,6 +50,77 @@ function safeInteger(value: unknown): number | null {
 function validId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 256 &&
     value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value)
+}
+
+type SingleArticleRefundSnapshot = Readonly<{
+  offerId: string; offerVersion: number; contentId: string; contentVersion: string;
+  creatorId: string; sellerRole: string; sellerId: string; entitlementKey: string;
+  sourceType: string; rightsDecisionId: string; rightsDecisionVersion: number;
+}>
+async function reconcileSingleArticlePurchaseGrant(
+  membershipPool: W07WebhookPostgresPool,
+  orderId: string,
+  customerId: string,
+  line: OrderLineRow,
+  terminalStatus: 'REFUNDED' | 'REVOKED',
+  reason: string,
+  idempotencyPrefix: string,
+  correlationId: string,
+  now: string,
+): Promise<RefundSourceGrantReconciliationResult> {
+  if (line.item_type !== 'CONTENT' || !validId(line.order_line_id) ||
+      safeInteger(line.quantity) !== 1 || safeInteger(line.line_total_minor) === null ||
+      !validId(line.item_ref) || !line.item_version || !line.item_snapshot_json) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_LINE_INVALID' }
+  }
+  let raw: unknown
+  try { raw = JSON.parse(line.item_snapshot_json) as unknown } catch {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_SNAPSHOT_INVALID' }
+  }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_SNAPSHOT_INVALID' }
+  }
+  const snapshot = raw as Record<string, unknown>
+  if (snapshot.offerId !== line.item_ref || snapshot.offerVersion !== Number(line.item_version) ||
+      !validId(snapshot.contentId) || !validId(snapshot.contentVersion) ||
+      !validId(snapshot.creatorId) || snapshot.sellerRole !== 'CREATOR' ||
+      snapshot.sellerId !== snapshot.creatorId || snapshot.entitlementKey !== 'content.purchase' ||
+      snapshot.sourceType !== 'SINGLE_CONTENT_PURCHASE' || !validId(snapshot.rightsDecisionId) ||
+      !Number.isSafeInteger(snapshot.rightsDecisionVersion) || Number(snapshot.rightsDecisionVersion) < 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_SNAPSHOT_MISMATCH' }
+  }
+  const sourceId = 'commerce-order:' + orderId + ':line:' + line.order_line_id
+  const grants = await membershipPool.query<GrantRow & Record<string, unknown>>(
+    'SELECT grant_id, status, version::text AS version, source_type, source_id, beneficiary_id, owner_type, owner_id, ' +
+    'entitlement_key, resource_scope_type, resource_scope_id FROM membership_entitlement_grants ' +
+    'WHERE source_type=$1 AND source_id=$2 AND beneficiary_id=$3 ORDER BY grant_id ASC LIMIT 2',
+    ['SINGLE_CONTENT_PURCHASE', sourceId, customerId],
+  )
+  if (grants.rows.length !== 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_GRANT_NOT_UNIQUE' }
+  }
+  const grant = grants.rows[0]
+  if (!validId(grant.grant_id) || grant.source_type !== 'SINGLE_CONTENT_PURCHASE' ||
+      grant.source_id !== sourceId || grant.beneficiary_id !== customerId ||
+      grant.owner_type !== 'CREATOR' || grant.owner_id !== snapshot.creatorId ||
+      grant.entitlement_key !== 'content.purchase' || grant.resource_scope_type !== 'CONTENT' ||
+      grant.resource_scope_id !== snapshot.contentId ||
+      !Number.isSafeInteger(Number(grant.version)) || Number(grant.version) < 1) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_GRANT_IDENTITY_MISMATCH' }
+  }
+  if (grant.status === terminalStatus || grant.status === 'EXPIRED' || grant.status === 'REVOKED' || grant.status === 'REFUNDED') {
+    return { outcome: 'ALREADY_APPLIED', grantCount: 1 }
+  }
+  if (!['PENDING', 'ACTIVE', 'SUSPENDED'].includes(grant.status)) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'CONTENT_PURCHASE_GRANT_STATUS_UNSUPPORTED' }
+  }
+  await transitionEntitlementGrant(membershipPool, {
+    grantId: grant.grant_id, expectedVersion: Number(grant.version), status: terminalStatus,
+    reason, actorId: null,
+    idempotencyKey: idempotencyPrefix + ':' + grant.grant_id,
+    correlationId, now,
+  })
+  return { outcome: 'APPLIED', grantCount: 1 }
 }
 
 /**
@@ -77,7 +154,7 @@ export async function reconcileSucceededRefundSourceGrants(
   }
 
   const lines = await financePool.query<OrderLineRow & Record<string, unknown>>(
-    'SELECT order_line_id, item_type, quantity::text AS quantity, line_total_minor::text AS line_total_minor ' +
+    'SELECT order_line_id, item_type, item_ref, item_version, item_snapshot_json, quantity::text AS quantity, line_total_minor::text AS line_total_minor ' +
     'FROM order_lines WHERE order_id = $1 ORDER BY order_line_id ASC LIMIT 2',
     [refund.order_id],
   )
@@ -87,6 +164,16 @@ export async function reconcileSucceededRefundSourceGrants(
   const line = lines.rows[0]
   const quantity = safeInteger(line.quantity)
   const lineAmount = safeInteger(line.line_total_minor)
+  if (line.item_type === 'CONTENT') {
+    if (quantity !== 1 || lineAmount === null || lineAmount !== refundAmount) {
+      return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_NOT_EXACT_CONTENT_LINE' }
+    }
+    return reconcileSingleArticlePurchaseGrant(
+      membershipPool, refund.order_id, refund.customer_id, line, 'REFUNDED',
+      'PROVIDER_REFUND_SUCCEEDED:' + refundId,
+      'refund-source-grant:' + refundId, 'refund:' + refundId, now,
+    )
+  }
   if (line.item_type !== 'MEMBERSHIP_PLAN' || !validId(line.order_line_id) ||
       quantity !== 1 || lineAmount === null || lineAmount !== refundAmount) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_NOT_EXACT_MEMBERSHIP_LINE' }
@@ -207,6 +294,16 @@ export async function reconcileLostDisputeSourceGrants(
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_ORDER_LINE_NOT_UNIQUE' }
   }
   const line = lines.rows[0]
+  if (line.item_type === 'CONTENT') {
+    if (safeInteger(line.quantity) !== 1 || safeInteger(line.line_total_minor) !== orderTotal) {
+      return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_NOT_EXACT_CONTENT_LINE' }
+    }
+    return reconcileSingleArticlePurchaseGrant(
+      membershipPool, payment.order_id, payment.customer_id, line, 'REVOKED',
+      'PROVIDER_DISPUTE_LOST:' + paymentId,
+      'dispute-lost-source-grant:' + paymentId, 'dispute-lost:' + paymentId, now,
+    )
+  }
   if (line.item_type !== 'MEMBERSHIP_PLAN' || !validId(line.order_line_id) ||
       safeInteger(line.quantity) !== 1 || safeInteger(line.line_total_minor) !== orderTotal) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_NOT_EXACT_MEMBERSHIP_LINE' }
