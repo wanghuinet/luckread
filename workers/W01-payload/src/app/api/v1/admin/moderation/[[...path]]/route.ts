@@ -51,7 +51,7 @@ async function readBoundedJson(request: Request, maxBytes: number): Promise<Boun
 }
 
 type RequiredModerationPermission = Readonly<{
-  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'provider.capability.review' | 'jurisdiction.policy.manage' | 'rights.commercial-license.review'
+  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'provider.capability.review' | 'jurisdiction.policy.manage' | 'rights_commercial_license.review'
   resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'ProviderCapabilityReview' | 'JurisdictionPolicy' | 'RightsCommercialLicenseRequest'
   reviewerScope?: 'platform'
 }>
@@ -131,14 +131,14 @@ const resolvePath = (segments: string[] | undefined): {
     return {
       pathname: '/admin/rights-commercial-licenses',
       needsBody: false,
-      permission: { permission: 'rights.commercial-license.review', resourceType: 'RightsCommercialLicenseRequest', reviewerScope: 'platform' },
+      permission: { permission: 'rights_commercial_license.review', resourceType: 'RightsCommercialLicenseRequest', reviewerScope: 'platform' },
     }
   }
   if (parts.length === 4 && parts[0] === 'rights-commercial-licenses' && parts[1] === 'reviews' && parts[3] === 'decision') {
     return {
       pathname: `/admin/rights-commercial-licenses/${encodeURIComponent(parts[2])}/decision`,
       needsBody: true,
-      permission: { permission: 'rights.commercial-license.review', resourceType: 'RightsCommercialLicenseRequest', reviewerScope: 'platform' },
+      permission: { permission: 'rights_commercial_license.review', resourceType: 'RightsCommercialLicenseRequest', reviewerScope: 'platform' },
     }
   }
   if (parts.length === 2 && parts[0] === 'merchant-market' && parts[1] === 'reviews') {
@@ -210,7 +210,7 @@ async function authorizeModerationRequest(
     result.resourceType !== required.resourceType ||
     result.policyVersion !== 'casl-l0-l8-v1' ||
     result.layer !== principal.layer ||
-    (['merchant.market.review', 'jurisdiction.policy.review', 'provider.capability.review', 'jurisdiction.policy.manage', 'rights.commercial-license.review'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
+    (['merchant.market.review', 'jurisdiction.policy.review', 'provider.capability.review', 'jurisdiction.policy.manage', 'rights_commercial_license.review'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
   ) {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
