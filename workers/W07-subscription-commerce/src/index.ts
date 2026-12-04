@@ -5,7 +5,12 @@ import { decideEntitlementGrantAccess } from './entitlement-grant-access-postgre
 import { createAdminComplimentaryGrant, AdminComplimentaryGrantError } from './admin-complimentary-grant-runtime.js'
 import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
-import { ArticleOfferError, publishArticleOfferPostgres } from './article-offer-postgres.js'
+import {
+  ArticleOfferError,
+  createArticleOfferDraftPostgres,
+  reviseArticleOfferPostgres,
+  publishArticleOfferPostgres,
+} from './article-offer-postgres.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 import { createMerchantOnboardingPostgres, MerchantOnboardingError } from './merchant-onboarding-postgres.js'
 import { declareCreatorMarketsPostgres, listCreatorMarketsPostgres, CreatorMarketDeclarationError } from './creator-market-declaration-postgres.js'
@@ -288,6 +293,112 @@ export default {
         requireLayer(request)
         const reconciliationResponse = await handleRevenueCatSubscriberReconciliationRequest(request, runtimeEnv)
         if (reconciliationResponse) return reconciliationResponse
+      }
+
+      if (new URL(request.url).pathname === '/internal/article-offers') {
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const actorId = requirePrincipal(request)
+        requireCreatorLayer(request)
+        const verifiedCreatorId = requireVerifiedCreatorId(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
+          throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED', 428)
+        }
+        const input = await readJsonBody(request)
+        const allowed = new Set(['contentId', 'contentVersion', 'priceMinor', 'currency', 'territoryCodes'])
+        if (!input || typeof input !== 'object' || Array.isArray(input) ||
+            Object.keys(input as Record<string, unknown>).length !== allowed.size ||
+            Object.keys(input as Record<string, unknown>).some(key => !allowed.has(key)) ||
+            typeof (input as Record<string, unknown>).contentId !== 'string' ||
+            typeof (input as Record<string, unknown>).contentVersion !== 'string' ||
+            !Number.isSafeInteger((input as Record<string, unknown>).priceMinor) ||
+            typeof (input as Record<string, unknown>).currency !== 'string' ||
+            !Array.isArray((input as Record<string, unknown>).territoryCodes)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        try {
+          const result = await createArticleOfferDraftPostgres(getW07MembershipPostgresPool(runtimeEnv), {
+            actorId, verifiedCreatorId, idempotencyKey,
+            input: {
+              contentId: (input as Record<string, unknown>).contentId as string,
+              creatorId: verifiedCreatorId,
+              contentVersion: (input as Record<string, unknown>).contentVersion as string,
+              priceMinor: Number((input as Record<string, unknown>).priceMinor),
+              currency: (input as Record<string, unknown>).currency as string,
+              territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
+            },
+            now: new Date().toISOString(),
+            requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
+          })
+          return json({ data: {
+            offerId: result.offerId, contentId: result.contentId, creatorId: result.creatorId,
+            status: result.status, version: result.version, currentVersion: result.currentVersion,
+            offer: result.offer, replayed: result.replayed,
+          }, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201, '"lr-offer-v' + result.version + '"')
+        } catch (error) {
+          if (error instanceof ArticleOfferError) return json({
+            error: { code: error.code, message: 'article offer draft was not admitted', details: {} },
+            requestId: crypto.randomUUID(),
+          }, error.status)
+          throw error
+        }
+      }
+
+      const articleOfferRevision = /^\/internal\/article-offers\/([^/]+)$/.exec(new URL(request.url).pathname)
+      if (request.method === 'PUT' && articleOfferRevision) {
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const actorId = requirePrincipal(request)
+        requireCreatorLayer(request)
+        const verifiedCreatorId = requireVerifiedCreatorId(request)
+        const match = /^"lr-offer-v([1-9][0-9]*)"$/.exec(request.headers.get('If-Match') ?? '')
+        if (!match) throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED', 428)
+        const input = await readJsonBody(request)
+        const allowed = new Set(['contentVersion', 'priceMinor', 'currency', 'territoryCodes'])
+        if (!input || typeof input !== 'object' || Array.isArray(input) ||
+            Object.keys(input as Record<string, unknown>).length !== allowed.size ||
+            Object.keys(input as Record<string, unknown>).some(key => !allowed.has(key)) ||
+            typeof (input as Record<string, unknown>).contentVersion !== 'string' ||
+            !Number.isSafeInteger((input as Record<string, unknown>).priceMinor) ||
+            typeof (input as Record<string, unknown>).currency !== 'string' ||
+            !Array.isArray((input as Record<string, unknown>).territoryCodes)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        try {
+          const result = await reviseArticleOfferPostgres(getW07MembershipPostgresPool(runtimeEnv), {
+            actorId, verifiedCreatorId, offerId: decodeURIComponent(articleOfferRevision[1]!),
+            expectedVersion: Number(match[1]),
+            input: {
+              contentVersion: (input as Record<string, unknown>).contentVersion as string,
+              priceMinor: Number((input as Record<string, unknown>).priceMinor),
+              currency: (input as Record<string, unknown>).currency as string,
+              territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
+            },
+            now: new Date().toISOString(),
+            requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
+          })
+          return json({ data: {
+            offerId: result.offerId, contentId: result.contentId, creatorId: result.creatorId,
+            status: result.status, version: result.version, currentVersion: result.currentVersion,
+            offer: result.offer, replayed: result.replayed,
+          }, requestId: crypto.randomUUID() }, 200, '"lr-offer-v' + result.version + '"')
+        } catch (error) {
+          if (error instanceof ArticleOfferError) return json({
+            error: { code: error.code, message: 'article offer revision was not admitted', details: {} },
+            requestId: crypto.randomUUID(),
+          }, error.status)
+          throw error
+        }
       }
 
       if (new URL(request.url).pathname === '/internal/article-offers/publish') {
