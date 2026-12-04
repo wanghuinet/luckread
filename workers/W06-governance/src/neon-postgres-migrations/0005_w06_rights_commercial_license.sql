@@ -1,6 +1,6 @@
 -- NEON_D1_03_W06_RIGHTS_COMMERCIAL_LICENSE_V1
--- W06 is the sole rights/licensing authority. This schema is additive and local-rehearsal
--- only until the shared D1-03 migration admission and remote release gates pass.
+-- W06 is the sole rights/licensing authority. Local rehearsal only until shared
+-- D1-03 migration admission and separate remote release authorization pass.
 -- W03 content and W07 commerce identifiers remain opaque; no cross-domain foreign keys.
 
 CREATE TABLE rights_records (
@@ -15,7 +15,7 @@ CREATE TABLE rights_records (
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX ix_rights_records_work_state ON rights_records(work_ref, verification_state, updated_at DESC);
+CREATE INDEX ix_rights_records_work_state ON rights_records(work_ref, content_version, verification_state, updated_at DESC);
 
 CREATE TABLE rights_commercial_licenses (
   license_id TEXT PRIMARY KEY NOT NULL,
@@ -36,7 +36,7 @@ CREATE TABLE rights_commercial_licenses (
   CHECK (expires_at IS NULL OR expires_at > effective_at)
 );
 CREATE INDEX ix_rights_commercial_licenses_lookup
-  ON rights_commercial_licenses(work_ref, licensor_ref, use_case, status, effective_at, expires_at);
+  ON rights_commercial_licenses(work_ref, content_version, licensor_ref, use_case, status, effective_at, expires_at);
 
 CREATE TABLE rights_license_decisions (
   decision_id TEXT PRIMARY KEY NOT NULL,
@@ -46,7 +46,7 @@ CREATE TABLE rights_license_decisions (
   content_version BIGINT NOT NULL CHECK (content_version >= 1),
   licensor_ref TEXT NOT NULL,
   use_case TEXT NOT NULL CHECK (use_case = 'SINGLE_ARTICLE_SALE'),
-  territory_code TEXT NOT NULL CHECK (territory_code = 'WORLDWIDE' OR territory_code ~ '^[A-Z]{2}(-[A-Z0-9]{1,8})?,
+  territory_code TEXT NOT NULL CHECK (territory_code = 'WORLDWIDE' OR territory_code ~ '^[A-Z]{2}(-[A-Z0-9]{1,8})?$'),
   outcome TEXT NOT NULL CHECK (outcome IN ('APPROVED','DENIED')),
   reason_code TEXT NOT NULL,
   evidence_version BIGINT NOT NULL CHECK (evidence_version >= 1),
@@ -56,7 +56,7 @@ CREATE TABLE rights_license_decisions (
   CHECK (expires_at IS NULL OR expires_at > effective_at)
 );
 CREATE INDEX ix_rights_license_decisions_exact
-  ON rights_license_decisions(work_ref, licensor_ref, use_case, territory_code, created_at DESC, decision_id DESC);
+  ON rights_license_decisions(work_ref, content_version, licensor_ref, use_case, territory_code, created_at DESC, decision_id DESC);
 
 CREATE FUNCTION w06_rights_license_decisions_immutable() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -73,32 +73,4 @@ FOR EACH ROW EXECUTE FUNCTION w06_rights_license_decisions_immutable();
 
 COMMENT ON TABLE rights_records IS 'W06 authoritative rights facts and provenance references; claimant registration alone is not verified ownership.';
 COMMENT ON TABLE rights_commercial_licenses IS 'W06 commercial license scope and lifecycle. Only APPROVED, current, evidence-backed records may authorize use.';
-COMMENT ON TABLE rights_license_decisions IS 'W06 append-only exact-scope rights decisions consumed by W07 through authenticated service transport.';
-),
-  outcome TEXT NOT NULL CHECK (outcome IN ('APPROVED','DENIED')),
-  reason_code TEXT NOT NULL,
-  evidence_version BIGINT NOT NULL CHECK (evidence_version >= 1),
-  effective_at TIMESTAMPTZ NOT NULL,
-  expires_at TIMESTAMPTZ,
-  created_at TIMESTAMPTZ NOT NULL,
-  CHECK (expires_at IS NULL OR expires_at > effective_at)
-);
-CREATE INDEX ix_rights_license_decisions_exact
-  ON rights_license_decisions(work_ref, licensor_ref, use_case, territory_code, created_at DESC, decision_id DESC);
-
-CREATE FUNCTION w06_rights_license_decisions_immutable() RETURNS trigger
-LANGUAGE plpgsql AS $$
-BEGIN
-  RAISE EXCEPTION 'rights license decisions are append-only' USING ERRCODE='23514';
-END;
-$$;
-CREATE TRIGGER rights_license_decisions_no_update
-BEFORE UPDATE ON rights_license_decisions
-FOR EACH ROW EXECUTE FUNCTION w06_rights_license_decisions_immutable();
-CREATE TRIGGER rights_license_decisions_no_delete
-BEFORE DELETE ON rights_license_decisions
-FOR EACH ROW EXECUTE FUNCTION w06_rights_license_decisions_immutable();
-
-COMMENT ON TABLE rights_records IS 'W06 authoritative rights facts and provenance references; claimant registration alone is not verified ownership.';
-COMMENT ON TABLE rights_commercial_licenses IS 'W06 commercial license scope and lifecycle. Only APPROVED, current, evidence-backed records may authorize use.';
-COMMENT ON TABLE rights_license_decisions IS 'W06 append-only exact-scope rights decisions consumed by W07 through authenticated service transport.';
+COMMENT ON TABLE rights_license_decisions IS 'W06 append-only exact-scope decisions bound to content version and territory, consumed by W07 through authenticated service transport.';
