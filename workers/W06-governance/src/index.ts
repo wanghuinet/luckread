@@ -18,7 +18,6 @@ import { createReport, ReportRuntimeError } from './report-runtime'
 import { MerchantMarketReviewStoreError, createPostgresMerchantMarketReviewStore } from './merchant-market-review-store-postgres.js'
 import { JurisdictionPolicyReviewError, createPostgresJurisdictionPolicyReviewStore, validPolicyEvidenceRefs, type PolicyEvidenceRef, type PolicyReviewTuple } from './jurisdiction-policy-review-store-postgres.js'
 import { ProviderCapabilityReviewError, createPostgresProviderCapabilityReviewStore, type ProviderCapabilityTuple, type ProviderCapabilityOutcome } from './provider-capability-review-store-postgres.js'
-import { RightsCommercialLicenseStoreError, createPostgresRightsCommercialLicenseStore } from './rights-commercial-license-store-postgres.js'
 import { RightsLicenseLifecycleError } from './rights-commercial-license-lifecycle-store-postgres.js'
 import {
   getW06AuditEventStore,
@@ -1337,25 +1336,19 @@ export default {
       try {
         const transport = requireW07Transport(request)
         if (transport.userId !== 'W07') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
-        const body = await readBoundedAuditJson(request, 8192) as Record<string, unknown>
+        const body = await readBoundedAuditJson(request,8192) as Record<string,unknown>
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
-            Object.keys(body).length !== 4 ||
-            typeof body.workRef !== 'string' || !Number.isSafeInteger(body.contentVersion) || Number(body.contentVersion) < 1 || typeof body.licensorRef !== 'string' ||
-            typeof body.territoryCode !== 'string') {
+            Object.keys(body).sort().join(',') !== ['workRef','contentVersion','licensorRef','territoryCode'].sort().join(',') ||
+            typeof body.workRef !== 'string' || !Number.isSafeInteger(body.contentVersion) ||
+            typeof body.licensorRef !== 'string' || typeof body.territoryCode !== 'string') {
           throw new ModerationRuntimeError('VALIDATION_FAILED',400)
         }
-        const result = await createPostgresRightsCommercialLicenseStore(getW06ModerationPostgresPool(env)).verifyAndRecord({
-          decisionId: 'rld_' + crypto.randomUUID().replaceAll('-', ''),
-          workRef: body.workRef,
-          contentVersion: Number(body.contentVersion),
-          licensorRef: body.licensorRef,
-          territoryCode: body.territoryCode,
-          at: new Date().toISOString(),
+        const result = await getW06RightsLicenseLifecycleStore(env).verify({
+          workRef:body.workRef,contentVersion:Number(body.contentVersion),licensorRef:body.licensorRef,
+          territoryCode:body.territoryCode,at:new Date().toISOString(),
         })
-        return json({ data: result, requestId: transport.requestId })
-      } catch (error) {
-        return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim())
-      }
+        return json({data:result,requestId:transport.requestId})
+      } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
     }
 
     if (request.method === 'POST' && url.pathname === '/internal/merchant-market-reviews/submit') {
