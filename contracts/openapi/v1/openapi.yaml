@@ -2624,9 +2624,7 @@ paths:
         current immutable price/currency/territory terms; drafts and internal
         rights evidence are never exposed.
       operationId: getActiveSingleArticleOffer
-      security:
-        - bearerAuth: []
-        - sessionCookieAuth: []
+      security: []
       x-luckread-runtime-status: CONTRACTED_PARTIAL
       responses:
         '200': { description: Active offer and server-priced terms. }
