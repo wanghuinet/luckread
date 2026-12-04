@@ -26,6 +26,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
         typeof data.contentId !== 'string' || !data.contentId.trim() ||
         typeof data.creatorId !== 'string' || !data.creatorId.trim() ||
         !Number.isSafeInteger(data.currentVersion) || Number(data.currentVersion) < 1 ||
+        !Number.isSafeInteger(data.version) || Number(data.version) < 1 ||
         !offer || offer.version !== data.currentVersion ||
         !Number.isSafeInteger(offer.priceMinor) || Number(offer.priceMinor) < 1 ||
         typeof offer.currency !== 'string' || !/^[A-Z]{3}$/.test(offer.currency) ||
