@@ -420,6 +420,7 @@ export type PublishArticleOfferCommand = Readonly<{
   verifiedCreatorId: string
   offerId: string
   expectedVersion: number
+  idempotencyKey: string
   now: string
   requestId: string
   correlationId: string
@@ -601,15 +602,66 @@ export async function publishArticleOfferPostgres(
   if (!clean(command.actorId) || !clean(command.verifiedCreatorId) ||
       !clean(command.offerId) ||
       !Number.isSafeInteger(command.expectedVersion) || command.expectedVersion < 1 ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(command.idempotencyKey) ||
       !iso(command.now) || !clean(command.requestId) || !clean(command.correlationId) ||
       !command.w06 || typeof command.w06.fetch !== 'function') {
     throw new ArticleOfferError('VALIDATION_FAILED', 400)
   }
-
+  const fingerprint = await digest(JSON.stringify({
+    offerId: command.offerId, expectedVersion: command.expectedVersion,
+  }))
+  const keyHash = await digest(command.idempotencyKey)
   const client = await command.pool.connect()
   let open = false
   try {
     await client.query('BEGIN'); open = true
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+      command.actorId + '\\u0000' + keyHash,
+    ])
+    const prior = await client.query<Row>(
+      `SELECT request_fingerprint, offer_id, offer_version, response_json
+         FROM article_offer_idempotency_receipts
+        WHERE actor_id=$1 AND idempotency_key_hash=$2 FOR UPDATE`,
+      [command.actorId, keyHash],
+    )
+    if (prior.rows[0]) {
+      const receipt = prior.rows[0]
+      if (receipt.request_fingerprint !== fingerprint || receipt.offer_id !== command.offerId) {
+        throw new ArticleOfferError('CONFLICT', 409)
+      }
+      const aggregateResult = await client.query<Row>(
+        `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
+                to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
+           FROM article_offers WHERE offer_id=$1`,
+        [command.offerId],
+      )
+      const aggregate = aggregateResult.rows[0]
+      if (!aggregate || String(aggregate.creator_id) !== command.verifiedCreatorId) {
+        throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+      }
+      let replay: unknown
+      try { replay = typeof receipt.response_json === 'string' ? JSON.parse(receipt.response_json) : receipt.response_json }
+      catch { throw new ArticleOfferError('INTEGRITY_VIOLATION', 500) }
+      if (!replay || typeof replay !== 'object' || Array.isArray(replay)) {
+        throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+      }
+      const replayData = replay as Record<string, unknown>
+      if (replayData.status !== 'ACTIVE' || !Number.isSafeInteger(replayData.version) ||
+          !Number.isSafeInteger(replayData.currentVersion)) {
+        throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+      }
+      const offer = await readVersion(client, command.offerId, Number(receipt.offer_version))
+      await client.query('COMMIT'); open = false
+      return {
+        offerId: command.offerId, contentId: String(aggregate.content_id), creatorId: String(aggregate.creator_id),
+        currentVersion: Number(replayData.currentVersion), status: 'ACTIVE',
+        version: Number(replayData.version), createdBy: String(aggregate.created_by),
+        createdAt: String(aggregate.created_at), updatedAt: String(aggregate.updated_at),
+        offer, replayed: true,
+      }
+    }
+
     const locked = await client.query<Row>(
       `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
               to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
@@ -623,7 +675,7 @@ export async function publishArticleOfferPostgres(
     if (Number(current.version) !== command.expectedVersion) {
       throw new ArticleOfferError('PRECONDITION_FAILED', 412)
     }
-    if (String(current.status) !== 'DRAFT' && String(current.status) !== 'RIGHTS_PENDING' && String(current.status) !== 'READY_TO_PUBLISH') {
+    if (String(current.status) !== 'RIGHTS_PENDING' && String(current.status) !== 'READY_TO_PUBLISH') {
       throw new ArticleOfferError('CONFLICT', 409)
     }
     const versionResult = await client.query<Row>(
@@ -696,8 +748,6 @@ export async function publishArticleOfferPostgres(
         approvedDecisionVersion = Number(decision.requestVersion)
       } else if (approvedDecisionId !== decision.decisionId ||
                  approvedDecisionVersion !== Number(decision.requestVersion)) {
-        // The immutable ArticleOffer version stores one exact W06 decision.
-        // Different per-territory decisions must not be silently collapsed.
         throw new ArticleOfferError('PRECONDITION_FAILED', 412)
       }
     }
@@ -706,7 +756,9 @@ export async function publishArticleOfferPostgres(
     }
 
     const nextVersion = Number(current.current_version) + 1
-    const nextAggregateVersion = Number(current.version) + 1
+    const rightsPending = String(current.status) === 'RIGHTS_PENDING'
+    const readyAggregateVersion = Number(current.version) + (rightsPending ? 1 : 0)
+    const nextAggregateVersion = readyAggregateVersion + 1
     await client.query(
       `INSERT INTO article_offer_versions
         (offer_id, offer_version, content_version, price_minor, currency, territory_codes_json,
@@ -716,20 +768,37 @@ export async function publishArticleOfferPostgres(
         JSON.stringify([...draft.territoryCodes].sort()), approvedDecisionId,
         approvedDecisionVersion, draft.priceDecisionRef, command.actorId, command.now],
     )
+    if (rightsPending) {
+      await client.query(
+        `UPDATE article_offers SET status='READY_TO_PUBLISH', version=$2, updated_at=$3::timestamptz
+          WHERE offer_id=$1 AND version=$4`,
+        [command.offerId, readyAggregateVersion, command.now, command.expectedVersion],
+      )
+      await client.query(
+        `INSERT INTO article_offer_audit
+          (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
+           request_id, correlation_id, occurred_at, metadata_json)
+         VALUES ($1,$2,$3,$4,'RIGHTS_APPROVED','RIGHTS_PENDING','READY_TO_PUBLISH',$5,$6,$7::timestamptz,$8::jsonb)`,
+        ['aoe_' + await digest(command.offerId + '\\u0000RIGHTS_APPROVED\\u0000' + readyAggregateVersion),
+          command.offerId, Number(current.current_version), command.actorId, command.requestId,
+          command.correlationId, command.now,
+          JSON.stringify({ rightsDecisionId: approvedDecisionId, rightsDecisionVersion: approvedDecisionVersion })],
+      )
+    }
     await client.query(
       `UPDATE article_offers
           SET current_version=$2, status='ACTIVE', version=$3, updated_at=$4::timestamptz
         WHERE offer_id=$1 AND version=$5`,
-      [command.offerId, nextVersion, nextAggregateVersion, command.now, command.expectedVersion],
+      [command.offerId, nextVersion, nextAggregateVersion, command.now, readyAggregateVersion],
     )
     await client.query(
       `INSERT INTO article_offer_audit
         (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
          request_id, correlation_id, occurred_at, metadata_json)
-       VALUES ($1,$2,$3,$4,'PUBLISHED',$5,'ACTIVE',$6,$7,$8::timestamptz,$9::jsonb)`,
-      ['aoe_' + await digest(command.offerId + '\u0000PUBLISHED\u0000' + nextVersion),
-        command.offerId, nextVersion, command.actorId, String(current.status),
-        command.requestId, command.correlationId, command.now,
+       VALUES ($1,$2,$3,$4,'PUBLISHED','READY_TO_PUBLISH','ACTIVE',$5,$6,$7::timestamptz,$8::jsonb)`,
+      ['aoe_' + await digest(command.offerId + '\\u0000PUBLISHED\\u0000' + nextVersion),
+        command.offerId, nextVersion, command.actorId, command.requestId,
+        command.correlationId, command.now,
         JSON.stringify({ rightsDecisionId: approvedDecisionId, rightsDecisionVersion: approvedDecisionVersion })],
     )
     const published: ArticleOfferVersion = {
@@ -737,6 +806,16 @@ export async function publishArticleOfferPostgres(
       rightsDecisionVersion: approvedDecisionVersion, createdBy: command.actorId,
       createdAt: command.now,
     }
+    await client.query(
+      `INSERT INTO article_offer_idempotency_receipts
+        (receipt_id, actor_id, idempotency_key_hash, request_fingerprint, offer_id,
+         offer_version, response_json, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::timestamptz)`,
+      ['aor_' + await digest(command.actorId + '\\u0000' + keyHash), command.actorId,
+        keyHash, fingerprint, command.offerId, nextVersion,
+        JSON.stringify({ status: 'ACTIVE', version: nextAggregateVersion, currentVersion: nextVersion }),
+        command.now],
+    )
     await client.query('COMMIT'); open = false
     return {
       offerId: command.offerId, contentId: draft.contentId, creatorId: draft.creatorId,
