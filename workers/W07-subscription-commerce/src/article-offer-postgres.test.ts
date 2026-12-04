@@ -294,6 +294,48 @@ describe('W07 ArticleOffer rights-gated publication', () => {
     expect(client.release).toHaveBeenCalledOnce()
   })
 
+  it('replays a published offer without re-verifying or appending another version', async () => {
+    const key = 'publish-article-01'
+    const hash = async (value: string) => {
+      const bytes = new TextEncoder().encode(value)
+      const digest = await crypto.subtle.digest('SHA-256', bytes)
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
+    }
+    const fingerprint = await hash(JSON.stringify({ offerId: 'aof_publish', expectedVersion: 1 }))
+    const keyHash = await hash(key)
+    const calls: string[] = []
+    const client = {
+      query: vi.fn(async (sql: string) => {
+        calls.push(sql)
+        if (sql.includes('FROM article_offer_idempotency_receipts')) return { rows: [{
+          request_fingerprint: fingerprint, offer_id: 'aof_publish', offer_version: 2,
+          response_json: { status: 'ACTIVE', version: 3, currentVersion: 2 },
+        }] }
+        if (sql.includes('FROM article_offers WHERE offer_id=$1')) return { rows: [{
+          offer_id: 'aof_publish', content_id: 'content_01', creator_id: 'creator_user_01',
+          current_version: 2, status: 'ACTIVE', version: 3, created_by: 'creator_user_01',
+          created_at: '2026-12-04T10:00:00.000Z', updated_at: '2026-12-04T11:00:00.000Z',
+        }] }
+        if (sql.includes('FROM article_offer_versions v JOIN article_offers')) return { rows: [storedVersion({
+          offer_id: 'aof_publish', offer_version: 2,
+          rights_decision_id: 'rld_approved_123456', rights_decision_version: 2,
+        })] }
+        return { rows: [], rowCount: 1 }
+      }),
+      release: vi.fn(),
+    }
+    const pool = { query: vi.fn(), connect: vi.fn(async () => client) } as unknown as W07WebhookPostgresPool
+    const w06 = { fetch: vi.fn(async () => { throw new Error('replay must not call W06') }) }
+    const result = await publishArticleOfferPostgres({
+      ...publishCommand(pool, w06), idempotencyKey: key,
+    })
+    expect(result).toMatchObject({ status: 'ACTIVE', version: 3, currentVersion: 2, replayed: true })
+    expect(w06.fetch).not.toHaveBeenCalled()
+    expect(calls.some(sql => sql.includes('INSERT INTO article_offer_versions'))).toBe(false)
+    expect(calls).toContain('COMMIT')
+    expect(keyHash).toHaveLength(64)
+  })
+
   it('fails closed when one territory has no current approved decision', async () => {
     const calls: Array<{ sql: string; values: unknown[] }> = []
     const client = {
