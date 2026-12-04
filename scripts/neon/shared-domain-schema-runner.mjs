@@ -379,7 +379,10 @@ export function buildDomainPlan(manifest, {
     }
 
     const effects = extractSqlEffects(body)
-    if (effects.tables.length === 0 && effects.alteredTables.length === 0 && effects.functions.length === 0) fail('SQL artifact declares no table or function effect: ' + relativePath)
+    if (effects.tables.length === 0 && effects.alteredTables.length === 0 &&
+        !(effects.functions.length > 0 && effects.functions.every((name) => effects.replacedFunctions.includes(name)))) {
+      fail('SQL artifact declares no table or reviewed function-replacement effect: ' + relativePath)
+    }
     for (const name of effects.alteredTables) {
       if (!allTables.has(name)) fail('SQL artifact alters a table not previously declared by this domain: ' + name)
     }
