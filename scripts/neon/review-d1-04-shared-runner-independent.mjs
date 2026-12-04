@@ -24,6 +24,7 @@ const contractPaths = [
   'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json',
   'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json',
   'contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json',
+  'contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json',
 ]
 const sourcePaths = [
   'workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql',
@@ -44,6 +45,7 @@ const artifactPaths = [
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0007_w07_d1_04_merchant_seller.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql',
+  'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql',
 ]
 const generatorPaths = [
   'workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.mjs',
@@ -70,6 +72,8 @@ const merchantSellerSupportingPaths = [
   'docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md',
   'docs/118-MERCHANT-SELLER-DATA-CONTRACT-v1.0.md',
   'docs/121-MERCHANT-SELLER-PERMISSION-AND-SECURITY-CONTRACT-v1.0.md',
+  'workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts',
+  'workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts',
 ]
 const templatePaths = [
   'workers/W07-subscription-commerce/scripts/neon-d1-04/templates/w07-order-payment-postgres.sql',
@@ -100,6 +104,7 @@ const expectedIds = [
   'd1-04-w07-merchant-seller-schema-v1',
   'd1-04-w07-jurisdiction-policy-admission-receipts-v1',
   'd1-04-w07-single-article-order-line-type-v1',
+  'd1-04-w07-paid-article-market-admission-v1',
 ]
 const seedTable = 'subscription_renewal_scheduler_state'
 const expectedSeed = {
@@ -211,7 +216,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const pins = review.review?.reviewedSourcePins
-  if (!Array.isArray(pins) || pins.length !== 54) fail('review must pin all W07 contracts, seven D1 sources, nine PG artifacts, generators, tests, templates and supporting schema rehearsal sources')
+  if (!Array.isArray(pins) || pins.length !== 58) fail('review must pin all W07 contracts, seven D1 sources, ten PG artifacts, generators, tests, templates and supporting schema/runtime sources')
   const pinnedPaths = new Set()
   for (const pin of pins) {
     if (!pin || typeof pin.path !== 'string' || pinnedPaths.has(pin.path) ||
@@ -319,10 +324,10 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       if (!sameSet(entrySources,sourcePaths.slice(0,2))) {
         fail('W07 initial order/payment artifact must map to source migrations 0001 and 0002')
       }
-    } else if (index === 6 || index === 7 || index === 8) {
+    } else if (index === 6 || index === 7 || index === 8 || index === 9) {
       if (entrySources.length !== 0 ||
           !sameSet(entry.sourceContracts ?? [],merchantSourceContractsForReview(contract)) ||
-          contract.scope?.migrationKind !== (index === 8 ? 'NEW_W07_POSTGRESQL_CONSTRAINT_ONLY_SCHEMA_SLICE' : 'NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION')) {
+          contract.scope?.migrationKind !== (index === 8 ? 'NEW_W07_POSTGRESQL_CONSTRAINT_ONLY_SCHEMA_SLICE' : index === 9 ? 'NEW_W07_POSTGRESQL_FUNCTION_REPLACEMENT_SCHEMA_SLICE' : 'NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION')) {
         fail('W07 PostgreSQL-native migration must be linked to its exact schema source contracts without inventing a D1 source migration')
       }
     } else if (entrySources.length !== 1 ||
@@ -460,8 +465,11 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     const sliceTableMatch = index === 0
       ? effects.tables.every((table) => Object.hasOwn(contract.schema?.tables ?? {},table))
       : sameSet(effects.tables,contract.scope?.includedTables)
-    const constraintOnlySlice = index === 8 && effects.tables.length === 0 &&
-      contract.scope?.migrationKind === 'NEW_W07_POSTGRESQL_CONSTRAINT_ONLY_SCHEMA_SLICE';
+    const constraintOnlySlice = (index === 8 && effects.tables.length === 0 &&
+      contract.scope?.migrationKind === 'NEW_W07_POSTGRESQL_CONSTRAINT_ONLY_SCHEMA_SLICE') ||
+      (index === 9 && effects.tables.length === 0 && effects.functions.length === 1 &&
+       effects.replacedFunctions.includes('w07_d104_merchant_seller_guard') &&
+       contract.scope?.migrationKind === 'NEW_W07_POSTGRESQL_FUNCTION_REPLACEMENT_SCHEMA_SLICE');
     if (!sliceTableMatch) {
       fail('W07 PostgreSQL artifact tables do not match slice contract: ' + entries[index].artifactPaths[0])
     }
@@ -469,6 +477,13 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
         !sql.includes('DROP CONSTRAINT order_lines_item_type_check') ||
         !sql.includes("'SINGLE_ARTICLE'"))) {
       fail('D1-04 SINGLE_ARTICLE slice must only extend the existing order_lines item_type check constraint')
+    }
+    if (index === 9 && (effects.functions.length !== 1 ||
+        effects.functions[0] !== 'w07_d104_merchant_seller_guard' ||
+        !effects.replacedFunctions.includes('w07_d104_merchant_seller_guard') ||
+        !sql.includes("p.product_type IN ('PAID_ARTICLE','MEMBERSHIP','SUBSCRIPTION')") ||
+        !sql.includes("'DIGITAL_GOODS'") || !sql.includes("p.transaction_type='INITIAL'"))) {
+      fail('D1-04 PAID_ARTICLE slice must replace only the W07 guard and require DIGITAL_GOODS plus current INITIAL policy')
     }
     if (effects.foreignKeys.length !== 0) {
       fail('D1-04 W07 artifact must not create any foreign keys: ' + entries[index].artifactPaths[0])
@@ -514,7 +529,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     })
   }
 
-  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables,...contracts[8].scope.includedTables]
+  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables,...contracts[8].scope.includedTables,...contracts[9].scope.includedTables]
   if (allTables.length !== 24 ||
       !sameSet(allTables,expectedFinalTables) ||
       new Set(allIndexes).size !== 44 ||
