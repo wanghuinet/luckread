@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import {
   createArticleOfferDraftPostgres, getOwnedArticleOfferPostgres,
-  reviseArticleOfferPostgres, publishArticleOfferPostgres, type ArticleOfferCommand,
+  reviseArticleOfferPostgres, publishArticleOfferPostgres,
+  markArticleOfferRightsPendingPostgres, suspendArticleOfferPostgres, type ArticleOfferCommand,
 } from './article-offer-postgres.js'
 
 const command: ArticleOfferCommand = {
@@ -158,6 +159,75 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
   })
 })
 
+
+describe('W07 ArticleOffer rights-pending and suspension lifecycle', () => {
+  it('moves a draft to RIGHTS_PENDING and records the exact W06 request reference', async () => {
+    const f = mockPool(async (sql) => {
+      if (sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')) return { rows: [{
+        offer_id: 'aof_test', content_id: 'content_01', creator_id: 'creator_user_01',
+        current_version: 1, status: 'DRAFT', version: 1, created_by: 'creator_user_01',
+        created_at: command.now, updated_at: command.now,
+      }] }
+      if (sql.includes('FROM article_offer_versions WHERE offer_id=$1')) return { rows: [storedVersion()] }
+      return { rows: [], rowCount: 1 }
+    })
+    const result = await markArticleOfferRightsPendingPostgres(f.pool, {
+      actorId: 'creator_user_01', verifiedCreatorId: 'creator_user_01',
+      offerId: 'aof_test', expectedVersion: 1, rightsRequestId: 'rlrq_' + 'a'.repeat(32),
+      now: '2026-12-04T11:00:00.000Z', requestId: 'request_rights', correlationId: 'correlation_rights',
+    })
+    expect(result).toMatchObject({ status: 'RIGHTS_PENDING', version: 2, currentVersion: 1, replayed: false })
+    expect(f.calls.some(x => x.sql.includes("SET status='RIGHTS_PENDING'"))).toBe(true)
+    expect(f.calls.some(x => x.sql.includes("'RIGHTS_SUBMITTED'"))).toBe(true)
+    expect(f.calls.some(x => x.sql === 'COMMIT')).toBe(true)
+  })
+
+  it('suspends an active offer with CAS, immutable audit and idempotency receipt', async () => {
+    const f = mockPool(async (sql) => {
+      if (sql.includes('FROM article_offer_idempotency_receipts')) return { rows: [] }
+      if (sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')) return { rows: [{
+        offer_id: 'aof_test', content_id: 'content_01', creator_id: 'creator_user_01',
+        current_version: 2, status: 'ACTIVE', version: 3, created_by: 'creator_user_01',
+        created_at: command.now,
+      }] }
+      if (sql.includes('FROM article_offer_versions WHERE offer_id=$1')) return { rows: [storedVersion({
+        offer_version: 2, rights_decision_id: 'rld_approved_123456', rights_decision_version: 4,
+      })] }
+      return { rows: [], rowCount: 1 }
+    })
+    const result = await suspendArticleOfferPostgres(f.pool, {
+      actorId: 'creator_user_01', verifiedCreatorId: 'creator_user_01',
+      offerId: 'aof_test', expectedVersion: 3, idempotencyKey: 'suspend-article-01',
+      reasonCode: 'CREATOR_REQUEST', now: '2026-12-04T12:00:00.000Z',
+      requestId: 'request_suspend', correlationId: 'correlation_suspend',
+    })
+    expect(result).toMatchObject({ status: 'SUSPENDED', version: 4, currentVersion: 2, replayed: false })
+    expect(f.calls.some(x => x.sql.includes("SET status='SUSPENDED'"))).toBe(true)
+    expect(f.calls.some(x => x.sql.includes("'SUSPENDED','ACTIVE','SUSPENDED'"))).toBe(true)
+    expect(f.calls.some(x => x.sql.includes('INSERT INTO article_offer_idempotency_receipts'))).toBe(true)
+    expect(f.calls.some(x => x.sql === 'COMMIT')).toBe(true)
+  })
+
+  it('rejects stale suspension without writing an audit event', async () => {
+    const f = mockPool(async (sql) => {
+      if (sql.includes('FROM article_offer_idempotency_receipts')) return { rows: [] }
+      if (sql.includes('FOR UPDATE')) return { rows: [{
+        offer_id: 'aof_test', content_id: 'content_01', creator_id: 'creator_user_01',
+        current_version: 2, status: 'ACTIVE', version: 4, created_by: 'creator_user_01',
+        created_at: command.now,
+      }] }
+      return { rows: [] }
+    })
+    await expect(suspendArticleOfferPostgres(f.pool, {
+      actorId: 'creator_user_01', verifiedCreatorId: 'creator_user_01',
+      offerId: 'aof_test', expectedVersion: 3, idempotencyKey: 'suspend-article-02',
+      reasonCode: 'CREATOR_REQUEST', now: '2026-12-04T12:00:00.000Z',
+      requestId: 'request_suspend', correlationId: 'correlation_suspend',
+    })).rejects.toMatchObject({ code: 'PRECONDITION_FAILED', status: 412 })
+    expect(f.calls.some(x => x.sql.includes('INSERT INTO article_offer_audit'))).toBe(false)
+    expect(f.calls.some(x => x.sql === 'ROLLBACK')).toBe(true)
+  })
+})
 
 describe('W07 ArticleOffer rights-gated publication', () => {
   const publishDraft = {
