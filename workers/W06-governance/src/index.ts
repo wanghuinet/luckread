@@ -1271,13 +1271,14 @@ export default {
         const body = await readBoundedAuditJson(request, 8192) as Record<string, unknown>
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).length !== 3 ||
-            typeof body.workRef !== 'string' || typeof body.licensorRef !== 'string' ||
+            typeof body.workRef !== 'string' || !Number.isSafeInteger(body.contentVersion) || Number(body.contentVersion) < 1 || typeof body.licensorRef !== 'string' ||
             typeof body.territoryCode !== 'string') {
           throw new ModerationRuntimeError('VALIDATION_FAILED',400)
         }
         const result = await createPostgresRightsCommercialLicenseStore(getW06ModerationPostgresPool(env)).verifyAndRecord({
           decisionId: 'rld_' + crypto.randomUUID().replaceAll('-', ''),
           workRef: body.workRef,
+          contentVersion: Number(body.contentVersion),
           licensorRef: body.licensorRef,
           territoryCode: body.territoryCode,
           at: new Date().toISOString(),
