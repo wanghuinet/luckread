@@ -220,6 +220,9 @@ export async function createArticleOfferDraftPostgres(
   } catch (error) {
     if (open) { try { await client.query('ROLLBACK') } catch { /* preserve original error */ } }
     if (error instanceof ArticleOfferError) throw error
+    if (error && typeof error === 'object' && 'code' in error && (error as { code?: unknown }).code === '23505') {
+      throw new ArticleOfferError('CONFLICT', 409)
+    }
     throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
   } finally { client.release() }
 }
@@ -305,6 +308,7 @@ export async function reviseArticleOfferPostgres(
     if (!current) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
     if (String(current.creator_id) !== command.verifiedCreatorId) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
     if (Number(current.version) !== command.expectedVersion) throw new ArticleOfferError('PRECONDITION_FAILED', 412)
+    if (Date.parse(command.now) < Date.parse(String(current.created_at))) throw new ArticleOfferError('VALIDATION_FAILED', 400)
     if (!['DRAFT', 'RIGHTS_PENDING', 'READY_TO_PUBLISH'].includes(String(current.status))) {
       throw new ArticleOfferError('CONFLICT', 409)
     }
