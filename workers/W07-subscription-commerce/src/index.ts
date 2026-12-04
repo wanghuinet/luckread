@@ -1108,6 +1108,8 @@ export default {
             throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
           }
           const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
+          const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
+          if (!membershipPool || !financePool) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
           const resolved = await resolveCommerceOrderItems(membershipPool, financePool, input, marketCode)
           if (resolved.items.length !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
           let snapshot: unknown
@@ -1119,7 +1121,6 @@ export default {
           }
           // Merchant/Seller and market-admission tables are owned by the D1-04
           // finance domain, not the D1-01 membership-plan database.
-          const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
           const w06=runtimeEnv.W06_GOVERNANCE
           if(!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
           const commercialSnapshot = snapshot as Record<string, unknown>
@@ -1330,7 +1331,10 @@ export default {
           request.headers.get('If-Match'),
           {
             resolvePricing: async ({ preview, attempt }) => {
-              const resolved = await resolveCommerceOrderItems(getW07MembershipPostgresPool(runtimeEnv), {
+              const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
+              const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
+              if (!membershipPool || !financePool) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+              const resolved = await resolveCommerceOrderItems(membershipPool, financePool, {
                 items: [{ itemRef: preview.targetPlan.planId, quantity: 1 }],
               })
               const item = resolved.items[0]
