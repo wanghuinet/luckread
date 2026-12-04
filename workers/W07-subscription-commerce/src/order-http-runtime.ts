@@ -211,9 +211,12 @@ export async function handleCommerceMarketEligibilityRequest(
   if (url.pathname !== '/commerce/market-eligibility') return null;
   if (request.method !== 'GET') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
   try {
-    const planId = url.searchParams.get('planId') ?? '';
-    if (url.searchParams.size !== 1 || !/^plan_[a-f0-9]{64}$/.test(planId)) {
-      return errorResponse(400, 'VALIDATION_FAILED', 'A valid membership plan is required');
+    const planId = url.searchParams.get('planId');
+    const offerId = url.searchParams.get('offerId');
+    const itemRef = planId ?? offerId ?? '';
+    if (url.searchParams.size !== 1 ||
+        !(planId === null ? /^aof_[a-f0-9]{64}$/.test(itemRef) : /^plan_[a-f0-9]{64}$/.test(itemRef))) {
+      return errorResponse(400, 'VALIDATION_FAILED', 'A valid membership plan or single-article offer is required');
     }
     const buyerMarketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? '';
     if (!isCatalogMarketCode(buyerMarketCode)) {
@@ -223,7 +226,7 @@ export async function handleCommerceMarketEligibilityRequest(
       return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market eligibility service unavailable');
     }
     const admission = await dependencies.resolveMarketAdmission({
-      items: [{ itemRef: planId, quantity: 1 }],
+      items: [{ itemRef, quantity: 1 }],
     });
     const declaration = admission.buyerMarketDeclaration;
     if (admission.marketCode !== buyerMarketCode || !declaration ||
