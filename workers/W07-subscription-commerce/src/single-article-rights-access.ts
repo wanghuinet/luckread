@@ -76,12 +76,14 @@ export async function enforceCurrentSingleArticleRightsForAccess(input: Readonly
   beneficiaryId: string
   contentId: string
   creatorId: string
+  buyerMarketCode: string
   correlationId: string
   requestId: string
   now: string
 }>): Promise<boolean> {
   if (!input.w06 || !bounded(input.beneficiaryId) || !bounded(input.contentId) ||
-      !bounded(input.creatorId) || !bounded(input.correlationId) || !bounded(input.requestId) ||
+      !bounded(input.creatorId) || !isCatalogMarketCode(input.buyerMarketCode) ||
+      !bounded(input.correlationId) || !bounded(input.requestId) ||
       !Number.isFinite(Date.parse(input.now))) {
     throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
   }
@@ -129,7 +131,11 @@ export async function enforceCurrentSingleArticleRightsForAccess(input: Readonly
     const snapshot = parsePurchaseSnapshot(rawSnapshot, input.contentId, input.creatorId)
     if (!snapshot) continue
 
-    const territoryCode = snapshot.luckreadMarketAdmission.marketCode
+    const buyerTerritoryCovered = snapshot.territoryCodes.includes(input.buyerMarketCode) ||
+      snapshot.territoryCodes.includes(input.buyerMarketCode.split('-')[0]) ||
+      snapshot.territoryCodes.includes('WORLDWIDE')
+    if (!buyerTerritoryCovered) continue
+    const territoryCode = input.buyerMarketCode
     let response: Response
     try {
       response = await input.w06.fetch(new Request(
