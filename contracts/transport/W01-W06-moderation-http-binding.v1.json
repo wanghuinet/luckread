@@ -43,9 +43,9 @@
         "decideModerationCase": "moderation.decide",
         "reviewMerchantMarket": "merchant.market.review",
         "listMerchantMarketReviews": "merchant.market.review",
-        "submitRightsCommercialLicense": "rights.commercial-license.submit.own",
-        "listRightsCommercialLicenseReviews": "rights.commercial-license.review",
-        "decideRightsCommercialLicenseReview": "rights.commercial-license.review"
+        "submitRightsCommercialLicense": "rights_commercial_license.submit",
+        "listRightsCommercialLicenseReviews": "rights_commercial_license.review",
+        "decideRightsCommercialLicenseReview": "rights_commercial_license.review"
       },
       "authorizationContextHeaders": [
         "X-LuckRead-Authz-Decision",
@@ -540,7 +540,7 @@
       "internalPath": "/internal/rights-commercial-licenses/submit",
       "principalRequired": true,
       "actorAuthority": "W06 derives applicant userId from trusted W01 transport; body cannot supply applicant identity.",
-      "permission": "rights.commercial-license.submit.own",
+      "permission": "rights_commercial_license.submit",
       "resourceType": "RightsCommercialLicenseRequest",
       "resourceScope": "own",
       "idempotency": "Required Idempotency-Key; exact semantic replay returns original request and changed payload conflicts.",
@@ -554,7 +554,7 @@
       "publicPath": "/api/v1/admin/moderation/rights-commercial-licenses/reviews",
       "internalPath": "/admin/rights-commercial-licenses",
       "principalRequired": true,
-      "permission": "rights.commercial-license.review",
+      "permission": "rights_commercial_license.review",
       "resourceType": "RightsCommercialLicenseRequest",
       "resourceScope": "platform",
       "successPolicy": "Only L7/L8 platform reviewers with W08 CASL ALLOW can list pending rights applications.",
@@ -567,7 +567,7 @@
       "publicPath": "/api/v1/admin/moderation/rights-commercial-licenses/reviews/{requestId}/decision",
       "internalPath": "/admin/rights-commercial-licenses/{requestId}/decision",
       "principalRequired": true,
-      "permission": "rights.commercial-license.review",
+      "permission": "rights_commercial_license.review",
       "resourceType": "RightsCommercialLicenseRequest",
       "resourceScope": "platform",
       "preconditions": [
