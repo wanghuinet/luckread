@@ -97,7 +97,7 @@
       },
       {
         "path": "contracts/transport/W01-W06-moderation-http-binding.v1.json",
-        "gitBlobSha1": "d3ac3c35da1cfd6474b042675bc46afe9cd4d31d"
+        "gitBlobSha1": "542c074f18abd1190cc38dc8add14d89b04c7238"
       },
       {
         "path": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
@@ -141,11 +141,11 @@
       },
       {
         "path": "workers/W01-payload/src/app/api/v1/admin/moderation/[[...path]]/route.ts",
-        "gitBlobSha1": "69a13283877b9de65b1c42f7c0bab53b6f00caa4"
+        "gitBlobSha1": "3a4ba621905dadba98b693dfb1c09fefa1e8f6ba"
       },
       {
         "path": "workers/W01-payload/src/moderation/w06-moderation-client.ts",
-        "gitBlobSha1": "315f59fe13c168111781397153cfc2bc51fca5a3"
+        "gitBlobSha1": "a907d5a390613a190fc7475a20766232fe439f04"
       },
       {
         "path": "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
@@ -181,7 +181,7 @@
       },
       {
         "path": "workers/W06-governance/src/index.ts",
-        "gitBlobSha1": "339b7a71df036cc6808bb5dfcba45fb3c1aaf1ba"
+        "gitBlobSha1": "85cc7ba08cbc96c5b271f32a136c927a0de22352"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql",
@@ -289,7 +289,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/api/v1/rights/commercial-licenses/route.ts",
-        "gitBlobSha1": "2c99e36f72c48d90e7d1ada09855b3f8f3589b27"
+        "gitBlobSha1": "b28233eb5aa3dc738e7d1bf58bdb52fbecf7e09b"
       },
       {
         "path": "workers/W06-governance/src/index.test.ts",
