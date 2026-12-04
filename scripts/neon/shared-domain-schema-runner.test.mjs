@@ -43,11 +43,13 @@ test('D1-03 manifest combines W06 moderation, market review, jurisdiction policy
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
   const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingProviderReviewFixture, readBytes })
-  assert.equal(plan.entries.length, 6)
-  assert.equal(plan.tables.length, 24)
-  assert.equal(plan.indexes.length, 31)
-  assert.equal(plan.triggers.length, 8)
-  assert.equal(plan.functions.length, 4)
+  assert.equal(plan.entries.length, 7)
+  assert.equal(plan.tables.length, 27)
+  assert.equal(plan.indexes.length, 34)
+  assert.equal(plan.triggers.length, 10)
+  assert.equal(plan.functions.length, 5)
+  assert.equal(plan.entries[4].entry.migrationId, 'd1-03-w06-rights-commercial-license-review-v1')
+  assert.equal(plan.entries[4].effects.tables.length, 3)
   assert.equal(plan.entries[3].entry.migrationId, 'd1-03-w06-provider-capability-review-v1')
   assert.equal(plan.entries[3].effects.tables.length, 3)
   assert.equal(plan.references.length, 2)
@@ -59,6 +61,18 @@ test('D1-03 manifest combines W06 moderation, market review, jurisdiction policy
   assert.equal(plan.tables.includes('moderation_appeals'), false)
   assert.equal(plan.tables.includes('campaigns'), false)
   assert.equal(plan.tables.includes('growth_operations'), false)
+})
+
+test('D1-03 shared schema executor refuses a pending W06 single-article rights review rehearsal contract', () => {
+  const manifest = loadManifest('D1-03')
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json') return readSource(relativePath)
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'LOCAL_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
+    /source schema contract does not record a completed local rehearsal/)
 })
 
 test('D1-03 shared schema executor refuses a pending W06 provider capability review rehearsal contract', () => {
