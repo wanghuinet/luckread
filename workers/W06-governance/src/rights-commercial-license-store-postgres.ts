@@ -64,7 +64,7 @@ export function createPostgresRightsCommercialLicenseStore(pool: W06ModerationPo
                   l.evidence_refs_json,r.verification_state,r.version AS evidence_version,
                   r.provenance_refs_json
              FROM rights_commercial_licenses l
-             JOIN rights_records r ON r.rights_record_id=l.rights_record_id AND r.work_ref=l.work_ref AND r.content_version=l.content_version
+             JOIN rights_records r ON r.rights_record_id=l.rights_record_id AND r.work_ref=l.work_ref AND r.content_version=l.content_version AND r.claimant_ref=l.licensor_ref
             WHERE l.work_ref=$1 AND l.content_version=$2 AND l.licensor_ref=$3 AND l.use_case='SINGLE_ARTICLE_SALE'
             ORDER BY l.updated_at DESC,l.license_id DESC
             LIMIT 1 FOR SHARE OF l,r`,
