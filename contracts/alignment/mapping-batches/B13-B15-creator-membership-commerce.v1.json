@@ -170,10 +170,23 @@
       "featureId": "MON-010",
       "status": "UNRESOLVED",
       "evidenceRefs": [
-        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md"
+        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md",
+        "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+        "contracts/transport/W03-W07-content-entitlement-http-binding.v1.json",
+        "contracts/candidates/PAY-002/order-api-admission.v1.json",
+        "workers/W03-content/src/content-runtime.ts",
+        "workers/W03-content/src/published-media-reference-read-store.test.ts",
+        "workers/W07-subscription-commerce/src/entitlement-grant-access-postgres.ts",
+        "workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts",
+        "workers/W06-governance/src/rights-commercial-license-store-postgres.ts",
+        "workers/W06-governance/src/rights-commercial-license-store-postgres.test.ts"
       ],
       "blockers": [
-        "Single purchase/bundle API/order/entitlement mapping not evidence-bound"
+        "Phase 4 single-article contract is defined in docs/314, and the PR candidate implements W03 protected body/media purchase authorization, W07 CONTENT-scope Grant access, and a W06 single-article commercial-license verification slice. These are partial implementation evidence only; MON-010 remains UNRESOLVED until Offer lifecycle/persistence, immutable authoritative price and rights snapshots, admitted order-line resolution, signed-payment fulfillment, refund/dispute/rights-revocation reconciliation, and exact-commit security/runtime evidence are complete.",
+        "PAY-002's existing order persistence, immutable order-line snapshot, and atomic idempotency primitives have implementation and PostgreSQL rehearsal evidence; do not report these generic primitives as wholly unimplemented. Their existence does not admit SINGLE_ARTICLE item resolution or authorize article-sale order/payment writes.",
+        "Single-article Offer API/Data/Event/Permission definitions in docs/314 are not yet fully bound to canonical API inventory, OpenAPI, operation policy, permission catalog, event registry, W07 persistence schema and runtime implementation. Required canonical alignment and evidence admission remain pending.",
+        "Single-article order creation remains fail-closed: current W07 order item resolver admits MEMBERSHIP_PLAN only; no admitted authoritative SINGLE_ARTICLE Offer/price/version resolver exists.",
+        "Global buyer/creator market admission, seller qualification, tax decision, PSP route and W06 rights approval must be verified for the exact article/creator/territory before order creation; PAY-002 market and final Evidence Registry gates remain pending."
       ]
     },
     {
@@ -230,14 +243,22 @@
         "workers/W07-subscription-commerce/src/order-request-validation.ts",
         "workers/W07-subscription-commerce/src/order-request-validation.test.ts",
         "contracts/candidates/PAY-002/order-commerce-api.v1.json",
-        "contracts/candidates/PAY-002/order-api-admission.v1.json"
+        "contracts/candidates/PAY-002/order-api-admission.v1.json",
+        "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+        "workers/W07-subscription-commerce/src/order-item-resolution.ts",
+        "workers/W07-subscription-commerce/src/order-persistence.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts",
+        "workers/W06-governance/src/rights-commercial-license-store-postgres.ts",
+        "workers/W03-content/src/content-runtime.ts"
       ],
       "blockers": [
-        "The membership-plan resolver currently supports only active/public immutable-version MembershipPlan offers; CONTENT, DIGITAL_GOOD and BUNDLE remain fail-closed until their authoritative owner/price adapters are separately admitted.",
-        "The exact D1-04 UUID/display name and read-only schema snapshot are verified on main commit 115c7165f3a618fb9527be8030db378476d3740d. The isolated D1-04 order schema is only a source candidate; remote migration and post-migration schema evidence remain pending.",
-        "D1-04 Order/OrderLine persistence runtime and atomic order-create idempotency replay/key-conflict behavior are not implemented; public order runtime handlers remain disabled.",
-        "Exact-commit runtime evidence is still missing for positive/negative create/read, owner isolation, price spoofing, idempotency replay/conflict, concurrent duplicate requests, stale in-progress recovery, and failure handling.",
-        "PAY-002 remains UNRESOLVED until persistence, security, reconciliation and Evidence Registry evidence pass; no payment confirmation or entitlement grant may be inferred from order state."
+        "PAY-002 generic order persistence, immutable OrderLine snapshot and atomic idempotency/replay/concurrency primitives have been implemented with PostgreSQL rehearsal evidence and are separately represented by the PAY-002 candidate admission artifact. Do not duplicate this work or claim it is wholly absent.",
+        "The current W07 order-item resolver admits only active/public MEMBERSHIP_PLAN offers. SINGLE_ARTICLE/CONTENT item resolution remains fail-closed until the authoritative W07 ArticleOffer and immutable price/version/rights snapshot adapter is implemented and separately admitted.",
+        "PAY-002 candidate admission remains BLOCKED: MARKET-ADMISSION-01 and EVIDENCE-REGISTRY-01 remain PENDING. Existing membership-market evidence does not by itself admit single-article creator/offer/territory transactions.",
+        "Single-article signed-payment webhook fulfillment, exact SINGLE_CONTENT_PURCHASE Grant issuance, and source-level refund/chargeback/rights-revocation reconciliation remain incomplete.",
+        "Exact-commit evidence must bind the complete single-article Offer/order/fulfillment/access path, canonical API/permission/event alignment, W03/W06/W07 runtime security tests and required CI. No production order/payment write or market activation is authorized."
       ]
     },
     {
