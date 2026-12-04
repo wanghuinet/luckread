@@ -47,8 +47,9 @@ function toPlanIds(items: readonly CreateCommerceOrderItem[]): string[] {
 }
 
 /**
- * Resolve only the already-implemented membership-plan offer type. Values come
- * from W07's read-only Neon membership query, never from client-supplied price fields.
+ * Resolve one immutable order item through its owning W07 database: membership
+ * plans from D1-01 and single-article offers from D1-04 finance. Prices and
+ * rights references come only from current server-owned rows, never the client.
  * This function performs no writes, provider requests, order creation or
  * entitlement changes; unsupported item families fail closed.
  */
