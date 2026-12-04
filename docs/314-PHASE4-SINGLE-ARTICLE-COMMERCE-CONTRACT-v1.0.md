@@ -25,7 +25,7 @@ Excluded from this slice: paid video, bundles/courses, coupons, trials, gifts, g
 | Commercial rights facts, evidence review, approval, dispute and revocation | W06 | W06 is the rights decision authority. Creator self-declaration or account ownership is not approval. |
 | Offer, authoritative price, order, payment association and Grant source | W07 | W07 never trusts client price, payment status, owner ID or grant state. |
 | Public API and principal derivation | W01 | APP/H5/PC call W01 only. |
-| Entitlement access decision | W03 | W03 checks current W07 grant and current content/rights restrictions for each protected read. |
+| Entitlement access decision | W03 | W03 remains final content authority and checks current content/publication/media policy. For a purchase Grant, W03 calls W07; W07 validates the Grant and the current W06 rights decision through the existing W06 service binding. |
 | Async propagation/retry | Existing W10 Queue | Reuse existing Queue and bindings; no new Worker, Queue, Service Binding or database. |
 
 W06 must use its existing W01 transport for user/admin requests and existing W07 service transport for the private verification endpoint. W07 must call W06 through the existing W06 service binding; no cross-domain database reads.
@@ -97,7 +97,8 @@ Payment success is accepted only from the existing signed provider webhook verif
 - Full refund or lost chargeback revokes only the Grant sourced from the affected order line; other valid grants remain untouched.
 - Partial refund follows the explicit order-line refund policy; it must not silently revoke the entire purchase if no such policy exists.
 - W06 rights revocation, dispute or expiry blocks new sales immediately and emits a versioned, idempotent rights-change fact through existing async infrastructure.
-- W07 reconciles affected purchase Grants against the exact rights decision/source. W03 denies affected content/body/media access when the authoritative rights/content state requires restriction.
+- W07 validates current rights during purchase-access decisions through W06's internal service endpoint and reconciles affected purchase Grants against the exact rights decision/source.
+- W03 denies affected content/body/media access when its content policy or W07's rights-enriched purchase decision denies access; W03 does not query W06 directly.
 - Content deletion, moderation withdrawal and rights revocation remain distinct causes and retain separate audit/source references.
 - Historical orders, payment facts and Grant history are not deleted or rewritten. Corrections use append-only decisions and source-level revocation.
 
