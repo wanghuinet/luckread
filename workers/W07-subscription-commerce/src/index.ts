@@ -10,6 +10,7 @@ import {
   createArticleOfferDraftPostgres,
   getOwnedArticleOfferPostgres,
   getPublicArticleOfferPostgres,
+  markArticleOfferRightsPendingPostgres,
   reviseArticleOfferPostgres,
   publishArticleOfferPostgres,
 } from './article-offer-postgres.js'
@@ -458,6 +459,48 @@ export default {
         } catch (error) {
           if (error instanceof ArticleOfferError) return json({
             error: { code: error.code, message: 'article offer revision was not admitted', details: {} },
+            requestId: crypto.randomUUID(),
+          }, error.status)
+          throw error
+        }
+      }
+
+      const articleOfferRightsSubmitted = /^\/internal\/article-offers\/([^/]+)\/rights-submitted$/.exec(new URL(request.url).pathname)
+      if (request.method === 'POST' && articleOfferRightsSubmitted) {
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const actorId = requirePrincipal(request)
+        requireCreatorLayer(request)
+        const verifiedCreatorId = requireVerifiedCreatorId(request)
+        const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input) ||
+            Object.keys(input as Record<string, unknown>).length !== 2 ||
+            typeof (input as Record<string, unknown>).rightsRequestId !== 'string' ||
+            !Number.isSafeInteger((input as Record<string, unknown>).expectedVersion)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        try {
+          const result = await markArticleOfferRightsPendingPostgres(
+            getW07MembershipPostgresPool(runtimeEnv), {
+              actorId, verifiedCreatorId, offerId: decodeURIComponent(articleOfferRightsSubmitted[1]!),
+              rightsRequestId: (input as Record<string, unknown>).rightsRequestId as string,
+              expectedVersion: Number((input as Record<string, unknown>).expectedVersion),
+              now: new Date().toISOString(),
+              requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
+              correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
+            },
+          )
+          return json({ data: {
+            offerId: result.offerId, status: result.status, version: result.version,
+            currentVersion: result.currentVersion, rightsRequestId: (input as Record<string, unknown>).rightsRequestId,
+            replayed: result.replayed,
+          }, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
+        } catch (error) {
+          if (error instanceof ArticleOfferError) return json({
+            error: { code: error.code, message: 'article offer rights submission was not admitted', details: {} },
             requestId: crypto.randomUUID(),
           }, error.status)
           throw error
