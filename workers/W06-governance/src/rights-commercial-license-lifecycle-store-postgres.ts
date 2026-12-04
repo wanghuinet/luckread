@@ -68,8 +68,9 @@ export function createPostgresRightsLicenseLifecycleStore(pool:W06ModerationPost
       JOIN rights_commercial_license_requests r ON r.request_id=d.request_id
       WHERE d.work_ref=$1 AND d.content_version=$2 AND d.licensor_ref=$3
         AND d.use_case='SINGLE_ARTICLE_SALE' AND d.outcome='APPROVED'
-        AND d.territory_codes_json @> to_jsonb(ARRAY[$4]::text[])
+        AND (d.territory_codes_json @> to_jsonb(ARRAY[$4]::text[]) OR d.territory_codes_json @> '["WORLDWIDE"]'::jsonb)
         AND r.status='APPROVED'
+        AND d.request_version = r.version - 1
         AND d.effective_at <= $5::timestamptz
         AND (d.expires_at IS NULL OR d.expires_at > $5::timestamptz)
       ORDER BY d.created_at DESC,d.decision_id DESC LIMIT 1`,
