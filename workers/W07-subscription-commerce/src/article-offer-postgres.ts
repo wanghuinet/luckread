@@ -250,6 +250,38 @@ async function readVersionFromRow(row: Row): Promise<ArticleOfferVersion> {
   }
 }
 
+/** Public buyer read: only ACTIVE offers and their immutable current version are exposed. */
+export async function getPublicArticleOfferPostgres(
+  pool: W07WebhookPostgresPool, offerId: string,
+): Promise<ArticleOffer> {
+  if (!clean(offerId)) throw new ArticleOfferError('VALIDATION_FAILED', 400)
+  try {
+    const result = await pool.query<Row>(
+      `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
+              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
+              to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
+         FROM article_offers WHERE offer_id=$1 AND status='ACTIVE'`,
+      [offerId],
+    )
+    const row = result.rows[0]
+    if (!row) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+    const offer = await readVersion(pool, offerId, Number(row.current_version))
+    if (!offer.rightsDecisionId || !offer.rightsDecisionVersion) {
+      throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+    }
+    return {
+      offerId, contentId: String(row.content_id), creatorId: String(row.creator_id),
+      currentVersion: Number(row.current_version), status: 'ACTIVE',
+      version: Number(row.version), createdBy: String(row.created_by),
+      createdAt: String(row.created_at), updatedAt: String(row.updated_at),
+      offer, replayed: false,
+    }
+  } catch (error) {
+    if (error instanceof ArticleOfferError) throw error
+    throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+  }
+}
+
 /** Read only an offer owned by the authenticated creator; callers never receive unpublished drafts from this path. */
 export async function getOwnedArticleOfferPostgres(
   pool: W07WebhookPostgresPool, creatorId: string, offerId: string,
