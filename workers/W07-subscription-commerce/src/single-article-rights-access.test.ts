@@ -12,6 +12,9 @@ const snapshot = {
   sourceType: 'SINGLE_CONTENT_PURCHASE', entitlementKey: 'content.purchase',
   rightsDecisionId: 'rld_approved_123456', rightsDecisionVersion: 3,
   territoryCodes: ['SG', 'US'],
+  luckreadMarketAdmission: { marketCode: 'US', buyerMarketDeclaration: {
+    marketCode: 'US', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: '2026-12-04T10:00:00.000Z',
+  } },
 }
 const grant = {
   grant_id: 'grant_' + 'b'.repeat(64),
@@ -26,7 +29,7 @@ const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPo
     const request = input instanceof Request ? input : new Request(input)
     const body = await request.json() as Record<string, unknown>
     expect(body).toMatchObject({
-      workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01', territoryCode: 'SG',
+      workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01', territoryCode: 'US',
     })
     return Response.json({ data: {
       verified, decisionId: 'rld_approved_123456', requestVersion: 3,
