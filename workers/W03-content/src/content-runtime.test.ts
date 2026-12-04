@@ -283,6 +283,7 @@ describe('W03 content contract core', () => {
         'X-LuckRead-Correlation-Id': 'content-membership-check',
         'X-LuckRead-Principal-User-Id': 'reader_user',
         'X-LuckRead-Principal-Layer': 'L2',
+        'X-LuckRead-Resolved-Buyer-Market': 'US-CA',
       },
     });
 
@@ -403,6 +404,7 @@ describe('W03 content contract core', () => {
           'X-LuckRead-Correlation-Id': 'shared-body-reference-test',
           'X-LuckRead-Principal-User-Id': 'reader_user',
           'X-LuckRead-Principal-Layer': 'L2',
+          'X-LuckRead-Resolved-Buyer-Market': 'US-CA',
         },
       },
     )
