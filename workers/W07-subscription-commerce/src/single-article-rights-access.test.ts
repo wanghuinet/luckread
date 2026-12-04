@@ -23,13 +23,13 @@ const grant = {
 }
 const makePool = (handler: (sql: string, values?: unknown[]) => Promise<{ rows: Record<string, unknown>[] }>) =>
   ({ query: vi.fn(handler), connect: vi.fn() }) as unknown as W07WebhookPostgresPool
-const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPostgresPool, verified: boolean) => ({
+const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPostgresPool, verified: boolean, paramsBuyerMarketCode = 'US') => ({
   membershipPool, financePool,
   w06: { fetch: vi.fn(async (input: RequestInfo | URL) => {
     const request = input instanceof Request ? input : new Request(input)
     const body = await request.json() as Record<string, unknown>
     expect(body).toMatchObject({
-      workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01', territoryCode: 'US',
+      workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01', territoryCode: paramsBuyerMarketCode,
     })
     return Response.json({ data: {
       verified, decisionId: 'rld_approved_123456', requestVersion: 3,
@@ -37,7 +37,7 @@ const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPo
       useCase: 'SINGLE_ARTICLE_SALE', territoryCode: 'US',
     } })
   }) } as { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> },
-  beneficiaryId: 'buyer_01', contentId: 'content_01', creatorId: 'creator_01',
+  beneficiaryId: 'buyer_01', contentId: 'content_01', creatorId: 'creator_01', buyerMarketCode: paramsBuyerMarketCode,
   correlationId: 'corr_01', requestId: 'req_01', now: '2026-12-04T10:00:00.000Z',
 })
 
@@ -63,16 +63,12 @@ describe('W07 current W06 rights enforcement for single-article content access',
       territoryCodes: ['US'],
       luckreadMarketAdmission: {
         ...snapshot.luckreadMarketAdmission,
-        marketCode: 'US-CA',
-        buyerMarketDeclaration: {
-          ...snapshot.luckreadMarketAdmission.buyerMarketDeclaration,
-          marketCode: 'US-CA',
-        },
+        marketCode: 'US',
       },
     }
     const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [grant] } : { rows: [] })
     const finance = makePool(async sql => sql.includes('FROM order_lines') ? { rows: [{ item_snapshot_json: JSON.stringify(countrySnapshot) }] } : { rows: [] })
-    const params = input(membership, finance, true)
+    const params = input(membership, finance, true, 'US-CA')
     params.w06.fetch = vi.fn(async request => {
       const req = request instanceof Request ? request : new Request(request)
       const body = await req.json() as Record<string, unknown>
@@ -84,6 +80,24 @@ describe('W07 current W06 rights enforcement for single-article content access',
       } })
     })
     await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(true)
+  })
+
+  it('denies access outside the purchased territory without revoking the still-valid purchase grant', async () => {
+    const restrictedSnapshot = {
+      ...snapshot,
+      territoryCodes: ['SG'],
+      luckreadMarketAdmission: {
+        ...snapshot.luckreadMarketAdmission,
+        marketCode: 'SG',
+        buyerMarketDeclaration: { ...snapshot.luckreadMarketAdmission.buyerMarketDeclaration, marketCode: 'SG' },
+      },
+    }
+    const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [grant] } : { rows: [] })
+    const finance = makePool(async sql => sql.includes('FROM order_lines') ? { rows: [{ item_snapshot_json: JSON.stringify(restrictedSnapshot) }] } : { rows: [] })
+    const params = input(membership, finance, true, 'US')
+    await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(false)
+    expect(params.w06.fetch).not.toHaveBeenCalled()
+    expect(mocks.transition).not.toHaveBeenCalled()
   })
 
   it('revokes the exact W07 source grant when W06 rights are no longer valid', async () => {
