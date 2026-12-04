@@ -72,6 +72,7 @@ const merchantSellerSupportingPaths = [
   'docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md',
   'docs/118-MERCHANT-SELLER-DATA-CONTRACT-v1.0.md',
   'docs/121-MERCHANT-SELLER-PERMISSION-AND-SECURITY-CONTRACT-v1.0.md',
+  'docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md',
   'workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts',
   'workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts',
 ]
@@ -216,7 +217,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const pins = review.review?.reviewedSourcePins
-  if (!Array.isArray(pins) || pins.length !== 58) fail('review must pin all W07 contracts, seven D1 sources, ten PG artifacts, generators, tests, templates and supporting schema/runtime sources')
+  if (!Array.isArray(pins) || pins.length !== 59) fail('review must pin all W07 contracts, seven D1 sources, ten PG artifacts, generators, tests, templates and supporting schema/runtime sources')
   const pinnedPaths = new Set()
   for (const pin of pins) {
     if (!pin || typeof pin.path !== 'string' || pinnedPaths.has(pin.path) ||
