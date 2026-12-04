@@ -32,6 +32,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 256
+        },
+        "resourceOwnerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "description": "Canonical creator ID from W03 content authority; required only for CONTENT scope."
         }
       },
       "required": [
@@ -40,7 +46,33 @@
         "resourceScopeId"
       ],
       "additionalProperties": false,
-      "beneficiaryIdentity": "X-LuckRead-Principal-User-Id from trusted W01 -> W03 transport; never supplied in request body"
+      "beneficiaryIdentity": "X-LuckRead-Principal-User-Id from trusted W01 -> W03 transport; never supplied in request body",
+      "oneOf": [
+        {
+          "properties": {
+            "resourceScopeType": {
+              "const": "CONTENT"
+            }
+          },
+          "required": [
+            "resourceOwnerId"
+          ]
+        },
+        {
+          "properties": {
+            "resourceScopeType": {
+              "not": {
+                "const": "CONTENT"
+              }
+            }
+          },
+          "not": {
+            "required": [
+              "resourceOwnerId"
+            ]
+          }
+        }
+      ]
     },
     "response": {
       "properties": {
