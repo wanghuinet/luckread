@@ -273,7 +273,7 @@
       },
       {
         "path": "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.ts",
-        "gitBlobSha1": "5a92981eab974958c9f36a63e977ed792efe154e"
+        "gitBlobSha1": "8851846536a6121de43f83cbb0dca1af9d93ba17"
       },
       {
         "path": "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.test.ts",
