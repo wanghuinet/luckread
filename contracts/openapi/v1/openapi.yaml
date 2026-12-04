@@ -2507,6 +2507,7 @@ paths:
       responses:
         '200': { description: New immutable draft version created. }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '4XX': { $ref: '#/components/responses/ClientError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
