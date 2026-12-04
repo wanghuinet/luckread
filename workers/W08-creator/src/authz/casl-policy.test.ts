@@ -335,6 +335,23 @@ describe('CASL L0-L8 authorization policy', () => {
     }
   })
 
+  it('authorizes single-article offer suspension only for the creator owner at L3+', () => {
+    for (const action of ['article.offer.suspend.own']) {
+      expect(evaluate({
+        layer: 'L3', action, resourceType: 'ArticleOffer',
+        resourceAttributes: { ownerId: 'user-1' },
+      }).decision).toBe('ALLOW')
+      expect(evaluate({
+        layer: 'L3', action, resourceType: 'ArticleOffer',
+        resourceAttributes: { ownerId: 'user-2' },
+      }).decision).toBe('DENY')
+      expect(evaluate({
+        layer: 'L2', action, resourceType: 'ArticleOffer',
+        resourceAttributes: { ownerId: 'user-1' },
+      }).decision).toBe('DENY')
+    }
+  })
+
   it('authorizes membership plan creation and reads only for the creator owner at L3+', () => {
     expect(evaluate({
       layer: 'L3',
