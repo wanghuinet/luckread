@@ -43,6 +43,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     if (!principal.layer || !/^L[34]$/.test(principal.layer)) return errorResponse(403, 'PERMISSION_DENIED', 'Creator permission required')
     const match = /^"lr-offer-v([1-9][0-9]*)"$/.exec(request.headers.get('If-Match')?.trim() ?? '')
     if (!match || !Number.isSafeInteger(Number(match[1]))) return errorResponse(428, 'PRECONDITION_REQUIRED', 'A valid If-Match offer version is required')
+    const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) return errorResponse(428, 'PRECONDITION_REQUIRED', 'A valid Idempotency-Key is required')
 
     const denied = await authorizePublish(request, principal.userId, principal.layer)
     if (denied) return denied
@@ -58,8 +60,9 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     const current = currentEnvelope && typeof currentEnvelope === 'object' && !Array.isArray(currentEnvelope)
       ? (currentEnvelope as { data?: Record<string, unknown> }).data : undefined
     const version = Number(match[1])
+    const replayCandidate = current?.status === 'ACTIVE'
     if (!current || current.offerId !== offerId || current.creatorId !== creatorId ||
-        !['RIGHTS_PENDING', 'READY_TO_PUBLISH'].includes(String(current.status)) || current.version !== version ||
+        (!replayCandidate && (!['RIGHTS_PENDING', 'READY_TO_PUBLISH'].includes(String(current.status)) || current.version !== version)) ||
         !current.offer || typeof current.offer !== 'object' ||
         typeof current.contentId !== 'string') {
       return errorResponse(412, 'PRECONDITION_FAILED', 'Article offer version or ownership changed')
@@ -90,8 +93,11 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     const resultEnvelope: unknown = await response.clone().json().catch((): null => null)
     const result = resultEnvelope && typeof resultEnvelope === 'object' && !Array.isArray(resultEnvelope)
       ? (resultEnvelope as { data?: Record<string, unknown> }).data : undefined
+    const expectedPublishedVersion = replayCandidate
+      ? current.version
+      : version + (current.status === 'RIGHTS_PENDING' ? 2 : 1)
     if (!result || result.offerId !== offerId || result.status !== 'ACTIVE' ||
-        result.version !== version + 1 || typeof result.rightsDecisionId !== 'string' ||
+        result.version !== expectedPublishedVersion || typeof result.rightsDecisionId !== 'string' ||
         !Number.isSafeInteger(result.rightsDecisionVersion)) {
       return errorResponse(503, 'ARTICLE_OFFER_RESPONSE_INVALID', 'Article offer publication result could not be verified')
     }
