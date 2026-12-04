@@ -44,6 +44,17 @@ const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPo
 describe('W07 current W06 rights enforcement for single-article content access', () => {
   beforeEach(() => mocks.transition.mockReset())
 
+  it('preserves an independent complimentary grant without requiring W06 or a buyer market', async () => {
+    const complimentary = { ...grant, source_type: 'ADMIN_COMPLIMENTARY', source_id: 'complimentary_01' }
+    const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [complimentary] } : { rows: [] })
+    const finance = makePool(async () => { throw new Error('finance lookup is not required for complimentary access') })
+    const params = input(membership, finance, true, '')
+    params.w06 = undefined
+    await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(true)
+    expect(params.w06).toBeUndefined()
+    expect(finance.query).not.toHaveBeenCalled()
+  })
+
   it('allows access only when the exact stored W06 decision remains current', async () => {
     const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [grant] } : { rows: [] })
     const finance = makePool(async sql => sql.includes('FROM order_lines') ? { rows: [{ item_snapshot_json: JSON.stringify(snapshot) }] } : { rows: [] })
