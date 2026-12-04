@@ -2,9 +2,30 @@ import { callW08Creator, W08CreatorClientError } from '../auth/w08-creator-clien
 import type { ContentPrincipal } from '../content/w03-content-client.js'
 import { isCatalogMarketCode } from '../../../../contracts/market/global-jurisdiction-code-runtime.js'
 
-/** Buyer-declared checkout routing fact; not proof of residence or tax residence. */
+/** Validate the client's market assertion; it is never the source of the trusted buyer market. */
 export function validateBuyerMarketCode(value: unknown): string | null {
   return typeof value === 'string' && value.length <= 11 && isCatalogMarketCode(value) ? value : null
+}
+
+/**
+ * Resolve the buyer market from Cloudflare's trusted edge geolocation.
+ * The client may echo this value for UX consistency, but cannot choose or override it.
+ * Prefer the edge region when it maps to a supported market; otherwise use country.
+ */
+export function resolveTrustedBuyerMarketCode(request: Request): string | null {
+  const edge = (request as Request & { cf?: { country?: unknown; regionCode?: unknown } }).cf
+  const rawCountry = typeof edge?.country === 'string'
+    ? edge.country
+    : request.headers.get('cf-ipcountry')
+  const country = rawCountry?.trim().toUpperCase() ?? ''
+  if (!/^[A-Z]{2}$/.test(country)) return null
+
+  const rawRegion = typeof edge?.regionCode === 'string' ? edge.regionCode.trim().toUpperCase() : ''
+  if (/^[A-Z0-9]{1,3}$/.test(rawRegion)) {
+    const regionalMarket = country + '-' + rawRegion
+    if (isCatalogMarketCode(regionalMarket)) return regionalMarket
+  }
+  return isCatalogMarketCode(country) ? country : null
 }
 
 export type OrderPermission = 'order.create' | 'order.read'
