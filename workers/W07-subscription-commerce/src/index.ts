@@ -648,6 +648,7 @@ export default {
             beneficiaryId,
             contentId: resourceScopeId,
             creatorId: resourceOwnerId,
+            buyerMarketCode: request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() || '',
             correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || 'corr_' + crypto.randomUUID().replaceAll('-', ''),
             requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
             now,
