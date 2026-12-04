@@ -238,8 +238,8 @@ export async function handleCommerceMarketEligibilityRequest(
     const declaration = admission.buyerMarketDeclaration;
     if (admission.marketCode !== buyerMarketCode || !declaration ||
         declaration.marketCode !== buyerMarketCode ||
-        declaration.evidenceType !== 'BUYER_DECLARATION' ||
-        declaration.evidenceStatus !== 'DECLARED_UNVERIFIED') {
+        declaration.evidenceType !== 'EDGE_GEOLOCATION' ||
+        declaration.evidenceStatus !== 'SERVER_RESOLVED') {
       return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market eligibility could not be verified');
     }
     return Response.json({
@@ -321,8 +321,8 @@ export async function handleCommerceOrderRequest(
         const declaration = marketAdmission.buyerMarketDeclaration;
         if (marketAdmission.marketCode !== buyerMarketCode || !declaration ||
             declaration.marketCode !== buyerMarketCode ||
-            declaration.evidenceType !== 'BUYER_DECLARATION' ||
-            declaration.evidenceStatus !== 'DECLARED_UNVERIFIED') {
+            declaration.evidenceType !== 'EDGE_GEOLOCATION' ||
+            declaration.evidenceStatus !== 'SERVER_RESOLVED') {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
         }
         if (!dependencies.resolvePricing) {
