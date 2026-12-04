@@ -10,6 +10,10 @@ const membershipPool = {
   query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
   connect: vi.fn(async () => { throw new Error('read-only resolver must not open a transaction'); }),
 } as unknown as W07WebhookPostgresPool;
+const financePool = {
+  query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
+  connect: vi.fn(async () => { throw new Error('read-only resolver must not open a transaction'); }),
+} as unknown as W07WebhookPostgresPool;
 const input = { items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] };
 const resolved: ResolvedCommerceOrderItems = {
   currency: 'USD',
@@ -36,7 +40,9 @@ const priced: AuthoritativelyPricedOrder = {
 function env(overrides: Partial<DemoCommercePricingEnv> = {}): DemoCommercePricingEnv {
   return {
     W07_MEMBERSHIP_DATABASE_DRIVER: 'neon',
+    W07_DATABASE_DRIVER: 'neon',
     HYPERDRIVE_MEMBERSHIP_DB: { connectionString: 'postgresql://test.local/luckread' },
+    HYPERDRIVE_FINANCE_DB: { connectionString: 'postgresql://test.local/luckread_finance' },
     COMMERCE_PRICING_MODE: 'demo',
     HYPERSWITCH_ENVIRONMENT: 'sandbox',
     COMMERCE_DEMO_TAX_PROVIDER: 'taxjar-sandbox',
@@ -58,10 +64,10 @@ describe('shared Demo commerce pricing resolver', () => {
     const resolveItems = vi.fn(async () => resolved);
     const applyTaxJar = vi.fn(async () => priced);
 
-    const result = await resolveDemoCommercePricing(env(), input, { getMembershipPostgresPool: () => membershipPool, resolveItems, applyTaxJar });
+    const result = await resolveDemoCommercePricing(env(), input, { getMembershipPostgresPool: () => membershipPool, getFinancePostgresPool: () => financePool, resolveItems, applyTaxJar });
 
     expect(result).toEqual(priced);
-    expect(resolveItems).toHaveBeenCalledWith(membershipPool, input);
+    expect(resolveItems).toHaveBeenCalledWith(membershipPool, financePool, input);
     expect(applyTaxJar).toHaveBeenCalledWith(resolved, {
       apiKey: 'taxjar-sandbox-key',
       fromAddress: { street: '100 Main St', city: 'Austin', state: 'TX', zip: '78701' },
@@ -76,7 +82,7 @@ describe('shared Demo commerce pricing resolver', () => {
     await expect(resolveDemoCommercePricing(
       env({ HYPERSWITCH_ENVIRONMENT: 'production' }),
       input,
-      { resolveItems, applyTaxJar },
+      { getMembershipPostgresPool: () => membershipPool, getFinancePostgresPool: () => financePool, resolveItems, applyTaxJar },
     )).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' });
 
     expect(resolveItems).not.toHaveBeenCalled();
@@ -111,6 +117,6 @@ describe('shared Demo commerce pricing resolver', () => {
     expect(result).toEqual(priced);
     expect(resolveItems).toHaveBeenCalledTimes(1);
     expect(resolveItems).toHaveBeenCalledWith(membershipPool, input);
-    expect(resolveItems).not.toHaveBeenCalledWith(membershipPool, renewalInput);
+    expect(resolveItems).not.toHaveBeenCalledWith(membershipPool, financePool, renewalInput);
   });
 });
