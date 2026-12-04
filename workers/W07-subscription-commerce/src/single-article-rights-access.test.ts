@@ -36,7 +36,7 @@ const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPo
       workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01',
       useCase: 'SINGLE_ARTICLE_SALE', territoryCode: 'US',
     } })
-  } }) as { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> },
+  }) } as { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> },
   beneficiaryId: 'buyer_01', contentId: 'content_01', creatorId: 'creator_01',
   correlationId: 'corr_01', requestId: 'req_01', now: '2026-12-04T10:00:00.000Z',
 })
