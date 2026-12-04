@@ -981,6 +981,57 @@ export default {
           const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
           const w06=runtimeEnv.W06_GOVERNANCE
           if(!w06) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+          const commercialSnapshot = snapshot as Record<string, unknown>
+          if (commercialSnapshot.sourceType === 'SINGLE_CONTENT_PURCHASE') {
+            const contentVersion = Number(commercialSnapshot.contentVersion)
+            if (typeof commercialSnapshot.contentId !== 'string' ||
+                !Number.isSafeInteger(contentVersion) || contentVersion < 1 ||
+                typeof commercialSnapshot.rightsDecisionId !== 'string' ||
+                !Number.isSafeInteger(commercialSnapshot.rightsDecisionVersion) ||
+                typeof commercialSnapshot.creatorId !== 'string' ||
+                !Array.isArray(commercialSnapshot.territoryCodes) ||
+                !commercialSnapshot.territoryCodes.includes(marketCode)) {
+              throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+            }
+            const rightsResponse = await w06.fetch(new Request(
+              'https://luckread-w06.internal/internal/rights-commercial-licenses/verify',
+              {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json',
+                  'X-LuckRead-Caller': 'W07',
+                  'X-LuckRead-Transport-Version': '1.0',
+                  'X-LuckRead-Principal-User-Id': 'W07',
+                  'X-LuckRead-Correlation-Id': request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID(),
+                  'X-LuckRead-Request-Id': 'req_' + crypto.randomUUID().replaceAll('-', ''),
+                },
+                body: JSON.stringify({
+                  workRef: commercialSnapshot.contentId,
+                  contentVersion,
+                  licensorRef: commercialSnapshot.creatorId,
+                  territoryCode: marketCode,
+                }),
+              },
+            ))
+            if (!rightsResponse.ok) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+            const rightsEnvelope: unknown = await rightsResponse.json().catch(() => null)
+            const rightsData = rightsEnvelope && typeof rightsEnvelope === 'object' && !Array.isArray(rightsEnvelope)
+              ? (rightsEnvelope as Record<string, unknown>).data : null
+            if (!rightsData || typeof rightsData !== 'object' || Array.isArray(rightsData)) {
+              throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+            }
+            const currentRights = rightsData as Record<string, unknown>
+            if (currentRights.verified !== true ||
+                currentRights.decisionId !== commercialSnapshot.rightsDecisionId ||
+                currentRights.requestVersion !== commercialSnapshot.rightsDecisionVersion ||
+                currentRights.workRef !== commercialSnapshot.contentId ||
+                currentRights.contentVersion !== contentVersion ||
+                currentRights.licensorRef !== commercialSnapshot.creatorId ||
+                currentRights.useCase !== 'SINGLE_ARTICLE_SALE' ||
+                currentRights.territoryCode !== marketCode) {
+              throw new SubscriptionRuntimeError('INVALID_STATE', 409)
+            }
+          }
           const admission = await resolveActiveCreatorMarketAdmission(
             financePool,
             (snapshot as { creatorId: string }).creatorId,
