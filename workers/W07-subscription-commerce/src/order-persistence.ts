@@ -51,7 +51,7 @@ export type CommerceOrderData = Readonly<{
  * discount or assumes that taxes are universally zero.
  */
 export type AuthoritativelyPricedOrderItem = Readonly<{
-  itemType: 'CONTENT' | 'MEMBERSHIP_PLAN' | 'DIGITAL_GOOD' | 'BUNDLE';
+  itemType: 'CONTENT' | 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE' | 'DIGITAL_GOOD' | 'BUNDLE';
   itemRef: string;
   itemVersion: string;
   quantity: number;
@@ -408,7 +408,7 @@ const validatePricing = (
         item.itemRef !== request.items[index]?.itemRef ||
         item.quantity !== request.items[index]?.quantity ||
         (item.itemType !== 'CONTENT' && item.itemType !== 'MEMBERSHIP_PLAN' &&
-          item.itemType !== 'DIGITAL_GOOD' && item.itemType !== 'BUNDLE') ||
+          item.itemType !== 'SINGLE_ARTICLE' && item.itemType !== 'DIGITAL_GOOD' && item.itemType !== 'BUNDLE') ||
         typeof item.itemVersion !== 'string' || item.itemVersion.length < 1 ||
         item.itemVersion.length > 255 ||
         item.currency !== pricing.currency ||
