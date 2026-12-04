@@ -76,7 +76,10 @@ export async function resolveCommerceOrderItems(
     if (firstItem.selectedAmountMinor !== undefined || (buyerMarketCode !== undefined && !isCatalogMarketCode(buyerMarketCode))) {
       throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
     }
-    const result = await financeDb.query<Record<string, unknown>>(
+    if (firstItem.quantity !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
+    let result: { rows: Record<string, unknown>[]; rowCount?: number | null };
+    try {
+      result = await financeDb.query<Record<string, unknown>>(
       'SELECT o.offer_id, o.content_id, o.creator_id, o.current_version, o.status, ' +
       'v.offer_version, v.content_version, v.price_minor::double precision AS price_minor, ' +
       'v.currency, v.territory_codes_json, v.rights_decision_id, v.rights_decision_version, v.price_decision_ref ' +
@@ -84,7 +87,10 @@ export async function resolveCommerceOrderItems(
       'ON v.offer_id=o.offer_id AND v.offer_version=o.current_version ' +
       'WHERE o.offer_id=$1 AND o.status=\'ACTIVE\' LIMIT 2',
       [firstItem.itemRef],
-    );
+      );
+    } catch {
+      throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
+    }
     if (result.rows.length !== 1) invalidItemReference();
     const row = result.rows[0]!;
     let territories: unknown;
