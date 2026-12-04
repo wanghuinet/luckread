@@ -167,8 +167,16 @@ export function validateManifestShape(manifest) {
       entry.ownerWorker === 'W07' &&
       Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0 &&
       sourceContractsValid
+    const admittedNativeW06RightsReviewSlice = manifest.domainId === 'D1-03' &&
+      entry.migrationId === 'd1-03-w06-rights-commercial-license-review-v1' &&
+      entry.ownerWorker === 'W06' &&
+      entry.logicalOwnerWorker === 'W06' &&
+      entry.schemaContract === 'contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json' &&
+      entry.artifactPaths?.[0] === 'workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql' &&
+      Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0
     if (!sourceMigrationsValid || (entry.sourceMigrations.length === 0 &&
-        !admittedNativeMerchantSellerSlice && !admittedNativeJurisdictionReceiptSlice) ||
+        !admittedNativeMerchantSellerSlice && !admittedNativeJurisdictionReceiptSlice &&
+        !admittedNativeW06RightsReviewSlice) ||
         (entry.sourceMigrations.length > 0 && !sourceMigrationsValid)) {
       errors.push('each migration must name safe admitted D1 source migrations or an exact contracted W07 PostgreSQL-native schema slice: ' + String(entry.migrationId))
     }
