@@ -552,6 +552,17 @@
       "x-luckread-source": "contracts/api/moderation-operation-policy.v1.json"
     },
     {
+      "operationId": "getActiveSingleArticleOffer",
+      "auth": {
+        "mode": "public"
+      },
+      "permissions": [],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none"
+    },
+    {
       "operationId": "getArticlesArticleId",
       "auth": {
         "mode": "permission"
@@ -1713,6 +1724,19 @@
       "x-luckread-source": "contracts/api/api-inventory.v1.json"
     },
     {
+      "operationId": "reviseOwnSingleArticleOffer",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "article.offer.update.own"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": true,
+      "stateMachine": "none"
+    },
+    {
       "operationId": "patchCreatorProfile",
       "auth": {
         "mode": "permission"
@@ -2236,6 +2260,19 @@
       "x-luckread-source": "contracts/api/api-inventory.v1.json"
     },
     {
+      "operationId": "postCommerceArticleOffersOfferIdPublish",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none",
+      "x-luckread-contract-status": "DISCOVERY_DRAFT",
+      "x-luckread-source": "contracts/api/api-inventory.v1.json"
+    },
+    {
       "operationId": "createCommerceOrder",
       "auth": {
         "mode": "permission"
@@ -2505,6 +2542,58 @@
       "optimisticLockRequired": false,
       "idempotencyRequired": true,
       "stateMachine": "none"
+    },
+    {
+      "operationId": "publishOwnSingleArticleOffer",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "article.offer.publish.own"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": true,
+      "stateMachine": "none"
+    },
+    {
+      "operationId": "submitSingleArticleRights",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "rights_commercial_license.submit"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": true,
+      "stateMachine": "none"
+    },
+    {
+      "operationId": "suspendSingleArticleOffer",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "article.offer.suspend.own"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": true,
+      "stateMachine": "none"
+    },
+    {
+      "operationId": "createOwnSingleArticleOffer",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none",
+      "x-luckread-contract-status": "DISCOVERY_DRAFT",
+      "x-luckread-source": "contracts/api/api-inventory.v1.json"
     },
     {
       "operationId": "postDeveloperApiKeys",
@@ -3215,69 +3304,6 @@
       "stateMachine": "none",
       "x-luckread-contract-status": "CONTRACTED_PARTIAL",
       "x-luckread-source": "contracts/api/notification-operation-policy.v1.json"
-    },
-    {
-      "operationId": "reviseOwnSingleArticleOffer",
-      "auth": {
-        "mode": "permission"
-      },
-      "permissions": [
-        "article.offer.update.own"
-      ],
-      "auditRequired": true,
-      "optimisticLockRequired": true,
-      "idempotencyRequired": true,
-      "stateMachine": "none"
-    },
-    {
-      "operationId": "submitSingleArticleRights",
-      "auth": {
-        "mode": "permission"
-      },
-      "permissions": [
-        "rights_commercial_license.submit"
-      ],
-      "auditRequired": true,
-      "optimisticLockRequired": false,
-      "idempotencyRequired": true,
-      "stateMachine": "none"
-    },
-    {
-      "operationId": "publishOwnSingleArticleOffer",
-      "auth": {
-        "mode": "permission"
-      },
-      "permissions": [
-        "article.offer.publish.own"
-      ],
-      "auditRequired": true,
-      "optimisticLockRequired": true,
-      "idempotencyRequired": true,
-      "stateMachine": "none"
-    },
-    {
-      "operationId": "suspendSingleArticleOffer",
-      "auth": {
-        "mode": "permission"
-      },
-      "permissions": [
-        "article.offer.suspend.own"
-      ],
-      "auditRequired": true,
-      "optimisticLockRequired": true,
-      "idempotencyRequired": true,
-      "stateMachine": "none"
-    },
-    {
-      "operationId": "getActiveSingleArticleOffer",
-      "auth": {
-        "mode": "public"
-      },
-      "permissions": [],
-      "auditRequired": false,
-      "optimisticLockRequired": false,
-      "idempotencyRequired": false,
-      "stateMachine": "none"
     }
   ]
 }

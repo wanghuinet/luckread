@@ -6371,6 +6371,22 @@ paths:
         '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /commerce/article-offers/{offerId}/publish:
+    post:
+      tags: [Users]
+      summary: Discovery draft for POST undefined
+      operationId: postCommerceArticleOffersOfferIdPublish
+      x-luckread-contract-status: DISCOVERY_DRAFT
+      x-luckread-source: contracts/api/api-inventory.v1.json
+      parameters:
+        - name: offerId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+      responses:
+        default:
+          description: Discovery-only operation; detailed response contract remains to be closed.
+
 components:
   securitySchemes:
     bearerAuth:
