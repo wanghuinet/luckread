@@ -497,6 +497,103 @@ export async function markArticleOfferRightsPendingPostgres(
   } finally { client.release() }
 }
 
+export async function suspendArticleOfferPostgres(
+  pool: W07WebhookPostgresPool,
+  command: Readonly<{
+    actorId: string; verifiedCreatorId: string; offerId: string; expectedVersion: number;
+    idempotencyKey: string; reasonCode: string; now: string; requestId: string; correlationId: string;
+  }>,
+): Promise<ArticleOffer> {
+  if (!clean(command.actorId) || !clean(command.verifiedCreatorId) || !clean(command.offerId) ||
+      !Number.isSafeInteger(command.expectedVersion) || command.expectedVersion < 1 ||
+      !/^[A-Za-z0-9_-]{1,128}$/.test(command.idempotencyKey) ||
+      !/^[A-Za-z0-9._-]{1,128}$/.test(command.reasonCode) ||
+      !iso(command.now) || !clean(command.requestId) || !clean(command.correlationId)) {
+    throw new ArticleOfferError('VALIDATION_FAILED', 400)
+  }
+  const fingerprint = await digest(JSON.stringify({
+    offerId: command.offerId, expectedVersion: command.expectedVersion, reasonCode: command.reasonCode,
+  }))
+  const keyHash = await digest(command.idempotencyKey)
+  const client = await pool.connect()
+  let open = false
+  try {
+    await client.query('BEGIN'); open = true
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [command.actorId + '\\u0000' + keyHash])
+    const prior = await client.query<Row>(
+      `SELECT request_fingerprint, offer_id, offer_version
+         FROM article_offer_idempotency_receipts
+        WHERE actor_id=$1 AND idempotency_key_hash=$2 FOR UPDATE`,
+      [command.actorId, keyHash],
+    )
+    if (prior.rows[0]) {
+      const receipt = prior.rows[0]
+      if (receipt.request_fingerprint !== fingerprint || receipt.offer_id !== command.offerId) {
+        throw new ArticleOfferError('CONFLICT', 409)
+      }
+      const aggregateResult = await client.query<Row>(
+        `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
+                to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
+                to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
+           FROM article_offers WHERE offer_id=$1`,
+        [command.offerId],
+      )
+      const aggregate = aggregateResult.rows[0]
+      if (!aggregate || String(aggregate.creator_id) !== command.verifiedCreatorId) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+      const offer = await readVersion(client, command.offerId, Number(receipt.offer_version))
+      await client.query('COMMIT'); open = false
+      return { offerId: command.offerId, contentId: String(aggregate.content_id), creatorId: String(aggregate.creator_id),
+        currentVersion: Number(aggregate.current_version), status: String(aggregate.status) as ArticleOffer['status'],
+        version: Number(aggregate.version), createdBy: String(aggregate.created_by),
+        createdAt: String(aggregate.created_at), updatedAt: String(aggregate.updated_at), offer, replayed: true }
+    }
+    const locked = await client.query<Row>(
+      `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
+              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+         FROM article_offers WHERE offer_id=$1 FOR UPDATE`,
+      [command.offerId],
+    )
+    const current = locked.rows[0]
+    if (!current || String(current.creator_id) !== command.verifiedCreatorId) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+    if (Number(current.version) !== command.expectedVersion) throw new ArticleOfferError('PRECONDITION_FAILED', 412)
+    if (String(current.status) !== 'ACTIVE') throw new ArticleOfferError('CONFLICT', 409)
+    const nextVersion = Number(current.version) + 1
+    await client.query(
+      `UPDATE article_offers SET status='SUSPENDED', version=$2, updated_at=$3::timestamptz
+        WHERE offer_id=$1 AND version=$4`,
+      [command.offerId, nextVersion, command.now, command.expectedVersion],
+    )
+    await client.query(
+      `INSERT INTO article_offer_audit
+        (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
+         request_id, correlation_id, occurred_at, metadata_json)
+       VALUES ($1,$2,$3,$4,'SUSPENDED','ACTIVE','SUSPENDED',$5,$6,$7::timestamptz,$8::jsonb)`,
+      ['aoe_' + await digest(command.offerId + '\\u0000SUSPENDED\\u0000' + nextVersion),
+        command.offerId, Number(current.current_version), command.actorId, command.requestId,
+        command.correlationId, command.now, JSON.stringify({ reasonCode: command.reasonCode })],
+    )
+    await client.query(
+      `INSERT INTO article_offer_idempotency_receipts
+        (receipt_id, actor_id, idempotency_key_hash, request_fingerprint, offer_id,
+         offer_version, response_json, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::timestamptz)`,
+      ['aor_' + await digest(command.actorId + '\\u0000' + keyHash), command.actorId,
+        keyHash, fingerprint, command.offerId, Number(current.current_version),
+        JSON.stringify({ offerId: command.offerId, status: 'SUSPENDED', version: nextVersion }), command.now],
+    )
+    const offer = await readVersion(client, command.offerId, Number(current.current_version))
+    await client.query('COMMIT'); open = false
+    return { offerId: command.offerId, contentId: String(current.content_id), creatorId: String(current.creator_id),
+      currentVersion: Number(current.current_version), status: 'SUSPENDED', version: nextVersion,
+      createdBy: String(current.created_by), createdAt: String(current.created_at),
+      updatedAt: command.now, offer, replayed: false }
+  } catch (error) {
+    if (open) { try { await client.query('ROLLBACK') } catch { /* preserve original error */ } }
+    if (error instanceof ArticleOfferError) throw error
+    throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+  } finally { client.release() }
+}
+
 export async function publishArticleOfferPostgres(
   command: PublishArticleOfferCommand,
 ): Promise<ArticleOffer> {
