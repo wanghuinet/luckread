@@ -265,6 +265,7 @@ function addL3Rules(
   grant('merchant.market.declare.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.read.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.qualify.own', 'MerchantMarket', selfOwnerCondition(subjectId))
+  grant('rights.commercial-license.submit.own', 'RightsCommercialLicenseRequest', selfOwnerCondition(subjectId))
 }
 
 function addL5Rules(grant: (action: string, subject: string, conditions?: Record<string, unknown>) => void): void {
