@@ -75,6 +75,8 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     if (!/^aof_[a-f0-9]{64}$/.test(offerId)) return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Article offer not found')
     const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) return errorResponse(428, 'PRECONDITION_REQUIRED', 'A valid Idempotency-Key is required')
+    const match = /^"lr-offer-v([1-9][0-9]*)"$/.exec(request.headers.get('If-Match')?.trim() ?? '')
+    if (!match || !Number.isSafeInteger(Number(match[1]))) return errorResponse(428, 'PRECONDITION_REQUIRED', 'A valid If-Match offer version is required')
 
     const body = await readBoundedBody(request)
     if (body instanceof Response) return body
@@ -105,6 +107,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     const offer = offerData?.offer && typeof offerData.offer === 'object' && !Array.isArray(offerData.offer)
       ? offerData.offer as Record<string, unknown> : undefined
     if (!offerData || offerData.offerId !== offerId || offerData.creatorId !== creatorId ||
+        !Number.isSafeInteger(offerData.version) || offerData.version !== Number(match[1]) ||
         !['DRAFT', 'RIGHTS_PENDING'].includes(String(offerData.status)) ||
         typeof offerData.contentId !== 'string' || !offer ||
         typeof offer.contentVersion !== 'string' || !/^[1-9][0-9]*$/.test(offer.contentVersion) ||
