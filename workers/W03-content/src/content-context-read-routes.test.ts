@@ -45,7 +45,7 @@ function fixture() {
     })),
     hasPublicCreatorContent: vi.fn(async () => true),
     listPublishedMembersOnlyBodyReferences: vi.fn(async () => [
-      { owner_user_id: 'user_1', creator_id: 'creator_1' },
+      { content_id: 'article_1', owner_user_id: 'user_1', creator_id: 'creator_1' },
     ]),
   }
   const mediaReadStore = {
