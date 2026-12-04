@@ -189,10 +189,8 @@ describe('W07 ArticleOffer rights-gated publication', () => {
       release: vi.fn(),
     }
     const pool = { query: vi.fn(), connect: vi.fn(async () => client) } as unknown as W07WebhookPostgresPool
-    let count = 0
-    const w06 = { fetch: vi.fn(async (request: Request) => {
-      const body = await request.json() as Record<string, unknown>
-      count++
+    const w06 = { fetch: vi.fn(async (input: RequestInfo | URL) => {
+      const body = await new Request(input).json() as Record<string, unknown>
       return Response.json({ data: {
         verified: true, decisionId: 'rld_approved_123456', requestVersion: 2,
         workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_user_01',
@@ -245,8 +243,8 @@ describe('W07 ArticleOffer rights-gated publication', () => {
     }
     const pool = { query: vi.fn(), connect: vi.fn(async () => client) } as unknown as W07WebhookPostgresPool
     let count = 0
-    const w06 = { fetch: vi.fn(async (request: Request) => {
-      const body = await request.json() as Record<string, unknown>
+    const w06 = { fetch: vi.fn(async (input: RequestInfo | URL) => {
+      const body = await new Request(input).json() as Record<string, unknown>
       count++
       return Response.json({ data: {
         verified: true, decisionId: count === 1 ? 'rld_first_123456' : 'rld_second_123456',
