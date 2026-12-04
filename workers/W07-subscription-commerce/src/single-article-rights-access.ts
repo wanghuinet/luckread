@@ -127,7 +127,7 @@ export async function enforceCurrentSingleArticleRightsForAccess(input: Readonly
     const snapshot = parsePurchaseSnapshot(rawSnapshot, input.contentId, input.creatorId)
     if (!snapshot) continue
 
-    const territoryCode = [...snapshot.territoryCodes].sort()[0]!
+    const territoryCode = snapshot.luckreadMarketAdmission.marketCode
     let response: Response
     try {
       response = await input.w06.fetch(new Request(
