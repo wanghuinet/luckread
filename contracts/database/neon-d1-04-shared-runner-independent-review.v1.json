@@ -259,7 +259,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
-        "gitBlobSha1": "87e4efbaf649bd57d14c20f0d849353aaba70a74"
+        "gitBlobSha1": "a545037682fa38e14b1b38ed0d57c4bf1338150c"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-single-article-order-line-type.sql",
