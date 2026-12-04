@@ -6,7 +6,7 @@
   "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "Independent D1-03 review covers W06 provider capability schema/ledger, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, local-only six-entry shared schema rehearsal, and the still-blocked three-entry remote partial release path.",
+    "description": "Independent D1-03 review covers W06 provider capability schema/ledger, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, local-only six-entry shared schema rehearsal, and the still-blocked three-entry remote partial release path. The single-article W06 rights request/reviewer lifecycle and W01 transport adapters are included as a local-only extension draft; its 0006 migration is separately rehearsed on disposable PostgreSQL 18 and is not yet admitted to the shared D1-03 ledger or remote apply.",
     "reviewedMainCommit": "2bae4a5384cb86d7a754c9dde63d88515d5d020f",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -41,11 +41,11 @@
       },
       {
         "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
-        "gitBlobSha1": "e2076c73067c5d4adecc0af70afccb1262537555"
+        "gitBlobSha1": "e3d12732759b3c0f1e55f2ee2704769e22be533a"
       },
       {
         "path": "contracts/authz/permissions.json",
-        "gitBlobSha1": "a1eba835d5bcc0f64371b87d66ef0b93304897c6"
+        "gitBlobSha1": "cf299b516fc8bb70a08c662127a396d0bec50deb"
       },
       {
         "path": "contracts/database/neon-d1-03-remote-runner-review.v1.json",
@@ -97,7 +97,7 @@
       },
       {
         "path": "contracts/transport/W01-W06-moderation-http-binding.v1.json",
-        "gitBlobSha1": "da838ea2fd80cf94efee58f9c052dceba500d954"
+        "gitBlobSha1": "d3ac3c35da1cfd6474b042675bc46afe9cd4d31d"
       },
       {
         "path": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
@@ -141,11 +141,11 @@
       },
       {
         "path": "workers/W01-payload/src/app/api/v1/admin/moderation/[[...path]]/route.ts",
-        "gitBlobSha1": "6adac3e58518c69621602464e6c0d4dac2bddfca"
+        "gitBlobSha1": "69a13283877b9de65b1c42f7c0bab53b6f00caa4"
       },
       {
         "path": "workers/W01-payload/src/moderation/w06-moderation-client.ts",
-        "gitBlobSha1": "b900df5ef5ae1c9e04bbbbee98735a7b2e2cd02d"
+        "gitBlobSha1": "315f59fe13c168111781397153cfc2bc51fca5a3"
       },
       {
         "path": "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
@@ -181,7 +181,7 @@
       },
       {
         "path": "workers/W06-governance/src/index.ts",
-        "gitBlobSha1": "03573d924aee1b440b471708bf44edefd88552af"
+        "gitBlobSha1": "5e55d2d1a0af9241664c3b9029451fbc0a93dbee"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql",
@@ -245,7 +245,7 @@
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
-        "gitBlobSha1": "f1ad3fb6c2fac5fe3e98cd4386afaaa5c92c9f9c"
+        "gitBlobSha1": "d11e2eef3686f3b7d8ff90e6dcce5ef0f37fd1c5"
       },
       {
         "path": "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql",
@@ -266,6 +266,30 @@
       {
         "path": "workers/W11-growth-campaign-analytics-operations/wrangler.jsonc",
         "gitBlobSha1": "7ab936cb4f0680b2dc24b24590e4b771f51c3cf1"
+      },
+      {
+        "path": "workers/W06-governance/src/neon/moderation-database-runtime.ts",
+        "gitBlobSha1": "19f3bedba193b3466321dfbf30aabccca9976bc3"
+      },
+      {
+        "path": "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.ts",
+        "gitBlobSha1": "5a92981eab974958c9f36a63e977ed792efe154e"
+      },
+      {
+        "path": "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.test.ts",
+        "gitBlobSha1": "a797388ac1491b8dcc7612682b0d5e204f8d5aac"
+      },
+      {
+        "path": "workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql",
+        "gitBlobSha1": "cebd419f58d1156a0ae6de4751465c7e79efd9c9"
+      },
+      {
+        "path": "workers/W06-governance/scripts/neon/verify-rights-commercial-license-review-schema-rehearsal.mjs",
+        "gitBlobSha1": "d7812cb5c9cbe396e7b0f8581292f4f1d2ed3803"
+      },
+      {
+        "path": "workers/W01-payload/src/app/api/v1/rights/commercial-licenses/route.ts",
+        "gitBlobSha1": "2c99e36f72c48d90e7d1ada09855b3f8f3589b27"
       }
     ],
     "admissionExtensionRehearsal": {
@@ -362,7 +386,8 @@
     "Provider capability decisions are captured in the immutable W07 order market-admission snapshot alongside tax and PSP route references.",
     "The local D1-03 rehearsal now includes six manifest entries and 24 tables; the separate remote partial-release record still admits only its original three-entry/15-table scope and remains blocked after manifest drift.",
     "The W06 provider capability request, decision and idempotency entities are assigned to W06 in the D1-03 owner boundary and canonical D1 Domain Master; the W06 schema generator enforces that ownership.",
-    "W06 permits distinct review request IDs for the same provider tuple; the latest terminal decision supersedes earlier approvals, while expiry and revocation fail closed."
+    "W06 permits distinct review request IDs for the same provider tuple; the latest terminal decision supersedes earlier approvals, while expiry and revocation fail closed.",
+    "W06 single-article rights application/reviewer extension remains a local-only draft until its schema contract and migration are admitted to the D1-03 manifest; no remote Neon DDL or production cutover is authorized."
   ],
   "remoteApplyReady": false,
   "businessDataImport": false,
