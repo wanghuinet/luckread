@@ -48,8 +48,7 @@ describe('W07 current W06 rights enforcement for single-article content access',
     const complimentary = { ...grant, source_type: 'ADMIN_COMPLIMENTARY', source_id: 'complimentary_01' }
     const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [complimentary] } : { rows: [] })
     const finance = makePool(async () => { throw new Error('finance lookup is not required for complimentary access') })
-    const params = input(membership, finance, true, '')
-    params.w06 = undefined
+    const params = { ...input(membership, finance, true, ''), w06: undefined }
     await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(true)
     expect(params.w06).toBeUndefined()
     expect(finance.query).not.toHaveBeenCalled()
