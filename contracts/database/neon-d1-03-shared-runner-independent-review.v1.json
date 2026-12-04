@@ -277,7 +277,7 @@
       },
       {
         "path": "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.test.ts",
-        "gitBlobSha1": "0b8aae59d646f00a6b5b2454086d1925e3d3f8a7"
+        "gitBlobSha1": "c479552ae63b21bdbf288cb7121b460218abf4d7"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql",
