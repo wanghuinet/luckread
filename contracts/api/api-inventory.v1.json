@@ -423,6 +423,42 @@
         "MON-006"
       ],
       "schema_ref": "contracts/api/admin-complimentary-entitlement-grant.v1.json"
+    },
+    "createOwnSingleArticleOffer": {
+      "feature_ids": [
+        "MON-010"
+      ],
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+    },
+    "reviseOwnSingleArticleOffer": {
+      "feature_ids": [
+        "MON-010"
+      ],
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+    },
+    "publishOwnSingleArticleOffer": {
+      "feature_ids": [
+        "MON-010"
+      ],
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+    },
+    "submitSingleArticleRights": {
+      "feature_ids": [
+        "MON-010"
+      ],
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+    },
+    "suspendSingleArticleOffer": {
+      "feature_ids": [
+        "MON-010"
+      ],
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+    },
+    "getActiveSingleArticleOffer": {
+      "feature_ids": [
+        "MON-010"
+      ],
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
     }
   },
   "operation_overrides": {
