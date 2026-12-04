@@ -118,6 +118,7 @@ test('D1-04 combines seven admitted source migrations, two native W07 schema sli
   assert.equal(plan.entries[8].entry.migrationId, 'd1-04-w07-single-article-order-line-type-v1')
   assert.deepEqual(plan.entries[8].entry.sourceMigrations, [])
   assert.equal(plan.entries[8].effects.tables.length, 0)
+  assert.deepEqual(plan.entries[8].effects.alteredTables, ['order_lines'])
   assert.equal(shape.sourceMigrationCount, 7)
   const missingNativeSources = structuredClone(manifest)
   missingNativeSources.entries[6].sourceContracts = []
