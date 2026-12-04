@@ -25,10 +25,16 @@ import {
 } from './founding-offer-reservations-postgres.js';
 import { getW07MembershipPostgresPool } from './neon/membership-database-runtime.js';
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js';
+import type { ResolvedCommerceOrderItems } from './order-item-resolution.js';
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
 
 
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & { HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string } };
+
+type CommerceOrderMarketAdmission = ActiveCreatorMarketAdmission & Readonly<{
+  /** Exact immutable item snapshot whose rights and buyer territory were verified before pricing. */
+  resolvedItems?: ResolvedCommerceOrderItems;
+}>;
 
 type OrderRuntimeDependencies = Readonly<{
   createOrder?: typeof createCommerceOrder;
@@ -38,9 +44,9 @@ type OrderRuntimeDependencies = Readonly<{
   getMembershipPool?: (env: OrderRuntimeEnv) => W07WebhookPostgresPool | undefined;
   getOrderCreateStore?: (env: OrderRuntimeEnv) => OrderCreatePersistenceStore | undefined;
   /** Must be an admitted pricing authority that returns immutable offer versions, discounts, and tax decisions. */
-  resolvePricing?: (request: unknown, marketAdmission: ActiveCreatorMarketAdmission) => Promise<AuthoritativelyPricedOrder>;
+  resolvePricing?: (request: unknown, marketAdmission: CommerceOrderMarketAdmission) => Promise<AuthoritativelyPricedOrder>;
   /** Must resolve the latest active W07 Creator/market admission before any price or order write. */
-  resolveMarketAdmission?: (request: unknown) => Promise<ActiveCreatorMarketAdmission>;
+  resolveMarketAdmission?: (request: unknown) => Promise<CommerceOrderMarketAdmission>;
 }>;
 
 type OrderRoute =
