@@ -429,6 +429,74 @@ export type PublishArticleOfferCommand = Readonly<{
  * rights decision for every territory. Publication appends a new immutable
  * version; it never edits the draft snapshot in place.
  */
+export async function markArticleOfferRightsPendingPostgres(
+  pool: W07WebhookPostgresPool,
+  command: Readonly<{
+    actorId: string; verifiedCreatorId: string; offerId: string; expectedVersion: number;
+    rightsRequestId: string; now: string; requestId: string; correlationId: string;
+  }>,
+): Promise<ArticleOffer> {
+  if (!clean(command.actorId) || !clean(command.verifiedCreatorId) || !clean(command.offerId) ||
+      !Number.isSafeInteger(command.expectedVersion) || command.expectedVersion < 1 ||
+      !/^rlrq_[A-Za-z0-9_-]{12,100}$/.test(command.rightsRequestId) ||
+      !iso(command.now) || !clean(command.requestId) || !clean(command.correlationId)) {
+    throw new ArticleOfferError('VALIDATION_FAILED', 400)
+  }
+  const client = await pool.connect()
+  let open = false
+  try {
+    await client.query('BEGIN'); open = true
+    const locked = await client.query<Row>(
+      `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
+              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at,
+              to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS updated_at
+         FROM article_offers WHERE offer_id=$1 FOR UPDATE`,
+      [command.offerId],
+    )
+    const current = locked.rows[0]
+    if (!current || String(current.creator_id) !== command.verifiedCreatorId) {
+      throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+    }
+    if (String(current.status) === 'RIGHTS_PENDING') {
+      const existing = await readVersion(client, command.offerId, Number(current.current_version))
+      await client.query('COMMIT'); open = false
+      return { offerId: command.offerId, contentId: String(current.content_id), creatorId: String(current.creator_id),
+        currentVersion: Number(current.current_version), status: 'RIGHTS_PENDING', version: Number(current.version),
+        createdBy: String(current.created_by), createdAt: String(current.created_at),
+        updatedAt: String(current.updated_at), offer: existing, replayed: true }
+    }
+    if (Number(current.version) !== command.expectedVersion) {
+      throw new ArticleOfferError('PRECONDITION_FAILED', 412)
+    }
+    if (String(current.status) !== 'DRAFT') throw new ArticleOfferError('CONFLICT', 409)
+    const nextVersion = Number(current.version) + 1
+    await client.query(
+      `UPDATE article_offers SET status='RIGHTS_PENDING', version=$2, updated_at=$3::timestamptz
+        WHERE offer_id=$1 AND version=$4`,
+      [command.offerId, nextVersion, command.now, command.expectedVersion],
+    )
+    await client.query(
+      `INSERT INTO article_offer_audit
+        (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
+         request_id, correlation_id, occurred_at, metadata_json)
+       VALUES ($1,$2,$3,$4,'RIGHTS_SUBMITTED','DRAFT','RIGHTS_PENDING',$5,$6,$7::timestamptz,$8::jsonb)`,
+      ['aoe_' + await digest(command.offerId + '\\u0000RIGHTS_SUBMITTED\\u0000' + nextVersion),
+        command.offerId, Number(current.current_version), command.actorId, command.requestId,
+        command.correlationId, command.now, JSON.stringify({ rightsRequestId: command.rightsRequestId })],
+    )
+    const offer = await readVersion(client, command.offerId, Number(current.current_version))
+    await client.query('COMMIT'); open = false
+    return { offerId: command.offerId, contentId: String(current.content_id), creatorId: String(current.creator_id),
+      currentVersion: Number(current.current_version), status: 'RIGHTS_PENDING', version: nextVersion,
+      createdBy: String(current.created_by), createdAt: String(current.created_at),
+      updatedAt: command.now, offer, replayed: false }
+  } catch (error) {
+    if (open) { try { await client.query('ROLLBACK') } catch { /* preserve original error */ } }
+    if (error instanceof ArticleOfferError) throw error
+    throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+  } finally { client.release() }
+}
+
 export async function publishArticleOfferPostgres(
   command: PublishArticleOfferCommand,
 ): Promise<ArticleOffer> {
@@ -457,7 +525,7 @@ export async function publishArticleOfferPostgres(
     if (Number(current.version) !== command.expectedVersion) {
       throw new ArticleOfferError('PRECONDITION_FAILED', 412)
     }
-    if (String(current.status) !== 'DRAFT' && String(current.status) !== 'READY_TO_PUBLISH') {
+    if (String(current.status) !== 'DRAFT' && String(current.status) !== 'RIGHTS_PENDING' && String(current.status) !== 'READY_TO_PUBLISH') {
       throw new ArticleOfferError('CONFLICT', 409)
     }
     const versionResult = await client.query<Row>(
