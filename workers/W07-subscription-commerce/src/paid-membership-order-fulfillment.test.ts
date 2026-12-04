@@ -155,6 +155,17 @@ function fixture(overrides: {
   const env = {
     W07_DATABASE_DRIVER: 'neon',
     W07_MEMBERSHIP_DATABASE_DRIVER: 'neon',
+    W06_GOVERNANCE: {
+      fetch: async (input: RequestInfo | URL) => {
+        const request = input instanceof Request ? input : new Request(input);
+        const body = await request.json() as Record<string, unknown>;
+        return Response.json({ data: {
+          verified: true, decisionId: 'rights_decision_01', requestVersion: 4,
+          workRef: 'content_article_01', contentVersion: 12, licensorRef: 'creator_1',
+          useCase: 'SINGLE_ARTICLE_SALE', territoryCode: body.territoryCode,
+        } });
+      },
+    },
   };
   return {
     env,
