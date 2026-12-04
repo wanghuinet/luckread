@@ -8,6 +8,7 @@ on:
       - '.github/workflows/d1-03-entity-owner-boundary-gate.yml'
       - 'contracts/database/neon-d1-03-w06-moderation-schema.v1.json'
       - 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json'
+      - 'contracts/database/neon-d1-03-w06-rights-commercial-license-schema.v1.json'
       - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
       - 'contracts/transport/d1-03-entity-owner-boundary.v1.json'
       - 'contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json'
@@ -20,6 +21,7 @@ on:
       - 'workers/W06-governance/scripts/neon/**'
       - 'workers/W06-governance/scripts/rehearse-moderation-write-postgres-runtime.mjs'
       - 'workers/W06-governance/src/neon-postgres-migrations/**'
+      - 'workers/W06-governance/scripts/neon/verify-rights-commercial-license-schema-rehearsal.sql'
       - 'workers/W06-governance/src/moderation-runtime.ts'
       - 'workers/W06-governance/src/moderation-decision-write-store-postgres.ts'
       - 'workers/W06-governance/src/moderation-decision-write-store-postgres.test.ts'
@@ -202,6 +204,18 @@ jobs:
             --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W06-governance/scripts/neon/verify-d1-03-w06-postgres-schema.sql \
             | tee artifacts/neon/d1-03-w06-moderation-postflight.txt
+
+      - name: Apply W06 rights commercial license extension to disposable PostgreSQL 18
+        env:
+          D1_03_W06_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_d1_03_w06_rehearsal
+        run: |
+          set -euo pipefail
+          psql "$D1_03_W06_LOCAL_DATABASE_URL" \
+            --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
+            --file workers/W06-governance/src/neon-postgres-migrations/0005_w06_rights_commercial_license.sql
+          psql "$D1_03_W06_LOCAL_DATABASE_URL" \
+            --set ON_ERROR_STOP=1 --no-psqlrc \
+            --file workers/W06-governance/scripts/neon/verify-rights-commercial-license-schema-rehearsal.sql
 
       - name: Apply the W09-owned AuditEvent schema to the shared D1-03 rehearsal database
         env:
