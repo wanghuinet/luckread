@@ -17,7 +17,7 @@ function fixture(overrides: Record<string, unknown> = {}, options: { noRow?: boo
     query: vi.fn(async (sql: string, values?: unknown[]) => {
       statements.push({sql,values})
       if (sql.startsWith('SELECT l.license_id')) return options.noRow ? { rows: [], rowCount: 0 } : { rows: [{
-        license_id:'rcl_123',licensor_ref:'creator_123',work_ref:'work_123',content_version:7,
+        license_id:'rcl_123',licensor_ref:'creator_123',work_ref:'work_123',content_version:7,claimant_ref:'creator_123',
         use_case:'SINGLE_ARTICLE_SALE',territory_codes_json:['SG','US-CA'],
         effective_at:'2026-12-01T00:00:00.000Z',expires_at:null,
         license_status:'APPROVED',license_version:3,evidence_refs_json:['license:evidence:1'],
