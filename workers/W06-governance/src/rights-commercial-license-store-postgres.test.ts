@@ -44,6 +44,23 @@ describe('W06 exact-scope commercial rights verifier',()=>{
     expect(f.client.release).toHaveBeenCalledOnce()
   })
 
+  it('binds verification to the exact content version and claimant identity',async()=>{
+    const f=fixture()
+    await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
+    const query=f.statements.find(x=>x.sql.startsWith('SELECT l.license_id'))
+    expect(query?.sql).toContain('l.content_version=$2')
+    expect(query?.sql).toContain('r.content_version=l.content_version')
+    expect(query?.sql).toContain('r.claimant_ref=l.licensor_ref')
+    expect(query?.values).toEqual(['work_123',7,'creator_123'])
+  })
+
+  it('rejects an invalid content version before database access',async()=>{
+    const f=fixture()
+    await expect(createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord({...input,contentVersion:0}))
+      .rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+    expect(f.pool.connect).not.toHaveBeenCalled()
+  })
+
   it('accepts a WORLDWIDE license for a specific buyer territory',async()=>{
     const f=fixture({territory_codes_json:['WORLDWIDE']})
     const result=await createPostgresRightsCommercialLicenseStore(f.pool).verifyAndRecord(input)
