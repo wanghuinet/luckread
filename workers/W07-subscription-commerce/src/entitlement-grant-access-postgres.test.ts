@@ -37,7 +37,7 @@ describe('W07 Grant-backed entitlement access', () => {
     })
     expect(pool.query).toHaveBeenCalledWith(
       expect.stringContaining('FROM membership_entitlement_grants'),
-      ['user_reader', 'creator.membership', 'CREATOR', 'creator_one'],
+      ['user_reader', 'creator.membership', 'CREATOR', 'creator_one', null],
     )
   })
 
@@ -95,11 +95,23 @@ describe('W07 Grant-backed entitlement access', () => {
       entitlementKey: 'content.purchase',
       resourceScopeType: 'CONTENT',
       resourceScopeId: 'content_article_123',
+      resourceOwnerId: 'creator_seller',
     })).resolves.toEqual({ allowed: true, reason: 'GRANT_ACTIVE' })
     expect(pool.query).toHaveBeenCalledWith(
       expect.stringContaining('FROM membership_entitlement_grants'),
-      ['user_reader', 'content.purchase', 'CONTENT', 'content_article_123'],
+      ['user_reader', 'content.purchase', 'CONTENT', 'content_article_123', 'creator_seller'],
     )
+  })
+
+  it('requires a canonical creator owner for content-scope decisions', async () => {
+    const pool = poolWithRows([])
+    await expect(decideEntitlementGrantAccess(pool, {
+      ...input,
+      entitlementKey: 'content.purchase',
+      resourceScopeType: 'CONTENT',
+      resourceScopeId: 'content_article_123',
+    })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
+    expect(pool.query).not.toHaveBeenCalled()
   })
 
   it('fails closed when a content grant is not owned by a creator', async () => {
