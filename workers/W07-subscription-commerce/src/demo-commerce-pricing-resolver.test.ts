@@ -112,7 +112,7 @@ describe('shared Demo commerce pricing resolver', () => {
       request: input,
     };
 
-    const result = await resolveDemoRenewalPricing(env(), renewalInput, { getMembershipPostgresPool: () => membershipPool, resolveItems, applyTaxJar });
+    const result = await resolveDemoRenewalPricing(env(), renewalInput, { getMembershipPostgresPool: () => membershipPool, getFinancePostgresPool: () => financePool, resolveItems, applyTaxJar });
 
     expect(result).toEqual(priced);
     expect(resolveItems).toHaveBeenCalledTimes(1);
