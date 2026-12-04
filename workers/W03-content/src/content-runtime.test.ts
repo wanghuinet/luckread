@@ -2835,6 +2835,38 @@ describe('W03 Neon canonical content detail access behavior', () => {
     ])
   })
 
+  it('unlocks member-gated content only with an exact single-content purchase grant', async () => {
+    const row = {
+      id: 'content_paid_article_1',
+      content_type: 'article' as const,
+      owner_user_id: 'creator_owner_user',
+      creator_id: 'creator_canonical_1',
+      ip_id: null,
+      state: 'PUBLISHED' as const,
+      scheduled_at: null,
+      access_mode: 'MEMBERS_ONLY' as const,
+      version: 1, revision: 1, slug: 'paid-article', title: 'Paid article body title',
+      body_ref: 'paid-body-ref', media_refs_json: '["paid-image-ref"]', cover_ref: 'paid-cover-ref',
+      media_warning: null, etag: 'W/"1"', created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-01T00:00:00.000Z',
+    }
+    const readStore = { async getContent() { return row } }
+    const membership = async () => false
+    const purchase = async (creatorId: string, contentId: string) => {
+      expect(creatorId).toBe('creator_canonical_1')
+      expect(contentId).toBe('content_paid_article_1')
+      return true
+    }
+    const unlocked = await getContent(readStore as never, 'paid-article', 'reader_1', membership, purchase)
+    expect(unlocked).toMatchObject({
+      accessGranted: true, title: 'Paid article body title', bodyRef: 'paid-body-ref',
+      mediaRefs: ['paid-image-ref'], coverRef: 'paid-cover-ref',
+    })
+    const denied = await getContent(readStore as never, 'paid-article', 'reader_2', membership, async () => false)
+    expect(denied).toMatchObject({
+      accessGranted: false, title: '会员专享内容', bodyRef: '', mediaRefs: [], coverRef: null,
+    })
+  })
+
   it('fails closed when the Neon content detail reader is unavailable', async () => {
     let prepareCalled = false
     const prepare = () => {
