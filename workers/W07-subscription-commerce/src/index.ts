@@ -1132,7 +1132,7 @@ export default {
                 !Number.isSafeInteger(commercialSnapshot.rightsDecisionVersion) ||
                 typeof commercialSnapshot.creatorId !== 'string' ||
                 !Array.isArray(commercialSnapshot.territoryCodes) ||
-                !commercialSnapshot.territoryCodes.includes(marketCode) && !commercialSnapshot.territoryCodes.includes('WORLDWIDE')) {
+                !commercialSnapshot.territoryCodes.includes(marketCode) && !commercialSnapshot.territoryCodes.includes(marketCode.split('-')[0]) && !commercialSnapshot.territoryCodes.includes('WORLDWIDE')) {
               throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
             }
             const rightsResponse = await w06.fetch(new Request(
