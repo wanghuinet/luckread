@@ -60,6 +60,7 @@ export type ArticleOffer = Readonly<{
 
 type Row = Record<string, unknown>
 const MAX_ID = 256
+const isOfferTerritoryCode = (value: unknown): value is string => value === 'WORLDWIDE' || isCatalogMarketCode(value)
 const clean = (value: unknown): value is string =>
   typeof value === 'string' && value === value.trim() && value.length > 0 &&
   value.length <= MAX_ID && !/[\u0000-\u001f\u007f]/.test(value)
@@ -77,7 +78,7 @@ function validateCommand(command: ArticleOfferCommand): void {
       !Number.isSafeInteger(input.priceMinor) || input.priceMinor < 1 || input.priceMinor > 2_147_483_647 ||
       typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
       !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 ||
-      input.territoryCodes.length > 50 || !input.territoryCodes.every(isCatalogMarketCode) ||
+      input.territoryCodes.length > 50 || !input.territoryCodes.every(isOfferTerritoryCode) ||
       new Set(input.territoryCodes).size !== input.territoryCodes.length) {
     throw new ArticleOfferError('VALIDATION_FAILED', 400)
   }
@@ -108,7 +109,7 @@ const readVersion = async (pool: Pick<W07WebhookPostgresPool, 'query'>, offerId:
   try { territories = JSON.parse(String(row.territory_codes_json)) } catch {
     throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
   }
-  if (!Array.isArray(territories) || !territories.every(isCatalogMarketCode)) {
+  if (!Array.isArray(territories) || !territories.every(isOfferTerritoryCode)) {
     throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
   }
   return {
@@ -235,7 +236,7 @@ async function readVersionFromRow(row: Row): Promise<ArticleOfferVersion> {
   try { territories = JSON.parse(String(row.territory_codes_json)) } catch {
     throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
   }
-  if (!Array.isArray(territories) || !territories.every(isCatalogMarketCode)) {
+  if (!Array.isArray(territories) || !territories.every(isOfferTerritoryCode)) {
     throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
   }
   return {
@@ -355,7 +356,7 @@ export async function reviseArticleOfferPostgres(
         input.priceMinor < 1 || input.priceMinor > 2_147_483_647 ||
         typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
         !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 ||
-        input.territoryCodes.length > 50 || !input.territoryCodes.every(isCatalogMarketCode) ||
+        input.territoryCodes.length > 50 || !input.territoryCodes.every(isOfferTerritoryCode) ||
         new Set(input.territoryCodes).size !== input.territoryCodes.length) {
       throw new ArticleOfferError('VALIDATION_FAILED', 400)
     }
