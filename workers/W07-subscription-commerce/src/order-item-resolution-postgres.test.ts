@@ -54,8 +54,9 @@ const articleOfferRow = {
 
 describe('PAY-002 native PostgreSQL single-article offer resolution', () => {
   it('resolves the active immutable article offer into a creator-seller CONTENT order line', async () => {
-    const f = poolWith([articleOfferRow])
-    const result = await resolveCommerceOrderItems(f.pool, f.pool, {
+    const catalog = poolWith([articleOfferRow])
+    const finance = poolWith([], new Error('D1-04 finance must not be queried for ArticleOffer catalogue data'))
+    const result = await resolveCommerceOrderItems(catalog.pool, finance.pool, {
       items: [{ itemRef: articleOfferId, quantity: 1 }],
     }, 'SG')
     expect(result).toMatchObject({
@@ -70,32 +71,41 @@ describe('PAY-002 native PostgreSQL single-article offer resolution', () => {
       sourceType: 'SINGLE_CONTENT_PURCHASE', rightsDecisionId: 'rld_approved_123456',
       rightsDecisionVersion: 3, territoryCodes: ['SG', 'US'],
     })
-    expect(f.calls).toHaveLength(1)
-    expect(f.calls[0]!.sql).toContain("o.status='ACTIVE'")
-    expect(f.calls[0]!.sql).toContain('v.offer_version=o.current_version')
-    expect(f.calls[0]!.values).toEqual([articleOfferId])
+    expect(catalog.calls).toHaveLength(1)
+    expect(catalog.calls[0]!.sql).toContain("o.status='ACTIVE'")
+    expect(catalog.calls[0]!.sql).toContain('v.offer_version=o.current_version')
+    expect(catalog.calls[0]!.values).toEqual([articleOfferId])
+    expect(finance.calls).toHaveLength(0)
   })
 
   it('fails closed when the buyer market is outside the immutable article offer territory', async () => {
-    const f = poolWith([articleOfferRow])
-    await expect(resolveCommerceOrderItems(f.pool, f.pool, {
+    const catalog = poolWith([articleOfferRow])
+    const finance = poolWith([], new Error('D1-04 finance must not be queried for ArticleOffer catalogue data'))
+    await expect(resolveCommerceOrderItems(catalog.pool, finance.pool, {
       items: [{ itemRef: articleOfferId, quantity: 1 }],
     }, 'JP')).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', status: 404 })
+    expect(catalog.calls).toHaveLength(1)
+    expect(finance.calls).toHaveLength(0)
   })
 
   it('fails closed when an active article offer lacks its exact approved rights decision', async () => {
-    const f = poolWith([{ ...articleOfferRow, rights_decision_id: null, rights_decision_version: null }])
-    await expect(resolveCommerceOrderItems(f.pool, f.pool, {
+    const catalog = poolWith([{ ...articleOfferRow, rights_decision_id: null, rights_decision_version: null }])
+    const finance = poolWith([], new Error('D1-04 finance must not be queried for ArticleOffer catalogue data'))
+    await expect(resolveCommerceOrderItems(catalog.pool, finance.pool, {
       items: [{ itemRef: articleOfferId, quantity: 1 }],
     }, 'SG')).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND', status: 404 })
+    expect(catalog.calls).toHaveLength(1)
+    expect(finance.calls).toHaveLength(0)
   })
 
   it('rejects multi-quantity article purchases before reading the offer', async () => {
-    const f = poolWith([articleOfferRow])
-    await expect(resolveCommerceOrderItems(f.pool, f.pool, {
+    const catalog = poolWith([articleOfferRow])
+    const finance = poolWith([], new Error('D1-04 finance must not be queried for ArticleOffer catalogue data'))
+    await expect(resolveCommerceOrderItems(catalog.pool, finance.pool, {
       items: [{ itemRef: articleOfferId, quantity: 2 }],
     }, 'SG')).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 })
-    expect(f.calls).toHaveLength(0)
+    expect(catalog.calls).toHaveLength(0)
+    expect(finance.calls).toHaveLength(0)
   })
 })
 

@@ -55,7 +55,7 @@ function toPlanIds(items: readonly CreateCommerceOrderItem[]): string[] {
  */
 export async function resolveCommerceOrderItems(
   membershipDb: W07WebhookPostgresPool,
-  financeDb: W07WebhookPostgresPool,
+  _financeDb: W07WebhookPostgresPool,
   input: unknown,
   buyerMarketCode?: string,
 ): Promise<ResolvedCommerceOrderItems> {
@@ -79,7 +79,7 @@ export async function resolveCommerceOrderItems(
     if (firstItem.quantity !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
     let result: { rows: Record<string, unknown>[]; rowCount?: number | null };
     try {
-      result = await financeDb.query<Record<string, unknown>>(
+      result = await membershipDb.query<Record<string, unknown>>(
       'SELECT o.offer_id, o.content_id, o.creator_id, o.current_version, o.status, ' +
       'v.offer_version, v.content_version, v.price_minor::double precision AS price_minor, ' +
       'v.currency, v.territory_codes_json, v.rights_decision_id, v.rights_decision_version, v.price_decision_ref ' +
