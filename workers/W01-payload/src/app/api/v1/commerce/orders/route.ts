@@ -42,8 +42,9 @@ export async function POST(request: Request): Promise<Response> {
     if (Object.keys(checkoutInput).some((key) => !['buyerMarketCode', 'items'].includes(key))) return orderAdapterError(400, 'VALIDATION_FAILED', 'Order request contains unsupported fields')
     const buyerMarketCode = resolveTrustedBuyerMarketCode(request)
     const assertedBuyerMarketCode = validateBuyerMarketCode(checkoutInput.buyerMarketCode)
+    if (!assertedBuyerMarketCode) return orderAdapterError(400, 'VALIDATION_FAILED', 'Buyer market assertion is invalid')
     if (!buyerMarketCode) return orderAdapterError(503, 'BUYER_MARKET_UNAVAILABLE', 'Trusted buyer market could not be resolved')
-    if (!assertedBuyerMarketCode || assertedBuyerMarketCode !== buyerMarketCode) {
+    if (assertedBuyerMarketCode !== buyerMarketCode) {
       return orderAdapterError(403, 'BUYER_MARKET_MISMATCH', 'Buyer market assertion does not match trusted edge geolocation')
     }
     if (!Array.isArray(checkoutInput.items)) return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid order item list is required')
