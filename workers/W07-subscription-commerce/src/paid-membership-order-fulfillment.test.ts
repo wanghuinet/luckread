@@ -331,6 +331,12 @@ describe('paid membership order fulfillment', () => {
         item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '2', unit_amount_minor: 1200,
         line_total_minor: 1200, item_snapshot_json: JSON.stringify(valid),
       } }),
+      fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
+        line_total_minor: 1200, item_snapshot_json: JSON.stringify({ ...valid, luckreadMarketAdmission: {
+          marketCode: 'US', buyerMarketDeclaration: { marketCode: 'SG', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt },
+        } }),
+      } }),
     ];
     for (const f of cases) {
       let grantCount = 0;
