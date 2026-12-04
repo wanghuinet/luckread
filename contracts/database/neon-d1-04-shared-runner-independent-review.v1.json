@@ -83,7 +83,7 @@
     "reviewedSourcePins": [
       {
         "path": ".github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml",
-        "gitBlobSha1": "5ffc2e3c26007d9cebdaf5282668298d9bfc09da"
+        "gitBlobSha1": "ec6ea547cfb19bbc2c7c947a0b340cc9a6e815bc"
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
@@ -151,7 +151,7 @@
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "27089319fef514a16ff79addaea35e321da43601"
+        "gitBlobSha1": "e0ab46d6eefca0f9031ce72f408d4bc6b508206e"
       },
       {
         "path": "workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql",
@@ -255,7 +255,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
-        "gitBlobSha1": "e0023d2f4dd874d6b89abb12b6e8575151730eea"
+        "gitBlobSha1": "87e4efbaf649bd57d14c20f0d849353aaba70a74"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-single-article-order-line-type.sql",
