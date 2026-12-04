@@ -10,6 +10,7 @@ import {
 } from './neon/membership-database-runtime.js';
 import type { W07WebhookPostgresClient, W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
 import { createEntitlementGrant, type CreateGrantInput, type GrantStatus } from './entitlement-grant-postgres.js';
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
 
 type PaidOrderRow = Readonly<{
   payment_id: string;
@@ -182,6 +183,15 @@ type SingleArticlePurchaseSnapshot = Readonly<{
   rightsDecisionId: string;
   rightsDecisionVersion: number;
   priceDecisionRef: string | null;
+  luckreadMarketAdmission: Readonly<{
+    marketCode: string;
+    buyerMarketDeclaration: Readonly<{
+      marketCode: string;
+      evidenceType: 'BUYER_DECLARATION';
+      evidenceStatus: 'DECLARED_UNVERIFIED';
+      resolvedAt: string;
+    }>;
+  }>;
 }>;
 
 function parseSingleArticlePurchaseSnapshot(
@@ -194,6 +204,13 @@ function parseSingleArticlePurchaseSnapshot(
   if (!value || typeof value !== 'object' || Array.isArray(value)) return failClosed();
   const snapshot = value as Record<string, unknown>;
   const territories = snapshot.territoryCodes;
+  const marketAdmission = snapshot.luckreadMarketAdmission;
+  const buyerDeclaration = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
+    ? (marketAdmission as Record<string, unknown>).buyerMarketDeclaration as Record<string, unknown> | undefined
+    : undefined;
+  const buyerMarketCode = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
+    ? (marketAdmission as Record<string, unknown>).marketCode
+    : undefined;
   if (!ARTICLE_OFFER_ID_PATTERN.test(line.item_ref) ||
       !boundedId(line.order_line_id, 255) ||
       line.item_version !== String(snapshot.offerVersion) ||
@@ -211,8 +228,13 @@ function parseSingleArticlePurchaseSnapshot(
       snapshot.currency !== orderCurrency ||
       typeof snapshot.currency !== 'string' || !/^[A-Z]{3}$/.test(snapshot.currency) ||
       !Array.isArray(territories) || territories.length < 1 || territories.length > 50 ||
-      !territories.every((code) => typeof code === 'string' && /^[A-Z]{2}$/.test(code)) ||
+      !territories.every((code) => typeof code === 'string' && (code === 'WORLDWIDE' || isCatalogMarketCode(code))) ||
       new Set(territories).size !== territories.length ||
+      typeof buyerMarketCode !== 'string' || !isCatalogMarketCode(buyerMarketCode) ||
+      !buyerDeclaration || buyerDeclaration.marketCode !== buyerMarketCode ||
+      buyerDeclaration.evidenceType !== 'BUYER_DECLARATION' ||
+      buyerDeclaration.evidenceStatus !== 'DECLARED_UNVERIFIED' || !canonicalIso(buyerDeclaration.resolvedAt) ||
+      (!territories.includes(buyerMarketCode) && !territories.includes('WORLDWIDE')) ||
       !boundedId(snapshot.rightsDecisionId) ||
       !Number.isSafeInteger(snapshot.rightsDecisionVersion) || Number(snapshot.rightsDecisionVersion) < 1 ||
       (snapshot.priceDecisionRef !== null && !boundedId(snapshot.priceDecisionRef))) {
