@@ -110,7 +110,7 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
         current_version: 1, status: 'RIGHTS_PENDING', version: 2, created_by: 'creator_user_01',
         created_at: command.now, updated_at: command.now,
       }] }
-      if (sql.includes('FROM article_offer_versions v')) return { rows: [storedVersion({ offer_id: 'aof_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' })] }
+      if (sql.includes('FROM article_offer_versions')) return { rows: [storedVersion({ offer_id: 'aof_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' })] }
       return { rows: [] }
     })
     const result = await createArticleOfferDraftPostgres(f.pool, command)
@@ -134,7 +134,7 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
         current_version: 1, status: 'DRAFT', version: 1, created_by: 'creator_user_01',
         created_at: command.now,
       }] }
-      if (sql.includes('FROM article_offer_versions v JOIN article_offers')) {
+      if (sql.includes('FROM article_offer_versions v')) {
         return { rows: [storedVersion({ offer_version: 2, content_version: 'content-v2', price_minor: 599 })] }
       }
       return { rows: [], rowCount: 1 }
@@ -265,7 +265,7 @@ describe('W07 ArticleOffer rights-gated publication', () => {
       query: vi.fn(async (sql: string, values: unknown[] = []) => {
         calls.push({ sql, values })
         if (sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')) return { rows: [aggregate] }
-        if (sql.includes('FROM article_offer_versions v JOIN article_offers')) return { rows: [publishDraft] }
+        if (sql.includes('FROM article_offer_versions v')) return { rows: [publishDraft] }
         return { rows: [], rowCount: 1 }
       }),
       release: vi.fn(),
@@ -281,7 +281,7 @@ describe('W07 ArticleOffer rights-gated publication', () => {
     }) }
     const result = await publishArticleOfferPostgres(publishCommand(pool, w06))
     expect(result).toMatchObject({
-      currentVersion: 2, version: 3, status: 'ACTIVE',
+      currentVersion: 2, version: 4, status: 'ACTIVE',
       offer: { version: 2, rightsDecisionId: 'rld_approved_123456', rightsDecisionVersion: 2 },
     })
     expect(w06.fetch).toHaveBeenCalledTimes(2)
@@ -316,7 +316,7 @@ describe('W07 ArticleOffer rights-gated publication', () => {
           current_version: 2, status: 'ACTIVE', version: 3, created_by: 'creator_user_01',
           created_at: '2026-12-04T10:00:00.000Z', updated_at: '2026-12-04T11:00:00.000Z',
         }] }
-        if (sql.includes('FROM article_offer_versions v JOIN article_offers')) return { rows: [storedVersion({
+        if (sql.includes('FROM article_offer_versions v')) return { rows: [storedVersion({
           offer_id: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', offer_version: 2,
           rights_decision_id: 'rld_approved_123456', rights_decision_version: 2,
         })] }
@@ -342,7 +342,7 @@ describe('W07 ArticleOffer rights-gated publication', () => {
       query: vi.fn(async (sql: string, values: unknown[] = []) => {
         calls.push({ sql, values })
         if (sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')) return { rows: [aggregate] }
-        if (sql.includes('FROM article_offer_versions v JOIN article_offers')) return { rows: [publishDraft] }
+        if (sql.includes('FROM article_offer_versions v')) return { rows: [publishDraft] }
         return { rows: [], rowCount: 1 }
       }),
       release: vi.fn(),
@@ -362,7 +362,7 @@ describe('W07 ArticleOffer rights-gated publication', () => {
       query: vi.fn(async (sql: string, values: unknown[] = []) => {
         calls.push({ sql, values })
         if (sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')) return { rows: [aggregate] }
-        if (sql.includes('FROM article_offer_versions v JOIN article_offers')) return { rows: [publishDraft] }
+        if (sql.includes('FROM article_offer_versions v')) return { rows: [publishDraft] }
         return { rows: [], rowCount: 1 }
       }),
       release: vi.fn(),
@@ -388,7 +388,7 @@ describe('W07 ArticleOffer rights-gated publication', () => {
   it('rejects stale aggregate versions before requesting rights verification', async () => {
     const client = {
       query: vi.fn(async (sql: string) => sql.includes('FROM article_offers WHERE offer_id=$1 FOR UPDATE')
-        ? { rows: [{ ...aggregate, version: 2 }] } : { rows: [] }),
+        ? { rows: [{ ...aggregate, version: 3 }] } : { rows: [] }),
       release: vi.fn(),
     }
     const pool = { query: vi.fn(), connect: vi.fn(async () => client) } as unknown as W07WebhookPostgresPool
