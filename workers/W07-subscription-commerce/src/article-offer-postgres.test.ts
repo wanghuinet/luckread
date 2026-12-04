@@ -7,6 +7,7 @@ import {
 
 const command: ArticleOfferCommand = {
   actorId: 'creator_user_01',
+  verifiedCreatorId: 'creator_user_01',
   idempotencyKey: 'article-offer-create-01',
   input: {
     contentId: 'content_01', creatorId: 'creator_user_01', contentVersion: 'content-v1',
@@ -55,6 +56,14 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
       'COMMIT',
     ]))
     expect(f.client.release).toHaveBeenCalledOnce()
+  })
+
+  it('rejects an actor-supplied creator identity not independently verified by W03', async () => {
+    const f = mockPool(async () => ({ rows: [] }))
+    await expect(createArticleOfferDraftPostgres(f.pool, {
+      ...command, verifiedCreatorId: 'different_creator',
+    })).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 })
+    expect(f.pool.connect).not.toHaveBeenCalled()
   })
 
   it('rejects malformed price, currency and market input before opening a transaction', async () => {
