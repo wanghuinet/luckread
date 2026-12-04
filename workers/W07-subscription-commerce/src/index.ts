@@ -497,7 +497,7 @@ export default {
           return json({ data: {
             offerId: result.offerId, status: result.status, version: result.version,
             currentVersion: result.currentVersion, replayed: result.replayed,
-          }, requestId: crypto.randomUUID() }, result.replayed ? 200 : 200)
+          }, requestId: crypto.randomUUID() }, 200)
         } catch (error) {
           if (error instanceof ArticleOfferError) return json({
             error: { code: error.code, message: 'article offer suspension was not admitted', details: {} },
