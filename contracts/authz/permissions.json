@@ -105,6 +105,14 @@
       "auditRequired": true
     },
     {
+      "name": "article.offer.suspend.own",
+      "resource": "article_offer",
+      "action": "suspend",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
       "name": "article.offer.update.own",
       "resource": "article_offer",
       "action": "update",
