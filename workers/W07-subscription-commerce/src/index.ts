@@ -561,8 +561,10 @@ export default {
         requireCreatorLayer(request)
         const verifiedCreatorId = requireVerifiedCreatorId(request)
         if (!runtimeEnv.W06_GOVERNANCE) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         const input = await readJsonBody(request)
-        if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey) ||
+            !input || typeof input !== 'object' || Array.isArray(input) ||
             Object.keys(input as Record<string, unknown>).length !== 2 ||
             !Object.hasOwn(input, 'offerId') || !Object.hasOwn(input, 'expectedVersion') ||
             typeof (input as Record<string, unknown>).offerId !== 'string' ||
