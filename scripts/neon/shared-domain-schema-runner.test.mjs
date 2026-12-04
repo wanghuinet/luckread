@@ -132,15 +132,17 @@ test('D1-04 combines seven admitted source migrations and three native W07 schem
 test('shared schema executor rejects a function-only migration that does not replace a reviewed W07 function', () => {
   const manifest = loadManifest('D1-04')
   const target = 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql'
-  const readUnreviewedFunction = (relativePath) => {
-    if (relativePath !== target) return readSourceWithPendingAdmissionFixture(relativePath)
-    return readSource(relativePath).replace(
+  const readUnreviewedBytes = (relativePath) => {
+    if (relativePath !== target) return readBytes(relativePath)
+    return Buffer.from(readBytes(relativePath).toString('utf8').replace(
       'CREATE OR REPLACE FUNCTION w07_d104_merchant_seller_guard()',
       'CREATE FUNCTION w07_d104_unreviewed_guard()',
-    )
+    ))
   }
-  assert.throws(() => buildDomainPlan(manifest, { readSource: readUnreviewedFunction, readBytes }),
-    /no table or reviewed function-replacement effect/)
+  assert.throws(() => buildDomainPlan(manifest, {
+    readSource: readSourceWithPendingAdmissionFixture,
+    readBytes: readUnreviewedBytes,
+  }), /no table or reviewed function-replacement effect/)
 })
 
 test('shared schema executor refuses a pending Merchant/Seller rehearsal contract', () => {
