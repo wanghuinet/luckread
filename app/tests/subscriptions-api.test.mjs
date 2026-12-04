@@ -272,15 +272,22 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
     'checkMembershipMarketEligibility',
     'createMembershipOrder',
     'createMembershipPaymentIntent',
+    'createSingleArticleOrder',
+    'createSingleArticlePaymentIntent',
     'createSubscriptionPlanUpgradeCheckout',
     'fetchActiveMembershipPlansPage',
+    'fetchActiveSingleArticleOffer',
     'fetchMySubscription',
     'fetchMySubscriptionsPage',
     'fetchSavedPaymentMethods',
     'fetchSubscriptionPlanChangePreview',
+    'publishSingleArticleOffer',
+    'reviseArticleOfferDraft',
     'revokeSavedPaymentMethod',
     'scheduleSubscriptionBillingIntervalChange',
     'scheduleSubscriptionPlanDowngrade',
+    'submitSingleArticleRights',
+    'suspendSingleArticleOffer',
   ].sort());
   expect(subscriptionsScreen).not.toContain('transitionMySubscription');
   expect(subscriptionsScreen).not.toContain('onTransition');
