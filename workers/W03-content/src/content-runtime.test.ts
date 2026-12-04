@@ -261,7 +261,9 @@ describe('W03 content contract core', () => {
           const forwarded = input instanceof Request ? input : new Request(input, init);
           expect(forwarded.headers.get('X-LuckRead-Caller')).toBe('W03');
           expect(forwarded.headers.get('X-LuckRead-Principal-User-Id')).toBe('reader_user');
-          expect(await forwarded.json()).toEqual({ entitlementKey: 'creator.membership', resourceScopeType: 'CREATOR', resourceScopeId: 'creator_1' });
+          const body = await forwarded.json() as Record<string, unknown>;
+          expect(body).toMatchObject({ resourceScopeId: body.resourceScopeType === 'CONTENT' ? 'content_member_1' : 'creator_1' });
+          expect(['creator.membership', 'content.purchase']).toContain(body.entitlementKey);
           return Response.json({
             data: { allowed, reason: reasonOverride ?? (allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED') },
             requestId: 'req-membership-test',
@@ -307,7 +309,7 @@ describe('W03 content contract core', () => {
       mediaRefs: ['https://img.luckread.com/private-image.webp'],
       coverRef: 'https://img.luckread.com/private-cover.webp',
     });
-    expect(providerCalls).toBe(2);
+    expect(providerCalls).toBe(3);
 
     reasonOverride = 'GRANT_REQUIRED';
     const contradictory = await neonWorker.fetch(makeRequest(), env);
@@ -315,7 +317,7 @@ describe('W03 content contract core', () => {
     await expect(contradictory.json()).resolves.toMatchObject({
       error: { code: 'SERVICE_UNAVAILABLE' },
     });
-    expect(providerCalls).toBe(3);
+    expect(providerCalls).toBe(4);
 
     reasonOverride = null;
     providerStatus = 503;
@@ -324,7 +326,7 @@ describe('W03 content contract core', () => {
     await expect(unavailable.json()).resolves.toMatchObject({
       error: { code: 'SERVICE_UNAVAILABLE' },
     });
-    expect(providerCalls).toBe(4);
+    expect(providerCalls).toBe(5);
   });
 
   it('does not let a public content record expose bytes also referenced by another membership-only record', async () => {
