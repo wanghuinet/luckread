@@ -97,9 +97,9 @@ export async function resolveCommerceOrderItems(
         !Number.isSafeInteger(row.price_minor) || Number(row.price_minor) < 1 || Number(row.price_minor) > 2_147_483_647 ||
         typeof row.currency !== 'string' || !/^[A-Z]{3}$/.test(row.currency) ||
         !Array.isArray(territories) || territories.length < 1 || territories.length > 50 ||
-        !territories.every(code => typeof code === 'string' && isCatalogMarketCode(code)) ||
+        !territories.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || isCatalogMarketCode(code))) ||
         new Set(territories).size !== territories.length ||
-        (buyerMarketCode !== undefined && !territories.includes(buyerMarketCode)) ||
+        (buyerMarketCode !== undefined && !territories.includes(buyerMarketCode) && !territories.includes('WORLDWIDE')) ||
         typeof row.rights_decision_id !== 'string' || !row.rights_decision_id.trim() ||
         !Number.isSafeInteger(row.rights_decision_version) || Number(row.rights_decision_version) < 1 ||
         (row.price_decision_ref !== null && typeof row.price_decision_ref !== 'string')) {
