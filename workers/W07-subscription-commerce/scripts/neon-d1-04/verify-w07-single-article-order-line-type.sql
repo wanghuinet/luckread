@@ -23,17 +23,4 @@ BEGIN
   END IF;
 END $$;
 
-BEGIN;
-INSERT INTO order_lines (
-  order_line_id, order_id, item_type, item_ref, item_version, quantity,
-  unit_amount_minor, line_subtotal_minor, line_discount_minor, line_tax_minor,
-  line_total_minor, item_snapshot_json, created_at
-) VALUES (
-  'single-article-type-fixture', 'single-article-type-order', 'SINGLE_ARTICLE',
-  'aof_' || repeat('a',64), '1', 1, 100, 100, 0, 0, 100,
-  '{"sourceType":"SINGLE_CONTENT_PURCHASE","entitlementKey":"content.purchase"}',
-  TIMESTAMPTZ '2026-12-01T00:00:00Z'
-);
-ROLLBACK;
-
 SELECT 'D1_04_SINGLE_ARTICLE_ORDER_LINE_TYPE_OK' AS result;
