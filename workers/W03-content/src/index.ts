@@ -258,9 +258,7 @@ const resolveCreatorMembershipAccess = async (
   if (!service) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
   const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
   const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
-  const buyerMarketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
   if (!correlationId || !layer) throw new ContentRuntimeError('UNAUTHENTICATED', 401)
-  if (!isCatalogMarketCode(buyerMarketCode)) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
   let response: Response
   try {
     response = await service.fetch(new Request('https://luckread-w07.internal/internal/entitlements/decision', {
@@ -272,7 +270,6 @@ const resolveCreatorMembershipAccess = async (
         'X-LuckRead-Correlation-Id': correlationId,
         'X-LuckRead-Principal-User-Id': subscriberId,
         'X-LuckRead-Principal-Layer': layer,
-        'X-LuckRead-Resolved-Buyer-Market': buyerMarketCode,
       },
       body: JSON.stringify({
         entitlementKey: 'creator.membership',
@@ -318,7 +315,9 @@ const resolveSingleContentPurchaseAccess = async (
   if (!service) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
   const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
   const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+  const buyerMarketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
   if (!correlationId || !layer) throw new ContentRuntimeError('UNAUTHENTICATED', 401)
+  if (!isCatalogMarketCode(buyerMarketCode)) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
   let response: Response
   try {
     response = await service.fetch(new Request('https://luckread-w07.internal/internal/entitlements/decision', {
@@ -330,6 +329,7 @@ const resolveSingleContentPurchaseAccess = async (
         'X-LuckRead-Correlation-Id': correlationId,
         'X-LuckRead-Principal-User-Id': subscriberId,
         'X-LuckRead-Principal-Layer': layer,
+        'X-LuckRead-Resolved-Buyer-Market': buyerMarketCode,
       },
       body: JSON.stringify({
         entitlementKey: 'content.purchase',
