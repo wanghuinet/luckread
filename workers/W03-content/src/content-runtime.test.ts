@@ -414,7 +414,7 @@ describe('W03 content contract core', () => {
     expect(entitlementChecks).toBe(2)
     expect(contextLookups).toEqual([{ bodyRef, limit: 51 }])
 
-    allowed = true
+    membershipAllowed = true
     const entitled = await neonWorker.fetch(makeRequest(), env)
     expect(entitled.status).toBe(200)
     await expect(entitled.json()).resolves.toMatchObject({
