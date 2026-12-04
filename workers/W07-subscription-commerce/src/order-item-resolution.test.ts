@@ -126,7 +126,7 @@ async function expectRuntimeError(
 
 describe('PAY-002 single-article offer resolution', () => {
   const offerId = 'aof_' + 'd'.repeat(64);
-  const membership = fakeDb([]);
+  const finance = fakeDb([]);
   const articleRow = {
     offer_id: offerId, content_id: 'content_article_01', creator_id: 'creator_123',
     current_version: 3, status: 'ACTIVE', offer_version: 3, content_version: '12',
@@ -150,7 +150,7 @@ describe('PAY-002 single-article offer resolution', () => {
 
   it('resolves the exact active article offer into an immutable creator-seller order snapshot', async () => {
     const { db, queries } = articleDb(articleRow);
-    const result = await resolveCommerceOrderItems(membership.db, db, {
+    const result = await resolveCommerceOrderItems(db, finance.db, {
       items: [{ itemRef: offerId, quantity: 1 }],
     }, 'SG');
     expect(result.currency).toBe('USD');
@@ -167,7 +167,7 @@ describe('PAY-002 single-article offer resolution', () => {
       rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 4, priceDecisionRef: null,
     });
     expect(queries).toHaveLength(1);
-    expect(membership.queries).toHaveLength(0);
+    expect(finance.queries).toHaveLength(0);
     expect(queries[0]!.values).toEqual([offerId]);
     expect(queries[0]!.sql).toContain("o.status='ACTIVE'");
   });
@@ -180,20 +180,20 @@ describe('PAY-002 single-article offer resolution', () => {
     ]) {
       const { db } = articleDb(row);
       await expectRuntimeError(
-        () => resolveCommerceOrderItems(membership.db, db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'GB'),
+        () => resolveCommerceOrderItems(db, finance.db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'GB'),
         'RESOURCE_NOT_FOUND', 404,
       );
     }
     const { db } = articleDb({ ...articleRow, rights_decision_id: null, rights_decision_version: null });
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(membership.db, db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'SG'),
+      () => resolveCommerceOrderItems(db, finance.db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'SG'),
       'RESOURCE_NOT_FOUND', 404,
     );
   });
 
   it('admits a country-level rights territory for its buyer sub-markets', async () => {
     const { db } = articleDb({ ...articleRow, territory_codes_json: '["US"]' });
-    const result = await resolveCommerceOrderItems(membership.db, db, {
+    const result = await resolveCommerceOrderItems(db, finance.db, {
       items: [{ itemRef: offerId, quantity: 1 }],
     }, 'US-CA');
     expect(result.items[0]).toMatchObject({ itemType: 'SINGLE_ARTICLE', itemRef: offerId });
@@ -201,7 +201,7 @@ describe('PAY-002 single-article offer resolution', () => {
 
   it('admits a WORLDWIDE rights territory for any catalog buyer market', async () => {
     const { db } = articleDb({ ...articleRow, territory_codes_json: '["WORLDWIDE"]' });
-    const result = await resolveCommerceOrderItems(membership.db, db, {
+    const result = await resolveCommerceOrderItems(db, finance.db, {
       items: [{ itemRef: offerId, quantity: 1 }],
     }, 'NZ');
     const snapshot = JSON.parse(result.items[0]!.itemSnapshotJson) as Record<string, unknown>;
@@ -211,13 +211,13 @@ describe('PAY-002 single-article offer resolution', () => {
   it('fails closed when the buyer market is invalid or the article database read fails', async () => {
     const { db, queries } = articleDb(articleRow);
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(membership.db, db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'ZZ'),
+      () => resolveCommerceOrderItems(db, finance.db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'ZZ'),
       'VALIDATION_FAILED', 400,
     );
     expect(queries).toHaveLength(0);
     const broken = articleDb(null, new Error('private database detail')).db;
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(membership.db, broken, { items: [{ itemRef: offerId, quantity: 1 }] }, 'SG'),
+      () => resolveCommerceOrderItems(broken, finance.db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'SG'),
       'SERVICE_UNAVAILABLE', 503,
     );
   });
