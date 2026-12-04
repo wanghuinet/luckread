@@ -273,6 +273,7 @@ export async function getOwnedArticleOfferPostgres(
 
 export type ReviseArticleOfferCommand = Readonly<{
   actorId: string
+  verifiedCreatorId: string
   offerId: string
   expectedVersion: number
   input: Omit<ArticleOfferDraftInput, 'creatorId' | 'contentId'> & { contentId?: string; creatorId?: string }
@@ -285,7 +286,7 @@ export type ReviseArticleOfferCommand = Readonly<{
 export async function reviseArticleOfferPostgres(
   pool: W07WebhookPostgresPool, command: ReviseArticleOfferCommand,
 ): Promise<ArticleOffer> {
-  if (!clean(command.actorId) || !clean(command.offerId) || !iso(command.now) ||
+  if (!clean(command.actorId) || !clean(command.verifiedCreatorId) || !clean(command.offerId) || !iso(command.now) ||
       !clean(command.requestId) || !clean(command.correlationId) ||
       !Number.isSafeInteger(command.expectedVersion) || command.expectedVersion < 1) {
     throw new ArticleOfferError('VALIDATION_FAILED', 400)
@@ -302,7 +303,7 @@ export async function reviseArticleOfferPostgres(
     )
     const current = locked.rows[0]
     if (!current) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
-    if (String(current.creator_id) !== command.actorId) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+    if (String(current.creator_id) !== command.verifiedCreatorId) throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
     if (Number(current.version) !== command.expectedVersion) throw new ArticleOfferError('PRECONDITION_FAILED', 412)
     if (!['DRAFT', 'RIGHTS_PENDING', 'READY_TO_PUBLISH'].includes(String(current.status))) {
       throw new ArticleOfferError('CONFLICT', 409)
@@ -344,8 +345,18 @@ export async function reviseArticleOfferPostgres(
         command.offerId, nextVersion, command.actorId, String(current.status),
         command.requestId, command.correlationId, command.now],
     )
+    const versionRow = await client.query<Row>(
+      `SELECT v.offer_id, v.offer_version, o.content_id, o.creator_id, v.content_version,
+              v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
+              v.rights_decision_version, v.price_decision_ref, v.created_by,
+              to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+         FROM article_offer_versions v JOIN article_offers o ON o.offer_id=v.offer_id
+        WHERE v.offer_id=$1 AND v.offer_version=$2`,
+      [command.offerId, nextVersion],
+    )
+    if (!versionRow.rows[0]) throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+    const offer = await readVersionFromRow(versionRow.rows[0])
     await client.query('COMMIT'); open = false
-    const offer = await readVersion(pool, command.offerId, nextVersion)
     return { offerId: command.offerId, contentId: String(current.content_id),
       creatorId: String(current.creator_id), currentVersion: nextVersion, status: 'DRAFT',
       version: nextAggregateVersion, createdBy: String(current.created_by),
