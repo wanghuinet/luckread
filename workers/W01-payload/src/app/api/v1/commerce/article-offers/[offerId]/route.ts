@@ -71,6 +71,42 @@ async function readCanonicalArticle(request: Request, principal: { userId: strin
   return { version: String(data.version) }
 }
 
+/** Public buyer read exposes only an active offer and its server-priced terms. */
+export async function GET(request: Request, context: RouteContext): Promise<Response> {
+  try {
+    const principal = await resolveCookieContentPrincipal(request)
+    if (principal instanceof Response) return principal
+    const { offerId } = await context.params
+    if (!/^aof_[a-f0-9]{64}$/.test(offerId)) return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Article offer not found')
+    const response = await callW07Subscription({
+      request, pathname: `/commerce/article-offers/${encodeURIComponent(offerId)}`,
+      method: 'GET', principal,
+    })
+    if (!response.ok) return response
+    const envelope: unknown = await response.clone().json().catch((): null => null)
+    const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+      ? (envelope as { data?: Record<string, unknown> }).data : undefined
+    const offer = data?.offer && typeof data.offer === 'object' && !Array.isArray(data.offer)
+      ? data.offer as Record<string, unknown> : undefined
+    if (!data || data.offerId !== offerId || data.status !== 'ACTIVE' ||
+        typeof data.contentId !== 'string' || !data.contentId.trim() ||
+        typeof data.creatorId !== 'string' || !data.creatorId.trim() ||
+        !Number.isSafeInteger(data.currentVersion) || Number(data.currentVersion) < 1 ||
+        !offer || offer.version !== data.currentVersion ||
+        !Number.isSafeInteger(offer.priceMinor) || Number(offer.priceMinor) < 1 ||
+        typeof offer.currency !== 'string' || !/^[A-Z]{3}$/.test(offer.currency) ||
+        !Array.isArray(offer.territoryCodes) || offer.territoryCodes.length < 1 ||
+        !offer.territoryCodes.every(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code))) {
+      return errorResponse(503, 'ARTICLE_OFFER_RESPONSE_INVALID', 'Active article offer could not be verified')
+    }
+    return response
+  } catch (error) {
+    if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
+    if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Article offer access unavailable')
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Article offer service unavailable')
+  }
+}
+
 /** Revisions are bound to the current W03 article version, never to client-supplied content identity. */
 export async function PUT(request: Request, context: RouteContext): Promise<Response> {
   try {
