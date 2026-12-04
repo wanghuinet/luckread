@@ -181,7 +181,7 @@
       },
       {
         "path": "workers/W06-governance/src/index.ts",
-        "gitBlobSha1": "5e55d2d1a0af9241664c3b9029451fbc0a93dbee"
+        "gitBlobSha1": "5ef5aeee4d2e9c8abbd7c62ad0fe8ffa0bda4ed6"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql",
@@ -273,11 +273,11 @@
       },
       {
         "path": "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.ts",
-        "gitBlobSha1": "8851846536a6121de43f83cbb0dca1af9d93ba17"
+        "gitBlobSha1": "beb6bc7010e125bed1fe9c6da5c8c27296c8ab6e"
       },
       {
         "path": "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.test.ts",
-        "gitBlobSha1": "a797388ac1491b8dcc7612682b0d5e204f8d5aac"
+        "gitBlobSha1": "ed0e797eb0023d6f4114bc4e68d5e0e4a35b64de"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql",
