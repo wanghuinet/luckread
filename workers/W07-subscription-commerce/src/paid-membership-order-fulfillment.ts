@@ -245,7 +245,7 @@ async function fulfillPaidSingleArticleOrder(
     offerId: snapshot.offerId,
     sourceVersion: snapshot.offerVersion,
     entitlementKey: 'content.purchase',
-    resourceScopeType: 'SINGLE_ARTICLE',
+    resourceScopeType: 'CONTENT',
     resourceScopeId: snapshot.contentId,
     effectiveAt: order.confirmed_at!,
     expiresAt: null,
