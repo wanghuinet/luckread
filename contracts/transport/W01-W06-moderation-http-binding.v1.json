@@ -576,6 +576,40 @@
       "successPolicy": "W06 enforces applicant/reviewer separation, L7/L8 reviewer layer, optimistic version and append-only decisions; W07 verifies the exact current approved decision.",
       "cache": "NO_STORE",
       "auditRequired": true
+    },
+    {
+      "operationId": "submitSingleArticleRightsForOffer",
+      "method": "POST",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}/submit-rights",
+      "internalPath": "/internal/rights-commercial-licenses/submit",
+      "principalRequired": true,
+      "permission": "rights_commercial_license.submit",
+      "minimumGlobalLayer": "L3",
+      "idempotency": "Idempotency-Key",
+      "requestFields": [
+        "rightsBasis",
+        "evidenceRefs",
+        "effectiveAt",
+        "expiresAt"
+      ],
+      "serverControlledFields": [
+        "workRef",
+        "contentVersion",
+        "licensorRef",
+        "territoryCodes",
+        "requestId",
+        "status"
+      ],
+      "successRule": "W01 derives content, creator, version and territories from the W07-owned offer; W06 owns the rights request and independent review decision.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
     }
   ],
   "headers": {
