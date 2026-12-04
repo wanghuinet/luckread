@@ -297,7 +297,7 @@ describe('paid membership order fulfillment', () => {
       sourceId: 'commerce-order:ord_purchase_01:line:line_01',
       planId: null, offerId, sourceVersion: 3,
       entitlementKey: 'content.purchase',
-      resourceScopeType: 'SINGLE_ARTICLE', resourceScopeId: contentId,
+      resourceScopeType: 'CONTENT', resourceScopeId: contentId,
       effectiveAt: orderConfirmedAt, expiresAt: null, status: 'ACTIVE',
       correlationId: 'payment:pay_' + 'b'.repeat(26),
     });
