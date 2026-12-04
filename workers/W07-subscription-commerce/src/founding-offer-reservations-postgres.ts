@@ -629,7 +629,7 @@ export async function commitFoundingReservationForVerifiedPayment(
     "ol.item_snapshot_json::jsonb ->> 'foundingCapacity' AS founding_capacity, " +
     "(SELECT COUNT(*) FROM order_lines all_lines WHERE all_lines.order_id = o.order_id)::text AS order_line_count " +
     "FROM payments p INNER JOIN orders o ON o.order_id = p.order_id " +
-    "AND o.customer_id = p.customer_id INNER JOIN order_lines ol ON ol.order_id = o.order_id " +
+    "AND o.customer_id = p.customer_id LEFT JOIN order_lines ol ON ol.order_id = o.order_id " +
     "AND ol.item_type = 'MEMBERSHIP_PLAN' WHERE p.payment_id = $1 AND p.merchant_id = $2 " +
     "AND p.provider = 'hyperswitch' AND p.status = 'succeeded' AND o.status IN ('CONFIRMED', 'COMPLETED') " +
     "ORDER BY ol.order_line_id LIMIT 1",
@@ -644,8 +644,20 @@ export async function commitFoundingReservationForVerifiedPayment(
       !order.customer_id || !/^[A-Z]{3}$/.test(order.order_currency) ||
       order.payment_currency !== order.order_currency ||
       asSafeMinor(order.payment_amount_minor) < 1 ||
-      asSafeMinor(order.payment_amount_minor) !== asSafeMinor(order.order_total_minor) ||
-      order.item_ref !== order.snapshot_plan_id || order.item_version !== order.snapshot_plan_version ||
+      asSafeMinor(order.payment_amount_minor) !== asSafeMinor(order.order_total_minor)) {
+    throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+  }
+  // Single-article purchases have no membership founding-seat reservation.
+  // Keep the signed-payment gate and require a single immutable order line,
+  // but do not reject a valid CONTENT line merely because the membership-only
+  // LEFT JOIN has no matching plan line.
+  if (order.item_ref === null) {
+    if (asSafeMinor(order.order_line_count) !== 1) {
+      throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+    }
+    return null;
+  }
+  if (order.item_ref !== order.snapshot_plan_id || order.item_version !== order.snapshot_plan_version ||
       asSafeMinor(order.quantity) !== 1 || asSafeMinor(order.unit_amount_minor) < 1 ||
       asSafeMinor(order.unit_amount_minor) !== asSafeMinor(order.line_total_minor) ||
       asSafeMinor(order.order_line_count) !== 1 ||
