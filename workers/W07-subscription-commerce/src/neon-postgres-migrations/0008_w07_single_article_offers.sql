@@ -93,7 +93,7 @@ CREATE TABLE article_offer_audit (
   offer_version INTEGER NOT NULL CHECK (offer_version > 0),
   actor_id TEXT NOT NULL CHECK (length(actor_id) BETWEEN 1 AND 256),
   operation TEXT NOT NULL CHECK (operation IN
-    ('CREATED', 'REVISED', 'RIGHTS_SUBMITTED', 'PUBLISHED', 'SUSPENDED',
+    ('CREATED', 'REVISED', 'RIGHTS_SUBMITTED', 'RIGHTS_APPROVED', 'PUBLISHED', 'SUSPENDED',
      'REJECTED', 'EXPIRED', 'REVOKED', 'WITHDRAWN')),
   from_status TEXT,
   to_status TEXT NOT NULL CHECK (to_status IN
