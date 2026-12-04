@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json",
+  "title": "W07 D1-04 Single Article Order Line Type Schema",
+  "version": "1.0.0",
+  "status": "CONTRACTED_LOCAL_REHEARSAL_PENDING",
+  "domainId": "D1-04",
+  "logicalOwnerWorker": "W07",
+  "databaseName": "luckread_finance",
+  "purpose": "Admit the contract-defined SINGLE_ARTICLE immutable order line classification without changing order/payment table ownership or adding new tables.",
+  "entities": [
+    {
+      "name": "OrderLine",
+      "table": "order_lines",
+      "column": "item_type",
+      "allowedValues": [
+        "CONTENT",
+        "SINGLE_ARTICLE",
+        "MEMBERSHIP_PLAN",
+        "DIGITAL_GOOD",
+        "BUNDLE"
+      ],
+      "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql"
+    }
+  ],
+  "sourceContracts": [
+    "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+  ],
+  "approvalAuthority": "W07",
+  "topologyConstraints": {
+    "newWorker": false,
+    "newDatabase": false,
+    "newQueue": false,
+    "newServiceBinding": false,
+    "crossDomainForeignKeys": 0
+  }
+}
