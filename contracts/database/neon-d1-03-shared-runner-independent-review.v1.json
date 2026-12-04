@@ -273,11 +273,11 @@
       },
       {
         "path": "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.ts",
-        "gitBlobSha1": "9630e68aceaad8c4f2023e350f919f26dcc8c394"
+        "gitBlobSha1": "4682fdf93811d5623d3f875d691cd6550e957031"
       },
       {
         "path": "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.test.ts",
-        "gitBlobSha1": "c479552ae63b21bdbf288cb7121b460218abf4d7"
+        "gitBlobSha1": "bf7491627cfe46a6b9acf61c744655945a8d4080"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql",
