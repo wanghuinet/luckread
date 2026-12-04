@@ -380,7 +380,7 @@ export async function reviseArticleOfferPostgres(
         (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
          request_id, correlation_id, occurred_at)
        VALUES ($1,$2,$3,$4,'REVISED',$5,'DRAFT',$6,$7,$8::timestamptz)`,
-      ['aoe_' + await digest(command.offerId + '\\u0000REVISED\\u0000' + nextVersion),
+      ['aoe_' + await digest(command.offerId + '\u0000REVISED\u0000' + nextVersion),
         command.offerId, nextVersion, command.actorId, String(current.status),
         command.requestId, command.correlationId, command.now],
     )
@@ -480,7 +480,7 @@ export async function markArticleOfferRightsPendingPostgres(
         (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
          request_id, correlation_id, occurred_at, metadata_json)
        VALUES ($1,$2,$3,$4,'RIGHTS_SUBMITTED','DRAFT','RIGHTS_PENDING',$5,$6,$7::timestamptz,$8::jsonb)`,
-      ['aoe_' + await digest(command.offerId + '\\u0000RIGHTS_SUBMITTED\\u0000' + nextVersion),
+      ['aoe_' + await digest(command.offerId + '\u0000RIGHTS_SUBMITTED\u0000' + nextVersion),
         command.offerId, Number(current.current_version), command.actorId, command.requestId,
         command.correlationId, command.now, JSON.stringify({ rightsRequestId: command.rightsRequestId })],
     )
@@ -519,7 +519,7 @@ export async function suspendArticleOfferPostgres(
   let open = false
   try {
     await client.query('BEGIN'); open = true
-    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [command.actorId + '\\u0000' + keyHash])
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [command.actorId + '\u0000' + keyHash])
     const prior = await client.query<Row>(
       `SELECT request_fingerprint, offer_id, offer_version
          FROM article_offer_idempotency_receipts
@@ -568,7 +568,7 @@ export async function suspendArticleOfferPostgres(
         (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
          request_id, correlation_id, occurred_at, metadata_json)
        VALUES ($1,$2,$3,$4,'SUSPENDED','ACTIVE','SUSPENDED',$5,$6,$7::timestamptz,$8::jsonb)`,
-      ['aoe_' + await digest(command.offerId + '\\u0000SUSPENDED\\u0000' + nextVersion),
+      ['aoe_' + await digest(command.offerId + '\u0000SUSPENDED\u0000' + nextVersion),
         command.offerId, Number(current.current_version), command.actorId, command.requestId,
         command.correlationId, command.now, JSON.stringify({ reasonCode: command.reasonCode })],
     )
@@ -577,7 +577,7 @@ export async function suspendArticleOfferPostgres(
         (receipt_id, actor_id, idempotency_key_hash, request_fingerprint, offer_id,
          offer_version, response_json, created_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::timestamptz)`,
-      ['aor_' + await digest(command.actorId + '\\u0000' + keyHash), command.actorId,
+      ['aor_' + await digest(command.actorId + '\u0000' + keyHash), command.actorId,
         keyHash, fingerprint, command.offerId, Number(current.current_version),
         JSON.stringify({ offerId: command.offerId, status: 'SUSPENDED', version: nextVersion }), command.now],
     )
@@ -726,7 +726,7 @@ export async function publishArticleOfferPostgres(
         (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
          request_id, correlation_id, occurred_at, metadata_json)
        VALUES ($1,$2,$3,$4,'PUBLISHED',$5,'ACTIVE',$6,$7,$8::timestamptz,$9::jsonb)`,
-      ['aoe_' + await digest(command.offerId + '\\u0000PUBLISHED\\u0000' + nextVersion),
+      ['aoe_' + await digest(command.offerId + '\u0000PUBLISHED\u0000' + nextVersion),
         command.offerId, nextVersion, command.actorId, String(current.status),
         command.requestId, command.correlationId, command.now,
         JSON.stringify({ rightsDecisionId: approvedDecisionId, rightsDecisionVersion: approvedDecisionVersion })],
