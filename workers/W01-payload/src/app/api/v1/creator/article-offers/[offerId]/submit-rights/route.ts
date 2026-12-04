@@ -109,7 +109,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         typeof offerData.contentId !== 'string' || !offer ||
         typeof offer.contentVersion !== 'string' || !/^[1-9][0-9]*$/.test(offer.contentVersion) ||
         !Array.isArray(offer.territoryCodes) ||
-        !offer.territoryCodes.every(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code))) {
+        !offer.territoryCodes.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(code)))) {
       return errorResponse(409, 'ARTICLE_OFFER_NOT_READY_FOR_RIGHTS', 'Article offer is not eligible for rights submission')
     }
 
