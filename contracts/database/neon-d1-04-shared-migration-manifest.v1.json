@@ -170,6 +170,25 @@
         "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json"
       ],
       "scope": "Immutable W06 policy and tax/payment provider admission receipts; receipt-backed market-admission database guard."
+    },
+    {
+      "migrationId": "d1-04-w07-single-article-order-line-type-v1",
+      "order": 900,
+      "ownerWorker": "W07",
+      "logicalOwnerWorker": "W07",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql"
+      ],
+      "dependsOn": [
+        "d1-04-w07-jurisdiction-policy-admission-receipts-v1"
+      ],
+      "schemaContract": "contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json",
+      "sourceMigrations": [],
+      "sourceContracts": [
+        "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+      ],
+      "scope": "Add the contract-defined SINGLE_ARTICLE order-line item type to the existing W07-owned D1-04 order_lines constraint; no new tables or cross-domain references."
     }
   ],
   "sourceMigrationCount": 7,
