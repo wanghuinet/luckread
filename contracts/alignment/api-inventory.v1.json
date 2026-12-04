@@ -348,6 +348,26 @@
       ]
     },
     {
+      "operationId": "getActiveSingleArticleOffer",
+      "method": "GET",
+      "path": "/v1/article-offers/{offerId}",
+      "openapiPath": "/article-offers/{offerId}",
+      "domain": "subscription_entitlement_payment",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "MON-010"
+      ],
+      "schemaRef": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/article-offers/{offerId}",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/article-offers/[offerId]/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
       "operationId": "postArticles",
       "method": "POST",
       "path": "/v1/articles",
@@ -822,6 +842,21 @@
       "featureIds": [],
       "schemaRef": "",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/comments/{commentId}/likes",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "postCommerceArticleOffersOfferIdPublish",
+      "method": "POST",
+      "path": "/v1/commerce/article-offers/{offerId}/publish",
+      "openapiPath": "/commerce/article-offers/{offerId}/publish",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/commerce/article-offers/{offerId}/publish",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
         "contracts/api/api-inventory.v1.json"
@@ -1545,6 +1580,107 @@
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
         "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "reviseOwnSingleArticleOffer",
+      "method": "PATCH",
+      "path": "/v1/creator/article-offers/{offerId}",
+      "openapiPath": "/creator/article-offers/{offerId}",
+      "domain": "subscription_entitlement_payment",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "MON-010"
+      ],
+      "schemaRef": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#patch:/creator/article-offers/{offerId}",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
+      "operationId": "publishOwnSingleArticleOffer",
+      "method": "POST",
+      "path": "/v1/creator/article-offers/{offerId}/publish",
+      "openapiPath": "/creator/article-offers/{offerId}/publish",
+      "domain": "subscription_entitlement_payment",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "MON-010"
+      ],
+      "schemaRef": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/creator/article-offers/{offerId}/publish",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/publish/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts",
+        "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.ts"
+      ]
+    },
+    {
+      "operationId": "submitSingleArticleRights",
+      "method": "POST",
+      "path": "/v1/creator/article-offers/{offerId}/submit-rights",
+      "openapiPath": "/creator/article-offers/{offerId}/submit-rights",
+      "domain": "subscription_entitlement_payment",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "MON-010"
+      ],
+      "schemaRef": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/creator/article-offers/{offerId}/submit-rights",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/submit-rights/route.ts",
+        "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.ts"
+      ]
+    },
+    {
+      "operationId": "suspendSingleArticleOffer",
+      "method": "POST",
+      "path": "/v1/creator/article-offers/{offerId}/suspend",
+      "openapiPath": "/creator/article-offers/{offerId}/suspend",
+      "domain": "subscription_entitlement_payment",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "MON-010"
+      ],
+      "schemaRef": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/creator/article-offers/{offerId}/suspend",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/suspend/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
+      "operationId": "createOwnSingleArticleOffer",
+      "method": "POST",
+      "path": "/v1/creator/articles/{contentId}/offers",
+      "openapiPath": "/creator/articles/{contentId}/offers",
+      "domain": "subscription_entitlement_payment",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "MON-010"
+      ],
+      "schemaRef": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/creator/articles/{contentId}/offers",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/creator/articles/[contentId]/offers/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
       ]
     },
     {
