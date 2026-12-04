@@ -2,6 +2,7 @@
 
 import { createMembershipPlanDraft, reviseMembershipPlan, getSubscription, listActiveMembershipPlans, listCreatorMembershipPlans, listSubscriptions, parseBoundedPositiveInt, publishMembershipPlan, transitionMembershipPlanLifecycle, SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
 import { decideEntitlementGrantAccess } from './entitlement-grant-access-postgres.js'
+import { enforceCurrentSingleArticleRightsForAccess } from './single-article-rights-access.js'
 import { createAdminComplimentaryGrant, AdminComplimentaryGrantError } from './admin-complimentary-grant-runtime.js'
 import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
@@ -625,14 +626,34 @@ export default {
         }
         const resourceScopeId = validatePrincipal(body.resourceScopeId)
         const membershipStore = getW07MembershipPostgresPool(runtimeEnv)
+        const now = new Date().toISOString()
+        const resourceOwnerId = body.resourceScopeType === 'CONTENT' ? validatePrincipal(body.resourceOwnerId!) : undefined
         const decision = await decideEntitlementGrantAccess(membershipStore, {
           beneficiaryId,
           entitlementKey: body.entitlementKey,
           resourceScopeType: body.resourceScopeType as 'CREATOR' | 'CONTENT' | 'COLLECTION' | 'GLOBAL',
           resourceScopeId,
-          ...(body.resourceScopeType === 'CONTENT' ? { resourceOwnerId: validatePrincipal(body.resourceOwnerId!) } : {}),
-          now: new Date().toISOString(),
+          ...(resourceOwnerId ? { resourceOwnerId } : {}),
+          now,
         })
+        if (decision.allowed && body.entitlementKey === 'content.purchase' &&
+            body.resourceScopeType === 'CONTENT' && resourceOwnerId) {
+          const currentRights = await enforceCurrentSingleArticleRightsForAccess({
+            membershipPool: membershipStore,
+            financePool: getW07PaymentWebhookPostgresPool(runtimeEnv),
+            w06: runtimeEnv.W06_GOVERNANCE,
+            beneficiaryId,
+            contentId: resourceScopeId,
+            creatorId: resourceOwnerId,
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || 'corr_' + crypto.randomUUID().replaceAll('-', ''),
+            requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
+            now,
+          })
+          if (!currentRights) return json({
+            data: { allowed: false, reason: 'GRANT_REQUIRED' },
+            requestId: crypto.randomUUID(),
+          })
+        }
         return json({ data: decision, requestId: crypto.randomUUID() })
       }
 
