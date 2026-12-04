@@ -4,10 +4,10 @@ import {
   enforceW01WriteEndpointRateLimit,
   enforceW01WriteRateLimit,
   rateLimitResponse,
-} from '../../../../../auth/traffic-limit.js'
-import { callW08Creator, W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
-import { callW03Content, resolveCookieContentPrincipal, resolveVerifiedContentCreatorId, W03ContentClientError } from '../../../../../content/w03-content-client.js'
-import { callW07Subscription, W07SubscriptionClientError } from '../../../../../subscription/w07-subscription-client.js'
+} from '../../../../../../../auth/traffic-limit.js'
+import { callW08Creator, W08CreatorClientError } from '../../../../../../../auth/w08-creator-client.js'
+import { callW03Content, resolveCookieContentPrincipal, resolveVerifiedContentCreatorId, W03ContentClientError } from '../../../../../../../content/w03-content-client.js'
+import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../../subscription/w07-subscription-client.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json(
