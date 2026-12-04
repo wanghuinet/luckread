@@ -83,8 +83,8 @@ const marketAdmission = {
   sellerTaxResidenceCountry: 'US',
   buyerMarketDeclaration: {
     marketCode: 'US-CA',
-    evidenceType: 'EDGE_GEOLOCATION',
-    evidenceStatus: 'SERVER_RESOLVED',
+    evidenceType: 'BUYER_DECLARATION',
+    evidenceStatus: 'DECLARED_UNVERIFIED',
     resolvedAt: '2026-11-28T12:00:00.000Z',
   },
 }
@@ -338,8 +338,7 @@ function postRequest(body, key) {
     headers,
     body: JSON.stringify(checkoutBody),
   })
-  // Model Cloudflare's trusted edge country + region; client body remains only an assertion.
-  Object.defineProperty(request, 'cf', { value: { country: 'US', regionCode: 'CA' } })
+  // The buyer's explicit billing-market selection is validated by W01 and forwarded only as a service header.
   return request
 }
 

@@ -35,8 +35,8 @@ type CommerceOrderMarketAdmission = ActiveCreatorMarketAdmission & Readonly<{
   /** Buyer market is resolved by W01 from trusted edge geolocation, never from client input. */
   buyerMarketDeclaration: Readonly<{
     marketCode: string;
-    evidenceType: 'EDGE_GEOLOCATION';
-    evidenceStatus: 'SERVER_RESOLVED';
+    evidenceType: 'BUYER_DECLARATION';
+    evidenceStatus: 'DECLARED_UNVERIFIED';
     resolvedAt: string;
   }>;
   /** Exact immutable item snapshot whose rights and buyer territory were verified before pricing. */

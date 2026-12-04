@@ -11,7 +11,6 @@ import {
   orderAdapterError,
   readBoundedOrderBody,
   validateBuyerMarketCode,
-  resolveTrustedBuyerMarketCode,
   validateCreatedCommerceOrderEnvelope,
   validateOrderIdempotencyKey,
 } from '../../../../../commerce/w07-commerce-client.js'
@@ -40,14 +39,10 @@ export async function POST(request: Request): Promise<Response> {
     if (!parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) return orderAdapterError(400, 'VALIDATION_FAILED', 'Buyer market and order items are required')
     const checkoutInput = parsed.value as Record<string, unknown>
     if (Object.keys(checkoutInput).some((key) => !['buyerMarketCode', 'items'].includes(key))) return orderAdapterError(400, 'VALIDATION_FAILED', 'Order request contains unsupported fields')
-    const buyerMarketCode = resolveTrustedBuyerMarketCode(request)
-    const assertedBuyerMarketCode = validateBuyerMarketCode(checkoutInput.buyerMarketCode)
-    if (!assertedBuyerMarketCode) return orderAdapterError(400, 'VALIDATION_FAILED', 'Buyer market assertion is invalid')
-    if (!buyerMarketCode) return orderAdapterError(503, 'BUYER_MARKET_UNAVAILABLE', 'Trusted buyer market could not be resolved')
-    if (assertedBuyerMarketCode !== buyerMarketCode) {
-      return orderAdapterError(403, 'BUYER_MARKET_MISMATCH', 'Buyer market assertion does not match trusted edge geolocation')
+    const buyerMarketCode = validateBuyerMarketCode(checkoutInput.buyerMarketCode)
+    if (!buyerMarketCode || !Array.isArray(checkoutInput.items)) {
+      return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid buyer billing country/region and order items are required')
     }
-    if (!Array.isArray(checkoutInput.items)) return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid order item list is required')
 
     const w07Response = await callW07Subscription({
       request,

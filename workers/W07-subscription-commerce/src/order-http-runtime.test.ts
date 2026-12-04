@@ -76,7 +76,7 @@ const explicitMarketAdmission = {
   sellerEstablishmentCountry: 'US',
   sellerLegalForm: 'LLC' as const,
   sellerTaxResidenceCountry: 'US',
-  buyerMarketDeclaration: { marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION', evidenceStatus: 'SERVER_RESOLVED', resolvedAt: '2026-10-28T12:00:00.000Z' },
+  buyerMarketDeclaration: { marketCode: 'US-CA', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: '2026-10-28T12:00:00.000Z' },
 }
 
 function postRequest(body: unknown, headers: Record<string, string> = {}): Request {
@@ -329,7 +329,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(capturedAdmission).toEqual(explicitMarketAdmission)
     expect(capturedSnapshot?.luckreadMarketAdmission).toEqual(explicitMarketAdmission)
     expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({providerCapabilityDecisionRefs:explicitMarketAdmission.providerCapabilityDecisionRefs})
-    expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({ buyerMarketDeclaration: { marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION', evidenceStatus: 'SERVER_RESOLVED' } })
+    expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({ buyerMarketDeclaration: { marketCode: 'US-CA', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED' } })
   })
 
   it('creates an order using the authenticated principal, Neon order store and idempotent PostgreSQL invoice issuance', async () => {

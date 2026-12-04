@@ -18,8 +18,8 @@ type ArticlePurchaseSnapshot = Readonly<{
     marketCode: string;
     productType: 'PAID_ARTICLE';
     buyerMarketDeclaration: Readonly<{
-      marketCode: string; evidenceType: 'EDGE_GEOLOCATION';
-      evidenceStatus: 'SERVER_RESOLVED'; resolvedAt: string;
+      marketCode: string; evidenceType: 'BUYER_DECLARATION';
+      evidenceStatus: 'DECLARED_UNVERIFIED'; resolvedAt: string;
     }>;
   }>;
 }>

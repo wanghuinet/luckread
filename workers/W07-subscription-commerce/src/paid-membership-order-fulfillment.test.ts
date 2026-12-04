@@ -286,7 +286,7 @@ describe('paid membership order fulfillment', () => {
       rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 4,
       priceDecisionRef: null,
       luckreadMarketAdmission: { marketCode: 'US-CA', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
-        marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION', evidenceStatus: 'SERVER_RESOLVED', resolvedAt: orderConfirmedAt,
+        marketCode: 'US-CA', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt,
       } },
     };
     const f = fixture({
@@ -327,7 +327,7 @@ describe('paid membership order fulfillment', () => {
       priceMinor: 1200, currency: 'USD', territoryCodes: ['SG'],
       rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 1, priceDecisionRef: null,
       luckreadMarketAdmission: { marketCode: 'SG', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
-        marketCode: 'SG', evidenceType: 'EDGE_GEOLOCATION', evidenceStatus: 'SERVER_RESOLVED', resolvedAt: orderConfirmedAt,
+        marketCode: 'SG', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt,
       } },
     };
     const cases = [
@@ -346,7 +346,7 @@ describe('paid membership order fulfillment', () => {
       fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
         item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
         line_total_minor: 1200, item_snapshot_json: JSON.stringify({ ...valid, luckreadMarketAdmission: {
-          marketCode: 'US', buyerMarketDeclaration: { marketCode: 'SG', evidenceType: 'EDGE_GEOLOCATION', evidenceStatus: 'SERVER_RESOLVED', resolvedAt: orderConfirmedAt },
+          marketCode: 'US', buyerMarketDeclaration: { marketCode: 'SG', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt },
         } }),
       } }),
     ];
