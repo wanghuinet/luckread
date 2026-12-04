@@ -473,6 +473,7 @@ export async function resolvePublishedMediaReferenceAccess(
   viewerUserId: string | null,
   hasCreatorMembership: CreatorMembershipAccessResolver | undefined,
   readStore: PublishedMediaReferenceReadStore,
+  hasSingleContentPurchase?: SingleContentPurchaseAccessResolver,
 ): Promise<PublishedMediaReferenceAccess> {
   const candidates = publicPostMediaReferenceCandidates(mediaUrlValue)
   if (candidates.length === 0) {
@@ -494,10 +495,14 @@ export async function resolvePublishedMediaReferenceAccess(
     // every protected reference to this object must independently authorize it.
     for (const row of memberRows) {
       if (viewerUserId && row.owner_user_id === viewerUserId) continue
-      if (!viewerUserId || !hasCreatorMembership || !row.creator_id ||
-          !(await hasCreatorMembership(row.creator_id))) {
+      if (!viewerUserId || !row.creator_id) {
         return { isPublic: false, isMemberContent: true, allowed: false }
       }
+      const member = hasCreatorMembership ? await hasCreatorMembership(row.creator_id) : false
+      const purchased = !member && hasSingleContentPurchase
+        ? await hasSingleContentPurchase(row.creator_id, row.id)
+        : false
+      if (!member && !purchased) return { isPublic: false, isMemberContent: true, allowed: false }
     }
     return { isPublic: false, isMemberContent: true, allowed: true }
   }
