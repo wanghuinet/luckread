@@ -303,6 +303,7 @@ function addL7Rules(
   grant('merchant.market.review', 'MerchantMarketReview')
   grant('jurisdiction.policy.review', 'JurisdictionPolicyReview')
   grant('provider.capability.review', 'ProviderCapabilityReview')
+  grant('rights.commercial-license.review', 'RightsCommercialLicenseRequest')
   grant('jurisdiction.policy.manage', 'JurisdictionPolicy')
   grant('user.read.any', 'User')
   grant('user.restrict.any', 'User', {
