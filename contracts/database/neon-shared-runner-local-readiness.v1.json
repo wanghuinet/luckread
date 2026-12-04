@@ -50,7 +50,7 @@
       ]
     },
     "D1-04": {
-      "localStatus": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
+      "localStatus": "LOCAL_SHARED_SCHEMA_REVIEW_PENDING_SINGLE_ARTICLE_REHEARSAL_REMOTE_APPLY_BLOCKED",
       "reviewEvidenceRef": "contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
       "sharedPostflightRunId": 46159151653,
       "remoteApplyReady": false,
