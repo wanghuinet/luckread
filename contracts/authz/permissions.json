@@ -494,6 +494,15 @@
       "auditRequired": true
     },
     {
+      "name": "rights.commercial-license.review",
+      "resource": "rights_commercial_license",
+      "action": "review",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
+      "auditRequired": true
+    },
+    {
       "name": "media.read",
       "resource": "media",
       "action": "read",
