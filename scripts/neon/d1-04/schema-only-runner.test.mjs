@@ -19,7 +19,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const manifest = JSON.parse(readFileSync(resolve(root, 'contracts/database/neon-d1-04-shared-migration-manifest.v1.json'), 'utf8'))
 const readSource = (relativePath) => {
   const source = readFileSync(resolve(root, relativePath), 'utf8')
-  if (!['contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json','contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json'].includes(relativePath)) return source
+  if (!['contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json','contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json','contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json'].includes(relativePath)) return source
   const contract = JSON.parse(source)
   // Structural planner fixture only; production status remains PENDING until PG18 rehearsal.
   contract.status = 'W07_D1_04_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
