@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
   "title": "LuckRead D1-04 Shared Schema Runner Independent Review",
   "version": "1.0.0",
-  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
+  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PENDING_SINGLE_ARTICLE_REHEARSAL_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
     "description": "Independent read-only review of W07 D1-04 ownership, seven existing D1 source-to-PG18 translations, the additive Merchant/Seller PostgreSQL-native slice, final trigger/catalog state, exact scheduler control metadata and shared-ledger local-only execution. This is not remote apply approval.",
@@ -87,7 +87,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "b8d8b6e50292b2c7501cc54e92c9132b99b9b12a"
+        "gitBlobSha1": "12fe5e6dd621ffebac76478e99459127fcc51e99"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
@@ -100,6 +100,10 @@
       {
         "path": "contracts/database/neon-d1-04-w07-order-payment-schema.v1.json",
         "gitBlobSha1": "b74244b6bbb6bfa92c27f560d1cb248667ba387b"
+      },
+      {
+        "path": "contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json",
+        "gitBlobSha1": "ec9bf3b36332af34ea12245102b4bbaa07dcd8db"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-payment-method-revocation-schema.v1.json",
@@ -143,7 +147,7 @@
       },
       {
         "path": "scripts/neon/review-d1-04-shared-runner-independent.mjs",
-        "gitBlobSha1": "655d7a477b3a200012efccbb4c78f06ed3aa2f20"
+        "gitBlobSha1": "2db2e8c3013eb78364f49a7bb72672ac378aa220"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
@@ -258,6 +262,14 @@
         "gitBlobSha1": "025f2966166fe8983630aa37999439bc9a771dee"
       },
       {
+        "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
+        "gitBlobSha1": "95ba31f68e8e7e5b3dfbbd72e4de85d22aa8d985"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.ts",
+        "gitBlobSha1": "50e0b4515f28541444d237d5648b48df7d197d4e"
+      },
+      {
         "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql",
         "gitBlobSha1": "27020aef0c4cd911b290b159553d3c41f9705c0c"
       },
@@ -294,6 +306,10 @@
         "gitBlobSha1": "4e1c60b3b1f927311c9f1bc2bdceec9be3d95202"
       },
       {
+        "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql",
+        "gitBlobSha1": "04ca9e9f98012594635b0d1d21226c84e399dcb9"
+      },
+      {
         "path": "workers/W07-subscription-commerce/wrangler.jsonc",
         "gitBlobSha1": "0e22591d91d4a517ada03ff027aefe039e404273"
       }
@@ -326,7 +342,8 @@
       "localPostgres18SchemaRehearsalRunId": 47358572850,
       "remoteNeonTouched": false,
       "remoteApplyReady": false
-    }
+    },
+    "pendingSchemaMigrationId": "d1-04-w07-paid-article-market-admission-v1"
   },
   "reviewChecks": [
     "D1-04 is W07-only under the canonical Worker-to-D1 access boundary and retains the exact physical UUID.",
