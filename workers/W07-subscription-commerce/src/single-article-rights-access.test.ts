@@ -57,6 +57,35 @@ describe('W07 current W06 rights enforcement for single-article content access',
     expect(mocks.transition).not.toHaveBeenCalled()
   })
 
+  it('accepts a country-wide rights grant for a buyer sub-market but verifies the exact buyer market', async () => {
+    const countrySnapshot = {
+      ...snapshot,
+      territoryCodes: ['US'],
+      luckreadMarketAdmission: {
+        ...snapshot.luckreadMarketAdmission,
+        marketCode: 'US-CA',
+        buyerMarketDeclaration: {
+          ...snapshot.luckreadMarketAdmission.buyerMarketDeclaration,
+          marketCode: 'US-CA',
+        },
+      },
+    }
+    const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [grant] } : { rows: [] })
+    const finance = makePool(async sql => sql.includes('FROM order_lines') ? { rows: [{ item_snapshot_json: JSON.stringify(countrySnapshot) }] } : { rows: [] })
+    const params = input(membership, finance, true)
+    params.w06.fetch = vi.fn(async request => {
+      const req = request instanceof Request ? request : new Request(request)
+      const body = await req.json() as Record<string, unknown>
+      expect(body.territoryCode).toBe('US-CA')
+      return Response.json({ data: {
+        verified: true, decisionId: 'rld_approved_123456', requestVersion: 3,
+        workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01',
+        useCase: 'SINGLE_ARTICLE_SALE', territoryCode: 'US-CA',
+      } })
+    })
+    await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(true)
+  })
+
   it('revokes the exact W07 source grant when W06 rights are no longer valid', async () => {
     const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [grant] } : { rows: [] })
     const finance = makePool(async sql => sql.includes('FROM order_lines') ? { rows: [{ item_snapshot_json: JSON.stringify(snapshot) }] } : { rows: [] })
