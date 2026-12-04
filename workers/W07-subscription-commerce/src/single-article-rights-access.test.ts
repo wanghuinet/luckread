@@ -34,7 +34,7 @@ const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPo
     return Response.json({ data: {
       verified, decisionId: 'rld_approved_123456', requestVersion: 3,
       workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01',
-      useCase: 'SINGLE_ARTICLE_SALE', territoryCode: 'SG',
+      useCase: 'SINGLE_ARTICLE_SALE', territoryCode: 'US',
     } })
   } }) as { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> },
   beneficiaryId: 'buyer_01', contentId: 'content_01', creatorId: 'creator_01',
@@ -49,7 +49,11 @@ describe('W07 current W06 rights enforcement for single-article content access',
     const finance = makePool(async sql => sql.includes('FROM order_lines') ? { rows: [{ item_snapshot_json: JSON.stringify(snapshot) }] } : { rows: [] })
     const params = input(membership, finance, true)
     await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(true)
-    expect(params.w06.fetch).toHaveBeenCalledOnce()
+    expect(params.w06.fetch).toHaveBeenCalledOnce();
+    expect(membership.query).toHaveBeenCalledWith(
+      expect.stringContaining('expires_at > $4'),
+      ['buyer_01', 'creator_01', 'content_01', '2026-12-04T10:00:00.000Z'],
+    )
     expect(mocks.transition).not.toHaveBeenCalled()
   })
 
