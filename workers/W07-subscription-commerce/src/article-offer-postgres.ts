@@ -91,7 +91,7 @@ const digest = async (value: string): Promise<string> => {
   }
 }
 
-const readVersion = async (pool: W07WebhookPostgresPool, offerId: string, version: number): Promise<ArticleOfferVersion> => {
+const readVersion = async (pool: Pick<W07WebhookPostgresPool, 'query'>, offerId: string, version: number): Promise<ArticleOfferVersion> => {
   const result = await pool.query<Row>(
     `SELECT v.offer_id, v.offer_version, o.content_id, o.creator_id, v.content_version,
             v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
