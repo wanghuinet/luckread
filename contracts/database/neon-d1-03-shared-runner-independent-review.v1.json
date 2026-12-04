@@ -6,7 +6,7 @@
   "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "Independent D1-03 review covers W06 provider capability schema/ledger, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, local-only six-entry shared schema rehearsal, and the still-blocked three-entry remote partial release path. The single-article W06 rights request/reviewer lifecycle and W01 transport adapters are included as a local-only extension draft; its 0006 migration is separately rehearsed on disposable PostgreSQL 18 and is not yet admitted to the shared D1-03 ledger or remote apply.",
+    "description": "Independent D1-03 review covers W06 provider capability schema/ledger, W01/W07/W06 transport and authorization wiring, W07 policy and order admission verification, immutable order snapshots, local-only six-entry shared schema rehearsal, and the still-blocked three-entry remote partial release path. The single-article W06 rights request/reviewer lifecycle and W01 transport adapters are included as a local-only extension draft; its 0006 migration now has a dedicated disposable PostgreSQL 18 rehearsal workflow; the run result is pending and is not yet admitted to the shared D1-03 ledger or remote apply.",
     "reviewedMainCommit": "2bae4a5384cb86d7a754c9dde63d88515d5d020f",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
