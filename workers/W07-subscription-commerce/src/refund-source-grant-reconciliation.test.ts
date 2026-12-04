@@ -149,7 +149,7 @@ describe('W07 refund source grant reconciliation', () => {
       grant_id: 'grant_content_1', status: 'ACTIVE', version: '2',
       source_type: 'SINGLE_CONTENT_PURCHASE', source_id: sourceId,
       beneficiary_id: 'user_1', owner_type: 'CREATOR', owner_id: 'creator_1',
-      entitlement_key: 'content.purchase', resource_scope_type: 'SINGLE_ARTICLE',
+      entitlement_key: 'content.purchase', resource_scope_type: 'CONTENT',
       resource_scope_id: 'content_article_1',
     };
     const fake = pool({ lines: [contentLine], grants: [contentGrant] });
@@ -181,7 +181,7 @@ describe('W07 refund source grant reconciliation', () => {
       grant_id: 'grant_content_1', status: 'ACTIVE', version: '2',
       source_type: 'SINGLE_CONTENT_PURCHASE', source_id: sourceId,
       beneficiary_id: 'user_1', owner_type: 'CREATOR', owner_id: 'creator_1',
-      entitlement_key: 'content.purchase', resource_scope_type: 'SINGLE_ARTICLE',
+      entitlement_key: 'content.purchase', resource_scope_type: 'CONTENT',
       resource_scope_id: 'content_article_1',
     };
     const fake = pool({ lines: [contentLine], grants: [contentGrant] });
