@@ -31,7 +31,7 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
       !Number.isSafeInteger(value.rightsDecisionVersion) || Number(value.rightsDecisionVersion) < 1 ||
       !Array.isArray(value.territoryCodes) || value.territoryCodes.length < 1 ||
       value.territoryCodes.length > 50 ||
-      !value.territoryCodes.every(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code)) ||
+      !value.territoryCodes.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(code))) ||
       new Set(value.territoryCodes).size !== value.territoryCodes.length) return null
   return value as unknown as ArticlePurchaseSnapshot
 }
