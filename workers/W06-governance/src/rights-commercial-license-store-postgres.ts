@@ -99,10 +99,10 @@ export function createPostgresRightsCommercialLicenseStore(pool: W06ModerationPo
           `INSERT INTO rights_license_decisions
             (decision_id,license_id,license_version,work_ref,licensor_ref,use_case,territory_code,
              outcome,reason_code,evidence_version,effective_at,expires_at,created_at)
-           VALUES ($1,$2,$3,$4,$5,'SINGLE_CONTENT_SALE',$6,$7,$8,$9,$10,NULL,$10)`,
+           VALUES ($1,$2,$3,$4,$5,'SINGLE_CONTENT_SALE',$6,$7,$8,$9,$10,$11,$12)`,
           [input.decisionId, row.license_id, Number(row.license_version), input.workRef, input.licensorRef,
             input.territoryCode, current ? 'APPROVED' : 'DENIED', reasonCode,
-            Number(row.evidence_version), new Date(at).toISOString()],
+            Number(row.evidence_version), new Date(at).toISOString(), row.expires_at ?? null, new Date(at).toISOString()],
         )
         await db.query('COMMIT')
         transaction = false
