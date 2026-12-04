@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json",
   "title": "W07 D1-04 Paid Article Market Admission Schema",
   "version": "1.0.0",
-  "status": "W07_PAID_ARTICLE_MARKET_ADMISSION_POSTGRES18_REHEARSAL_PENDING",
+  "status": "W07_PAID_ARTICLE_MARKET_ADMISSION_POSTGRES18_REHEARSAL_PASSED",
   "domainId": "D1-04",
   "logicalOwnerWorker": "W07",
   "databaseName": "luckread_finance",
@@ -78,16 +78,20 @@
       "no production cutover"
     ],
     "localRehearsalEvidence": {
-      "status": "LOCAL_POSTGRES18_REHEARSAL_PENDING",
+      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
       "postgresVersion": "18.6",
-      "workflowRunId": null,
-      "verifiedHeadSha": null,
-      "artifactId": null,
-      "artifactSha256": null,
+      "workflowRunId": 47396198142,
+      "verifiedHeadSha": "21564fe39cefbff1b940f3fd155684da78deadb1",
+      "artifactId": 15873871144,
+      "artifactSha256": "sha256:223fce25d56bd15f0cfd298a64ffa942e8e7c1d7190cc5182034ac69e3f7da87",
       "catalog": {
         "tables": 28,
-        "businessRows": 0,
-        "triggerFunctions": 9
+        "explicitIndexes": 49,
+        "constraintIndexes": 50,
+        "triggers": 110,
+        "triggerFunctions": 10,
+        "foreignKeys": 0,
+        "businessRows": 0
       },
       "fixtureRowsAfterRollback": 0,
       "remoteNeonTouched": false,
