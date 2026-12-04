@@ -145,7 +145,7 @@ const PAYMENT_ID_PATTERN = /^pay_[A-Za-z0-9]{26}$/;
 const PLAN_ID_PATTERN = /^plan_[a-f0-9]{64}$/;
 const MAX_ID = 256;
 const MEMBERSHIP_ITEM = 'MEMBERSHIP_PLAN';
-const CONTENT_ITEM = 'CONTENT';
+const CONTENT_ITEM = 'SINGLE_ARTICLE';
 const ARTICLE_OFFER_ID_PATTERN = /^aof_[a-f0-9]{64}$/;
 
 function boundedId(value: unknown, max = MAX_ID): value is string {
@@ -245,7 +245,7 @@ async function fulfillPaidSingleArticleOrder(
     offerId: snapshot.offerId,
     sourceVersion: snapshot.offerVersion,
     entitlementKey: 'content.purchase',
-    resourceScopeType: 'CONTENT',
+    resourceScopeType: 'SINGLE_ARTICLE',
     resourceScopeId: snapshot.contentId,
     effectiveAt: order.confirmed_at!,
     expiresAt: null,
