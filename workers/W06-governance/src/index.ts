@@ -1307,6 +1307,18 @@ export default {
       } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
     }
 
+    if (request.method === 'GET' && url.pathname === '/admin/rights-commercial-licenses') {
+      try {
+        const principal = requireW01Transport(request)
+        requireModerationPermission('reviewRightsCommercialLicense',principal,request)
+        if (request.headers.get('X-LuckRead-Authz-Resource-Scope') !== 'platform') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        const rawLimit=url.searchParams.get('limit')
+        const limit=rawLimit===null?25:Number(rawLimit)
+        const data=await getW06RightsLicenseLifecycleStore(env).listPending(limit)
+        return json({data,requestId:principal.requestId})
+      } catch(error) { return errorResponse(error,request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+    }
+
     if (request.method === 'POST' && /^\/admin\/rights-commercial-licenses\/[^/]+\/decision$/.test(url.pathname)) {
       try {
         const principal = requireW01Transport(request)
