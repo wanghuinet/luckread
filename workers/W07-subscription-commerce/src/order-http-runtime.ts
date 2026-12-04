@@ -32,6 +32,13 @@ import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdicti
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & { HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string } };
 
 type CommerceOrderMarketAdmission = ActiveCreatorMarketAdmission & Readonly<{
+  /** Buyer market is resolved by W01 from trusted edge geolocation, never from client input. */
+  buyerMarketDeclaration: Readonly<{
+    marketCode: string;
+    evidenceType: 'EDGE_GEOLOCATION';
+    evidenceStatus: 'SERVER_RESOLVED';
+    resolvedAt: string;
+  }>;
   /** Exact immutable item snapshot whose rights and buyer territory were verified before pricing. */
   resolvedItems?: ResolvedCommerceOrderItems;
 }>;
@@ -57,7 +64,7 @@ const MAX_ORDER_BODY_BYTES = 16_384;
 
 function attachMarketAdmissionSnapshot(
   priced: AuthoritativelyPricedOrder,
-  admission: ActiveCreatorMarketAdmission,
+  admission: CommerceOrderMarketAdmission,
 ): AuthoritativelyPricedOrder {
   const admissionSnapshot = {
     creatorId: admission.creatorId,
