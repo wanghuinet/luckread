@@ -60,7 +60,7 @@ describe('PAY-002 native PostgreSQL single-article offer resolution', () => {
     }, 'SG')
     expect(result).toMatchObject({
       currency: 'USD',
-      items: [{ itemType: 'CONTENT', itemRef: articleOfferId, itemVersion: '2',
+      items: [{ itemType: 'SINGLE_ARTICLE', itemRef: articleOfferId, itemVersion: '2',
         quantity: 1, unitAmountMinor: 799, currency: 'USD' }],
     })
     expect(JSON.parse(result.items[0]!.itemSnapshotJson)).toMatchObject({
