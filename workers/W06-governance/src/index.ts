@@ -192,8 +192,8 @@ const MODERATION_OPERATION_PERMISSIONS = {
   listJurisdictionPolicyReviews: { permission: 'jurisdiction.policy.review', resourceType: 'JurisdictionPolicyReview' },
   reviewProviderCapability: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview' },
   listProviderCapabilityReviews: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview' },
-  submitRightsCommercialLicense: { permission: 'rights.commercial-license.submit.own', resourceType: 'RightsCommercialLicenseRequest' },
-  reviewRightsCommercialLicense: { permission: 'rights.commercial-license.review', resourceType: 'RightsCommercialLicenseRequest' },
+  submitRightsCommercialLicense: { permission: 'rights_commercial_license.submit', resourceType: 'RightsCommercialLicenseRequest' },
+  reviewRightsCommercialLicense: { permission: 'rights_commercial_license.review', resourceType: 'RightsCommercialLicenseRequest' },
 } as const
 
 type ModerationOperationId = keyof typeof MODERATION_OPERATION_PERMISSIONS
