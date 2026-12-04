@@ -1234,6 +1234,7 @@ export default {
               return !!payload&&typeof payload==='object'&&!Array.isArray(payload)&&
                 (payload as Record<string,unknown>).verified===true
             },
+            commercialSnapshot.sourceType === 'SINGLE_CONTENT_PURCHASE' ? 'PAID_ARTICLE' : undefined,
           )
           return { ...admission, buyerMarketDeclaration: {
             marketCode, evidenceType: 'BUYER_DECLARATION' as const,
