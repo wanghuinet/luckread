@@ -42,7 +42,7 @@ const singleArticleContractFixture = (() => {
     verifiedHeadSha: 'b'.repeat(40),
     artifactId: 123456790,
     artifactSha256: 'sha256:' + 'b'.repeat(64),
-    catalog: { tables: 24, businessRows: 0 },
+    catalog: { tables: 28, businessRows: 0 },
     fixtureRowsAfterRollback: 0,
     remoteNeonTouched: false,
     cloudflareD1Touched: false,
