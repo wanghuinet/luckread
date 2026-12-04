@@ -56,6 +56,7 @@ function toPlanIds(items: readonly CreateCommerceOrderItem[]): string[] {
  */
 export async function resolveCommerceOrderItems(
   membershipDb: W07WebhookPostgresPool,
+  // Retained for the order pipeline's dual-pool call shape; catalog reads never use D1-04.
   _financeDb: W07WebhookPostgresPool,
   input: unknown,
   buyerMarketCode?: string,
