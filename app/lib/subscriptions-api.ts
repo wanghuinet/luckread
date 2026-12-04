@@ -234,6 +234,7 @@ export type ActiveSingleArticleOffer = {
   creatorId: string;
   status: 'ACTIVE';
   currentVersion: number;
+  version: number;
   offer: {
     version: number;
     priceMinor: number;
