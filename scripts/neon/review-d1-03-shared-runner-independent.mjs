@@ -37,6 +37,7 @@ const paths = {
   w06ProviderSource: 'workers/W06-governance/migrations/0006_provider_capability_review_v1.sql',
   w06ProviderVerifier: 'workers/W06-governance/scripts/neon/verify-provider-capability-review-schema-rehearsal.mjs',
   w06ProviderWorkflow: '.github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml',
+  w07Index: 'workers/W07-subscription-commerce/src/index.ts',
   w06JurisdictionSource: 'workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql',
   w06MarketSource: 'workers/W06-governance/migrations/0004_merchant_market_review_v1.sql',
   w09Artifact: 'workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql',
@@ -105,6 +106,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   const w10Wrangler = readJson(paths.w10Wrangler, readSource)
   const w11Wrangler = readJson(paths.w11Wrangler, readSource)
   const runner = readSource(paths.sharedRunner)
+  const w07Index = readSource(paths.w07Index)
 
   if (review.status !== 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED' ||
       review.review?.reviewKind !== 'AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW' ||
@@ -143,9 +145,16 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     paths.sharedRunner, paths.manifest, paths.entityBoundary, paths.domainMaster, paths.w06OwnerGenerator, paths.w06MigrationReadme, paths.ownerBoundaryVerifier, paths.accessBoundary,
     paths.w06Schema, paths.w06MarketSchema, paths.w06JurisdictionSchema, paths.w06ProviderSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
     paths.w06MarketArtifact, paths.w06MarketSource, paths.w06JurisdictionArtifact, paths.w06JurisdictionSource, paths.w06ProviderArtifact, paths.w06ProviderSource, paths.w06ProviderVerifier, paths.w06ProviderWorkflow,
-    paths.w09Artifact, paths.w10Artifact,
+    paths.w09Artifact, paths.w10Artifact, paths.w07Index,
   ]) {
     if (!pinnedPaths.has(requiredPath)) fail('review does not pin required source: ' + requiredPath)
+  }
+
+  if (!w07Index.includes("const allowedKeys = new Set(['entitlementKey', 'resourceScopeType', 'resourceScopeId', 'resourceOwnerId'])") ||
+      !w07Index.includes("typeof (input as { resourceOwnerId?: unknown }).resourceOwnerId !== 'string'") ||
+      !w07Index.includes("Object.hasOwn(input as object, 'resourceOwnerId')") ||
+      !w07Index.includes("resourceOwnerId: validatePrincipal(body.resourceOwnerId!)")) {
+    fail('W07 content entitlement decision must require the canonical owner only for exact CONTENT scope')
   }
 
   if (manifest.domainId !== 'D1-03' ||
