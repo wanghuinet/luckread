@@ -103,18 +103,18 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
           }))
           const digest = await crypto.subtle.digest('SHA-256', bytes)
           return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
-        })(), offer_id: 'aof_existing', offer_version: 1 }] }
+        })(), offer_id: 'aof_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', offer_version: 1 }] }
       }
       if (sql.includes('FROM article_offers WHERE offer_id=$1')) return { rows: [{
-        offer_id: 'aof_existing', content_id: 'content_01', creator_id: 'creator_user_01',
+        offer_id: 'aof_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee', content_id: 'content_01', creator_id: 'creator_user_01',
         current_version: 1, status: 'RIGHTS_PENDING', version: 2, created_by: 'creator_user_01',
         created_at: command.now, updated_at: command.now,
       }] }
-      if (sql.includes('FROM article_offer_versions v')) return { rows: [storedVersion({ offer_id: 'aof_existing' })] }
+      if (sql.includes('FROM article_offer_versions v')) return { rows: [storedVersion({ offer_id: 'aof_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee' })] }
       return { rows: [] }
     })
     const result = await createArticleOfferDraftPostgres(f.pool, command)
-    expect(result.offerId).toBe('aof_existing')
+    expect(result.offerId).toBe('aof_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee')
     expect(result.replayed).toBe(true)
     expect(f.calls.some(x => x.sql.includes('INSERT INTO article_offers'))).toBe(false)
     expect(f.calls).toContainEqual({ sql: 'COMMIT', values: [] })
@@ -243,19 +243,19 @@ describe('W07 ArticleOffer rights-pending and suspension lifecycle', () => {
 
 describe('W07 ArticleOffer rights-gated publication', () => {
   const publishDraft = {
-    offer_id: 'aof_publish', offer_version: 1, content_id: 'content_01', creator_id: 'creator_user_01',
+    offer_id: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', offer_version: 1, content_id: 'content_01', creator_id: 'creator_user_01',
     content_version: '7', price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
     rights_decision_id: null, rights_decision_version: null, price_decision_ref: null,
     created_by: 'creator_user_01', created_at: '2026-12-04T10:00:00.000Z',
   }
   const aggregate = {
-    offer_id: 'aof_publish', content_id: 'content_01', creator_id: 'creator_user_01',
+    offer_id: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', content_id: 'content_01', creator_id: 'creator_user_01',
     current_version: 1, status: 'RIGHTS_PENDING', version: 2, created_by: 'creator_user_01',
     created_at: '2026-12-04T10:00:00.000Z',
   }
   const publishCommand = (pool: W07WebhookPostgresPool, w06: { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> }) => ({
     pool, w06, actorId: 'creator_user_01', verifiedCreatorId: 'creator_user_01',
-    offerId: 'aof_publish', expectedVersion: 1, idempotencyKey: 'publish-article-01', now: '2026-12-04T11:00:00.000Z',
+    offerId: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', expectedVersion: 2, idempotencyKey: 'publish-article-01', now: '2026-12-04T11:00:00.000Z',
     requestId: 'request_publish', correlationId: 'correlation_publish',
   })
 
@@ -301,23 +301,23 @@ describe('W07 ArticleOffer rights-gated publication', () => {
       const digest = await crypto.subtle.digest('SHA-256', bytes)
       return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')
     }
-    const fingerprint = await hash(JSON.stringify({ offerId: 'aof_publish', expectedVersion: 1 }))
+    const fingerprint = await hash(JSON.stringify({ offerId: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', expectedVersion: 2 }))
     const keyHash = await hash(key)
     const calls: string[] = []
     const client = {
       query: vi.fn(async (sql: string) => {
         calls.push(sql)
         if (sql.includes('FROM article_offer_idempotency_receipts')) return { rows: [{
-          request_fingerprint: fingerprint, offer_id: 'aof_publish', offer_version: 2,
+          request_fingerprint: fingerprint, offer_id: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', offer_version: 2,
           response_json: { status: 'ACTIVE', version: 3, currentVersion: 2 },
         }] }
         if (sql.includes('FROM article_offers WHERE offer_id=$1')) return { rows: [{
-          offer_id: 'aof_publish', content_id: 'content_01', creator_id: 'creator_user_01',
+          offer_id: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', content_id: 'content_01', creator_id: 'creator_user_01',
           current_version: 2, status: 'ACTIVE', version: 3, created_by: 'creator_user_01',
           created_at: '2026-12-04T10:00:00.000Z', updated_at: '2026-12-04T11:00:00.000Z',
         }] }
         if (sql.includes('FROM article_offer_versions v JOIN article_offers')) return { rows: [storedVersion({
-          offer_id: 'aof_publish', offer_version: 2,
+          offer_id: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', offer_version: 2,
           rights_decision_id: 'rld_approved_123456', rights_decision_version: 2,
         })] }
         return { rows: [], rowCount: 1 }
