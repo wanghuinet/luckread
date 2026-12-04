@@ -5,6 +5,7 @@ import { createPostgresRightsCommercialLicenseStore, RightsCommercialLicenseStor
 const input = {
   decisionId: 'rld_rehearsal_000001',
   workRef: 'work_123',
+  contentVersion: 7,
   licensorRef: 'creator_123',
   territoryCode: 'SG',
   at: '2026-12-04T00:00:00.000Z',
@@ -16,8 +17,8 @@ function fixture(overrides: Record<string, unknown> = {}, options: { noRow?: boo
     query: vi.fn(async (sql: string, values?: unknown[]) => {
       statements.push({sql,values})
       if (sql.startsWith('SELECT l.license_id')) return options.noRow ? { rows: [], rowCount: 0 } : { rows: [{
-        license_id:'rcl_123',licensor_ref:'creator_123',work_ref:'work_123',
-        use_case:'SINGLE_CONTENT_SALE',territory_codes_json:['SG','US-CA'],
+        license_id:'rcl_123',licensor_ref:'creator_123',work_ref:'work_123',content_version:7,
+        use_case:'SINGLE_ARTICLE_SALE',territory_codes_json:['SG','US-CA'],
         effective_at:'2026-12-01T00:00:00.000Z',expires_at:null,
         license_status:'APPROVED',license_version:3,evidence_refs_json:['license:evidence:1'],
         verification_state:'VERIFIED',evidence_version:4,provenance_refs_json:['provenance:1'],
