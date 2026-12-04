@@ -314,3 +314,25 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
   expect(plansScreen).toContain('checkMembershipMarketEligibility');
   expect(plansScreen).toContain('市场资格已通过，正在创建订单…');
 });
+
+
+test('single-article rights submission requires a matching offer version precondition', () => {
+  const route = readFileSync(new URL(
+    '../../workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/submit-rights/route.ts',
+    import.meta.url,
+  ), 'utf8');
+  const openapi = readFileSync(new URL(
+    '../../contracts/openapi/v1/openapi.yaml',
+    import.meta.url,
+  ), 'utf8');
+  const operationStart = openapi.indexOf('operationId: submitSingleArticleRights');
+  const operationEnd = openapi.indexOf('\n  /', operationStart);
+  const operation = openapi.slice(operationStart, operationEnd);
+
+  expect(route).toContain("request.headers.get('If-Match')");
+  expect(route).toContain('offerData.version !== Number(match[1])');
+  expect(route).toContain('expectedVersion: Number(match[1])');
+  expect(operation).toContain('IfMatchRequired');
+  expect(operation).toContain("'412': { $ref: '#/components/responses/PreconditionFailed' }");
+  expect(operation).toContain("'428': { $ref: '#/components/responses/PreconditionRequired' }");
+});
