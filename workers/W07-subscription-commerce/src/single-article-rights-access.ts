@@ -54,7 +54,7 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
       !declaration || declaration.marketCode !== buyerMarketCode ||
       declaration.evidenceType !== 'BUYER_DECLARATION' || declaration.evidenceStatus !== 'DECLARED_UNVERIFIED' ||
       typeof declaration.resolvedAt !== 'string' || !Number.isFinite(Date.parse(declaration.resolvedAt)) ||
-      (!value.territoryCodes.includes(buyerMarketCode) && !value.territoryCodes.includes('WORLDWIDE'))) return null
+      (!value.territoryCodes.includes(buyerMarketCode) && !value.territoryCodes.includes(buyerMarketCode.split('-')[0]) && !value.territoryCodes.includes('WORLDWIDE'))) return null
   return value as unknown as ArticlePurchaseSnapshot
 }
 
