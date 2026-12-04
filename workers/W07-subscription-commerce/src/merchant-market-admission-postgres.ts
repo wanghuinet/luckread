@@ -6,6 +6,7 @@ export type ActiveCreatorMarketAdmission = Readonly<{
   creatorId: string
   merchantId: string
   marketCode: string
+  productType: 'PAID_ARTICLE' | 'MEMBERSHIP' | 'SUBSCRIPTION'
   admissionId: string
   admissionVersion: number
   associationVersion: number
@@ -42,7 +43,7 @@ function unavailable(): never {
  */
 export type MerchantMarketReviewDecisionVerifier = (input:Readonly<{decisionId:string;creatorId:string;merchantId:string;marketCode:string;associationVersion:number;declarationVersion:number;policyVersion:string}>)=>Promise<boolean>
 export type ProviderCapabilityDecisionVerifier = (input:Readonly<{providerId:string;capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';marketCode:string;providerReference:string;decisionId:string}>)=>Promise<boolean>
-export type JurisdictionPolicyDecisionVerifier = (input:Readonly<{policyId:string;policyVersion:number;marketCode:string;productType:'MEMBERSHIP'|'SUBSCRIPTION';transactionType:'INITIAL';policyHash:string;decisionId:string}>)=>Promise<boolean>
+export type JurisdictionPolicyDecisionVerifier = (input:Readonly<{policyId:string;policyVersion:number;marketCode:string;productType:'PAID_ARTICLE'|'MEMBERSHIP'|'SUBSCRIPTION';transactionType:'INITIAL';policyHash:string;decisionId:string}>)=>Promise<boolean>
 function parseProviderCapabilityDecisionRefs(value:unknown,marketCode:string):Array<{capabilityType:'TAX_CALCULATION'|'PAYMENT_PROCESSING';providerId:string;providerReference:string;decisionId:string}> {
   let parsed=value
   if(typeof parsed==='string'){try{parsed=JSON.parse(parsed)}catch{return []}}
@@ -67,11 +68,18 @@ export async function resolveActiveCreatorMarketAdmission(
   verifyReviewDecision: MerchantMarketReviewDecisionVerifier,
   verifyProviderCapabilityDecision: ProviderCapabilityDecisionVerifier,
   verifyJurisdictionPolicyDecision: JurisdictionPolicyDecisionVerifier,
+  productType?: 'PAID_ARTICLE',
 ): Promise<ActiveCreatorMarketAdmission> {
   if (typeof creatorId !== 'string' || creatorId.length < 1 || creatorId.length > 128 ||
       !isCatalogMarketCode(marketCode)) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   }
+
+  if (productType !== undefined && productType !== 'PAID_ARTICLE') {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
+  const productTypes = productType === 'PAID_ARTICLE' ? ['PAID_ARTICLE'] : ['MEMBERSHIP', 'SUBSCRIPTION']
+  const qualificationCapability = productType === 'PAID_ARTICLE' ? 'DIGITAL_GOODS' : 'SUBSCRIPTION'
 
   let result: { rows: AdmissionRow[] }
   try {
@@ -80,6 +88,13 @@ export async function resolveActiveCreatorMarketAdmission(
          SELECT DISTINCT ON (creator_id, market_code) *
          FROM merchant_market_admissions
          WHERE creator_id = $1 AND market_code = $2
+           AND EXISTS (
+             SELECT 1 FROM jurisdiction_policy_versions candidate_policy
+             WHERE candidate_policy.policy_id = merchant_market_admissions.legal_policy_ref
+               AND candidate_policy.market_code = merchant_market_admissions.market_code
+               AND candidate_policy.product_type = ANY($3::text[])
+               AND candidate_policy.transaction_type = 'INITIAL'
+           )
          ORDER BY creator_id, market_code, declaration_version DESC, version DESC
        )
        SELECT
@@ -108,7 +123,7 @@ export async function resolveActiveCreatorMarketAdmission(
        JOIN merchant_qualifications q
          ON q.qualification_id = a.seller_qualification_ref
         AND q.merchant_id = a.merchant_id
-        AND q.capability = 'SUBSCRIPTION'
+        AND q.capability = $4
         AND q.jurisdiction_country = split_part(a.market_code, '-', 1)
         AND q.jurisdiction_region IS NOT DISTINCT FROM NULLIF(split_part(a.market_code, '-', 2), '')
         AND q.status = 'APPROVED'
@@ -116,7 +131,7 @@ export async function resolveActiveCreatorMarketAdmission(
        JOIN jurisdiction_policy_versions p
          ON p.policy_id = a.legal_policy_ref
         AND p.market_code = a.market_code
-        AND p.product_type IN ('MEMBERSHIP', 'SUBSCRIPTION')
+        AND p.product_type = ANY($3::text[])
         AND p.transaction_type = 'INITIAL'
         AND p.product_seller_role = 'CREATOR'
         AND p.tax_collection_role IN ('CREATOR_COLLECTS', 'PLATFORM_DEEMED_SUPPLIER', 'MARKETPLACE_FACILITATOR')
@@ -134,7 +149,7 @@ export async function resolveActiveCreatorMarketAdmission(
          AND a.effective_at <= now()
          AND (a.expires_at IS NULL OR a.expires_at > now())
        LIMIT 1`,
-      [creatorId, marketCode],
+      [creatorId, marketCode, productTypes, qualificationCapability],
     )
   } catch {
     throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
@@ -178,14 +193,14 @@ export async function resolveActiveCreatorMarketAdmission(
   const policyVersion = Number(row.tax_policy_version)
   if (!Number.isSafeInteger(policyVersion) || typeof row.policy_hash !== 'string' ||
       typeof row.policy_decision_id !== 'string' || !/^jprd_[A-Za-z0-9_-]{12,100}$/.test(row.policy_decision_id) ||
-      !['MEMBERSHIP','SUBSCRIPTION'].includes(String(row.product_type)) || row.transaction_type !== 'INITIAL') unavailable()
+      !['PAID_ARTICLE','MEMBERSHIP','SUBSCRIPTION'].includes(String(row.product_type)) || row.transaction_type !== 'INITIAL') unavailable()
   let policyVerified = false
   try {
     policyVerified = await verifyJurisdictionPolicyDecision({
       policyId: row.legal_policy_ref as string,
       policyVersion,
       marketCode: row.market_code as string,
-      productType: row.product_type as 'MEMBERSHIP'|'SUBSCRIPTION',
+      productType: row.product_type as 'PAID_ARTICLE'|'MEMBERSHIP'|'SUBSCRIPTION',
       transactionType: 'INITIAL',
       policyHash: row.policy_hash,
       decisionId: row.policy_decision_id,
@@ -215,6 +230,7 @@ export async function resolveActiveCreatorMarketAdmission(
     creatorId: row.creator_id as string,
     merchantId: row.merchant_id as string,
     marketCode: row.market_code as string,
+    productType: row.product_type as ActiveCreatorMarketAdmission['productType'],
     admissionId: row.admission_id as string,
     admissionVersion: Number(row.admission_version),
     associationVersion: Number(row.association_version),
