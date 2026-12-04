@@ -302,6 +302,64 @@ const resolveCreatorMembershipAccess = async (
   return decision.allowed
 }
 
+
+const resolveSingleContentPurchaseAccess = async (
+  request: Request,
+  env: Env,
+  subscriberId: string,
+  creatorId: string,
+  contentId: string,
+): Promise<boolean> => {
+  const service = env.W07_SUBSCRIPTION
+  if (!service) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
+  const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+  if (!correlationId || !layer) throw new ContentRuntimeError('UNAUTHENTICATED', 401)
+  let response: Response
+  try {
+    response = await service.fetch(new Request('https://luckread-w07.internal/internal/entitlements/decision', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'X-LuckRead-Caller': 'W03',
+        'X-LuckRead-Transport-Version': '1.0',
+        'X-LuckRead-Correlation-Id': correlationId,
+        'X-LuckRead-Principal-User-Id': subscriberId,
+        'X-LuckRead-Principal-Layer': layer,
+      },
+      body: JSON.stringify({
+        entitlementKey: 'content.purchase',
+        resourceScopeType: 'CONTENT',
+        resourceScopeId: contentId,
+        resourceOwnerId: creatorId,
+      }),
+      signal: AbortSignal.timeout(3_000),
+    }))
+  } catch {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  if (!response.ok) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  let payload: unknown
+  try { payload = await response.json() } catch {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  const data = (payload as { data?: unknown }).data
+  if (!data || typeof data !== 'object' || Array.isArray(data) ||
+      typeof (data as { allowed?: unknown }).allowed !== 'boolean' ||
+      !['GRANT_ACTIVE', 'GRANT_REQUIRED', 'RECONCILIATION_REQUIRED'].includes(String((data as { reason?: unknown }).reason))) {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  const decision = data as { allowed: boolean; reason: string }
+  if ((decision.allowed && decision.reason !== 'GRANT_ACTIVE') ||
+      (!decision.allowed && decision.reason === 'GRANT_ACTIVE')) {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  return decision.allowed
+}
+
 const getPath = (pathname: string): {id?: string; state?: boolean; preflight?: boolean; revisions?: boolean; relationships?: boolean; relationshipId?: string; revisionId?: string; rollback?: boolean; thread?: boolean; series?: boolean; seriesMembers?: boolean; seriesMemberContentId?: string; collections?: boolean; collectionMembers?: boolean; collectionMemberContentId?: string} | null => {
   const parts = pathname.split('/').filter(Boolean)
   if (parts.length === 3 && parts[0] === 'internal' && parts[1] === 'content' && parts[2] === 'contents') {
@@ -1466,6 +1524,9 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
           path.id,
           principalUserId,
           resolveMembership,
+          principalUserId
+            ? (creatorId, contentId) => resolveSingleContentPurchaseAccess(request, env, principalUserId, creatorId, contentId)
+            : undefined,
         )
         if (url.searchParams.get('bodyContext') === '1') {
           // A body object can be referenced by more than one content record.
