@@ -53,7 +53,8 @@ function toPlanIds(items: readonly CreateCommerceOrderItem[]): string[] {
  * entitlement changes; unsupported item families fail closed.
  */
 export async function resolveCommerceOrderItems(
-  db: W07WebhookPostgresPool,
+  membershipDb: W07WebhookPostgresPool,
+  financeDb: W07WebhookPostgresPool,
   input: unknown,
   buyerMarketCode?: string,
 ): Promise<ResolvedCommerceOrderItems> {
@@ -74,7 +75,7 @@ export async function resolveCommerceOrderItems(
     if (firstItem.selectedAmountMinor !== undefined || (buyerMarketCode !== undefined && !isCatalogMarketCode(buyerMarketCode))) {
       throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
     }
-    const result = await db.query<Record<string, unknown>>(
+    const result = await financeDb.query<Record<string, unknown>>(
       'SELECT o.offer_id, o.content_id, o.creator_id, o.current_version, o.status, ' +
       'v.offer_version, v.content_version, v.price_minor::double precision AS price_minor, ' +
       'v.currency, v.territory_codes_json, v.rights_decision_id, v.rights_decision_version, v.price_decision_ref ' +
@@ -135,7 +136,7 @@ export async function resolveCommerceOrderItems(
     };
   }
   const planIds = toPlanIds(validated.value.items);
-  const plans = await resolvePurchasableMembershipPlanOffers(db, planIds);
+  const plans = await resolvePurchasableMembershipPlanOffers(membershipDb, planIds);
   const planById = new Map<string, (typeof plans)[number]>();
   for (const plan of plans) planById.set(plan.planId, plan);
   const resolved: ResolvedCommerceOrderItem[] = [];
