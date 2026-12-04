@@ -250,7 +250,8 @@ describe('W03 content contract core', () => {
       } as never),
     })
     let providerStatus = 200;
-    let allowed = false;
+    let membershipAllowed = false;
+    let purchaseAllowed = false;
     let reasonOverride: string | null = null;
     let providerCalls = 0;
     const allowLimiter = { limit: async () => ({ success: true }) };
@@ -264,6 +265,7 @@ describe('W03 content contract core', () => {
           const body = await forwarded.json() as Record<string, unknown>;
           expect(body).toMatchObject({ resourceScopeId: body.resourceScopeType === 'CONTENT' ? 'content_member_1' : 'creator_1' });
           expect(['creator.membership', 'content.purchase']).toContain(body.entitlementKey);
+          const allowed = body.entitlementKey === 'creator.membership' ? membershipAllowed : purchaseAllowed;
           return Response.json({
             data: { allowed, reason: reasonOverride ?? (allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED') },
             requestId: 'req-membership-test',
@@ -296,7 +298,7 @@ describe('W03 content contract core', () => {
       mediaRefs: [],
       coverRef: null,
     });
-    expect(providerCalls).toBe(1);
+    expect(providerCalls).toBe(2);
 
     membershipAllowed = true;
     const entitled = await neonWorker.fetch(makeRequest(), env);
