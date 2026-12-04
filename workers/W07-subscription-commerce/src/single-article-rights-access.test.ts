@@ -34,7 +34,7 @@ const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPo
     return Response.json({ data: {
       verified, decisionId: 'rld_approved_123456', requestVersion: 3,
       workRef: 'content_01', contentVersion: 7, licensorRef: 'creator_01',
-      useCase: 'SINGLE_ARTICLE_SALE', territoryCode: 'US',
+      useCase: 'SINGLE_ARTICLE_SALE', territoryCode: paramsBuyerMarketCode,
     } })
   }) } as { fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response> },
   beneficiaryId: 'buyer_01', contentId: 'content_01', creatorId: 'creator_01', buyerMarketCode: paramsBuyerMarketCode,
