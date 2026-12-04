@@ -374,3 +374,183 @@ export async function reviseArticleOfferPostgres(
     throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
   } finally { client.release() }
 }
+
+
+export type ArticleOfferRightsVerifier = Readonly<{
+  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
+}>
+
+export type PublishArticleOfferCommand = Readonly<{
+  pool: W07WebhookPostgresPool
+  w06: ArticleOfferRightsVerifier
+  actorId: string
+  verifiedCreatorId: string
+  offerId: string
+  expectedVersion: number
+  now: string
+  requestId: string
+  correlationId: string
+}>
+
+/**
+ * Publish only after W06 independently confirms the exact current commercial
+ * rights decision for every territory. Publication appends a new immutable
+ * version; it never edits the draft snapshot in place.
+ */
+export async function publishArticleOfferPostgres(
+  command: PublishArticleOfferCommand,
+): Promise<ArticleOffer> {
+  if (!clean(command.actorId) || !clean(command.verifiedCreatorId) ||
+      command.actorId !== command.verifiedCreatorId || !clean(command.offerId) ||
+      !Number.isSafeInteger(command.expectedVersion) || command.expectedVersion < 1 ||
+      !iso(command.now) || !clean(command.requestId) || !clean(command.correlationId) ||
+      !command.w06 || typeof command.w06.fetch !== 'function') {
+    throw new ArticleOfferError('VALIDATION_FAILED', 400)
+  }
+
+  const client = await command.pool.connect()
+  let open = false
+  try {
+    await client.query('BEGIN'); open = true
+    const locked = await client.query<Row>(
+      `SELECT offer_id, content_id, creator_id, current_version, status, version, created_by,
+              to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+         FROM article_offers WHERE offer_id=$1 FOR UPDATE`,
+      [command.offerId],
+    )
+    const current = locked.rows[0]
+    if (!current || String(current.creator_id) !== command.verifiedCreatorId) {
+      throw new ArticleOfferError('RESOURCE_NOT_FOUND', 404)
+    }
+    if (Number(current.version) !== command.expectedVersion) {
+      throw new ArticleOfferError('PRECONDITION_FAILED', 412)
+    }
+    if (String(current.status) !== 'DRAFT' && String(current.status) !== 'READY_TO_PUBLISH') {
+      throw new ArticleOfferError('CONFLICT', 409)
+    }
+    const versionResult = await client.query<Row>(
+      `SELECT v.offer_id, v.offer_version, o.content_id, o.creator_id, v.content_version,
+              v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
+              v.rights_decision_version, v.price_decision_ref, v.created_by,
+              to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
+         FROM article_offer_versions v JOIN article_offers o ON o.offer_id=v.offer_id
+        WHERE v.offer_id=$1 AND v.offer_version=$2`,
+      [command.offerId, Number(current.current_version)],
+    )
+    if (!versionResult.rows[0]) throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+    const draft = await readVersionFromRow(versionResult.rows[0])
+    if (draft.rightsDecisionId !== null || draft.rightsDecisionVersion !== null) {
+      throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
+    }
+    if (!/^[1-9][0-9]*$/.test(draft.contentVersion) ||
+        !Number.isSafeInteger(Number(draft.contentVersion))) {
+      throw new ArticleOfferError('PRECONDITION_FAILED', 412)
+    }
+
+    let approvedDecisionId: string | null = null
+    let approvedDecisionVersion: number | null = null
+    for (const territoryCode of draft.territoryCodes) {
+      let response: Response
+      try {
+        response = await command.w06.fetch(new Request(
+          'https://luckread-w06.internal/internal/rights-commercial-licenses/verify',
+          {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json',
+              'X-LuckRead-Caller': 'W07',
+              'X-LuckRead-Transport-Version': '1.0',
+              'X-LuckRead-Principal-User-Id': 'W07',
+              'X-LuckRead-Correlation-Id': command.correlationId,
+              'X-LuckRead-Request-Id': command.requestId,
+            },
+            body: JSON.stringify({
+              workRef: draft.contentId,
+              contentVersion: Number(draft.contentVersion),
+              licensorRef: draft.creatorId,
+              territoryCode,
+            }),
+          },
+        ))
+      } catch {
+        throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+      }
+      if (!response.ok) throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+      const envelope: unknown = await response.json().catch(() => null)
+      const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+        ? (envelope as Record<string, unknown>).data
+        : null
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+      }
+      const decision = data as Record<string, unknown>
+      if (decision.verified !== true || typeof decision.decisionId !== 'string' ||
+          !clean(decision.decisionId) || !Number.isSafeInteger(decision.requestVersion) ||
+          Number(decision.requestVersion) < 1 || decision.workRef !== draft.contentId ||
+          decision.contentVersion !== Number(draft.contentVersion) ||
+          decision.licensorRef !== draft.creatorId ||
+          decision.useCase !== 'SINGLE_ARTICLE_SALE' ||
+          decision.territoryCode !== territoryCode) {
+        throw new ArticleOfferError('PRECONDITION_FAILED', 412)
+      }
+      if (approvedDecisionId === null) {
+        approvedDecisionId = decision.decisionId
+        approvedDecisionVersion = Number(decision.requestVersion)
+      } else if (approvedDecisionId !== decision.decisionId ||
+                 approvedDecisionVersion !== Number(decision.requestVersion)) {
+        // The immutable ArticleOffer version stores one exact W06 decision.
+        // Different per-territory decisions must not be silently collapsed.
+        throw new ArticleOfferError('PRECONDITION_FAILED', 412)
+      }
+    }
+    if (!approvedDecisionId || !approvedDecisionVersion) {
+      throw new ArticleOfferError('PRECONDITION_FAILED', 412)
+    }
+
+    const nextVersion = Number(current.current_version) + 1
+    const nextAggregateVersion = Number(current.version) + 1
+    await client.query(
+      `INSERT INTO article_offer_versions
+        (offer_id, offer_version, content_version, price_minor, currency, territory_codes_json,
+         rights_decision_id, rights_decision_version, price_decision_ref, created_by, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::timestamptz)`,
+      [command.offerId, nextVersion, draft.contentVersion, draft.priceMinor, draft.currency,
+        JSON.stringify([...draft.territoryCodes].sort()), approvedDecisionId,
+        approvedDecisionVersion, draft.priceDecisionRef, command.actorId, command.now],
+    )
+    await client.query(
+      `UPDATE article_offers
+          SET current_version=$2, status='ACTIVE', version=$3, updated_at=$4::timestamptz
+        WHERE offer_id=$1 AND version=$5`,
+      [command.offerId, nextVersion, nextAggregateVersion, command.now, command.expectedVersion],
+    )
+    await client.query(
+      `INSERT INTO article_offer_audit
+        (event_id, offer_id, offer_version, actor_id, operation, from_status, to_status,
+         request_id, correlation_id, occurred_at, metadata_json)
+       VALUES ($1,$2,$3,$4,'PUBLISHED',$5,'ACTIVE',$6,$7,$8::timestamptz,$9::jsonb)`,
+      ['aoe_' + await digest(command.offerId + '\\u0000PUBLISHED\\u0000' + nextVersion),
+        command.offerId, nextVersion, command.actorId, String(current.status),
+        command.requestId, command.correlationId, command.now,
+        JSON.stringify({ rightsDecisionId: approvedDecisionId, rightsDecisionVersion: approvedDecisionVersion })],
+    )
+    const published: ArticleOfferVersion = {
+      ...draft, version: nextVersion, rightsDecisionId: approvedDecisionId,
+      rightsDecisionVersion: approvedDecisionVersion, createdBy: command.actorId,
+      createdAt: command.now,
+    }
+    await client.query('COMMIT'); open = false
+    return {
+      offerId: command.offerId, contentId: draft.contentId, creatorId: draft.creatorId,
+      currentVersion: nextVersion, status: 'ACTIVE', version: nextAggregateVersion,
+      createdBy: String(current.created_by), createdAt: String(current.created_at),
+      updatedAt: command.now, offer: published, replayed: false,
+    }
+  } catch (error) {
+    if (open) { try { await client.query('ROLLBACK') } catch { /* preserve original error */ } }
+    if (error instanceof ArticleOfferError) throw error
+    throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+  } finally {
+    client.release()
+  }
+}
