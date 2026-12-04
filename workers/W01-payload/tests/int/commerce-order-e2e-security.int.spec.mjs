@@ -202,7 +202,7 @@ function createHarness() {
     },
     resolvePricing: async (request) => {
       state.pricingCalls += 1
-      const resolved = await resolveCommerceOrderItems(pool, request)
+      const resolved = await resolveCommerceOrderItems(pool, pool, request, 'US-CA')
       return {
         currency: resolved.currency,
         pricingMode: 'live',
