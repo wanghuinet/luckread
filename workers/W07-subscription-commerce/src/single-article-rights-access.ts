@@ -50,7 +50,7 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
       value.territoryCodes.length > 50 ||
       !value.territoryCodes.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || isCatalogMarketCode(code))) ||
       new Set(value.territoryCodes).size !== value.territoryCodes.length ||
-      typeof buyerMarketCode !== 'string' || !isCatalogMarketCode(buyerMarketCode) ||
+      typeof buyerMarketCode !== 'string' || !isCatalogMarketCode(buyerMarketCode) || productType !== 'PAID_ARTICLE' ||
       !declaration || declaration.marketCode !== buyerMarketCode ||
       declaration.evidenceType !== 'BUYER_DECLARATION' || declaration.evidenceStatus !== 'DECLARED_UNVERIFIED' ||
       typeof declaration.resolvedAt !== 'string' || !Number.isFinite(Date.parse(declaration.resolvedAt)) ||
