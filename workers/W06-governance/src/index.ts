@@ -1301,7 +1301,7 @@ export default {
         const result = await getW06RightsLicenseLifecycleStore(env).submit({
           requestId:'rlrq_'+crypto.randomUUID().replaceAll('-',''),
           ...normalized,
-          applicantUserId:principal.userId,
+          applicantUserId:principal.userId,applicantLayer:principal.layer,transportRequestId:principal.requestId,correlationId:principal.correlationId,
           idempotencyKey,
           requestHash,
           now:new Date().toISOString(),
@@ -1339,6 +1339,7 @@ export default {
             (body.expiresAt !== null && typeof body.expiresAt !== 'string')) throw new ModerationRuntimeError('VALIDATION_FAILED',400)
         const result = await getW06RightsLicenseLifecycleStore(env).decide({
           requestId,decisionId:body.decisionId,reviewerUserId:principal.userId,reviewerLayer:principal.layer,
+          transportRequestId:principal.requestId,correlationId:principal.correlationId,
           outcome:body.outcome as 'APPROVED'|'REJECTED'|'NEEDS_INFORMATION'|'DISPUTED'|'REVOKED'|'EXPIRED',
           reasonCode:body.reasonCode,evidenceRefs:body.evidenceRefs as string[],expectedVersion:Number(body.expectedVersion),
           ifMatch,effectiveAt:body.effectiveAt,expiresAt:body.expiresAt as string|null,now:new Date().toISOString(),
