@@ -39,6 +39,15 @@ export function createPostgresRightsLicenseLifecycleStore(pool:W06ModerationPost
     return {requestId:input.requestId,status:'PENDING',version:1,replayed:false}
    }catch(e){if(open)await db.query('ROLLBACK').catch(()=>undefined);mapError(e)}finally{db.release()}
   },
+  async listPending(limit=25){
+   if(!Number.isSafeInteger(limit)||limit<1||limit>100)throw new RightsLicenseLifecycleError('VALIDATION_FAILED',400)
+   try{
+    const result=await pool.query<Record<string,unknown>>(`SELECT request_id,work_ref,content_version,licensor_ref,applicant_user_id,rights_basis,use_case,territory_codes_json,effective_at,expires_at,evidence_refs_json,status,version,created_at,updated_at
+      FROM rights_commercial_license_requests WHERE status IN ('PENDING','NEEDS_INFORMATION')
+      ORDER BY created_at ASC,request_id ASC LIMIT $1`,[limit])
+    return result.rows.map(row=>({requestId:String(row.request_id),workRef:String(row.work_ref),contentVersion:Number(row.content_version),licensorRef:String(row.licensor_ref),applicantUserId:String(row.applicant_user_id),rightsBasis:String(row.rights_basis),useCase:String(row.use_case),territoryCodes:row.territory_codes_json,effectiveAt:new Date(String(row.effective_at)).toISOString(),expiresAt:row.expires_at===null?null:new Date(String(row.expires_at)).toISOString(),evidenceRefs:row.evidence_refs_json,status:String(row.status),version:Number(row.version),createdAt:new Date(String(row.created_at)).toISOString(),updatedAt:new Date(String(row.updated_at)).toISOString()}))
+   }catch(e){mapError(e)}
+  },
   async verify(input:{workRef:string;contentVersion:number;licensorRef:string;territoryCode:string;at:string}){
    if(!text(input.workRef)||!Number.isSafeInteger(input.contentVersion)||input.contentVersion<1||!text(input.licensorRef)||!(/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(input.territoryCode)||input.territoryCode==='WORLDWIDE')||!stamp(input.at))throw new RightsLicenseLifecycleError('VALIDATION_FAILED',400)
    try{
