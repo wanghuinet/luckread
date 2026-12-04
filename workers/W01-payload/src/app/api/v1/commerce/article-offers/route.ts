@@ -1,7 +1,9 @@
 import {
+  TrafficLimitError,
   enforceW01WriteAccountRateLimit,
   enforceW01WriteEndpointRateLimit,
   enforceW01WriteRateLimit,
+  rateLimitResponse,
 } from '../../../../../auth/traffic-limit.js'
 import { callW08Creator, W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
 import { callW03Content, resolveCookieContentPrincipal, resolveVerifiedContentCreatorId, W03ContentClientError } from '../../../../../content/w03-content-client.js'
@@ -167,6 +169,7 @@ export async function POST(request: Request): Promise<Response> {
     }
     return response
   } catch (error) {
+    if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator authorization service unavailable')
     if (error instanceof W03ContentClientError) return errorResponse(error.status, error.code, 'Canonical content could not be verified')
