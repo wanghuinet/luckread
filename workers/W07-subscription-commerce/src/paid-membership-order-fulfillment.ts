@@ -244,7 +244,56 @@ function parseSingleArticlePurchaseSnapshot(
   return snapshot as unknown as SingleArticlePurchaseSnapshot;
 }
 
+async function verifyCurrentSingleArticleRights(
+  env: FulfillmentEnv,
+  snapshot: SingleArticlePurchaseSnapshot,
+): Promise<boolean> {
+  if (!env.W06_GOVERNANCE) return failClosed();
+  let response: Response;
+  try {
+    response = await env.W06_GOVERNANCE.fetch(new Request(
+      'https://luckread-w06.internal/internal/rights-commercial-licenses/verify',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'X-LuckRead-Caller': 'W07',
+          'X-LuckRead-Transport-Version': '1.0',
+          'X-LuckRead-Principal-User-Id': 'W07',
+          'X-LuckRead-Correlation-Id': 'corr_' + crypto.randomUUID().replaceAll('-', ''),
+          'X-LuckRead-Request-Id': 'req_' + crypto.randomUUID().replaceAll('-', ''),
+        },
+        body: JSON.stringify({
+          workRef: snapshot.contentId,
+          contentVersion: Number(snapshot.contentVersion),
+          licensorRef: snapshot.creatorId,
+          territoryCode: snapshot.luckreadMarketAdmission.marketCode,
+        }),
+      },
+    ));
+  } catch {
+    return failClosed();
+  }
+  if (!response.ok) return failClosed();
+  let envelope: unknown;
+  try { envelope = await response.json() as unknown; }
+  catch { return failClosed(); }
+  const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+    ? (envelope as Record<string, unknown>).data : null;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return failClosed();
+  const decision = data as Record<string, unknown>;
+  return decision.verified === true &&
+    decision.decisionId === snapshot.rightsDecisionId &&
+    decision.requestVersion === snapshot.rightsDecisionVersion &&
+    decision.workRef === snapshot.contentId &&
+    decision.contentVersion === Number(snapshot.contentVersion) &&
+    decision.licensorRef === snapshot.creatorId &&
+    decision.useCase === 'SINGLE_ARTICLE_SALE' &&
+    decision.territoryCode === snapshot.luckreadMarketAdmission.marketCode;
+}
+
 async function fulfillPaidSingleArticleOrder(
+  env: FulfillmentEnv,
   membershipDb: W07WebhookPostgresPool,
   order: PaidOrderRow,
   line: PaidOrderLineRow,
@@ -252,6 +301,9 @@ async function fulfillPaidSingleArticleOrder(
   createGrant: typeof createEntitlementGrant,
 ): Promise<PaidMembershipPurchaseFulfillmentResult> {
   const snapshot = parseSingleArticlePurchaseSnapshot(line, order.order_currency);
+  if (!await verifyCurrentSingleArticleRights(env, snapshot)) {
+    return { outcome: 'RECONCILIATION_REQUIRED', fulfilledCount: 0, reasonCode: 'SINGLE_ARTICLE_RIGHTS_DECISION_NO_LONGER_CURRENT' };
+  }
   const sourceId = 'commerce-order:' + order.order_id + ':line:' + line.order_line_id;
   const grantIdentity = 'single-content-purchase-entitlement-grant-v1\\u0000' +
     sourceId + '\\u0000' + order.customer_id + '\\u0000' + snapshot.contentId;
@@ -1002,7 +1054,7 @@ export async function fulfillPaidMembershipOrder(
     if (contentLines.length !== 1 || lines.length !== 1) return failClosed();
     const line = contentLines[0]!;
     return await fulfillPaidSingleArticleOrder(
-      stores.membership, order, line, paymentId,
+      env, stores.membership, order, line, paymentId,
       dependencies.createGrant ?? createEntitlementGrant,
     );
   }
