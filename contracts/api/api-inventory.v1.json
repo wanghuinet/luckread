@@ -242,8 +242,8 @@
       "endpoint_groups": [
         "DELETE /v1/payment-methods/{savedPaymentMethodId}",
         "DELETE /v1/subscriptions/{subscriptionId}",
+        "GET /v1/article-offers/{offerId}",
         "GET /v1/billing/documents",
-        "GET /v1/commerce/article-offers/{offerId}",
         "GET /v1/commerce/market-eligibility",
         "GET /v1/commerce/orders/{orderId}",
         "GET /v1/entitlements",
@@ -258,11 +258,15 @@
         "GET /v1/payments/{paymentId}",
         "GET /v1/plans",
         "GET /v1/subscriptions",
+        "PATCH /v1/creator/article-offers/{offerId}",
         "POST /v1/admin/entitlements/complimentary-grants",
         "POST /v1/buyer/jurisdiction/verification-session",
-        "POST /v1/commerce/article-offers",
         "POST /v1/commerce/article-offers/{offerId}/publish",
         "POST /v1/commerce/orders",
+        "POST /v1/creator/article-offers/{offerId}/publish",
+        "POST /v1/creator/article-offers/{offerId}/submit-rights",
+        "POST /v1/creator/article-offers/{offerId}/suspend",
+        "POST /v1/creator/articles/{contentId}/offers",
         "POST /v1/entitlements/check",
         "POST /v1/membership/plans",
         "POST /v1/membership/plans/{planId}/lifecycle",
@@ -282,7 +286,6 @@
         "POST /v1/webhooks/hyperswitch",
         "POST /v1/webhooks/revenuecat",
         "POST /v1/webhooks/sumsub/buyer-jurisdiction",
-        "PUT /v1/commerce/article-offers/{offerId}",
         "PUT /v1/membership/plans/{planId}"
       ]
     },
@@ -462,35 +465,51 @@
     },
     "getActiveSingleArticleOffer": {
       "status": "CONTRACTED_PARTIAL",
-      "schema_ref": "contracts/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
       "source_refs": [
-        "workers/W01-payload/src/app/api/v1/commerce/article-offers/[offerId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/article-offers/[offerId]/route.ts",
         "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
       ]
     },
     "createOwnSingleArticleOffer": {
       "status": "CONTRACTED_PARTIAL",
-      "schema_ref": "contracts/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
       "source_refs": [
-        "workers/W01-payload/src/app/api/v1/commerce/article-offers/route.ts",
+        "workers/W01-payload/src/app/api/v1/creator/articles/[contentId]/offers/route.ts",
         "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
       ]
     },
     "reviseOwnSingleArticleOffer": {
       "status": "CONTRACTED_PARTIAL",
-      "schema_ref": "contracts/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
       "source_refs": [
-        "workers/W01-payload/src/app/api/v1/commerce/article-offers/[offerId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/route.ts",
         "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
       ]
     },
     "publishOwnSingleArticleOffer": {
       "status": "CONTRACTED_PARTIAL",
-      "schema_ref": "contracts/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
       "source_refs": [
-        "workers/W01-payload/src/app/api/v1/commerce/article-offers/[offerId]/publish/route.ts",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/publish/route.ts",
         "workers/W07-subscription-commerce/src/article-offer-postgres.ts",
         "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.ts"
+      ]
+    },
+    "submitSingleArticleRights": {
+      "status": "CONTRACTED_PARTIAL",
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "source_refs": [
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/submit-rights/route.ts",
+        "workers/W06-governance/src/rights-commercial-license-lifecycle-store-postgres.ts"
+      ]
+    },
+    "suspendSingleArticleOffer": {
+      "status": "CONTRACTED_PARTIAL",
+      "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+      "source_refs": [
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/suspend/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
       ]
     }
   }
