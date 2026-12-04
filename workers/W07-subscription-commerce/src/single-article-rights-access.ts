@@ -75,7 +75,7 @@ export async function enforceCurrentSingleArticleRightsForAccess(input: Readonly
   } catch {
     throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
   }
-  if (grants.rows.length === 0) return true
+  if (grants.rows.length === 0) return false
 
   let validGrantFound = false
   for (const grant of grants.rows) {
