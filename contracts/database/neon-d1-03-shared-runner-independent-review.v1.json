@@ -97,7 +97,7 @@
       },
       {
         "path": "contracts/transport/W01-W06-moderation-http-binding.v1.json",
-        "gitBlobSha1": "542c074f18abd1190cc38dc8add14d89b04c7238"
+        "gitBlobSha1": "04680600cf9e8461e85d832a0bacf94ed7fee536"
       },
       {
         "path": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
