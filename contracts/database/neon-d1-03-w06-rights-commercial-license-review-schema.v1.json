@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json",
   "title": "LuckRead D1-03 W06 Single-Article Rights Application and Review PostgreSQL Schema",
   "version": "1.0.0",
-  "status": "DRAFT_LOCAL_REHEARSAL_PENDING_NOT_LEDGER_ADMITTED",
+  "status": "LOCAL_REHEARSAL_PASSED_NOT_REMOTE_APPLY_AUTHORIZED",
   "target": {
     "domainId": "D1-03",
     "databaseName": "luckread_governance",
@@ -123,15 +123,25 @@
     "foreignKeys": 0
   },
   "verification": {
-    "status": "PENDING",
+    "status": "PASSED",
     "postgresMajor": 18,
     "remoteNeonTouched": false,
     "cloudflareD1Touched": false,
     "businessDataImported": false,
     "productionCutoverAuthorized": false,
-    "updateRejected": false,
-    "deleteRejected": false,
-    "remainingFixtureRows": null
+    "updateRejected": true,
+    "deleteRejected": true,
+    "fixtureRollbackVerified": true,
+    "emptyBusinessTables": true,
+    "remainingFixtureRows": 0,
+    "workflowRunId": 47295089105,
+    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/47295089105",
+    "workflowJobId": 144913878010,
+    "verifiedHeadSha": "8c3ffdce1acba8878bead5d68bae9f1ca4d71751",
+    "artifactId": 15822445854,
+    "artifactName": "neon-d1-03-w06-moderation-postgres18-8c3ffdce1acba8878bead5d68bae9f1ca4d71751",
+    "artifactZipSha256": "sha256:5ea36ea02fb6208040a7cece353836c27683575cbe51e3ca3e9bbd27ecd11507",
+    "migrationArtifactSha256": "9092476d7d42d0c5135d067911ba0f03a7b35c2fe9e6e16687ff0ec64551b5d8"
   },
   "safety": {
     "newWorkers": 0,
