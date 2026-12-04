@@ -102,7 +102,7 @@ export function createPostgresRightsCommercialLicenseStore(pool: W06ModerationPo
            VALUES ($1,$2,$3,$4,$5,'SINGLE_CONTENT_SALE',$6,$7,$8,$9,$10,$11,$12)`,
           [input.decisionId, row.license_id, Number(row.license_version), input.workRef, input.licensorRef,
             input.territoryCode, current ? 'APPROVED' : 'DENIED', reasonCode,
-            Number(row.evidence_version), new Date(at).toISOString(), row.expires_at ?? null, new Date(at).toISOString()],
+            Number(row.evidence_version), new Date(at).toISOString(), expiresAt !== null && expiresAt > at ? row.expires_at : null, new Date(at).toISOString()],
         )
         await db.query('COMMIT')
         transaction = false
