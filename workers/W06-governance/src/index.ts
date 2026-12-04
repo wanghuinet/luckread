@@ -1270,7 +1270,7 @@ export default {
         if (transport.userId !== 'W07') throw new ModerationRuntimeError('PERMISSION_DENIED',403)
         const body = await readBoundedAuditJson(request, 8192) as Record<string, unknown>
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
-            Object.keys(body).length !== 3 ||
+            Object.keys(body).length !== 4 ||
             typeof body.workRef !== 'string' || !Number.isSafeInteger(body.contentVersion) || Number(body.contentVersion) < 1 || typeof body.licensorRef !== 'string' ||
             typeof body.territoryCode !== 'string') {
           throw new ModerationRuntimeError('VALIDATION_FAILED',400)
