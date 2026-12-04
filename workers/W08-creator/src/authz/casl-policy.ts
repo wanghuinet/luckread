@@ -265,7 +265,7 @@ function addL3Rules(
   grant('merchant.market.declare.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.read.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.qualify.own', 'MerchantMarket', selfOwnerCondition(subjectId))
-  grant('rights.commercial-license.submit.own', 'RightsCommercialLicenseRequest', selfOwnerCondition(subjectId))
+  grant('rights_commercial_license.submit', 'RightsCommercialLicenseRequest', selfOwnerCondition(subjectId))
 }
 
 function addL5Rules(grant: (action: string, subject: string, conditions?: Record<string, unknown>) => void): void {
@@ -304,7 +304,7 @@ function addL7Rules(
   grant('merchant.market.review', 'MerchantMarketReview')
   grant('jurisdiction.policy.review', 'JurisdictionPolicyReview')
   grant('provider.capability.review', 'ProviderCapabilityReview')
-  grant('rights.commercial-license.review', 'RightsCommercialLicenseRequest')
+  grant('rights_commercial_license.review', 'RightsCommercialLicenseRequest')
   grant('jurisdiction.policy.manage', 'JurisdictionPolicy')
   grant('user.read.any', 'User')
   grant('user.restrict.any', 'User', {
