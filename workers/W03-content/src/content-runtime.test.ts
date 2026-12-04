@@ -296,7 +296,7 @@ describe('W03 content contract core', () => {
     });
     expect(providerCalls).toBe(1);
 
-    allowed = true;
+    membershipAllowed = true;
     const entitled = await neonWorker.fetch(makeRequest(), env);
     expect(entitled.status).toBe(200);
     await expect(entitled.json()).resolves.toMatchObject({
@@ -350,7 +350,7 @@ describe('W03 content contract core', () => {
       updated_at: '2026-10-29T00:00:00.000Z',
     }
     const memberReferenceRows = [
-      { owner_user_id: 'private_owner', creator_id: 'private_creator' },
+      { content_id: 'private_article_1', owner_user_id: 'private_owner', creator_id: 'private_creator' },
     ]
     const contextLookups: Array<{ bodyRef: string; limit: number }> = []
     const neonWorker = createW03ContentWorker({
@@ -364,7 +364,8 @@ describe('W03 content contract core', () => {
         },
       } as never),
     })
-    let allowed = false
+    let membershipAllowed = false
+    let purchaseAllowed = false
     let entitlementChecks = 0
     const allowLimiter = { limit: async () => ({ success: true }) }
     const env = {
@@ -373,12 +374,14 @@ describe('W03 content contract core', () => {
           entitlementChecks += 1
           const forwarded = input instanceof Request ? input : new Request(input, init)
           expect(forwarded.url).toContain('/internal/entitlements/decision')
-          expect(await forwarded.json()).toEqual({ entitlementKey: 'creator.membership', resourceScopeType: 'CREATOR', resourceScopeId: 'private_creator' })
+          const body = await forwarded.json() as Record<string, unknown>
+          const allowed = body.entitlementKey === 'creator.membership'
+            ? membershipAllowed
+            : body.entitlementKey === 'content.purchase' && body.resourceScopeType === 'CONTENT' &&
+              body.resourceScopeId === 'private_article_1' && body.resourceOwnerId === 'private_creator'
+              ? purchaseAllowed : false
           return Response.json({
-            data: {
-              allowed,
-              reason: allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED',
-            },
+            data: { allowed, reason: allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED' },
             requestId: 'req-shared-body-test',
           })
         },
@@ -408,7 +411,7 @@ describe('W03 content contract core', () => {
       accessGranted: false,
       bodyRef: '',
     })
-    expect(entitlementChecks).toBe(1)
+    expect(entitlementChecks).toBe(2)
     expect(contextLookups).toEqual([{ bodyRef, limit: 51 }])
 
     allowed = true
@@ -420,7 +423,14 @@ describe('W03 content contract core', () => {
       accessGranted: true,
       bodyRef,
     })
-    expect(entitlementChecks).toBe(2)
+    expect(entitlementChecks).toBe(3)
+
+    membershipAllowed = false
+    purchaseAllowed = true
+    const purchased = await neonWorker.fetch(makeRequest(), env)
+    expect(purchased.status).toBe(200)
+    await expect(purchased.json()).resolves.toMatchObject({ contentId: 'content_public_1', accessGranted: true, bodyRef })
+    expect(entitlementChecks).toBe(5)
   })
 
   it('serves bookmarked contents only through authenticated W01 transport', async () => {
