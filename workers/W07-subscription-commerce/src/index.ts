@@ -516,8 +516,10 @@ export default {
         const actorId = requirePrincipal(request)
         requireCreatorLayer(request)
         const verifiedCreatorId = requireVerifiedCreatorId(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         const input = await readJsonBody(request)
-        if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey) ||
+            !input || typeof input !== 'object' || Array.isArray(input) ||
             Object.keys(input as Record<string, unknown>).length !== 2 ||
             typeof (input as Record<string, unknown>).rightsRequestId !== 'string' ||
             !Number.isSafeInteger((input as Record<string, unknown>).expectedVersion)) {
@@ -575,6 +577,7 @@ export default {
             verifiedCreatorId,
             offerId: (input as Record<string, unknown>).offerId as string,
             expectedVersion: Number((input as Record<string, unknown>).expectedVersion),
+            idempotencyKey,
             now: new Date().toISOString(),
             requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
             correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
