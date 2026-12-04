@@ -12,7 +12,7 @@ import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
 
 export type ResolvedCommerceOrderItem = Readonly<{
-  itemType: 'MEMBERSHIP_PLAN' | 'CONTENT';
+  itemType: 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE';
   itemRef: string;
   /** Immutable version is stored as text in the OrderLine contract. */
   itemVersion: string;
@@ -129,7 +129,7 @@ export async function resolveCommerceOrderItems(
     }
     return {
       currency: row.currency,
-      items: [{ itemType: 'CONTENT', itemRef: String(row.offer_id),
+      items: [{ itemType: 'SINGLE_ARTICLE', itemRef: String(row.offer_id),
         itemVersion: String(row.offer_version), quantity: 1,
         unitAmountMinor: price, currency: String(row.currency), itemSnapshotJson }],
     };
