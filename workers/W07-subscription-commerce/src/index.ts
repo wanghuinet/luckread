@@ -12,6 +12,7 @@ import {
   getPublicArticleOfferPostgres,
   markArticleOfferRightsPendingPostgres,
   reviseArticleOfferPostgres,
+  suspendArticleOfferPostgres,
   publishArticleOfferPostgres,
 } from './article-offer-postgres.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
@@ -459,6 +460,47 @@ export default {
         } catch (error) {
           if (error instanceof ArticleOfferError) return json({
             error: { code: error.code, message: 'article offer revision was not admitted', details: {} },
+            requestId: crypto.randomUUID(),
+          }, error.status)
+          throw error
+        }
+      }
+
+      const articleOfferSuspend = /^\/internal\/article-offers\/([^/]+)\/suspend$/.exec(new URL(request.url).pathname)
+      if (request.method === 'POST' && articleOfferSuspend) {
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const actorId = requirePrincipal(request)
+        requireCreatorLayer(request)
+        const verifiedCreatorId = requireVerifiedCreatorId(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        const input = await readJsonBody(request)
+        if (!/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey) ||
+            !input || typeof input !== 'object' || Array.isArray(input) ||
+            Object.keys(input as Record<string, unknown>).length !== 2 ||
+            !Number.isSafeInteger((input as Record<string, unknown>).expectedVersion) ||
+            typeof (input as Record<string, unknown>).reasonCode !== 'string') {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        try {
+          const result = await suspendArticleOfferPostgres(getW07MembershipPostgresPool(runtimeEnv), {
+            actorId, verifiedCreatorId, offerId: decodeURIComponent(articleOfferSuspend[1]!),
+            expectedVersion: Number((input as Record<string, unknown>).expectedVersion),
+            reasonCode: (input as Record<string, unknown>).reasonCode as string,
+            idempotencyKey, now: new Date().toISOString(),
+            requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
+          })
+          return json({ data: {
+            offerId: result.offerId, status: result.status, version: result.version,
+            currentVersion: result.currentVersion, replayed: result.replayed,
+          }, requestId: crypto.randomUUID() }, result.replayed ? 200 : 200)
+        } catch (error) {
+          if (error instanceof ArticleOfferError) return json({
+            error: { code: error.code, message: 'article offer suspension was not admitted', details: {} },
             requestId: crypto.randomUUID(),
           }, error.status)
           throw error
