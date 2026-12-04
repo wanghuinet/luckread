@@ -9,6 +9,7 @@ import {
   ArticleOfferError,
   createArticleOfferDraftPostgres,
   getOwnedArticleOfferPostgres,
+  getPublicArticleOfferPostgres,
   reviseArticleOfferPostgres,
   publishArticleOfferPostgres,
 } from './article-offer-postgres.js'
@@ -345,6 +346,37 @@ export default {
         } catch (error) {
           if (error instanceof ArticleOfferError) return json({
             error: { code: error.code, message: 'article offer draft was not admitted', details: {} },
+            requestId: crypto.randomUUID(),
+          }, error.status)
+          throw error
+        }
+      }
+
+      const publicArticleOfferMatch = /^\/commerce\/article-offers\/([^/]+)$/.exec(new URL(request.url).pathname)
+      if (request.method === 'GET' && publicArticleOfferMatch) {
+        await enforceRateLimit(request, runtimeEnv, 'read')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        requirePrincipal(request)
+        requireLayer(request)
+        try {
+          const result = await getPublicArticleOfferPostgres(
+            getW07MembershipPostgresPool(runtimeEnv),
+            decodeURIComponent(publicArticleOfferMatch[1]!),
+          )
+          return json({ data: {
+            offerId: result.offerId, contentId: result.contentId, creatorId: result.creatorId,
+            status: result.status, currentVersion: result.currentVersion,
+            offer: {
+              version: result.offer.version, priceMinor: result.offer.priceMinor,
+              currency: result.offer.currency, territoryCodes: result.offer.territoryCodes,
+            },
+          }, requestId: crypto.randomUUID() }, 200, '"lr-public-offer-v' + result.currentVersion + '"')
+        } catch (error) {
+          if (error instanceof ArticleOfferError) return json({
+            error: { code: error.code, message: 'active article offer could not be read', details: {} },
             requestId: crypto.randomUUID(),
           }, error.status)
           throw error
