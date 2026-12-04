@@ -31,7 +31,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
         !Number.isSafeInteger(offer.priceMinor) || Number(offer.priceMinor) < 1 ||
         typeof offer.currency !== 'string' || !/^[A-Z]{3}$/.test(offer.currency) ||
         !Array.isArray(offer.territoryCodes) || offer.territoryCodes.length < 1 ||
-        !offer.territoryCodes.every(code => typeof code === 'string' && /^[A-Z]{2}$/.test(code))) {
+        !offer.territoryCodes.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(code)))) {
       return errorResponse(503, 'ARTICLE_OFFER_RESPONSE_INVALID', 'Active article offer could not be verified')
     }
     return response
