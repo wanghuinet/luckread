@@ -38,7 +38,7 @@ CREATE INDEX ix_orders_status_created_order ON orders(status, created_at, order_
 CREATE TABLE order_lines (
   order_line_id TEXT PRIMARY KEY NOT NULL CHECK (char_length(order_line_id) BETWEEN 1 AND 255),
   order_id TEXT NOT NULL CHECK (char_length(order_id) BETWEEN 1 AND 255),
-  item_type TEXT NOT NULL CHECK (item_type IN ('CONTENT','SINGLE_ARTICLE','MEMBERSHIP_PLAN','DIGITAL_GOOD','BUNDLE')),
+  item_type TEXT NOT NULL CHECK (item_type IN ('CONTENT','MEMBERSHIP_PLAN','DIGITAL_GOOD','BUNDLE')),
   item_ref TEXT NOT NULL CHECK (char_length(item_ref) BETWEEN 1 AND 255),
   item_version TEXT NOT NULL CHECK (char_length(item_version) BETWEEN 1 AND 255),
   quantity BIGINT NOT NULL CHECK (quantity BETWEEN 1 AND 10000),
