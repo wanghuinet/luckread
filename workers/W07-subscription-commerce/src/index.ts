@@ -5,6 +5,7 @@ import { decideEntitlementGrantAccess } from './entitlement-grant-access-postgre
 import { createAdminComplimentaryGrant, AdminComplimentaryGrantError } from './admin-complimentary-grant-runtime.js'
 import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
 import { resolveCommerceOrderItems } from './order-item-resolution.js'
+import { ArticleOfferError, publishArticleOfferPostgres } from './article-offer-postgres.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 import { createMerchantOnboardingPostgres, MerchantOnboardingError } from './merchant-onboarding-postgres.js'
 import { declareCreatorMarketsPostgres, listCreatorMarketsPostgres, CreatorMarketDeclarationError } from './creator-market-declaration-postgres.js'
@@ -287,6 +288,51 @@ export default {
         requireLayer(request)
         const reconciliationResponse = await handleRevenueCatSubscriberReconciliationRequest(request, runtimeEnv)
         if (reconciliationResponse) return reconciliationResponse
+      }
+
+      if (new URL(request.url).pathname === '/internal/article-offers/publish') {
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const actorId = requirePrincipal(request)
+        requireCreatorLayer(request)
+        const verifiedCreatorId = requireVerifiedCreatorId(request)
+        if (!runtimeEnv.W06_GOVERNANCE) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input) ||
+            Object.keys(input as Record<string, unknown>).length !== 2 ||
+            !Object.hasOwn(input, 'offerId') || !Object.hasOwn(input, 'expectedVersion') ||
+            typeof (input as Record<string, unknown>).offerId !== 'string' ||
+            !Number.isSafeInteger((input as Record<string, unknown>).expectedVersion)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        try {
+          const result = await publishArticleOfferPostgres({
+            pool: getW07MembershipPostgresPool(runtimeEnv),
+            w06: runtimeEnv.W06_GOVERNANCE,
+            actorId,
+            verifiedCreatorId,
+            offerId: (input as Record<string, unknown>).offerId as string,
+            expectedVersion: Number((input as Record<string, unknown>).expectedVersion),
+            now: new Date().toISOString(),
+            requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
+          })
+          return json({ data: {
+            offerId: result.offerId, status: result.status, version: result.version,
+            currentVersion: result.currentVersion, rightsDecisionId: result.offer.rightsDecisionId,
+            rightsDecisionVersion: result.offer.rightsDecisionVersion,
+          }, requestId: crypto.randomUUID() })
+        } catch (error) {
+          if (error instanceof ArticleOfferError) {
+            return json({ error: { code: error.code, message: 'article offer publication was not admitted', details: {} },
+              requestId: crypto.randomUUID() }, error.status)
+          }
+          throw error
+        }
       }
 
       // W03 receives only a bounded decision derived from persisted entitlement Grants.
