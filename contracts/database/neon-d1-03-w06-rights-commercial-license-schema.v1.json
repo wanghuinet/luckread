@@ -32,7 +32,7 @@
       "rights_commercial_licenses",
       "rights_license_decisions"
     ],
-    "useCase": "SINGLE_CONTENT_SALE",
+    "useCase": "SINGLE_ARTICLE_SALE",
     "crossDomainForeignKeys": false
   },
   "tables": {
@@ -40,6 +40,7 @@
       "columns": [
         "rights_record_id",
         "work_ref",
+        "content_version",
         "claimant_ref",
         "rights_basis",
         "provenance_refs_json",
@@ -61,6 +62,7 @@
         "licensor_ref",
         "licensee_ref",
         "work_ref",
+        "content_version",
         "use_case",
         "territory_codes_json",
         "effective_at",
@@ -72,7 +74,7 @@
         "updated_at"
       ],
       "constraints": [
-        "only SINGLE_CONTENT_SALE in this phase slice",
+        "only SINGLE_ARTICLE_SALE in this phase slice",
         "territory and validity window are explicit",
         "evidence_refs_json must be non-empty",
         "no cross-domain foreign keys"
@@ -84,6 +86,7 @@
         "license_id",
         "license_version",
         "work_ref",
+        "content_version",
         "licensor_ref",
         "use_case",
         "territory_code",
@@ -96,7 +99,7 @@
       ],
       "constraints": [
         "append-only decision ledger",
-        "exact work/licensor/use-case/territory tuple",
+        "exact work/content-version/licensor/use-case/territory tuple",
         "no decision can imply rights for another tuple"
       ]
     }
