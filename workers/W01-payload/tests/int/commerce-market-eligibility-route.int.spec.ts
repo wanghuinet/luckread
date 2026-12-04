@@ -52,7 +52,7 @@ const planId = 'plan_' + 'a'.repeat(64)
 const requestFor = (market = 'SG') => new Request(
   'https://www.luckread.com/api/v1/commerce/market-eligibility?planId=' + planId +
     '&buyerMarketCode=' + encodeURIComponent(market),
-  { headers: { Cookie: 'better-auth.session_token=test-session-cookie', 'cf-ipcountry': market } },
+  { headers: { Cookie: 'better-auth.session_token=test-session-cookie', 'cf-ipcountry': 'SG' } },
 )
 
 beforeEach(() => {
