@@ -63,6 +63,7 @@ function attachMarketAdmissionSnapshot(
     creatorId: admission.creatorId,
     merchantId: admission.merchantId,
     marketCode: admission.marketCode,
+    productType: admission.productType,
     admissionId: admission.admissionId,
     admissionVersion: admission.admissionVersion,
     associationVersion: admission.associationVersion,
