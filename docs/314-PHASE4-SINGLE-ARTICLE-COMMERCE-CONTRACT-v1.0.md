@@ -79,6 +79,16 @@ W03 owns article/content/media facts and access decisions. W06/W07 must not crea
 
 Price snapshots use integer minor units and ISO currency. The client cannot set the amount charged. One order has one currency. Offer version and price decision reference are immutable after order creation.
 
+### 5.1 W07 storage-domain boundary
+
+The ArticleOffer catalogue and immutable ArticleOfferVersion records are W07 product/offer authority and belong in the existing D1-01 Neon database, following the established W07 membership-plan catalogue/version ownership pattern. They must not be stored in W03 content tables, W06 rights tables, or the D1-04 financial order tables.
+
+D1-01 ArticleOffer records contain only W07-owned commercial terms and opaque references to W03 content identity/version and W06 rights decisions. They must not add cross-domain foreign keys or query W03/W06 databases directly. W07 obtains canonical ownership/content-version and current rights decisions through the existing authenticated W03/W06 service boundaries.
+
+D1-04 remains the authority for Order, immutable OrderLine, payment association, refunds and financial facts. At order admission, W07 resolves the active ArticleOffer and creates the immutable D1-04 OrderLine snapshot containing the exact offer/version, canonical content/creator/version, rights decision/version, territory, seller-of-record, price decision, currency, amount and tax references. The D1-01 offer and D1-04 order are not updated in a cross-database transaction; the order snapshot is the durable purchase-time record.
+
+The D1-01 schema change must be delivered as a versioned W07-owned PostgreSQL migration with a source template/generator, manifest registration, checksum and isolated PostgreSQL rehearsal. It must not be remotely applied or added to production migration execution without separate authorization. Until the migration and exact-commit runtime tests are admitted, ArticleOffer persistence and order resolution remain unavailable and fail closed.
+
 ## 6. Order and fulfillment contract
 
 Order creation is admitted only after:
