@@ -146,8 +146,12 @@
         "gitBlobSha1": "474514ad29fd78894734ec91604ea163d2d973a7"
       },
       {
+        "path": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md",
+        "gitBlobSha1": "36c32b9a3db8e7c8b8e31726ce9d7d149656af8f"
+      },
+      {
         "path": "scripts/neon/review-d1-04-shared-runner-independent.mjs",
-        "gitBlobSha1": "2db2e8c3013eb78364f49a7bb72672ac378aa220"
+        "gitBlobSha1": "c3edf0566a58e2b20a366a8035bc011f5de5c791"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
