@@ -34,6 +34,7 @@ on:
       - '.github/workflows/neon-d1-04-w07-merchant-seller-postgres-rehearsal.yml'
       - 'contracts/database/neon-d1-04-shared-migration-manifest.v1.json'
       - 'contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json'
+      - 'contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json'
       - 'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json'
       - 'contracts/database/neon-d1-04-shared-runner-independent-review.v1.json'
       - 'scripts/neon/review-d1-04-shared-runner-independent.mjs'
@@ -43,6 +44,7 @@ on:
       - 'docs/116-MERCHANT-SELLER-PLATFORM-CONTRACT-v1.0.md'
       - 'docs/118-MERCHANT-SELLER-DATA-CONTRACT-v1.0.md'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/000*_w07_d1_04_*.sql'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql'
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql'
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-single-article-order-line-type.sql'
   workflow_dispatch:
