@@ -240,7 +240,7 @@ function parseSingleArticlePurchaseSnapshot(
       !buyerDeclaration || buyerDeclaration.marketCode !== buyerMarketCode ||
       buyerDeclaration.evidenceType !== 'BUYER_DECLARATION' ||
       buyerDeclaration.evidenceStatus !== 'DECLARED_UNVERIFIED' || !canonicalIso(buyerDeclaration.resolvedAt) ||
-      (!territories.includes(buyerMarketCode) && !territories.includes('WORLDWIDE')) ||
+      (!territories.includes(buyerMarketCode) && !territories.includes(buyerMarketCode.split('-')[0]) && !territories.includes('WORLDWIDE')) ||
       !boundedId(snapshot.rightsDecisionId) ||
       !Number.isSafeInteger(snapshot.rightsDecisionVersion) || Number(snapshot.rightsDecisionVersion) < 1 ||
       (snapshot.priceDecisionRef !== null && !boundedId(snapshot.priceDecisionRef))) {
