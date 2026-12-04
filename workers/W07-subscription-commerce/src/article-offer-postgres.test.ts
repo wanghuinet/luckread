@@ -98,7 +98,7 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
         current_version: 1, status: 'DRAFT', version: 1, created_by: 'creator_user_01',
         created_at: command.now, updated_at: command.now,
       }] }
-      if (sql.includes('FROM article_offer_versions WHERE offer_id=$1')) return { rows: [storedVersion({ offer_id: 'aof_existing' })] }
+      if (sql.includes('FROM article_offer_versions v')) return { rows: [storedVersion({ offer_id: 'aof_existing' })] }
       return { rows: [] }
     })
     const result = await createArticleOfferDraftPostgres(f.pool, command)
@@ -168,7 +168,7 @@ describe('W07 ArticleOffer rights-pending and suspension lifecycle', () => {
         current_version: 1, status: 'DRAFT', version: 1, created_by: 'creator_user_01',
         created_at: command.now, updated_at: command.now,
       }] }
-      if (sql.includes('FROM article_offer_versions WHERE offer_id=$1')) return { rows: [storedVersion()] }
+      if (sql.includes('FROM article_offer_versions v')) return { rows: [storedVersion()] }
       return { rows: [], rowCount: 1 }
     })
     const result = await markArticleOfferRightsPendingPostgres(f.pool, {
@@ -190,7 +190,7 @@ describe('W07 ArticleOffer rights-pending and suspension lifecycle', () => {
         current_version: 2, status: 'ACTIVE', version: 3, created_by: 'creator_user_01',
         created_at: command.now,
       }] }
-      if (sql.includes('FROM article_offer_versions WHERE offer_id=$1')) return { rows: [storedVersion({
+      if (sql.includes('FROM article_offer_versions v')) return { rows: [storedVersion({
         offer_version: 2, rights_decision_id: 'rld_approved_123456', rights_decision_version: 4,
       })] }
       return { rows: [], rowCount: 1 }
