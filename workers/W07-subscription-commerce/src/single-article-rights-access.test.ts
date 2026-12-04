@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 
-const transition = vi.fn()
-vi.mock('./entitlement-grant-postgres.js', () => ({ transitionEntitlementGrant: transition }))
+const mocks = vi.hoisted(() => ({ transition: vi.fn() }))
+vi.mock('./entitlement-grant-postgres.js', () => ({ transitionEntitlementGrant: mocks.transition }))
 import { enforceCurrentSingleArticleRightsForAccess } from './single-article-rights-access.js'
 
 const offerId = 'aof_' + 'a'.repeat(64)
@@ -38,7 +38,7 @@ const input = (membershipPool: W07WebhookPostgresPool, financePool: W07WebhookPo
 })
 
 describe('W07 current W06 rights enforcement for single-article content access', () => {
-  beforeEach(() => transition.mockReset())
+  beforeEach(() => mocks.transition.mockReset())
 
   it('allows access only when the exact stored W06 decision remains current', async () => {
     const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [grant] } : { rows: [] })
@@ -46,7 +46,7 @@ describe('W07 current W06 rights enforcement for single-article content access',
     const params = input(membership, finance, true)
     await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(true)
     expect(params.w06.fetch).toHaveBeenCalledOnce()
-    expect(transition).not.toHaveBeenCalled()
+    expect(mocks.transition).not.toHaveBeenCalled()
   })
 
   it('revokes the exact W07 source grant when W06 rights are no longer valid', async () => {
@@ -54,7 +54,7 @@ describe('W07 current W06 rights enforcement for single-article content access',
     const finance = makePool(async sql => sql.includes('FROM order_lines') ? { rows: [{ item_snapshot_json: JSON.stringify(snapshot) }] } : { rows: [] })
     const params = input(membership, finance, false)
     await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(false)
-    expect(transition).toHaveBeenCalledWith(membership, expect.objectContaining({
+    expect(mocks.transition).toHaveBeenCalledWith(membership, expect.objectContaining({
       grantId: grant.grant_id, expectedVersion: 2, status: 'REVOKED',
       reason: 'W06_RIGHTS_DECISION_NO_LONGER_CURRENT:rld_approved_123456:3',
       actorId: null, correlationId: 'corr_01',
