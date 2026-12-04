@@ -58,6 +58,7 @@ const explicitMarketAdmission = {
   creatorId: 'creator_01',
   merchantId: 'mrc_' + 'A'.repeat(26),
   marketCode: 'US-CA',
+  productType: 'SUBSCRIPTION',
   admissionId: 'mma_01',
   admissionVersion: 3,
   associationVersion: 2,
