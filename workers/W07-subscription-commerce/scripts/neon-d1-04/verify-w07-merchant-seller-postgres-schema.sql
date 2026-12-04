@@ -306,7 +306,7 @@ END $$;
 -- The active admission guard must bind one-off paid articles to the
 -- PAID_ARTICLE policy and DIGITAL_GOODS seller qualification, not a recurring
 -- subscription qualification. This checks the installed PG18 function body.
-DO $
+DO $$
 DECLARE
   guard_source TEXT;
 BEGIN
@@ -317,7 +317,7 @@ BEGIN
      position('transaction_type=''INITIAL''' IN guard_source)=0 THEN
     RAISE EXCEPTION 'PAID_ARTICLE market admission guard is incomplete';
   END IF;
-END $;
+END $$;
 
 -- Revocation remains possible after the merchant is restricted; it must not be
 -- blocked by the active-merchant prerequisite used for new/active associations.
