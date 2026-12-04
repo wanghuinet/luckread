@@ -389,6 +389,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
         !Number.isSafeInteger(sliceEvidence?.workflowRunId) ||
         !admissionEvidenceComplete ||
         !receiptEvidenceComplete ||
+        !singleArticleEvidenceComplete ||
         !safetyDeclared ||
         sliceEvidence?.remoteNeonTouched === true ||
         sliceEvidence?.cloudflareD1Touched === true ||
