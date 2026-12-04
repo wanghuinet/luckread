@@ -147,7 +147,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
     const lifecycleResponse = await callW07Subscription({
       request, pathname: `/internal/article-offers/${encodeURIComponent(offerId)}/rights-submitted`,
       method: 'POST', principal, verifiedCreatorId: creatorId,
-      body: { rightsRequestId: rightsData.requestId, expectedVersion: offerData.version },
+      body: { rightsRequestId: rightsData.requestId, expectedVersion: Number(match[1]) },
     })
     if (!lifecycleResponse.ok) return lifecycleResponse
     return lifecycleResponse
