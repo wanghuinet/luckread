@@ -5,6 +5,8 @@ export type EntitlementGrantAccessInput = Readonly<{
   entitlementKey: string
   resourceScopeType: 'CREATOR' | 'CONTENT' | 'COLLECTION' | 'GLOBAL'
   resourceScopeId: string
+  /** Canonical creator owner supplied by W03 after its content-authority lookup. Required for CONTENT grants. */
+  resourceOwnerId?: string
   now: string
 }>
 
@@ -57,8 +59,8 @@ export async function decideEntitlementGrantAccess(
     'expires_at::text AS expires_at, status ' +
     'FROM membership_entitlement_grants ' +
     'WHERE beneficiary_id = $1 AND entitlement_key = $2 AND resource_scope_type = $3 ' +
-    'AND resource_scope_id = $4 ORDER BY grant_id LIMIT 101',
-    [input.beneficiaryId, input.entitlementKey, input.resourceScopeType, input.resourceScopeId],
+    'AND resource_scope_id = $4 AND ($5::text IS NULL OR owner_id = $5) ORDER BY grant_id LIMIT 101',
+    [input.beneficiaryId, input.entitlementKey, input.resourceScopeType, input.resourceScopeId, input.resourceOwnerId ?? null],
   )
 
   if (result.rows.length > 100) return { allowed: false, reason: 'RECONCILIATION_REQUIRED' }
@@ -71,7 +73,7 @@ export async function decideEntitlementGrantAccess(
         typeof row.source_id !== 'string' || !row.source_id || sourceKeys.has(sourceKey) || row.subject_id !== input.beneficiaryId ||
         row.beneficiary_id !== input.beneficiaryId || row.owner_type !== 'CREATOR' ||
         (input.resourceScopeType === 'CREATOR' && row.owner_id !== input.resourceScopeId) ||
-        (input.resourceScopeType === 'CONTENT' && (!row.owner_id || row.owner_id.length > 256)) ||
+        (input.resourceScopeType === 'CONTENT' && (!input.resourceOwnerId || row.owner_id !== input.resourceOwnerId)) ||
         row.entitlement_key !== input.entitlementKey ||
         row.resource_scope_type !== input.resourceScopeType ||
         row.resource_scope_id !== input.resourceScopeId || !statuses.has(row.status) ||
