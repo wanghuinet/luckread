@@ -220,6 +220,7 @@ function parseSingleArticlePurchaseSnapshot(
       snapshot.offerId !== line.item_ref ||
       !Number.isSafeInteger(snapshot.offerVersion) || Number(snapshot.offerVersion) < 1 ||
       !boundedId(snapshot.contentId) || !boundedId(snapshot.contentVersion) ||
+      !Number.isSafeInteger(Number(snapshot.contentVersion)) || Number(snapshot.contentVersion) < 1 ||
       !boundedId(snapshot.creatorId) || snapshot.sellerRole !== 'CREATOR' ||
       snapshot.sellerId !== snapshot.creatorId ||
       snapshot.entitlementKey !== 'content.purchase' ||
