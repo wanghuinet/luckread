@@ -8,6 +8,7 @@ import { resolveCommerceOrderItems } from './order-item-resolution.js'
 import {
   ArticleOfferError,
   createArticleOfferDraftPostgres,
+  getOwnedArticleOfferPostgres,
   reviseArticleOfferPostgres,
   publishArticleOfferPostgres,
 } from './article-offer-postgres.js'
@@ -344,6 +345,36 @@ export default {
         } catch (error) {
           if (error instanceof ArticleOfferError) return json({
             error: { code: error.code, message: 'article offer draft was not admitted', details: {} },
+            requestId: crypto.randomUUID(),
+          }, error.status)
+          throw error
+        }
+      }
+
+      const articleOfferRead = /^\/internal\/article-offers\/([^/]+)$/.exec(new URL(request.url).pathname)
+      if (request.method === 'GET' && articleOfferRead) {
+        await enforceRateLimit(request, runtimeEnv, 'read')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        requirePrincipal(request)
+        requireCreatorLayer(request)
+        const verifiedCreatorId = requireVerifiedCreatorId(request)
+        try {
+          const result = await getOwnedArticleOfferPostgres(
+            getW07MembershipPostgresPool(runtimeEnv),
+            verifiedCreatorId,
+            decodeURIComponent(articleOfferRead[1]!),
+          )
+          return json({ data: {
+            offerId: result.offerId, contentId: result.contentId, creatorId: result.creatorId,
+            status: result.status, version: result.version, currentVersion: result.currentVersion,
+            offer: result.offer,
+          }, requestId: crypto.randomUUID() }, 200, '"lr-offer-v' + result.version + '"')
+        } catch (error) {
+          if (error instanceof ArticleOfferError) return json({
+            error: { code: error.code, message: 'article offer could not be read', details: {} },
             requestId: crypto.randomUUID(),
           }, error.status)
           throw error
