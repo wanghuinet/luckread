@@ -970,40 +970,6 @@
       }
     },
     {
-      "operationId": "submitSingleArticleRights",
-      "method": "POST",
-      "publicPath": "/api/v1/creator/article-offers/{offerId}/submit-rights",
-      "internalPath": "/internal/rights-commercial-licenses/submit",
-      "principalRequired": true,
-      "permission": "rights_commercial_license.submit",
-      "minimumGlobalLayer": "L3",
-      "idempotency": "Idempotency-Key",
-      "requestFields": [
-        "rightsBasis",
-        "evidenceRefs",
-        "effectiveAt",
-        "expiresAt"
-      ],
-      "serverControlledFields": [
-        "workRef",
-        "contentVersion",
-        "licensorRef",
-        "territoryCodes",
-        "requestId",
-        "status"
-      ],
-      "successRule": "W01 loads the creator-owned offer from W07 and derives exact W03 content/creator/version and offer territories; W06 owns the rights request and independent review.",
-      "cache": "NO_STORE",
-      "auditRequired": true,
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false,
-        "crossD1Transactions": 0
-      }
-    },
-    {
       "operationId": "suspendSingleArticleOffer",
       "method": "POST",
       "publicPath": "/api/v1/creator/article-offers/{offerId}/suspend",
@@ -1022,6 +988,33 @@
         "updatedAt"
       ],
       "successRule": "W07 atomically transitions the creator-owned ACTIVE offer to SUSPENDED, preventing new orders while preserving existing orders and Grants.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "markArticleOfferRightsPending",
+      "method": "POST",
+      "publicPath": "INTERNAL_ONLY",
+      "internalPath": "/internal/article-offers/{offerId}/rights-submitted",
+      "principalRequired": true,
+      "permission": "article.offer.create.own",
+      "minimumGlobalLayer": "L3",
+      "requestFields": [
+        "rightsRequestId",
+        "expectedVersion"
+      ],
+      "serverControlledFields": [
+        "status",
+        "version"
+      ],
+      "successRule": "W07 records the W06-created exact rights request reference and transitions the creator-owned offer from DRAFT to RIGHTS_PENDING using version CAS; retry is safe after W06 idempotent replay.",
       "cache": "NO_STORE",
       "auditRequired": true,
       "topologyConstraints": {
