@@ -362,8 +362,6 @@ export default {
         if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
           throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
         }
-        requirePrincipal(request)
-        requireLayer(request)
         try {
           const result = await getPublicArticleOfferPostgres(
             getW07MembershipPostgresPool(runtimeEnv),
