@@ -312,21 +312,73 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
       },
     } as unknown as W07WebhookPostgresPool
     const createdGrants: Array<Record<string, unknown>> = []
+    const grantRow = (grant: Record<string, unknown>) => ({
+      grant_id: grant.grantId,
+      subject_id: grant.subjectId,
+      beneficiary_id: grant.beneficiaryId,
+      owner_type: grant.ownerType,
+      owner_id: grant.ownerId,
+      source_type: grant.sourceType,
+      source_id: grant.sourceId,
+      plan_id: grant.planId,
+      offer_id: grant.offerId,
+      source_version: grant.sourceVersion,
+      entitlement_key: grant.entitlementKey,
+      resource_scope_type: grant.resourceScopeType,
+      resource_scope_id: grant.resourceScopeId,
+      effective_at: grant.effectiveAt,
+      expires_at: grant.expiresAt,
+      status: grant.status,
+      grant_reason: grant.grantReason,
+      revoke_reason: grant.revokeReason,
+      version: grant.version ?? 1,
+      idempotency_key: grant.idempotencyKey,
+      correlation_id: grant.correlationId,
+      granted_by_actor_id: grant.grantedByActorId,
+      w06_audit_event_id: grant.w06AuditEventId,
+      created_at: confirmedAt,
+      updated_at: confirmedAt,
+    })
     const membershipPool = {
       async query<T>(sql: string) {
         if (sql.includes('FROM membership_entitlement_grants')) {
           return {
-            rows: createdGrants.map(grant => ({
-              grant_id: grant.grantId,
-              source_id: grant.sourceId,
-              version: 1,
-              status: grant.status,
-              owner_id: grant.ownerId,
-              source_type: grant.sourceType,
-            })) as T[],
+            rows: createdGrants
+              .filter(grant => grant.status === 'ACTIVE')
+              .map(grant => ({
+                grant_id: grant.grantId,
+                source_id: grant.sourceId,
+                version: grant.version ?? 1,
+                status: grant.status,
+                owner_id: grant.ownerId,
+                source_type: grant.sourceType,
+              })) as T[],
           }
         }
         return { rows: [] as T[] }
+      },
+      async connect() {
+        return {
+          async query<T>(sql: string, values: unknown[] = []) {
+            if (sql.startsWith('SELECT ') && sql.includes('FROM membership_entitlement_grants WHERE grant_id=$1 FOR UPDATE')) {
+              const grant = createdGrants.find(item => item.grantId === values[0])
+              return { rows: grant ? [grantRow(grant) as T] : [] }
+            }
+            if (sql.startsWith('SELECT request_fingerprint FROM membership_entitlement_grant_events')) {
+              return { rows: [] as T[] }
+            }
+            if (sql.startsWith('UPDATE membership_entitlement_grants SET status=')) {
+              const grant = createdGrants.find(item => item.grantId === values[3])
+              if (!grant || grant.version !== values[4]) return { rows: [] as T[] }
+              grant.status = String(values[0])
+              grant.revokeReason = values[1]
+              grant.version = Number(grant.version ?? 1) + 1
+              return { rows: [grantRow(grant) as T] }
+            }
+            return { rows: [] as T[] }
+          },
+          release() {},
+        }
       },
     } as unknown as W07WebhookPostgresPool
     let w06RightsApproved = true
