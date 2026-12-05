@@ -45,6 +45,7 @@ describe('v1 subscription adapter', () => {
     expect(route).toContain('buyerMarketCode')
     expect(w07Worker).toContain('handleCommerceMarketEligibilityRequest')
     expect(w07Worker).toContain('buyer_market_code')
+    expect(w07Worker).toContain("evidenceStatus !== 'SERVER_RESOLVED'")
     expect(w07Worker).toContain('acceptTrialTermsPostgres')
     expect(w07Worker).toContain('expectedPlanVersion: consent.planVersion')
     expect(trialConsentRuntime).toContain('membership_trial_consent_snapshots')
