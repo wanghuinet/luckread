@@ -34,7 +34,7 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
   const admission = value.luckreadMarketAdmission;
   const marketAdmission = admission && typeof admission === 'object' && !Array.isArray(admission)
     ? admission as Record<string, unknown> : null;
-  const declaration = marketAdmission?.buyerMarketResolution && typeof marketAdmission.buyerMarketResolution === 'object' && !Array.isArray(marketAdmission.buyerMarketResolution)
+  const resolution = marketAdmission?.buyerMarketResolution && typeof marketAdmission.buyerMarketResolution === 'object' && !Array.isArray(marketAdmission.buyerMarketResolution)
     ? marketAdmission.buyerMarketResolution as Record<string, unknown> : null;
   const buyerMarketCode = marketAdmission?.marketCode;
   const productType = marketAdmission?.productType;
@@ -51,9 +51,9 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
       !value.territoryCodes.every(code => typeof code === 'string' && (code === 'WORLDWIDE' || isCatalogMarketCode(code))) ||
       new Set(value.territoryCodes).size !== value.territoryCodes.length ||
       typeof buyerMarketCode !== 'string' || !isCatalogMarketCode(buyerMarketCode) || productType !== 'PAID_ARTICLE' ||
-      !declaration || declaration.marketCode !== buyerMarketCode ||
-      declaration.evidenceType !== 'EDGE_GEOLOCATION' || declaration.evidenceStatus !== 'SERVER_RESOLVED' ||
-      typeof declaration.resolvedAt !== 'string' || !Number.isFinite(Date.parse(declaration.resolvedAt)) ||
+      !resolution || resolution.marketCode !== buyerMarketCode ||
+      resolution.evidenceType !== 'EDGE_GEOLOCATION' || resolution.evidenceStatus !== 'SERVER_RESOLVED' ||
+      typeof resolution.resolvedAt !== 'string' || !Number.isFinite(Date.parse(resolution.resolvedAt)) ||
       (!value.territoryCodes.includes(buyerMarketCode) && !value.territoryCodes.includes(buyerMarketCode.split('-')[0]) && !value.territoryCodes.includes('WORLDWIDE'))) return null
   return value as unknown as ArticlePurchaseSnapshot
 }
