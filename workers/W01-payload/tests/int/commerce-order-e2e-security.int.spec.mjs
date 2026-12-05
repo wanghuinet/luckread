@@ -338,7 +338,8 @@ function postRequest(body, key) {
     headers,
     body: JSON.stringify(checkoutBody),
   })
-  // The buyer's explicit billing-market selection is validated by W01 and forwarded only as a service header.
+  Object.defineProperty(request, 'cf', { value: { country: 'US', regionCode: 'CA' } })
+  // W01 verifies the buyer's market assertion against trusted Cloudflare edge geolocation.
   return request
 }
 
