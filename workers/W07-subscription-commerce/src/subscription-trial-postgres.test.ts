@@ -69,8 +69,12 @@ function poolWith(
 }
 
 function environment(auditStatus = 201) {
+  const auditPayloads: Array<Record<string, unknown>> = []
+  const auditRequests: Request[] = []
   const fetch = vi.fn(async (request: Request) => {
     const payload = await request.json() as Record<string, unknown>
+    auditPayloads.push(payload)
+    auditRequests.push(request)
     return new Response(JSON.stringify({
       eventId: payload.eventId,
       action: 'subscription.trial_started',
@@ -82,6 +86,8 @@ function environment(auditStatus = 201) {
       W06_GOVERNANCE: { fetch } as unknown as Fetcher,
     },
     fetch,
+    auditPayloads,
+    auditRequests,
   }
 }
 
@@ -96,7 +102,7 @@ describe('native PostgreSQL subscription trial runtime', () => {
       { rows: [{ subscription_id: subscriptionId }], rowCount: 1 },
       { rows: [subscriptionRow(subscriptionId, 'TRIALING') as unknown as Record<string, unknown>], rowCount: 1 },
     ])
-    const { env, fetch } = environment()
+    const { env, fetch, auditPayloads, auditRequests } = environment()
     const createGrant = vi.fn(async (_pool: W07WebhookPostgresPool, _input: CreateGrantInput, _now: string) => undefined)
     const consent = {
       consentId: 'trc_' + 'b'.repeat(32),
@@ -122,9 +128,8 @@ describe('native PostgreSQL subscription trial runtime', () => {
       replayed: false,
     })
     expect(fetch).toHaveBeenCalledTimes(1)
-    const auditRequest = fetch.mock.calls[0]?.[0] as Request
-    const auditPayload = await auditRequest.json() as Record<string, unknown>
-    expect(auditPayload).toMatchObject({
+    const auditRequest = auditRequests[0]!
+    expect(auditPayloads[0]).toMatchObject({
       consentId: consent.consentId,
       termsHash: consent.termsHash,
       acceptanceId: consent.acceptanceId,
