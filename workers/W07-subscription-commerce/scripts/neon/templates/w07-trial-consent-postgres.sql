@@ -31,6 +31,7 @@ CREATE TABLE membership_trial_consent_acceptances (
   consent_id TEXT NOT NULL REFERENCES membership_trial_consent_snapshots(consent_id) ON DELETE RESTRICT,
   subscriber_id TEXT NOT NULL,
   subscription_id TEXT NOT NULL,
+  w06_audit_event_id TEXT NOT NULL,
   plan_id TEXT NOT NULL,
   terms_hash TEXT NOT NULL CHECK (terms_hash ~ '^[a-f0-9]{64}$'),
   accepted_at TIMESTAMPTZ NOT NULL,
