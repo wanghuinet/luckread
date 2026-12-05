@@ -74,6 +74,7 @@
       "authorityReason": "Candidate field itemType; authority and runtime evidence remain pending.",
       "allowedValues": [
         "CONTENT",
+        "SINGLE_ARTICLE",
         "MEMBERSHIP_PLAN",
         "DIGITAL_GOOD",
         "BUNDLE"
@@ -261,7 +262,7 @@
   },
   "nonGoals": [
     "No independent public OrderLine API is admitted.",
-    "No runtime or physical migration is claimed."
+    "No remote D1-04 migration execution, production order/payment write, production cutover or live charging is claimed; the additive PostgreSQL constraint slice is limited to disposable PostgreSQL 18 rehearsal."
   ],
   "verificationRequirements": [
     "same-D1 parent scope",
