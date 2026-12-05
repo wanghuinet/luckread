@@ -107,11 +107,6 @@ export function evaluateCoupon(
   const now = Date.parse(context.now);
   if (coupon.status !== 'ACTIVE' || now < Date.parse(coupon.startsAt) ||
       now >= Date.parse(coupon.endsAt) ||
-      coupon.committedRedemptions === undefined) {
-    // The last condition is intentionally not used as a source of truth. Capacity comes from context.
-  }
-  if (coupon.status !== 'ACTIVE' || now < Date.parse(coupon.startsAt) ||
-      now >= Date.parse(coupon.endsAt) ||
       context.committedRedemptions >= coupon.maxRedemptions ||
       context.priorBuyerRedemptions >= coupon.perBuyerLimit ||
       (coupon.eligibleBuyerIds.length > 0 && !coupon.eligibleBuyerIds.includes(context.buyerId)) ||
