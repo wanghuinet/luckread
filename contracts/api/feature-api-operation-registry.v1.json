@@ -21,6 +21,127 @@
         "workers/W02-identity/src/account/account-state-transition.ts",
         "workers/W02-identity/src/account/account-state-transition.test.ts"
       ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "operationId": "createOwnSingleArticleOffer",
+      "method": "POST",
+      "path": "/v1/creator/articles/{contentId}/offers",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/creator/articles/[contentId]/offers/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "operationId": "getActiveSingleArticleOffer",
+      "method": "GET",
+      "path": "/v1/article-offers/{offerId}",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/article-offers/[offerId]/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "operationId": "publishOwnSingleArticleOffer",
+      "method": "POST",
+      "path": "/v1/creator/article-offers/{offerId}/publish",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/publish/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "operationId": "reviseOwnSingleArticleOffer",
+      "method": "PATCH",
+      "path": "/v1/creator/article-offers/{offerId}",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-03",
+      "operationId": "submitSingleArticleRights",
+      "method": "POST",
+      "path": "/v1/creator/article-offers/{offerId}/submit-rights",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/submit-rights/route.ts",
+        "workers/W06-governance/src/rights-commercial-license-store-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "operationId": "suspendSingleArticleOffer",
+      "method": "POST",
+      "path": "/v1/creator/article-offers/{offerId}/suspend",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/suspend/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-002",
+      "domainId": "D1-04",
+      "operationId": "createCommerceOrder",
+      "method": "POST",
+      "path": "/v1/commerce/orders",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-002",
+      "domainId": "D1-04",
+      "operationId": "getCommerceOrder",
+      "method": "GET",
+      "path": "/v1/commerce/orders/{orderId}",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts"
+      ]
     }
   ]
 }
