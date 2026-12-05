@@ -3,26 +3,50 @@ name: LuckRead 2.0 One-Time Production Launch
 on:
   workflow_dispatch:
     inputs:
-      confirm:
-        description: "Run the already-authorized creator publishing production launch"
+      source_sha:
+        description: Exact launch source commit already contained in protected main.
         required: true
-        default: RUN
+        type: string
+      confirm:
+        description: Type RUN_LUCKREAD_2_0_PRODUCTION_LAUNCH to authorize the one-time deployment and D1-02 migration.
+        required: true
+        default: CANCEL
         type: choice
         options:
-          - RUN
-          - STOP
+          - CANCEL
+          - RUN_LUCKREAD_2_0_PRODUCTION_LAUNCH
 
 permissions:
   contents: read
 
+concurrency:
+  group: luckread-2-0-one-time-production-launch
+  cancel-in-progress: false
+
 jobs:
   launch:
-    if: ${{ inputs.confirm == 'RUN' && github.ref == 'refs/heads/main' && github.ref_protected == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm == 'RUN_LUCKREAD_2_0_PRODUCTION_LAUNCH' && github.ref == 'refs/heads/main' && github.ref_protected == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - name: Checkout main
+      - name: Checkout exact authorized source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Verify protected-main source and launch authorization
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          grep -Fq "LAUNCH_2_0_R9=AUTHORIZED_BY_MAIN_MERGE" docs/release/CONTENT-2.0-LAUNCH-2026-09-29-R9.md
 
       - name: Setup Node 24
         uses: actions/setup-node@v4

@@ -551,3 +551,44 @@ The W04 consumer workflow's original root-level `npx tsc --noEmit` command also 
 - The repository rulesets endpoint returned an empty list, while the branch-protection endpoint remains inaccessible to the current integration (HTTP 403). Required-check names therefore remain unverified and must be confirmed by an authorized repository administrator.
 - The 175-file per-file semantic classification, ownership/caller/run-history audit, and post-merge representative fan-out measurements remain open. The current governance PR's broad first-pass CI wave is a one-time validation cost for changing workflow definitions; it is not proof of steady-state fan-out after merge.
 - No workflow has been deleted or disabled. No production mutation workflow is authorized for execution or retirement by this census alone.
+
+## 17. Phase 9 — sensitive read and destructive one-time workflow controls (2026-12-05)
+
+A focused second-pass review of the remaining live/manual workflows found three controls that were too weak for their actual side effects.
+
+### 17.1 Admin read-only audit: remove automatic production reads and personal data
+
+**Finding: HIGH.** `admin-readonly-audit.yml` previously ran automatically on a documentation push, queried every user's email, username, account state, and role assignments from production D1, printed the result, and uploaded the full export as an artifact.
+
+**Correction:**
+- Removed the push trigger. The workflow is now manual-dispatch only, restricted to protected `main`, with a required exact source SHA and a default-`CANCEL` confirmation.
+- The audit now emits only aggregate role counts and total user count. It does not select email, username, user ID, or subject ID.
+- The uploaded artifact contains only the aggregate summary; raw user-level exports are no longer generated.
+- The audit marker is checked in the R4 authorization file itself, rather than indirectly checking an older R3 file.
+
+### 17.2 LuckRead 2.0 one-time launch: eliminate default production execution
+
+**Finding: HIGH.** `luckread-2-0-one-time-launch.yml` had a `RUN` default and, when dispatched, could deploy W02/W03/W01 and apply pending remote D1-02 migrations.
+
+**Correction:**
+- Replaced the default `RUN` choice with `CANCEL`.
+- Requires the explicit `RUN_LUCKREAD_2_0_PRODUCTION_LAUNCH` phrase, protected `main`, a required source SHA, and ancestry verification against current `origin/main`.
+- Added a non-cancelling single-flight concurrency group to prevent overlapping production launch attempts.
+- This is still a high-impact manual launch path. It has not been dispatched; the workflow's existence is not evidence that a D1 migration or deployment is currently approved.
+
+### 17.3 Legacy CN redirect retirement: verify the exact Cloudflare zone
+
+**Finding: HIGH.** `retire-legacy-cn-redirect.yml` accepted any syntactically valid 32-character zone ID and could delete a matching rule without requiring protected `main` or source provenance.
+
+**Correction:**
+- Requires protected `main`, a source SHA contained in `origin/main`, and a default-`CANCEL` confirmation.
+- Performs a read-only Zone API lookup and requires the returned zone name to equal exactly `luckread.cn` before reading or deleting the redirect rule.
+- Keeps the existing exact rule-shape check and post-delete verification.
+- Added a single-flight concurrency group; no deletion was performed during this governance review.
+
+### 17.4 Remaining verification boundaries
+
+- These are source-level corrections only. No production D1 query, Cloudflare Zone API request, redirect deletion, Worker deployment, or remote migration was executed.
+- The `admin-readonly-audit.yml` result format must be validated by its first explicitly authorized manual run before being treated as production evidence.
+- The one-time LuckRead 2.0 launch remains a manual high-impact operation because its body still includes W02/W03/W01 deployments and a remote D1-02 migration. It must not be run merely because its workflow is available.
+- The 175-file census remains a first-pass file-coverage inventory. The remaining live/security and migration workflows still require individual review of their called scripts, secret scopes, artifacts, and production impact before any deletion or broad disablement.
