@@ -1313,35 +1313,6 @@ export default {
             typeof consentBody.termsHash !== 'string' || consentBody.acceptAutoConversion !== true) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
-        const marketSnapshot = await membershipPool.query(
-          `SELECT buyer_market_code FROM membership_trial_consent_snapshots
-           WHERE consent_id = $1 AND subscriber_id = $2 AND plan_id = $3 AND terms_hash = $4
-             AND expires_at > now() LIMIT 1`,
-          [consentBody.consentId, principal, consentBody.planId, consentBody.termsHash],
-        )
-        const buyerMarketCode = String((marketSnapshot.rows[0] as { buyer_market_code?: unknown } | undefined)?.buyer_market_code ?? '')
-        if (!buyerMarketCode) throw new SubscriptionRuntimeError('CONFLICT', 409)
-        const marketUrl = new URL('https://w07.internal/commerce/market-eligibility')
-        marketUrl.searchParams.set('planId', String(consentBody.planId))
-        const marketResponse = await handleCommerceMarketEligibilityRequest(
-          new Request(marketUrl, {
-            method: 'GET',
-            headers: { 'X-LuckRead-Resolved-Buyer-Market': buyerMarketCode },
-          }),
-          orderDependencies,
-        )
-        if (!marketResponse || !marketResponse.ok) {
-          if (marketResponse) return marketResponse
-          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
-        }
-        const marketPayload: unknown = await marketResponse.json().catch(() => null)
-        if (!marketPayload || typeof marketPayload !== 'object' || Array.isArray(marketPayload) ||
-            !('data' in marketPayload) || !(marketPayload as { data?: unknown }).data ||
-            typeof (marketPayload as { data: Record<string, unknown> }).data !== 'object' ||
-            (marketPayload as { data: Record<string, unknown> }).data.eligible !== true ||
-            (marketPayload as { data: Record<string, unknown> }).data.marketCode !== buyerMarketCode) {
-          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
-        }
         const consent = await acceptTrialTermsPostgres(
           membershipPool, principal, consentInput, idempotencyKey,
           {
@@ -1349,6 +1320,41 @@ export default {
             correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || ('corr_' + crypto.randomUUID().replaceAll('-', '')),
           },
         )
+        const existingTrial = await membershipPool.query(
+          'SELECT status FROM membership_subscriptions WHERE subscription_id = $1 AND subscriber_id = $2 LIMIT 1',
+          [consent.subscriptionId, principal],
+        )
+        if ((existingTrial.rows[0] as { status?: unknown } | undefined)?.status !== 'TRIALING') {
+          const marketSnapshot = await membershipPool.query(
+            `SELECT buyer_market_code FROM membership_trial_consent_snapshots
+             WHERE consent_id = $1 AND subscriber_id = $2 AND plan_id = $3 AND terms_hash = $4
+             LIMIT 1`,
+            [consentBody.consentId, principal, consentBody.planId, consentBody.termsHash],
+          )
+          const buyerMarketCode = String((marketSnapshot.rows[0] as { buyer_market_code?: unknown } | undefined)?.buyer_market_code ?? '')
+          if (!buyerMarketCode) throw new SubscriptionRuntimeError('CONFLICT', 409)
+          const marketUrl = new URL('https://w07.internal/commerce/market-eligibility')
+          marketUrl.searchParams.set('planId', String(consentBody.planId))
+          const marketResponse = await handleCommerceMarketEligibilityRequest(
+            new Request(marketUrl, {
+              method: 'GET',
+              headers: { 'X-LuckRead-Resolved-Buyer-Market': buyerMarketCode },
+            }),
+            orderDependencies,
+          )
+          if (!marketResponse || !marketResponse.ok) {
+            if (marketResponse) return marketResponse
+            throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          }
+          const marketPayload: unknown = await marketResponse.json().catch(() => null)
+          if (!marketPayload || typeof marketPayload !== 'object' || Array.isArray(marketPayload) ||
+              !('data' in marketPayload) || !(marketPayload as { data?: unknown }).data ||
+              typeof (marketPayload as { data: Record<string, unknown> }).data !== 'object' ||
+              (marketPayload as { data: Record<string, unknown> }).data.eligible !== true ||
+              (marketPayload as { data: Record<string, unknown> }).data.marketCode !== buyerMarketCode) {
+            throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          }
+        }
         const result = await startSubscriptionTrialPostgres(
           runtimeEnv, membershipPool, principal, { planId: consent.planId }, idempotencyKey,
           {
