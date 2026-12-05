@@ -94,6 +94,51 @@ describe('TaxJar sandbox demo pricing adapter', () => {
     expect(snapshot).not.toHaveProperty('to_street');
   });
 
+  it('passes validated coupon line discounts to TaxJar and preserves them in priced order lines', async () => {
+    let requestBody: Record<string, any> | undefined;
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      requestBody = JSON.parse(String(init?.body)) as Record<string, any>;
+      return new Response(JSON.stringify({
+        tax: {
+          amount_to_collect: 0.80,
+          has_nexus: true,
+          rate: 0.08,
+          breakdown: { line_items: [{ id: '1', tax_collectable: 0.80 }] },
+        },
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }) as unknown as typeof fetch;
+
+    const priced = await applyTaxJarSandboxPricing(resolved, {
+      apiKey: 'sandbox-token',
+      fromAddress: address,
+      toAddress: { ...address, zip: '78702' },
+      fetchImpl,
+    }, [200]);
+
+    expect(requestBody).toMatchObject({
+      amount: 12,
+      line_items: [{ id: '1', quantity: 1, unit_price: 12, discount: 2 }],
+    });
+    expect(priced.items[0]).toMatchObject({
+      lineDiscountMinor: 200,
+      lineTaxMinor: 80,
+    });
+  });
+
+  it('rejects malformed, misaligned, or full-value line discounts before network access', async () => {
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+    const config = {
+      apiKey: 'sandbox-token',
+      fromAddress: address,
+      toAddress: address,
+      fetchImpl,
+    };
+    await expect(applyTaxJarSandboxPricing(resolved, config, [-1])).rejects.toBeInstanceOf(TaxJarSandboxPricingError);
+    await expect(applyTaxJarSandboxPricing(resolved, config, [1200])).rejects.toBeInstanceOf(TaxJarSandboxPricingError);
+    await expect(applyTaxJarSandboxPricing(resolved, config, [100, 100])).rejects.toBeInstanceOf(TaxJarSandboxPricingError);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it('accepts an explicit no-nexus, zero-tax response without inventing tax', async () => {
     const fetchImpl = fetchResponse({ tax: { amount_to_collect: 0, has_nexus: false, rate: 0 } });
     const priced = await applyTaxJarSandboxPricing(resolved, {
