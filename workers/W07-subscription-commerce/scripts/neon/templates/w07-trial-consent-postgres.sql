@@ -28,9 +28,76 @@ CREATE TABLE membership_trial_consent_acceptances (
   acceptance_id TEXT PRIMARY KEY NOT NULL,
   consent_id TEXT NOT NULL REFERENCES membership_trial_consent_snapshots(consent_id) ON DELETE RESTRICT,
   subscriber_id TEXT NOT NULL,
+  subscription_id TEXT NOT NULL,
+  plan_id TEXT NOT NULL,
+  terms_hash TEXT NOT NULL CHECK (terms_hash ~ '^[a-f0-9]{64}
+  idempotency_key_hash TEXT NOT NULL CHECK (idempotency_key_hash ~ '^[a-f0-9]{64}$'),
+  CONSTRAINT ux_trial_consent_acceptances_subscriber_idempotency UNIQUE (subscriber_id, idempotency_key_hash),
+  CONSTRAINT ux_trial_consent_acceptances_consent UNIQUE (consent_id)
+);
+CREATE INDEX ix_trial_consent_acceptances_subscriber
+  ON membership_trial_consent_acceptances (subscriber_id, accepted_at);
+
+CREATE FUNCTION w07_reject_trial_consent_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'trial consent evidence is immutable'
+    USING ERRCODE = '23514';
+END;
+$$;
+
+CREATE TRIGGER membership_trial_consent_snapshots_immutable_update
+BEFORE UPDATE OR DELETE ON membership_trial_consent_snapshots
+FOR EACH ROW EXECUTE FUNCTION w07_reject_trial_consent_mutation();
+
+CREATE TRIGGER membership_trial_consent_acceptances_immutable_update
+BEFORE UPDATE OR DELETE ON membership_trial_consent_acceptances
+FOR EACH ROW EXECUTE FUNCTION w07_reject_trial_consent_mutation();
+
+COMMIT;
+),
+  CONSTRAINT ux_trial_consent_snapshots_subscriber_idempotency UNIQUE (subscriber_id, idempotency_key_hash),
+  CHECK (trial_ends_at > trial_started_at),
+  CHECK (expires_at > presented_at)
+);
+CREATE INDEX ix_trial_consent_snapshots_subscriber_expiry
+  ON membership_trial_consent_snapshots (subscriber_id, expires_at);
+
+CREATE TABLE membership_trial_consent_acceptances (
+  acceptance_id TEXT PRIMARY KEY NOT NULL,
+  consent_id TEXT NOT NULL REFERENCES membership_trial_consent_snapshots(consent_id) ON DELETE RESTRICT,
+  subscriber_id TEXT NOT NULL,
   plan_id TEXT NOT NULL,
   terms_hash TEXT NOT NULL CHECK (terms_hash ~ '^[a-f0-9]{64}$'),
   accepted_at TIMESTAMPTZ NOT NULL,
+  idempotency_key_hash TEXT NOT NULL CHECK (idempotency_key_hash ~ '^[a-f0-9]{64}$'),
+  CONSTRAINT ux_trial_consent_acceptances_subscriber_idempotency UNIQUE (subscriber_id, idempotency_key_hash),
+  CONSTRAINT ux_trial_consent_acceptances_consent UNIQUE (consent_id)
+);
+CREATE INDEX ix_trial_consent_acceptances_subscriber
+  ON membership_trial_consent_acceptances (subscriber_id, accepted_at);
+
+CREATE FUNCTION w07_reject_trial_consent_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'trial consent evidence is immutable'
+    USING ERRCODE = '23514';
+END;
+$$;
+
+CREATE TRIGGER membership_trial_consent_snapshots_immutable_update
+BEFORE UPDATE OR DELETE ON membership_trial_consent_snapshots
+FOR EACH ROW EXECUTE FUNCTION w07_reject_trial_consent_mutation();
+
+CREATE TRIGGER membership_trial_consent_acceptances_immutable_update
+BEFORE UPDATE OR DELETE ON membership_trial_consent_acceptances
+FOR EACH ROW EXECUTE FUNCTION w07_reject_trial_consent_mutation();
+
+COMMIT;
+),
+  accepted_at TIMESTAMPTZ NOT NULL,
+  request_id TEXT NOT NULL,
+  correlation_id TEXT NOT NULL,
   idempotency_key_hash TEXT NOT NULL CHECK (idempotency_key_hash ~ '^[a-f0-9]{64}$'),
   CONSTRAINT ux_trial_consent_acceptances_subscriber_idempotency UNIQUE (subscriber_id, idempotency_key_hash),
   CONSTRAINT ux_trial_consent_acceptances_consent UNIQUE (consent_id)
