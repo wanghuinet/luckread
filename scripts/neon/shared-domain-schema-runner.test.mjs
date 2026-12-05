@@ -32,7 +32,7 @@ const readSourceWithPendingProviderReviewFixture = (relativePath) => {
 }
 
 const readSourceWithPendingAdmissionFixture = (relativePath) => {
-  if (!['contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json','contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json'].includes(relativePath)) return readSource(relativePath)
+  if (!['contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json','contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json','contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json','contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json'].includes(relativePath)) return readSource(relativePath)
   const contract = JSON.parse(readSource(relativePath))
   contract.status = 'W07_D1_04_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
   return JSON.stringify(contract)
@@ -43,11 +43,13 @@ test('D1-03 manifest combines W06 moderation, market review, jurisdiction policy
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
   const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingProviderReviewFixture, readBytes })
-  assert.equal(plan.entries.length, 6)
-  assert.equal(plan.tables.length, 24)
-  assert.equal(plan.indexes.length, 31)
-  assert.equal(plan.triggers.length, 8)
-  assert.equal(plan.functions.length, 4)
+  assert.equal(plan.entries.length, 7)
+  assert.equal(plan.tables.length, 27)
+  assert.equal(plan.indexes.length, 34)
+  assert.equal(plan.triggers.length, 10)
+  assert.equal(plan.functions.length, 5)
+  assert.equal(plan.entries[4].entry.migrationId, 'd1-03-w06-rights-commercial-license-review-v1')
+  assert.equal(plan.entries[4].effects.tables.length, 3)
   assert.equal(plan.entries[3].entry.migrationId, 'd1-03-w06-provider-capability-review-v1')
   assert.equal(plan.entries[3].effects.tables.length, 3)
   assert.equal(plan.references.length, 2)
@@ -59,6 +61,18 @@ test('D1-03 manifest combines W06 moderation, market review, jurisdiction policy
   assert.equal(plan.tables.includes('moderation_appeals'), false)
   assert.equal(plan.tables.includes('campaigns'), false)
   assert.equal(plan.tables.includes('growth_operations'), false)
+})
+
+test('D1-03 shared schema executor refuses a pending W06 single-article rights review rehearsal contract', () => {
+  const manifest = loadManifest('D1-03')
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json') return readSource(relativePath)
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'LOCAL_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
+    /source schema contract does not record a completed local rehearsal/)
 })
 
 test('D1-03 shared schema executor refuses a pending W06 provider capability review rehearsal contract', () => {
@@ -73,13 +87,13 @@ test('D1-03 shared schema executor refuses a pending W06 provider capability rev
     /source schema contract does not record a completed local rehearsal/)
 })
 
-test('D1-04 combines seven admitted source migrations and two native W07 schema slices in eight ordered PostgreSQL artifacts', () => {
+test('D1-04 combines seven admitted source migrations and three native W07 schema slices in ten ordered PostgreSQL artifacts', () => {
   const manifest = loadManifest('D1-04')
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
   const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingAdmissionFixture, readBytes })
   assert.equal(shape.sourceMigrationCount, 7)
-  assert.equal(plan.entries.length, 8)
+  assert.equal(plan.entries.length, 10)
   assert.equal(plan.tables.length, 24)
   assert.equal(plan.indexes.length, 44)
   assert.equal(plan.triggers.length, 104)
@@ -101,10 +115,34 @@ test('D1-04 combines seven admitted source migrations and two native W07 schema 
   assert.equal(plan.entries[7].entry.migrationId, 'd1-04-w07-jurisdiction-policy-admission-receipts-v1')
   assert.deepEqual(plan.entries[7].entry.sourceMigrations, [])
   assert.equal(plan.entries[7].effects.tables.length, 1)
+  assert.equal(plan.entries[8].entry.migrationId, 'd1-04-w07-single-article-order-line-type-v1')
+  assert.deepEqual(plan.entries[8].entry.sourceMigrations, [])
+  assert.equal(plan.entries[8].effects.tables.length, 0)
+  assert.deepEqual(plan.entries[8].effects.alteredTables, ['order_lines'])
+  assert.equal(plan.entries[9].entry.migrationId, 'd1-04-w07-paid-article-market-admission-v1')
+  assert.equal(plan.entries[9].effects.tables.length, 0)
+  assert.deepEqual(plan.entries[9].effects.functions, ['w07_d104_merchant_seller_guard'])
+  assert.deepEqual(plan.entries[9].effects.replacedFunctions, ['w07_d104_merchant_seller_guard'])
   assert.equal(shape.sourceMigrationCount, 7)
   const missingNativeSources = structuredClone(manifest)
   missingNativeSources.entries[6].sourceContracts = []
   assert.equal(validateManifestShape(missingNativeSources).valid, false)
+})
+
+test('shared schema executor rejects a function-only migration that does not replace a reviewed W07 function', () => {
+  const manifest = loadManifest('D1-04')
+  const target = 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql'
+  const readUnreviewedBytes = (relativePath) => {
+    if (relativePath !== target) return readBytes(relativePath)
+    return Buffer.from(readBytes(relativePath).toString('utf8').replace(
+      'CREATE OR REPLACE FUNCTION w07_d104_merchant_seller_guard()',
+      'CREATE FUNCTION w07_d104_unreviewed_guard()',
+    ))
+  }
+  assert.throws(() => buildDomainPlan(manifest, {
+    readSource: readSourceWithPendingAdmissionFixture,
+    readBytes: readUnreviewedBytes,
+  }), /no table or reviewed function-replacement effect/)
 })
 
 test('shared schema executor refuses a pending Merchant/Seller rehearsal contract', () => {
@@ -122,12 +160,36 @@ test('shared schema executor refuses a pending Merchant/Seller rehearsal contrac
 })
 
 
+test('shared schema executor refuses a pending single-article order-line type rehearsal contract', () => {
+  const manifest = loadManifest('D1-04')
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json') return readSource(relativePath)
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'LOCAL_POSTGRES18_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
+    /source schema contract does not record a completed local rehearsal/)
+})
+
 test('shared schema executor refuses a pending jurisdiction policy admission receipt rehearsal contract', () => {
   const manifest = loadManifest('D1-04')
   const readPendingContract = (relativePath) => {
     if (relativePath !== 'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json') return readSource(relativePath)
     const contract = JSON.parse(readSource(relativePath))
     contract.status = 'LOCAL_POSTGRES18_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
+    /source schema contract does not record a completed local rehearsal/)
+})
+
+test('shared schema executor refuses a pending paid-article market admission function rehearsal contract', () => {
+  const manifest = loadManifest('D1-04')
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json') return readSourceWithPendingAdmissionFixture(relativePath)
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'W07_PAID_ARTICLE_MARKET_ADMISSION_POSTGRES18_REHEARSAL_PENDING'
     return JSON.stringify(contract)
   }
   assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),

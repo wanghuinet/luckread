@@ -856,6 +856,174 @@
       "rateLimit": "existing W07 write limiter",
       "auditAuthority": "W06 append-only provider capability review request store",
       "safety": "Submission is not approval. W06 reviewer must be distinct from applicant; W07 verifies exact W06 decision before policy draft persistence and at every order admission."
+    },
+    {
+      "operationId": "getActiveSingleArticleOffer",
+      "method": "GET",
+      "publicPath": "/api/v1/article-offers/{offerId}",
+      "internalPath": "/commerce/article-offers/{offerId}",
+      "principalRequired": false,
+      "responseAuthority": "W07 exposes only ACTIVE offer versions and server-authoritative price/currency/territory metadata; drafts and rights-decision identifiers are never public.",
+      "cache": "NO_STORE",
+      "readWriteClassification": "READ_ONLY",
+      "idempotency": "NOT_APPLICABLE",
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "createOwnSingleArticleOffer",
+      "method": "POST",
+      "publicPath": "/api/v1/creator/articles/{contentId}/offers",
+      "internalPath": "/internal/article-offers",
+      "principalRequired": true,
+      "permission": "article.offer.create.own",
+      "minimumGlobalLayer": "L3",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 16384,
+      "requestFields": [
+        "contentId",
+        "priceMinor",
+        "currency",
+        "territoryCodes"
+      ],
+      "serverControlledFields": [
+        "offerId",
+        "creatorId",
+        "contentVersion",
+        "offerVersion",
+        "status",
+        "createdAt"
+      ],
+      "ownerId": "W08-resolved active creator identity; canonical content ownership/version/type/status/access mode independently resolved through W03.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "reviseOwnSingleArticleOffer",
+      "method": "PATCH",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}",
+      "internalPath": "/internal/article-offers/{offerId}",
+      "principalRequired": true,
+      "permission": "article.offer.update.own",
+      "minimumGlobalLayer": "L3",
+      "idempotency": "Idempotency-Key",
+      "precondition": "If-Match",
+      "requestFields": [
+        "priceMinor",
+        "currency",
+        "territoryCodes"
+      ],
+      "serverControlledFields": [
+        "contentId",
+        "creatorId",
+        "contentVersion",
+        "offerVersion",
+        "status"
+      ],
+      "ownerId": "W08-resolved creator; W07 rechecks exact owner and version, W01 refreshes canonical W03 content version before revision.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "publishOwnSingleArticleOffer",
+      "method": "POST",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}/publish",
+      "internalPath": "/internal/article-offers/publish",
+      "principalRequired": true,
+      "permission": "article.offer.publish.own",
+      "minimumGlobalLayer": "L3",
+      "precondition": "If-Match",
+      "serverControlledFields": [
+        "activeOfferVersion",
+        "rightsDecisionId",
+        "rightsDecisionVersion"
+      ],
+      "successRule": "W01 refreshes canonical W03 content ownership/version; W07 independently verifies current W06 SINGLE_ARTICLE_SALE approval for every declared territory before atomically publishing an immutable offer version.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      },
+      "idempotency": "Idempotency-Key"
+    },
+    {
+      "operationId": "suspendSingleArticleOffer",
+      "method": "POST",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}/suspend",
+      "internalPath": "/internal/article-offers/suspend",
+      "principalRequired": true,
+      "permission": "article.offer.suspend.own",
+      "minimumGlobalLayer": "L3",
+      "precondition": "If-Match",
+      "idempotency": "Idempotency-Key",
+      "requestFields": [
+        "reasonCode"
+      ],
+      "serverControlledFields": [
+        "status",
+        "version",
+        "updatedAt"
+      ],
+      "successRule": "W07 atomically transitions the creator-owned ACTIVE offer to SUSPENDED, preventing new orders while preserving existing orders and Grants.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "markArticleOfferRightsPending",
+      "method": "POST",
+      "publicPath": "INTERNAL_ONLY",
+      "internalPath": "/internal/article-offers/{offerId}/rights-submitted",
+      "principalRequired": true,
+      "permission": "article.offer.create.own",
+      "minimumGlobalLayer": "L3",
+      "requestFields": [
+        "rightsRequestId",
+        "expectedVersion"
+      ],
+      "serverControlledFields": [
+        "status",
+        "version"
+      ],
+      "successRule": "W07 records the W06-created exact rights request reference and transitions the creator-owned offer from DRAFT to RIGHTS_PENDING using version CAS; retry is safe after W06 idempotent replay.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
     }
   ],
   "trustBoundary": {

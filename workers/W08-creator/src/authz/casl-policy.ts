@@ -72,6 +72,7 @@ export const SUPPORTED_AUTHZ_SUBJECTS = [
   'Subscription',
   'PaymentMethod',
   'MembershipPlan',
+  'ArticleOffer',
   'Order',
   'Payment',
   'PlatformConfig',
@@ -114,6 +115,10 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'membership.plan.publish.own',
   'membership.plan.update.own',
   'membership.plan.lifecycle.own',
+  'article.offer.create.own',
+  'article.offer.update.own',
+  'article.offer.publish.own',
+  'article.offer.suspend.own',
   'merchant.market.review',
   'jurisdiction.policy.review',
   'provider.capability.review',
@@ -262,9 +267,14 @@ function addL3Rules(
   grant('membership.plan.publish.own', 'MembershipPlan', selfOwnerCondition(subjectId))
   grant('membership.plan.update.own', 'MembershipPlan', selfOwnerCondition(subjectId))
   grant('membership.plan.lifecycle.own', 'MembershipPlan', selfOwnerCondition(subjectId))
+  grant('article.offer.create.own', 'ArticleOffer', selfOwnerCondition(subjectId))
+  grant('article.offer.update.own', 'ArticleOffer', selfOwnerCondition(subjectId))
+  grant('article.offer.publish.own', 'ArticleOffer', selfOwnerCondition(subjectId))
+  grant('article.offer.suspend.own', 'ArticleOffer', selfOwnerCondition(subjectId))
   grant('merchant.market.declare.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.read.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.qualify.own', 'MerchantMarket', selfOwnerCondition(subjectId))
+  grant('rights_commercial_license.submit', 'RightsCommercialLicenseRequest', selfOwnerCondition(subjectId))
 }
 
 function addL5Rules(grant: (action: string, subject: string, conditions?: Record<string, unknown>) => void): void {
@@ -303,6 +313,7 @@ function addL7Rules(
   grant('merchant.market.review', 'MerchantMarketReview')
   grant('jurisdiction.policy.review', 'JurisdictionPolicyReview')
   grant('provider.capability.review', 'ProviderCapabilityReview')
+  grant('rights_commercial_license.review', 'RightsCommercialLicenseRequest')
   grant('jurisdiction.policy.manage', 'JurisdictionPolicy')
   grant('user.read.any', 'User')
   grant('user.restrict.any', 'User', {

@@ -105,6 +105,25 @@ describe('PAY-002 order creation with the Neon persistence contract', () => {
     expect(fixture.row?.response_json).not.toContain('requestId');
   });
 
+  it('persists SINGLE_ARTICLE as its distinct immutable order-line type', async () => {
+    const fixture = memoryStore();
+    const offerId = 'aof_' + 'a'.repeat(64);
+    const result = await createCommerceOrder(
+      fixture.store,
+      'customer_1',
+      'article_key_1',
+      { items: [{ itemRef: offerId, quantity: 1 }] },
+      async () => ({ currency: 'USD', items: [{
+        itemType: 'SINGLE_ARTICLE', itemRef: offerId, itemVersion: '2', quantity: 1,
+        unitAmountMinor: 1200, currency: 'USD', lineDiscountMinor: 0, lineTaxMinor: 0,
+        itemSnapshotJson: JSON.stringify({ offerId, offerVersion: 2, contentId: 'content_1' }),
+      }] }),
+      deterministicDependencies('article'),
+    );
+    expect(result.data.totalMinor).toBe(1200);
+    expect(fixture.lastInput?.lines[0]?.item.itemType).toBe('SINGLE_ARTICLE');
+  });
+
   it('replays the persisted response without resolving prices or writing again', async () => {
     const fixture = memoryStore();
     const first = await createCommerceOrder(

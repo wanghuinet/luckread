@@ -1476,3 +1476,34 @@ describe('W06 runtime', () => {
 })
 
 export type RuntimeAuditEvent = AuditEvent
+
+
+describe('W06 commercial rights lifecycle permission proof',()=>{
+  const transport=(userId:string,layer:string)=>({
+    'X-LuckRead-Caller':'W01','X-LuckRead-Transport-Version':'1.0',
+    'X-LuckRead-Principal-User-Id':userId,'X-LuckRead-Principal-Layer':layer,
+    'X-LuckRead-Correlation-Id':'rights-lifecycle-authz-negative',
+    'X-LuckRead-Request-Id':'req_rights_authz_negative',
+  })
+  it('fails closed for creator submission without W08 own-scope CASL proof',async()=>{
+    const runtime=await import('./index')
+    const request=new Request('https://w06.internal/internal/rights-commercial-licenses/submit',{
+      method:'POST',headers:{...transport('creator_user','L3'),'Idempotency-Key':'rights-submit-1','content-type':'application/json'},
+      body:JSON.stringify({workRef:'work_1',contentVersion:1,licensorRef:'creator_1',rightsBasis:'AUTHORSHIP',territoryCodes:['SG'],effectiveAt:'2026-12-01T00:00:00.000Z',expiresAt:null,evidenceRefs:['evidence:1']}),
+    })
+    const response=await runtime.default.fetch(request,{HYPERDRIVE_NEON_GOVERNANCE:{connectionString:'postgresql://test.local/luckread_governance'}} as never)
+    expect(response.status).toBe(403)
+    await expect(response.json()).resolves.toMatchObject({error:{code:'PERMISSION_DENIED'}})
+  })
+  it('fails closed for reviewer queue and decision without W08 platform CASL proof',async()=>{
+    const runtime=await import('./index')
+    const env={HYPERDRIVE_NEON_GOVERNANCE:{connectionString:'postgresql://test.local/luckread_governance'}}
+    const queue=await runtime.default.fetch(new Request('https://w06.internal/admin/rights-commercial-licenses',{headers:transport('reviewer_user','L7')}),env as never)
+    expect(queue.status).toBe(403)
+    const decision=await runtime.default.fetch(new Request('https://w06.internal/admin/rights-commercial-licenses/rlrq_request_000001/decision',{
+      method:'POST',headers:{...transport('reviewer_user','L7'),'content-type':'application/json','If-Match':'"v1"'},
+      body:JSON.stringify({decisionId:'rld_decision_000001',outcome:'APPROVED',reasonCode:'EVIDENCE_VERIFIED',evidenceRefs:['review:evidence'],expectedVersion:1,effectiveAt:'2026-12-01T00:00:00.000Z',expiresAt:null}),
+    }),env as never)
+    expect(decision.status).toBe(403)
+  })
+})

@@ -15,6 +15,7 @@ import {
   type ModerationCaseDetailReadStore,
 } from '../moderation-case-detail-read-store-postgres.js'
 import { createPostgresModerationDecisionWriteStore } from '../moderation-decision-write-store-postgres.js'
+import { createPostgresRightsLicenseLifecycleStore } from '../rights-commercial-license-lifecycle-store-postgres.js'
 import type { ModerationDecisionWriteStore } from '../moderation-decision-write-store-postgres.js'
 
 export type W06ModerationDatabaseRuntimeEnv = Readonly<{
@@ -28,6 +29,7 @@ const reportStores = new WeakMap<object, ModerationReportWriteStore>()
 const auditEventStores = new WeakMap<object, AuditEventStore>()
 const caseDetailStores = new WeakMap<object, ModerationCaseDetailReadStore>()
 const decisionWriteStores = new WeakMap<object, ModerationDecisionWriteStore>()
+const rightsLicenseLifecycleStores = new WeakMap<object, ReturnType<typeof createPostgresRightsLicenseLifecycleStore>>()
 
 function validateHyperdriveConnectionString(value: unknown): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > 4096) {
@@ -227,4 +229,18 @@ export async function closeW06ModerationPostgresRuntimeForTest(
 
   const pool = await pending
   await pool.end()
+}
+
+
+/** W06-owned exact-scope rights application and independent review lifecycle. */
+export function getW06RightsLicenseLifecycleStore(env: W06ModerationDatabaseRuntimeEnv) {
+  const binding = env.HYPERDRIVE_NEON_GOVERNANCE
+  if (!binding || typeof binding !== 'object') {
+    throw new Error('W06_HYPERDRIVE_NEON_GOVERNANCE_BINDING_REQUIRED')
+  }
+  const cached = rightsLicenseLifecycleStores.get(binding)
+  if (cached) return cached
+  const store = createPostgresRightsLicenseLifecycleStore(getW06ModerationPostgresPool(env))
+  rightsLicenseLifecycleStores.set(binding, store)
+  return store
 }

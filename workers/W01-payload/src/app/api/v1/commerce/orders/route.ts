@@ -40,7 +40,9 @@ export async function POST(request: Request): Promise<Response> {
     const checkoutInput = parsed.value as Record<string, unknown>
     if (Object.keys(checkoutInput).some((key) => !['buyerMarketCode', 'items'].includes(key))) return orderAdapterError(400, 'VALIDATION_FAILED', 'Order request contains unsupported fields')
     const buyerMarketCode = validateBuyerMarketCode(checkoutInput.buyerMarketCode)
-    if (!buyerMarketCode || !Array.isArray(checkoutInput.items)) return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid buyer billing country/region and order items are required')
+    if (!buyerMarketCode || !Array.isArray(checkoutInput.items)) {
+      return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid buyer billing country/region and order items are required')
+    }
 
     const w07Response = await callW07Subscription({
       request,

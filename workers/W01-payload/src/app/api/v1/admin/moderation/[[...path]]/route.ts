@@ -51,8 +51,8 @@ async function readBoundedJson(request: Request, maxBytes: number): Promise<Boun
 }
 
 type RequiredModerationPermission = Readonly<{
-  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'provider.capability.review' | 'jurisdiction.policy.manage'
-  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'ProviderCapabilityReview' | 'JurisdictionPolicy'
+  permission: 'moderation.queue.read' | 'moderation.case.read' | 'moderation.decide' | 'merchant.market.review' | 'jurisdiction.policy.review' | 'provider.capability.review' | 'jurisdiction.policy.manage' | 'rights_commercial_license.review'
+  resourceType: 'ModerationQueue' | 'ModerationCase' | 'MerchantMarketReview' | 'JurisdictionPolicyReview' | 'ProviderCapabilityReview' | 'JurisdictionPolicy' | 'RightsCommercialLicenseRequest'
   reviewerScope?: 'platform'
 }>
 
@@ -127,6 +127,20 @@ const resolvePath = (segments: string[] | undefined): {
     return { pathname: `/admin/provider-capability/reviews/${encodeURIComponent(parts[2])}/decision`, needsBody: true,
       permission: { permission: 'provider.capability.review', resourceType: 'ProviderCapabilityReview', reviewerScope: 'platform' } }
   }
+  if (parts.length === 2 && parts[0] === 'rights-commercial-licenses' && parts[1] === 'reviews') {
+    return {
+      pathname: '/admin/rights-commercial-licenses',
+      needsBody: false,
+      permission: { permission: 'rights_commercial_license.review', resourceType: 'RightsCommercialLicenseRequest', reviewerScope: 'platform' },
+    }
+  }
+  if (parts.length === 4 && parts[0] === 'rights-commercial-licenses' && parts[1] === 'reviews' && parts[3] === 'decision') {
+    return {
+      pathname: `/admin/rights-commercial-licenses/${encodeURIComponent(parts[2])}/decision`,
+      needsBody: true,
+      permission: { permission: 'rights_commercial_license.review', resourceType: 'RightsCommercialLicenseRequest', reviewerScope: 'platform' },
+    }
+  }
   if (parts.length === 2 && parts[0] === 'merchant-market' && parts[1] === 'reviews') {
     return {
       pathname: '/admin/merchant-market/reviews',
@@ -196,7 +210,7 @@ async function authorizeModerationRequest(
     result.resourceType !== required.resourceType ||
     result.policyVersion !== 'casl-l0-l8-v1' ||
     result.layer !== principal.layer ||
-    (['merchant.market.review', 'jurisdiction.policy.review', 'provider.capability.review', 'jurisdiction.policy.manage'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
+    (['merchant.market.review', 'jurisdiction.policy.review', 'provider.capability.review', 'jurisdiction.policy.manage', 'rights_commercial_license.review'].includes(required.permission) && !['L7','L8'].includes(principal.layer))
   ) {
     return jsonError(503, 'SERVICE_UNAVAILABLE', 'Authorization service unavailable')
   }
@@ -295,7 +309,7 @@ export async function POST(request: Request, context: { params: Promise<{ path?:
   if (!(parts.length === 2 && parts[0] === 'jurisdiction-policy' && parts[1] === 'drafts') &&
       !(parts.length === 3 && parts[0] === 'provider-capability' && parts[1] === 'reviews' && parts[2] === 'submit') &&
       !(parts.length === 3 && parts[0] === 'jurisdiction-policy' && parts[1] === 'approvals' && parts[2] === 'consume') &&
-      !((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && (parts[0] === 'merchant-market' || parts[0] === 'jurisdiction-policy' || parts[0] === 'provider-capability') && parts[1] === 'reviews' && parts[3] === 'decision'))) {
+      !((parts.length === 3 && parts[2] === 'decision') || (parts.length === 4 && (parts[0] === 'merchant-market' || parts[0] === 'jurisdiction-policy' || parts[0] === 'provider-capability' || parts[0] === 'rights-commercial-licenses') && parts[1] === 'reviews' && parts[3] === 'decision'))) {
     return jsonError(404, 'NOT_FOUND', 'Moderation route not found')
   }
   return run(request, { params: Promise.resolve({ path: parts }) })

@@ -250,7 +250,8 @@ describe('W03 content contract core', () => {
       } as never),
     })
     let providerStatus = 200;
-    let allowed = false;
+    let membershipAllowed = false;
+    let purchaseAllowed = false;
     let reasonOverride: string | null = null;
     let providerCalls = 0;
     const allowLimiter = { limit: async () => ({ success: true }) };
@@ -261,7 +262,10 @@ describe('W03 content contract core', () => {
           const forwarded = input instanceof Request ? input : new Request(input, init);
           expect(forwarded.headers.get('X-LuckRead-Caller')).toBe('W03');
           expect(forwarded.headers.get('X-LuckRead-Principal-User-Id')).toBe('reader_user');
-          expect(await forwarded.json()).toEqual({ entitlementKey: 'creator.membership', resourceScopeType: 'CREATOR', resourceScopeId: 'creator_1' });
+          const body = await forwarded.json() as Record<string, unknown>;
+          expect(body).toMatchObject({ resourceScopeId: body.resourceScopeType === 'CONTENT' ? 'content_member_1' : 'creator_1' });
+          expect(['creator.membership', 'content.purchase']).toContain(body.entitlementKey);
+          const allowed = body.entitlementKey === 'creator.membership' ? membershipAllowed : purchaseAllowed;
           return Response.json({
             data: { allowed, reason: reasonOverride ?? (allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED') },
             requestId: 'req-membership-test',
@@ -279,6 +283,7 @@ describe('W03 content contract core', () => {
         'X-LuckRead-Correlation-Id': 'content-membership-check',
         'X-LuckRead-Principal-User-Id': 'reader_user',
         'X-LuckRead-Principal-Layer': 'L2',
+        'X-LuckRead-Resolved-Buyer-Market': 'US-CA',
       },
     });
 
@@ -294,9 +299,9 @@ describe('W03 content contract core', () => {
       mediaRefs: [],
       coverRef: null,
     });
-    expect(providerCalls).toBe(1);
+    expect(providerCalls).toBe(2);
 
-    allowed = true;
+    membershipAllowed = true;
     const entitled = await neonWorker.fetch(makeRequest(), env);
     expect(entitled.status).toBe(200);
     await expect(entitled.json()).resolves.toMatchObject({
@@ -307,7 +312,7 @@ describe('W03 content contract core', () => {
       mediaRefs: ['https://img.luckread.com/private-image.webp'],
       coverRef: 'https://img.luckread.com/private-cover.webp',
     });
-    expect(providerCalls).toBe(2);
+    expect(providerCalls).toBe(3);
 
     reasonOverride = 'GRANT_REQUIRED';
     const contradictory = await neonWorker.fetch(makeRequest(), env);
@@ -315,7 +320,7 @@ describe('W03 content contract core', () => {
     await expect(contradictory.json()).resolves.toMatchObject({
       error: { code: 'SERVICE_UNAVAILABLE' },
     });
-    expect(providerCalls).toBe(3);
+    expect(providerCalls).toBe(4);
 
     reasonOverride = null;
     providerStatus = 503;
@@ -324,7 +329,7 @@ describe('W03 content contract core', () => {
     await expect(unavailable.json()).resolves.toMatchObject({
       error: { code: 'SERVICE_UNAVAILABLE' },
     });
-    expect(providerCalls).toBe(4);
+    expect(providerCalls).toBe(5);
   });
 
   it('does not let a public content record expose bytes also referenced by another membership-only record', async () => {
@@ -350,7 +355,7 @@ describe('W03 content contract core', () => {
       updated_at: '2026-10-29T00:00:00.000Z',
     }
     const memberReferenceRows = [
-      { owner_user_id: 'private_owner', creator_id: 'private_creator' },
+      { content_id: 'private_article_1', owner_user_id: 'private_owner', creator_id: 'private_creator' },
     ]
     const contextLookups: Array<{ bodyRef: string; limit: number }> = []
     const neonWorker = createW03ContentWorker({
@@ -364,7 +369,8 @@ describe('W03 content contract core', () => {
         },
       } as never),
     })
-    let allowed = false
+    let membershipAllowed = false
+    let purchaseAllowed = false
     let entitlementChecks = 0
     const allowLimiter = { limit: async () => ({ success: true }) }
     const env = {
@@ -373,12 +379,14 @@ describe('W03 content contract core', () => {
           entitlementChecks += 1
           const forwarded = input instanceof Request ? input : new Request(input, init)
           expect(forwarded.url).toContain('/internal/entitlements/decision')
-          expect(await forwarded.json()).toEqual({ entitlementKey: 'creator.membership', resourceScopeType: 'CREATOR', resourceScopeId: 'private_creator' })
+          const body = await forwarded.json() as Record<string, unknown>
+          const allowed = body.entitlementKey === 'creator.membership'
+            ? membershipAllowed
+            : body.entitlementKey === 'content.purchase' && body.resourceScopeType === 'CONTENT' &&
+              body.resourceScopeId === 'private_article_1' && body.resourceOwnerId === 'private_creator'
+              ? purchaseAllowed : false
           return Response.json({
-            data: {
-              allowed,
-              reason: allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED',
-            },
+            data: { allowed, reason: allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED' },
             requestId: 'req-shared-body-test',
           })
         },
@@ -396,6 +404,7 @@ describe('W03 content contract core', () => {
           'X-LuckRead-Correlation-Id': 'shared-body-reference-test',
           'X-LuckRead-Principal-User-Id': 'reader_user',
           'X-LuckRead-Principal-Layer': 'L2',
+          'X-LuckRead-Resolved-Buyer-Market': 'US-CA',
         },
       },
     )
@@ -408,10 +417,10 @@ describe('W03 content contract core', () => {
       accessGranted: false,
       bodyRef: '',
     })
-    expect(entitlementChecks).toBe(1)
+    expect(entitlementChecks).toBe(2)
     expect(contextLookups).toEqual([{ bodyRef, limit: 51 }])
 
-    allowed = true
+    membershipAllowed = true
     const entitled = await neonWorker.fetch(makeRequest(), env)
     expect(entitled.status).toBe(200)
     await expect(entitled.json()).resolves.toMatchObject({
@@ -420,7 +429,14 @@ describe('W03 content contract core', () => {
       accessGranted: true,
       bodyRef,
     })
-    expect(entitlementChecks).toBe(2)
+    expect(entitlementChecks).toBe(3)
+
+    membershipAllowed = false
+    purchaseAllowed = true
+    const purchased = await neonWorker.fetch(makeRequest(), env)
+    expect(purchased.status).toBe(200)
+    await expect(purchased.json()).resolves.toMatchObject({ contentId: 'content_public_1', accessGranted: true, bodyRef })
+    expect(entitlementChecks).toBe(5)
   })
 
   it('serves bookmarked contents only through authenticated W01 transport', async () => {
@@ -2833,6 +2849,38 @@ describe('W03 Neon canonical content detail access behavior', () => {
       ['member-article', 'reader_1'],
       ['member-article', 'reader_1'],
     ])
+  })
+
+  it('unlocks member-gated content only with an exact single-content purchase grant', async () => {
+    const row = {
+      id: 'content_paid_article_1',
+      content_type: 'article' as const,
+      owner_user_id: 'creator_owner_user',
+      creator_id: 'creator_canonical_1',
+      ip_id: null,
+      state: 'PUBLISHED' as const,
+      scheduled_at: null,
+      access_mode: 'MEMBERS_ONLY' as const,
+      version: 1, revision: 1, slug: 'paid-article', title: 'Paid article body title',
+      body_ref: 'paid-body-ref', media_refs_json: '["paid-image-ref"]', cover_ref: 'paid-cover-ref',
+      media_warning: null, etag: 'W/"1"', created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-01T00:00:00.000Z',
+    }
+    const readStore = { async getContent() { return row } }
+    const membership = async () => false
+    const purchase = async (creatorId: string, contentId: string) => {
+      expect(creatorId).toBe('creator_canonical_1')
+      expect(contentId).toBe('content_paid_article_1')
+      return true
+    }
+    const unlocked = await getContent(readStore as never, 'paid-article', 'reader_1', membership, purchase)
+    expect(unlocked).toMatchObject({
+      accessGranted: true, title: 'Paid article body title', bodyRef: 'paid-body-ref',
+      mediaRefs: ['paid-image-ref'], coverRef: 'paid-cover-ref',
+    })
+    const denied = await getContent(readStore as never, 'paid-article', 'reader_2', membership, async () => false)
+    expect(denied).toMatchObject({
+      accessGranted: false, title: '会员专享内容', bodyRef: '', mediaRefs: [], coverRef: null,
+    })
   })
 
   it('fails closed when the Neon content detail reader is unavailable', async () => {

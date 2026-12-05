@@ -34,6 +34,7 @@ import {
   type PublicContentListReadStore,
 } from './content-runtime.js'
 import { normalizePreflightInput, preflightContent } from './publish-preflight.js'
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 import type {
   PublishedMediaReferenceReadStore,
   W03PublishedMediaReferenceRuntimeEnv,
@@ -274,6 +275,67 @@ const resolveCreatorMembershipAccess = async (
         entitlementKey: 'creator.membership',
         resourceScopeType: 'CREATOR',
         resourceScopeId: creatorId,
+      }),
+      signal: AbortSignal.timeout(3_000),
+    }))
+  } catch {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  if (!response.ok) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  let payload: unknown
+  try { payload = await response.json() } catch {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  const data = (payload as { data?: unknown }).data
+  if (!data || typeof data !== 'object' || Array.isArray(data) ||
+      typeof (data as { allowed?: unknown }).allowed !== 'boolean' ||
+      !['GRANT_ACTIVE', 'GRANT_REQUIRED', 'RECONCILIATION_REQUIRED'].includes(String((data as { reason?: unknown }).reason))) {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  const decision = data as { allowed: boolean; reason: string }
+  if ((decision.allowed && decision.reason !== 'GRANT_ACTIVE') ||
+      (!decision.allowed && decision.reason === 'GRANT_ACTIVE')) {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  return decision.allowed
+}
+
+
+const resolveSingleContentPurchaseAccess = async (
+  request: Request,
+  env: Env,
+  subscriberId: string,
+  creatorId: string,
+  contentId: string,
+): Promise<boolean> => {
+  const service = env.W07_SUBSCRIPTION
+  if (!service) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
+  const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+  const buyerMarketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
+  if (!correlationId || !layer) throw new ContentRuntimeError('UNAUTHENTICATED', 401)
+  if (!isCatalogMarketCode(buyerMarketCode)) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  let response: Response
+  try {
+    response = await service.fetch(new Request('https://luckread-w07.internal/internal/entitlements/decision', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'X-LuckRead-Caller': 'W03',
+        'X-LuckRead-Transport-Version': '1.0',
+        'X-LuckRead-Correlation-Id': correlationId,
+        'X-LuckRead-Principal-User-Id': subscriberId,
+        'X-LuckRead-Principal-Layer': layer,
+        'X-LuckRead-Resolved-Buyer-Market': buyerMarketCode,
+      },
+      body: JSON.stringify({
+        entitlementKey: 'content.purchase',
+        resourceScopeType: 'CONTENT',
+        resourceScopeId: contentId,
+        resourceOwnerId: creatorId,
       }),
       signal: AbortSignal.timeout(3_000),
     }))
@@ -850,6 +912,9 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
             ? (creatorId) => resolveCreatorMembershipAccess(request, env, viewerUserId, creatorId)
             : undefined,
           mediaReferenceReadStore,
+          viewerUserId
+            ? (creatorId, contentId) => resolveSingleContentPurchaseAccess(request, env, viewerUserId, creatorId, contentId)
+            : undefined,
         )
         return json({ data: access, requestId: createRequestId() })
       }
@@ -1466,6 +1531,9 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
           path.id,
           principalUserId,
           resolveMembership,
+          principalUserId
+            ? (creatorId, contentId) => resolveSingleContentPurchaseAccess(request, env, principalUserId, creatorId, contentId)
+            : undefined,
         )
         if (url.searchParams.get('bodyContext') === '1') {
           // A body object can be referenced by more than one content record.
@@ -1480,8 +1548,15 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
             if (rows.length > 50) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
             for (const row of rows) {
               if (principalUserId && principalUserId === row.owner_user_id) continue
-              if (!principalUserId || !row.creator_id || !resolveMembership ||
-                  !(await resolveMembership(row.creator_id))) {
+              if (!principalUserId || !row.creator_id || !resolveMembership) {
+                bodyReferenceAllowed = false
+                break
+              }
+              const member = await resolveMembership(row.creator_id)
+              const purchased = !member
+                ? await resolveSingleContentPurchaseAccess(request, env, principalUserId, row.creator_id, row.content_id)
+                : false
+              if (!member && !purchased) {
                 bodyReferenceAllowed = false
                 break
               }

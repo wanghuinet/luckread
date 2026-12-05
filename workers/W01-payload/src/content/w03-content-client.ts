@@ -2,6 +2,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { TrafficLimitError, enforcePublicReadRateLimit, rateLimitResponse } from '../auth/traffic-limit.js'
 import { getBetterAuthPrincipal, W02AuthClientError } from '../auth/w02-session-client.js'
 import { callW08Creator, W08CreatorClientError } from '../auth/w08-creator-client.js'
+import { isCatalogMarketCode } from '../../../../contracts/market/global-jurisdiction-code-runtime.js'
 
 type W03ContentService = {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
@@ -25,6 +26,19 @@ const errorResponse = (status: number, code: string, message: string) =>
     { error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` },
     { status, headers: { 'cache-control': 'no-store' } },
   )
+
+function resolveTrustedBuyerMarketForContent(request: Request): string | null {
+  const edge = (request as Request & { cf?: { country?: unknown; regionCode?: unknown } }).cf
+  const rawCountry = typeof edge?.country === 'string' ? edge.country : request.headers.get('cf-ipcountry')
+  const country = rawCountry?.trim().toUpperCase() ?? ''
+  if (!/^[A-Z]{2}$/.test(country)) return null
+  const rawRegion = typeof edge?.regionCode === 'string' ? edge.regionCode.trim().toUpperCase() : ''
+  if (/^[A-Z0-9]{1,3}$/.test(rawRegion)) {
+    const regionalMarket = country + '-' + rawRegion
+    if (isCatalogMarketCode(regionalMarket)) return regionalMarket
+  }
+  return isCatalogMarketCode(country) ? country : null
+}
 
 async function getW03Service(): Promise<W03ContentService> {
   const context = await getCloudflareContext({ async: true })
@@ -113,6 +127,9 @@ export async function callW03Content(input: {
     'X-LuckRead-Correlation-Id':
       input.request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID(),
   })
+
+  const resolvedBuyerMarket = resolveTrustedBuyerMarketForContent(input.request)
+  if (resolvedBuyerMarket) headers.set('X-LuckRead-Resolved-Buyer-Market', resolvedBuyerMarket)
 
   if (input.principal?.userId) {
     headers.set('X-LuckRead-Principal-User-Id', input.principal.userId)

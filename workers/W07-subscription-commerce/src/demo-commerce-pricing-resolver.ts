@@ -1,6 +1,6 @@
 /// <reference types="@cloudflare/workers-types" />
 
-import { resolveCommerceOrderItems } from './order-item-resolution.js';
+import { resolveCommerceOrderItems, type ResolvedCommerceOrderItems } from './order-item-resolution.js';
 import type { AuthoritativelyPricedOrder } from './order-persistence.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
 import { applyDemoTaxPricing, isDemoPricingEnabled } from './demo-tax-pricing.js';
@@ -10,6 +10,7 @@ import {
   getW07MembershipPostgresPool,
   type W07MembershipDatabaseRuntimeEnv,
 } from './neon/membership-database-runtime.js';
+import { getW07PaymentWebhookPostgresPool, type W07PaymentMethodReadRuntimeEnv } from './neon/payment-method-read-runtime.js';
 
 export type DemoCommercePricingEnv = Readonly<{
   HYPERSWITCH_ENVIRONMENT?: string | null;
@@ -24,10 +25,12 @@ export type DemoCommercePricingEnv = Readonly<{
   TAXJAR_DEMO_TO_CITY?: string | null;
   TAXJAR_DEMO_TO_STATE?: string | null;
   TAXJAR_DEMO_TO_ZIP?: string | null;
-}> & W07MembershipDatabaseRuntimeEnv;
+}> & W07MembershipDatabaseRuntimeEnv & W07PaymentMethodReadRuntimeEnv;
 
 type DemoCommercePricingDependencies = Readonly<{
   getMembershipPostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
+  getFinancePostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
+  resolvedItems?: ResolvedCommerceOrderItems;
   resolveItems?: typeof resolveCommerceOrderItems;
   applyTaxJar?: typeof applyTaxJarSandboxPricing;
 }>;
@@ -64,8 +67,11 @@ export async function resolveDemoCommercePricing(
   }
 
   const resolveItems = dependencies.resolveItems ?? resolveCommerceOrderItems;
-  const membershipStore = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
-  const resolved = await resolveItems(membershipStore, input);
+  const resolved = dependencies.resolvedItems ?? await resolveItems(
+    (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env),
+    (dependencies.getFinancePostgresPool ?? getW07PaymentWebhookPostgresPool)(env),
+    input,
+  );
 
   if (env.COMMERCE_DEMO_TAX_PROVIDER === 'synthetic') {
     return applyDemoTaxPricing(resolved);

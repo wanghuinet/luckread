@@ -184,6 +184,32 @@ describe('founding offer capacity reservation', () => {
     expect(update?.values[2]).toBe('2026-11-29T12:10:00.000Z');
   });
 
+  it('does not require a founding-seat reservation for a single-line paid article order', async () => {
+    const financeDb = {
+      async query<T extends Row = Row>(sql: string) {
+        expect(sql).toContain('LEFT JOIN order_lines ol');
+        expect(sql).toContain("AND ol.item_type = 'MEMBERSHIP_PLAN'");
+        return { rows: [{
+          order_id: 'ord_article_01', customer_id: 'buyer_1',
+          confirmed_at: '2026-11-29T12:10:00.000Z', order_currency: 'USD',
+          order_total_minor: '1200', payment_amount_minor: '1200', payment_currency: 'USD',
+          item_ref: null, item_version: null, quantity: null, unit_amount_minor: null,
+          line_total_minor: null, offer_kind: null, reservation_id: null,
+          snapshot_plan_id: null, snapshot_plan_version: null, snapshot_currency: null,
+          price_mode: null, price_minor: null, selected_amount_minor: null,
+          minimum_price_minor: null, maximum_price_minor: null, founding_capacity: null,
+          order_line_count: '1',
+        }] as T[], rowCount: 1 };
+      },
+      async connect() { throw new Error('single-article path does not access reservation rows'); },
+    } as unknown as W07WebhookPostgresPool;
+    await expect(commitFoundingReservationForVerifiedPayment(
+      {} as W07WebhookPostgresPool, financeDb, 'pay_' + 'f'.repeat(26),
+      'merchant_test', 'evt_payment_succeeded_article',
+      new Date('2026-11-29T12:30:00.000Z'),
+    )).resolves.toBeNull();
+  });
+
   it('rejects a payment confirmed after the reservation expired', async () => {
     const client = new FakeClient((sql) => {
       if (sql.includes('FROM membership_founding_reservations WHERE reservation_id')) return [heldRow];

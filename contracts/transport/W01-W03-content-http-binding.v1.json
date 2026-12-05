@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/transport/W01-W03-content-http-binding.v1.json",
   "title": "1.0 W01 to W03 Content Internal HTTP Binding",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "status": "CONTRACTED_PARTIAL",
   "caller": {
     "logicalWorker": "W01",
@@ -172,7 +172,8 @@
     "forwardedConventions": [
       "W01 forwards If-Match and Idempotency-Key exactly when the public operation requires them.",
       "W01 does not forward end-user Authorization credentials to W03.",
-      "W03 treats missing/invalid caller or required principal headers as fail-closed transport/authentication failure."
+      "W03 treats missing/invalid caller or required principal headers as fail-closed transport/authentication failure.",
+      "W01 derives X-LuckRead-Resolved-Buyer-Market from Cloudflare edge country/region context and never forwards a public caller-supplied copy."
     ],
     "verifiedCreator": {
       "header": "X-LuckRead-Verified-Creator-Id",
@@ -186,6 +187,12 @@
       "requiredCaller": "X-LuckRead-Caller=W01",
       "transportVersion": "1.0",
       "credentialPolicy": "No Authorization, Cookie, user principal, or verified-creator headers are forwarded on either background operation."
+    },
+    "resolvedBuyerMarket": {
+      "header": "X-LuckRead-Resolved-Buyer-Market",
+      "requiredFor": "Single-content purchase access recheck through W03 -> W07",
+      "source": "W01 derives the current country and supported region from Cloudflare request.cf; cf-ipcountry is the trusted edge fallback. Public caller-supplied X-LuckRead-Resolved-Buyer-Market is never forwarded.",
+      "failClosed": true
     }
   },
   "failurePolicy": {

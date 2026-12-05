@@ -89,6 +89,38 @@
       "auditRequired": true
     },
     {
+      "name": "article.offer.create.own",
+      "resource": "article_offer",
+      "action": "create",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "article.offer.publish.own",
+      "resource": "article_offer",
+      "action": "publish",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "article.offer.suspend.own",
+      "resource": "article_offer",
+      "action": "suspend",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "article.offer.update.own",
+      "resource": "article_offer",
+      "action": "update",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
       "name": "audit.read.any",
       "resource": "audit",
       "action": "read",
@@ -334,13 +366,6 @@
       "scope": "own"
     },
     {
-      "name": "entitlement.read",
-      "resource": "entitlement",
-      "action": "read",
-      "minLayer": "L2",
-      "scope": "own"
-    },
-    {
       "name": "entitlement.grant.complimentary",
       "resource": "entitlement",
       "action": "grant_complimentary",
@@ -348,6 +373,13 @@
       "scope": "platform",
       "sensitive": true,
       "auditRequired": true
+    },
+    {
+      "name": "entitlement.read",
+      "resource": "entitlement",
+      "action": "read",
+      "minLayer": "L2",
+      "scope": "own"
     },
     {
       "name": "feature_flag.manage",
@@ -772,6 +804,23 @@
       "name": "revision.restore.own",
       "resource": "revision",
       "action": "restore",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "rights_commercial_license.review",
+      "resource": "rights_commercial_license",
+      "action": "review",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
+      "auditRequired": true
+    },
+    {
+      "name": "rights_commercial_license.submit",
+      "resource": "rights_commercial_license",
+      "action": "submit",
       "minLayer": "L3",
       "scope": "own",
       "auditRequired": true

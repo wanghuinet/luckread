@@ -131,6 +131,75 @@ describe('W07 refund source grant reconciliation', () => {
     ])
   })
 
+  it('refunds the exact content-scoped single-article grant after a full refund', async () => {
+    const offerId = 'aof_' + 'd'.repeat(64);
+    const sourceId = 'commerce-order:' + refund.order_id + ':line:line_1';
+    const snapshot = {
+      offerId, offerVersion: 2, contentId: 'content_article_1', contentVersion: '7',
+      creatorId: 'creator_1', sellerRole: 'CREATOR', sellerId: 'creator_1',
+      entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
+      rightsDecisionId: 'rights_1', rightsDecisionVersion: 3,
+    };
+    const contentLine = {
+      order_line_id: 'line_1', item_type: 'SINGLE_ARTICLE', item_ref: offerId,
+      item_version: '2', item_snapshot_json: JSON.stringify(snapshot),
+      quantity: '1', line_total_minor: '300',
+    };
+    const contentGrant = {
+      grant_id: 'grant_content_1', status: 'ACTIVE', version: '2',
+      source_type: 'SINGLE_CONTENT_PURCHASE', source_id: sourceId,
+      beneficiary_id: 'user_1', owner_type: 'CREATOR', owner_id: 'creator_1',
+      entitlement_key: 'content.purchase', resource_scope_type: 'CONTENT',
+      resource_scope_id: 'content_article_1',
+    };
+    const fake = pool({ lines: [contentLine], grants: [contentGrant] });
+    const result = await reconcileSucceededRefundSourceGrants(
+      fake.finance, fake.membership, refund.refund_id, '2026-12-03T12:00:00.000Z',
+    );
+    expect(result).toEqual({ outcome: 'APPLIED', grantCount: 1 });
+    expect(transitionEntitlementGrant).toHaveBeenCalledWith(fake.membership, expect.objectContaining({
+      grantId: 'grant_content_1', expectedVersion: 2, status: 'REFUNDED',
+      idempotencyKey: 'refund-source-grant:' + refund.refund_id + ':grant_content_1',
+    }));
+  });
+
+  it('revokes the exact content-scoped single-article grant after a lost full-order dispute', async () => {
+    const offerId = 'aof_' + 'd'.repeat(64);
+    const sourceId = 'commerce-order:' + refund.order_id + ':line:line_1';
+    const snapshot = {
+      offerId, offerVersion: 2, contentId: 'content_article_1', contentVersion: '7',
+      creatorId: 'creator_1', sellerRole: 'CREATOR', sellerId: 'creator_1',
+      entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
+      rightsDecisionId: 'rights_1', rightsDecisionVersion: 3,
+    };
+    const contentLine = {
+      order_line_id: 'line_1', item_type: 'SINGLE_ARTICLE', item_ref: offerId,
+      item_version: '2', item_snapshot_json: JSON.stringify(snapshot),
+      quantity: '1', line_total_minor: '300',
+    };
+    const contentGrant = {
+      grant_id: 'grant_content_1', status: 'ACTIVE', version: '2',
+      source_type: 'SINGLE_CONTENT_PURCHASE', source_id: sourceId,
+      beneficiary_id: 'user_1', owner_type: 'CREATOR', owner_id: 'creator_1',
+      entitlement_key: 'content.purchase', resource_scope_type: 'CONTENT',
+      resource_scope_id: 'content_article_1',
+    };
+    const fake = pool({ lines: [contentLine], grants: [contentGrant] });
+    const result = await reconcileLostDisputeSourceGrants(
+      fake.finance, fake.membership, 'pay_' + 'c'.repeat(26), 'merchant_1',
+      300, 'USD', '2026-12-03T12:00:00.000Z',
+    );
+    expect(result).toEqual({ outcome: 'APPLIED', grantCount: 1 });
+    const disputeLineQuery = fake.calls.find(call => call.sql.includes('FROM order_lines'));
+    expect(disputeLineQuery?.sql).toContain('item_ref');
+    expect(disputeLineQuery?.sql).toContain('item_version');
+    expect(disputeLineQuery?.sql).toContain('item_snapshot_json');
+    expect(transitionEntitlementGrant).toHaveBeenCalledWith(fake.membership, expect.objectContaining({
+      grantId: 'grant_content_1', expectedVersion: 2, status: 'REVOKED',
+      idempotencyKey: 'dispute-lost-source-grant:' + 'pay_' + 'c'.repeat(26) + ':grant_content_1',
+    }));
+  });
+
   it('does not revoke a membership grant for partial or mismatched chargebacks', async () => {
     const partial = pool({ payment: [{
       order_id: refund.order_id, customer_id: refund.customer_id, merchant_id: 'merchant_1',

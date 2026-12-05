@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json",
+  "title": "W07 D1-04 Single Article Order Line Type Schema",
+  "version": "1.0.0",
+  "status": "W07_SINGLE_ARTICLE_ORDER_LINE_TYPE_POSTGRES18_REHEARSAL_PASSED",
+  "domainId": "D1-04",
+  "logicalOwnerWorker": "W07",
+  "databaseName": "luckread_finance",
+  "purpose": "Admit the contract-defined SINGLE_ARTICLE immutable order line classification without changing order/payment table ownership or adding new tables.",
+  "entities": [
+    {
+      "name": "OrderLine",
+      "table": "order_lines",
+      "column": "item_type",
+      "allowedValues": [
+        "CONTENT",
+        "SINGLE_ARTICLE",
+        "MEMBERSHIP_PLAN",
+        "DIGITAL_GOOD",
+        "BUNDLE"
+      ],
+      "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql"
+    }
+  ],
+  "sourceContracts": [
+    "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+  ],
+  "approvalAuthority": "W07",
+  "topologyConstraints": {
+    "newWorker": false,
+    "newDatabase": false,
+    "newQueue": false,
+    "newServiceBinding": false,
+    "crossDomainForeignKeys": 0
+  },
+  "target": {
+    "domainId": "D1-04",
+    "databaseName": "luckread_finance",
+    "cloudflareD1DatabaseUuid": "9bfb89a5-fbb5-45b1-a2ee-eab674b0d736",
+    "cloudflareD1DatabaseName": "unimportant",
+    "binding": "D1_04",
+    "postgresMajor": 18,
+    "remoteSchemaApplied": false,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W07",
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql"
+  },
+  "scope": {
+    "migrationKind": "NEW_W07_POSTGRESQL_CONSTRAINT_ONLY_SCHEMA_SLICE",
+    "includedTables": [],
+    "includedSourceMigrations": [],
+    "targetTable": "order_lines",
+    "targetColumn": "item_type",
+    "allowedValues": [
+      "CONTENT",
+      "SINGLE_ARTICLE",
+      "MEMBERSHIP_PLAN",
+      "DIGITAL_GOOD",
+      "BUNDLE"
+    ]
+  },
+  "schema": {
+    "tables": {},
+    "totals": {
+      "tables": 0,
+      "explicitIndexes": 0,
+      "triggers": 0,
+      "triggerFunctions": 0,
+      "foreignKeys": 0
+    }
+  },
+  "verification": {
+    "noRemoteOperations": [
+      "no remote Neon DDL",
+      "no Cloudflare D1 writes",
+      "no business data import",
+      "no production cutover"
+    ],
+    "localRehearsalEvidence": {
+      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 47348446547,
+      "verifiedHeadSha": "d7aa66474c51bc0b52a2020a10380056a54673a5",
+      "artifactId": 15849611197,
+      "artifactSha256": "sha256:1ed4577c0a5cf0d291ac45b740de022480c8dce70a508bacffd865464effbc8d",
+      "catalog": {
+        "tables": 28,
+        "businessRows": 0
+      },
+      "fixtureRowsAfterRollback": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    }
+  },
+  "safety": {
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  }
+}

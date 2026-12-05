@@ -19,7 +19,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const manifest = JSON.parse(readFileSync(resolve(root, 'contracts/database/neon-d1-04-shared-migration-manifest.v1.json'), 'utf8'))
 const readSource = (relativePath) => {
   const source = readFileSync(resolve(root, relativePath), 'utf8')
-  if (!['contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json','contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json'].includes(relativePath)) return source
+  if (!['contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json','contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json','contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json'].includes(relativePath)) return source
   const contract = JSON.parse(source)
   // Structural planner fixture only; production status remains PENDING until PG18 rehearsal.
   contract.status = 'W07_D1_04_SCHEMA_REHEARSAL_PASSED_TEST_FIXTURE'
@@ -31,11 +31,11 @@ const url = (overrides = '') =>
   'postgresql://neondb_owner:local-test-only@' + host +
   '/luckread_finance?sslmode=require&channel_binding=require' + overrides
 
-test('D1-04 plan includes six translated slices and the native W07 Merchant/Seller schema slice', () => {
+test('D1-04 plan includes ten ordered W07 migration slices including PAID_ARTICLE market admission', () => {
   assert.equal(manifest.domainId, 'D1-04')
   assert.equal(manifest.databaseName, 'luckread_finance')
   assert.equal(manifest.cloudflareD1DatabaseUuid, '9bfb89a5-fbb5-45b1-a2ee-eab674b0d736')
-  assert.equal(plan.entries.length, 8)
+  assert.equal(plan.entries.length, 10)
   assert.ok(plan.entries.every((item) => item.entry.ownerWorker === 'W07'))
   assert.equal(plan.tables.length, 24)
   assert.equal(plan.indexes.length, 44)
@@ -135,7 +135,7 @@ function ledgerRow(index) {
 test('D1-04 ledger accepts only an exact ordered manifest prefix', () => {
   assert.equal(assertD104LedgerRows(manifest, plan, []).length, 0)
   assert.equal(assertD104LedgerRows(manifest, plan, [ledgerRow(0)]).length, 1)
-  assert.equal(assertD104LedgerRows(manifest, plan, manifest.entries.map((_, index) => ledgerRow(index))).length, 8)
+  assert.equal(assertD104LedgerRows(manifest, plan, manifest.entries.map((_, index) => ledgerRow(index))).length, 10)
 })
 
 test('D1-04 ledger rejects domain contamination, wrong order, owner drift and checksum drift', () => {

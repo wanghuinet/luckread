@@ -2,7 +2,7 @@ import { callW08Creator, W08CreatorClientError } from '../auth/w08-creator-clien
 import type { ContentPrincipal } from '../content/w03-content-client.js'
 import { isCatalogMarketCode } from '../../../../contracts/market/global-jurisdiction-code-runtime.js'
 
-/** Buyer-declared checkout routing fact; not proof of residence or tax residence. */
+/** Validate the client's market assertion; it is never the source of the trusted buyer market. */
 export function validateBuyerMarketCode(value: unknown): string | null {
   return typeof value === 'string' && value.length <= 11 && isCatalogMarketCode(value) ? value : null
 }

@@ -25,7 +25,7 @@ export interface ContentContextReadStore {
   listPublishedMembersOnlyBodyReferences(
     bodyRef: string,
     limit: number,
-  ): Promise<readonly { owner_user_id: string; creator_id: string | null }[]>
+  ): Promise<readonly { content_id: string; owner_user_id: string; creator_id: string | null }[]>
 }
 
 type ContextRow = Record<string, unknown> & {
@@ -241,9 +241,9 @@ export function createPostgresContentContextReadStore(
           !Number.isSafeInteger(limit) || limit < 1 || limit > 51) {
         throw new ContentRuntimeError('VALIDATION_FAILED', 400)
       }
-      const rows = await queryRows<{ owner_user_id: string; creator_id: string | null }>(
+      const rows = await queryRows<{ content_id: string; owner_user_id: string; creator_id: string | null }>(
         database,
-        `SELECT owner_user_id, creator_id
+        `SELECT id AS content_id, owner_user_id, creator_id
            FROM contents
           WHERE body_ref = $1
             AND state = 'PUBLISHED'
@@ -251,7 +251,8 @@ export function createPostgresContentContextReadStore(
           LIMIT $2`,
         [bodyRefValue, limit],
       )
-      if (rows.some(row => typeof row.owner_user_id !== 'string' || !row.owner_user_id ||
+      if (rows.some(row => typeof row.content_id !== 'string' || !row.content_id ||
+          typeof row.owner_user_id !== 'string' || !row.owner_user_id ||
           (row.creator_id !== null && typeof row.creator_id !== 'string'))) {
         throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
       }

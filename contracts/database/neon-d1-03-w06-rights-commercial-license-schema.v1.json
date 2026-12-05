@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-rights-commercial-license-schema.v1.json",
+  "title": "LuckRead D1-03 W06 Rights Commercial License PostgreSQL Schema",
+  "version": "1.0.0",
+  "status": "LOCAL_POSTGRESQL_REHEARSAL_REQUIRED_REMOTE_APPLY_BLOCKED",
+  "target": {
+    "domainId": "D1-03",
+    "databaseName": "luckread_governance",
+    "postgresMajor": 18,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W06",
+    "entities": [
+      "RightsRecord",
+      "RightsCommercialLicense",
+      "RightsLicenseDecision"
+    ],
+    "postgresArtifact": "workers/W06-governance/src/neon-postgres-migrations/0005_w06_rights_commercial_license.sql"
+  },
+  "authority": {
+    "rights": "W06",
+    "content": "W03",
+    "commerce": "W07",
+    "audit": "W09"
+  },
+  "scope": {
+    "includedTables": [
+      "rights_records",
+      "rights_commercial_licenses",
+      "rights_license_decisions"
+    ],
+    "useCase": "SINGLE_ARTICLE_SALE",
+    "crossDomainForeignKeys": false
+  },
+  "tables": {
+    "rights_records": {
+      "columns": [
+        "rights_record_id",
+        "work_ref",
+        "content_version",
+        "claimant_ref",
+        "rights_basis",
+        "provenance_refs_json",
+        "verification_state",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "constraints": [
+        "provenance_refs_json must be a non-empty JSON array",
+        "claimant registration is not proof of ownership",
+        "verification_state must be VERIFIED before any license can approve"
+      ]
+    },
+    "rights_commercial_licenses": {
+      "columns": [
+        "license_id",
+        "rights_record_id",
+        "licensor_ref",
+        "licensee_ref",
+        "work_ref",
+        "content_version",
+        "use_case",
+        "territory_codes_json",
+        "effective_at",
+        "expires_at",
+        "status",
+        "evidence_refs_json",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "constraints": [
+        "only SINGLE_ARTICLE_SALE in this phase slice",
+        "territory and validity window are explicit",
+        "evidence_refs_json must be non-empty",
+        "no cross-domain foreign keys"
+      ]
+    },
+    "rights_license_decisions": {
+      "columns": [
+        "decision_id",
+        "license_id",
+        "license_version",
+        "work_ref",
+        "content_version",
+        "licensor_ref",
+        "use_case",
+        "territory_code",
+        "outcome",
+        "reason_code",
+        "evidence_version",
+        "effective_at",
+        "expires_at",
+        "created_at"
+      ],
+      "constraints": [
+        "append-only decision ledger",
+        "exact work/content-version/licensor/use-case/territory tuple",
+        "no decision can imply rights for another tuple"
+      ]
+    }
+  },
+  "indexes": [
+    "ix_rights_records_work_state",
+    "ix_rights_commercial_licenses_lookup",
+    "ix_rights_license_decisions_exact"
+  ],
+  "triggers": [
+    "rights_license_decisions_no_update",
+    "rights_license_decisions_no_delete"
+  ],
+  "verification": {
+    "status": "NOT_RUN",
+    "postgresMajor": 18,
+    "remoteNeonTouched": false,
+    "cloudflareD1Touched": false,
+    "businessRows": 0,
+    "productionCutoverAuthorized": false
+  },
+  "readiness": {
+    "implementation": "PARTIAL",
+    "localRehearsal": "PENDING",
+    "rightsL5L6Evidence": "PENDING",
+    "finalAdmission": "BLOCKED",
+    "remoteApply": "NOT_AUTHORIZED"
+  }
+}

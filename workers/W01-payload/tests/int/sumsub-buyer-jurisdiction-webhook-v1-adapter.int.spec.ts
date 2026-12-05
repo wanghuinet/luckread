@@ -17,7 +17,7 @@ describe('Sumsub buyer jurisdiction webhook adapter', () => {
     expect(verificationRoute).toContain('createBuyerJurisdictionVerificationSession({ request, principal })')
     expect(verificationRoute).not.toContain('request.json()')
     expect(client).toContain('/internal/buyer-jurisdiction/verification-session')
-    expect(client).toContain("'X-LuckRead-Principal-User-Id': input.principal.userId")
+    expect(client).toContain("headers.set('X-LuckRead-Principal-User-Id', input.principal.userId)")
   })
 
   it('bounds raw bytes at W01 and never parses or reserializes the provider payload', () => {

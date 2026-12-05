@@ -61,6 +61,7 @@ const requestFor = () => new Request('https://www.luckread.com/api/v1/commerce/o
   method: 'POST',
   headers: {
     'content-type': 'application/json',
+    'cf-ipcountry': 'SG',
     'Idempotency-Key': 'order-rate-limit-test-0001',
     Cookie: 'better-auth.session_token=test-session-cookie',
   },

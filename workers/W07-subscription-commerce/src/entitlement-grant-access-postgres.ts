@@ -5,6 +5,8 @@ export type EntitlementGrantAccessInput = Readonly<{
   entitlementKey: string
   resourceScopeType: 'CREATOR' | 'CONTENT' | 'COLLECTION' | 'GLOBAL'
   resourceScopeId: string
+  /** Canonical creator owner supplied by W03 after its content-authority lookup. Required for CONTENT grants. */
+  resourceOwnerId?: string
   now: string
 }>
 
@@ -36,15 +38,19 @@ const validDate = (value: unknown): value is string =>
 
 /**
  * W07 exposes only grant-derived facts. W03 remains the final content authority.
- * A creator-wide membership query is deliberately scoped to the exact creator
- * owner and resource scope; unsupported scope ownership fails closed.
+ * Creator-wide grants must match the exact creator owner and scope. A content
+ * grant is scoped to the exact content ID; its creator owner is retained as a
+ * separate seller/ownership fact and is validated by W03 against the canonical
+ * content record before W03 grants access. Unsupported scope ownership fails closed.
  */
 export async function decideEntitlementGrantAccess(
   pool: W07WebhookPostgresPool,
   input: EntitlementGrantAccessInput,
 ): Promise<EntitlementGrantAccessDecision> {
   if (!input.beneficiaryId || !input.entitlementKey || !input.resourceScopeId ||
-      !validDate(input.now) || input.resourceScopeType !== 'CREATOR') {
+      !validDate(input.now) ||
+      (input.resourceScopeType !== 'CREATOR' && input.resourceScopeType !== 'CONTENT') ||
+      (input.resourceScopeType === 'CONTENT' && (!input.resourceOwnerId || input.resourceOwnerId.length > 256))) {
     return { allowed: false, reason: 'RECONCILIATION_REQUIRED' }
   }
 
@@ -54,8 +60,8 @@ export async function decideEntitlementGrantAccess(
     'expires_at::text AS expires_at, status ' +
     'FROM membership_entitlement_grants ' +
     'WHERE beneficiary_id = $1 AND entitlement_key = $2 AND resource_scope_type = $3 ' +
-    'AND resource_scope_id = $4 ORDER BY grant_id LIMIT 101',
-    [input.beneficiaryId, input.entitlementKey, input.resourceScopeType, input.resourceScopeId],
+    'AND resource_scope_id = $4 AND ($5::text IS NULL OR owner_id = $5) ORDER BY grant_id LIMIT 101',
+    [input.beneficiaryId, input.entitlementKey, input.resourceScopeType, input.resourceScopeId, input.resourceOwnerId ?? null],
   )
 
   if (result.rows.length > 100) return { allowed: false, reason: 'RECONCILIATION_REQUIRED' }
@@ -67,7 +73,9 @@ export async function decideEntitlementGrantAccess(
     if (typeof row.grant_id !== 'string' || !row.grant_id || !sourceTypes.has(row.source_type) ||
         typeof row.source_id !== 'string' || !row.source_id || sourceKeys.has(sourceKey) || row.subject_id !== input.beneficiaryId ||
         row.beneficiary_id !== input.beneficiaryId || row.owner_type !== 'CREATOR' ||
-        row.owner_id !== input.resourceScopeId || row.entitlement_key !== input.entitlementKey ||
+        (input.resourceScopeType === 'CREATOR' && row.owner_id !== input.resourceScopeId) ||
+        (input.resourceScopeType === 'CONTENT' && (!input.resourceOwnerId || row.owner_id !== input.resourceOwnerId)) ||
+        row.entitlement_key !== input.entitlementKey ||
         row.resource_scope_type !== input.resourceScopeType ||
         row.resource_scope_id !== input.resourceScopeId || !statuses.has(row.status) ||
         !validDate(row.effective_at) ||

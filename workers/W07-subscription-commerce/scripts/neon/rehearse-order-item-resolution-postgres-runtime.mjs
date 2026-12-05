@@ -84,7 +84,7 @@ try {
   await insertPlan(missingVersionPlanId, { currentVersion: 2, status: 'ACTIVE', visibility: 'PUBLIC' })
   await insertVersion(missingVersionPlanId, 1, 'Incomplete Supporter', 1200)
 
-  const resolved = await resolveCommerceOrderItems(database, {
+  const resolved = await resolveCommerceOrderItems(database, database, {
     items: [{ itemRef: planId, quantity: 1 }],
   })
   assert.equal(resolved.currency, 'USD')
@@ -100,28 +100,28 @@ try {
   checks.ignoresHistoricalPriceVersion = true
 
   await assert.rejects(
-    resolveCommerceOrderItems(database, { items: [{ itemRef: privatePlanId, quantity: 1 }] }),
+    resolveCommerceOrderItems(database, database, { items: [{ itemRef: privatePlanId, quantity: 1 }] }),
     (error) => error instanceof SubscriptionRuntimeError &&
       error.code === 'RESOURCE_NOT_FOUND' && error.status === 404,
   )
   checks.rejectsPrivateOffer = true
 
   await assert.rejects(
-    resolveCommerceOrderItems(database, { items: [{ itemRef: missingVersionPlanId, quantity: 1 }] }),
+    resolveCommerceOrderItems(database, database, { items: [{ itemRef: missingVersionPlanId, quantity: 1 }] }),
     (error) => error instanceof SubscriptionRuntimeError &&
       error.code === 'RESOURCE_NOT_FOUND' && error.status === 404,
   )
   checks.rejectsMissingCurrentVersion = true
 
   await assert.rejects(
-    resolveCommerceOrderItems(database, { items: [{ itemRef: planId, quantity: 2 }] }),
+    resolveCommerceOrderItems(database, database, { items: [{ itemRef: planId, quantity: 2 }] }),
     (error) => error instanceof SubscriptionRuntimeError &&
       error.code === 'VALIDATION_FAILED' && error.status === 400,
   )
   checks.rejectsUnsupportedQuantity = true
 
   await assert.rejects(
-    resolveCommerceOrderItems(database, {
+    resolveCommerceOrderItems(database, database, {
       items: [
         { itemRef: planId, quantity: 1 },
         { itemRef: privatePlanId, quantity: 1 },

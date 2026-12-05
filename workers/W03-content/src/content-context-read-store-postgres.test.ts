@@ -94,14 +94,14 @@ describe('W03 PostgreSQL content context read store', () => {
     expect(eligibility.calls[0]?.values).toEqual(['user_1'])
 
     const references = fixture([
-      { owner_user_id: 'owner_1', creator_id: 'creator_1' },
-      { owner_user_id: 'owner_2', creator_id: null },
+      { content_id: 'content_1', owner_user_id: 'owner_1', creator_id: 'creator_1' },
+      { content_id: 'content_2', owner_user_id: 'owner_2', creator_id: null },
     ])
     await expect(createPostgresContentContextReadStore(references.database)
       .listPublishedMembersOnlyBodyReferences('body_ref_1', 51))
       .resolves.toEqual([
-        { owner_user_id: 'owner_1', creator_id: 'creator_1' },
-        { owner_user_id: 'owner_2', creator_id: null },
+        { content_id: 'content_1', owner_user_id: 'owner_1', creator_id: 'creator_1' },
+        { content_id: 'content_2', owner_user_id: 'owner_2', creator_id: null },
       ])
     expect(references.calls[0]?.sql).toContain("access_mode = 'MEMBERS_ONLY'")
     expect(references.calls[0]?.sql).toContain('LIMIT $2')

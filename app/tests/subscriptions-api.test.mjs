@@ -270,17 +270,26 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
 
   expect(Object.keys(api).sort()).toEqual([
     'checkMembershipMarketEligibility',
+    'checkSingleArticleMarketEligibility',
+    'createArticleOfferDraft',
     'createMembershipOrder',
     'createMembershipPaymentIntent',
+    'createSingleArticleOrder',
+    'createSingleArticlePaymentIntent',
     'createSubscriptionPlanUpgradeCheckout',
     'fetchActiveMembershipPlansPage',
+    'fetchActiveSingleArticleOffer',
     'fetchMySubscription',
     'fetchMySubscriptionsPage',
     'fetchSavedPaymentMethods',
     'fetchSubscriptionPlanChangePreview',
+    'publishSingleArticleOffer',
+    'reviseArticleOfferDraft',
     'revokeSavedPaymentMethod',
     'scheduleSubscriptionBillingIntervalChange',
     'scheduleSubscriptionPlanDowngrade',
+    'submitSingleArticleRights',
+    'suspendSingleArticleOffer',
   ].sort());
   expect(subscriptionsScreen).not.toContain('transitionMySubscription');
   expect(subscriptionsScreen).not.toContain('onTransition');
@@ -306,4 +315,48 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
   expect(plansScreen).toContain('W07 已发布的公开会员目录');
   expect(plansScreen).toContain('checkMembershipMarketEligibility');
   expect(plansScreen).toContain('市场资格已通过，正在创建订单…');
+});
+
+
+test('single-article rights submission requires a matching offer version precondition', () => {
+  const route = readFileSync(new URL(
+    '../../workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/submit-rights/route.ts',
+    import.meta.url,
+  ), 'utf8');
+  const openapi = readFileSync(new URL(
+    '../../contracts/openapi/v1/openapi.yaml',
+    import.meta.url,
+  ), 'utf8');
+  const operationStart = openapi.indexOf('operationId: submitSingleArticleRights');
+  const operationEnd = openapi.indexOf('\n  /', operationStart);
+  const operation = openapi.slice(operationStart, operationEnd);
+
+  expect(route).toContain("request.headers.get('If-Match')");
+  expect(route).toContain('offerData.version !== Number(match[1])');
+  expect(route).toContain('expectedVersion: Number(match[1])');
+  expect(operation).toContain('IfMatchRequired');
+  expect(operation).toContain("'412': { $ref: '#/components/responses/PreconditionFailed' }");
+  expect(operation).toContain("'428': { $ref: '#/components/responses/PreconditionRequired' }");
+});
+
+
+test('W01 forwards the buyer-declared billing market without treating edge geolocation as authority', () => {
+  const commerceClient = readFileSync(new URL(
+    '../../workers/W01-payload/src/commerce/w07-commerce-client.ts',
+    import.meta.url,
+  ), 'utf8');
+  const orderRoute = readFileSync(new URL(
+    '../../workers/W01-payload/src/app/api/v1/commerce/orders/route.ts',
+    import.meta.url,
+  ), 'utf8');
+  const eligibilityRoute = readFileSync(new URL(
+    '../../workers/W01-payload/src/app/api/v1/commerce/market-eligibility/route.ts',
+    import.meta.url,
+  ), 'utf8');
+  expect(commerceClient).toContain('validateBuyerMarketCode');
+  expect(commerceClient).not.toContain("request.headers.get('cf-ipcountry')");
+  expect(orderRoute).toContain('validateBuyerMarketCode');
+  expect(orderRoute).not.toContain('resolveTrustedBuyerMarketCode');
+  expect(eligibilityRoute).toContain('validateBuyerMarketCode');
+  expect(eligibilityRoute).not.toContain('resolveTrustedBuyerMarketCode');
 });

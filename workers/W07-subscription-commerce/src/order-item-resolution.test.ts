@@ -124,6 +124,105 @@ async function expectRuntimeError(
   await expect(action()).rejects.toMatchObject({ code, status });
 }
 
+describe('PAY-002 single-article offer resolution', () => {
+  const offerId = 'aof_' + 'd'.repeat(64);
+  const finance = fakeDb([]);
+  const articleRow = {
+    offer_id: offerId, content_id: 'content_article_01', creator_id: 'creator_123',
+    current_version: 3, status: 'ACTIVE', offer_version: 3, content_version: '12',
+    price_minor: 1200, currency: 'USD', territory_codes_json: '["SG","US"]',
+    rights_decision_id: 'rights_decision_01', rights_decision_version: 4,
+    price_decision_ref: null,
+  };
+  const articleDb = (row: Record<string, unknown> | null, readError?: Error) => {
+    const queries: CapturedQuery[] = [];
+    const db: W07WebhookPostgresPool = {
+      async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string, values: unknown[] = []) {
+        queries.push({ sql, values });
+        if (readError) throw readError;
+        if (!sql.includes('FROM article_offers o JOIN article_offer_versions v')) throw new Error('unexpected article resolver query');
+        return { rows: row ? [{ ...row }] as Row[] : [], rowCount: row ? 1 : 0 };
+      },
+      async connect() { throw new Error('article offer resolution is read-only'); },
+    };
+    return { db, queries };
+  };
+
+  it('resolves the exact active article offer into an immutable creator-seller order snapshot', async () => {
+    const { db, queries } = articleDb(articleRow);
+    const result = await resolveCommerceOrderItems(db, finance.db, {
+      items: [{ itemRef: offerId, quantity: 1 }],
+    }, 'SG');
+    expect(result.currency).toBe('USD');
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      itemType: 'SINGLE_ARTICLE', itemRef: offerId, itemVersion: '3',
+      quantity: 1, unitAmountMinor: 1200, currency: 'USD',
+    });
+    expect(JSON.parse(result.items[0]!.itemSnapshotJson)).toEqual({
+      offerId, offerVersion: 3, contentId: 'content_article_01', contentVersion: '12',
+      creatorId: 'creator_123', sellerRole: 'CREATOR', sellerId: 'creator_123',
+      entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
+      priceMinor: 1200, currency: 'USD', territoryCodes: ['SG', 'US'],
+      rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 4, priceDecisionRef: null,
+    });
+    expect(queries).toHaveLength(1);
+    expect(finance.queries).toHaveLength(0);
+    expect(queries[0]!.values).toEqual([offerId]);
+    expect(queries[0]!.sql).toContain("o.status='ACTIVE'");
+  });
+
+  it('rejects article offers outside the buyer market and missing current rights evidence', async () => {
+    for (const row of [
+      articleRow,
+      { ...articleRow, rights_decision_id: null, rights_decision_version: null },
+      { ...articleRow, offer_version: 2 },
+    ]) {
+      const { db } = articleDb(row);
+      await expectRuntimeError(
+        () => resolveCommerceOrderItems(db, finance.db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'GB'),
+        'RESOURCE_NOT_FOUND', 404,
+      );
+    }
+    const { db } = articleDb({ ...articleRow, rights_decision_id: null, rights_decision_version: null });
+    await expectRuntimeError(
+      () => resolveCommerceOrderItems(db, finance.db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'SG'),
+      'RESOURCE_NOT_FOUND', 404,
+    );
+  });
+
+  it('admits a country-level rights territory for its buyer sub-markets', async () => {
+    const { db } = articleDb({ ...articleRow, territory_codes_json: '["US"]' });
+    const result = await resolveCommerceOrderItems(db, finance.db, {
+      items: [{ itemRef: offerId, quantity: 1 }],
+    }, 'US-CA');
+    expect(result.items[0]).toMatchObject({ itemType: 'SINGLE_ARTICLE', itemRef: offerId });
+  });
+
+  it('admits a WORLDWIDE rights territory for any catalog buyer market', async () => {
+    const { db } = articleDb({ ...articleRow, territory_codes_json: '["WORLDWIDE"]' });
+    const result = await resolveCommerceOrderItems(db, finance.db, {
+      items: [{ itemRef: offerId, quantity: 1 }],
+    }, 'NZ');
+    const snapshot = JSON.parse(result.items[0]!.itemSnapshotJson) as Record<string, unknown>;
+    expect(snapshot.territoryCodes).toEqual(['WORLDWIDE']);
+  });
+
+  it('fails closed when the buyer market is invalid or the article database read fails', async () => {
+    const { db, queries } = articleDb(articleRow);
+    await expectRuntimeError(
+      () => resolveCommerceOrderItems(db, finance.db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'ZZ'),
+      'VALIDATION_FAILED', 400,
+    );
+    expect(queries).toHaveLength(0);
+    const broken = articleDb(null, new Error('private database detail')).db;
+    await expectRuntimeError(
+      () => resolveCommerceOrderItems(broken, finance.db, { items: [{ itemRef: offerId, quantity: 1 }] }, 'SG'),
+      'SERVICE_UNAVAILABLE', 503,
+    );
+  });
+});
+
 describe('PAY-002 read-only membership offer resolution', () => {
   it('resolves the authoritative current price/version with one Neon read', async () => {
     const a = fixture(planA, {
@@ -135,7 +234,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
     });
     const { db, queries } = fakeDb([a]);
 
-    const result = await resolveCommerceOrderItems(db, {
+    const result = await resolveCommerceOrderItems(db, db, {
       items: [{ itemRef: planA, quantity: 1 }],
     });
 
@@ -169,7 +268,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
       }],
     });
     const { db } = fakeDb([founding]);
-    const result = await resolveCommerceOrderItems(db, {
+    const result = await resolveCommerceOrderItems(db, db, {
       items: [{ itemRef: planA, quantity: 1 }],
     });
     expect(JSON.parse(result.items[0]!.itemSnapshotJson)).toMatchObject({
@@ -186,7 +285,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
     const { db } = fakeDb([fixture(planA)], internalError);
 
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(db, { items: [{ itemRef: planA, quantity: 1 }] }),
+      () => resolveCommerceOrderItems(db, db, { items: [{ itemRef: planA, quantity: 1 }] }),
       'SERVICE_UNAVAILABLE',
       503,
     ).then(() => undefined);
@@ -203,7 +302,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
     ]) {
       const { db } = fakeDb(unavailable);
       await expectRuntimeError(
-        () => resolveCommerceOrderItems(db, { items: [{ itemRef: planA, quantity: 1 }] }),
+        () => resolveCommerceOrderItems(db, db, { items: [{ itemRef: planA, quantity: 1 }] }),
         'RESOURCE_NOT_FOUND',
         404,
       );
@@ -213,7 +312,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
   it('fails closed on unsupported item families before reading Neon', async () => {
     const { db, queries } = fakeDb([fixture(planA)]);
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(db, { items: [{ itemRef: 'content_article_123', quantity: 1 }] }),
+      () => resolveCommerceOrderItems(db, db, { items: [{ itemRef: 'content_article_123', quantity: 1 }] }),
       'RESOURCE_NOT_FOUND',
       404,
     );
@@ -223,7 +322,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
   it('rejects membership quantities other than one before reading Neon', async () => {
     const { db, queries } = fakeDb([fixture(planA)]);
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(db, { items: [{ itemRef: planA, quantity: 2 }] }),
+      () => resolveCommerceOrderItems(db, db, { items: [{ itemRef: planA, quantity: 2 }] }),
       'VALIDATION_FAILED',
       400,
     );
@@ -233,7 +332,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
   it('rejects multi-plan orders before charging because Beta fulfills one subscription per order', async () => {
     const { db, queries } = fakeDb([fixture(planA), fixture(planB)]);
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(db, {
+      () => resolveCommerceOrderItems(db, db, {
         items: [{ itemRef: planA, quantity: 1 }, { itemRef: planB, quantity: 1 }],
       }),
       'VALIDATION_FAILED',
@@ -245,7 +344,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
   it('rejects a membership plus non-membership line before D1 reads because Beta fulfillment only supports a single-line order', async () => {
     const { db, queries } = fakeDb([fixture(planA)]);
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(db, {
+      () => resolveCommerceOrderItems(db, db, {
         items: [
           { itemRef: planA, quantity: 1 },
           { itemRef: 'content_post_123', quantity: 1 },
@@ -260,7 +359,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
   it('rejects client-supplied price, currency and unknown fields before reading Neon', async () => {
     const { db, queries } = fakeDb([fixture(planA)]);
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(db, {
+      () => resolveCommerceOrderItems(db, db, {
         customerId: 'attacker',
         totalMinor: 1,
         items: [{ itemRef: planA, quantity: 1, unitAmountMinor: 1 }],
@@ -286,7 +385,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
     });
     const { db } = fakeDb([bad]);
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(db, { items: [{ itemRef: planA, quantity: 1 }] }),
+      () => resolveCommerceOrderItems(db, db, { items: [{ itemRef: planA, quantity: 1 }] }),
       'INTEGRITY_VIOLATION',
       500,
     );
@@ -307,7 +406,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
     });
     const { db, queries } = fakeDb([free]);
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(db, { items: [{ itemRef: planA, quantity: 1 }] }),
+      () => resolveCommerceOrderItems(db, db, { items: [{ itemRef: planA, quantity: 1 }] }),
       'VALIDATION_FAILED',
       400,
     );
@@ -328,7 +427,7 @@ describe('PAY-002 read-only membership offer resolution', () => {
     });
     const { db } = fakeDb([fixture(planA), eur]);
     await expectRuntimeError(
-      () => resolveCommerceOrderItems(db, {
+      () => resolveCommerceOrderItems(db, db, {
         items: [{ itemRef: planA, quantity: 1 }, { itemRef: planB, quantity: 1 }],
       }),
       'VALIDATION_FAILED',

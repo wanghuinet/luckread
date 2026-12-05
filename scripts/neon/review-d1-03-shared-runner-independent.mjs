@@ -19,6 +19,7 @@ const paths = {
   w06MarketSchema: 'contracts/database/neon-d1-03-w06-merchant-market-review-schema.v1.json',
   w06JurisdictionSchema: 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json',
   w06ProviderSchema: 'contracts/database/neon-d1-03-w06-provider-capability-review-schema.v1.json',
+  w06RightsSchema: 'contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json',
   w09Schema: 'contracts/database/neon-d1-03-w09-platform-schema.v1.json',
   w10Schema: 'contracts/database/neon-d1-03-w10-execution-schema.v1.json',
   w09Reconciliation: 'contracts/database/neon-d1-03-w09-owner-reconciliation.v1.json',
@@ -34,9 +35,11 @@ const paths = {
   w06MarketArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql',
   w06JurisdictionArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql',
   w06ProviderArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql',
+  w06RightsArtifact: 'workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql',
   w06ProviderSource: 'workers/W06-governance/migrations/0006_provider_capability_review_v1.sql',
   w06ProviderVerifier: 'workers/W06-governance/scripts/neon/verify-provider-capability-review-schema-rehearsal.mjs',
   w06ProviderWorkflow: '.github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml',
+  w07Index: 'workers/W07-subscription-commerce/src/index.ts',
   w06JurisdictionSource: 'workers/W06-governance/migrations/0005_jurisdiction_policy_review_v1.sql',
   w06MarketSource: 'workers/W06-governance/migrations/0004_merchant_market_review_v1.sql',
   w09Artifact: 'workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql',
@@ -94,6 +97,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   const w06MarketSchema = readJson(paths.w06MarketSchema, readSource)
   const w06JurisdictionSchema = readJson(paths.w06JurisdictionSchema, readSource)
   const w06ProviderSchema = readJson(paths.w06ProviderSchema, readSource)
+  const w06RightsSchema = readJson(paths.w06RightsSchema, readSource)
   const w09Schema = readJson(paths.w09Schema, readSource)
   const w10Schema = readJson(paths.w10Schema, readSource)
   const w09Reconciliation = readJson(paths.w09Reconciliation, readSource)
@@ -105,6 +109,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   const w10Wrangler = readJson(paths.w10Wrangler, readSource)
   const w11Wrangler = readJson(paths.w11Wrangler, readSource)
   const runner = readSource(paths.sharedRunner)
+  const w07Index = readSource(paths.w07Index)
 
   if (review.status !== 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED' ||
       review.review?.reviewKind !== 'AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW' ||
@@ -141,11 +146,19 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   }
   for (const requiredPath of [
     paths.sharedRunner, paths.manifest, paths.entityBoundary, paths.domainMaster, paths.w06OwnerGenerator, paths.w06MigrationReadme, paths.ownerBoundaryVerifier, paths.accessBoundary,
-    paths.w06Schema, paths.w06MarketSchema, paths.w06JurisdictionSchema, paths.w06ProviderSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
-    paths.w06MarketArtifact, paths.w06MarketSource, paths.w06JurisdictionArtifact, paths.w06JurisdictionSource, paths.w06ProviderArtifact, paths.w06ProviderSource, paths.w06ProviderVerifier, paths.w06ProviderWorkflow,
-    paths.w09Artifact, paths.w10Artifact,
+    paths.w06Schema, paths.w06MarketSchema, paths.w06JurisdictionSchema, paths.w06ProviderSchema, paths.w06RightsSchema, paths.w09Schema, paths.w10Schema, paths.w06Artifact,
+    paths.w06MarketArtifact, paths.w06MarketSource, paths.w06JurisdictionArtifact, paths.w06JurisdictionSource, paths.w06ProviderArtifact, paths.w06ProviderSource, paths.w06ProviderVerifier, paths.w06ProviderWorkflow, paths.w06RightsArtifact,
+    paths.w09Artifact, paths.w10Artifact, paths.w07Index,
   ]) {
     if (!pinnedPaths.has(requiredPath)) fail('review does not pin required source: ' + requiredPath)
+  }
+
+  if (!w07Index.includes("const allowedKeys = new Set(['entitlementKey', 'resourceScopeType', 'resourceScopeId', 'resourceOwnerId'])") ||
+      !w07Index.includes("typeof (input as { resourceOwnerId?: unknown }).resourceOwnerId !== 'string'") ||
+      !w07Index.includes("Object.hasOwn(input as object, 'resourceOwnerId')") ||
+      !w07Index.includes("const resourceOwnerId = body.resourceScopeType === 'CONTENT' ? validatePrincipal(body.resourceOwnerId!) : undefined") ||
+      !w07Index.includes("...(resourceOwnerId ? { resourceOwnerId } : {})")) {
+    fail('W07 content entitlement decision must require the canonical owner only for exact CONTENT scope')
   }
 
   if (manifest.domainId !== 'D1-03' ||
@@ -194,6 +207,13 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
       dependsOn: ['d1-03-w06-moderation-schema-v1'],
     },
     {
+      migrationId: 'd1-03-w06-rights-commercial-license-review-v1',
+      ownerWorker: 'W06', logicalOwnerWorker: 'W06', order: 195,
+      artifact: paths.w06RightsArtifact, contract: paths.w06RightsSchema,
+      dependsOn: ['d1-03-w06-moderation-schema-v1'],
+      sourceMigrations: [],
+    },
+    {
       migrationId: 'd1-03-w09-platform-schema-v1',
       ownerWorker: 'W09',
       logicalOwnerWorker: 'W09',
@@ -214,7 +234,7 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
     },
   ]
   if (!Array.isArray(manifest.entries) || manifest.entries.length !== expectedEntries.length) {
-    fail('D1-03 must have exactly six ordered W06 moderation, market review, jurisdiction policy review, provider capability review, W09 and W10 schema entries')
+    fail('D1-03 must have exactly seven ordered W06 moderation, market review, jurisdiction policy review, provider capability review, rights review, W09 and W10 schema entries')
   }
   for (let index = 0; index < expectedEntries.length; index++) {
     const actual = manifest.entries[index]
@@ -227,7 +247,8 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
         !sameSet(actual.artifactPaths, [expected.artifact]) ||
         !sameSet(actual.dependsOn ?? [], expected.dependsOn) ||
         (expected.migrationConfigOwner && actual.migrationConfigOwner !== expected.migrationConfigOwner) ||
-        (expected.sourceMigration && !sameSet(actual.sourceMigrations ?? [], [expected.sourceMigration]))) {
+        (expected.sourceMigration && !sameSet(actual.sourceMigrations ?? [], [expected.sourceMigration])) ||
+        (expected.sourceMigrations && !sameSet(actual.sourceMigrations ?? [], expected.sourceMigrations))) {
       fail('D1-03 ordered migration/ledger owner mapping drifted at position ' + index)
     }
   }
@@ -294,6 +315,20 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
         !String(contract.status ?? '').includes('REHEARSAL_PASSED')) {
       fail(label + ' source schema contract owner or PG18 rehearsal status drifted')
     }
+  }
+  assertD103Target(w06RightsSchema,'W06 rights review')
+  if (w06RightsSchema.primaryOwner?.worker !== 'W06' ||
+      !String(w06RightsSchema.status ?? '').includes('REHEARSAL_PASSED') ||
+      !sameSet(w06RightsSchema.scope?.includedTables ?? [], [
+        'rights_commercial_license_requests',
+        'rights_commercial_license_review_decisions',
+        'rights_commercial_license_request_idempotency',
+      ]) ||
+      w06RightsSchema.totals?.tables !== 3 ||
+      w06RightsSchema.totals?.triggers !== 2 ||
+      w06RightsSchema.totals?.triggerFunctions !== 1 ||
+      w06RightsSchema.totals?.foreignKeys !== 0) {
+    fail('W06 rights review schema contract, owner, tables or PG18 rehearsal evidence drifted')
   }
   if (!sameSet(w06Schema.scope?.includedTables ?? [], [
     'moderation_cases','moderation_decisions','moderation_decision_idempotency',

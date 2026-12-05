@@ -202,7 +202,7 @@ function createHarness() {
     },
     resolvePricing: async (request) => {
       state.pricingCalls += 1
-      const resolved = await resolveCommerceOrderItems(pool, request)
+      const resolved = await resolveCommerceOrderItems(pool, pool, request, 'US-CA')
       return {
         currency: resolved.currency,
         pricingMode: 'live',
@@ -333,11 +333,13 @@ function postRequest(body, key) {
   const checkoutBody = body && typeof body === 'object' && !Array.isArray(body)
     ? { buyerMarketCode: 'US-CA', ...body }
     : body
-  return new Request('https://www.luckread.com/api/v1/commerce/orders', {
+  const request = new Request('https://www.luckread.com/api/v1/commerce/orders', {
     method: 'POST',
     headers,
     body: JSON.stringify(checkoutBody),
   })
+  // The buyer's explicit billing-market selection is validated by W01 and forwarded only as a service header.
+  return request
 }
 
 function getRequest(orderId) {

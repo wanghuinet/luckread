@@ -117,7 +117,7 @@ test('fails closed if Campaign/GrowthOperation are promoted into D1-03 migration
   })
   assert.throws(
     () => verifyD103SharedRunnerReview({ readSource: source }),
-    /exactly six ordered W06 moderation, market review, jurisdiction policy review, provider capability review, W09 and W10 schema entries/,
+    /exactly seven ordered W06 moderation, market review, jurisdiction policy review, provider capability review, rights review, W09 and W10 schema entries/,
   )
 })
 
@@ -160,6 +160,6 @@ test('fails closed if W06 jurisdiction-policy schema is removed from the shared 
   })
   assert.throws(
     () => verifyD103SharedRunnerReview({ readSource: source }),
-    /exactly six ordered W06 moderation/,
+    /exactly seven ordered W06 moderation/,
   )
 })

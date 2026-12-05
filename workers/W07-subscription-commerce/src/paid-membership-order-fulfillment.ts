@@ -10,6 +10,7 @@ import {
 } from './neon/membership-database-runtime.js';
 import type { W07WebhookPostgresClient, W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
 import { createEntitlementGrant, type CreateGrantInput, type GrantStatus } from './entitlement-grant-postgres.js';
+import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
 
 type PaidOrderRow = Readonly<{
   payment_id: string;
@@ -145,6 +146,8 @@ const PAYMENT_ID_PATTERN = /^pay_[A-Za-z0-9]{26}$/;
 const PLAN_ID_PATTERN = /^plan_[a-f0-9]{64}$/;
 const MAX_ID = 256;
 const MEMBERSHIP_ITEM = 'MEMBERSHIP_PLAN';
+const CONTENT_ITEM = 'SINGLE_ARTICLE';
+const ARTICLE_OFFER_ID_PATTERN = /^aof_[a-f0-9]{64}$/;
 
 function boundedId(value: unknown, max = MAX_ID): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= max &&
@@ -163,6 +166,182 @@ function safeMinor(value: unknown): value is number {
 function failClosed(): never {
   throw new PaidMembershipPurchaseFulfillmentError('SERVICE_UNAVAILABLE', 503);
 }
+
+type SingleArticlePurchaseSnapshot = Readonly<{
+  offerId: string;
+  offerVersion: number;
+  contentId: string;
+  contentVersion: string;
+  creatorId: string;
+  sellerRole: 'CREATOR';
+  sellerId: string;
+  entitlementKey: 'content.purchase';
+  sourceType: 'SINGLE_CONTENT_PURCHASE';
+  priceMinor: number;
+  currency: string;
+  territoryCodes: string[];
+  rightsDecisionId: string;
+  rightsDecisionVersion: number;
+  priceDecisionRef: string | null;
+  luckreadMarketAdmission: Readonly<{
+    marketCode: string;
+    productType: 'PAID_ARTICLE';
+    buyerMarketDeclaration: Readonly<{
+      marketCode: string;
+      evidenceType: 'BUYER_DECLARATION';
+      evidenceStatus: 'DECLARED_UNVERIFIED';
+      resolvedAt: string;
+    }>;
+  }>;
+}>;
+
+function parseSingleArticlePurchaseSnapshot(
+  line: PaidOrderLineRow,
+  orderCurrency: string,
+): SingleArticlePurchaseSnapshot {
+  let value: unknown;
+  try { value = JSON.parse(line.item_snapshot_json) as unknown; }
+  catch { return failClosed(); }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return failClosed();
+  const snapshot = value as Record<string, unknown>;
+  const territories = snapshot.territoryCodes;
+  const marketAdmission = snapshot.luckreadMarketAdmission;
+  const buyerDeclaration = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
+    ? (marketAdmission as Record<string, unknown>).buyerMarketDeclaration as Record<string, unknown> | undefined
+    : undefined;
+  const buyerMarketCode = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
+    ? (marketAdmission as Record<string, unknown>).marketCode
+    : undefined;
+  const admissionProductType = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
+    ? (marketAdmission as Record<string, unknown>).productType
+    : undefined;
+  if (!ARTICLE_OFFER_ID_PATTERN.test(line.item_ref) ||
+      !boundedId(line.order_line_id, 255) ||
+      line.item_version !== String(snapshot.offerVersion) ||
+      line.quantity !== 1 ||
+      !safeMinor(line.unit_amount_minor) || line.unit_amount_minor < 1 ||
+      line.line_total_minor !== line.unit_amount_minor ||
+      snapshot.offerId !== line.item_ref ||
+      !Number.isSafeInteger(snapshot.offerVersion) || Number(snapshot.offerVersion) < 1 ||
+      !boundedId(snapshot.contentId) || !boundedId(snapshot.contentVersion) ||
+      !Number.isSafeInteger(Number(snapshot.contentVersion)) || Number(snapshot.contentVersion) < 1 ||
+      admissionProductType !== 'PAID_ARTICLE' ||
+      !boundedId(snapshot.creatorId) || snapshot.sellerRole !== 'CREATOR' ||
+      snapshot.sellerId !== snapshot.creatorId ||
+      snapshot.entitlementKey !== 'content.purchase' ||
+      snapshot.sourceType !== 'SINGLE_CONTENT_PURCHASE' ||
+      snapshot.priceMinor !== line.unit_amount_minor ||
+      snapshot.currency !== orderCurrency ||
+      typeof snapshot.currency !== 'string' || !/^[A-Z]{3}$/.test(snapshot.currency) ||
+      !Array.isArray(territories) || territories.length < 1 || territories.length > 50 ||
+      !territories.every((code) => typeof code === 'string' && (code === 'WORLDWIDE' || isCatalogMarketCode(code))) ||
+      new Set(territories).size !== territories.length ||
+      typeof buyerMarketCode !== 'string' || !isCatalogMarketCode(buyerMarketCode) ||
+      !buyerDeclaration || buyerDeclaration.marketCode !== buyerMarketCode ||
+      buyerDeclaration.evidenceType !== 'BUYER_DECLARATION' ||
+      buyerDeclaration.evidenceStatus !== 'DECLARED_UNVERIFIED' || !canonicalIso(buyerDeclaration.resolvedAt) ||
+      (!territories.includes(buyerMarketCode) && !territories.includes(buyerMarketCode.split('-')[0]) && !territories.includes('WORLDWIDE')) ||
+      !boundedId(snapshot.rightsDecisionId) ||
+      !Number.isSafeInteger(snapshot.rightsDecisionVersion) || Number(snapshot.rightsDecisionVersion) < 1 ||
+      (snapshot.priceDecisionRef !== null && !boundedId(snapshot.priceDecisionRef))) {
+    return failClosed();
+  }
+  return snapshot as unknown as SingleArticlePurchaseSnapshot;
+}
+
+async function verifyCurrentSingleArticleRights(
+  env: FulfillmentEnv,
+  snapshot: SingleArticlePurchaseSnapshot,
+): Promise<boolean> {
+  if (!env.W06_GOVERNANCE) return failClosed();
+  let response: Response;
+  try {
+    response = await env.W06_GOVERNANCE.fetch(new Request(
+      'https://luckread-w06.internal/internal/rights-commercial-licenses/verify',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'X-LuckRead-Caller': 'W07',
+          'X-LuckRead-Transport-Version': '1.0',
+          'X-LuckRead-Principal-User-Id': 'W07',
+          'X-LuckRead-Correlation-Id': 'corr_' + crypto.randomUUID().replaceAll('-', ''),
+          'X-LuckRead-Request-Id': 'req_' + crypto.randomUUID().replaceAll('-', ''),
+        },
+        body: JSON.stringify({
+          workRef: snapshot.contentId,
+          contentVersion: Number(snapshot.contentVersion),
+          licensorRef: snapshot.creatorId,
+          territoryCode: snapshot.luckreadMarketAdmission.marketCode,
+        }),
+      },
+    ));
+  } catch {
+    return failClosed();
+  }
+  if (!response.ok) return failClosed();
+  let envelope: unknown;
+  try { envelope = await response.json() as unknown; }
+  catch { return failClosed(); }
+  const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+    ? (envelope as Record<string, unknown>).data : null;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return failClosed();
+  const decision = data as Record<string, unknown>;
+  return decision.verified === true &&
+    decision.decisionId === snapshot.rightsDecisionId &&
+    decision.requestVersion === snapshot.rightsDecisionVersion &&
+    decision.workRef === snapshot.contentId &&
+    decision.contentVersion === Number(snapshot.contentVersion) &&
+    decision.licensorRef === snapshot.creatorId &&
+    decision.useCase === 'SINGLE_ARTICLE_SALE' &&
+    decision.territoryCode === snapshot.luckreadMarketAdmission.marketCode;
+}
+
+async function fulfillPaidSingleArticleOrder(
+  env: FulfillmentEnv,
+  membershipDb: W07WebhookPostgresPool,
+  order: PaidOrderRow,
+  line: PaidOrderLineRow,
+  paymentId: string,
+  createGrant: typeof createEntitlementGrant,
+): Promise<PaidMembershipPurchaseFulfillmentResult> {
+  const snapshot = parseSingleArticlePurchaseSnapshot(line, order.order_currency);
+  if (!await verifyCurrentSingleArticleRights(env, snapshot)) {
+    return { outcome: 'RECONCILIATION_REQUIRED', fulfilledCount: 0, reasonCode: 'SINGLE_ARTICLE_RIGHTS_DECISION_NO_LONGER_CURRENT' };
+  }
+  const sourceId = 'commerce-order:' + order.order_id + ':line:' + line.order_line_id;
+  const grantIdentity = 'single-content-purchase-entitlement-grant-v1\u0000' +
+    sourceId + '\u0000' + order.customer_id + '\u0000' + snapshot.contentId;
+  const grantId = 'grant_' + await sha256BytesToHex(new TextEncoder().encode(grantIdentity));
+  const grant: CreateGrantInput = {
+    grantId,
+    subjectId: order.customer_id,
+    beneficiaryId: order.customer_id,
+    ownerType: 'CREATOR',
+    ownerId: snapshot.creatorId,
+    sourceType: 'SINGLE_CONTENT_PURCHASE',
+    sourceId,
+    planId: null,
+    offerId: snapshot.offerId,
+    sourceVersion: snapshot.offerVersion,
+    entitlementKey: 'content.purchase',
+    resourceScopeType: 'CONTENT',
+    resourceScopeId: snapshot.contentId,
+    effectiveAt: order.confirmed_at!,
+    expiresAt: null,
+    status: 'ACTIVE',
+    grantReason: 'verified single-article purchase; rights decision ' +
+      snapshot.rightsDecisionId + ':' + snapshot.rightsDecisionVersion,
+    revokeReason: null,
+    idempotencyKey: 'single-article-payment:' + order.order_id + ':' + line.order_line_id,
+    correlationId: 'payment:' + paymentId,
+    grantedByActorId: null,
+    w06AuditEventId: null,
+  };
+  await createGrant(membershipDb, grant, order.confirmed_at!);
+  return { outcome: 'APPLIED', fulfilledCount: 1 };
+}
+
 
 function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: string): MembershipOfferSnapshot {
   let parsed: unknown;
@@ -874,6 +1053,16 @@ export async function fulfillPaidMembershipOrder(
     if (!Number.isSafeInteger(total)) return failClosed();
   }
   if (total !== order.total_minor) return failClosed();
+
+  const contentLines = lines.filter((line) => line.item_type === CONTENT_ITEM);
+  if (contentLines.length > 0) {
+    if (contentLines.length !== 1 || lines.length !== 1) return failClosed();
+    const line = contentLines[0]!;
+    return await fulfillPaidSingleArticleOrder(
+      env, stores.membership, order, line, paymentId,
+      dependencies.createGrant ?? createEntitlementGrant,
+    );
+  }
 
   const membershipLines = lines.filter((line) => line.item_type === MEMBERSHIP_ITEM);
   if (membershipLines.length === 0) {

@@ -50,6 +50,7 @@ describe('W07 active Creator market admission resolver', () => {
       creatorId: 'creator_01',
       merchantId: 'mrc_' + 'A'.repeat(26),
       marketCode: 'US-CA',
+      productType: 'SUBSCRIPTION',
       admissionId: 'mma_01',
       admissionVersion: 3,
       associationVersion: 2,
@@ -69,19 +70,14 @@ describe('W07 active Creator market admission resolver', () => {
       sellerEstablishmentCountry: 'US',
       sellerLegalForm: 'LLC',
       sellerTaxResidenceCountry: 'US',
-      buyerMarketDeclaration: expect.objectContaining({
-        marketCode: 'US-CA',
-        evidenceType: 'BUYER_DECLARATION',
-        evidenceStatus: 'DECLARED_UNVERIFIED',
-        resolvedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-      }),
     })
     expect(f.query).toHaveBeenCalledTimes(1)
     const [sql, values] = f.query.mock.calls[0]!
-    expect(values).toEqual(['creator_01', 'US-CA'])
+    expect(values).toEqual(['creator_01', 'US-CA', ['MEMBERSHIP', 'SUBSCRIPTION'], 'SUBSCRIPTION'])
     expect(sql).toContain('ORDER BY creator_id, market_code, declaration_version DESC, version DESC')
     expect(sql).toContain("c.status = 'ACTIVE'")
-    expect(sql).toContain("q.capability = 'SUBSCRIPTION'")
+    expect(sql).toContain('q.capability = $4')
+    expect(sql).toContain('p.product_type = ANY($3::text[])')
     expect(sql).toContain("p.transaction_type = 'INITIAL'")
     expect(sql).toContain("p.tax_collection_role IN")
     expect(sql).toContain('p.policy_version::text = a.tax_policy_version')
@@ -100,6 +96,22 @@ describe('W07 active Creator market admission resolver', () => {
     const f=poolWith()
     await expect(resolve(f.db,'creator_01','US-CA',async()=>true,async()=>false)).rejects.toMatchObject({code:'RESOURCE_NOT_FOUND',status:404})
     await expect(resolve(f.db,'creator_01','US-CA',async()=>true,async()=>{throw new Error('provider review unavailable')})).rejects.toMatchObject({code:'SERVICE_UNAVAILABLE',status:503})
+  })
+
+  it('uses the PAID_ARTICLE jurisdiction policy and DIGITAL_GOODS seller qualification for one-off sales', async () => {
+    const articleRow = { ...row, product_type: 'PAID_ARTICLE', legal_policy_ref: 'jurisdiction:us-ca:article:v1' }
+    const f = poolWith([articleRow])
+    const policy = vi.fn(async () => true)
+    const result = await resolveActiveCreatorMarketAdmission(
+      f.db, 'creator_01', 'US-CA', async () => true, async () => true, policy, 'PAID_ARTICLE',
+    )
+    expect(result.productType).toBe('PAID_ARTICLE')
+    expect(f.query.mock.calls[0]![1]).toEqual(['creator_01', 'US-CA', ['PAID_ARTICLE'], 'DIGITAL_GOODS'])
+    expect(policy).toHaveBeenCalledWith({
+      policyId: 'jurisdiction:us-ca:article:v1', policyVersion: 4, marketCode: 'US-CA',
+      productType: 'PAID_ARTICLE', transactionType: 'INITIAL', policyHash: 'f'.repeat(64),
+      decisionId: 'jprd_policy123456789012',
+    })
   })
 
   it('rechecks the exact W06 jurisdiction policy decision at each market admission', async () => {
@@ -155,12 +167,12 @@ describe('W07 active Creator market admission resolver', () => {
     const f = poolWith()
     await resolve(f.db)
     const sql = f.query.mock.calls[0]![0]
-    expect(sql).toContain("q.capability = 'SUBSCRIPTION'")
+    expect(sql).toContain('q.capability = $4')
     expect(sql).toContain("q.jurisdiction_country = split_part(a.market_code, '-', 1)")
     expect(sql).toContain("q.jurisdiction_region IS NOT DISTINCT FROM NULLIF(split_part(a.market_code, '-', 2), '')")
     expect(sql).toContain("q.status = 'APPROVED'")
     expect(sql).toContain("(q.expires_at IS NULL OR q.expires_at > now())")
-    expect(sql).toContain("p.product_type IN ('MEMBERSHIP', 'SUBSCRIPTION')")
+    expect(sql).toContain('p.product_type = ANY($3::text[])')
     expect(sql).toContain("p.transaction_type = 'INITIAL'")
     expect(sql).toContain('JOIN jurisdiction_policy_admission_receipts r')
     expect(sql).toContain('r.policy_decision_id AS policy_decision_id')

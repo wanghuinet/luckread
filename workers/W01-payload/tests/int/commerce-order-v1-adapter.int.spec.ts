@@ -188,7 +188,7 @@ describe('v1 commerce order adapter', () => {
     expect(eligibilityRoute).toContain('export async function GET')
     expect(eligibilityRoute).toContain("authorizeOrderPermission(request, principal, 'order.read')")
     expect(eligibilityRoute).toContain('validateBuyerMarketCode(url.searchParams.get(\'buyerMarketCode\'))')
-    expect(eligibilityRoute).toContain("pathname: '/commerce/market-eligibility?planId='")
+    expect(eligibilityRoute).toContain("pathname: '/commerce/market-eligibility?' + (planId === null ? 'offerId=' : 'planId=')")
     expect(eligibilityRoute).toContain('resolvedBuyerMarketCode: buyerMarketCode')
     expect(eligibilityRoute).not.toContain('callW06CommerceOrderAudit')
     expect(w07OrderRuntime).toContain('handleCommerceMarketEligibilityRequest')

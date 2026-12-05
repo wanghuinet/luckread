@@ -37,15 +37,19 @@ export async function GET(request: Request): Promise<Response> {
     if (denied) return denied
 
     const url = new URL(request.url)
-    const planId = url.searchParams.get('planId') ?? ''
+    const planId = url.searchParams.get('planId')
+    const offerId = url.searchParams.get('offerId')
+    const itemRef = planId ?? offerId ?? ''
     const buyerMarketCode = validateBuyerMarketCode(url.searchParams.get('buyerMarketCode'))
-    if (url.searchParams.size !== 2 || !/^plan_[a-f0-9]{64}$/.test(planId) || !buyerMarketCode) {
-      return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid membership plan and buyer billing market are required')
+    if (url.searchParams.size !== 2 ||
+        !(planId === null ? /^aof_[a-f0-9]{64}$/.test(itemRef) : /^plan_[a-f0-9]{64}$/.test(itemRef)) ||
+        !buyerMarketCode) {
+      return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid membership plan or single-article offer and buyer billing market are required')
     }
 
     const response = await callW07Subscription({
       request,
-      pathname: '/commerce/market-eligibility?planId=' + encodeURIComponent(planId),
+      pathname: '/commerce/market-eligibility?' + (planId === null ? 'offerId=' : 'planId=') + encodeURIComponent(itemRef),
       method: 'GET',
       principal,
       resolvedBuyerMarketCode: buyerMarketCode,

@@ -25,10 +25,23 @@ import {
 } from './founding-offer-reservations-postgres.js';
 import { getW07MembershipPostgresPool } from './neon/membership-database-runtime.js';
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js';
+import type { ResolvedCommerceOrderItems } from './order-item-resolution.js';
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
 
 
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & { HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string } };
+
+type CommerceOrderMarketAdmission = ActiveCreatorMarketAdmission & Readonly<{
+  /** Buyer market is the buyer-declared billing market validated by W01; it is not proof of residence or tax status. */
+  buyerMarketDeclaration: Readonly<{
+    marketCode: string;
+    evidenceType: 'BUYER_DECLARATION';
+    evidenceStatus: 'DECLARED_UNVERIFIED';
+    resolvedAt: string;
+  }>;
+  /** Exact immutable item snapshot whose rights and buyer territory were verified before pricing. */
+  resolvedItems?: ResolvedCommerceOrderItems;
+}>;
 
 type OrderRuntimeDependencies = Readonly<{
   createOrder?: typeof createCommerceOrder;
@@ -38,9 +51,9 @@ type OrderRuntimeDependencies = Readonly<{
   getMembershipPool?: (env: OrderRuntimeEnv) => W07WebhookPostgresPool | undefined;
   getOrderCreateStore?: (env: OrderRuntimeEnv) => OrderCreatePersistenceStore | undefined;
   /** Must be an admitted pricing authority that returns immutable offer versions, discounts, and tax decisions. */
-  resolvePricing?: (request: unknown, marketAdmission: ActiveCreatorMarketAdmission) => Promise<AuthoritativelyPricedOrder>;
+  resolvePricing?: (request: unknown, marketAdmission: CommerceOrderMarketAdmission) => Promise<AuthoritativelyPricedOrder>;
   /** Must resolve the latest active W07 Creator/market admission before any price or order write. */
-  resolveMarketAdmission?: (request: unknown) => Promise<ActiveCreatorMarketAdmission>;
+  resolveMarketAdmission?: (request: unknown) => Promise<CommerceOrderMarketAdmission>;
 }>;
 
 type OrderRoute =
@@ -51,12 +64,13 @@ const MAX_ORDER_BODY_BYTES = 16_384;
 
 function attachMarketAdmissionSnapshot(
   priced: AuthoritativelyPricedOrder,
-  admission: ActiveCreatorMarketAdmission,
+  admission: CommerceOrderMarketAdmission,
 ): AuthoritativelyPricedOrder {
   const admissionSnapshot = {
     creatorId: admission.creatorId,
     merchantId: admission.merchantId,
     marketCode: admission.marketCode,
+    productType: admission.productType,
     admissionId: admission.admissionId,
     admissionVersion: admission.admissionVersion,
     associationVersion: admission.associationVersion,
@@ -211,9 +225,12 @@ export async function handleCommerceMarketEligibilityRequest(
   if (url.pathname !== '/commerce/market-eligibility') return null;
   if (request.method !== 'GET') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
   try {
-    const planId = url.searchParams.get('planId') ?? '';
-    if (url.searchParams.size !== 1 || !/^plan_[a-f0-9]{64}$/.test(planId)) {
-      return errorResponse(400, 'VALIDATION_FAILED', 'A valid membership plan is required');
+    const planId = url.searchParams.get('planId');
+    const offerId = url.searchParams.get('offerId');
+    const itemRef = planId ?? offerId ?? '';
+    if (url.searchParams.size !== 1 ||
+        !(planId === null ? /^aof_[a-f0-9]{64}$/.test(itemRef) : /^plan_[a-f0-9]{64}$/.test(itemRef))) {
+      return errorResponse(400, 'VALIDATION_FAILED', 'A valid membership plan or single-article offer is required');
     }
     const buyerMarketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? '';
     if (!isCatalogMarketCode(buyerMarketCode)) {
@@ -223,7 +240,7 @@ export async function handleCommerceMarketEligibilityRequest(
       return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market eligibility service unavailable');
     }
     const admission = await dependencies.resolveMarketAdmission({
-      items: [{ itemRef: planId, quantity: 1 }],
+      items: [{ itemRef, quantity: 1 }],
     });
     const declaration = admission.buyerMarketDeclaration;
     if (admission.marketCode !== buyerMarketCode || !declaration ||

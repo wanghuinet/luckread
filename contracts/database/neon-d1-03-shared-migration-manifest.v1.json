@@ -96,6 +96,22 @@
       "scope": "W06-owned independent provider capability review requests, append-only decisions and idempotency; W07 remains authoritative for provider/market registration and runtime qualification."
     },
     {
+      "migrationId": "d1-03-w06-rights-commercial-license-review-v1",
+      "order": 195,
+      "ownerWorker": "W06",
+      "logicalOwnerWorker": "W06",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql"
+      ],
+      "dependsOn": [
+        "d1-03-w06-moderation-schema-v1"
+      ],
+      "schemaContract": "contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json",
+      "sourceMigrations": [],
+      "scope": "W06-owned single-article rights application, independent append-only review decisions and idempotency schema. W03 content identity and W07 commercial offers remain opaque references; W09 remains audit authority."
+    },
+    {
       "migrationId": "d1-03-w09-platform-schema-v1",
       "order": 200,
       "ownerWorker": "W09",
@@ -135,10 +151,10 @@
     }
   ],
   "expected": {
-    "tables": 24,
-    "explicitIndexes": 31,
-    "triggers": 8,
-    "triggerFunctions": 4,
+    "tables": 27,
+    "explicitIndexes": 34,
+    "triggers": 10,
+    "triggerFunctions": 5,
     "foreignKeys": 2,
     "businessRows": 0,
     "controlSeedRows": 0
@@ -149,7 +165,8 @@
     "W06 jurisdiction policy and merchant market review remain schema-only local rehearsals; no remote Neon DDL or production cutover is authorized.",
     "D1-03 still requires the independent shared-runner review and separate release authorization.",
     "W06 jurisdiction-policy review schema admission is local-only; separate remote release authorization remains required.",
-    "W06 provider capability review schema is pending local PostgreSQL 18 rehearsal and independent review; no remote Neon DDL or production market activation is authorized."
+    "W06 provider capability review schema is pending local PostgreSQL 18 rehearsal and independent review; no remote Neon DDL or production market activation is authorized.",
+    "W06 single-article rights review schema passed disposable PostgreSQL 18 local rehearsal and is registered in the local shared manifest; independent review and separate remote release authorization remain required. No remote Neon DDL or production market activation is authorized."
   ],
   "safety": {
     "newWorkers": 0,

@@ -33,6 +33,7 @@ env:
   CI: "1"
 
 jobs:
+
   dependency-compatibility:
     name: Expo install, doctor and typecheck
     permissions:

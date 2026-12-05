@@ -23,7 +23,7 @@ export async function callW07Subscription(input: {
   request: Request
   pathname: string
   method: string
-  principal: ContentPrincipal
+  principal?: ContentPrincipal
   verifiedCreatorId?: string
   resolvedBuyerMarketCode?: string
   body?: unknown
@@ -33,9 +33,9 @@ export async function callW07Subscription(input: {
     'X-LuckRead-Caller': 'W01',
     'X-LuckRead-Transport-Version': '1.0',
     'X-LuckRead-Correlation-Id': input.request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID(),
-    'X-LuckRead-Principal-User-Id': input.principal.userId,
   })
-  if (input.principal.layer) headers.set('X-LuckRead-Principal-Layer', input.principal.layer)
+  if (input.principal) headers.set('X-LuckRead-Principal-User-Id', input.principal.userId)
+  if (input.principal?.layer) headers.set('X-LuckRead-Principal-Layer', input.principal.layer)
   if (input.resolvedBuyerMarketCode !== undefined) {
     const marketCode = input.resolvedBuyerMarketCode
     if (!isCatalogMarketCode(marketCode)) throw new W07SubscriptionClientError(400, 'VALIDATION_FAILED', 'Buyer billing market is invalid')

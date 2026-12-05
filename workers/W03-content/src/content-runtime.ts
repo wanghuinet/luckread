@@ -473,6 +473,7 @@ export async function resolvePublishedMediaReferenceAccess(
   viewerUserId: string | null,
   hasCreatorMembership: CreatorMembershipAccessResolver | undefined,
   readStore: PublishedMediaReferenceReadStore,
+  hasSingleContentPurchase?: SingleContentPurchaseAccessResolver,
 ): Promise<PublishedMediaReferenceAccess> {
   const candidates = publicPostMediaReferenceCandidates(mediaUrlValue)
   if (candidates.length === 0) {
@@ -494,10 +495,14 @@ export async function resolvePublishedMediaReferenceAccess(
     // every protected reference to this object must independently authorize it.
     for (const row of memberRows) {
       if (viewerUserId && row.owner_user_id === viewerUserId) continue
-      if (!viewerUserId || !hasCreatorMembership || !row.creator_id ||
-          !(await hasCreatorMembership(row.creator_id))) {
+      if (!viewerUserId || !row.creator_id) {
         return { isPublic: false, isMemberContent: true, allowed: false }
       }
+      const member = hasCreatorMembership ? await hasCreatorMembership(row.creator_id) : false
+      const purchased = !member && hasSingleContentPurchase
+        ? await hasSingleContentPurchase(row.creator_id, row.id)
+        : false
+      if (!member && !purchased) return { isPublic: false, isMemberContent: true, allowed: false }
     }
     return { isPublic: false, isMemberContent: true, allowed: true }
   }
@@ -633,12 +638,14 @@ const emptyIdempotency = (): IdempotencyRow => ({
 })
 
 export type CreatorMembershipAccessResolver = (creatorId: string) => Promise<boolean>
+export type SingleContentPurchaseAccessResolver = (creatorId: string, contentId: string) => Promise<boolean>
 
 export async function getContent(
   readStore: ContentDetailReadStore,
   contentId: string,
   principalUserId: string | null,
   resolveCreatorMembershipAccess?: CreatorMembershipAccessResolver,
+  resolveSingleContentPurchaseAccess?: SingleContentPurchaseAccessResolver,
 ): Promise<ContentRecord> {
   assertContentReference(contentId)
   const row = await readStore.getContent(contentId, principalUserId)
@@ -651,6 +658,9 @@ export async function getContent(
   let allowed = false
   if (principalUserId && content.creatorId && resolveCreatorMembershipAccess) {
     allowed = await resolveCreatorMembershipAccess(content.creatorId)
+  }
+  if (!allowed && principalUserId && content.creatorId && resolveSingleContentPurchaseAccess) {
+    allowed = await resolveSingleContentPurchaseAccess(content.creatorId, content.id)
   }
   if (allowed) return { ...content, accessGranted: true }
   // Keep a discoverable paywall shell, but never expose body or private media

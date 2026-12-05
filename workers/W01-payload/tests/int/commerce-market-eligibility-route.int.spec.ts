@@ -52,7 +52,7 @@ const planId = 'plan_' + 'a'.repeat(64)
 const requestFor = (market = 'SG') => new Request(
   'https://www.luckread.com/api/v1/commerce/market-eligibility?planId=' + planId +
     '&buyerMarketCode=' + encodeURIComponent(market),
-  { headers: { Cookie: 'better-auth.session_token=test-session-cookie' } },
+  { headers: { Cookie: 'better-auth.session_token=test-session-cookie', 'cf-ipcountry': 'US' } },
 )
 
 beforeEach(() => {
@@ -101,6 +101,12 @@ describe('W01 membership market eligibility route', () => {
       resolvedBuyerMarketCode: 'SG',
       principal: { userId: 'buyer_market_test' },
     })
+  })
+
+  it('uses the buyer-declared market rather than IP geolocation hints', async () => {
+    const response = await GET(requestFor('SG'))
+    expect(response.status).toBe(200)
+    expect(mocks.callW07Subscription).toHaveBeenCalledWith(expect.objectContaining({ resolvedBuyerMarketCode: 'SG' }))
   })
 
   it('rejects invalid buyer markets without calling W07', async () => {

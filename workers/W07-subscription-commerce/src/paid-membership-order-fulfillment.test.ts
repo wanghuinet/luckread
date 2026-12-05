@@ -155,6 +155,17 @@ function fixture(overrides: {
   const env = {
     W07_DATABASE_DRIVER: 'neon',
     W07_MEMBERSHIP_DATABASE_DRIVER: 'neon',
+    W06_GOVERNANCE: {
+      fetch: async (input: RequestInfo | URL) => {
+        const request = input instanceof Request ? input : new Request(input);
+        const body = await request.json() as Record<string, unknown>;
+        return Response.json({ data: {
+          verified: true, decisionId: 'rights_decision_01', requestVersion: 4,
+          workRef: 'content_article_01', contentVersion: 12, licensorRef: 'creator_1',
+          useCase: 'SINGLE_ARTICLE_SALE', territoryCode: body.territoryCode,
+        } });
+      },
+    },
   };
   return {
     env,
@@ -261,6 +272,91 @@ describe('paid membership order fulfillment', () => {
         fulfillPaidMembershipOrder(f.env, 'pay_' + 'b'.repeat(26), 'merchant_1', f.dependencies),
       ).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 });
       expect(f.state.insertCount).toBe(0);
+    }
+  });
+
+  it('grants exact content-scoped access only from a verified paid single-article order snapshot', async () => {
+    const offerId = 'aof_' + 'd'.repeat(64);
+    const contentId = 'content_article_01';
+    const snapshot = {
+      offerId, offerVersion: 3, contentId, contentVersion: '12',
+      creatorId: 'creator_1', sellerRole: 'CREATOR', sellerId: 'creator_1',
+      entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
+      priceMinor: 1200, currency: 'USD', territoryCodes: ['US'],
+      rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 4,
+      priceDecisionRef: null,
+      luckreadMarketAdmission: { marketCode: 'US-CA', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
+        marketCode: 'US-CA', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt,
+      } },
+    };
+    const f = fixture({
+      order: { amount_minor: 1200, total_minor: 1200 },
+      line: {
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '3',
+        unit_amount_minor: 1200, line_total_minor: 1200,
+        item_snapshot_json: JSON.stringify(snapshot),
+      },
+    });
+    const grants: Array<Record<string, unknown>> = [];
+    const result = await fulfillPaidMembershipOrder(
+      f.env, 'pay_' + 'b'.repeat(26), 'merchant_1',
+      { ...f.dependencies, createGrant: async (_pool, grant) => { grants.push(grant); return {} as never; } },
+    );
+    expect(result).toEqual({ outcome: 'APPLIED', fulfilledCount: 1 });
+    expect(grants).toHaveLength(1);
+    expect(grants[0]).toMatchObject({
+      subjectId: 'user_1', beneficiaryId: 'user_1',
+      ownerType: 'CREATOR', ownerId: 'creator_1',
+      sourceType: 'SINGLE_CONTENT_PURCHASE',
+      sourceId: 'commerce-order:ord_purchase_01:line:line_01',
+      grantId: 'grant_918e9eac3a8f89c263f05ad2e3ba04eeec850fe038ff5fdf4476985e2b47c89f',
+      planId: null, offerId, sourceVersion: 3,
+      entitlementKey: 'content.purchase',
+      resourceScopeType: 'CONTENT', resourceScopeId: contentId,
+      effectiveAt: orderConfirmedAt, expiresAt: null, status: 'ACTIVE',
+      correlationId: 'payment:pay_' + 'b'.repeat(26),
+    });
+  });
+
+  it('fails closed for malformed, mismatched or mixed single-article fulfillment snapshots', async () => {
+    const offerId = 'aof_' + 'd'.repeat(64);
+    const valid = {
+      offerId, offerVersion: 1, contentId: 'content_article_01', contentVersion: '12',
+      creatorId: 'creator_1', sellerRole: 'CREATOR', sellerId: 'creator_1',
+      entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
+      priceMinor: 1200, currency: 'USD', territoryCodes: ['SG'],
+      rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 1, priceDecisionRef: null,
+      luckreadMarketAdmission: { marketCode: 'SG', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
+        marketCode: 'SG', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt,
+      } },
+    };
+    const cases = [
+      fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
+        line_total_minor: 1200, item_snapshot_json: JSON.stringify({ ...valid, sellerId: 'creator_2' }),
+      } }),
+      fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
+        line_total_minor: 1200, item_snapshot_json: JSON.stringify({ ...valid, rightsDecisionId: '' }),
+      } }),
+      fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '2', unit_amount_minor: 1200,
+        line_total_minor: 1200, item_snapshot_json: JSON.stringify(valid),
+      } }),
+      fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
+        line_total_minor: 1200, item_snapshot_json: JSON.stringify({ ...valid, luckreadMarketAdmission: {
+          marketCode: 'US', buyerMarketDeclaration: { marketCode: 'SG', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt },
+        } }),
+      } }),
+    ];
+    for (const f of cases) {
+      let grantCount = 0;
+      await expect(fulfillPaidMembershipOrder(
+        f.env, 'pay_' + 'b'.repeat(26), 'merchant_1',
+        { ...f.dependencies, createGrant: async () => { grantCount += 1; return {} as never; } },
+      )).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 });
+      expect(grantCount).toBe(0);
     }
   });
 

@@ -333,9 +333,11 @@ export function validateSharedRunnerLedgerReadiness({ledger,readiness,reviews,d1
     const entry = readiness?.domains?.[domain]
     const review = reviews?.[domain]
     const expectedReviewPath = reviewPaths[domain]
-    const reviewStatus = domain === 'D1-05'
-      ? 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_ADMISSION_BLOCKED'
-      : 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED'
+    const reviewStatus = domain === 'D1-04'
+      ? 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED'
+      : domain === 'D1-05'
+        ? 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_ADMISSION_BLOCKED'
+        : 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED'
 
     if (entry?.localStatus !== reviewStatus ||
         entry?.reviewEvidenceRef !== expectedReviewPath ||

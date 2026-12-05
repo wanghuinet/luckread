@@ -167,8 +167,32 @@ export function validateManifestShape(manifest) {
       entry.ownerWorker === 'W07' &&
       Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0 &&
       sourceContractsValid
+    const admittedNativeSingleArticleOrderLineTypeSlice = manifest.domainId === 'D1-04' &&
+      entry.migrationId === 'd1-04-w07-single-article-order-line-type-v1' &&
+      entry.ownerWorker === 'W07' &&
+      entry.logicalOwnerWorker === 'W07' &&
+      entry.schemaContract === 'contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json' &&
+      entry.artifactPaths?.[0] === 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql' &&
+      Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0 &&
+      sourceContractsValid
+    const admittedNativePaidArticleMarketAdmissionSlice = manifest.domainId === 'D1-04' &&
+      entry.migrationId === 'd1-04-w07-paid-article-market-admission-v1' &&
+      entry.ownerWorker === 'W07' &&
+      entry.logicalOwnerWorker === 'W07' &&
+      entry.schemaContract === 'contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json' &&
+      entry.artifactPaths?.[0] === 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql' &&
+      Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0 &&
+      sourceContractsValid
+    const admittedNativeW06RightsReviewSlice = manifest.domainId === 'D1-03' &&
+      entry.migrationId === 'd1-03-w06-rights-commercial-license-review-v1' &&
+      entry.ownerWorker === 'W06' &&
+      entry.logicalOwnerWorker === 'W06' &&
+      entry.schemaContract === 'contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json' &&
+      entry.artifactPaths?.[0] === 'workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql' &&
+      Array.isArray(entry.sourceMigrations) && entry.sourceMigrations.length === 0
     if (!sourceMigrationsValid || (entry.sourceMigrations.length === 0 &&
-        !admittedNativeMerchantSellerSlice && !admittedNativeJurisdictionReceiptSlice) ||
+        !admittedNativeMerchantSellerSlice && !admittedNativeJurisdictionReceiptSlice &&
+        !admittedNativeSingleArticleOrderLineTypeSlice && !admittedNativePaidArticleMarketAdmissionSlice && !admittedNativeW06RightsReviewSlice) ||
         (entry.sourceMigrations.length > 0 && !sourceMigrationsValid)) {
       errors.push('each migration must name safe admitted D1 source migrations or an exact contracted W07 PostgreSQL-native schema slice: ' + String(entry.migrationId))
     }
@@ -299,6 +323,8 @@ function extractSqlEffects(sql) {
     .replace(/^--.*$/gm, '')
   const tables = [...uncommented.matchAll(/^CREATE\s+TABLE(?:\s+IF\s+NOT\s+EXISTS)?\s+(?:public\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
     .map((match) => match[1])
+  const alteredTables = [...new Set([...uncommented.matchAll(/^ALTER\s+TABLE(?:\s+IF\s+EXISTS)?\s+(?:ONLY\s+)?(?:public\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
+    .map((match) => match[1]))]
   const indexes = [...uncommented.matchAll(/^CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
     .map((match) => match[1])
   const functionDeclarations = [...uncommented.matchAll(/^CREATE\s+(OR\s+REPLACE\s+)?FUNCTION\s+(?:public\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
@@ -311,7 +337,7 @@ function extractSqlEffects(sql) {
     .replace(/'(?:''|[^'])*'/g, ' ')
   const references = [...referenceCode.matchAll(/\bREFERENCES\s+(?:(?:public)\s*\.\s*)?"?([A-Za-z_][A-Za-z0-9_$]*)"?/gim)]
     .map((match) => match[1])
-  return {tables,indexes,functions,replacedFunctions,triggerOperations,references,uncommented}
+  return {tables,alteredTables,indexes,functions,replacedFunctions,triggerOperations,references,uncommented}
 }
 
 function bundleChecksum(relativePath, content) {
@@ -361,7 +387,13 @@ export function buildDomainPlan(manifest, {
     }
 
     const effects = extractSqlEffects(body)
-    if (effects.tables.length === 0) fail('SQL artifact declares no table effect: ' + relativePath)
+    if (effects.tables.length === 0 && effects.alteredTables.length === 0 &&
+        !(effects.functions.length > 0 && effects.functions.every((name) => effects.replacedFunctions.includes(name)))) {
+      fail('SQL artifact declares no table or reviewed function-replacement effect: ' + relativePath)
+    }
+    for (const name of effects.alteredTables) {
+      if (!allTables.has(name)) fail('SQL artifact alters a table not previously declared by this domain: ' + name)
+    }
     for (const name of effects.tables) {
       if (allTables.has(name)) fail('duplicate table declaration across the domain manifest: ' + name)
       allTables.add(name)

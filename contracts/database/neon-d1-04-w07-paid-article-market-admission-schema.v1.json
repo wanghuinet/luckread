@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json",
+  "title": "W07 D1-04 Paid Article Market Admission Schema",
+  "version": "1.0.0",
+  "status": "W07_PAID_ARTICLE_MARKET_ADMISSION_POSTGRES18_REHEARSAL_PASSED",
+  "domainId": "D1-04",
+  "logicalOwnerWorker": "W07",
+  "databaseName": "luckread_finance",
+  "purpose": "Allow W07 creator market admission for PAID_ARTICLE only when the linked W07 seller qualification is DIGITAL_GOODS and W06-approved INITIAL jurisdiction policy, tax and PSP evidence is current.",
+  "entities": [
+    {
+      "name": "CreatorMarketAdmission",
+      "table": "merchant_market_admissions",
+      "qualificationTable": "merchant_qualifications",
+      "jurisdictionPolicyTable": "jurisdiction_policy_versions",
+      "admissionProductType": "PAID_ARTICLE",
+      "requiredSellerQualification": "DIGITAL_GOODS",
+      "transactionType": "INITIAL",
+      "existingGuardFunction": "w07_d104_merchant_seller_guard"
+    }
+  ],
+  "sourceContracts": [
+    "contracts/database/neon-d1-04-w07-merchant-seller-schema.v1.json",
+    "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
+    "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
+  ],
+  "approvalAuthority": "W07",
+  "topologyConstraints": {
+    "newWorker": false,
+    "newDatabase": false,
+    "newQueue": false,
+    "newServiceBinding": false,
+    "crossDomainForeignKeys": 0
+  },
+  "target": {
+    "domainId": "D1-04",
+    "databaseName": "luckread_finance",
+    "cloudflareD1DatabaseUuid": "9bfb89a5-fbb5-45b1-a2ee-eab674b0d736",
+    "cloudflareD1DatabaseName": "unimportant",
+    "binding": "D1_04",
+    "postgresMajor": 18,
+    "remoteSchemaApplied": false,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W07",
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql"
+  },
+  "scope": {
+    "migrationKind": "NEW_W07_POSTGRESQL_FUNCTION_REPLACEMENT_SCHEMA_SLICE",
+    "includedTables": [],
+    "includedSourceMigrations": [],
+    "targetFunction": "w07_d104_merchant_seller_guard",
+    "replacedFunctions": [
+      "w07_d104_merchant_seller_guard"
+    ],
+    "acceptedProductType": "PAID_ARTICLE",
+    "requiredSellerQualification": "DIGITAL_GOODS",
+    "transactionType": "INITIAL"
+  },
+  "schema": {
+    "tables": {},
+    "totals": {
+      "tables": 0,
+      "explicitIndexes": 0,
+      "triggers": 0,
+      "triggerFunctions": 0,
+      "foreignKeys": 0
+    }
+  },
+  "verification": {
+    "noRemoteOperations": [
+      "no remote Neon DDL",
+      "no Cloudflare D1 writes",
+      "no business data import",
+      "no production cutover"
+    ],
+    "localRehearsalEvidence": {
+      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 47396198142,
+      "verifiedHeadSha": "21564fe39cefbff1b940f3fd155684da78deadb1",
+      "artifactId": 15873871144,
+      "artifactSha256": "sha256:223fce25d56bd15f0cfd298a64ffa942e8e7c1d7190cc5182034ac69e3f7da87",
+      "catalog": {
+        "tables": 28,
+        "explicitIndexes": 49,
+        "constraintIndexes": 50,
+        "triggers": 110,
+        "triggerFunctions": 10,
+        "foreignKeys": 0,
+        "businessRows": 0
+      },
+      "fixtureRowsAfterRollback": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    }
+  },
+  "safety": {
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  }
+}
