@@ -633,7 +633,8 @@
         "consent_snapshot_binds_plan_version_price_currency_billing_interval_and_first_charge_timestamp",
         "buyer_market_must_be_rechecked_through_W07_W06_market_admission_before_new_trial_activation",
         "accepted_trial_consent_replay_is_bound_to_the_exact_subscription_and_W06_audit_event",
-        "existing_TRIALING_replay_does_not_create_a_second_subscription_or_acceptance"
+        "existing_TRIALING_replay_does_not_create_a_second_subscription_or_acceptance",
+        "new_trial_activation_requires_buyerMarketResolution_evidenceStatus_SERVER_RESOLVED;_existing_non_PENDING_idempotent_replay_does_not_recreate_trial"
       ],
       "evidence": {
         "openapi": "PASS",
@@ -879,7 +880,8 @@
         "v1_trial_is_limited_to_fixed_price_active_public_creator_plans",
         "buyer_market_is_server_verified_through_existing_W07_W06_market_admission_before_terms_are_persisted",
         "buyer_market_code_is_bound_into_immutable_terms_snapshot_and_terms_hash",
-        "trial_terms_replay_returns_the_exact_original_market_and_price_disclosure"
+        "trial_terms_replay_returns_the_exact_original_market_and_price_disclosure",
+        "buyerMarketResolution_evidenceStatus_must_equal_SERVER_RESOLVED;_DECLARED_UNVERIFIED_fails_closed"
       ],
       "evidence": {
         "openapi": "PASS",
