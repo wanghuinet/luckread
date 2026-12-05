@@ -413,7 +413,7 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
         getFinancePostgresPool: () => financePool,
         getMembershipPostgresPool: () => membershipPool,
         createGrant: async (_pool, grant) => {
-          createdGrants.push(grant)
+          createdGrants.push({ ...grant, version: 1 })
           return {} as never
         },
       })
