@@ -329,12 +329,13 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
         return { rows: [] as T[] }
       },
     } as unknown as W07WebhookPostgresPool
+    let w06RightsApproved = true
     const w06 = {
       fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
         const forwarded = input instanceof Request ? input : new Request(input, init)
         const body = await forwarded.json() as Record<string, unknown>
         return Response.json({ data: {
-          verified: true,
+          verified: w06RightsApproved,
           decisionId: 'rights_decision_paid_01',
           requestVersion: 4,
           workRef: contentId,
@@ -490,6 +491,34 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
       data: { isPublic: false, isMemberContent: true, allowed: true },
     })
     expect(rightsDecisionCalls).toBe(2)
+
+    // A previously ACTIVE purchase grant must not outlive a current W06 rights revocation.
+    w06RightsApproved = false
+    const revokedDetailResponse = await w03Worker.fetch(
+      new Request(`https://luckread-w03.internal/internal/content/contents/${contentId}`, { headers }),
+      w03Env,
+    )
+    expect(revokedDetailResponse.status).toBe(200)
+    await expect(revokedDetailResponse.json()).resolves.toMatchObject({
+      id: contentId,
+      accessGranted: false,
+      bodyRef: '',
+      mediaRefs: [],
+      coverRef: null,
+    })
+
+    const revokedMediaResponse = await w03Worker.fetch(
+      new Request(
+        'https://luckread-w03.internal/internal/content/public-media-reference?url=' + encodeURIComponent(mediaUrl),
+        { headers },
+      ),
+      w03Env,
+    )
+    expect(revokedMediaResponse.status).toBe(200)
+    await expect(revokedMediaResponse.json()).resolves.toMatchObject({
+      data: { isPublic: false, isMemberContent: true, allowed: false },
+    })
+    expect(rightsDecisionCalls).toBe(4)
   })
 
   it('does not claim unrelated routes or accept calls outside the W01 service binding', async () => {
