@@ -3,8 +3,11 @@ import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
   Pressable,
   RefreshControl,
+  ScrollView,
+  Switch,
   Text,
   TextInput,
   View,
@@ -13,15 +16,18 @@ import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 
-import { getApiErrorMessage } from '~/lib/api-client';
+import { createIdempotencyKey, getApiErrorMessage } from '~/lib/api-client';
 import { unwrapApiData } from '~/lib/content-adapter';
 import {
   checkMembershipMarketEligibility,
   createMembershipOrder,
   createMembershipPaymentIntent,
+  createSubscriptionTrialTerms,
+  acceptSubscriptionTrialTerms,
   fetchActiveMembershipPlansPage,
   type ActiveMembershipPlan,
   type ActiveMembershipPlanPage,
+  type SubscriptionTrialTerms,
 } from '~/lib/subscriptions-api';
 import { useAuthStore } from '~/store/auth-store';
 import { assertNativeHyperswitchConfigured, presentNativeMembershipPayment } from '~/lib/hyperswitch-payment';
@@ -57,6 +63,7 @@ function isMembershipPlan(value: unknown): value is ActiveMembershipPlan {
       item.offerKind === 'FOUNDING' && Number.isSafeInteger(item.foundingCapacity) &&
       Number(item.foundingCapacity) >= 1 && Number(item.foundingCapacity) <= 2_147_483_647) &&
     typeof item.currency === 'string' && /^[A-Z]{3}$/.test(item.currency) &&
+    (item.trialPeriodDays === undefined || (Number.isSafeInteger(item.trialPeriodDays) && item.trialPeriodDays >= 0 && item.trialPeriodDays <= 30)) &&
     Array.isArray(item.benefits) && item.benefits.length <= 20 &&
     item.benefits.every((benefit) => typeof benefit === 'string' && benefit.trim() === benefit &&
       benefit.length > 0 && benefit.length <= 180) &&
@@ -122,9 +129,10 @@ function formatMinorInput(value: number, currency: string): string {
   return String(whole) + '.' + String(value % scale).padStart(digits, '0');
 }
 
-function PlanCard({ item, onPurchase, busy, marketValid }: {
+function PlanCard({ item, onPurchase, onStartTrial, busy, marketValid }: {
   item: ActiveMembershipPlan;
   onPurchase: (item: ActiveMembershipPlan, selectedAmountMinor?: number) => void;
+  onStartTrial: (item: ActiveMembershipPlan) => void;
   busy: boolean;
   marketValid: boolean;
 }) {
@@ -230,6 +238,20 @@ function PlanCard({ item, onPurchase, busy, marketValid }: {
       </Pressable>
       {!flexible && (item.priceMinor ?? 0) === 0 ? (
         <Text className="mt-2 text-xs leading-5 text-neutral-500">免费方案需使用独立试用或零金额开通流程，当前不创建付费订单。</Text>
+      ) : null}
+      {!flexible && (item.trialPeriodDays ?? 0) > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'查看 ' + item.name + ' 的 ' + item.trialPeriodDays + ' 天免费试用条款'}
+          accessibilityState={{ disabled: busy || !marketValid }}
+          disabled={busy || !marketValid}
+          onPress={() => onStartTrial(item)}
+          className="mt-2 min-h-11 items-center justify-center rounded-full border border-sky-500 px-5 py-3"
+        >
+          <Text className="font-bold text-sky-600 dark:text-sky-400">
+            {busy ? '正在获取试用条款…' : '免费试用 ' + item.trialPeriodDays + ' 天'}
+          </Text>
+        </Pressable>
       ) : null}
     </View>
   );
