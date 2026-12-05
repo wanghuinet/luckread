@@ -105,7 +105,8 @@
         "0005_membership_subscription_plan_change_attempts.sql",
         "0006_membership_subscription_scheduled_plan_changes.sql",
         "0007_scheduled_plan_change_type.sql",
-        "0008_subscription_trial_lifecycle.sql"
+        "0008_subscription_trial_lifecycle.sql",
+        "0009_trial_consent_snapshots.sql"
       ],
       "excludedMigrationDirectory": "workers/W07-subscription-commerce/migrations-d1-04"
     },
