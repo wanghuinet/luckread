@@ -34,7 +34,10 @@ export async function createTrialTermsPostgres(
   dependencies: Readonly<{ now?: () => Date; createId?: () => string }> = {},
 ) {
   const subscriberId = validatePrincipal(subscriberIdInput)
-  const planId = parsePlanId(input)
+  const body = exactObject(input, ['planId', 'buyerMarketCode'])
+  const planId = parsePlanId({ planId: body.planId })
+  const buyerMarketCode = typeof body.buyerMarketCode === 'string' ? body.buyerMarketCode : ''
+  if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
   const idempotencyKey = validateIdempotencyKey(idempotencyKeyInput)
   const idempotencyHash = await digest('trial-terms-present-v1\u0000' + subscriberId + '\u0000' + idempotencyKey)
   const now = iso((dependencies.now ?? (() => new Date()))())
@@ -50,7 +53,7 @@ export async function createTrialTermsPostgres(
       INNER JOIN membership_plan_versions v
         ON v.plan_id = p.plan_id AND v.plan_version = p.current_version
       WHERE p.plan_id = $1 AND p.owner_type = 'CREATOR'
-        AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC'
+        AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC' AND v.price_mode = 'FIXED'
       LIMIT 1`,
       [planId],
     )
@@ -71,7 +74,7 @@ export async function createTrialTermsPostgres(
     if (replay.rows[0]) {
       const row = replay.rows[0] as { consent_id: string; terms_hash: string; terms_json: string }
       const terms = JSON.parse(row.terms_json) as Record<string, unknown>
-      if (terms.planId !== planId) throw new SubscriptionRuntimeError('CONFLICT', 409)
+      if (terms.planId !== planId || terms.buyerMarketCode !== buyerMarketCode) throw new SubscriptionRuntimeError('CONFLICT', 409)
       return { consentId: row.consent_id, termsHash: row.terms_hash, ...terms, replayed: true }
     }
   } catch (error) {
@@ -81,7 +84,7 @@ export async function createTrialTermsPostgres(
   const trialEndsAt = addTrialDays(now, plan.trial_period_days)
   const expiresAt = iso(new Date(Date.parse(now) + 5 * 60_000))
   const terms = {
-    subscriberId, creatorId: plan.owner_id, planId: plan.plan_id, planVersion: plan.current_version,
+    subscriberId, creatorId: plan.owner_id, planId: plan.plan_id, buyerMarketCode, planVersion: plan.current_version,
     planName: plan.name, trialPeriodDays: plan.trial_period_days, trialStartsAt: now,
     trialEndsAt, firstChargeAt: trialEndsAt, firstChargeAmountMinor: plan.price_minor,
     firstChargeAmountBasis: 'PRE_TAX',
@@ -97,12 +100,12 @@ export async function createTrialTermsPostgres(
     await pool.query(
       `INSERT INTO membership_trial_consent_snapshots
         (consent_id, subscriber_id, creator_id, plan_id, plan_version, trial_period_days,
-         billing_interval, price_minor, currency, trial_started_at, trial_ends_at,
+         billing_interval, price_minor, currency, buyer_market_code, trial_started_at, trial_ends_at,
          terms_hash, terms_json, presented_at, expires_at, created_at, idempotency_key_hash)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::timestamptz,$11::timestamptz,
-         $12,$13,$14::timestamptz,$15::timestamptz,$14::timestamptz,$16)`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::timestamptz,$12::timestamptz,
+         $13,$14,$15::timestamptz,$16::timestamptz,$15::timestamptz,$17)`,
       [consentId, subscriberId, plan.owner_id, plan.plan_id, plan.current_version,
-        plan.trial_period_days, plan.billing_interval, plan.price_minor, plan.currency,
+        plan.trial_period_days, plan.billing_interval, plan.price_minor, plan.currency, buyerMarketCode,
         now, trialEndsAt, termsHash, JSON.stringify(terms), now, expiresAt, idempotencyHash],
     )
   } catch (error) {
@@ -117,7 +120,7 @@ export async function createTrialTermsPostgres(
         if (replay.rows[0]) {
           const row = replay.rows[0] as { consent_id: string; terms_hash: string; terms_json: string }
           const replayTerms = JSON.parse(row.terms_json) as Record<string, unknown>
-          if (replayTerms.planId !== planId) throw new SubscriptionRuntimeError('CONFLICT', 409)
+          if (replayTerms.planId !== planId || replayTerms.buyerMarketCode !== buyerMarketCode) throw new SubscriptionRuntimeError('CONFLICT', 409)
           return { consentId: row.consent_id, termsHash: row.terms_hash, ...replayTerms, replayed: true }
         }
       } catch (replayError) {
