@@ -293,7 +293,7 @@ export async function reserveCouponCapacity(
       'v.fixed_amount_minor, v.percentage_basis_points, v.minimum_subtotal_minor, v.maximum_redemptions, ' +
       'v.per_buyer_limit, v.eligible_buyer_rules_json, v.refund_policy, v.starts_at::text AS starts_at, ' +
       'v.ends_at::text AS ends_at FROM coupon_versions v INNER JOIN coupon_definitions d ' +
-      'ON d.coupon_id = v.coupon_id WHERE v.code_digest = $1 AND d.current_version = v.coupon_version ' +
+      'ON d.coupon_id = v.coupon_id WHERE d.code_digest = $1 AND d.current_version = v.coupon_version ' +
       "AND d.status = 'PUBLISHED' AND v.starts_at <= $2 AND v.ends_at > $2 FOR UPDATE OF d",
       [codeDigest, now.toISOString()],
     )
