@@ -6,7 +6,6 @@ import {
 import { callW08Creator, W08CreatorClientError } from '../../../../../../auth/w08-creator-client.js'
 import { callW06CouponOperationAudit, W06ModerationClientError } from '../../../../../../moderation/w06-moderation-client.js'
 
-type CouponAction = 'read' | 'update' | 'publish' | 'suspend' | 'revoke'
 type CouponOperation = 'REVISED' | 'PUBLISHED' | 'SUSPENDED' | 'REVOKED'
 
 const errorResponse = (status: number, code: string, message: string) =>
