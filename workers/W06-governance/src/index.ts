@@ -2208,16 +2208,16 @@ export default {
       ) return json({ error: 'PERMISSION_DENIED' }, 403)
 
       const actionByOperation: Record<CouponOperationAuditInput['operation'], string> = {
-        CREATED: 'coupon.definition.created',
-        REVISED: 'coupon.definition.revised',
-        PUBLISHED: 'coupon.definition.published',
-        SUSPENDED: 'coupon.definition.suspended',
-        REVOKED: 'coupon.definition.revoked',
-        RESERVED: 'coupon.reservation.reserved',
-        ORDER_ATTACHED: 'coupon.reservation.order_attached',
-        REDEEMED: 'coupon.reservation.redeemed',
-        RELEASED: 'coupon.reservation.released',
-        EXPIRED: 'coupon.reservation.expired',
+        CREATED: 'coupon.definition.create_requested',
+        REVISED: 'coupon.definition.revise_requested',
+        PUBLISHED: 'coupon.definition.publish_requested',
+        SUSPENDED: 'coupon.definition.suspend_requested',
+        REVOKED: 'coupon.definition.revoke_requested',
+        RESERVED: 'coupon.reservation.reserve_requested',
+        ORDER_ATTACHED: 'coupon.reservation.order_attach_requested',
+        REDEEMED: 'coupon.reservation.redeem_requested',
+        RELEASED: 'coupon.reservation.release_requested',
+        EXPIRED: 'coupon.reservation.expire_requested',
       }
       const event: AuditEvent = {
         eventId: input.eventId,
