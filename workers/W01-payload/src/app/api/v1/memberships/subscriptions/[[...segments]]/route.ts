@@ -5,6 +5,7 @@ import {
 } from '../../../../../../subscription/w07-subscription-client.js'
 import { callW08Creator, W08CreatorClientError } from '../../../../../../auth/w08-creator-client.js'
 import { callW06SubscriptionPlanChangeRequestAudit } from '../../../../../../moderation/w06-moderation-client.js'
+import { resolveTrustedBuyerMarketCode } from '../../../../../../content/w03-content-client.js'
 
 const errorResponse = (status: number, code: string, message: string) =>
   Response.json({ error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` }, { status, headers: { 'cache-control': 'no-store' } })
@@ -329,11 +330,26 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
           : await authorizeSubscriptionPlanChange(request, principal.userId, parts[0]!)
       if (denied) return denied
       if (isTrialStart || isTrialTerms || isSubscriptionLifecycle) {
+        let resolvedBuyerMarketCode: string | undefined
+        if (isTrialStart || isTrialTerms) {
+          // The buyerMarketCode in the terms request is an assertion only.
+          // W01 derives the authoritative market from Cloudflare edge metadata
+          // and binds it to the W07 service call; W07 rechecks it at activation.
+          const edgeMarket = resolveTrustedBuyerMarketCode(request)
+          if (!edgeMarket) {
+            return errorResponse(503, 'BUYER_MARKET_UNRESOLVED', 'Trusted buyer market could not be resolved')
+          }
+          if (isTrialTerms && (body as { buyerMarketCode: string }).buyerMarketCode !== edgeMarket) {
+            return errorResponse(400, 'BUYER_MARKET_MISMATCH', 'Buyer billing market does not match the trusted edge market')
+          }
+          resolvedBuyerMarketCode = edgeMarket
+        }
         return await callW07Subscription({
           request,
           pathname: operation.pathname,
           method: 'POST',
           principal,
+          ...(resolvedBuyerMarketCode ? { resolvedBuyerMarketCode } : {}),
           body,
         })
       }
