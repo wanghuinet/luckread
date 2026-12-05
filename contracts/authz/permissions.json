@@ -313,6 +313,70 @@
       "scope": "own"
     },
     {
+      "name": "coupon.apply",
+      "resource": "coupon",
+      "action": "apply",
+      "minLayer": "L2",
+      "scope": "public",
+      "auditRequired": true
+    },
+    {
+      "name": "coupon.create.own",
+      "resource": "coupon",
+      "action": "create",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "coupon.manage.any",
+      "resource": "coupon",
+      "action": "manage",
+      "minLayer": "L7",
+      "scope": "platform",
+      "sensitive": true,
+      "auditRequired": true
+    },
+    {
+      "name": "coupon.publish.own",
+      "resource": "coupon",
+      "action": "publish",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "coupon.read.own",
+      "resource": "coupon",
+      "action": "read",
+      "minLayer": "L3",
+      "scope": "own"
+    },
+    {
+      "name": "coupon.revoke.own",
+      "resource": "coupon",
+      "action": "revoke",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "coupon.suspend.own",
+      "resource": "coupon",
+      "action": "suspend",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
+      "name": "coupon.update.own",
+      "resource": "coupon",
+      "action": "update",
+      "minLayer": "L3",
+      "scope": "own",
+      "auditRequired": true
+    },
+    {
       "name": "creator.application.apply",
       "resource": "creator_application",
       "action": "apply",
@@ -1184,6 +1248,7 @@
           "appeal.create",
           "comment.create",
           "comment.read",
+          "coupon.apply",
           "creator.application.apply",
           "creator.application.read.own",
           "entitlement.check",
@@ -1230,6 +1295,12 @@
           "content.submit_review.own",
           "content.unpublish.own",
           "content.update.own",
+          "coupon.create.own",
+          "coupon.publish.own",
+          "coupon.read.own",
+          "coupon.revoke.own",
+          "coupon.suspend.own",
+          "coupon.update.own",
           "creator.read.self",
           "creator.stats.read.self",
           "creator.update.self",
@@ -1341,6 +1412,7 @@
           "content.submit_review.own",
           "content.unpublish.own",
           "content.update.own",
+          "coupon.manage.any",
           "creator.application.review",
           "creator.read.self",
           "creator.stats.read.self",
@@ -1427,6 +1499,7 @@
           "content.submit_review.own",
           "content.unpublish.own",
           "content.update.own",
+          "coupon.manage.any",
           "creator.application.review",
           "creator.read.self",
           "creator.stats.read.self",
