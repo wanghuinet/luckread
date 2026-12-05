@@ -27,7 +27,7 @@ const errorResponse = (status: number, code: string, message: string) =>
     { status, headers: { 'cache-control': 'no-store' } },
   )
 
-function resolveTrustedBuyerMarketForContent(request: Request): string | null {
+export function resolveTrustedBuyerMarketCode(request: Request): string | null {
   const edge = (request as Request & { cf?: { country?: unknown; regionCode?: unknown } }).cf
   const rawCountry = typeof edge?.country === 'string' ? edge.country : request.headers.get('cf-ipcountry')
   const country = rawCountry?.trim().toUpperCase() ?? ''
@@ -128,7 +128,7 @@ export async function callW03Content(input: {
       input.request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID(),
   })
 
-  const resolvedBuyerMarket = resolveTrustedBuyerMarketForContent(input.request)
+  const resolvedBuyerMarket = resolveTrustedBuyerMarketCode(input.request)
   if (resolvedBuyerMarket) headers.set('X-LuckRead-Resolved-Buyer-Market', resolvedBuyerMarket)
 
   if (input.principal?.userId) {

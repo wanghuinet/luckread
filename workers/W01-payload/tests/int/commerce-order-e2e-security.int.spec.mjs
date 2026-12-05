@@ -338,7 +338,8 @@ function postRequest(body, key) {
     headers,
     body: JSON.stringify(checkoutBody),
   })
-  // The buyer's explicit billing-market selection is validated by W01 and forwarded only as a service header.
+  Object.defineProperty(request, 'cf', { value: { country: 'US', regionCode: 'CA' } })
+  // W01 verifies the buyer's market assertion against trusted Cloudflare edge geolocation.
   return request
 }
 
@@ -415,6 +416,35 @@ describe('PAY-002 W01 -> W07 -> W06 create/read security E2E', () => {
     expect(mocks.w08Requests).toEqual(expect.arrayContaining([
       expect.objectContaining({ action: 'order.read', resourceType: 'Order', resourceAttributes: { ownerId: 'user_e2e_other' } }),
     ]))
+  })
+
+  it('rejects a buyer market assertion that differs from trusted Cloudflare edge geolocation before W07', async () => {
+    const response = await POST(postRequest({
+      buyerMarketCode: 'SG',
+      items: [{ itemRef: 'aof_' + 'a'.repeat(64), quantity: 1 }],
+    }, 'e2e_market_mismatch_001'))
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: { code: 'BUYER_MARKET_MISMATCH' } })
+    expect(harness.w07Requests).toHaveLength(0)
+    expect(harness.orders.size).toBe(0)
+    expect(harness.auditEvents.size).toBe(0)
+  })
+
+  it('fails closed when an article checkout has no trusted edge market', async () => {
+    const request = new Request('https://www.luckread.com/api/v1/commerce/orders', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        cookie: 'better-auth.session_token=e2e-session',
+        'Idempotency-Key': 'e2e_market_missing_001',
+      },
+      body: JSON.stringify({ buyerMarketCode: 'US-CA', items: [{ itemRef: 'aof_' + 'b'.repeat(64), quantity: 1 }] }),
+    })
+    const response = await POST(request)
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({ error: { code: 'BUYER_MARKET_UNRESOLVED' } })
+    expect(harness.w07Requests).toHaveLength(0)
+    expect(harness.orders.size).toBe(0)
   })
 
   it('rejects malformed JSON, missing keys, unknown fields, price spoofing and unavailable offers before audit/persistence', async () => {

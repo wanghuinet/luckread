@@ -49,11 +49,14 @@ vi.mock('../../src/auth/w08-creator-client.js', () => ({
 import { GET } from '../../src/app/api/v1/commerce/market-eligibility/route.js'
 
 const planId = 'plan_' + 'a'.repeat(64)
-const requestFor = (market = 'SG') => new Request(
+const requestFor = (market = 'SG') => {
+  const request = new Request(
   'https://www.luckread.com/api/v1/commerce/market-eligibility?planId=' + planId +
     '&buyerMarketCode=' + encodeURIComponent(market),
   { headers: { Cookie: 'better-auth.session_token=test-session-cookie', 'cf-ipcountry': 'US' } },
-)
+  )
+  return request
+}
 
 beforeEach(() => {
   mocks.enforceWriteRateLimit.mockReset()
@@ -103,10 +106,50 @@ describe('W01 membership market eligibility route', () => {
     })
   })
 
-  it('uses the buyer-declared market rather than IP geolocation hints', async () => {
+  it('continues to use the explicit buyer declaration for membership eligibility', async () => {
     const response = await GET(requestFor('SG'))
     expect(response.status).toBe(200)
     expect(mocks.callW07Subscription).toHaveBeenCalledWith(expect.objectContaining({ resolvedBuyerMarketCode: 'SG' }))
+  })
+
+  it('forwards the exact trusted edge market for a matching single-article assertion', async () => {
+    mocks.callW07Subscription.mockResolvedValueOnce(Response.json({
+      data: { eligible: true, marketCode: 'US-CA', checkedAt: '2026-12-02T12:00:00.000Z' },
+      requestId: 'req_article_market_eligibility_test',
+    }))
+    const request = new Request(
+      'https://www.luckread.com/api/v1/commerce/market-eligibility?offerId=' + 'aof_' + 'a'.repeat(64) + '&buyerMarketCode=US-CA',
+      { headers: { Cookie: 'better-auth.session_token=test-session-cookie' } },
+    )
+    Object.defineProperty(request, 'cf', { value: { country: 'US', regionCode: 'CA' } })
+    const response = await GET(request)
+    expect(response.status).toBe(200)
+    expect(mocks.callW07Subscription).toHaveBeenCalledWith(expect.objectContaining({
+      pathname: '/commerce/market-eligibility?offerId=' + 'aof_' + 'a'.repeat(64),
+      resolvedBuyerMarketCode: 'US-CA',
+    }))
+  })
+
+  it('requires edge-resolved market for single-article offer eligibility', async () => {
+    const request = new Request(
+      'https://www.luckread.com/api/v1/commerce/market-eligibility?offerId=' + 'aof_' + 'a'.repeat(64) + '&buyerMarketCode=SG',
+      { headers: { Cookie: 'better-auth.session_token=test-session-cookie', 'cf-ipcountry': 'US' } },
+    )
+    Object.defineProperty(request, 'cf', { value: { country: 'US', regionCode: 'CA' } })
+    const response = await GET(request)
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: { code: 'BUYER_MARKET_MISMATCH' } })
+    expect(mocks.callW07Subscription).not.toHaveBeenCalled()
+  })
+
+  it('fails closed for single-article eligibility when trusted edge geolocation is unavailable', async () => {
+    const request = new Request(
+      'https://www.luckread.com/api/v1/commerce/market-eligibility?offerId=' + 'aof_' + 'a'.repeat(64) + '&buyerMarketCode=US',
+      { headers: { Cookie: 'better-auth.session_token=test-session-cookie' } },
+    )
+    const response = await GET(request)
+    expect(response.status).toBe(503)
+    expect(mocks.callW07Subscription).not.toHaveBeenCalled()
   })
 
   it('rejects invalid buyer markets without calling W07', async () => {
@@ -155,7 +198,7 @@ describe('W01 membership market eligibility route', () => {
 
   it('rejects a malformed W07 eligibility envelope', async () => {
     mocks.callW07Subscription.mockResolvedValueOnce(Response.json({
-      data: { eligible: true, marketCode: 'US', checkedAt: 'not-a-date' },
+      data: { eligible: true, marketCode: 'US-CA', checkedAt: 'not-a-date' },
       requestId: 'req_invalid',
     }))
     const response = await GET(requestFor())
