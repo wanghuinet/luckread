@@ -313,11 +313,14 @@ export async function createCouponDefinition(
   const couponCode = generateCouponCode()
   const codeDigest = await digestCouponCode(couponCode)
   return withTransaction(db, async (client) => {
-    const prior = await client.query<{ coupon_id: string; coupon_version: number }>(
-      'SELECT coupon_id, coupon_version FROM coupon_operation_receipts WHERE w06_audit_event_id=$1 LIMIT 1',
+    const prior = await client.query<{ coupon_id: string; coupon_version: number; operation: string }>(
+      'SELECT coupon_id, coupon_version, operation FROM coupon_operation_receipts WHERE w06_audit_event_id=$1 LIMIT 1',
       [receipt.w06AuditEventId],
     )
     if (prior.rows[0]) {
+      if (prior.rows[0].coupon_id !== couponId || prior.rows[0].operation !== 'CREATED') {
+        throw new CouponReservationError('IDEMPOTENCY_KEY_REUSE_CONFLICT', 409)
+      }
       const current = await readCurrent(client, prior.rows[0].coupon_id, false)
       if (!current) throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
       return toDefinitionResult(current.definition, current.version, null, true)
@@ -422,6 +425,18 @@ export async function reviseCouponDefinition(
   if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw new CouponReservationError('VALIDATION_FAILED', 400)
   const receipt = auditContext(audit)
   return withTransaction(db, async (client) => {
+    const prior = await client.query<{ coupon_id: string; operation: string }>(
+      'SELECT coupon_id, operation FROM coupon_operation_receipts WHERE w06_audit_event_id=$1 LIMIT 1',
+      [receipt.w06AuditEventId],
+    )
+    if (prior.rows[0]) {
+      if (prior.rows[0].coupon_id !== couponId || prior.rows[0].operation !== 'REVISED') {
+        throw new CouponReservationError('IDEMPOTENCY_KEY_REUSE_CONFLICT', 409)
+      }
+      const replay = await readCurrent(client, couponId, false)
+      if (!replay) throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+      return toDefinitionResult(replay.definition, replay.version, null, true)
+    }
     const current = await readCurrent(client, couponId, true)
     if (!current) throw new CouponReservationError('RESOURCE_NOT_FOUND', 404)
     if (Number(current.definition.version) !== expectedVersion ||
@@ -449,6 +464,18 @@ async function changeCouponStatus(
   if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) throw new CouponReservationError('VALIDATION_FAILED', 400)
   const receipt = auditContext(audit)
   return withTransaction(db, async (client) => {
+    const prior = await client.query<{ coupon_id: string; operation: string }>(
+      'SELECT coupon_id, operation FROM coupon_operation_receipts WHERE w06_audit_event_id=$1 LIMIT 1',
+      [receipt.w06AuditEventId],
+    )
+    if (prior.rows[0]) {
+      if (prior.rows[0].coupon_id !== couponId || prior.rows[0].operation !== operation) {
+        throw new CouponReservationError('IDEMPOTENCY_KEY_REUSE_CONFLICT', 409)
+      }
+      const replay = await readCurrent(client, couponId, false)
+      if (!replay) throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+      return toDefinitionResult(replay.definition, replay.version, null, true)
+    }
     const current = await readCurrent(client, couponId, true)
     if (!current) throw new CouponReservationError('RESOURCE_NOT_FOUND', 404)
     if (Number(current.definition.version) !== expectedVersion) throw new CouponReservationError('CONFLICT', 409)
