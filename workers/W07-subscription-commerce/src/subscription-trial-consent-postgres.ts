@@ -1,6 +1,6 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import { sha256BytesToHex } from '../../W10-async/src/canonical-json-idempotency.js'
-import { addTrialDays, parsePlanId } from './subscription-trial-contract.js'
+import { addTrialDays, parsePlanId, trialSubscriptionId } from './subscription-trial-contract.js'
 import { SubscriptionRuntimeError, validateIdempotencyKey, validatePrincipal } from './subscription-runtime.js'
 
 
@@ -112,7 +112,7 @@ export async function acceptTrialTermsPostgres(
   subscriberIdInput: string,
   input: unknown,
   idempotencyKeyInput: string | null,
-  dependencies: Readonly<{ now?: () => Date }> = {},
+  dependencies: Readonly<{ now?: () => Date; requestId?: string; correlationId?: string }> = {},
 ) {
   const subscriberId = validatePrincipal(subscriberIdInput)
   const body = exactObject(input, ['planId', 'consentId', 'termsHash', 'acceptAutoConversion'])
@@ -125,10 +125,17 @@ export async function acceptTrialTermsPostgres(
   const idempotencyKey = validateIdempotencyKey(idempotencyKeyInput)
   const idempotencyHash = await digest('trial-consent-accept-v1\u0000' + subscriberId + '\u0000' + idempotencyKey)
   const now = iso((dependencies.now ?? (() => new Date()))())
+  const subscriptionId = await trialSubscriptionId(subscriberId, idempotencyKey)
+  const requestId = dependencies.requestId ?? ('req_' + crypto.randomUUID().replaceAll('-', ''))
+  const correlationId = dependencies.correlationId ?? ('corr_' + crypto.randomUUID().replaceAll('-', ''))
+  if (!/^req_[A-Za-z0-9_-]{1,124}$/.test(requestId) ||
+      !/^[A-Za-z0-9:_-]{1,128}$/.test(correlationId)) {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
   try {
     const replay = await pool.query(
-      `SELECT a.consent_id, a.terms_hash, s.plan_id, s.plan_version, s.trial_started_at,
-        s.trial_ends_at
+      `SELECT a.acceptance_id, a.subscription_id, a.consent_id, a.terms_hash, a.accepted_at,
+        a.request_id, a.correlation_id, s.plan_id, s.plan_version, s.trial_started_at, s.trial_ends_at
        FROM membership_trial_consent_acceptances a
        INNER JOIN membership_trial_consent_snapshots s ON s.consent_id = a.consent_id
        WHERE a.subscriber_id = $1 AND a.idempotency_key_hash = $2 LIMIT 1`,
@@ -140,9 +147,11 @@ export async function acceptTrialTermsPostgres(
         throw new SubscriptionRuntimeError('CONFLICT', 409)
       }
       return {
+        acceptanceId: String(row.acceptance_id), subscriptionId: String(row.subscription_id),
         consentId: String(row.consent_id), planId: String(row.plan_id),
         planVersion: Number(row.plan_version), trialStartedAt: String(row.trial_started_at),
-        trialEndsAt: String(row.trial_ends_at), replayed: true,
+        trialEndsAt: String(row.trial_ends_at), acceptedAt: new Date(String(row.accepted_at)).toISOString(),
+        requestId: String(row.request_id), correlationId: String(row.correlation_id), replayed: true,
       }
     }
     const snapshot = await pool.query(
@@ -160,15 +169,18 @@ export async function acceptTrialTermsPostgres(
     if (!row) throw new SubscriptionRuntimeError('CONFLICT', 409)
     await pool.query(
       `INSERT INTO membership_trial_consent_acceptances
-        (acceptance_id, consent_id, subscriber_id, plan_id, terms_hash, accepted_at, idempotency_key_hash)
-       VALUES ($1,$2,$3,$4,$5,$6::timestamptz,$7)`,
+        (acceptance_id, consent_id, subscriber_id, subscription_id, plan_id, terms_hash,
+         accepted_at, request_id, correlation_id, idempotency_key_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9,$10)
+       RETURNING acceptance_id`,
       ['tca_' + crypto.randomUUID().replaceAll('-', ''), body.consentId, subscriberId,
-        body.planId, body.termsHash, now, idempotencyHash],
+        subscriptionId, body.planId, body.termsHash, now, requestId, correlationId, idempotencyHash],
     )
     return {
-      consentId: String(row.consent_id), planId: String(row.plan_id),
-      planVersion: Number(row.plan_version), trialStartedAt: String(row.trial_started_at),
-      trialEndsAt: String(row.trial_ends_at), replayed: false,
+      acceptanceId: 'tca_' + 'pending', subscriptionId, consentId: String(row.consent_id),
+      planId: String(row.plan_id), planVersion: Number(row.plan_version),
+      trialStartedAt: String(row.trial_started_at), trialEndsAt: String(row.trial_ends_at),
+      acceptedAt: now, requestId, correlationId, replayed: false,
     }
   } catch (error) {
     if (error instanceof SubscriptionRuntimeError) throw error
