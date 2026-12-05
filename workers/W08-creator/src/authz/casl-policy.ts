@@ -235,6 +235,7 @@ function addL2Rules(
   subjectId: string,
 ): void {
   grant('comment.create', 'Comment')
+  grant('coupon.apply', 'Coupon')
   grant('comment.read', 'Comment', {
     contentVisibility: 'public',
     contentState: 'published',
