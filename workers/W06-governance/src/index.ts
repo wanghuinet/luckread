@@ -556,6 +556,10 @@ type SubscriptionTrialStartedAuditInput = {
   trialEndsAt: string
   trialPeriodDays: number
   occurredAt: string
+  consentId?: string
+  termsHash?: string
+  acceptanceId?: string
+  consentAcceptedAt?: string
 }
 
 type SubscriptionTrialConvertedAuditInput = {
@@ -619,8 +623,13 @@ function parseSubscriptionTrialStartedAuditInput(value: unknown): SubscriptionTr
     throw new Error('INVALID_SUBSCRIPTION_TRIAL_STARTED_AUDIT')
   }
   const body = value as Record<string, unknown>
-  const allowed = new Set(['eventId', 'subscriptionId', 'subscriberId', 'creatorId', 'planId', 'planVersion', 'trialStartedAt', 'trialEndsAt', 'trialPeriodDays', 'occurredAt'])
-  if (Object.keys(body).length !== allowed.size || Object.keys(body).some((key) => !allowed.has(key))) {
+  const required = new Set(['eventId', 'subscriptionId', 'subscriberId', 'creatorId', 'planId', 'planVersion', 'trialStartedAt', 'trialEndsAt', 'trialPeriodDays', 'occurredAt'])
+  const optionalConsent = ['consentId', 'termsHash', 'acceptanceId', 'consentAcceptedAt']
+  const keys = Object.keys(body)
+  const consentFieldCount = optionalConsent.filter((key) => Object.hasOwn(body, key)).length
+  if (keys.some((key) => !required.has(key) && !optionalConsent.includes(key)) ||
+      [...required].some((key) => !Object.hasOwn(body, key)) ||
+      (consentFieldCount !== 0 && consentFieldCount !== optionalConsent.length)) {
     throw new Error('INVALID_SUBSCRIPTION_TRIAL_STARTED_AUDIT')
   }
   const validId = (input: unknown): input is string =>
@@ -637,7 +646,15 @@ function parseSubscriptionTrialStartedAuditInput(value: unknown): SubscriptionTr
     !Number.isSafeInteger(body.trialPeriodDays) || (body.trialPeriodDays as number) < 1 || (body.trialPeriodDays as number) > 30 ||
     !canonicalIso(body.trialStartedAt) || !canonicalIso(body.trialEndsAt) ||
     Date.parse(body.trialEndsAt) - Date.parse(body.trialStartedAt) !== (body.trialPeriodDays as number) * 86_400_000 ||
-    body.occurredAt !== body.trialStartedAt
+    body.occurredAt !== body.trialStartedAt ||
+    (consentFieldCount === optionalConsent.length && (
+      typeof body.consentId !== 'string' || !/^trc_[a-f0-9]{32}$/.test(body.consentId) ||
+      typeof body.termsHash !== 'string' || !/^[a-f0-9]{64}$/.test(body.termsHash) ||
+      typeof body.acceptanceId !== 'string' || !/^tca_[a-f0-9]{32}$/.test(body.acceptanceId) ||
+      !canonicalIso(body.consentAcceptedAt) ||
+      Date.parse(body.consentAcceptedAt) < Date.parse(body.trialStartedAt) ||
+      Date.parse(body.consentAcceptedAt) > Date.parse(body.trialStartedAt) + 5 * 60_000
+    ))
   ) throw new Error('INVALID_SUBSCRIPTION_TRIAL_STARTED_AUDIT')
   return body as SubscriptionTrialStartedAuditInput
 }
@@ -1685,6 +1702,12 @@ export default {
           trialStartedAt: input.trialStartedAt,
           trialEndsAt: input.trialEndsAt,
           trialPeriodDays: input.trialPeriodDays,
+          ...(input.consentId ? {
+            consentId: input.consentId,
+            termsHash: input.termsHash,
+            acceptanceId: input.acceptanceId,
+            consentAcceptedAt: input.consentAcceptedAt,
+          } : {}),
         },
         occurredAt: input.occurredAt,
       }
