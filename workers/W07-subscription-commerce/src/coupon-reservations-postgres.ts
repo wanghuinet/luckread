@@ -245,6 +245,22 @@ const reservationSelect =
  * must be completed by the caller before this function; its opaque receipt ID is
  * stored as an operation receipt. No plaintext coupon code is persisted.
  */
+/** Locate the buyer's idempotent coupon hold after an exact order-create replay. */
+export async function getCouponReservationByIdempotency(
+  db: W07WebhookPostgresPool,
+  buyerIdInput: string,
+  idempotencyKeyInput: string,
+): Promise<CouponReservation | null> {
+  const buyerId = validatePrincipal(buyerIdInput)
+  const idempotencyKey = validateIdempotencyKey(idempotencyKeyInput)
+  const idempotencyKeyHash = await digestCanonical({ buyerId, idempotencyKey })
+  const result = await db.query<ReservationRow>(
+    reservationSelect + 'FROM coupon_reservations WHERE buyer_id = $1 AND idempotency_key_hash = $2',
+    [buyerId, idempotencyKeyHash],
+  )
+  return result.rows[0] ? toPublic(result.rows[0], true) : null
+}
+
 export type CouponReservationQuote = Readonly<{
   couponId: string
   couponVersion: number
