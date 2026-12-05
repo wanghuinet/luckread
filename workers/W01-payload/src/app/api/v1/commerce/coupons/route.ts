@@ -243,6 +243,9 @@ export async function POST(request: Request): Promise<Response> {
     const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
       ? (envelope as { data?: Record<string, unknown>; requestId?: unknown }).data
       : undefined
+    if (data?.couponId === couponId && data.replayed === true && data.codeAvailableOnce === false) {
+      return errorResponse(409, 'COUPON_CODE_ALREADY_ISSUED', 'The one-time coupon code was already issued; create a new coupon with a new Idempotency-Key')
+    }
     if (!data || data.couponId !== couponId || data.issuerType !== 'CREATOR' ||
         data.issuerId !== creatorId || data.status !== 'DRAFT' ||
         data.version !== 1 || data.definitionVersion !== 1 ||
