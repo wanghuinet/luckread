@@ -126,7 +126,7 @@ export function evaluateCoupon(
     discountMinor = Math.min(coupon.discount.amountMinor, context.subtotalMinor);
   } else {
     // Round down in minor units; no floating point and no percentage over 100%.
-    discountMinor = Math.floor((context.subtotalMinor * coupon.discount.basisPoints) / 10_000);
+    discountMinor = Number((BigInt(context.subtotalMinor) * BigInt(coupon.discount.basisPoints)) / 10_000n);
   }
   if (!Number.isSafeInteger(discountMinor) || discountMinor < 1 ||
       discountMinor >= context.subtotalMinor) {
