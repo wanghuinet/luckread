@@ -253,7 +253,7 @@ A repository-scoped code-search pass over the current default branch surfaced:
 
 - **98** workflow files containing `pull_request` triggers.
 - **98** workflow files containing `workflow_dispatch` triggers.
-- **1** workflow file containing a `schedule` trigger: `w07-subscription-runtime-deploy.yml`.
+- **0** actual `on.schedule` triggers were found in the 175 workflow files. The earlier code-search hit for `schedule` in `w07-subscription-runtime-deploy.yml` was a string in its report payload, not a scheduled trigger.
 - No `workflow_call` matches were returned by the search.
 - Among the returned PR-trigger excerpts, Mapping 0 was the one clear no-path-filter case; its trigger was narrowed in this PR.
 
@@ -485,3 +485,69 @@ The presence of a typed confirmation and a 40-character source SHA is not equiva
 - The required-check API remains unavailable (HTTP 403), so no workflow deletion/disablement is authorized by this audit.
 
 No D1 command was dispatched and no remote database was read or changed during this review.
+
+
+## 16. Phase 8 — 175-file first-pass census and additional PR concurrency controls (2026-12-05)
+
+### 16.1 Full-directory source census
+
+At baseline default-branch SHA `d1675021011dd97fb540705996e1b977dfb2ba43`, the `.github/workflows/` directory contained **175 YAML workflow files**. All 175 files were fetched and passed through a first-pass source scan for:
+
+- `pull_request`, `push`, `workflow_dispatch`, `schedule`, and `workflow_call` triggers;
+- top-level permissions and concurrency declarations;
+- references to repository secrets;
+- common Worker deployment, Cloudflare resource mutation, and remote database migration commands;
+- local reusable-workflow references.
+
+This is a complete *file-coverage first pass*, not a claim that every workflow's called script, run history, external caller, artifact retention, and production side effects have received a full semantic review. Files not covered by a specific evidence-backed disposition remain **INVESTIGATE**. No workflow is eligible for deletion based on this scan alone.
+
+### 16.2 Corrections to the trigger census
+
+- The actual workflow directory contains **zero** `on.schedule` triggers. The earlier code-search result for `w07-subscription-runtime-deploy.yml` was a literal `schedule` field in a diagnostic/report payload, not a GitHub Actions scheduled trigger.
+- The first-pass scan found no `workflow_call` declarations and no local `uses: ./.github/workflows/...` references in the 175 active workflow files.
+- The earlier code-search counts of 98 files containing `pull_request` and 98 containing `workflow_dispatch` are search-hit counts, not a substitute for the per-file trigger inventory. A file can contain both triggers and comments/strings can create false positives.
+
+### 16.3 Remaining PR validation concurrency normalized
+
+The first 34 workflow definitions observed in PR #2469's repeated fan-out were normalized in the earlier phase. This update adds the same per-PR cancellation policy to 13 additional PR-triggered validation workflows:
+
+| Workflow | Why concurrency is safe |
+|---|---|
+| `1.1-p0-cache-hardening-ci.yml` | Superseded cache-contract and W01 source validation can be cancelled; main pushes are not cancelled. |
+| `analytics-events-live-security-e2e.yml` | Only the PR syntax/guard validation is cancellable; live negative probes remain manual-dispatch only. |
+| `d21-contract-validation.yml` | Contract validation is read-only and supersedable on PR updates. |
+| `priv004-policy-instance-admission.yml` | PR admission validation is read-only; push/manual events are not cancelled. |
+| `priv004-production-readiness.yml` | PR readiness validation is read-only; push/manual events are not cancelled. |
+| `repository-sbom.yml` | PR SBOM generation is supersedable; main and manual evidence runs are not cancelled. |
+| `stale-authz-d1-e2e-safety-ci.yml` | The safety test is read-only and supersedable. |
+| `w01-analytics-ingest-admission-ci.yml` | W01 analytics admission tests are read-only and supersedable. |
+| `w02-better-auth-validation.yml` | Package/version/import validation is read-only and supersedable. |
+| `w05-messaging-lifecycle-postgres18.yml` | Disposable PostgreSQL 18 rehearsal is isolated and supersedable. |
+| `w05-messaging-phase1-postgres18.yml` | Disposable PostgreSQL 18 rehearsal is isolated and supersedable. |
+| `w05-social-runtime-ci.yml` | W05 source/contract validation is supersedable; it does not perform production deployment. |
+| `w07-hyperswitch-client-ci.yml` | Client unit/contract validation is read-only and supersedable. |
+
+The shared policy uses a workflow-and-PR-specific group and sets `cancel-in-progress` only for `pull_request`. Main-branch pushes and `workflow_dispatch` operations are not cancelled. Combined with the earlier 34-workflow fan-out repair, the observed fan-out set and these 13 additional PR workflows now have explicit per-PR concurrency. Remaining PR workflows must still be reviewed for whether they already have equivalent controls or require a distinct operational policy.
+
+### 16.4 Additional production mutation and credential-boundary repairs
+
+The following source-level defects were found and corrected in this governance PR:
+
+| Workflow | Previous risk | Current behavior |
+|---|---|---|
+| `auth-013-w04-consumer-binding-ci.yml` | A W04 source push deployed the full Worker and ran live AUTH-013 consumer evidence, despite the current authorization permitting only a minimal `/health` shell. | PR/main validation only: tests, W04 entrypoint typecheck, and fixed binding checks. No Cloudflare credentials, deployment, or live queue evidence. |
+| `w01-public-domain-binding.yml` | A W01 Wrangler config push performed Cloudflare API `PUT` operations for seven production hostnames. | PR/main static allowlist validation only. Actual binding requires manual dispatch, protected main, exact source-SHA ancestry, and typed confirmation. |
+| `w01-auth-establish-retry-one-time-deploy.yml` | A push to the historical Change Control document could deploy W01 automatically; the source SHA and confirmation also had defaults. | Manual dispatch only, no default source SHA/confirmation, protected-main guard, exact source-SHA ancestry, and the immutable Change Control marker. |
+| `cloudflare-resource-inventory.yml` | The PR path could run the live Cloudflare inventory job with repository secrets. | PR/push validation has no secrets. The authorized main Change Control push retains its read-only inventory behavior; manual inventory requires protected main, exact source SHA, and explicit confirmation. |
+| W01 auth, Creator Center, and homepage validation | Local PR build/E2E jobs received production Cloudflare account credentials even though they do not deploy. | Removed Cloudflare account/token secrets from those local build and browser-test steps. |
+| `auth-013-w04-projection-queue-provision.yml`, `w04-physical-provision.yml`, `w05-w12-physical-provision.yml`, `neon-d1-03-hyperdrive-provision.yml`, and `neon-runtime-cutover-deploy.yml` | Earlier push-triggered production resource/deployment paths were not cleanly separated from validation. | The PR changes split credential-free validation from explicit protected-main/manual mutation jobs; mutation jobs are skipped during PR validation. |
+
+The W04 consumer workflow's original root-level `npx tsc --noEmit` command also failed because the repository-root TypeScript config has no inputs. It now typechecks the actual W04 entrypoint with explicit Worker TypeScript settings, matching the dedicated W04 admission check.
+
+### 16.5 Production-safety verification and remaining blockers
+
+- The PR validation runs for W01 domain binding, Cloudflare inventory, W04 queue provisioning, W05 cutover, D1-03 Hyperdrive, and W05-W12 provisioning execute only their read-only validation jobs. Their production bind/deploy/provision jobs are skipped on `pull_request`.
+- No Cloudflare resource was created, updated, deleted, or deployed; no remote D1/Neon migration was applied; no production data was mutated by this governance work.
+- The repository rulesets endpoint returned an empty list, while the branch-protection endpoint remains inaccessible to the current integration (HTTP 403). Required-check names therefore remain unverified and must be confirmed by an authorized repository administrator.
+- The 175-file per-file semantic classification, ownership/caller/run-history audit, and post-merge representative fan-out measurements remain open. The current governance PR's broad first-pass CI wave is a one-time validation cost for changing workflow definitions; it is not proof of steady-state fan-out after merge.
+- No workflow has been deleted or disabled. No production mutation workflow is authorized for execution or retirement by this census alone.
