@@ -130,6 +130,33 @@ describe('W07 read-only commerce market eligibility preflight', () => {
     expect(JSON.stringify(envelope)).not.toContain('taxDecisionRef')
   })
 
+  it('requires trusted edge-resolved evidence for single-article offer eligibility', async () => {
+    const offerId = 'aof_' + 'b'.repeat(64)
+    const articleAdmission = {
+      ...explicitMarketAdmission,
+      productType: 'PAID_ARTICLE' as const,
+      buyerMarketResolution: {
+        marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION' as const,
+        evidenceStatus: 'SERVER_RESOLVED' as const, resolvedAt: '2026-12-05T08:00:00.000Z',
+      },
+    }
+    const eligible = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?offerId=' + offerId, {
+        headers: { 'X-LuckRead-Resolved-Buyer-Market': 'US-CA' },
+      }),
+      { resolveMarketAdmission: async () => articleAdmission },
+    )
+    expect(eligible?.status).toBe(200)
+
+    const declarationOnly = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?offerId=' + offerId, {
+        headers: { 'X-LuckRead-Resolved-Buyer-Market': 'US-CA' },
+      }),
+      { resolveMarketAdmission: async () => explicitMarketAdmission },
+    )
+    expect(declarationOnly?.status).toBe(503)
+  })
+
   it('rejects malformed plan or missing trusted market before admission lookup', async () => {
     const resolveMarketAdmission = vi.fn(async () => explicitMarketAdmission)
     const invalidPlan = await handleCommerceMarketEligibilityRequest(
@@ -330,6 +357,69 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(capturedSnapshot?.luckreadMarketAdmission).toEqual(explicitMarketAdmission)
     expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({providerCapabilityDecisionRefs:explicitMarketAdmission.providerCapabilityDecisionRefs})
     expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({ buyerMarketDeclaration: { marketCode: 'US-CA', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED' } })
+  })
+
+  it('requires and snapshots trusted edge market evidence for single-article orders', async () => {
+    const articleOfferId = 'aof_' + 'f'.repeat(64)
+    const articlePricing: AuthoritativelyPricedOrder = {
+      currency: 'USD',
+      items: [{
+        itemType: 'SINGLE_ARTICLE',
+        itemRef: articleOfferId,
+        itemVersion: '2',
+        quantity: 1,
+        unitAmountMinor: 499,
+        currency: 'USD',
+        lineDiscountMinor: 0,
+        lineTaxMinor: 0,
+        itemSnapshotJson: JSON.stringify({
+          offerId: articleOfferId, offerVersion: 2, contentId: 'article_01',
+          contentVersion: '7', creatorId: 'creator_01', sellerRole: 'CREATOR',
+          sellerId: 'creator_01', entitlementKey: 'content.purchase',
+          sourceType: 'SINGLE_CONTENT_PURCHASE', priceMinor: 499, currency: 'USD',
+          territoryCodes: ['US-CA'], rightsDecisionId: 'rights_01',
+          rightsDecisionVersion: 1, priceDecisionRef: null,
+        }),
+      }],
+    }
+    const articleAdmission = {
+      ...explicitMarketAdmission,
+      productType: 'PAID_ARTICLE' as const,
+      buyerMarketResolution: {
+        marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION' as const,
+        evidenceStatus: 'SERVER_RESOLVED' as const, resolvedAt: '2026-12-05T08:00:00.000Z',
+      },
+    }
+    let capturedSnapshot: Record<string, unknown> | undefined
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      const priced = await args[4](args[3])
+      capturedSnapshot = JSON.parse(priced.items[0]!.itemSnapshotJson) as Record<string, unknown>
+      return createResult
+    }) as typeof createCommerceOrder
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: articleOfferId, quantity: 1 }] }, {
+        'Idempotency-Key': 'article_edge_market_snapshot_01',
+      }),
+      'buyer_01',
+      env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
+        resolveMarketAdmission: async () => articleAdmission,
+        resolvePricing: async () => articlePricing,
+      },
+    )
+    expect(response?.status).toBe(201)
+    expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({
+      marketCode: 'US-CA', productType: 'PAID_ARTICLE',
+      buyerMarketResolution: {
+        marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION',
+        evidenceStatus: 'SERVER_RESOLVED',
+      },
+    })
+    expect(capturedSnapshot?.luckreadMarketAdmission).not.toHaveProperty('buyerMarketDeclaration')
   })
 
   it('creates an order using the authenticated principal, Neon order store and idempotent PostgreSQL invoice issuance', async () => {

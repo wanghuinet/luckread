@@ -595,9 +595,9 @@ describe('native PostgreSQL single-article purchase fulfillment', () => {
     rightsDecisionVersion: 3, priceDecisionRef: 'price_decision_article_01',
     luckreadMarketAdmission: {
       marketCode: 'SG', productType: 'PAID_ARTICLE',
-      buyerMarketDeclaration: {
-        marketCode: 'SG', evidenceType: 'BUYER_DECLARATION',
-        evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: '2026-12-04T10:00:00.000Z',
+      buyerMarketResolution: {
+        marketCode: 'SG', evidenceType: 'EDGE_GEOLOCATION',
+        evidenceStatus: 'SERVER_RESOLVED', resolvedAt: '2026-12-04T10:00:00.000Z',
       },
     },
   }
