@@ -167,7 +167,7 @@ export async function acceptTrialTermsPostgres(
     )
     const row = snapshot.rows[0] as Record<string, unknown> | undefined
     if (!row) throw new SubscriptionRuntimeError('CONFLICT', 409)
-    await pool.query(
+    const inserted = await pool.query<{ acceptance_id: string } & Record<string, unknown>>(
       `INSERT INTO membership_trial_consent_acceptances
         (acceptance_id, consent_id, subscriber_id, subscription_id, plan_id, terms_hash,
          accepted_at, request_id, correlation_id, idempotency_key_hash)
@@ -176,8 +176,10 @@ export async function acceptTrialTermsPostgres(
       ['tca_' + crypto.randomUUID().replaceAll('-', ''), body.consentId, subscriberId,
         subscriptionId, body.planId, body.termsHash, now, requestId, correlationId, idempotencyHash],
     )
+    const acceptanceId = inserted.rows[0]?.acceptance_id
+    if (!acceptanceId) return unavailable()
     return {
-      acceptanceId: 'tca_' + 'pending', subscriptionId, consentId: String(row.consent_id),
+      acceptanceId, subscriptionId, consentId: String(row.consent_id),
       planId: String(row.plan_id), planVersion: Number(row.plan_version),
       trialStartedAt: String(row.trial_started_at), trialEndsAt: String(row.trial_ends_at),
       acceptedAt: now, requestId, correlationId, replayed: false,
@@ -186,7 +188,29 @@ export async function acceptTrialTermsPostgres(
     if (error instanceof SubscriptionRuntimeError) throw error
     const code = typeof error === 'object' && error !== null && 'code' in error
       ? String((error as { code?: unknown }).code ?? '') : ''
-    if (code === '23505') throw new SubscriptionRuntimeError('CONFLICT', 409)
+    if (code === '23505') {
+      try {
+        const replay = await pool.query(
+          `SELECT a.acceptance_id, a.subscription_id, a.consent_id, a.terms_hash, a.accepted_at,
+            a.request_id, a.correlation_id, s.plan_id, s.plan_version, s.trial_started_at, s.trial_ends_at
+           FROM membership_trial_consent_acceptances a
+           INNER JOIN membership_trial_consent_snapshots s ON s.consent_id = a.consent_id
+           WHERE a.subscriber_id = $1 AND a.idempotency_key_hash = $2 LIMIT 1`,
+          [subscriberId, idempotencyHash],
+        )
+        const row = replay.rows[0] as Record<string, unknown> | undefined
+        if (row && row.consent_id === body.consentId && row.terms_hash === body.termsHash && row.plan_id === body.planId) {
+          return {
+            acceptanceId: String(row.acceptance_id), subscriptionId: String(row.subscription_id),
+            consentId: String(row.consent_id), planId: String(row.plan_id),
+            planVersion: Number(row.plan_version), trialStartedAt: String(row.trial_started_at),
+            trialEndsAt: String(row.trial_ends_at), acceptedAt: new Date(String(row.accepted_at)).toISOString(),
+            requestId: String(row.request_id), correlationId: String(row.correlation_id), replayed: true,
+          }
+        }
+      } catch { return unavailable() }
+      throw new SubscriptionRuntimeError('CONFLICT', 409)
+    }
     return unavailable()
   }
 }
