@@ -693,6 +693,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getPostgresPool: () => ({} as W07WebhookPostgresPool),
         getOrderCreateStore: () => orderCreateStore(),
         createOrder,
+        issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
         resolveMarketAdmission,
         resolvePricing,
       },
