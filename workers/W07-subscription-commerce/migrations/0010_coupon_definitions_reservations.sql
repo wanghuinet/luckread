@@ -2,7 +2,7 @@
 -- Coupon code plaintext is never persisted. Only SHA-256 code digests are stored.
 CREATE TABLE IF NOT EXISTS coupon_definitions (
   coupon_id TEXT PRIMARY KEY NOT NULL,
-  code_digest TEXT NOT NULL UNIQUE CHECK (length(code_digest) = 64),
+  code_digest TEXT NOT NULL UNIQUE CHECK (length(code_digest) = 64 AND code_digest NOT GLOB '*[^a-f0-9]*'),
   issuer_type TEXT NOT NULL CHECK (issuer_type IN ('CREATOR', 'PLATFORM')),
   issuer_id TEXT NOT NULL,
   current_version INTEGER NOT NULL CHECK (current_version > 0),
