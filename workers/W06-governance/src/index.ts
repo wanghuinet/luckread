@@ -558,6 +558,7 @@ type SubscriptionTrialStartedAuditInput = {
   occurredAt: string
   consentId?: string
   termsHash?: string
+  buyerMarketCode?: string
   acceptanceId?: string
   consentAcceptedAt?: string
 }
@@ -624,7 +625,7 @@ function parseSubscriptionTrialStartedAuditInput(value: unknown): SubscriptionTr
   }
   const body = value as Record<string, unknown>
   const required = new Set(['eventId', 'subscriptionId', 'subscriberId', 'creatorId', 'planId', 'planVersion', 'trialStartedAt', 'trialEndsAt', 'trialPeriodDays', 'occurredAt'])
-  const optionalConsent = ['consentId', 'termsHash', 'acceptanceId', 'consentAcceptedAt']
+  const optionalConsent = ['consentId', 'termsHash', 'buyerMarketCode', 'acceptanceId', 'consentAcceptedAt']
   const keys = Object.keys(body)
   const consentFieldCount = optionalConsent.filter((key) => Object.hasOwn(body, key)).length
   if (keys.some((key) => !required.has(key) && !optionalConsent.includes(key)) ||
@@ -650,6 +651,7 @@ function parseSubscriptionTrialStartedAuditInput(value: unknown): SubscriptionTr
     (consentFieldCount === optionalConsent.length && (
       typeof body.consentId !== 'string' || !/^trc_[a-f0-9]{32}$/.test(body.consentId) ||
       typeof body.termsHash !== 'string' || !/^[a-f0-9]{64}$/.test(body.termsHash) ||
+      typeof body.buyerMarketCode !== 'string' || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(body.buyerMarketCode) ||
       typeof body.acceptanceId !== 'string' || !/^tca_[a-f0-9]{32}$/.test(body.acceptanceId) ||
       !canonicalIso(body.consentAcceptedAt) ||
       Date.parse(body.consentAcceptedAt) < Date.parse(body.trialStartedAt) ||
@@ -1705,6 +1707,7 @@ export default {
           ...(input.consentId ? {
             consentId: input.consentId,
             termsHash: input.termsHash,
+            buyerMarketCode: input.buyerMarketCode,
             acceptanceId: input.acceptanceId,
             consentAcceptedAt: input.consentAcceptedAt,
           } : {}),
