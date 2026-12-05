@@ -282,6 +282,14 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
         if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 0) {
           return errorResponse(400, 'VALIDATION_FAILED', 'Subscription lifecycle operations require an empty JSON object')
         }
+      } else if (isTrialTerms) {
+        const value = body as Record<string, unknown>
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(value).length !== 2 ||
+            typeof value.planId !== 'string' || !PLAN_ID_PATTERN.test(value.planId) ||
+            typeof value.buyerMarketCode !== 'string' || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(value.buyerMarketCode)) {
+          return errorResponse(400, 'VALIDATION_FAILED', 'A valid plan and buyer billing market are required')
+        }
       } else if (isTrialStart) {
         const value = body as Record<string, unknown>
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
