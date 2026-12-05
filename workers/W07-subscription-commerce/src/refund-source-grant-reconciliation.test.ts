@@ -190,6 +190,10 @@ describe('W07 refund source grant reconciliation', () => {
       300, 'USD', '2026-12-03T12:00:00.000Z',
     );
     expect(result).toEqual({ outcome: 'APPLIED', grantCount: 1 });
+    const disputeLineQuery = fake.calls.find(call => call.sql.includes('FROM order_lines'));
+    expect(disputeLineQuery?.sql).toContain('item_ref');
+    expect(disputeLineQuery?.sql).toContain('item_version');
+    expect(disputeLineQuery?.sql).toContain('item_snapshot_json');
     expect(transitionEntitlementGrant).toHaveBeenCalledWith(fake.membership, expect.objectContaining({
       grantId: 'grant_content_1', expectedVersion: 2, status: 'REVOKED',
       idempotencyKey: 'dispute-lost-source-grant:' + 'pay_' + 'c'.repeat(26) + ':grant_content_1',
