@@ -2800,7 +2800,9 @@
       "openapiPath": "/memberships/subscriptions/trial",
       "domain": "subscription_entitlement_payment",
       "status": "CONTRACTED_PARTIAL",
-      "featureIds": [],
+      "featureIds": [
+        "MON-004"
+      ],
       "schemaRef": "",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/memberships/subscriptions/trial",
       "sourceRefs": [
@@ -2820,7 +2822,7 @@
       "domain": "subscription_entitlement_payment",
       "status": "CONTRACTED_PARTIAL",
       "featureIds": [
-        "MON-013"
+        "MON-004"
       ],
       "schemaRef": "contracts/openapi/v1/openapi.yaml#/paths/~1memberships~1subscriptions~1trial~1terms",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/memberships/subscriptions/trial/terms",
