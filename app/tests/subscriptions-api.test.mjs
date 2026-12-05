@@ -143,7 +143,7 @@ test('requests immutable server-priced trial terms with a stable idempotency key
 test('accepts the exact immutable trial terms without allowing client price overrides', async () => {
   const planId = 'plan_' + 'a'.repeat(64);
   const terms = { planId, consentId: 'trc_' + 'b'.repeat(32), termsHash: 'c'.repeat(64) };
-  await acceptSubscriptionTrialTerms(terms, 'trial_accept_attempt_1', { expectedAccountId: 'viewer-a' });
+  await acceptSubscriptionTrialTerms(terms, true, 'trial_accept_attempt_1', { expectedAccountId: 'viewer-a' });
 
   expect(calls).toHaveLength(1);
   expect(calls[0]?.path).toBe('/memberships/subscriptions/trial');
@@ -158,7 +158,10 @@ test('rejects invalid trial terms or consent identifiers before transport', () =
   expect(() => createSubscriptionTrialTerms('plan_' + 'a'.repeat(64), '')).toThrow('idempotency key');
   expect(() => acceptSubscriptionTrialTerms({
     planId: 'plan_' + 'a'.repeat(64), consentId: 'invalid', termsHash: 'c'.repeat(64),
-  }, 'trial_accept_attempt_1')).toThrow('immutable trial terms');
+  }, true, 'trial_accept_attempt_1')).toThrow('immutable trial terms');
+  expect(() => acceptSubscriptionTrialTerms({
+    planId: 'plan_' + 'a'.repeat(64), consentId: 'trc_' + 'b'.repeat(32), termsHash: 'c'.repeat(64),
+  }, false, 'trial_accept_attempt_1')).toThrow('Explicit acceptance');
   expect(calls).toHaveLength(0);
 });
 
