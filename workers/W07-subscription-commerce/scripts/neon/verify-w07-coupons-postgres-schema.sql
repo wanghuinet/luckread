@@ -126,7 +126,6 @@ BEGIN
 
   BEGIN
     UPDATE coupon_versions SET percentage_basis_points=2000
-     WHERE coupon_id='coupon_rehearsal' AND coupon_version=1; SET percentage_basis_points=2000
      WHERE coupon_id='coupon_rehearsal' AND coupon_version=1;
     RAISE EXCEPTION 'immutable coupon version unexpectedly allowed UPDATE';
   EXCEPTION WHEN check_violation THEN NULL;
