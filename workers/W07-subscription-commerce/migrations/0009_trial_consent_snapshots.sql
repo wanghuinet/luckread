@@ -10,6 +10,8 @@ CREATE TABLE IF NOT EXISTS membership_trial_consent_snapshots (
   price_minor INTEGER NOT NULL CHECK (price_minor > 0),
   currency TEXT NOT NULL CHECK (length(currency) = 3),
   buyer_market_code TEXT NOT NULL,
+  market_admission_json TEXT NOT NULL CHECK (json_valid(market_admission_json) AND json_type(market_admission_json) = 'object'),
+  buyer_market_evidence_json TEXT NOT NULL CHECK (json_valid(buyer_market_evidence_json) AND json_type(buyer_market_evidence_json) = 'object'),
   trial_started_at TEXT NOT NULL,
   trial_ends_at TEXT NOT NULL,
   terms_hash TEXT NOT NULL CHECK (length(terms_hash) = 64),
