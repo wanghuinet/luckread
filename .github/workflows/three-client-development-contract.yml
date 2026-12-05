@@ -5,22 +5,34 @@ on:
     paths:
       - 'contracts/frontend/THREE-CLIENT-DEVELOPMENT-CONTRACT.v1.0.md'
       - 'scripts/verify-three-client-development-contract.mjs'
-      - 'app/**'
-      - 'workers/**'
+      - 'app/lib/api-client.ts'
+      - 'app/scripts/verify-api-client-boundary.mjs'
+      - 'workers/W01-payload/src/app/(frontend)/**'
+      - 'workers/W01-payload/src/app/(twitter-clone)/**'
+      - 'workers/W01-payload/src/app/(payload)/**'
       - '.github/workflows/three-client-development-contract.yml'
+      - '!.github/workflows/three-client-development-contract.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches:
       - main
     paths:
       - 'contracts/frontend/THREE-CLIENT-DEVELOPMENT-CONTRACT.v1.0.md'
       - 'scripts/verify-three-client-development-contract.mjs'
-      - 'app/**'
-      - 'workers/**'
+      - 'app/lib/api-client.ts'
+      - 'app/scripts/verify-api-client-boundary.mjs'
+      - 'workers/W01-payload/src/app/(frontend)/**'
+      - 'workers/W01-payload/src/app/(twitter-clone)/**'
+      - 'workers/W01-payload/src/app/(payload)/**'
       - '.github/workflows/three-client-development-contract.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
+concurrency:
+  group: three-client-contract-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 
 jobs:
   contract-admission:

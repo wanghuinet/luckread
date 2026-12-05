@@ -1,36 +1,50 @@
 name: LuckRead W01 Auth Establish Retry One-Time Deploy
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - docs/change-control/CC-1.7-MODERATION-W01-TRANSIENT-ESTABLISH-RETRY-DEPLOY-2026-10-01.md
   workflow_dispatch:
     inputs:
       source_sha:
-        description: Exact main commit containing the approved W01 auth establish retry
+        description: Exact source commit containing the approved W01 auth establish retry and change-control marker.
         required: true
-        default: 699a421c6dd027d425ff0a950713063ec5060b5b
         type: string
       confirm:
-        description: Type DEPLOY_W01_AUTH_RETRY to permit the one-time W01 deployment
+        description: Type DEPLOY_W01_AUTH_RETRY to permit the one-time W01 deployment.
         required: true
-        default: DEPLOY_W01_AUTH_RETRY
-        type: string
+        type: choice
+        options:
+          - DEPLOY_W01_AUTH_RETRY
 
 permissions:
   contents: read
 
+concurrency:
+  group: w01-auth-establish-retry-deploy-main
+  cancel-in-progress: false
+
 jobs:
   deploy:
-    if: ${{ github.event_name == 'push' || inputs.confirm == 'DEPLOY_W01_AUTH_RETRY' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'DEPLOY_W01_AUTH_RETRY' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - name: Checkout exact source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'push' && github.sha || inputs.source_sha }}
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Verify protected-main source and approved change-control marker
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          grep -Fq 'DEPLOY_W01_AUTH_RETRY=AUTHORIZED_BY_MAIN_MERGE' docs/change-control/CC-1.7-MODERATION-W01-TRANSIENT-ESTABLISH-RETRY-DEPLOY-2026-10-01.md
 
       - name: Setup Node 24
         uses: actions/setup-node@v4
@@ -90,7 +104,7 @@ jobs:
           mkdir -p artifacts/mapping-0
           cat > artifacts/mapping-0/w01-auth-establish-retry-deploy-provenance.txt <<EOF
           workflow=LuckRead W01 Auth Establish Retry One-Time Deploy
-          source_sha=${{ github.event_name == 'push' && github.sha || inputs.source_sha }}
+          source_sha=${{ inputs.source_sha }}
           worker=luckread-w01-payload
           scope=W01 auth establish retry only
           database_migration=false

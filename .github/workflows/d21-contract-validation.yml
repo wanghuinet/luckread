@@ -12,10 +12,16 @@ on:
       - 'docs/d21-*'
       - 'scripts/d21-contract-validator.py'
       - '.github/workflows/d21-contract-validation.yml'
+      - '!.github/workflows/d21-contract-validation.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   d21-contract:

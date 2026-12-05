@@ -10,6 +10,8 @@ on:
       - 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
       - 'workers/W03-content/src/neon-postgres-migrations/**'
       - 'workers/W05-social/src/neon-postgres-migrations/**'
+      - '!.github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
     inputs:
       confirm_target:
@@ -48,7 +50,7 @@ jobs:
           node scripts/neon/d1-02/assert-remote-apply-release.mjs --expect-blocked
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_02_LUCKREADPRO' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_02_LUCKREADPRO' }}
     name: Apply released schema to Neon D1-02 luckreadpro
     runs-on: ubuntu-latest
     timeout-minutes: 30

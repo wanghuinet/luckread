@@ -2,37 +2,69 @@ name: Provision D1-03 Neon Hyperdrive
 run-name: Provision D1-03 governance Hyperdrive @ ${{ github.sha }}
 
 on:
-  push:
-    branches:
-      - main
+  pull_request:
+    branches: [main]
     paths:
       - '.github/workflows/neon-d1-03-hyperdrive-provision.yml'
       - 'scripts/cloudflare/create-neon-hyperdrive.mjs'
       - 'scripts/cloudflare/create-neon-hyperdrive.test.mjs'
+      - '!.github/workflows/neon-d1-03-hyperdrive-provision.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/neon-d1-03-hyperdrive-provision.yml'
+      - 'scripts/cloudflare/create-neon-hyperdrive.mjs'
+      - 'scripts/cloudflare/create-neon-hyperdrive.test.mjs'
+  workflow_dispatch:
+    inputs:
+      confirm_target:
+        description: Type CREATE_D1_03_NEON_HYPERDRIVE to provision or reuse only the D1-03 governance Hyperdrive.
+        required: true
+        type: choice
+        options:
+          - CREATE_D1_03_NEON_HYPERDRIVE
 
 permissions:
   contents: read
 
 concurrency:
-  group: neon-d1-03-hyperdrive-provision
-  cancel-in-progress: false
+  group: neon-d1-03-hyperdrive-provision-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  validate:
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    name: Validate Hyperdrive provisioning logic (no credentials)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check script syntax and run unit tests
+        run: |
+          node --check scripts/cloudflare/create-neon-hyperdrive.mjs
+          node --check scripts/cloudflare/create-neon-hyperdrive.test.mjs
+          node --test scripts/cloudflare/create-neon-hyperdrive.test.mjs
+
   provision:
-    if: ${{ github.ref == 'refs/heads/main' && github.ref_protected == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'CREATE_D1_03_NEON_HYPERDRIVE' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Guard exact main ref and D1-03-only target
         shell: bash
         env:
-          CONFIRM_TARGET: CREATE_D1_03_NEON_HYPERDRIVE
+          CONFIRM_TARGET: ${{ inputs.confirm_target }}
         run: |
           set -euo pipefail
           test "${GITHUB_REF}" = "refs/heads/main"
+          test "${GITHUB_REF_PROTECTED}" = "true"
           test "${CONFIRM_TARGET}" = "CREATE_D1_03_NEON_HYPERDRIVE"
 
-      - name: Checkout exact main source
+      - name: Checkout exact dispatched main source
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
@@ -47,9 +79,9 @@ jobs:
         id: provision
         env:
           GITHUB_ACTIONS: 'true'
-          GITHUB_EVENT_NAME: push
+          GITHUB_EVENT_NAME: workflow_dispatch
           GITHUB_REF: ${{ github.ref }}
-          CONFIRM_TARGET: CREATE_D1_03_NEON_HYPERDRIVE
+          CONFIRM_TARGET: ${{ inputs.confirm_target }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_HYPERDRIVE_API_TOKEN }}
           NEON_DATABASE_URL_GOVERNANCE: ${{ secrets.NEON_DATABASE_URL_GOVERNANCE }}

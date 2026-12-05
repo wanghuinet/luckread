@@ -15,7 +15,6 @@ on:
         description: Exact immutable main commit containing the admitted migration source
         required: true
         type: string
-        default: ffb31cc8bac91d3322ea3b19a6fd65d3e1541352
       database_name:
         description: Controlled W01 D1 database (must be luckread)
         required: true
@@ -35,6 +34,10 @@ env:
   TARGET_MIGRATION: 20261022_120000_MIG_MEDIA_UPLOAD_IDEMPOTENCY_V1
   EXPECTED_DATABASE_ID: 2f80471e-3756-49f9-8db1-7707a433ad64
   EXPECTED_PREDECESSORS: 20250929_111647,20260921_003203_MIG_AUTH_002_SESSION_V1,20260925_111503_MIG_ENT_USER_PROFILE_V1,20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1,20260928_104842_MIG_PAYLOAD_3902_NATIVE_SCHEMA_V1,20261002_120000_media_owner,20261006_202000_MIG_BETTER_AUTH_PROFILE_PROJECTION_V1
+
+concurrency:
+  group: w01-media-upload-idempotency-migration
+  cancel-in-progress: false
 
 jobs:
   execute:

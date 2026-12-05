@@ -11,7 +11,13 @@ on:
     paths:
       - 'workers/W01-payload/**'
       - '.github/workflows/w01-homepage-e2e.yml'
+      - '!.github/workflows/w01-homepage-e2e.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   homepage-e2e:
@@ -45,8 +51,6 @@ jobs:
         env:
           NODE_OPTIONS: --no-deprecation
           PAYLOAD_SECRET: luckread-homepage-e2e-secret
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: pnpm run build
 
       - name: Run homepage and social foundation E2E
@@ -54,6 +58,4 @@ jobs:
         env:
           NODE_OPTIONS: --no-deprecation
           PAYLOAD_SECRET: luckread-homepage-e2e-secret
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: pnpm exec playwright test tests/e2e/homepage.spec.ts tests/e2e/public-profile-responsive.spec.ts tests/e2e/following-feed-responsive.spec.ts tests/e2e/reply-audience-modal.spec.ts tests/e2e/content-browse-infinite-scroll.spec.ts tests/e2e/theme-preference.spec.ts --config=playwright.config.ts

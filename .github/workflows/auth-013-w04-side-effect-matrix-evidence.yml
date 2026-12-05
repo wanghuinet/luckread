@@ -4,19 +4,24 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: "Select RUN to execute controlled projection/deindex evidence"
+        description: Type RUN_AUTH013_W04_SIDE_EFFECT_MATRIX to execute the controlled projection/deindex evidence.
         required: true
         type: choice
         options:
-          - RUN
-        default: RUN
+          - CANCEL
+          - RUN_AUTH013_W04_SIDE_EFFECT_MATRIX
+        default: CANCEL
 
 permissions:
   contents: read
 
+concurrency:
+  group: auth-013-w04-side-effect-matrix
+  cancel-in-progress: false
+
 jobs:
   side-effect-matrix:
-    if: ${{ inputs.confirm == 'RUN' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'RUN_AUTH013_W04_SIDE_EFFECT_MATRIX' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -40,7 +45,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git merge-base --is-ancestor "$EXPECTED_W04_SOURCE_SHA" "$GITHUB_SHA"
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          git fetch origin main --no-tags
+          git merge-base --is-ancestor "$EXPECTED_W04_SOURCE_SHA" origin/main
           test -f workers/W04-feed-search/src/index.ts
           test -f workers/W04-feed-search/src/auth-013-projection.ts
           test -f workers/W04-feed-search/wrangler.jsonc

@@ -82,10 +82,16 @@ on:
       - 'workers/W02-identity/src/neon/**'
       - 'workers/W02-identity/src/neon-postgres-migrations/**'
       - 'workers/W02-identity/scripts/neon/**'
+      - '!.github/workflows/neon-d1-01-w02-better-auth-schema.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   generate-and-verify:
@@ -186,10 +192,10 @@ jobs:
           EOF
           {
             echo "## W02 Better Auth PostgreSQL schema generation"
-            echo "- Generator: `npm run neon:schema:generate`"
-            echo "- Better Auth runtime / CLI: `1.7.8 / 1.7.8`"
-            echo "- pg: `8.20.0`"
-            echo "- Artifact SHA-256: `$second_sha256`"
+            echo "- Generator: \`npm run neon:schema:generate\`"
+            echo "- Better Auth runtime / CLI: \`1.7.8 / 1.7.8\`"
+            echo "- pg: \`8.20.0\`"
+            echo "- Artifact SHA-256: \`$second_sha256\`"
             echo "- Two consecutive generations: **byte-identical**"
             echo "- Target: disposable PostgreSQL 18 only; no remote Neon connection"
           } >> "$GITHUB_STEP_SUMMARY"

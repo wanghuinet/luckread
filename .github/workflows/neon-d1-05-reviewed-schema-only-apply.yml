@@ -16,6 +16,8 @@ on:
       - 'workers/W11-growth-campaign-analytics-operations/migrations/**'
       - 'workers/W11-growth-campaign-analytics-operations/src/neon-postgres-migrations-d1-05/**'
       - 'workers/W11-growth-campaign-analytics-operations/scripts/neon/**'
+      - '!.github/workflows/neon-d1-05-reviewed-schema-only-apply.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:
@@ -116,7 +118,7 @@ jobs:
           retention-days: 90
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_05_ALLLUCK_SCHEMA_ONLY' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_05_ALLLUCK_SCHEMA_ONLY' }}
     name: Apply only admitted D1-05 W11 analytics schema to Neon allluck
     runs-on: ubuntu-latest
     timeout-minutes: 30

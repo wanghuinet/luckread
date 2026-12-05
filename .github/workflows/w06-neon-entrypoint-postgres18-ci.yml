@@ -12,6 +12,8 @@ on:
       - 'workers/W06-governance/src/moderation-decision-write-store-postgres.ts'
       - 'workers/W06-governance/src/neon-postgres-migrations/**'
       - 'workers/W09-platform/src/neon-postgres-migrations/**'
+      - '!.github/workflows/w06-neon-entrypoint-postgres18-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:
@@ -29,8 +31,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: w06-neon-entrypoint-postgres18-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   w06-neon-entrypoint-runtime:

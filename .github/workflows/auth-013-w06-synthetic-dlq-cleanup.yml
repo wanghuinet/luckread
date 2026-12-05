@@ -7,18 +7,29 @@ on:
         description: Exact synthetic probe ID to identify and remove
         required: true
         type: string
-        default: auth013-w06-queue-runtime-36031500951-1
-      confirm:
-        description: Type CLEAN to execute targeted cleanup
+      source_sha:
+        description: Exact cleanup workflow source commit already contained in protected main.
         required: true
         type: string
+      confirm:
+        description: Type CLEAN_AUTH013_W06_SYNTHETIC_DLQ to execute the targeted cleanup.
+        required: true
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - CLEAN_AUTH013_W06_SYNTHETIC_DLQ
 
 permissions:
   contents: read
 
+concurrency:
+  group: auth-013-w06-synthetic-dlq-cleanup
+  cancel-in-progress: false
+
 jobs:
   cleanup:
-    if: ${{ inputs.confirm == 'CLEAN' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'CLEAN_AUTH013_W06_SYNTHETIC_DLQ' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -28,6 +39,22 @@ jobs:
       EXPECTED_PROBE_ID: ${{ inputs.expected_probe_id }}
 
     steps:
+      - name: Checkout exact authorized source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Verify source SHA is contained in protected main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+
       - name: Validate Cloudflare credentials
         run: |
           set -euo pipefail

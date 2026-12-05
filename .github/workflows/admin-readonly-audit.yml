@@ -1,60 +1,99 @@
 name: Admin Readonly Audit
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - docs/release/ADMIN-READONLY-AUDIT-2026-09-30-R4.md
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact audit workflow and R4 authorization commit already contained in protected main.
+        required: true
+        type: string
+      confirm:
+        description: Type RUN_ADMIN_READONLY_AUDIT_R4 to read aggregate production role counts.
+        required: true
+        type: choice
+        options:
+          - CANCEL
+          - RUN_ADMIN_READONLY_AUDIT_R4
+        default: CANCEL
 
 permissions:
   contents: read
 
+concurrency:
+  group: admin-readonly-audit-r4
+  cancel-in-progress: false
+
 jobs:
   audit:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'RUN_ADMIN_READONLY_AUDIT_R4' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout main
+      - name: Checkout exact authorized source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Verify protected-main source and R4 authorization marker
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          grep -Fq "ADMIN_READONLY_AUDIT_R4=AUTHORIZED_BY_MAIN_MERGE" docs/release/ADMIN-READONLY-AUDIT-2026-09-30-R4.md
 
       - name: Setup Node 24
         uses: actions/setup-node@v4
         with:
           node-version: 24
 
-      - name: Install Wrangler
-        run: npm install --no-save wrangler@4.116.0
+      - name: Install pinned Wrangler
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund wrangler@4.116.0
 
-      - name: Verify audit marker
-        run: |
-          test -f docs/release/ADMIN-READONLY-AUDIT-2026-09-30-R3.md
-          grep -q "ADMIN_READONLY_AUDIT_R4=AUTHORIZED_BY_MAIN_MERGE" docs/release/ADMIN-READONLY-AUDIT-2026-09-30-R3.md
-
-      - name: Read production admin roles
+      - name: Read aggregate production role counts only
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           set -euo pipefail
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          test -n "$CLOUDFLARE_API_TOKEN"
           mkdir -p artifacts/admin-audit
-          npx wrangler@4.116.0 d1 execute luckread --remote --json --command "SELECT CAST(u.id AS TEXT) AS user_id, u.email, u.username, u.account_state, ra.role_id, ra.scope_type, ra.status, ra.valid_from, ra.valid_until FROM users u LEFT JOIN role_assignments ra ON CAST(ra.subject_id AS TEXT)=CAST(u.id AS TEXT) ORDER BY u.id, ra.status, ra.role_id;" > artifacts/admin-audit/all-roles.json
-          cp artifacts/admin-audit/all-roles.json artifacts/admin-audit/admin-roles.json
-          npx wrangler@4.116.0 d1 execute luckread --remote --json --command "SELECT COUNT(*) AS user_count FROM users;" > artifacts/admin-audit/user-count.json
-          cat artifacts/admin-audit/admin-roles.json
-          cat artifacts/admin-audit/user-count.json
-
-      - name: Validate read-only result
-        run: |
+          npx --no-install wrangler d1 execute luckread --remote --json --command "SELECT ra.role_id, ra.scope_type, ra.status, COUNT(DISTINCT ra.subject_id) AS subject_count FROM role_assignments ra GROUP BY ra.role_id, ra.scope_type, ra.status ORDER BY ra.role_id, ra.scope_type, ra.status;" > artifacts/admin-audit/role-aggregates.json
+          npx --no-install wrangler d1 execute luckread --remote --json --command "SELECT COUNT(*) AS user_count FROM users;" > artifacts/admin-audit/user-count.json
           node - <<'NODE'
-          const fs=require('node:fs')
-          const rows=JSON.parse(fs.readFileSync('artifacts/admin-audit/admin-roles.json','utf8'))
-          const count=JSON.parse(fs.readFileSync('artifacts/admin-audit/user-count.json','utf8'))
-          console.log(JSON.stringify({adminRows:rows,userCount:count},null,2))
+          const fs = require('node:fs')
+          const roles = JSON.parse(fs.readFileSync('artifacts/admin-audit/role-aggregates.json', 'utf8'))
+          const users = JSON.parse(fs.readFileSync('artifacts/admin-audit/user-count.json', 'utf8'))
+          if (!Array.isArray(roles) || !Array.isArray(users)) throw new Error('Unexpected D1 JSON result shape')
+          for (const row of roles.flatMap(x => x.results || [])) {
+            if (Object.keys(row).some(k => /email|username|user_id|subject_id/i.test(k))) throw new Error('Personal identifiers are not allowed in audit evidence')
+          }
+          fs.writeFileSync('artifacts/admin-audit/audit-summary.json', JSON.stringify({
+            schemaVersion: 1,
+            scope: 'D1-01 read-only aggregate role audit',
+            userCountResult: users,
+            roleAggregates: roles,
+            personalIdentifiersIncluded: false,
+            writesPerformed: false
+          }, null, 2) + '\n')
           NODE
 
-      - name: Upload audit evidence
+      - name: Validate and publish sanitized audit evidence
+        run: |
+          set -euo pipefail
+          node -e "const x=require('./artifacts/admin-audit/audit-summary.json'); if(x.personalIdentifiersIncluded!==false || x.writesPerformed!==false) process.exit(1)"
+          cat artifacts/admin-audit/audit-summary.json
+
+      - name: Upload aggregate-only audit evidence
         uses: actions/upload-artifact@v4
         with:
-          name: admin-readonly-audit-${{ github.sha }}
-          path: artifacts/admin-audit/
+          name: admin-readonly-audit-r4-${{ github.sha }}
+          path: artifacts/admin-audit/audit-summary.json
           if-no-files-found: error

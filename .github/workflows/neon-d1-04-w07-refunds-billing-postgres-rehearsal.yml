@@ -26,10 +26,16 @@ on:
       - 'workers/W07-subscription-commerce/src/neon/payment-method-read-runtime.ts'
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/rehearse-w07-billing-read-entry-postgres-runtime.mjs'
       - '.github/workflows/neon-d1-04-w07-refunds-billing-postgres-rehearsal.yml'
+      - '!.github/workflows/neon-d1-04-w07-refunds-billing-postgres-rehearsal.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   local-postgres-18-rehearsal:

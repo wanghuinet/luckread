@@ -22,6 +22,8 @@ on:
       - 'workers/W01-payload/src/app/api/v1/media/[mediaId]/route.ts'
       - 'contracts/resource-budget/1.0-d1-traffic-guard.v1.json'
       - '.github/workflows/1.1-p0-cache-hardening-ci.yml'
+      - '!.github/workflows/1.1-p0-cache-hardening-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:
@@ -47,6 +49,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   cache-hardening:

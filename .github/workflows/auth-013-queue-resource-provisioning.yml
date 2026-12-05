@@ -3,23 +3,51 @@ name: AUTH-013 Queue Resource Provisioning
 on:
   workflow_dispatch:
     inputs:
-      confirm:
-        description: "Type CREATE to create the AUTH-013 queue and DLQ if missing"
+      source_sha:
+        description: Exact queue provisioning workflow source commit already contained in protected main.
         required: true
         type: string
+      confirm:
+        description: Type CREATE_AUTH013_QUEUES to create only the authorized AUTH-013 queue and DLQ.
+        required: true
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - CREATE_AUTH013_QUEUES
 
 permissions:
   contents: read
 
+concurrency:
+  group: auth-013-queue-resource-provisioning
+  cancel-in-progress: false
+
 jobs:
   provision:
-    if: ${{ inputs.confirm == 'CREATE' && github.ref == 'refs/heads/main' && github.ref_protected == true }}
+    if: ${{ inputs.confirm == 'CREATE_AUTH013_QUEUES' && github.ref == 'refs/heads/main' && github.ref_protected == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
+      - name: Checkout exact authorized source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Verify source SHA is contained in protected main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+
       - name: Setup Node 24
         uses: actions/setup-node@v4
         with:

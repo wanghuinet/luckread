@@ -1,32 +1,63 @@
 name: W05-W12 Physical Worker Provision
 
 on:
-  push:
-    branches:
-      - main
+  pull_request:
+    branches: [main]
     paths:
+      - ".github/workflows/w05-w12-physical-provision.yml"
       - "artifacts/mapping-0/w05-w12-physical-provisioning-authorized-2026-09-29.json"
+      - '!.github/workflows/w05-w12-physical-provision.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/w05-w12-physical-provision.yml"
+      - "artifacts/mapping-0/w05-w12-physical-provisioning-authorized-2026-09-29.json"
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact provisioning source commit already contained in protected main.
+        required: true
+        type: string
+      confirm:
+        description: Type PROVISION_W05_W12_PHYSICAL_WORKERS to create only the authorized missing Worker shells.
+        required: true
+        type: choice
+        options:
+          - PROVISION_W05_W12_PHYSICAL_WORKERS
 
 permissions:
   contents: read
 
+concurrency:
+  group: w05-w12-physical-provision-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  provision:
-    if: ${{ github.ref == 'refs/heads/main' && github.ref_protected == true }}
+  validate:
+    name: Validate W05-W12 provisioning authority (no credentials)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
-      - name: Checkout exact source commit
+      - name: Checkout exact validation or dispatched source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_sha || github.sha }}
+          fetch-depth: 0
 
-      - name: Setup Node 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
+      - name: Require dispatched source SHA to belong to protected main
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
 
-      - name: Verify provisioning authority
+      - name: Verify exact provisioning authority and Worker list
         shell: bash
         run: |
           set -euo pipefail
@@ -49,6 +80,34 @@ jobs:
           }
           console.log(JSON.stringify({status:a.status, topology:a.topology, workers:expected}, null, 2))
           NODE
+
+  provision:
+    needs: validate
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'PROVISION_W05_W12_PHYSICAL_WORKERS' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact dispatched source commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Reconfirm dispatched source is contained in protected main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: Provision missing Workers without enabling public routes
         shell: bash

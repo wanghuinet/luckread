@@ -15,8 +15,11 @@ on:
       confirm:
         description: Type APPLY_BETTER_AUTH_PROFILE_PROJECTION_MIGRATION to permit the controlled remote migration
         required: true
-        default: APPLY_BETTER_AUTH_PROFILE_PROJECTION_MIGRATION
-        type: string
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - APPLY_BETTER_AUTH_PROFILE_PROJECTION_MIGRATION
 
 permissions:
   contents: read
@@ -28,8 +31,13 @@ env:
   PROFILE_PROJECTION_MIGRATION: 20261006_202000_MIG_BETTER_AUTH_PROFILE_PROJECTION_V1
   EXPECTED_DATABASE_ID: 2f80471e-3756-49f9-8db1-7707a433ad64
 
+concurrency:
+  group: w01-better-auth-profile-projection-migration
+  cancel-in-progress: false
+
 jobs:
   apply-profile-projection-migration:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'APPLY_BETTER_AUTH_PROFILE_PROJECTION_MIGRATION' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -54,6 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$REQUESTED_SHA"
+          git fetch origin main --no-tags
           git merge-base --is-ancestor "$REQUESTED_SHA" origin/main
           test "$(git rev-parse HEAD:workers/W01-payload/src/migrations/20261006_202000_MIG_BETTER_AUTH_PROFILE_PROJECTION_V1.ts)" = "5a6da5828534eca31a2e9e800692badc4096fecc"
           node --input-type=module <<'NODE'

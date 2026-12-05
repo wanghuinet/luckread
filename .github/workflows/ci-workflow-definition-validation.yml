@@ -1,0 +1,60 @@
+name: CI Workflow Definition Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - 'docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-workflow-definition-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-workflow-definitions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.sha }}
+    steps:
+      - name: Checkout exact PR merge revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.5'
+
+      - name: Install actionlint
+        run: |
+          set -euo pipefail
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Lint only workflow definitions changed by this PR
+        run: |
+          set -euo pipefail
+          git fetch origin main --no-tags
+          mapfile -t changed_paths < <(git diff --name-only "${BASE_SHA}...${HEAD_SHA}" -- .github/workflows)
+          changed_workflows=()
+          for path in "${changed_paths[@]}"; do
+            case "$path" in
+              *.yml|*.yaml) changed_workflows+=("$path") ;;
+            esac
+          done
+          if ((${#changed_workflows[@]} == 0)); then
+            echo 'No workflow definition files changed.'
+            exit 0
+          fi
+          printf 'Linting %s workflow definitions\n' "${#changed_workflows[@]}"
+          actionlint -color "${changed_workflows[@]}"
+          git diff --check "${BASE_SHA}...${HEAD_SHA}" -- .github/workflows
+          echo 'WORKFLOW_DEFINITION_VALIDATION=PASS'

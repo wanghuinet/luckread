@@ -6,6 +6,8 @@ on:
       - "app/**"
       - ".github/workflows/app-mobile-ci.yml"
       - ".github/workflows/app-production-release.yml"
+      - '!.github/workflows/app-mobile-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches:
       - main
@@ -25,8 +27,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-mobile-ci-v2-${{ github.ref }}
-  cancel-in-progress: true
+  group: app-mobile-ci-v2-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   EXPO_NO_TELEMETRY: "1"

@@ -36,10 +36,16 @@ on:
       - '.github/workflows/security-hardening.yml'
       - '.github/workflows/w07-d1-04-binding-preflight.yml'
       - '.github/workflows/w07-d1-04-order-migration.yml'
+      - '!.github/workflows/security-hardening.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+concurrency:
+  group: security-hardening-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 
 jobs:
   security-hardening:

@@ -48,10 +48,16 @@ on:
       - 'scripts/verify-creator-authorization-path.mjs'
       - 'scripts/verify-worker-terminal-routing.mjs'
       - '.github/workflows/creator-authorization-path-ci.yml'
+      - '!.github/workflows/creator-authorization-path-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:

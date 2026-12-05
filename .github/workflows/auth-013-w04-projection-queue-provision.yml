@@ -1,25 +1,63 @@
 name: AUTH-013 W04 Projection Queue Provision
 
 on:
-  push:
-    branches:
-      - main
+  pull_request:
+    branches: [main]
     paths:
       - "artifacts/mapping-0/w04-projection-queue-provisioning-authorized-2026-09-29.json"
+      - ".github/workflows/auth-013-w04-projection-queue-provision.yml"
+      - '!.github/workflows/auth-013-w04-projection-queue-provision.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
+  push:
+    branches: [main]
+    paths:
+      - "artifacts/mapping-0/w04-projection-queue-provisioning-authorized-2026-09-29.json"
+      - ".github/workflows/auth-013-w04-projection-queue-provision.yml"
+  workflow_dispatch:
+    inputs:
+      confirm_target:
+        description: Type CREATE_W04_AUTH013_PROJECTION_QUEUES to create or verify the authorized W04 projection queue and DLQ.
+        required: true
+        type: choice
+        options:
+          - CREATE_W04_AUTH013_PROJECTION_QUEUES
 
 permissions:
   contents: read
 
+concurrency:
+  group: auth-013-w04-projection-queue-provision-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  validate:
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    name: Validate provisioning authorization (no Cloudflare credentials)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate exact authorized queue targets
+        run: |
+          node - <<'NODE'
+          const fs = require('fs')
+          const a = JSON.parse(fs.readFileSync('artifacts/mapping-0/w04-projection-queue-provisioning-authorized-2026-09-29.json','utf8'))
+          if (a.status !== 'AUTHORIZED_FOR_CONTROLLED_PROVISIONING') throw new Error('Invalid status')
+          if (a.queue !== 'luckread-auth013-account-state-projection') throw new Error('Queue mismatch')
+          if (a.dlq !== 'luckread-auth013-account-state-projection-dlq') throw new Error('DLQ mismatch')
+          if (a.consumerWorker !== 'luckread-w04') throw new Error('Consumer mismatch')
+          console.log('AUTH013_W04_PROJECTION_QUEUE_AUTHORIZATION_VALID')
+          NODE
+
   provision:
-    if: ${{ github.ref == 'refs/heads/main' && github.ref_protected == true }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'CREATE_W04_AUTH013_PROJECTION_QUEUES' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
-      - name: Checkout exact main commit
+      - name: Checkout exact dispatched main commit
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}

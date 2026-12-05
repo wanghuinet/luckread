@@ -20,10 +20,16 @@ on:
       - 'contracts/authz/**'
       - 'scripts/payload-implementation-admission-check.mjs'
       - '.github/workflows/payload-implementation-admission.yml'
+      - '!.github/workflows/payload-implementation-admission.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   admission:

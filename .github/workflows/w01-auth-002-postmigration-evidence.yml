@@ -1,12 +1,20 @@
 name: W01 AUTH-002 Post-Migration Evidence Capture
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/w01-auth-002-postmigration-evidence.yml"
   workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact source commit already contained in protected main.
+        required: true
+        type: string
+      confirm:
+        description: Type CAPTURE_AUTH002_POSTMIGRATION_EVIDENCE to read D1 schema metadata.
+        required: true
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - CAPTURE_AUTH002_POSTMIGRATION_EVIDENCE
 
 permissions:
   contents: read
@@ -15,13 +23,31 @@ env:
   WRANGLER_VERSION: 4.116.0
   DATABASE_NAME: luckread
 
+concurrency:
+  group: w01-auth-002-postmigration-evidence
+  cancel-in-progress: false
+
 jobs:
   capture:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'CAPTURE_AUTH002_POSTMIGRATION_EVIDENCE' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout current main
+      - name: Checkout exact authorized source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Verify source SHA is contained in protected main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
 
       - name: Configure Node 24
         uses: actions/setup-node@v4

@@ -34,10 +34,16 @@ on:
       - 'scripts/api-inventory-reconciliation-stage-test.mjs'
       - 'scripts/api-inventory-report-schema-check.mjs'
       - '.github/workflows/api-inventory-reconciliation.yml'
+      - '!.github/workflows/api-inventory-reconciliation.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   reconcile:

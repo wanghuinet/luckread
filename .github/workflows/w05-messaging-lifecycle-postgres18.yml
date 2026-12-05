@@ -6,6 +6,8 @@ on:
       - '.github/workflows/w05-messaging-lifecycle-postgres18.yml'
       - 'workers/W05-social/src/neon-postgres-migrations/000*.sql'
       - 'workers/W05-social/scripts/neon/rehearse-messaging-lifecycle-postgres.mjs'
+      - '!.github/workflows/w05-messaging-lifecycle-postgres18.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:
@@ -15,6 +17,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   postgres18:

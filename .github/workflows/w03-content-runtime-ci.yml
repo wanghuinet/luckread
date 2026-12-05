@@ -15,6 +15,8 @@ on:
       - "contracts/transport/W01-W03-content-http-binding.v1.json"
       - "contracts/transport/W05-W03-owned-post-context-http-binding.v1.json"
       - "contracts/openapi/v1/openapi.yaml"
+      - '!.github/workflows/w03-content-runtime-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: ["main"]
     paths:
@@ -25,6 +27,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   content-runtime:

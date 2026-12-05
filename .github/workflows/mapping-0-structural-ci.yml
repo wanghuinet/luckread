@@ -3,12 +3,46 @@ name: Mapping 0 Structural Gate
 on:
   push:
     branches: [main]
+    paths:
+      - 'contracts/alignment/**'
+      - 'contracts/entity/**'
+      - 'contracts/evidence/**'
+      - 'docs/change-control/MAPPING-0-ORPHAN-BATCH-DISPOSITION-REGISTER-2026-09-18.md'
+      - 'scripts/mapping-0-verify.mjs'
+      - 'scripts/mapping-0-structural-gate.mjs'
+      - 'scripts/entity-catalog-check.mjs'
+      - 'scripts/entity-field-contract-check.mjs'
+      - 'scripts/entity-field-schema-contract-check.mjs'
+      - 'scripts/mapping-closure-metrics.mjs'
+      - 'scripts/evidence-freshness-metrics.mjs'
+      - 'scripts/mapping-0-batch-g-final-sweep.mjs'
+      - '.github/workflows/mapping-0-structural-ci.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'contracts/alignment/**'
+      - 'contracts/entity/**'
+      - 'contracts/evidence/**'
+      - 'docs/change-control/MAPPING-0-ORPHAN-BATCH-DISPOSITION-REGISTER-2026-09-18.md'
+      - 'scripts/mapping-0-verify.mjs'
+      - 'scripts/mapping-0-structural-gate.mjs'
+      - 'scripts/entity-catalog-check.mjs'
+      - 'scripts/entity-field-contract-check.mjs'
+      - 'scripts/entity-field-schema-contract-check.mjs'
+      - 'scripts/mapping-closure-metrics.mjs'
+      - 'scripts/evidence-freshness-metrics.mjs'
+      - 'scripts/mapping-0-batch-g-final-sweep.mjs'
+      - '.github/workflows/mapping-0-structural-ci.yml'
+      - '!.github/workflows/mapping-0-structural-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+concurrency:
+  group: mapping-0-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 
 jobs:
   mapping-0-structural:

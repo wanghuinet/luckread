@@ -10,6 +10,7 @@ on:
       - 'scripts/payload-implementation-admission-check.mjs'
       - 'scripts/w01-remote-migration-admission.mjs'
       - '.github/workflows/payload-foundation-ci.yml'
+      - '!.github/workflows/payload-foundation-ci.yml'
   pull_request:
     paths:
       - 'workers/W01-payload/**'
@@ -18,7 +19,13 @@ on:
       - 'scripts/payload-contract-reconciliation-check.mjs'
       - 'scripts/payload-implementation-admission-check.mjs'
       - '.github/workflows/payload-foundation-ci.yml'
+      - '!.github/workflows/payload-foundation-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   foundation:

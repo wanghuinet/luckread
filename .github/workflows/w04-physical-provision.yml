@@ -1,32 +1,60 @@
 name: W04 Physical Worker Provision
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/w04-physical-provision.yml"
+      - "artifacts/mapping-0/w04-physical-provisioning-authorized-2026-09-29.json"
+      - "workers/W04-feed-search/**"
+      - "scripts/auth013-w04-runtime-evidence.mjs"
+      - '!.github/workflows/w04-physical-provision.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:
+      - ".github/workflows/w04-physical-provision.yml"
       - "artifacts/mapping-0/w04-physical-provisioning-authorized-2026-09-29.json"
       - "workers/W04-feed-search/**"
+      - "scripts/auth013-w04-runtime-evidence.mjs"
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact W04 source commit to validate; no Cloudflare operation is performed.
+        required: true
+        type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: w04-physical-provision-admission-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   provision:
-    if: ${{ github.ref == 'refs/heads/main' && github.ref_protected == true }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - name: Checkout exact main commit
+      - name: Checkout exact validation or dispatched source
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_sha || github.sha }}
+          fetch-depth: 0
 
-      - name: Setup Node 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
+      - name: Require dispatched source SHA to belong to protected main
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
 
-      - name: Verify W04 provisioning authority
+      - name: Verify W04 provisioning authority and source identity
         working-directory: workers/W04-feed-search
         run: |
           set -euo pipefail
@@ -35,14 +63,18 @@ jobs:
           test -f ../../artifacts/mapping-0/w04-physical-provisioning-authorized-2026-09-29.json
           node - <<'NODE'
           const fs = require('fs')
+          const a = JSON.parse(fs.readFileSync('../../artifacts/mapping-0/w04-physical-provisioning-authorized-2026-09-29.json','utf8'))
           const cfg = fs.readFileSync('wrangler.jsonc', 'utf8')
-          for (const value of [
-            '"name": "luckread-w04"',
-            '"main": "src/index.ts"',
-            '"workers_dev": false'
-          ]) {
+          if (a.status !== 'AUTHORIZED_FOR_CONTROLLED_PROVISIONING') throw new Error('Invalid W04 provisioning authority')
+          if (a.canonicalWorker?.id !== 'W04' || a.canonicalWorker?.physicalName !== 'luckread-w04') throw new Error('W04 authority identity mismatch')
+          if (a.d1?.binding !== 'NONE') throw new Error('W04 bootstrap must not add D1')
+          for (const value of ['"name": "luckread-w04"', '"main": "src/index.ts"', '"workers_dev": false']) {
             if (!cfg.includes(value)) throw new Error("Missing W04 provisioning assertion: " + value)
           }
+          const scope = String(a.scope || '')
+          if (!scope.includes('minimal /health bootstrap shell')) throw new Error('W04 authorization scope is not the expected minimal bootstrap shell')
+          console.log('W04_AUTHORITY_IDENTITY_VALID')
+          console.log('W04_AUTHORITY_SCOPE=MINIMAL_HEALTH_BOOTSTRAP_ONLY')
           NODE
 
       - name: TypeScript verification
@@ -53,38 +85,6 @@ jobs:
             --strict --skipLibCheck \
             workers/W04-feed-search/src/index.ts
 
-      - name: Deploy W04 with pinned Wrangler
-        working-directory: workers/W04-feed-search
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Report deployment scope blocker
         run: |
-          set -euo pipefail
-          npx --yes wrangler@4.116.0 deploy --config wrangler.jsonc
-
-      - name: Verify live AUTH-013 queue consumer
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          set -euo pipefail
-          queues="$(curl -fsS --retry 3 --retry-all-errors "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/queues?per_page=100"             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json")"
-          queue_id="$(jq -r --arg q "luckread-auth013-account-state-projection" '.result[]? | select(.queue_name==$q) | .queue_id' <<<"$queues")"
-          test -n "$queue_id"
-          consumers="$(curl -fsS --retry 3 --retry-all-errors "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/queues/$queue_id/consumers"             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json")"
-          echo "$consumers" | jq '.result'
-          consumer="$(jq -c 'if (.result|type)=="array" then .result[] else .result end | select((.script_name // .script)=="luckread-w04")' <<<"$consumers")"
-          test -n "$consumer"
-          echo "$consumer" | jq '{script_name, type, queue_name, dead_letter_queue, settings}'
-          echo "$consumer" | jq -e --arg dlq "luckread-auth013-account-state-projection-dlq" '.dead_letter_queue==$dlq' >/dev/null
-          count="$(jq -r 'if (.result|type)=="array" then (.result|length) else 1 end' <<<"$consumers")"
-          test "$count" = "1"
-          echo "W04 AUTH-013 queue consumer + DLQ verified"
-
-      - name: Run controlled AUTH-013 W04 projection runtime evidence
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
-        run: node scripts/auth013-w04-runtime-evidence.mjs
-
+          echo "W04 provisioning admission is read-only. The existing authorization permits only a minimal /health bootstrap shell; it does not authorize deploying the full W04 runtime, activating the AUTH-013 queue consumer, or running live runtime evidence. A separate owner-approved change-control record is required before any production mutation."

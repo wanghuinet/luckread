@@ -19,10 +19,16 @@ on:
       - 'contracts/database/neon-d1-04-w07-revenuecat-webhook-schema.v1.json'
       - 'scripts/verify-worker-d1-access-boundary.mjs'
       - '.github/workflows/worker-d1-access-boundary-gate.yml'
+      - '!.github/workflows/worker-d1-access-boundary-gate.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:

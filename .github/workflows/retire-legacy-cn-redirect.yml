@@ -7,21 +7,50 @@ on:
         description: Cloudflare Zone ID for luckread.cn from the Cloudflare dashboard
         required: true
         type: string
-      confirm:
-        description: Type RETIRE_LEGACY_CN_REDIRECT to remove the live legacy redirect
+      source_sha:
+        description: Exact retirement workflow source commit already contained in protected main.
         required: true
-        default: NO
         type: string
+      confirm:
+        description: Type RETIRE_LEGACY_CN_REDIRECT to remove the exact verified luckread.cn redirect rule.
+        required: true
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - RETIRE_LEGACY_CN_REDIRECT
 
 permissions:
   contents: read
 
+concurrency:
+  group: retire-legacy-cn-redirect
+  cancel-in-progress: false
+
 jobs:
   remove-legacy-redirect:
-    if: ${{ inputs.confirm == 'RETIRE_LEGACY_CN_REDIRECT' && inputs.zone_id != '' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'RETIRE_LEGACY_CN_REDIRECT' && inputs.zone_id != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Checkout exact authorized source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Verify protected-main source identity
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+
       - name: Remove and verify the exact legacy CN redirect rule
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -45,6 +74,12 @@ jobs:
               -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
               -H "Content-Type: application/json" \
               "$@"
+          }
+
+          zone_response="$(api --request GET "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}")"
+          printf '%s' "${zone_response}" | jq -e '.success == true and .result.name == "luckread.cn"' >/dev/null || {
+            echo "::error::The supplied Zone ID is not the exact luckread.cn zone. Refusing destructive changes."
+            exit 1
           }
 
           endpoint="https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/rulesets/phases/http_request_dynamic_redirect/entrypoint"

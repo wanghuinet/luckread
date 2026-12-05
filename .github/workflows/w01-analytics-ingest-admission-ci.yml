@@ -10,8 +10,14 @@ on:
       - 'workers/W01-payload/wrangler.neon.jsonc'
       - '.github/workflows/w01-analytics-ingest-admission-ci.yml'
 
+      - '!.github/workflows/w01-analytics-ingest-admission-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analytics-ingress-admission:

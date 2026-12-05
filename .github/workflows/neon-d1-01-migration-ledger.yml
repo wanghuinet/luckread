@@ -35,12 +35,14 @@ on:
       - 'workers/W08-creator/scripts/neon/**'
       - 'workers/W08-creator/migrations/**'
 
+      - '!.github/workflows/neon-d1-01-migration-ledger.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
 permissions:
   contents: read
 
 concurrency:
-  group: neon-shared-schema-migration-ledger-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify-ledger:

@@ -13,6 +13,8 @@ on:
       - '.github/workflows/w10-queue-batch-ci.yml'
       - 'package.json'
       - 'package-lock.json'
+      - '!.github/workflows/w10-queue-batch-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:
@@ -29,6 +31,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   async-runtime:

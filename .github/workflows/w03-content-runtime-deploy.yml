@@ -10,10 +10,18 @@ on:
       confirm:
         description: Type DEPLOY_W03 to permit this controlled deployment
         required: true
-        type: string
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - DEPLOY_W03
 
 permissions:
   contents: read
+
+concurrency:
+  group: w03-content-production-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:

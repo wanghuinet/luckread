@@ -6,17 +6,22 @@ on:
       source_sha:
         description: Exact source commit to deploy for the coordinated W01/W03/W06 moderation slice
         required: true
-        type: string
-        default: 81986b7510efb20a5dd44f9971ca40794989ddff
       confirm:
         description: Type DEPLOY_MODERATION to permit this controlled deployment
         required: true
-        type: string
-        default: DEPLOY_MODERATION
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - DEPLOY_MODERATION
 
 permissions:
   contents: read
   actions: read
+
+concurrency:
+  group: moderation-runtime-production-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
