@@ -386,7 +386,7 @@ describe('W07 internal payment-intent runtime', () => {
       discount_minor: 200,
       state: 'ORDER_ATTACHED',
       order_id: ORDER_ID,
-      expires_at: '2026-10-28T10:15:00.000Z',
+      expires_at: '2099-01-01T00:00:00.000Z',
       version: 2,
     }
     const snapshot = JSON.stringify({
