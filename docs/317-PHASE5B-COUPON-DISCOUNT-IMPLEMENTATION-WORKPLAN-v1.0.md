@@ -128,3 +128,10 @@ The following is the verified state of this branch after reviewing the actual W0
 6. Add crash-injection, concurrency-at-capacity, idempotency replay, account isolation, payment replay, refund/partial-refund/chargeback, and APP/H5/PC DTO tests. Run exact-head CI and PostgreSQL 18 isolated rehearsals before removing the draft gate.
 
 **Current gate:** internal coupon definition/reservation foundation only. Buyer checkout is not admitted, not production-ready, and must remain unavailable. No production DDL, payment, refund, deployment, or market activation is authorized by this document.
+
+
+## 14. Demo tax adapter discount-input support (sandbox-only; not checkout admission)
+
+The TaxJar sandbox adapter now accepts an optional line-aligned array of integer-minor-unit discounts. It validates array cardinality, safe-integer amounts, non-negative discounts, and that each line remains payable after discount. It forwards each validated discount to TaxJar's sandbox `line_items[].discount` field while preserving the original gross order `amount`, and returns the same line discount in the priced-order result. Tests cover the discounted request/response path and reject negative, full-value, and misaligned discounts before network access.
+
+This is a **demo adapter capability only**. It does not connect coupon reservation to the W07 order path, does not establish a production tax authority, and does not authorize coupon checkout. The production gate in section 13 remains unchanged.
