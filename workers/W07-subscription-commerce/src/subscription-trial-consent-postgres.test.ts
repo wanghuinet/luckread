@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import { acceptTrialTermsPostgres, createTrialTermsPostgres } from './subscription-trial-consent-postgres.js'
+import { trialSubscriptionId } from './subscription-trial-contract.js'
 
 const subscriberId = 'user_trial_consent_01'
 const creatorId = 'creator_trial_consent_01'
@@ -75,11 +76,14 @@ describe('Phase 5A trial terms and explicit consent', () => {
     const result = await acceptTrialTermsPostgres(f.pool, subscriberId, {
       planId, consentId, termsHash: 'c'.repeat(64), acceptAutoConversion: true,
     }, key, { now: () => now })
+    const expectedSubscriptionId = await trialSubscriptionId(subscriberId, key)
     expect(result).toMatchObject({
-      acceptanceId: 'tca_' + 'd'.repeat(32), consentId, planId, planVersion: 3,
-      trialStartedAt: nowIso, trialEndsAt, replayed: false,
+      acceptanceId: 'tca_' + 'd'.repeat(32), subscriptionId: expectedSubscriptionId,
+      w06AuditEventId: 'evt_subscription_trial_started_' + expectedSubscriptionId,
+      consentId, planId, planVersion: 3, trialStartedAt: nowIso, trialEndsAt, replayed: false,
     })
     expect(f.calls[1]?.sql).toContain('p.current_version = s.plan_version')
+    expect(f.calls[2]?.sql).toContain('w06_audit_event_id')
     expect(f.calls[1]?.sql).toContain('s.expires_at > $5::timestamptz')
     expect(f.calls[2]?.sql).toContain('INSERT INTO membership_trial_consent_acceptances')
   })
