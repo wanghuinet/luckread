@@ -131,6 +131,7 @@ describe('native PostgreSQL subscription trial runtime', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
     const auditRequest = auditRequests[0]!
     expect(auditPayloads[0]).toMatchObject({
+      eventId: consent.w06AuditEventId,
       consentId: consent.consentId,
       termsHash: consent.termsHash,
       acceptanceId: consent.acceptanceId,
