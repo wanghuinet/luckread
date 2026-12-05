@@ -2913,9 +2913,26 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [planId]
+              required: [planId, buyerMarketCode]
               properties:
-                planId: { type: string, pattern: '^plan_[a-f0-9]{64}$' }
+                planId: { type: string, pattern: '^plan_[a-f0-9]{64}
+      responses:
+        '201': { description: Immutable terms snapshot created. }
+        '200': { description: Idempotent replay of the same terms request. }
+        '409': { description: The plan is not an active public trial offer. }
+        '428': { description: Idempotency-Key is required. }
+        '4XX': { $ref: '#/components/responses/ClientError' }
+
+ }
+                buyerMarketCode: { type: string, pattern: '^[A-Z]{2}(?:-[A-Z0-9]{1,8})?
+      responses:
+        '201': { description: Immutable terms snapshot created. }
+        '200': { description: Idempotent replay of the same terms request. }
+        '409': { description: The plan is not an active public trial offer. }
+        '428': { description: Idempotency-Key is required. }
+        '4XX': { $ref: '#/components/responses/ClientError' }
+
+ }
       responses:
         '201': { description: Immutable terms snapshot created. }
         '200': { description: Idempotent replay of the same terms request. }
