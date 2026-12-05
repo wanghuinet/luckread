@@ -1240,7 +1240,12 @@ export default {
             },
             commercialSnapshot.sourceType === 'SINGLE_CONTENT_PURCHASE' ? 'PAID_ARTICLE' : undefined,
           )
-          const buyerMarketEvidence = commercialSnapshot.sourceType === 'SINGLE_CONTENT_PURCHASE'
+          const isTrialMarketAdmission = new URL(request.url).pathname === '/memberships/subscriptions/trial/terms' ||
+            new URL(request.url).pathname === '/memberships/subscriptions/trial'
+          if (isTrialMarketAdmission && request.headers.get('X-LuckRead-Caller') !== 'W01') {
+            throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+          }
+          const buyerMarketEvidence = commercialSnapshot.sourceType === 'SINGLE_CONTENT_PURCHASE' || isTrialMarketAdmission
             ? { buyerMarketResolution: {
                 marketCode, evidenceType: 'EDGE_GEOLOCATION' as const,
                 evidenceStatus: 'SERVER_RESOLVED' as const, resolvedAt: new Date().toISOString(),
