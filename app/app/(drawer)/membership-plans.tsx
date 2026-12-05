@@ -766,7 +766,7 @@ export default function MembershipPlansScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadPage(null, false, true)} />}
         contentContainerStyle={{ paddingTop: 14, paddingBottom: 36, flexGrow: 1 }}
         renderItem={({ item }) => (
-          <PlanCard item={item} onPurchase={handlePurchase} busy={busyPlanId === item.planId || busyPlanId !== null} marketValid={isValidBuyerMarketCode(buyerMarketCode)} />
+          <PlanCard item={item} onPurchase={handlePurchase} onStartTrial={handleStartTrial} busy={busyPlanId === item.planId || busyPlanId !== null} marketValid={isValidBuyerMarketCode(buyerMarketCode)} />
         )}
         ListEmptyComponent={(
           <View className="flex-1 items-center justify-center px-8 py-12">
