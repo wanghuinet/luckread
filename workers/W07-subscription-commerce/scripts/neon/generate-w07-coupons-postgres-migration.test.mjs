@@ -29,7 +29,7 @@ test('coupon PostgreSQL migration generator emits the checked-in artifact', () =
   assert.match(template, /COMMIT;\s*$/)
   assert.doesNotMatch(template, /PRAGMA|AUTOINCREMENT|strftime|julianday|RAISE\s*\(\s*ABORT/i)
   assert.match(generated, /code_digest TEXT NOT NULL UNIQUE/)
-  assert.match(generated, /issuer_type TEXT NOT NULL CHECK \\(issuer_type IN \\('CREATOR', 'PLATFORM'\\)\\)/)
+  assert.ok(generated.includes("issuer_type TEXT NOT NULL CHECK (issuer_type IN ('CREATOR', 'PLATFORM'))"))
   assert.match(generated, /coupon_versions_immutable_update/)
   assert.match(generated, /coupon_operation_receipts_immutable_update/)
 })
