@@ -3,22 +3,6 @@ import { sha256BytesToHex } from '../../W10-async/src/canonical-json-idempotency
 import { addTrialDays, parsePlanId } from './subscription-trial-contract.js'
 import { SubscriptionRuntimeError, validateIdempotencyKey, validatePrincipal } from './subscription-runtime.js'
 
-type TrialTermsRow = {
-  consent_id: string
-  subscriber_id: string
-  creator_id: string
-  plan_id: string
-  plan_version: number
-  trial_period_days: number
-  billing_interval: 'MONTHLY' | 'YEARLY'
-  price_minor: number
-  currency: string
-  trial_started_at: string
-  trial_ends_at: string
-  terms_hash: string
-  presented_at: string
-  expires_at: string
-}
 
 const unavailable = (): never => { throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503) }
 
@@ -120,7 +104,7 @@ export async function createTrialTermsPostgres(
         now, trialEndsAt, termsHash, JSON.stringify(terms), now, expiresAt, idempotencyHash],
     )
   } catch { return unavailable() }
-  return { consentId, termsHash, ...terms }
+  return { consentId, termsHash, ...terms, replayed: false }
 }
 
 export async function acceptTrialTermsPostgres(
