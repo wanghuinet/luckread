@@ -162,6 +162,51 @@ CREATE TRIGGER coupon_reservations_retained
 BEFORE DELETE ON coupon_reservations
 FOR EACH ROW EXECUTE FUNCTION w07_reject_coupon_reservation_delete();
 
+CREATE FUNCTION w07_guard_coupon_definition_update()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF ROW(NEW.coupon_id, NEW.code_digest, NEW.issuer_type, NEW.issuer_id, NEW.created_by, NEW.created_at)
+     IS DISTINCT FROM
+     ROW(OLD.coupon_id, OLD.code_digest, OLD.issuer_type, OLD.issuer_id, OLD.created_by, OLD.created_at) THEN
+    RAISE EXCEPTION 'coupon code and issuer identity are immutable' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.version <> OLD.version + 1 THEN
+    RAISE EXCEPTION 'coupon definition version must advance exactly once' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.status IS DISTINCT FROM OLD.status AND NOT (
+    (OLD.status = 'DRAFT' AND NEW.status IN ('PUBLISHED', 'SUSPENDED', 'REVOKED'))
+    OR (OLD.status = 'PUBLISHED' AND NEW.status IN ('SUSPENDED', 'EXPIRED', 'REVOKED'))
+    OR (OLD.status = 'SUSPENDED' AND NEW.status IN ('PUBLISHED', 'EXPIRED', 'REVOKED'))
+    OR (OLD.status = 'EXPIRED' AND NEW.status = 'REVOKED')
+  ) THEN
+    RAISE EXCEPTION 'coupon definition status transition is invalid' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.current_version < OLD.current_version OR NEW.current_version > OLD.current_version + 1 THEN
+    RAISE EXCEPTION 'coupon current version must advance by at most one' USING ERRCODE = '23514';
+  END IF;
+  IF NEW.current_version <> OLD.current_version AND NOT EXISTS (
+    SELECT 1 FROM coupon_versions
+     WHERE coupon_id = NEW.coupon_id AND coupon_version = NEW.current_version
+  ) THEN
+    RAISE EXCEPTION 'coupon current version must reference an immutable version' USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER coupon_definitions_update_guard
+BEFORE UPDATE ON coupon_definitions
+FOR EACH ROW EXECUTE FUNCTION w07_guard_coupon_definition_update();
+
+CREATE FUNCTION w07_reject_coupon_definition_delete()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'coupon definitions are retained' USING ERRCODE = '23514';
+END;
+$$;
+CREATE TRIGGER coupon_definitions_retained
+BEFORE DELETE ON coupon_definitions
+FOR EACH ROW EXECUTE FUNCTION w07_reject_coupon_definition_delete();
+
 CREATE TABLE coupon_operation_receipts (
   event_id TEXT PRIMARY KEY NOT NULL CHECK (char_length(event_id) BETWEEN 1 AND 255),
   coupon_id TEXT NOT NULL CHECK (char_length(coupon_id) BETWEEN 1 AND 255),
