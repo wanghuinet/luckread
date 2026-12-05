@@ -43,7 +43,13 @@ jobs:
         run: |
           set -euo pipefail
           git fetch origin main --no-tags
-          mapfile -t changed_workflows < <(git diff --name-only "${BASE_SHA}...${HEAD_SHA}" -- .github/workflows | grep -E '\\.ya?ml$' || true)
+          mapfile -t changed_paths < <(git diff --name-only "${BASE_SHA}...${HEAD_SHA}" -- .github/workflows)
+          changed_workflows=()
+          for path in "${changed_paths[@]}"; do
+            case "$path" in
+              *.yml|*.yaml) changed_workflows+=("$path") ;;
+            esac
+          done
           if ((${#changed_workflows[@]} == 0)); then
             echo 'No workflow definition files changed.'
             exit 0
