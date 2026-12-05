@@ -72,14 +72,15 @@ jobs:
           node scripts/neon/generate-w07-entitlement-grants-postgres-migration.mjs
           node scripts/neon/generate-w07-single-article-offers-postgres-migration.mjs
           node scripts/neon/generate-w07-trial-consent-migration.mjs
-          git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql src/neon-postgres-migrations/0008_w07_single_article_offers.sql src/neon-postgres-migrations/0009_w07_trial_consent_snapshots.sql
+          node scripts/neon/generate-w07-coupons-postgres-migration.mjs
+          git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql src/neon-postgres-migrations/0008_w07_single_article_offers.sql src/neon-postgres-migrations/0009_w07_trial_consent_snapshots.sql src/neon-postgres-migrations/0010_w07_coupons.sql
 
       - name: Reject SQLite-only SQL constructs
         working-directory: workers/W07-subscription-commerce
         run: |
           set -euo pipefail
           test -s src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql
-          if grep -Eiq '(^|[^[:alnum:]_])(PRAGMA|AUTOINCREMENT|strftime|julianday|GLOB|RAISE[[:space:]]*\([[:space:]]*ABORT)([^[:alnum:]_]|$)' src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0009_w07_trial_consent_snapshots.sql; then
+          if grep -Eiq '(^|[^[:alnum:]_])(PRAGMA|AUTOINCREMENT|strftime|julianday|GLOB|RAISE[[:space:]]*\([[:space:]]*ABORT)([^[:alnum:]_]|$)' src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0009_w07_trial_consent_snapshots.sql src/neon-postgres-migrations/0010_w07_coupons.sql; then
             echo "Generated W07 PostgreSQL migration contains SQLite-only SQL"
             exit 1
           fi
@@ -110,6 +111,9 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0009_w07_trial_consent_snapshots.sql
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0010_w07_coupons.sql
 
       - name: Rehearse populated legacy fixed-price plan upgrade on PostgreSQL 18
         env:
@@ -249,6 +253,21 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W07-subscription-commerce/scripts/neon/verify-w07-trial-consent-postgres.sql
+
+      - name: Verify coupon definitions, counters, reservations and immutable audit on PostgreSQL 18
+        env:
+          PGPASSWORD: schema_generator_local_only
+        run: |
+          set -euo pipefail
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 --no-psqlrc \
+            --file workers/W07-subscription-commerce/scripts/neon/verify-w07-coupons-postgres-schema.sql
+
+      - name: Rehearse concurrent coupon reservations, idempotency and saga transitions on PostgreSQL 18
+        working-directory: workers/W02-identity
+        env:
+          W07_COUPON_POSTGRES_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_schema
+        run: node --import=tsx/esm ../../workers/W07-subscription-commerce/scripts/neon/rehearse-w07-coupons-postgres-runtime.mjs
 
       - name: Upload W07 PostgreSQL schema evidence
         uses: actions/upload-artifact@v4

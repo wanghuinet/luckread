@@ -1,0 +1,106 @@
+# Phase 5B — Coupon & Discount Implementation Workplan v1.0
+
+**Status:** IMPLEMENTATION-IN-PROGRESS / PRODUCTION-ADMISSION-BLOCKED  
+**Parent contract:** `docs/316-PHASE5-RETENTION-PROMOTION-CONTRACT-v1.0.md`  
+**Implementation branch:** `feat/phase5b-coupon-discounts`  
+**Owners:** W07 commercial authority; W01 public API; existing W06 audit; existing W10 event delivery.
+
+## 1. Repository baseline (verified against main)
+
+The existing order pipeline is a useful foundation, but it is not a coupon implementation:
+
+- `order-request-validation.ts` accepts only `items`; a coupon code is not an admitted request field.
+- `order-item-resolution.ts` resolves current membership-plan and single-article prices from W07 D1-01. It has no coupon lookup or eligibility decision.
+- `order-persistence.ts` accepts authoritative line discount/tax values and calculates order totals. It does not identify a coupon, enforce coupon limits, or persist coupon redemption identity.
+- D1-04 order schema already has generic `discount_minor` and `line_discount_minor` amounts, but no immutable coupon ID/version/issuer/discount-method snapshot fields or coupon redemption records.
+- The W01 commerce orders route exposes order creation, but there is no coupon-specific public API or creator coupon management route in the W01 commerce route inventory.
+- No W07 coupon definition, publication, reservation, redemption, or reconciliation module/migration/test was found.
+
+Therefore, the presence of generic discount amount columns must not be represented as completed coupon support.
+
+## 2. Required architecture
+
+Reuse the current W07 and existing five-Neon-domain topology:
+
+1. **D1-01 / W07 catalog authority:** immutable coupon definition versions, creator/platform scope, publication state, eligibility policy, capacity and per-buyer policy.
+2. **D1-01 / W07 reservation authority:** durable coupon reservation/saga state, per-buyer counters, unique redemption claims and bounded reconciliation cursor. Reservation is atomically capacity-checked in the same database transaction.
+3. **D1-04 / W07 finance authority:** immutable order and order-line snapshots containing coupon identity/version and exact computed discount; finance-side redemption/order association and payment/refund outcome references.
+4. **W01:** public DTO and authenticated route only. No direct database or internal Worker access from APP/H5/PC.
+5. **W06:** creator/platform permission and audit decisions through existing service bindings.
+6. **W10:** registered at-least-once coupon lifecycle events and bounded notification/reconciliation delivery using existing infrastructure.
+
+No new Worker, Neon database, Queue, binding, provider, parallel entitlement or payment authority.
+
+## 3. Cross-database saga
+
+The two existing databases cannot share a transaction. The implementation must use an explicit durable state machine:
+
+`AVAILABLE → RESERVED → ORDER_ATTACHED → REDEEMED`
+
+Failure/terminal branches:
+- `RESERVED → RELEASE_PENDING → RELEASED` only after D1-04 proves the corresponding order is terminal unpaid/failed/cancelled.
+- Unknown order/payment state remains reserved and enters bounded reconciliation; timeout alone never releases capacity.
+- A crash after order creation is repaired by attaching the existing order using the same customer/idempotency scope, not creating a second order.
+- D1-04 payment success is authoritative for redemption commit; retries are idempotent and version-checked.
+- Refund/chargeback updates only the exact redemption according to the immutable refund policy snapshot. V1 does not restore coupon capacity after paid redemption.
+
+The saga row must include stable reservation ID, coupon ID/version, buyer ID, request/idempotency fingerprint, order reference when known, exact amount/currency/market, state/version, expiry, timestamps, correlation/request IDs, and reconciliation metadata. Never store plaintext coupon code.
+
+## 4. Commercial rules
+
+- V1 item scopes: eligible active public creator membership plan checkout and admitted single-article checkout only.
+- One coupon per order. No stacking, gift/trial/renewal/referral/cash-equivalent use.
+- Fixed minor-unit amount in one exact ISO currency, or integer basis points (1–9999); never floating point.
+- Server recomputes price, market, eligibility, discount and tax basis. Tax is computed after discount by the already-admitted tax authority.
+- Payable total must be positive. 100% and zero-payable checkout are rejected.
+- Coupon definition changes create a new immutable version.
+- Creator scope cannot cross creator boundaries. Platform-wide coupons require explicit platform permission and W06 audit.
+- High-entropy code is normalized and stored as a one-way digest. Plaintext appears once at creation only and never in logs/events/errors.
+- Enumeration-resistant validation errors reveal no foreign creator code existence or remaining capacity.
+
+## 5. Delivery sequence inside this single 5B workstream
+
+- 5B.1: deterministic integer discount engine, strict coupon DTO validation and adversarial unit tests.
+- 5B.2: D1-01 immutable definition/version, publish/suspend, audit and atomic capacity reservation schema/runtime.
+- 5B.3: D1-04 immutable coupon order snapshot and redemption association; integrate reservation/order saga with existing PAY-002 order idempotency.
+- 5B.4: W01 API/authorization/OpenAPI/event inventory alignment; creator aggregate read and buyer apply/validate.
+- 5B.5: PostgreSQL 18 isolated rehearsal, concurrent final-capacity tests, crash/replay/refund reconciliation, APP/H5/PC DTO contract tests.
+
+These are internal work checkpoints, not separate micro-PRs. Deliver one cohesive 5B reviewable PR after the vertical slice is complete.
+
+## 6. Implementation checkpoint (not an acceptance claim)
+
+Implemented in the current single 5B workstream PR:
+
+- Integer-minor-unit fixed/percentage discount calculator with currency, minimum subtotal, safe-integer, rounding and zero-payable guards.
+- 192-bit coupon code generation, canonical normalization and SHA-256-only persistence.
+- D1-01 W07 source migration, PostgreSQL 18 template/generated artifact and manifest registration for immutable coupon versions, capacity/per-buyer counters, reservation state and W06-linked operation receipts.
+- Atomic reservation runtime with buyer/idempotency advisory lock, coupon-definition row lock, capacity and buyer-counter row locks, version-checked updates, immutable commercial snapshots, order binding, payment-attempt lock and D1-04 finance-proven terminal-unpaid release.
+- PostgreSQL 18 rehearsal for concurrent last-slot reservation, exact idempotent replay, changed-payload conflict, finance-gated release and paid redemption counter transition.
+- W07 runtime typecheck/test coverage and manifest/runner count alignment.
+
+Still required before 5B can be marked complete:
+
+- W06 permission/audit service-binding integration and creator/platform coupon create/revise/publish/suspend management.
+- W01 authenticated buyer apply/validate API and creator management API, with OpenAPI, authorization and event inventory alignment.
+- Checkout integration that reserves before tax, recomputes tax on the discounted taxable basis, and writes the complete immutable coupon snapshot into D1-04 order-line JSON.
+- Payment-intent locking, signed payment-success redemption commit, failure/unknown-state reconciliation, refund/partial-refund/chargeback handling and crash-injection tests.
+- APP/H5/PC contract tests and exact-head CI across all relevant workflows.
+
+The current implementation is an internal foundation only. It does not expose coupon checkout or authorize production schema execution, payment, refund or deployment.
+
+## 7. Acceptance gates
+
+- Integer arithmetic, exact currency, minimum subtotal, overflow and zero-payable rejection.
+- Creator/platform scope authorization, version immutability, market/offer/user eligibility and validity windows.
+- Duplicate same-key replay returns the same reservation/order; changed payload conflicts.
+- Concurrent last-slot reservation cannot oversubscribe.
+- Crash injection at each saga boundary converges without duplicate orders or redemptions.
+- Timeout/unknown payment never releases capacity.
+- Signed payment success is the only redemption commit authority.
+- Refund/partial refund/chargeback follows the exact order snapshot and never mutates unrelated redemption.
+- Raw coupon code is absent from database, logs, events and errors.
+- Exact-head CI, canonical API/event/permission/schema inventory gates and PostgreSQL 18 isolated rehearsal pass.
+- No production DDL, payment, refund, deployment or market activation is authorized by this workplan.
+
+**Exit rule:** generic discount columns, helper tests, or a merged PR alone do not complete 5B. The complete W01→W07→D1-01/D1-04 lifecycle and recovery evidence are required.
