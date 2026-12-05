@@ -1288,10 +1288,12 @@ export default {
         const marketPayload: unknown = await marketResponse.json().catch(() => null)
         if (!marketPayload || typeof marketPayload !== 'object' || Array.isArray(marketPayload) ||
             !('data' in marketPayload) || !(marketPayload as { data?: unknown }).data ||
-            typeof (marketPayload as { data: Record<string, unknown> }).data !== 'object' ||
-            (marketPayload as { data: Record<string, unknown> }).data.eligible !== true ||
-            (marketPayload as { data: Record<string, unknown> }).data.marketCode !== buyerMarketCode) {
+            typeof (marketPayload as { data: Record<string, unknown> }).data !== 'object') {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        const marketData = (marketPayload as { data: Record<string, unknown> }).data
+        if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode) {
+          throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
         }
         const terms = await createTrialTermsPostgres(
           getW07MembershipPostgresPool(runtimeEnv), principal, { planId, buyerMarketCode },
@@ -1349,10 +1351,12 @@ export default {
           const marketPayload: unknown = await marketResponse.json().catch(() => null)
           if (!marketPayload || typeof marketPayload !== 'object' || Array.isArray(marketPayload) ||
               !('data' in marketPayload) || !(marketPayload as { data?: unknown }).data ||
-              typeof (marketPayload as { data: Record<string, unknown> }).data !== 'object' ||
-              (marketPayload as { data: Record<string, unknown> }).data.eligible !== true ||
-              (marketPayload as { data: Record<string, unknown> }).data.marketCode !== buyerMarketCode) {
+              typeof (marketPayload as { data: Record<string, unknown> }).data !== 'object') {
             throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          }
+          const marketData = (marketPayload as { data: Record<string, unknown> }).data
+          if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode) {
+            throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
           }
         }
         const result = await startSubscriptionTrialPostgres(
