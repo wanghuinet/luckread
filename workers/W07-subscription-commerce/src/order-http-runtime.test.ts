@@ -108,7 +108,7 @@ function orderCreateStore(): OrderCreatePersistenceStore {
   }
 }
 
-describe('W07 read-only commerce market eligibility preflight', () => {
+function articlePricingForAdmissionTest(articleOfferId: string): AuthoritativelyPricedOrder {\n  return {\n    currency: 'USD',\n    items: [{ itemType: 'SINGLE_ARTICLE', itemRef: articleOfferId, itemVersion: '2', quantity: 1, unitAmountMinor: 499, currency: 'USD', lineDiscountMinor: 0, lineTaxMinor: 0, itemSnapshotJson: JSON.stringify({ offerId: articleOfferId, offerVersion: 2, contentId: 'article_01', contentVersion: '7', creatorId: 'creator_01', sellerRole: 'CREATOR', sellerId: 'creator_01', entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE', priceMinor: 499, currency: 'USD', territoryCodes: ['US-CA'], rightsDecisionId: 'rights_01', rightsDecisionVersion: 1, priceDecisionRef: 'price-decision:article:v2' }) }],\n  }\n}\n\ndescribe('W07 read-only commerce market eligibility preflight', () => {
   it('resolves the exact membership plan and buyer market without pricing or persistence', async () => {
     let captured: unknown
     const resolveMarketAdmission = vi.fn(async (input: unknown) => {
@@ -545,6 +545,220 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       },
     })
     expect(capturedSnapshot?.luckreadMarketAdmission).not.toHaveProperty('buyerMarketDeclaration')
+  })
+
+  it('uses the real PAID_ARTICLE market resolver before pricing and order persistence', async () => {
+    const sequence: string[] = []
+    const articleOfferId = 'aof_' + 'f'.repeat(64)
+    const marketRow = {
+      admission_id: 'mma_article_01',
+      creator_id: 'creator_01',
+      merchant_id: 'mrc_' + 'A'.repeat(26),
+      market_code: 'US-CA',
+      admission_version: 3,
+      association_version: 2,
+      declaration_version: 1,
+      product_seller_role: 'CREATOR',
+      tax_collection_role: 'PLATFORM_DEEMED_SUPPLIER',
+      tax_policy_version: 4,
+      tax_decision_ref: 'tax-decision:us-ca:article:v4',
+      tax_calculation_provider_ref: 'tax-provider:approved:v2',
+      psp_route_ref: 'psp-route:us-ca',
+      psp_route_policy_ref: 'psp-policy:us-ca:v3',
+      legal_policy_ref: 'jurisdiction:us-ca:article:v1',
+      policy_hash: 'f'.repeat(64),
+      policy_decision_id: 'jprd_policy123456789012',
+      product_type: 'PAID_ARTICLE',
+      transaction_type: 'INITIAL',
+      review_decision_ref: 'w06:decision:approved:article:123',
+      source_references: [
+        { sourceType: 'PROVIDER_CAPABILITY', jurisdiction: 'US-CA', capabilityType: 'TAX_CALCULATION', providerId: 'tax-provider', providerReference: 'tax-provider:approved:v2', evidenceRef: 'pcrd_tax_123456789012' },
+        { sourceType: 'PROVIDER_CAPABILITY', jurisdiction: 'US-CA', capabilityType: 'PAYMENT_PROCESSING', providerId: 'psp-provider', providerReference: 'psp-route:us-ca', evidenceRef: 'pcrd_psp_123456789' },
+      ],
+      seller_establishment_country: 'US',
+      seller_legal_form: 'LLC',
+      seller_tax_residence_country: 'US',
+    }
+    const marketPool = {
+      query: vi.fn(async () => {
+        sequence.push('market-query')
+        return { rows: [marketRow], rowCount: 1 }
+      }),
+      connect: vi.fn(),
+    } as unknown as W07WebhookPostgresPool
+    const articlePricing: AuthoritativelyPricedOrder = {
+      currency: 'USD',
+      items: [{
+        itemType: 'SINGLE_ARTICLE',
+        itemRef: articleOfferId,
+        itemVersion: '2',
+        quantity: 1,
+        unitAmountMinor: 499,
+        currency: 'USD',
+        lineDiscountMinor: 0,
+        lineTaxMinor: 0,
+        itemSnapshotJson: JSON.stringify({
+          offerId: articleOfferId, offerVersion: 2, contentId: 'article_01',
+          contentVersion: '7', creatorId: 'creator_01', sellerRole: 'CREATOR',
+          sellerId: 'creator_01', entitlementKey: 'content.purchase',
+          sourceType: 'SINGLE_CONTENT_PURCHASE', priceMinor: 499, currency: 'USD',
+          territoryCodes: ['US-CA'], rightsDecisionId: 'rights_01',
+          rightsDecisionVersion: 1, priceDecisionRef: 'price-decision:article:v2',
+        }),
+      }],
+    }
+    let capturedSnapshot: Record<string, unknown> | undefined
+    let persistenceReached = false
+    const resolveMarketAdmission = async () => {
+      sequence.push('market-admission')
+      const admission = await resolveActiveCreatorMarketAdmission(
+        marketPool,
+        'creator_01',
+        'US-CA',
+        async () => { sequence.push('w06-market-review'); return true },
+        async () => { sequence.push('w06-provider-capability'); return true },
+        async () => { sequence.push('w06-jurisdiction-policy'); return true },
+        'PAID_ARTICLE',
+      )
+      return {
+        ...admission,
+        buyerMarketResolution: {
+          marketCode: 'US-CA',
+          evidenceType: 'EDGE_GEOLOCATION' as const,
+          evidenceStatus: 'SERVER_RESOLVED' as const,
+          resolvedAt: '2026-12-05T08:00:00.000Z',
+        },
+      }
+    }
+    const resolvePricing = vi.fn(async (_request: unknown, admission: ActiveCreatorMarketAdmission) => {
+      sequence.push('pricing')
+      expect(admission).toMatchObject({
+        creatorId: 'creator_01',
+        marketCode: 'US-CA',
+        productType: 'PAID_ARTICLE',
+        taxDecisionRef: 'tax-decision:us-ca:article:v4',
+        pspRouteRef: 'psp-route:us-ca',
+        legalPolicyRef: 'jurisdiction:us-ca:article:v1',
+      })
+      return articlePricing
+    })
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      const priced = await args[4](args[3])
+      capturedSnapshot = JSON.parse(priced.items[0]!.itemSnapshotJson) as Record<string, unknown>
+      sequence.push('persist')
+      persistenceReached = true
+      return createResult
+    }) as typeof createCommerceOrder
+
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: articleOfferId, quantity: 1 }] }, {
+        'Idempotency-Key': 'paid_article_market_admission_real_resolver_01',
+      }),
+      'buyer_01',
+      env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        resolveMarketAdmission,
+        resolvePricing,
+      },
+    )
+
+    expect(response?.status).toBe(201)
+    expect(marketPool.query).toHaveBeenCalledOnce()
+    expect(resolvePricing).toHaveBeenCalledOnce()
+    expect(persistenceReached).toBe(true)
+    expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({
+      marketCode: 'US-CA',
+      productType: 'PAID_ARTICLE',
+      admissionId: 'mma_article_01',
+      taxDecisionRef: 'tax-decision:us-ca:article:v4',
+      pspRouteRef: 'psp-route:us-ca',
+      legalPolicyRef: 'jurisdiction:us-ca:article:v1',
+      buyerMarketResolution: {
+        marketCode: 'US-CA',
+        evidenceType: 'EDGE_GEOLOCATION',
+        evidenceStatus: 'SERVER_RESOLVED',
+      },
+    })
+    expect(capturedSnapshot?.luckreadMarketAdmission).not.toHaveProperty('buyerMarketDeclaration')
+    expect(sequence.indexOf('market-query')).toBeLessThan(sequence.indexOf('pricing'))
+    expect(sequence.indexOf('pricing')).toBeLessThan(sequence.indexOf('persist'))
+    expect(sequence).toContain('w06-market-review')
+    expect(sequence).toContain('w06-provider-capability')
+    expect(sequence).toContain('w06-jurisdiction-policy')
+  })
+
+  it('blocks PAID_ARTICLE order pricing and persistence when current W06 jurisdiction policy admission is denied', async () => {
+    const articleOfferId = 'aof_' + 'f'.repeat(64)
+    const marketRow = {
+      admission_id: 'mma_article_01',
+      creator_id: 'creator_01',
+      merchant_id: 'mrc_' + 'A'.repeat(26),
+      market_code: 'US-CA',
+      admission_version: 3,
+      association_version: 2,
+      declaration_version: 1,
+      product_seller_role: 'CREATOR',
+      tax_collection_role: 'PLATFORM_DEEMED_SUPPLIER',
+      tax_policy_version: 4,
+      tax_decision_ref: 'tax-decision:us-ca:article:v4',
+      tax_calculation_provider_ref: 'tax-provider:approved:v2',
+      psp_route_ref: 'psp-route:us-ca',
+      psp_route_policy_ref: 'psp-policy:us-ca:v3',
+      legal_policy_ref: 'jurisdiction:us-ca:article:v1',
+      policy_hash: 'f'.repeat(64),
+      policy_decision_id: 'jprd_policy123456789012',
+      product_type: 'PAID_ARTICLE',
+      transaction_type: 'INITIAL',
+      review_decision_ref: 'w06:decision:approved:article:123',
+      source_references: [
+        { sourceType: 'PROVIDER_CAPABILITY', jurisdiction: 'US-CA', capabilityType: 'TAX_CALCULATION', providerId: 'tax-provider', providerReference: 'tax-provider:approved:v2', evidenceRef: 'pcrd_tax_123456789012' },
+        { sourceType: 'PROVIDER_CAPABILITY', jurisdiction: 'US-CA', capabilityType: 'PAYMENT_PROCESSING', providerId: 'psp-provider', providerReference: 'psp-route:us-ca', evidenceRef: 'pcrd_psp_123456789' },
+      ],
+      seller_establishment_country: 'US',
+      seller_legal_form: 'LLC',
+      seller_tax_residence_country: 'US',
+    }
+    const marketPool = {
+      query: vi.fn(async () => ({ rows: [marketRow], rowCount: 1 })),
+      connect: vi.fn(),
+    } as unknown as W07WebhookPostgresPool
+    const resolvePricing = vi.fn(async () => articlePricingForAdmissionTest(articleOfferId))
+    let persistenceReached = false
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      await args[4](args[3])
+      persistenceReached = true
+      return createResult
+    }) as typeof createCommerceOrder
+
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: articleOfferId, quantity: 1 }] }, {
+        'Idempotency-Key': 'paid_article_policy_denied_01',
+      }),
+      'buyer_01',
+      env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        resolveMarketAdmission: async () => resolveActiveCreatorMarketAdmission(
+          marketPool,
+          'creator_01',
+          'US-CA',
+          async () => true,
+          async () => true,
+          async () => false,
+          'PAID_ARTICLE',
+        ),
+        resolvePricing,
+      },
+    )
+
+    expect(response?.status).toBe(404)
+    expect(resolvePricing).not.toHaveBeenCalled()
+    expect(persistenceReached).toBe(false)
   })
 
   it('creates an order using the authenticated principal, Neon order store and idempotent PostgreSQL invoice issuance', async () => {
