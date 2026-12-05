@@ -131,6 +131,25 @@ describe('W07 current W06 rights enforcement for single-article content access',
     expect(mocks.transition).not.toHaveBeenCalled()
   })
 
+  it('rejects article snapshots that substitute a buyer declaration for trusted edge market evidence', async () => {
+    const declarationOnlySnapshot = {
+      ...snapshot,
+      luckreadMarketAdmission: {
+        marketCode: 'US', productType: 'PAID_ARTICLE',
+        buyerMarketDeclaration: {
+          marketCode: 'US', evidenceType: 'BUYER_DECLARATION',
+          evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: '2026-12-04T10:00:00.000Z',
+        },
+      },
+    }
+    const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [grant] } : { rows: [] })
+    const finance = makePool(async sql => sql.includes('FROM order_lines') ? { rows: [{ item_snapshot_json: JSON.stringify(declarationOnlySnapshot) }] } : { rows: [] })
+    const params = input(membership, finance, true)
+    await expect(enforceCurrentSingleArticleRightsForAccess(params)).resolves.toBe(false)
+    expect(params.w06.fetch).not.toHaveBeenCalled()
+    expect(mocks.transition).not.toHaveBeenCalled()
+  })
+
   it('fails closed for an order-line snapshot that no longer matches the requested content', async () => {
     const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [grant] } : { rows: [] })
     const finance = makePool(async sql => sql.includes('FROM order_lines') ? { rows: [{ item_snapshot_json: JSON.stringify({ ...snapshot, contentId: 'other_content' }) }] } : { rows: [] })
