@@ -85,6 +85,8 @@ export type ReserveCouponInput = Readonly<{
   couponCode: string
   /** Server-generated before W06 RESERVED audit; never accepted from the buyer DTO. */
   reservationId?: string
+  /** Quote used for the W06 RESERVED receipt; all fields are rechecked under lock. */
+  expectedQuote?: CouponReservationQuote
   buyerId: string
   creatorId: string
   productType: 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE'
@@ -441,6 +443,23 @@ export async function reserveCouponCapacity(
       })
     } catch {
       throw new CouponReservationError('COUPON_NOT_AVAILABLE', 404)
+    }
+    const quote = input.expectedQuote
+    if (quote && (
+      quote.couponId !== coupon.coupon_id ||
+      quote.couponVersion !== coupon.coupon_version ||
+      quote.issuerType !== coupon.issuer_type ||
+      quote.issuerId !== coupon.issuer_id ||
+      quote.productType !== input.productType ||
+      quote.itemRef !== itemRef ||
+      quote.currency !== input.currency ||
+      quote.marketCode !== input.marketCode ||
+      quote.subtotalMinor !== subtotalMinor ||
+      quote.discountMethod !== discount.method ||
+      quote.discountMinor !== discount.discountMinor ||
+      quote.discountValue !== discount.value
+    )) {
+      throw new CouponReservationError('CONFLICT', 409)
     }
 
     await client.query(
