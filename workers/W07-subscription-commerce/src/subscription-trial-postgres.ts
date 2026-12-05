@@ -180,8 +180,9 @@ export async function startSubscriptionTrialPostgres(
       'v.billing_interval, v.price_minor, v.currency, v.trial_period_days ' +
       'FROM membership_plans p INNER JOIN membership_plan_versions v ' +
       'ON v.plan_id = p.plan_id AND v.plan_version = p.current_version ' +
-      "WHERE p.plan_id = $1 AND p.owner_type = 'CREATOR' AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC' LIMIT 1",
-      [planId],
+      "WHERE p.plan_id = $1 AND p.owner_type = 'CREATOR' AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC' " +
+      "AND ($2::integer IS NULL OR p.current_version = $2) LIMIT 1",
+      [planId, dependencies.expectedPlanVersion ?? null],
     )
     plan = result.rows[0] ?? null
   } catch {
