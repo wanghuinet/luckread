@@ -461,6 +461,18 @@
       ],
       "schema_ref": "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
     },
+    "createCommerceOrder": {
+      "feature_ids": [
+        "PAY-002"
+      ],
+      "schema_ref": "contracts/candidates/PAY-002/order-commerce-api.v1.json"
+    },
+    "getCommerceOrder": {
+      "feature_ids": [
+        "PAY-002"
+      ],
+      "schema_ref": "contracts/candidates/PAY-002/order-commerce-api.v1.json"
+    },
     "startSubscriptionTrial": {
       "feature_ids": [
         "MON-004"
@@ -559,6 +571,23 @@
       "source_refs": [
         "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/suspend/route.ts",
         "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    "createCommerceOrder": {
+      "status": "CONTRACTED_PARTIAL",
+      "schema_ref": "contracts/candidates/PAY-002/order-commerce-api.v1.json",
+      "source_refs": [
+        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts"
+      ]
+    },
+    "getCommerceOrder": {
+      "status": "CONTRACTED_PARTIAL",
+      "schema_ref": "contracts/candidates/PAY-002/order-commerce-api.v1.json",
+      "source_refs": [
+        "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts"
       ]
     },
     "startSubscriptionTrial": {

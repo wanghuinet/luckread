@@ -399,12 +399,18 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
       },
     }
 
+    let signedEventDeliveries = 0
+    let createGrantCalls = 0
     const f = fixture({ result: receipt('APPLIED'), syncResult: { cycleId: '', outcome: 'NO_RENEWAL_CYCLE' } })
     f.dependencies.receivePaymentWebhookPostgres = async (pool, input) => {
       f.postgresPaymentCalls.push({ pool, input })
       const valid = await verifyHyperswitchWebhookSignature(input.rawBody, input.signatureHeader, SECRET)
       if (!valid) throw new PaymentPersistenceError('INVALID_SIGNATURE', 401)
-      return { ...receipt('APPLIED'), eventId: 'evt_single_article_paid_01' }
+      signedEventDeliveries += 1
+      return {
+        ...receipt(signedEventDeliveries === 1 ? 'APPLIED' : 'DUPLICATE'),
+        eventId: 'evt_single_article_paid_01',
+      }
     }
     f.dependencies.fulfillPaidOrder = async (webhookEnv, webhookPaymentId, merchantId) => {
       f.foundingSagaOrder.push('fulfill')
@@ -413,8 +419,12 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
         getFinancePostgresPool: () => financePool,
         getMembershipPostgresPool: () => membershipPool,
         createGrant: async (_pool, grant) => {
-          createdGrants.push({ ...grant, version: 1 })
-          return {} as never
+          createGrantCalls += 1
+          const existing = createdGrants.find(item => item.idempotencyKey === grant.idempotencyKey)
+          if (existing) return existing as never
+          const persisted = { ...grant, version: 1 }
+          createdGrants.push(persisted)
+          return persisted as never
         },
       })
     }
@@ -453,6 +463,22 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
       resourceScopeType: 'CONTENT', resourceScopeId: contentId,
       status: 'ACTIVE', effectiveAt: confirmedAt, expiresAt: null,
     })
+
+    // Provider redelivery of the same signed event must converge on the same exact grant.
+    const duplicateWebhookResponse = await handleHyperswitchWebhookRequest(
+      request({ body: rawBody, signature }),
+      { ...f.env, W06_GOVERNANCE: w06 },
+      f.dependencies,
+    )
+    expect(duplicateWebhookResponse?.status).toBe(200)
+    await expect(duplicateWebhookResponse?.json()).resolves.toMatchObject({
+      data: { outcome: 'DUPLICATE' },
+    })
+    expect(f.postgresPaymentCalls).toHaveLength(2)
+    expect(f.purchaseFulfillmentCalls).toHaveLength(2)
+    expect(createGrantCalls).toBe(2)
+    expect(createdGrants).toHaveLength(1)
+    expect(createdGrants[0]?.idempotencyKey).toBe(`single-article-payment:${orderId}:${lineId}`)
 
     const w03Worker = createW03ContentWorker({
       contentDetailReadStoreProvider: () => ({
