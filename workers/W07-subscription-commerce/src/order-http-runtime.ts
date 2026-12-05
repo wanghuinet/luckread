@@ -64,6 +64,11 @@ function hasExpectedBuyerMarketEvidence(
       resolution.evidenceStatus === 'SERVER_RESOLVED' &&
       typeof resolution.resolvedAt === 'string' && Number.isFinite(Date.parse(resolution.resolvedAt));
   }
+  const resolution = admission.buyerMarketResolution;
+  if (resolution && resolution.marketCode === marketCode &&
+      resolution.evidenceType === 'EDGE_GEOLOCATION' &&
+      resolution.evidenceStatus === 'SERVER_RESOLVED' &&
+      typeof resolution.resolvedAt === 'string' && Number.isFinite(Date.parse(resolution.resolvedAt))) return true;
   const declaration = admission.buyerMarketDeclaration;
   return !!declaration && declaration.marketCode === marketCode &&
     declaration.evidenceType === 'BUYER_DECLARATION' &&

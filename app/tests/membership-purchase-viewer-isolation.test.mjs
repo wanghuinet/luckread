@@ -22,6 +22,21 @@ test('renders flexible offer ranges and requires a valid buyer-selected amount',
   assert.match(api, /Number\.isSafeInteger\(selectedAmountMinor\)/);
 });
 
+test('trial conversion requires a server-priced disclosure, verified buyer market and explicit opt-in', async () => {
+  const screen = await readFile(screenPath, 'utf8');
+  const apiPath = new URL('../lib/subscriptions-api.ts', import.meta.url);
+  const api = await readFile(apiPath, 'utf8');
+  assert.match(screen, /createSubscriptionTrialTerms/);
+  assert.match(screen, /acceptSubscriptionTrialTerms\(\s*terms, true/);
+  assert.match(screen, /trialConsent/);
+  assert.match(screen, /我已阅读并理解试用期限/);
+  assert.match(screen, /firstChargeTaxDisclosure/);
+  assert.match(screen, /trialPeriodDays/);
+  assert.match(api, /createSubscriptionTrialTerms\(\s*planId: string,\s*buyerMarketCode: string/);
+  assert.match(api, /acceptSubscriptionTrialTerms\([\s\S]{0,220}acceptAutoConversion: boolean/);
+  assert.match(api, /acceptAutoConversion: true/);
+});
+
 test('flexible offers remain visible in plan catalogs but are excluded from fixed-price plan changes', async () => {
   const path = new URL('../app/(drawer)/subscription-change.tsx', import.meta.url);
   const source = await readFile(path, 'utf8');

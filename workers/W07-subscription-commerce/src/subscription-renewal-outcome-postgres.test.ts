@@ -148,6 +148,8 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
     ])
     expect(f.transactionCalls[2]?.sql).toContain('version = $13')
     expect(f.transactionCalls[2]?.sql).toContain("c.status = 'SCHEDULED'")
+    expect(f.transactionCalls[2]?.sql).toContain('membership_trial_consent_acceptances')
+    expect(f.transactionCalls[2]?.sql).toContain('membership_trial_consent_snapshots')
     expect(f.transactionCalls[3]?.sql).toContain('applied_subscription_version = $2')
     expect(f.transactionCalls[3]?.sql).toContain('s.version = $16')
     expect(f.transactionCalls[3]?.values).toEqual(expect.arrayContaining([changeId, cycleStart, cycleEnd]))
@@ -187,6 +189,27 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
       expect.stringContaining('INSERT INTO membership_entitlement_grant_events'),
       expect.stringContaining('INSERT INTO membership_subscription_renewal_cycle_applications'), 'COMMIT',
     ])
+    expect(f.transactionCalls[2]?.sql).toContain('membership_trial_consent_acceptances')
+  })
+
+  it('fails closed when a legacy trial has no matching immutable conversion consent', async () => {
+    const trialSubscription = {
+      ...subscriptionRow(),
+      trial_started_at: oldStart,
+      trial_ends_at: cycleStart,
+    }
+    const trialInput = { ...input(false), subscription: trialSubscription, convertedAt: cycleStart }
+    const f = postgresPool(async (sql) => {
+      if (sql === 'BEGIN' || sql === 'ROLLBACK' || sql === 'COMMIT') return { rows: [], rowCount: null }
+      if (sql.includes('UPDATE membership_subscriptions SET plan_id')) return { rows: [], rowCount: 0 }
+      throw new Error('unexpected PostgreSQL statement')
+    })
+    await expect(applyRenewalSubscriptionUpdatePostgres(f.pool, trialInput)).resolves.toBe('CAS_LOST')
+    const update = f.transactionCalls.find(call => call.sql.includes('UPDATE membership_subscriptions SET plan_id'))
+    expect(update?.sql).toContain('membership_trial_consent_acceptances')
+    expect(update?.sql).toContain('membership_trial_consent_snapshots')
+    expect(f.transactionCalls.at(-1)?.sql).toBe('ROLLBACK')
+    expect(f.transactionCalls.some(call => call.sql.includes('INSERT INTO membership_subscription_renewal_cycle_applications'))).toBe(false)
   })
 
   it('accepts an exact existing cycle receipt as ALREADY_APPLIED without mutating subscription state', async () => {

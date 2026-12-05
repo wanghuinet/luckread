@@ -21,7 +21,10 @@
     "docs/305-CONCURRENCY-ETAG-CONDITIONAL-REQUEST-AND-IDEMPOTENCY-CONTRACT-v1.0.md",
     "docs/02-FINAL-MAPPING-v1.0.md",
     "docs/09-D1-DOMAIN-MASTER-v1.0.md",
-    "docs/04-WORKER-MASTER-v1.0.md"
+    "docs/04-WORKER-MASTER-v1.0.md",
+    "contracts/persistence/SUBSCRIPTION-D1-01-persistence.v1.json",
+    "workers/W07-subscription-commerce/src/subscription-trial-consent-postgres.ts",
+    "workers/W06-governance/src/index.ts"
   ],
   "fields": [
     {
@@ -298,7 +301,13 @@
     "No field in this entity grants financial, social-graph or content authority.",
     "TRIALING grants a creator membership only while current_period_end is in the future; current_period_end equals trial_ends_at until a paid renewal succeeds.",
     "trial_started_at is immutable and the partial unique subscriber_id + creator_id trial index prevents a second lifetime trial for the same creator.",
-    "trial_converted_at is set exactly once, only after D1-04 signed renewal success is synchronized through the D1-01 subscription version CAS; no order, payment or provider facts are stored in D1-01."
+    "trial_converted_at is set exactly once, only after D1-04 signed renewal success is synchronized through the D1-01 subscription version CAS; no order, payment or provider facts are stored in D1-01.",
+    "A new TRIALING subscription can be activated only after the authenticated subscriber accepts the exact immutable trial terms snapshot and automatic-conversion disclosure.",
+    "Trial consent evidence is append-only in the D1-01 W07 auxiliary tables; it binds the exact subscriber, plan version, terms hash, accepted timestamp, request/correlation IDs and intended subscription ID.",
+    "A trial subscription may auto-convert only when the renewal CAS finds a consent acceptance bound to that exact subscription ID, plan version, trial start and trial end; legacy trial rows without evidence fail closed.",
+    "The first renewal amount shown in trial disclosure is pre-tax; applicable taxes are calculated at charge time using the verified billing jurisdiction.",
+    "Trial terms may be presented only for an active public fixed-price plan after W07 verifies the buyer market through the existing W06 market-admission path; the buyer market is included in the immutable terms hash.",
+    "A new trial activation rechecks the snapshotted buyer market before starting the trial; an already-TRIALING idempotent replay returns the existing subscription without creating a second grant."
   ],
   "stateMachineReconciliation": {
     "ref": "contracts/state-machines/subscription.json",
@@ -309,7 +318,7 @@
   "persistence": {
     "status": "CONTRACTED_NOT_VERIFIED",
     "persistenceContract": "contracts/persistence/SUBSCRIPTION-D1-01-persistence.v1.json",
-    "note": "Logical D1-01 table/column binding is now defined. Migration execution, W07 runtime binding and active-subscription uniqueness policy remain unverified or pending decision; concurrency version source is bound to ENT-SUBSCRIPTION-F-VERSION."
+    "note": "Logical D1-01 table/column binding is now defined. Migration execution, W07 runtime binding and active-subscription uniqueness policy remain unverified or pending decision; concurrency version source is bound to ENT-SUBSCRIPTION-F-VERSION. Phase 5A adds W07 D1-01 auxiliary append-only TrialConsent snapshot/acceptance tables; these are registered under auxiliaryTables in the persistence contract and are not additional Subscription columns or financial authority."
   },
   "nonGoals": [
     "No Payload collection.",

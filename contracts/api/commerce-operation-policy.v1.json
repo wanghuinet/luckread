@@ -565,11 +565,11 @@
       },
       "resource": {
         "class": "BOUNDED_COMPOSITION",
-        "d1ReadMax": 3,
-        "d1WriteMax": 1,
-        "d1ReadRowsMax": 8,
-        "d1WriteRowsMax": 1,
-        "rpcMax": 3,
+        "d1ReadMax": 16,
+        "d1WriteMax": 4,
+        "d1ReadRowsMax": 64,
+        "d1WriteRowsMax": 4,
+        "rpcMax": 4,
         "requestBodyBytesMax": 16384,
         "responseBytesMax": 32768
       },
@@ -608,7 +608,7 @@
       "idempotency": {
         "required": true,
         "key": "Idempotency-Key",
-        "semantic": "One idempotent trial request per subscriber key. A partial unique D1-01 index permits one lifetime trial per subscriber and creator; a second key or another plan from the same creator conflicts."
+        "semantic": "One idempotent accepted trial request per subscriber key; the exact immutable server-issued terms snapshot and explicit automatic-conversion consent must match. A partial unique D1-01 index permits one lifetime trial per subscriber and creator."
       },
       "security": [
         "subscriber_identity_from_W02_session_only",
@@ -626,7 +626,15 @@
         "failed_first_renewal_transitions_to_PAST_DUE_without_extending_trial_access",
         "missing_or_revoked_mandate_leaves_cycle_AWAITING_MANDATE_and_expired_trial_has_no_access",
         "W06_D1_03_audits_paid_trial_conversion_before_D1_04_sync_is_acknowledged",
-        "W07_renewal_execution_activation_gate_remains_unchanged"
+        "W07_renewal_execution_activation_gate_remains_unchanged",
+        "explicit_server_issued_terms_hash_and_consent_id_required",
+        "automatic_conversion_requires_explicit_user_acceptance",
+        "trial_renewal_CAS_requires_matching_immutable_consent_snapshot_and_acceptance",
+        "consent_snapshot_binds_plan_version_price_currency_billing_interval_and_first_charge_timestamp",
+        "buyer_market_must_be_rechecked_through_W07_W06_market_admission_before_new_trial_activation",
+        "accepted_trial_consent_replay_is_bound_to_the_exact_subscription_and_W06_audit_event",
+        "existing_TRIALING_replay_does_not_create_a_second_subscription_or_acceptance",
+        "new_trial_activation_requires_buyerMarketResolution_evidenceStatus_SERVER_RESOLVED;_existing_non_PENDING_idempotent_replay_does_not_recreate_trial"
       ],
       "evidence": {
         "openapi": "PASS",
@@ -800,6 +808,91 @@
         "cache": "PASS",
         "antiAbuse": "PASS",
         "integration": "PASS",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "createSubscriptionTrialTerms",
+      "method": "POST",
+      "path": "/memberships/subscriptions/trial/terms",
+      "visibility": "public_authenticated",
+      "capability": "subscription_trial_terms_present",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "subscription.create",
+        "scope": "self"
+      },
+      "resource": {
+        "class": "BOUNDED_COMPOSITION",
+        "d1ReadMax": 10,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 34,
+        "d1WriteRowsMax": 1,
+        "rpcMax": 3,
+        "requestBodyBytesMax": 16384,
+        "responseBytesMax": 8192
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true,
+        "requiresOptimisticConcurrency": false
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "subscription",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": true,
+        "key": "Idempotency-Key",
+        "semantic": "One immutable terms snapshot per subscriber-scoped idempotency key; replay returns the exact original terms and hash."
+      },
+      "security": [
+        "subscriber_identity_from_W02_session_only",
+        "W08_subscription_create_own_scope_permission",
+        "server_resolves_active_public_creator_plan_and_current_immutable_version",
+        "client_cannot_supply_price_currency_trial_duration_or_first_charge_time",
+        "terms_snapshot_is_immutable_and_expires_after_five_minutes",
+        "no_trial_subscription_order_payment_intent_or_charge_is_created_by_terms_presentation",
+        "v1_trial_is_limited_to_fixed_price_active_public_creator_plans",
+        "buyer_market_is_server_verified_through_existing_W07_W06_market_admission_before_terms_are_persisted",
+        "buyer_market_code_is_bound_into_immutable_terms_snapshot_and_terms_hash",
+        "trial_terms_replay_returns_the_exact_original_market_and_price_disclosure",
+        "buyerMarketResolution_evidenceStatus_must_equal_SERVER_RESOLVED;_DECLARED_UNVERIFIED_fails_closed",
+        "W06_D1_03_audits_immutable_trial_terms_issued_before_returning_terms"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "inventory": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "PASS",
+        "integration": "MISSING",
         "securityE2E": "MISSING"
       }
     }

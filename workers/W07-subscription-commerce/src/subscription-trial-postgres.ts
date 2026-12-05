@@ -149,7 +149,7 @@ export async function startSubscriptionTrialPostgres(
     }
 
     const trialPeriodDays = await readPlanTrialDays(pool, existing.plan_id, existing.plan_version)
-    await auditTrialStarted(env, existing, trialPeriodDays)
+    await auditTrialStarted(env, existing, trialPeriodDays, dependencies.consent)
     let activated: string[]
     try {
       const result = await pool.query<TrialIdDbRow>(
@@ -180,8 +180,9 @@ export async function startSubscriptionTrialPostgres(
       'v.billing_interval, v.price_minor, v.currency, v.trial_period_days ' +
       'FROM membership_plans p INNER JOIN membership_plan_versions v ' +
       'ON v.plan_id = p.plan_id AND v.plan_version = p.current_version ' +
-      "WHERE p.plan_id = $1 AND p.owner_type = 'CREATOR' AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC' LIMIT 1",
-      [planId],
+      "WHERE p.plan_id = $1 AND p.owner_type = 'CREATOR' AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC' " +
+      "AND ($2::integer IS NULL OR p.current_version = $2) LIMIT 1",
+      [planId, dependencies.expectedPlanVersion ?? null],
     )
     plan = result.rows[0] ?? null
   } catch {
@@ -195,7 +196,16 @@ export async function startSubscriptionTrialPostgres(
     throw new SubscriptionRuntimeError('INVALID_STATE', 409)
   }
 
-  const trialEndsAt = addTrialDays(now, plan.trial_period_days)
+  const trialStartedAt = dependencies.consent
+    ? iso(new Date(dependencies.consent.trialStartedAt))
+    : now
+  const trialEndsAt = dependencies.consent
+    ? iso(new Date(dependencies.consent.trialEndsAt))
+    : addTrialDays(trialStartedAt, plan.trial_period_days)
+  if (!Number.isFinite(Date.parse(trialStartedAt)) || !Number.isFinite(Date.parse(trialEndsAt)) ||
+      trialEndsAt !== addTrialDays(trialStartedAt, plan.trial_period_days)) {
+    throw new SubscriptionRuntimeError('CONFLICT', 409)
+  }
   let inserted: string[]
   try {
     const result = await pool.query<TrialIdDbRow>(
@@ -214,7 +224,7 @@ export async function startSubscriptionTrialPostgres(
       'RETURNING subscription_id',
       [
         subscriptionId, subscriberId, plan.plan_id, plan.current_version, plan.owner_id,
-        now, now, trialEndsAt, now, trialEndsAt, now, now,
+        trialStartedAt, trialStartedAt, trialEndsAt, trialStartedAt, trialEndsAt, now, now,
         plan.plan_id, plan.current_version, plan.owner_id,
         subscriberId, plan.owner_id, subscriberId, plan.owner_id, now,
       ],
@@ -235,6 +245,7 @@ export async function startSubscriptionTrialPostgres(
       return startSubscriptionTrialPostgres(
         env, pool, subscriberId, input, idempotencyKey, {
           now: () => new Date(now), createGrant: dependencies.createGrant,
+          expectedPlanVersion: dependencies.expectedPlanVersion, consent: dependencies.consent,
         },
       )
     }
@@ -245,7 +256,7 @@ export async function startSubscriptionTrialPostgres(
   if (!pending || pending.status !== 'PENDING' || !pending.trial_started_at || !pending.trial_ends_at) {
     return failUnavailable()
   }
-  await auditTrialStarted(env, pending, plan.trial_period_days)
+  await auditTrialStarted(env, pending, plan.trial_period_days, dependencies.consent)
 
   let activated: string[]
   try {

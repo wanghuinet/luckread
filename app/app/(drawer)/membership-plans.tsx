@@ -3,8 +3,11 @@ import { StatusBar } from 'expo-status-bar';
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
   Pressable,
   RefreshControl,
+  ScrollView,
+  Switch,
   Text,
   TextInput,
   View,
@@ -13,15 +16,18 @@ import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 
-import { getApiErrorMessage } from '~/lib/api-client';
+import { createIdempotencyKey, getApiErrorMessage } from '~/lib/api-client';
 import { unwrapApiData } from '~/lib/content-adapter';
 import {
   checkMembershipMarketEligibility,
   createMembershipOrder,
   createMembershipPaymentIntent,
+  createSubscriptionTrialTerms,
+  acceptSubscriptionTrialTerms,
   fetchActiveMembershipPlansPage,
   type ActiveMembershipPlan,
   type ActiveMembershipPlanPage,
+  type SubscriptionTrialTerms,
 } from '~/lib/subscriptions-api';
 import { useAuthStore } from '~/store/auth-store';
 import { assertNativeHyperswitchConfigured, presentNativeMembershipPayment } from '~/lib/hyperswitch-payment';
@@ -57,6 +63,7 @@ function isMembershipPlan(value: unknown): value is ActiveMembershipPlan {
       item.offerKind === 'FOUNDING' && Number.isSafeInteger(item.foundingCapacity) &&
       Number(item.foundingCapacity) >= 1 && Number(item.foundingCapacity) <= 2_147_483_647) &&
     typeof item.currency === 'string' && /^[A-Z]{3}$/.test(item.currency) &&
+    (item.trialPeriodDays === undefined || item.trialPeriodDays === null || (typeof item.trialPeriodDays === 'number' && Number.isSafeInteger(item.trialPeriodDays) && item.trialPeriodDays >= 0 && item.trialPeriodDays <= 30)) &&
     Array.isArray(item.benefits) && item.benefits.length <= 20 &&
     item.benefits.every((benefit) => typeof benefit === 'string' && benefit.trim() === benefit &&
       benefit.length > 0 && benefit.length <= 180) &&
@@ -74,6 +81,39 @@ function isMembershipPlanPage(value: unknown): value is ActiveMembershipPlanPage
     (page.hasMore
       ? typeof page.nextCursor === 'string' && page.nextCursor.length > 0 && page.nextCursor.length <= 2048
       : page.nextCursor === null);
+}
+
+function isSubscriptionTrialTerms(value: unknown): value is SubscriptionTrialTerms {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.consentId === 'string' && /^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(item.consentId) &&
+    typeof item.termsHash === 'string' && /^[a-f0-9]{64}$/.test(item.termsHash) &&
+    typeof item.planId === 'string' && /^plan_[a-f0-9]{64}$/.test(item.planId) &&
+    typeof item.planName === 'string' && item.planName.length > 0 &&
+    typeof item.subscriberId === 'string' && item.subscriberId.length > 0 &&
+    typeof item.buyerMarketCode === 'string' && /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(item.buyerMarketCode) &&
+    typeof item.trialPeriodDays === 'number' && Number.isSafeInteger(item.trialPeriodDays) && item.trialPeriodDays >= 1 && item.trialPeriodDays <= 30 &&
+    typeof item.trialStartsAt === 'string' && Number.isFinite(Date.parse(item.trialStartsAt)) &&
+    typeof item.trialEndsAt === 'string' && Number.isFinite(Date.parse(item.trialEndsAt)) &&
+    Date.parse(item.trialEndsAt) > Date.parse(item.trialStartsAt) &&
+    item.firstChargeAt === item.trialEndsAt &&
+    typeof item.firstChargeAmountMinor === 'number' && Number.isSafeInteger(item.firstChargeAmountMinor) && item.firstChargeAmountMinor > 0 &&
+    item.firstChargeAmountBasis === 'PRE_TAX' &&
+    typeof item.firstChargeTaxDisclosure === 'string' && item.firstChargeTaxDisclosure.length > 0 &&
+    typeof item.currency === 'string' && /^[A-Z]{3}$/.test(item.currency) &&
+    (item.billingInterval === 'MONTHLY' || item.billingInterval === 'YEARLY') &&
+    item.renewalCadence === item.billingInterval &&
+    item.automaticConversion === true &&
+    typeof item.cancellationMethod === 'string' && item.cancellationMethod.length > 0 &&
+    typeof item.presentedAt === 'string' && Number.isFinite(Date.parse(item.presentedAt)) &&
+    typeof item.expiresAt === 'string' && Number.isFinite(Date.parse(item.expiresAt)) &&
+    Date.parse(item.expiresAt) > Date.parse(item.presentedAt) &&
+    typeof item.replayed === 'boolean';
+}
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN') : '—';
 }
 
 function formatPrice(priceMinor: number, currency: string): string {
@@ -122,9 +162,10 @@ function formatMinorInput(value: number, currency: string): string {
   return String(whole) + '.' + String(value % scale).padStart(digits, '0');
 }
 
-function PlanCard({ item, onPurchase, busy, marketValid }: {
+function PlanCard({ item, onPurchase, onStartTrial, busy, marketValid }: {
   item: ActiveMembershipPlan;
   onPurchase: (item: ActiveMembershipPlan, selectedAmountMinor?: number) => void;
+  onStartTrial: (item: ActiveMembershipPlan) => void;
   busy: boolean;
   marketValid: boolean;
 }) {
@@ -231,6 +272,20 @@ function PlanCard({ item, onPurchase, busy, marketValid }: {
       {!flexible && (item.priceMinor ?? 0) === 0 ? (
         <Text className="mt-2 text-xs leading-5 text-neutral-500">免费方案需使用独立试用或零金额开通流程，当前不创建付费订单。</Text>
       ) : null}
+      {!flexible && (item.priceMinor ?? 0) > 0 && (item.trialPeriodDays ?? 0) > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={'查看 ' + item.name + ' 的 ' + item.trialPeriodDays + ' 天免费试用条款'}
+          accessibilityState={{ disabled: busy || !marketValid }}
+          disabled={busy || !marketValid}
+          onPress={() => onStartTrial(item)}
+          className="mt-2 min-h-11 items-center justify-center rounded-full border border-sky-500 px-5 py-3"
+        >
+          <Text className="font-bold text-sky-600 dark:text-sky-400">
+            {busy ? '正在获取试用条款…' : '免费试用 ' + item.trialPeriodDays + ' 天'}
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -267,6 +322,10 @@ export default function MembershipPlansScreen() {
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState('');
   const [purchaseMessage, setPurchaseMessage] = useState('');
+  const [trialTerms, setTrialTerms] = useState<SubscriptionTrialTerms | null>(null);
+  const [trialPlanName, setTrialPlanName] = useState('');
+  const [trialConsent, setTrialConsent] = useState(false);
+  const trialAcceptanceKeysRef = useRef(new Map<string, string>());
   const [buyerMarketCode, setBuyerMarketCode] = useState('');
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -278,6 +337,10 @@ export default function MembershipPlansScreen() {
       setBusyPlanId(null);
       setPurchaseMessage('');
       setBuyerMarketCode('');
+      setTrialTerms(null);
+      setTrialPlanName('');
+      setTrialConsent(false);
+      trialAcceptanceKeysRef.current.clear();
     }
   }, [viewerId]);
 
@@ -509,6 +572,114 @@ export default function MembershipPlansScreen() {
     }
   }, [authStatus, buyerMarketCode, busyPlanId, loadPage, openLogin]);
 
+  const handleStartTrial = useCallback(async (item: ActiveMembershipPlan) => {
+    if (authStatus !== 'authenticated') {
+      openLogin();
+      return;
+    }
+    if (item.priceMode !== 'FIXED' || (item.priceMinor ?? 0) <= 0 || (item.trialPeriodDays ?? 0) < 1 || busyPlanId !== null) return;
+    if (!isValidBuyerMarketCode(buyerMarketCode)) {
+      setPurchaseMessage('请先选择有效的账单国家/地区，再查看试用条款。');
+      return;
+    }
+    const purchaseViewerId = useAuthStore.getState().user?.id;
+    if (!purchaseViewerId) {
+      openLogin();
+      return;
+    }
+    const isCurrentViewer = () => {
+      const current = useAuthStore.getState();
+      return current.status === 'authenticated' && current.user?.id === purchaseViewerId;
+    };
+    setBusyPlanId(item.planId);
+    setPurchaseMessage('');
+    try {
+      const result = await createSubscriptionTrialTerms(
+        item.planId, buyerMarketCode, createIdempotencyKey(), { expectedAccountId: purchaseViewerId },
+      );
+      if (!isCurrentViewer()) return;
+      if (!result.response.ok) {
+        if (result.response.status === 412) {
+          throw new Error('该账单地区尚未完成服务器核验，暂不能开启会自动转换为付费订阅的试用。');
+        }
+        throw new Error(result.error?.message || getApiErrorMessage(
+          result.data, '当前市场暂不支持此方案的免费试用。', result.response.status,
+        ));
+      }
+      const terms = unwrapApiData<unknown>(result.data);
+      if (!isSubscriptionTrialTerms(terms) || terms.planId !== item.planId ||
+          terms.planVersion !== item.planVersion || terms.planName !== item.name ||
+          terms.subscriberId !== purchaseViewerId || terms.trialPeriodDays !== item.trialPeriodDays ||
+          terms.firstChargeAmountMinor !== item.priceMinor || terms.buyerMarketCode !== buyerMarketCode ||
+          Date.parse(terms.expiresAt) <= Date.now()) {
+        throw new Error('试用条款无效或已过期，请重新获取。');
+      }
+      setTrialTerms(terms);
+      setTrialPlanName(item.name);
+      setTrialConsent(false);
+    } catch (cause) {
+      if (isCurrentViewer()) setPurchaseMessage(cause instanceof Error ? cause.message : '暂时无法获取试用条款。');
+    } finally {
+      if (isCurrentViewer()) setBusyPlanId(null);
+    }
+  }, [authStatus, buyerMarketCode, busyPlanId, openLogin]);
+
+  const confirmTrialConsent = useCallback(async () => {
+    const terms = trialTerms;
+    if (!terms || !trialConsent || busyPlanId !== null) return;
+    if (Date.parse(terms.expiresAt) <= Date.now()) {
+      setTrialTerms(null);
+      setTrialConsent(false);
+      setPurchaseMessage('试用条款已过期，请重新获取并阅读最新条款。');
+      return;
+    }
+    const purchaseViewerId = useAuthStore.getState().user?.id;
+    if (!purchaseViewerId) {
+      setTrialTerms(null);
+      openLogin();
+      return;
+    }
+    const isCurrentViewer = () => {
+      const current = useAuthStore.getState();
+      return current.status === 'authenticated' && current.user?.id === purchaseViewerId;
+    };
+    const idempotencyKey = trialAcceptanceKeysRef.current.get(terms.consentId) ?? createIdempotencyKey();
+    trialAcceptanceKeysRef.current.set(terms.consentId, idempotencyKey);
+    setBusyPlanId(terms.planId);
+    setPurchaseMessage('');
+    try {
+      const result = await acceptSubscriptionTrialTerms(
+        terms, true, idempotencyKey, { expectedAccountId: purchaseViewerId },
+      );
+      if (!isCurrentViewer()) return;
+      if (!result.response.ok) {
+        if (result.response.status === 412) {
+          throw new Error('账单地区的服务器市场核验未通过，试用尚未开通。');
+        }
+        throw new Error(result.error?.message || getApiErrorMessage(
+          result.data, '试用开通失败，请检查条款有效期后重试。', result.response.status,
+        ));
+      }
+      const payload = unwrapApiData<unknown>(result.data);
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+          typeof (payload as Record<string, unknown>).subscriptionId !== 'string' ||
+          !/^sub_[A-Za-z0-9_-]{1,128}$/.test((payload as Record<string, unknown>).subscriptionId as string) ||
+          (payload as Record<string, unknown>).status !== 'TRIALING') {
+        throw new Error('订阅服务未确认试用已生效，请到“我的订阅”核对状态。');
+      }
+      setTrialTerms(null);
+      setTrialConsent(false);
+      trialAcceptanceKeysRef.current.delete(terms.consentId);
+      setPurchaseMessage('试用已开通：' + terms.trialPeriodDays + ' 天。首笔计划扣款时间：' +
+        formatDateTime(terms.firstChargeAt) + '；金额 ' +
+        formatPrice(terms.firstChargeAmountMinor, terms.currency) + '（税前）。如届时没有有效付款授权，不会自动扣款。可在“我的订阅”查看状态。');
+    } catch (cause) {
+      if (isCurrentViewer()) setPurchaseMessage(cause instanceof Error ? cause.message : '试用开通失败，请稍后重试。');
+    } finally {
+      if (isCurrentViewer()) setBusyPlanId(null);
+    }
+  }, [busyPlanId, openLogin, trialConsent, trialTerms]);
+
   if (authStatus === 'loading') {
     return (
       <View className="flex-1 items-center justify-center bg-white dark:bg-black">
@@ -610,7 +781,7 @@ export default function MembershipPlansScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadPage(null, false, true)} />}
         contentContainerStyle={{ paddingTop: 14, paddingBottom: 36, flexGrow: 1 }}
         renderItem={({ item }) => (
-          <PlanCard item={item} onPurchase={handlePurchase} busy={busyPlanId === item.planId || busyPlanId !== null} marketValid={isValidBuyerMarketCode(buyerMarketCode)} />
+          <PlanCard item={item} onPurchase={handlePurchase} onStartTrial={handleStartTrial} busy={busyPlanId === item.planId || busyPlanId !== null} marketValid={isValidBuyerMarketCode(buyerMarketCode)} />
         )}
         ListEmptyComponent={(
           <View className="flex-1 items-center justify-center px-8 py-12">
@@ -640,6 +811,123 @@ export default function MembershipPlansScreen() {
           </Pressable>
         ) : <View className="h-5" />}
       />
+
+      <Modal
+        visible={trialTerms !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (busyPlanId === null) {
+            setTrialTerms(null);
+            setTrialConsent(false);
+          }
+        }}
+      >
+        <View className="flex-1 justify-end bg-black/50">
+          <View className="max-h-[88%] rounded-t-3xl bg-white px-5 pb-8 pt-5 dark:bg-neutral-950">
+            <View className="mb-4 flex-row items-center justify-between">
+              <View className="flex-1 pr-3">
+                <Text className="text-lg font-extrabold text-neutral-900 dark:text-white">试用与自动续费确认</Text>
+                <Text className="mt-1 text-xs text-neutral-500">{trialPlanName}</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="关闭试用条款"
+                disabled={busyPlanId !== null}
+                onPress={() => {
+                  setTrialTerms(null);
+                  setTrialConsent(false);
+                }}
+                className="rounded-full p-2"
+              >
+                <Feather name="x" size={22} color="#667085" />
+              </Pressable>
+            </View>
+            {trialTerms ? (
+              <>
+                <ScrollView className="shrink" contentContainerStyle={{ paddingBottom: 12 }}>
+                  <View className="rounded-2xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-950/30">
+                    <Text className="text-sm font-bold text-sky-900 dark:text-sky-200">
+                      免费试用 {trialTerms.trialPeriodDays} 天
+                    </Text>
+                    <Text className="mt-2 text-sm leading-6 text-sky-800 dark:text-sky-300">
+                      开始：{formatDateTime(trialTerms.trialStartsAt)}（本地时间）
+                    </Text>
+                    <Text className="text-sm leading-6 text-sky-800 dark:text-sky-300">
+                      结束：{formatDateTime(trialTerms.trialEndsAt)}（本地时间）
+                    </Text>
+                  </View>
+
+                  <Text className="mb-1 mt-4 text-xs font-bold uppercase tracking-wider text-neutral-500">首笔付费转换</Text>
+                  <Text className="text-2xl font-extrabold text-neutral-900 dark:text-white">
+                    {formatPrice(trialTerms.firstChargeAmountMinor, trialTerms.currency)}
+                    <Text className="text-sm font-semibold text-neutral-500"> / {trialTerms.billingInterval === 'MONTHLY' ? '月' : '年'}</Text>
+                  </Text>
+                  <Text className="mt-1 text-sm font-semibold text-neutral-700 dark:text-neutral-300">
+                    计划扣款时间：{formatDateTime(trialTerms.firstChargeAt)}（本地时间）
+                  </Text>
+                  <Text className="mt-2 text-xs leading-5 text-neutral-500">
+                    账单市场：{trialTerms.buyerMarketCode} · 金额口径：税前
+                  </Text>
+                  <Text className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                    {trialTerms.firstChargeTaxDisclosure}
+                  </Text>
+
+                  <View className="mt-4 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+                    <Text className="text-sm font-bold text-neutral-800 dark:text-neutral-200">自动转换说明</Text>
+                    <Text className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                      你同意在试用结束时，按上方方案价格开始付费续订。届时必须存在有效付款授权；如果没有有效授权，系统不会自动扣款，试用到期后会员访问将停止。
+                    </Text>
+                    <Text className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                      取消方式：{trialTerms.cancellationMethod}。
+                    </Text>
+                    <Text className="mt-2 text-xs leading-5 text-neutral-500">
+                      本条款快照将在 {formatDateTime(trialTerms.expiresAt)}（本地时间）失效；过期后必须重新获取并确认最新条款。
+                    </Text>
+                  </View>
+                </ScrollView>
+
+                <View className="mt-3 flex-row items-start gap-3 border-t border-neutral-100 pt-4 dark:border-neutral-800">
+                  <Switch
+                    accessibilityLabel="同意试用结束后自动转换为付费订阅"
+                    value={trialConsent}
+                    onValueChange={setTrialConsent}
+                    disabled={busyPlanId !== null}
+                    trackColor={{ true: PRIMARY }}
+                  />
+                  <Text className="flex-1 text-sm leading-6 text-neutral-700 dark:text-neutral-300">
+                    我已阅读并理解试用期限、税前价格、首笔扣款时间及取消方式，并明确同意试用结束后按上述价格自动转为付费订阅。
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="同意条款并开始免费试用"
+                  accessibilityState={{ disabled: !trialConsent || busyPlanId !== null }}
+                  disabled={!trialConsent || busyPlanId !== null}
+                  onPress={() => void confirmTrialConsent()}
+                  className={'mt-4 min-h-12 items-center justify-center rounded-full px-5 py-3 ' +
+                    (!trialConsent || busyPlanId !== null ? 'bg-neutral-300 dark:bg-neutral-800' : 'bg-sky-500')}
+                >
+                  <Text className="font-bold text-white">
+                    {busyPlanId !== null ? '正在开通试用…' : '同意并开始试用'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busyPlanId !== null}
+                  onPress={() => {
+                    setTrialTerms(null);
+                    setTrialConsent(false);
+                  }}
+                  className="mt-2 min-h-10 items-center justify-center rounded-full px-5 py-2"
+                >
+                  <Text className="text-sm font-semibold text-neutral-500">不同意，暂不开通</Text>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
