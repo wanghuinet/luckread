@@ -12,6 +12,7 @@ import {
   validateBuyerMarketCode,
 } from '../../../../../commerce/w07-commerce-client.js'
 import { resolveCookieSubscriptionPrincipal, callW07Subscription, W07SubscriptionClientError } from '../../../../../subscription/w07-subscription-client.js'
+import { resolveTrustedBuyerMarketCode } from '../../../../../content/w03-content-client.js'
 import { W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
 
 function noStore(response: Response): Response {
@@ -46,13 +47,20 @@ export async function GET(request: Request): Promise<Response> {
         !buyerMarketCode) {
       return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid membership plan or single-article offer and buyer billing market are required')
     }
+    const resolvedBuyerMarketCode = resolveTrustedBuyerMarketCode(request)
+    if (!resolvedBuyerMarketCode) {
+      return orderAdapterError(503, 'BUYER_MARKET_UNRESOLVED', 'Trusted buyer market could not be resolved')
+    }
+    if (buyerMarketCode !== resolvedBuyerMarketCode) {
+      return orderAdapterError(400, 'BUYER_MARKET_MISMATCH', 'Buyer billing market does not match the trusted edge market')
+    }
 
     const response = await callW07Subscription({
       request,
       pathname: '/commerce/market-eligibility?' + (planId === null ? 'offerId=' : 'planId=') + encodeURIComponent(itemRef),
       method: 'GET',
       principal,
-      resolvedBuyerMarketCode: buyerMarketCode,
+      resolvedBuyerMarketCode,
     })
     if (!response.ok) return noStore(response)
     const payload: unknown = await response.clone().json().catch((): null => null)
