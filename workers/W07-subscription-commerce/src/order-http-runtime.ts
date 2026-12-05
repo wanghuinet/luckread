@@ -24,7 +24,7 @@ import {
   reserveFoundingOfferCapacity,
 } from './founding-offer-reservations-postgres.js';
 import { getW07MembershipPostgresPool } from './neon/membership-database-runtime.js';
-import { previewCouponReservation, reserveCouponCapacity, attachCouponReservationOrder, type CouponReservation, type CouponReservationQuote } from './coupon-reservations-postgres.js';
+import { previewCouponReservation, reserveCouponCapacity, attachCouponReservationOrder, getCouponReservationByIdempotency, type CouponReservation } from './coupon-reservations-postgres.js';
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js';
 import type { ResolvedCommerceOrderItems } from './order-item-resolution.js';
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
@@ -628,6 +628,45 @@ export async function handleCommerceOrderRequest(
           );
         } else {
           throw new SubscriptionRuntimeError('INVALID_STATE', 409);
+        }
+      }
+      const orderBody = body as { couponCode?: unknown }
+      if (typeof orderBody.couponCode === 'string') {
+        couponReservation ??= await getCouponReservationByIdempotency(getMembershipPool(), customerId, reservationKey)
+        if (!couponReservation) throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+        if (couponReservation.state === 'RESERVED') {
+          const eventId = 'evt_coupon_order_attached_' + couponReservation.reservationId
+          const occurredAt = new Date().toISOString()
+          const w06AuditEventId = await couponLifecycleAudit(env, request, customerId, {
+            eventId,
+            targetType: 'CouponReservation',
+            targetId: couponReservation.reservationId,
+            couponId: couponReservation.couponId,
+            couponVersion: couponReservation.couponVersion,
+            operation: 'ORDER_ATTACHED',
+            issuerType: couponReservation.issuerType,
+            productType: couponReservation.productType,
+            scopeRef: couponReservation.itemRef,
+            currency: couponReservation.currency,
+            discountMethod: couponReservation.discountMethod,
+            discountValue: couponReservation.discountValue,
+            subtotalMinor: couponReservation.subtotalMinor,
+            discountMinor: couponReservation.discountMinor,
+            marketCode: couponReservation.marketCode,
+            orderId: result.data.orderId,
+            occurredAt,
+          })
+          couponReservation = await attachCouponReservationOrder(getMembershipPool(), {
+            reservationId: couponReservation.reservationId,
+            orderId: result.data.orderId,
+            actorId: customerId,
+            requestId: 'req_' + couponReservation.reservationId,
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || 'corr_' + couponReservation.reservationId,
+            w06AuditEventId,
+          })
+        } else if (couponReservation.orderId !== result.data.orderId ||
+            !['ORDER_ATTACHED', 'REDEEMED'].includes(couponReservation.state)) {
+          throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
         }
       }
       // Invoice issuance is replay-safe on (INVOICE, order_id) and runs in the
