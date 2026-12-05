@@ -81,8 +81,17 @@ function fixture(options: {
   const postgresMandateCalls: Array<{ pool: unknown; input: ReceiveHyperswitchWebhookInput }> = [];
   const postgresDisputeCalls: Array<{ pool: unknown; input: ReceiveHyperswitchWebhookInput }> = [];
   const postgresReceiptCalls: Array<{ pool: unknown; paymentId: string; merchantId: string }> = [];
-  const postgresPool = {} as W07WebhookPostgresPool;
-  const membershipPostgresPool = { marker: 'neon-membership-pool' } as unknown as W07WebhookPostgresPool;
+  const postgresPool = {
+    async query<Row extends Record<string, unknown> = Record<string, unknown>>() {
+      return { rows: [] as Row[], rowCount: 0 };
+    },
+  } as unknown as W07WebhookPostgresPool;
+  const membershipPostgresPool = {
+    marker: 'neon-membership-pool',
+    async query<Row extends Record<string, unknown> = Record<string, unknown>>() {
+      return { rows: [] as Row[], rowCount: 0 };
+    },
+  } as unknown as W07WebhookPostgresPool;
   const nativeUpgradeExpiryCalls: Array<{ financePool: unknown; membershipPool: unknown; paymentId: string; merchantId: string }> = [];
   const foundingCommitCalls: Array<{ membershipPool: unknown; financePool: unknown; paymentId: string; merchantId: string; eventId: string }> = [];
   const foundingReleaseCalls: Array<{ membershipPool: unknown; financePool: unknown; paymentId: string; merchantId: string }> = [];
