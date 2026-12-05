@@ -95,7 +95,7 @@ jobs:
           node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --expect-blocked
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD' }}
     name: Apply reviewed schema to Neon D1-01 luckread
     runs-on: ubuntu-latest
     timeout-minutes: 45

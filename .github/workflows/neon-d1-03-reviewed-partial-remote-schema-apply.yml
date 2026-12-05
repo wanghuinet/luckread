@@ -141,7 +141,7 @@ jobs:
           rm -f "$output_file"
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL' }}
     name: Apply only admitted D1-03 W06/W09/W10 schema to Neon luckread_governance
     runs-on: ubuntu-latest
     timeout-minutes: 30

@@ -8,16 +8,24 @@ on:
         required: true
         type: string
       confirm:
-        description: Type RUN to execute the controlled queue consumer probe
+        description: Type RUN_AUTH013_W06_QUEUE_RUNTIME_EVIDENCE to execute the controlled queue consumer probe.
         required: true
-        type: string
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - RUN_AUTH013_W06_QUEUE_RUNTIME_EVIDENCE
 
 permissions:
   contents: read
 
+concurrency:
+  group: auth-013-w06-queue-runtime-evidence
+  cancel-in-progress: false
+
 jobs:
   runtime:
-    if: ${{ inputs.confirm == 'RUN' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'RUN_AUTH013_W06_QUEUE_RUNTIME_EVIDENCE' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -30,6 +38,24 @@ jobs:
       PROBE_ID: auth013-w06-queue-runtime-${{ github.run_id }}-${{ github.run_attempt }}
 
     steps:
+      - name: Checkout exact workflow source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Verify deployed source SHA is contained in protected main
+        env:
+          DEPLOYED_SOURCE_SHA: ${{ inputs.deployed_source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          [[ "$DEPLOYED_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$DEPLOYED_SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$DEPLOYED_SOURCE_SHA" origin/main
+
       - name: Validate Cloudflare credentials
         run: |
           set -euo pipefail
@@ -176,24 +202,47 @@ jobs:
           echo "AUTH_013_W06_QUEUE_CONSUMED_INVALID_PROBE=PASS"
           echo "AUTH_013_W06_DLQ_RETRY_PATH=PASS"
 
-      - name: Purge only the synthetic probe from the DLQ
+      - name: Purge only the confirmed synthetic probe ref from the DLQ
         run: |
           set -euo pipefail
 
-          npx --yes wrangler@4.116.0 queues purge "$DLQ_NAME" --force
+          peek_endpoint="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/queues/$DLQ_ID/messages/peek"
+          curl -fsS -X POST             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"             -H "Content-Type: application/json"             --data '{"batch_size":20}'             "$peek_endpoint" > dlq-peek.json
+          jq -e '.success == true' dlq-peek.json
+          message_count="$(jq '.result.messages | length' dlq-peek.json)"
+          test "$message_count" = "1" || {
+            echo "DLQ contains $message_count messages; expected exactly the single synthetic probe. Refusing to purge."
+            exit 1
+          }
+          probe_id="$(jq -r '
+            .result.messages[0].body as $b
+            | if ($b | type) == "object" then ($b.probeId // ($b.body.probeId // ""))
+              elif ($b | type) == "string" then (try ($b | fromjson | (.probeId // (.body.probeId // ""))) catch "")
+              else "" end
+          ' dlq-peek.json)"
+          test "$probe_id" = "$PROBE_ID" || {
+            echo "DLQ candidate probe ID mismatch. Refusing to purge."
+            exit 1
+          }
+          ref="$(jq -r '.result.messages[0].ref // empty' dlq-peek.json)"
+          test -n "$ref"
+          jq -n --arg ref "$ref" '{refs:[{ref:$ref}]}' > dlq-targeted-purge.json
+          purge_endpoint="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/queues/$DLQ_ID/messages/purge"
+          curl -fsS -X POST             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"             -H "Content-Type: application/json"             --data @dlq-targeted-purge.json             "$purge_endpoint" > dlq-targeted-purge-result.json
+          jq -e '.success == true and ((.result.errors // []) | length) == 0' dlq-targeted-purge-result.json
 
           metrics="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/queues/$DLQ_ID/metrics"
           for _ in $(seq 1 30); do
-            curl -fsS               -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"               "$metrics" > dlq-after-purge.json
+            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$metrics" > dlq-after-purge.json
             backlog="$(jq -r '.result.backlog_count' dlq-after-purge.json)"
             if [ "$backlog" = "0" ]; then
-              echo "DLQ synthetic probe cleanup: PASS"
+              echo "DLQ synthetic probe targeted cleanup: PASS"
               exit 0
             fi
             sleep 1
           done
 
-          echo "DLQ cleanup did not reach zero" >&2
+          echo "DLQ targeted cleanup did not reach zero" >&2
           exit 1
 
       - name: Emit evidence verdict

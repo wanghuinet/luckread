@@ -107,7 +107,7 @@ jobs:
           retention-days: 90
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_04_FINANCE' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_04_FINANCE' }}
     name: Apply separately reviewed W07 schema to Neon D1-04 luckread_finance
     runs-on: ubuntu-latest
     timeout-minutes: 30

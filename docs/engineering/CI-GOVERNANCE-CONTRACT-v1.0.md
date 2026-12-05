@@ -658,3 +658,26 @@ Where the workflow accepts a caller-supplied source SHA, the checked-out commit 
 - No Cloudflare token was used and no remote D1-02 database was read or changed by this source review.
 - The SOCIAL migration workflows remain **high-impact legacy D1 operations**. Protected-ref and confirmation controls do not authorize their execution; the current D1-to-Neon migration and data-retention decisions still govern whether any such migration may run.
 - Before any future production migration, the owner must verify the exact migration ledger, target database UUID, source commit, import status, rollback/recovery evidence, and current change-control approval.
+
+## 21. Phase 13 — AUTH-013 live evidence must never purge unrelated DLQ messages (2026-12-05)
+
+A high-risk review of the live AUTH-013 evidence workflows found that the W06 queue runtime probe posted one synthetic invalid message but then ran `wrangler queues purge <DLQ> --force`. That command purged the entire DLQ, not just the probe created by the current run. The W04 side-effect matrix also had a default `RUN` selection despite performing queue POSTs and KV DELETE cleanup.
+
+### 21.1 W06 queue runtime evidence correction
+
+`auth-013-w06-queue-runtime-evidence.yml` now:
+- Requires protected `main`, a default-`CANCEL` confirmation, and a dedicated `RUN_AUTH013_W06_QUEUE_RUNTIME_EVIDENCE` phrase.
+- Verifies the referenced deployed W06 source SHA is a full commit contained in protected `origin/main`.
+- Uses a non-cancelling single-flight concurrency group.
+- After the synthetic probe reaches the DLQ, peeks the DLQ and requires exactly one message whose embedded `probeId` equals the current run's `PROBE_ID`.
+- Purges only that message's Cloudflare Queue `ref` through the targeted messages/purge API. If any additional message is present or the probe ID does not match, cleanup fails closed and does not purge anything.
+
+### 21.2 W04 side-effect matrix correction
+
+`auth-013-w04-side-effect-matrix-evidence.yml` now defaults to `CANCEL`, requires the dedicated `RUN_AUTH013_W04_SIDE_EFFECT_MATRIX` phrase, requires protected `main`, re-verifies the admitted W04 source against protected main, and serializes the run. Its synthetic queue events and unique KV-key cleanup remain explicitly manual evidence operations.
+
+### 21.3 Safety boundary
+
+- Neither live evidence workflow was dispatched during this review. No queue message was posted, no DLQ was purged, and no KV key was deleted.
+- The targeted DLQ purge is intentionally fail-closed if the DLQ contains more than the one current synthetic probe. An operator must investigate unexpected messages rather than broad-purge the queue.
+- This correction does not authorize activating positive AUTH-013 business-event publication or changing the D1-to-Neon data authority boundary.

@@ -48,7 +48,7 @@ jobs:
           node scripts/neon/d1-02/assert-remote-apply-release.mjs --expect-blocked
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_02_LUCKREADPRO' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_02_LUCKREADPRO' }}
     name: Apply released schema to Neon D1-02 luckreadpro
     runs-on: ubuntu-latest
     timeout-minutes: 30
