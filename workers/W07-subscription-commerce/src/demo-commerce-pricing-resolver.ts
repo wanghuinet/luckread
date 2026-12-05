@@ -30,7 +30,7 @@ export type DemoCommercePricingEnv = Readonly<{
 type DemoCommercePricingDependencies = Readonly<{
   getMembershipPostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
   getFinancePostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
-  resolvedItems?: ResolvedCommerceOrderItems;
+  resolvedItems?: ResolvedCommerceOrderItems;\n  lineDiscountsMinor?: readonly number[];
   resolveItems?: typeof resolveCommerceOrderItems;
   applyTaxJar?: typeof applyTaxJarSandboxPricing;
 }>;
@@ -74,7 +74,7 @@ export async function resolveDemoCommercePricing(
   );
 
   if (env.COMMERCE_DEMO_TAX_PROVIDER === 'synthetic') {
-    return applyDemoTaxPricing(resolved);
+    return applyDemoTaxPricing(resolved, dependencies.lineDiscountsMinor);
   }
 
   if (env.COMMERCE_DEMO_TAX_PROVIDER === 'taxjar-sandbox') {
