@@ -102,9 +102,9 @@ export type ReserveCouponInput = Readonly<{
 
 export type CouponFinanceTerminalState = 'FAILED' | 'CANCELLED' | 'EXPIRED' | 'UNPAID'
 
-export class CouponReservationError extends Error {
-  constructor(readonly code: string, readonly status: number) {
-    super(code)
+export class CouponReservationError extends SubscriptionRuntimeError {
+  constructor(code: string, status: number) {
+    super(code, status)
     this.name = 'CouponReservationError'
   }
 }
