@@ -108,7 +108,40 @@ function orderCreateStore(): OrderCreatePersistenceStore {
   }
 }
 
-function articlePricingForAdmissionTest(articleOfferId: string): AuthoritativelyPricedOrder {\n  return {\n    currency: 'USD',\n    items: [{ itemType: 'SINGLE_ARTICLE', itemRef: articleOfferId, itemVersion: '2', quantity: 1, unitAmountMinor: 499, currency: 'USD', lineDiscountMinor: 0, lineTaxMinor: 0, itemSnapshotJson: JSON.stringify({ offerId: articleOfferId, offerVersion: 2, contentId: 'article_01', contentVersion: '7', creatorId: 'creator_01', sellerRole: 'CREATOR', sellerId: 'creator_01', entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE', priceMinor: 499, currency: 'USD', territoryCodes: ['US-CA'], rightsDecisionId: 'rights_01', rightsDecisionVersion: 1, priceDecisionRef: 'price-decision:article:v2' }) }],\n  }\n}\n\ndescribe('W07 read-only commerce market eligibility preflight', () => {
+function articlePricingForAdmissionTest(articleOfferId: string): AuthoritativelyPricedOrder {
+  return {
+    currency: 'USD',
+    items: [{
+      itemType: 'SINGLE_ARTICLE',
+      itemRef: articleOfferId,
+      itemVersion: '2',
+      quantity: 1,
+      unitAmountMinor: 499,
+      currency: 'USD',
+      lineDiscountMinor: 0,
+      lineTaxMinor: 0,
+      itemSnapshotJson: JSON.stringify({
+        offerId: articleOfferId,
+        offerVersion: 2,
+        contentId: 'article_01',
+        contentVersion: '7',
+        creatorId: 'creator_01',
+        sellerRole: 'CREATOR',
+        sellerId: 'creator_01',
+        entitlementKey: 'content.purchase',
+        sourceType: 'SINGLE_CONTENT_PURCHASE',
+        priceMinor: 499,
+        currency: 'USD',
+        territoryCodes: ['US-CA'],
+        rightsDecisionId: 'rights_01',
+        rightsDecisionVersion: 1,
+        priceDecisionRef: 'price-decision:article:v2',
+      }),
+    }],
+  }
+}
+
+describe('W07 read-only commerce market eligibility preflight', () => {
   it('resolves the exact membership plan and buyer market without pricing or persistence', async () => {
     let captured: unknown
     const resolveMarketAdmission = vi.fn(async (input: unknown) => {
