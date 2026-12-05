@@ -149,7 +149,7 @@ export async function startSubscriptionTrialPostgres(
     }
 
     const trialPeriodDays = await readPlanTrialDays(pool, existing.plan_id, existing.plan_version)
-    await auditTrialStarted(env, existing, trialPeriodDays)
+    await auditTrialStarted(env, existing, trialPeriodDays, dependencies.consent)
     let activated: string[]
     try {
       const result = await pool.query<TrialIdDbRow>(
@@ -246,7 +246,7 @@ export async function startSubscriptionTrialPostgres(
   if (!pending || pending.status !== 'PENDING' || !pending.trial_started_at || !pending.trial_ends_at) {
     return failUnavailable()
   }
-  await auditTrialStarted(env, pending, plan.trial_period_days)
+  await auditTrialStarted(env, pending, plan.trial_period_days, dependencies.consent)
 
   let activated: string[]
   try {
