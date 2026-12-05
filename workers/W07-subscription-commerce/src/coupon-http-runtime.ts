@@ -89,7 +89,6 @@ export async function handleCouponManagementRequest(
   const creatorId = request.headers.get('X-LuckRead-Verified-Creator-Id')?.trim() ?? ''
   if (!creatorId) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
 
-  const pool = getW07MembershipPostgresPool(env)
   const requestId = request.headers.get('X-LuckRead-Request-Id')?.trim() ||
     ('req_' + crypto.randomUUID().replaceAll('-', ''))
 
@@ -100,6 +99,7 @@ export async function handleCouponManagementRequest(
     }
     const definition = creatorDefinition(body.definition, creatorId)
     const audit = auditContext(request, actorId, body.w06AuditEventId)
+    const pool = getW07MembershipPostgresPool(env)
     const result = await createCouponDefinition(
       pool,
       typeof body.couponId === 'string' ? body.couponId : '',
@@ -116,6 +116,7 @@ export async function handleCouponManagementRequest(
   const action = match[2] ?? 'revise'
 
   if (!match[2] && request.method === 'GET') {
+    const pool = getW07MembershipPostgresPool(env)
     const result = await getCouponDefinition(pool, couponId, creatorId)
     return json({ data: result, requestId })
   }
@@ -128,6 +129,7 @@ export async function handleCouponManagementRequest(
     }
     const definition = creatorDefinition(body.definition, creatorId)
     const audit = auditContext(request, actorId, body.w06AuditEventId)
+    const pool = getW07MembershipPostgresPool(env)
     const result = await reviseCouponDefinition(pool, couponId, body.expectedVersion as number, definition, audit)
     return json({ data: result, requestId })
   }
@@ -140,6 +142,7 @@ export async function handleCouponManagementRequest(
     }
     const audit = auditContext(request, actorId, body.w06AuditEventId)
     const expectedVersion = body.expectedVersion as number
+    const pool = getW07MembershipPostgresPool(env)
     const result = action === 'publish'
       ? await publishCouponDefinition(pool, couponId, expectedVersion, audit)
       : action === 'suspend'
