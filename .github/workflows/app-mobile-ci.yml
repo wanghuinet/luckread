@@ -49,7 +49,7 @@ jobs:
       - name: Emit generated lockfile bytes for exact Git blob update
         run: |
           echo "LOCKFILE_BASE64_BEGIN"
-          base64 --wrap=0 bun.lockb
+          base64 --wrap=0 app/bun.lockb
           echo
           echo "LOCKFILE_BASE64_END"
       - uses: actions/upload-artifact@v4
