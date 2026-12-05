@@ -438,3 +438,50 @@ The 2.0 launch marker still contains `LAUNCH_2_0_R9=AUTHORIZED_BY_MAIN_MERGE`. T
 - The 2.0 one-time launch workflow needs a separate production architecture/cutover review before any decision to retire or replace it.
 
 No production resource, Cloudflare rule, Worker, database, account role, queue, or migration was changed during this audit.
+
+
+## 15. Phase 3 — Legacy D1-02 mutation workflow risk review (2026-12-05)
+
+A focused source review inspected the nine Social D1-02 migration workflows and the Moderation D1-03 migration workflow. These are not ordinary CI checks: they contain Cloudflare credentials and remote D1 mutation commands.
+
+### 15.1 Social D1-02 execution paths
+
+The following workflows are all manual-dispatch workflows that can execute remote D1 migration/verification operations:
+
+- `social-001-follow-d1-02-migration.yml`
+- `social-003-like-d1-02-migration.yml`
+- `social-004-comments-d1-02-migration.yml`
+- `social-005-favorite-d1-02-migration.yml`
+- `social-006-share-d1-02-migration.yml`
+- `social-009-block-mute-d1-02-migration.yml`
+- `social-011-social-closure-d1-02-migration.yml`
+- `social-013-repost-pin-d1-02-migration.yml`
+- `social-015-reply-audience-d1-02-migration.yml`
+- `social-017-notification-push-d1-02-migration.yml`
+
+The first nine in this list plus SOCIAL-017 are ten workflows total. All use explicit typed confirmation and source-SHA checkout/validation. However, the audit found a material inconsistency in dispatch admission:
+
+| Workflow group | Exact-main ref guard | GitHub Environment approval declared |
+|---|---:|---:|
+| SOCIAL-001, 003, 004, 005, 006, 009 | Not found | Not found |
+| SOCIAL-011, 013, 015, 017 | Present | Not found |
+
+The presence of a typed confirmation and a 40-character source SHA is not equivalent to protected-main admission, independent approval, or proof that D1-02 remains the authorized production data plane. The remote commands target the legacy D1-02/W05 configuration. These workflows must not be treated as current Neon migration tooling.
+
+**Disposition: BLOCKED FOR EXECUTION REVIEW; KEEP HISTORICAL EVIDENCE.** Before any future dispatch, an owner must establish whether D1-02 is still an approved live target, reconcile each migration against the Neon cutover and migration ledger, and approve the exact source SHA and target. The six workflows without an exact-main guard need stronger admission controls before any use. Do not bulk-delete these files: they may be the only historical record of migration procedures and evidence.
+
+### 15.2 Moderation D1-03 migration
+
+`moderation-d1-03-migration.yml` is also a manual remote D1 migration path. It accepts a source SHA, checks a typed `APPLY` confirmation, verifies the moderation source CI result and target D1 binding, and distinguishes APPLY from VERIFY_ONLY. The inspected workflow does not enforce an exact main ref or a protected GitHub Environment approval. It can run remote D1 preflight and, in APPLY mode, execute the migration.
+
+**Disposition: BLOCKED FOR EXECUTION REVIEW.** Do not dispatch APPLY until the D1-03 authority, current W06 runtime data plane, migration ledger and target approval are independently reconciled. The workflow's current static guards are useful but do not replace protected operational approval.
+
+### 15.3 Governance consequence
+
+- Manual-only does not mean harmless or obsolete. These workflows are dormant production capabilities.
+- The workflow names and D1 bindings alone do not prove whether a database is still live, retired, empty, or superseded.
+- Do not add these workflows to PR automation; do not run them as a cleanup test.
+- The next hardening change should introduce a common protected-main + GitHub Environment approval + source-SHA ancestry check for any retained remote D1 mutation workflow, or an explicit fail-closed retirement state after owners confirm the replacement Neon migration path.
+- The required-check API remains unavailable (HTTP 403), so no workflow deletion/disablement is authorized by this audit.
+
+No D1 command was dispatched and no remote database was read or changed during this review.
