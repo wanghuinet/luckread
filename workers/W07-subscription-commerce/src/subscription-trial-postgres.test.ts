@@ -111,6 +111,8 @@ describe('native PostgreSQL subscription trial runtime', () => {
       acceptanceId: 'tca_' + 'd'.repeat(32),
       w06AuditEventId: 'evt_subscription_trial_started_' + subscriptionId,
       acceptedAt: '2026-11-18T12:00:01.000Z',
+      trialStartedAt: nowIso,
+      trialEndsAt,
       requestId: 'req_trial_accept_001',
       correlationId: 'corr_trial_accept_001',
     }
@@ -133,6 +135,7 @@ describe('native PostgreSQL subscription trial runtime', () => {
     const auditRequest = auditRequests[0]!
     expect(auditPayloads[0]).toMatchObject({
       eventId: consent.w06AuditEventId,
+      occurredAt: consent.acceptedAt,
       consentId: consent.consentId,
       termsHash: consent.termsHash,
       buyerMarketCode: consent.buyerMarketCode,
