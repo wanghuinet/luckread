@@ -14,7 +14,7 @@ const trialEndsAt = '2026-12-12T12:00:00.000Z'
 function planRow() {
   return {
     plan_id: planId, owner_id: creatorId, current_version: 3, name: 'Supporter',
-    billing_interval: 'MONTHLY', price_minor: 1200, currency: 'USD', trial_period_days: 7,
+    billing_interval: 'MONTHLY', price_minor: 1200, currency: 'USD', trial_period_days: 7, price_mode: 'FIXED',
   }
 }
 
@@ -68,7 +68,7 @@ describe('Phase 5A trial terms and explicit consent', () => {
     const f = poolWith([
       { rows: [], rowCount: 0 },
       { rows: [{
-        consent_id: consentId, plan_id: planId, plan_version: 3,
+        consent_id: consentId, plan_id: planId, buyer_market_code: 'US-CA', plan_version: 3,
         trial_started_at: nowIso, trial_ends_at: trialEndsAt, terms_hash: 'c'.repeat(64),
       }], rowCount: 1 },
       { rows: [{ acceptance_id: 'tca_' + 'd'.repeat(32) }], rowCount: 1 },
@@ -80,7 +80,7 @@ describe('Phase 5A trial terms and explicit consent', () => {
     expect(result).toMatchObject({
       acceptanceId: 'tca_' + 'd'.repeat(32), subscriptionId: expectedSubscriptionId,
       w06AuditEventId: 'evt_subscription_trial_started_' + expectedSubscriptionId,
-      consentId, planId, planVersion: 3, trialStartedAt: nowIso, trialEndsAt, replayed: false,
+      consentId, planId, buyerMarketCode: 'US-CA', planVersion: 3, trialStartedAt: nowIso, trialEndsAt, replayed: false,
     })
     expect(f.calls[1]?.sql).toContain('p.current_version = s.plan_version')
     expect(f.calls[2]?.sql).toContain('w06_audit_event_id')
