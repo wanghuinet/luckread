@@ -47,12 +47,16 @@ export async function GET(request: Request): Promise<Response> {
         !buyerMarketCode) {
       return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid membership plan or single-article offer and buyer billing market are required')
     }
-    const resolvedBuyerMarketCode = resolveTrustedBuyerMarketCode(request)
-    if (!resolvedBuyerMarketCode) {
-      return orderAdapterError(503, 'BUYER_MARKET_UNRESOLVED', 'Trusted buyer market could not be resolved')
-    }
-    if (buyerMarketCode !== resolvedBuyerMarketCode) {
-      return orderAdapterError(400, 'BUYER_MARKET_MISMATCH', 'Buyer billing market does not match the trusted edge market')
+    let resolvedBuyerMarketCode = buyerMarketCode
+    if (offerId !== null) {
+      const edgeResolvedBuyerMarketCode = resolveTrustedBuyerMarketCode(request)
+      if (!edgeResolvedBuyerMarketCode) {
+        return orderAdapterError(503, 'BUYER_MARKET_UNRESOLVED', 'Trusted buyer market could not be resolved')
+      }
+      if (buyerMarketCode !== edgeResolvedBuyerMarketCode) {
+        return orderAdapterError(400, 'BUYER_MARKET_MISMATCH', 'Buyer billing market does not match the trusted edge market')
+      }
+      resolvedBuyerMarketCode = edgeResolvedBuyerMarketCode
     }
 
     const response = await callW07Subscription({
