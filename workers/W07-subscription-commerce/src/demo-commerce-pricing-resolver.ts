@@ -30,7 +30,8 @@ export type DemoCommercePricingEnv = Readonly<{
 type DemoCommercePricingDependencies = Readonly<{
   getMembershipPostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
   getFinancePostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
-  resolvedItems?: ResolvedCommerceOrderItems;\n  lineDiscountsMinor?: readonly number[];
+  resolvedItems?: ResolvedCommerceOrderItems;
+  lineDiscountsMinor?: readonly number[];
   resolveItems?: typeof resolveCommerceOrderItems;
   applyTaxJar?: typeof applyTaxJarSandboxPricing;
 }>;
