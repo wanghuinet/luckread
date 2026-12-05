@@ -83,6 +83,8 @@ type ReservationRow = Record<string, unknown> & {
 
 export type ReserveCouponInput = Readonly<{
   couponCode: string
+  /** Server-generated before W06 RESERVED audit; never accepted from the buyer DTO. */
+  reservationId?: string
   buyerId: string
   creatorId: string
   productType: 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE'
@@ -241,6 +243,105 @@ const reservationSelect =
  * must be completed by the caller before this function; its opaque receipt ID is
  * stored as an operation receipt. No plaintext coupon code is persisted.
  */
+export type CouponReservationQuote = Readonly<{
+  couponId: string
+  couponVersion: number
+  issuerType: 'CREATOR' | 'PLATFORM'
+  issuerId: string
+  productType: 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE'
+  itemRef: string
+  currency: string
+  discountMethod: 'FIXED_AMOUNT' | 'PERCENT_BPS'
+  discountValue: number
+  subtotalMinor: number
+  discountMinor: number
+  marketCode: string
+}>
+
+/** Read-only preflight; the reservation transaction revalidates every field. */
+export async function previewCouponReservation(
+  db: W07WebhookPostgresPool,
+  input: Readonly<{
+    couponCode: string
+    buyerId: string
+    creatorId: string
+    productType: 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE'
+    itemRef: string
+    currency: string
+    subtotalMinor: number
+    marketCode: string
+    platformCouponAuthorized?: boolean
+    now?: Date
+  }>,
+): Promise<CouponReservationQuote> {
+  validatePrincipal(input.buyerId)
+  const creatorId = validatePrincipal(input.creatorId)
+  const itemRef = requireBoundedId(input.itemRef)
+  const subtotalMinor = requireSafeMinor(input.subtotalMinor)
+  const now = input.now ?? new Date()
+  if (!Number.isFinite(now.getTime()) || !isCatalogMarketCode(input.marketCode) ||
+      !/^[A-Z]{3}$/.test(input.currency) ||
+      !['MEMBERSHIP_PLAN', 'SINGLE_ARTICLE'].includes(input.productType)) {
+    throw new CouponReservationError('VALIDATION_FAILED', 400)
+  }
+  const codeDigest = await digestCouponCode(input.couponCode)
+  const result = await db.query<CouponRow>(
+    'SELECT d.coupon_id, d.issuer_type, d.issuer_id, d.current_version, d.status, ' +
+    'v.coupon_version, v.creator_id, v.product_type, v.scope_ref, v.currency, v.discount_method, ' +
+    'v.fixed_amount_minor, v.percentage_basis_points, v.minimum_subtotal_minor, v.maximum_redemptions, ' +
+    'v.per_buyer_limit, v.eligible_buyer_rules_json, v.refund_policy, v.starts_at::text AS starts_at, ' +
+    'v.ends_at::text AS ends_at FROM coupon_versions v INNER JOIN coupon_definitions d ' +
+    'ON d.coupon_id = v.coupon_id WHERE d.code_digest = $1 AND d.current_version = v.coupon_version ' +
+    "AND d.status = 'PUBLISHED' AND v.starts_at <= $2 AND v.ends_at > $2",
+    [codeDigest, now.toISOString()],
+  )
+  const coupon = result.rows[0]
+  if (!coupon || coupon.product_type !== input.productType || coupon.scope_ref !== itemRef ||
+      coupon.currency !== input.currency ||
+      (coupon.issuer_type === 'CREATOR' && (coupon.issuer_id !== creatorId || coupon.creator_id !== creatorId)) ||
+      (coupon.issuer_type === 'PLATFORM' && (input.platformCouponAuthorized !== true ||
+        (coupon.creator_id !== null && coupon.creator_id !== creatorId))) ||
+      coupon.status !== 'PUBLISHED' || !coupon.eligible_buyer_rules_json ||
+      typeof coupon.eligible_buyer_rules_json !== 'object' || Array.isArray(coupon.eligible_buyer_rules_json) ||
+      Object.keys(coupon.eligible_buyer_rules_json as Record<string, unknown>).length !== 0) {
+    throw new CouponReservationError('COUPON_NOT_AVAILABLE', 404)
+  }
+  const minimumSubtotalMinor = Number(coupon.minimum_subtotal_minor)
+  if (!Number.isSafeInteger(minimumSubtotalMinor) || minimumSubtotalMinor < 0 ||
+      subtotalMinor < minimumSubtotalMinor) {
+    throw new CouponReservationError('COUPON_NOT_AVAILABLE', 404)
+  }
+  const definition = coupon.discount_method === 'FIXED_AMOUNT'
+    ? { method: 'FIXED_AMOUNT' as const, currency: coupon.currency, amountMinor: Number(coupon.fixed_amount_minor) }
+    : { method: 'PERCENT_BPS' as const, basisPoints: Number(coupon.percentage_basis_points) }
+  let discount: ReturnType<typeof calculateCouponDiscount>
+  try {
+    discount = calculateCouponDiscount({ subtotalMinor, currency: input.currency, minimumSubtotalMinor, definition })
+  } catch {
+    throw new CouponReservationError('COUPON_NOT_AVAILABLE', 404)
+  }
+  const discountValue = Number(coupon.discount_method === 'FIXED_AMOUNT'
+    ? coupon.fixed_amount_minor : coupon.percentage_basis_points)
+  if (!Number.isSafeInteger(coupon.coupon_version) || coupon.coupon_version < 1 ||
+      !Number.isSafeInteger(discountValue) || discountValue < 1) {
+    throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+  }
+  return {
+    couponId: coupon.coupon_id,
+    couponVersion: coupon.coupon_version,
+    issuerType: coupon.issuer_type,
+    issuerId: coupon.issuer_id,
+    productType: input.productType,
+    itemRef,
+    currency: input.currency,
+    discountMethod: discount.method,
+    discountValue,
+    subtotalMinor,
+    discountMinor: discount.discountMinor,
+    marketCode: input.marketCode,
+  }
+}
+
 export async function reserveCouponCapacity(
   db: W07WebhookPostgresPool,
   input: ReserveCouponInput,
@@ -267,6 +368,9 @@ export async function reserveCouponCapacity(
     marketCode: input.marketCode, currency: input.currency, subtotalMinor,
   })
   const expiresAt = new Date(now.getTime() + ttlMs).toISOString()
+  const reservationId = input.reservationId === undefined
+    ? 'cpr_' + crypto.randomUUID().replaceAll('-', '')
+    : requireBoundedId(input.reservationId)
 
   return withTransaction(db, async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
@@ -401,7 +505,6 @@ export async function reserveCouponCapacity(
       throw new CouponReservationError('CONFLICT', 409)
     }
 
-    const reservationId = 'cpr_' + crypto.randomUUID().replaceAll('-', '')
     const inserted = await client.query<ReservationRow>(
       'INSERT INTO coupon_reservations (reservation_id, coupon_id, coupon_version, issuer_type, issuer_id, ' +
       'discount_method, discount_value, refund_policy, buyer_id, idempotency_key_hash, request_fingerprint, ' +
