@@ -170,7 +170,7 @@ describe('W01 membership market eligibility route', () => {
 
   it('rejects a malformed W07 eligibility envelope', async () => {
     mocks.callW07Subscription.mockResolvedValueOnce(Response.json({
-      data: { eligible: true, marketCode: 'US', checkedAt: 'not-a-date' },
+      data: { eligible: true, marketCode: 'US-CA', checkedAt: 'not-a-date' },
       requestId: 'req_invalid',
     }))
     const response = await GET(requestFor())
