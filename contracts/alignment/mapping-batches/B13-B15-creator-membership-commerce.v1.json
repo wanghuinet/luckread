@@ -179,13 +179,24 @@
         "workers/W07-subscription-commerce/src/entitlement-grant-access-postgres.ts",
         "workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts",
         "workers/W06-governance/src/rights-commercial-license-store-postgres.ts",
-        "workers/W06-governance/src/rights-commercial-license-store-postgres.test.ts"
+        "workers/W06-governance/src/rights-commercial-license-store-postgres.test.ts",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
+        "workers/W01-payload/src/app/api/v1/creator/articles/[contentId]/offers/route.ts",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/publish/route.ts",
+        "workers/W07-subscription-commerce/src/order-item-resolution.ts",
+        "workers/W07-subscription-commerce/src/order-item-resolution-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/paid-membership-order-fulfillment.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/src/refund-source-grant-reconciliation.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql",
+        "contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-single-article-order-line-type.sql"
       ],
       "blockers": [
-        "Phase 4 single-article contract is defined in docs/314, and the PR candidate implements W03 protected body/media purchase authorization, W07 CONTENT-scope Grant access, and a W06 single-article commercial-license verification slice. These are partial implementation evidence only; MON-010 remains UNRESOLVED until Offer lifecycle/persistence, immutable authoritative price and rights snapshots, admitted order-line resolution, signed-payment fulfillment, refund/dispute/rights-revocation reconciliation, and exact-commit security/runtime evidence are complete.",
-        "PAY-002's existing order persistence, immutable order-line snapshot, and atomic idempotency primitives have implementation and PostgreSQL rehearsal evidence; do not report these generic primitives as wholly unimplemented. Their existence does not admit SINGLE_ARTICLE item resolution or authorize article-sale order/payment writes.",
+        "Phase 4 Offer lifecycle, immutable ArticleOffer versions, authoritative single-article order-line resolution, signed-payment fulfillment, exact SINGLE_CONTENT_PURCHASE Grant issuance, full-refund/lost-dispute source reconciliation, and W03 body/media access now have source and focused test coverage. MON-010 remains UNRESOLVED pending canonical API/permission/event alignment, exact-commit Evidence Registry admission, market/legal/tax/PSP qualification and separately authorized production schema/runtime release.",
+        "PAY-002 generic Order/OrderLine persistence, immutable snapshots and atomic idempotency/replay/concurrency primitives have PostgreSQL rehearsal evidence. W07 also resolves active SINGLE_ARTICLE ArticleOffers into exact immutable OrderLine snapshots; these facts do not admit remote D1-04 schema application or authorize production order/payment writes.",
         "Single-article Offer API/Data/Event/Permission definitions in docs/314 are not yet fully bound to canonical API inventory, OpenAPI, operation policy, permission catalog, event registry, W07 persistence schema and runtime implementation. Required canonical alignment and evidence admission remain pending.",
-        "Single-article order creation remains fail-closed: current W07 order item resolver admits MEMBERSHIP_PLAN only; no admitted authoritative SINGLE_ARTICLE Offer/price/version resolver exists.",
+        "The W07 order-item resolver now resolves active SINGLE_ARTICLE ArticleOffers from the W07 membership Neon database into immutable OrderLine snapshots; PostgreSQL resolver tests cover current offer version, territory and exact rights decision. This is implementation/test evidence, not remote D1-04 schema application or production order-write authorization.",
         "Global buyer/creator market admission, seller qualification, tax decision, PSP route and W06 rights approval must be verified for the exact article/creator/territory before order creation; PAY-002 market and final Evidence Registry gates remain pending."
       ]
     },
@@ -255,9 +266,9 @@
       ],
       "blockers": [
         "PAY-002 generic order persistence, immutable OrderLine snapshot and atomic idempotency/replay/concurrency primitives have been implemented with PostgreSQL rehearsal evidence and are separately represented by the PAY-002 candidate admission artifact. Do not duplicate this work or claim it is wholly absent.",
-        "The current W07 order-item resolver admits only active/public MEMBERSHIP_PLAN offers. SINGLE_ARTICLE/CONTENT item resolution remains fail-closed until the authoritative W07 ArticleOffer and immutable price/version/rights snapshot adapter is implemented and separately admitted.",
+        "The W07 order-item resolver supports both MEMBERSHIP_PLAN and SINGLE_ARTICLE ArticleOffers; the SINGLE_ARTICLE branch has dedicated PostgreSQL adapter tests and emits the immutable creator/rights/territory price snapshot. Production order writes remain separately gated.",
         "PAY-002 candidate admission remains BLOCKED: MARKET-ADMISSION-01 and EVIDENCE-REGISTRY-01 remain PENDING. Existing membership-market evidence does not by itself admit single-article creator/offer/territory transactions.",
-        "Single-article signed-payment webhook fulfillment, exact SINGLE_CONTENT_PURCHASE Grant issuance, and source-level refund/chargeback/rights-revocation reconciliation remain incomplete.",
+        "Single-article signed-webhook fulfillment, exact SINGLE_CONTENT_PURCHASE Grant issuance, source-level full-refund/lost-dispute reconciliation, and W03 body/media access are implemented with focused tests. The remaining admission work is exact-commit Evidence Registry and downstream API/Entity/Field/Persistence/Runtime mapping reconciliation; no live charging or production activation is admitted.",
         "Exact-commit evidence must bind the complete single-article Offer/order/fulfillment/access path, canonical API/permission/event alignment, W03/W06/W07 runtime security tests and required CI. No production order/payment write or market activation is authorized."
       ]
     },
