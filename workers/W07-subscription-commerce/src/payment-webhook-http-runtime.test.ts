@@ -474,10 +474,8 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     )
     expect(detailResponse.status).toBe(200)
     await expect(detailResponse.json()).resolves.toMatchObject({
-      data: {
-        id: contentId, accessGranted: true,
-        bodyRef, mediaRefs: [mediaUrl], coverRef: mediaUrl,
-      },
+      id: contentId, accessGranted: true,
+      bodyRef, mediaRefs: [mediaUrl], coverRef: mediaUrl,
     })
 
     const mediaResponse = await w03Worker.fetch(
