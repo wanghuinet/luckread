@@ -29,6 +29,15 @@ BEGIN
     RAISE EXCEPTION 'Coupon code digest must be globally unique and stable across versions';
   END IF;
 
+  IF (SELECT COUNT(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+       WHERE c.relname='coupon_definitions' AND t.tgname='coupon_definitions_update_guard'
+         AND NOT t.tgisinternal) <> 1
+     OR (SELECT COUNT(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+       WHERE c.relname='coupon_definitions' AND t.tgname='coupon_definitions_retained'
+         AND NOT t.tgisinternal) <> 1 THEN
+    RAISE EXCEPTION 'Coupon definition identity and retention guards are incomplete';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
      WHERE schemaname='public' AND tablename='coupon_reservations'
@@ -109,7 +118,15 @@ INSERT INTO coupon_operation_receipts (
 DO $coupon_negative_verify$
 BEGIN
   BEGIN
+    UPDATE coupon_definitions SET code_digest=repeat('b',64), version=version+1
+     WHERE coupon_id='coupon_rehearsal';
+    RAISE EXCEPTION 'immutable coupon code digest unexpectedly allowed UPDATE';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+
+  BEGIN
     UPDATE coupon_versions SET percentage_basis_points=2000
+     WHERE coupon_id='coupon_rehearsal' AND coupon_version=1; SET percentage_basis_points=2000
      WHERE coupon_id='coupon_rehearsal' AND coupon_version=1;
     RAISE EXCEPTION 'immutable coupon version unexpectedly allowed UPDATE';
   EXCEPTION WHEN check_violation THEN NULL;
