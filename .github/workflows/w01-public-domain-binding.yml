@@ -46,8 +46,8 @@ jobs:
           for (const hostname of expected) {
             if (!source.includes(`attach "${hostname}"`)) throw new Error('Missing approved W01 hostname: ' + hostname)
           }
-          const attached = source.match(/attach "[^"]+"/g) || []
-          if (attached.length !== expected.length) throw new Error('Unexpected W01 hostname was added')
+          const attached = source.split(/\\r?\\n/).map(line => line.trim()).filter(line => line.startsWith('attach "') && line.endsWith('"')).map(line => line.slice(8, -1))
+          if (JSON.stringify(attached) !== JSON.stringify(expected)) throw new Error('W01 domain allowlist differs from the approved list')
           console.log('W01_PUBLIC_DOMAIN_ALLOWLIST_VALID')
           NODE
 
