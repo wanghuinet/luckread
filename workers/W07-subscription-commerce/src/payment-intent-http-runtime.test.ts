@@ -159,6 +159,7 @@ describe('W07 internal payment-intent runtime', () => {
           return { rows: [{ offer_kind: 'FOUNDING', reservation_id: 'fres_0123456789abcdef0123456789abcdef' }] as Row[], rowCount: 1 };
         }
         if (sql.includes('SELECT status FROM payments')) return { rows: [] as Row[], rowCount: 0 };
+        if (sql.includes('FROM order_lines')) return { rows: [] as Row[], rowCount: 0 };
         throw new Error('unexpected finance query: ' + sql);
       },
       async connect() { throw new Error('no finance transaction expected'); },
@@ -200,6 +201,7 @@ describe('W07 internal payment-intent runtime', () => {
         if (sql.includes('SELECT status FROM payments')) {
           return { rows: [{ status: 'requires_payment_method' }] as Row[], rowCount: 1 };
         }
+        if (sql.includes('FROM order_lines')) return { rows: [] as Row[], rowCount: 0 };
         throw new Error('unexpected finance query: ' + sql);
       },
       async connect() { throw new Error('no finance transaction expected'); },
@@ -259,6 +261,7 @@ describe('W07 internal payment-intent runtime', () => {
         if (sql.includes("foundingReservationId")) {
           return { rows: [{ offer_kind: 'FOUNDING', reservation_id: 'fres_0123456789abcdef0123456789abcdef' }] as Row[], rowCount: 1 };
         }
+        if (sql.includes('FROM order_lines')) return { rows: [] as Row[], rowCount: 0 };
         throw new Error('unexpected finance query: ' + sql);
       },
       async connect() { throw new Error('no finance transaction expected'); },
