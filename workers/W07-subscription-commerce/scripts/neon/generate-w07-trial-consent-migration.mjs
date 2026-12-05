@@ -23,6 +23,8 @@ const requiredPostgres = [
   'CREATE TABLE membership_trial_consent_snapshots',
   'CREATE TABLE membership_trial_consent_acceptances',
   'w06_audit_event_id',
+  'ux_trial_consent_acceptances_subscription',
+  'ux_trial_consent_acceptances_w06_event',
   'CREATE TRIGGER membership_trial_consent_snapshots_immutable_update',
   'CREATE TRIGGER membership_trial_consent_acceptances_immutable_update',
   'TIMESTAMPTZ',
