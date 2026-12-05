@@ -46,6 +46,12 @@ jobs:
       - name: Regenerate Bun lockfile from the committed Expo dependency manifest
         working-directory: app
         run: bun install
+      - name: Emit generated lockfile bytes for exact Git blob update
+        run: |
+          echo "LOCKFILE_BASE64_BEGIN"
+          base64 --wrap=0 bun.lockb
+          echo
+          echo "LOCKFILE_BASE64_END"
       - uses: actions/upload-artifact@v4
         with:
           name: phase4-expo-bun-lockfile
