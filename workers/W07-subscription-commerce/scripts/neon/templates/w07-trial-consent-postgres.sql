@@ -11,6 +11,7 @@ CREATE TABLE membership_trial_consent_snapshots (
   billing_interval TEXT NOT NULL CHECK (billing_interval IN ('MONTHLY', 'YEARLY')),
   price_minor INTEGER NOT NULL CHECK (price_minor BETWEEN 1 AND 2147483647),
   currency TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  buyer_market_code TEXT NOT NULL CHECK (buyer_market_code ~ '^[A-Z]{2}(-[A-Z0-9]{1,8})?$'),
   trial_started_at TIMESTAMPTZ NOT NULL,
   trial_ends_at TIMESTAMPTZ NOT NULL,
   terms_hash TEXT NOT NULL CHECK (terms_hash ~ '^[a-f0-9]{64}$'),
