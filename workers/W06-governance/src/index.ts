@@ -2274,7 +2274,7 @@ export default {
         traceId: principal.correlationId,
         actor: {
           actorId: principal.userId,
-          actorType: 'user',
+          actorType: principal.userId === 'W07_SYSTEM' ? 'system' : 'user',
           layer: principal.layer as AuditEvent['actor']['layer'],
         },
         action: actionByOperation[input.operation],
