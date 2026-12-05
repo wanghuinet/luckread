@@ -42,7 +42,7 @@ export type TrialEnv = Readonly<{ W06_GOVERNANCE?: Fetcher }>;
 export type TrialDependencies = Readonly<{
   now?: () => Date
   expectedPlanVersion?: number
-  consent?: Readonly<{ consentId: string; termsHash: string; buyerMarketCode: string; acceptanceId: string; w06AuditEventId: string; acceptedAt: string; requestId: string; correlationId: string }>
+  consent?: Readonly<{ consentId: string; termsHash: string; buyerMarketCode: string; acceptanceId: string; w06AuditEventId: string; acceptedAt: string; trialStartedAt: string; trialEndsAt: string; requestId: string; correlationId: string }>
 }>;
 
 export function iso(date: Date): string {
@@ -130,7 +130,7 @@ export async function auditTrialStarted(
     trialStartedAt: row.trial_started_at,
     trialEndsAt: row.trial_ends_at,
     trialPeriodDays,
-    occurredAt: row.created_at,
+    occurredAt: consent?.acceptedAt ?? row.created_at,
     ...(consent ? {
       consentId: consent.consentId,
       termsHash: consent.termsHash,
