@@ -36,7 +36,9 @@ CREATE TABLE IF NOT EXISTS membership_trial_consent_acceptances (
   correlation_id TEXT NOT NULL,
   idempotency_key_hash TEXT NOT NULL CHECK (length(idempotency_key_hash) = 64),
   UNIQUE (subscriber_id, idempotency_key_hash),
-  UNIQUE (consent_id)
+  UNIQUE (consent_id),
+  UNIQUE (subscription_id),
+  UNIQUE (w06_audit_event_id)
 );
 
 CREATE INDEX IF NOT EXISTS ix_trial_consent_acceptances_subscriber
