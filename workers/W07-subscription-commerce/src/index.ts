@@ -1265,8 +1265,9 @@ export default {
         requireLayer(request)
         const terms = await createTrialTermsPostgres(
           getW07MembershipPostgresPool(runtimeEnv), principal, await readJsonBody(request),
+          request.headers.get('Idempotency-Key'),
         )
-        return json({ data: terms, requestId: crypto.randomUUID() }, 201)
+        return json({ data: terms, requestId: crypto.randomUUID() }, terms.replayed ? 200 : 201)
       }
       if (request.method === 'POST' && pathname === '/memberships/subscriptions/trial') {
         requireLayer(request)
