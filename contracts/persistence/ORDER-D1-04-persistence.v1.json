@@ -188,7 +188,6 @@
           "required": true,
           "allowed": [
             "CONTENT",
-            "SINGLE_ARTICLE",
             "MEMBERSHIP_PLAN",
             "DIGITAL_GOOD",
             "BUNDLE"
