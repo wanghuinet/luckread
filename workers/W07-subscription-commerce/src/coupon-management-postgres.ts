@@ -28,6 +28,8 @@ export type CouponDefinitionInput = Readonly<{
 
 export type CouponDefinitionResult = Readonly<{
   couponId: string
+  issuerType: CouponIssuerType
+  issuerId: string
   version: number
   definitionVersion: number
   status: CouponDefinitionStatus
@@ -36,6 +38,12 @@ export type CouponDefinitionResult = Readonly<{
   currency: string
   discountMethod: 'FIXED_AMOUNT' | 'PERCENT_BPS'
   discountValue: number
+  minimumSubtotalMinor: number
+  maximumRedemptions: number | null
+  perBuyerLimit: number
+  startsAt: string
+  endsAt: string
+  refundPolicy: 'NO_RESTORE'
   code: string | null
   codeAvailableOnce: boolean
   replayed: boolean
@@ -228,6 +236,8 @@ const toDefinitionResult = (
   replayed: boolean,
 ): CouponDefinitionResult => ({
   couponId: definition.coupon_id,
+  issuerType: definition.issuer_type,
+  issuerId: definition.issuer_id,
   version: version.coupon_version,
   definitionVersion: Number(definition.version),
   status: definition.status,
@@ -238,6 +248,12 @@ const toDefinitionResult = (
   discountValue: version.discount_method === 'FIXED_AMOUNT'
     ? Number(version.fixed_amount_minor)
     : Number(version.percentage_basis_points),
+  minimumSubtotalMinor: Number(version.minimum_subtotal_minor),
+  maximumRedemptions: version.maximum_redemptions === null ? null : Number(version.maximum_redemptions),
+  perBuyerLimit: version.per_buyer_limit,
+  startsAt: new Date(version.starts_at).toISOString(),
+  endsAt: new Date(version.ends_at).toISOString(),
+  refundPolicy: version.refund_policy,
   code,
   codeAvailableOnce: code !== null,
   replayed,
@@ -260,6 +276,23 @@ const readCurrent = async (
   const row = result.rows[0]
   if (!row) return null
   return { definition: row, version: row }
+}
+
+export async function getCouponDefinition(
+  db: W07WebhookPostgresPool,
+  couponIdInput: string,
+  ownerIdInput: string,
+): Promise<CouponDefinitionResult> {
+  const couponId = id(couponIdInput)
+  const ownerId = validatePrincipal(ownerIdInput)
+  return withTransaction(db, async (client) => {
+    const current = await readCurrent(client, couponId, false)
+    if (!current) throw new CouponReservationError('RESOURCE_NOT_FOUND', 404)
+    if (current.definition.issuer_type !== 'CREATOR' || current.definition.issuer_id !== ownerId) {
+      throw new CouponReservationError('PERMISSION_DENIED', 403)
+    }
+    return toDefinitionResult(current.definition, current.version, null, false)
+  })
 }
 
 export async function createCouponDefinition(
