@@ -14,8 +14,8 @@ INSERT INTO membership_trial_consent_snapshots (
 );
 
 INSERT INTO membership_trial_consent_acceptances (
-  acceptance_id, consent_id, subscriber_id, subscription_id, plan_id, terms_hash,
-  accepted_at, request_id, correlation_id, idempotency_key_hash
+  acceptance_id, consent_id, subscriber_id, subscription_id, w06_audit_event_id,
+  plan_id, terms_hash, accepted_at, request_id, correlation_id, idempotency_key_hash
 ) VALUES (
   'tca_' || repeat('e', 32), 'trc_' || repeat('a', 32),
   'trial_consent_verify_subscriber', 'sub_' || repeat('f', 64), 'plan_' || repeat('b', 64),
