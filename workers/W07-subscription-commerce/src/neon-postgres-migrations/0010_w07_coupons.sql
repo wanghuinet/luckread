@@ -2,7 +2,6 @@
 -- Regenerate with scripts/neon/generate-w07-coupons-postgres-migration.mjs.
 -- Source: migrations/0010_coupon_definitions_reservations.sql.
 -- Template: scripts/neon/templates/w07-coupons-postgres.sql.
-
 -- W07 D1-01 incremental migration: coupon versions and reservation saga state.
 BEGIN;
 
