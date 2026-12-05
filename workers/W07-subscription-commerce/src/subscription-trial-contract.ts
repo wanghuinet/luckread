@@ -39,7 +39,11 @@ export type TrialSubscriptionRow = Readonly<{
 }>;
 
 export type TrialEnv = Readonly<{ W06_GOVERNANCE?: Fetcher }>;
-export type TrialDependencies = Readonly<{ now?: () => Date; expectedPlanVersion?: number }>;
+export type TrialDependencies = Readonly<{
+  now?: () => Date
+  expectedPlanVersion?: number
+  consent?: Readonly<{ consentId: string; termsHash: string; acceptanceId: string; acceptedAt: string; requestId: string; correlationId: string }>
+}>;
 
 export function iso(date: Date): string {
   if (!(date instanceof Date) || !Number.isFinite(date.getTime())) {
@@ -110,6 +114,7 @@ export async function auditTrialStarted(
   env: TrialEnv,
   row: TrialSubscriptionRow,
   trialPeriodDays: number,
+  consent?: TrialDependencies['consent'],
 ): Promise<void> {
   if (!env.W06_GOVERNANCE || !row.trial_started_at || !row.trial_ends_at) {
     throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
@@ -126,6 +131,12 @@ export async function auditTrialStarted(
     trialEndsAt: row.trial_ends_at,
     trialPeriodDays,
     occurredAt: row.created_at,
+    ...(consent ? {
+      consentId: consent.consentId,
+      termsHash: consent.termsHash,
+      acceptanceId: consent.acceptanceId,
+      consentAcceptedAt: consent.acceptedAt,
+    } : {}),
   };
   try {
     const response = await env.W06_GOVERNANCE.fetch(new Request(
@@ -135,8 +146,8 @@ export async function auditTrialStarted(
         headers: {
           'X-LuckRead-Caller': 'W07',
           'X-LuckRead-Transport-Version': '1.0',
-          'X-LuckRead-Correlation-Id': 'subscription-trial:' + row.subscription_id,
-          'X-LuckRead-Request-Id': 'req_' + row.subscription_id.slice('sub_'.length),
+          'X-LuckRead-Correlation-Id': consent?.correlationId ?? ('subscription-trial:' + row.subscription_id),
+          'X-LuckRead-Request-Id': consent?.requestId ?? ('req_' + row.subscription_id.slice('sub_'.length)),
           'X-LuckRead-Principal-User-Id': row.subscriber_id,
           'content-type': 'application/json; charset=utf-8',
         },
