@@ -107,6 +107,7 @@ describe('native PostgreSQL subscription trial runtime', () => {
     const consent = {
       consentId: 'trc_' + 'b'.repeat(32),
       termsHash: 'c'.repeat(64),
+      buyerMarketCode: 'US-CA',
       acceptanceId: 'tca_' + 'd'.repeat(32),
       w06AuditEventId: 'evt_subscription_trial_started_' + subscriptionId,
       acceptedAt: '2026-11-18T12:00:01.000Z',
@@ -134,6 +135,7 @@ describe('native PostgreSQL subscription trial runtime', () => {
       eventId: consent.w06AuditEventId,
       consentId: consent.consentId,
       termsHash: consent.termsHash,
+      buyerMarketCode: consent.buyerMarketCode,
       acceptanceId: consent.acceptanceId,
       consentAcceptedAt: consent.acceptedAt,
     })
