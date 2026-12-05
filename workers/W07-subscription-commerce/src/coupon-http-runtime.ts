@@ -88,7 +88,7 @@ export async function handleCouponManagementRequest(
   const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
   if (!/^L[3-8]$/.test(layer)) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
   const creatorId = request.headers.get('X-LuckRead-Verified-Creator-Id')?.trim() ?? ''
-  if (!creatorId || creatorId !== actorId) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+  if (!creatorId) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
 
   const pool = getW07MembershipPostgresPool(env)
   const requestId = request.headers.get('X-LuckRead-Request-Id')?.trim() ||
