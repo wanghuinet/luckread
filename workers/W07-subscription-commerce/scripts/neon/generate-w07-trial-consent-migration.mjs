@@ -14,6 +14,7 @@ const requiredSource = [
   'membership_trial_consent_acceptances',
   'membership_trial_consent_snapshots_immutable_update',
   'membership_trial_consent_acceptances_immutable_update',
+  'w06_audit_event_id',
 ]
 for (const token of requiredSource) {
   if (!source.includes(token)) throw new Error('W07 trial consent source migration missing: ' + token)
