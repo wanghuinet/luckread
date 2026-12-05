@@ -30,6 +30,125 @@
         "workers/W02-identity/src/account/account-state-transition.test.ts",
         "docs/change-control/CC-MAPPING-0-AUTH-013-PUBLIC-HTTP-E2E-SUCCESS-2026-09-29.md"
       ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "actionId": "createOwnSingleArticleOffer",
+      "permissionIds": [
+        "article.offer.create.own"
+      ],
+      "scope": "creator_own_offer",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/creator/articles/[contentId]/offers/route.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "actionId": "getActiveSingleArticleOffer",
+      "permissionIds": [],
+      "scope": "public_active_offer_read",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/article-offers/[offerId]/route.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "actionId": "publishOwnSingleArticleOffer",
+      "permissionIds": [
+        "article.offer.publish.own"
+      ],
+      "scope": "creator_own_offer",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/publish/route.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "actionId": "reviseOwnSingleArticleOffer",
+      "permissionIds": [
+        "article.offer.update.own"
+      ],
+      "scope": "creator_own_offer",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/route.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-03",
+      "actionId": "submitSingleArticleRights",
+      "permissionIds": [
+        "rights_commercial_license.submit"
+      ],
+      "scope": "creator_own_rights_submission",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/submit-rights/route.ts",
+        "workers/W06-governance/src/rights-commercial-license-store-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "MON-010",
+      "domainId": "D1-01",
+      "actionId": "suspendSingleArticleOffer",
+      "permissionIds": [
+        "article.offer.suspend.own"
+      ],
+      "scope": "creator_own_offer",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/suspend/route.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-002",
+      "domainId": "D1-04",
+      "actionId": "createCommerceOrder",
+      "permissionIds": [
+        "order.create"
+      ],
+      "scope": "buyer_own_order",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-002",
+      "domainId": "D1-04",
+      "actionId": "getCommerceOrder",
+      "permissionIds": [
+        "order.read"
+      ],
+      "scope": "buyer_own_order",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts"
+      ]
     }
   ]
 }

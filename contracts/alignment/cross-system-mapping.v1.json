@@ -4648,19 +4648,51 @@
     },
     {
       "featureId": "MON-010",
-      "status": "UNRESOLVED",
-      "apiOperationIds": [],
-      "entityIds": [],
+      "status": "PARTIAL",
+      "apiOperationIds": [
+        "getActiveSingleArticleOffer",
+        "createOwnSingleArticleOffer",
+        "reviseOwnSingleArticleOffer",
+        "publishOwnSingleArticleOffer",
+        "submitSingleArticleRights",
+        "suspendSingleArticleOffer"
+      ],
+      "entityIds": [
+        "ENT-ENTITLEMENT-GRANT",
+        "ENT-ORDER-LINE"
+      ],
       "payloadCollections": [],
-      "codeEvidenceRefs": [],
+      "codeEvidenceRefs": [
+        "workers/W01-payload/src/app/api/v1/article-offers/[offerId]/route.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts",
+        "workers/W01-payload/src/app/api/v1/creator/articles/[contentId]/offers/route.ts",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/publish/route.ts",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/submit-rights/route.ts",
+        "workers/W06-governance/src/rights-commercial-license-store-postgres.ts",
+        "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/suspend/route.ts",
+        "workers/W07-subscription-commerce/src/order-item-resolution.ts",
+        "workers/W07-subscription-commerce/src/paid-membership-order-fulfillment.ts",
+        "workers/W07-subscription-commerce/src/refund-source-grant-reconciliation.ts",
+        "workers/W03-content/src/content-runtime.ts"
+      ],
       "evidence": [
         "contracts/alignment/mapping-batches/B13-B15-creator-membership-commerce.v1.json",
         "contracts/alignment/mapping-batches/MON-001-011-PAY-001-013-real-evidence-reconciliation.v1.md",
-        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md"
+        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md",
+        "contracts/api/feature-api-operation-registry.v1.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
       ],
       "blockers": [
-        "Canonical Mapping record is materialized; API/Entity/Field/Persistence/Runtime mapping remains unresolved and must be closed in downstream reconciliation."
-      ]
+        "ArticleOffer has D1-01 PostgreSQL implementation and migration source, but no canonical ENT-ARTICLE-OFFER entity/field/persistence registration has been admitted.",
+        "The event contract is documented, but durable single-article offer/order event publication, W10 delivery, retry and recovery evidence are not yet admitted.",
+        "PAY-002 MARKET-ADMISSION-01 and EVIDENCE-REGISTRY-01 remain pending; trusted edge market assertion, creator/territory seller qualification, tax and PSP qualification must be evidenced separately for single-article purchases.",
+        "Exact-commit executable Evidence Registry admission and production schema/runtime release evidence remain outstanding; no production DDL, order writes or market activation is authorized."
+      ],
+      "securityIds": []
     },
     {
       "featureId": "MON-011",
@@ -5293,18 +5325,46 @@
     },
     {
       "featureId": "PAY-002",
-      "status": "UNRESOLVED",
-      "apiOperationIds": [],
-      "entityIds": [],
+      "status": "PARTIAL",
+      "apiOperationIds": [
+        "createCommerceOrder",
+        "getCommerceOrder"
+      ],
+      "entityIds": [
+        "ENT-ORDER",
+        "ENT-ORDER-LINE"
+      ],
       "payloadCollections": [],
-      "codeEvidenceRefs": [],
+      "codeEvidenceRefs": [
+        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
+        "workers/W07-subscription-commerce/src/order-item-resolution.ts",
+        "workers/W07-subscription-commerce/src/order-item-resolution-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/paid-membership-order-fulfillment.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.test.ts"
+      ],
       "evidence": [
         "contracts/alignment/mapping-batches/B13-B15-creator-membership-commerce.v1.json",
         "contracts/alignment/mapping-batches/MON-001-011-PAY-001-013-real-evidence-reconciliation.v1.md",
-        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md"
+        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md",
+        "contracts/api/feature-api-operation-registry.v1.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
       ],
       "blockers": [
-        "Canonical Mapping record is materialized; API/Entity/Field/Persistence/Runtime mapping remains unresolved and must be closed in downstream reconciliation."
+        "Order/OrderLine contracts and PostgreSQL implementation/tests exist, but canonical field/persistence and exact-commit runtime evidence remain unadmitted; source-level and rehearsal evidence do not authorize remote schema application or production order writes.",
+        "PAY-002 MARKET-ADMISSION-01 and EVIDENCE-REGISTRY-01 remain PENDING. Membership buyer-market evidence does not by itself admit single-article creator/offer/territory transactions; trusted edge market, seller, tax and PSP evidence are separate.",
+        "Durable commerce event publication, W10 delivery/retry/recovery and corresponding event registry evidence remain unadmitted.",
+        "No production DDL, payment activation or production order writes are authorized by this mapping."
+      ],
+      "securityIds": [
+        "order.create",
+        "order.read"
       ]
     },
     {
