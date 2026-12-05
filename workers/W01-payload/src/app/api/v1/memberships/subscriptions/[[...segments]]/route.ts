@@ -264,7 +264,8 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
       parts[1] === 'change-plan' && parts[2] === 'schedule'
     const isBillingIntervalSchedule = request.method === 'POST' && parts.length === 3 &&
       parts[1] === 'change-plan' && parts[2] === 'interval-schedule'
-    const isTrialStart = request.method === 'POST' && parts.length === 1 && parts[0] === 'trial'\n    const isTrialTerms = request.method === 'POST' && parts.length === 2 && parts[0] === 'trial' && parts[1] === 'terms'
+    const isTrialStart = request.method === 'POST' && parts.length === 1 && parts[0] === 'trial'
+    const isTrialTerms = request.method === 'POST' && parts.length === 2 && parts[0] === 'trial' && parts[1] === 'terms'
     const isSubscriptionLifecycle = request.method === 'POST' && parts.length === 2 &&
       ['cancel', 'pause', 'resume'].includes(parts[1]!)
     if (request.method === 'POST') {

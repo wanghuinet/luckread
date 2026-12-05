@@ -63,7 +63,7 @@ function isMembershipPlan(value: unknown): value is ActiveMembershipPlan {
       item.offerKind === 'FOUNDING' && Number.isSafeInteger(item.foundingCapacity) &&
       Number(item.foundingCapacity) >= 1 && Number(item.foundingCapacity) <= 2_147_483_647) &&
     typeof item.currency === 'string' && /^[A-Z]{3}$/.test(item.currency) &&
-    (item.trialPeriodDays === undefined || (Number.isSafeInteger(item.trialPeriodDays) && item.trialPeriodDays >= 0 && item.trialPeriodDays <= 30)) &&
+    (item.trialPeriodDays === undefined || item.trialPeriodDays === null || (typeof item.trialPeriodDays === 'number' && Number.isSafeInteger(item.trialPeriodDays) && item.trialPeriodDays >= 0 && item.trialPeriodDays <= 30)) &&
     Array.isArray(item.benefits) && item.benefits.length <= 20 &&
     item.benefits.every((benefit) => typeof benefit === 'string' && benefit.trim() === benefit &&
       benefit.length > 0 && benefit.length <= 180) &&

@@ -2937,7 +2937,8 @@ paths:
     post:
       tags: [Users]
       summary: Accept trial terms and start a creator-configured free trial
-      Requires the exact server-issued consentId and termsHash and explicit acceptAutoConversion=true. Before a new trial activation, W07 rechecks the snapshotted buyer market and requires buyerMarketResolution.evidenceStatus=SERVER_RESOLVED; DECLARED_UNVERIFIED fails closed. An already-created non-PENDING idempotent replay does not create another subscription or Grant. The immutable consent must be unexpired and match the current plan version. The trial uses the disclosed start/end timestamps; no Order, PaymentIntent or immediate charge is created. At trial end, W07 may convert only when the immutable consent and an active payment mandate both exist.
+      description: >-
+        Requires the exact server-issued consentId and termsHash and explicit acceptAutoConversion=true. Before a new trial activation, W07 rechecks the snapshotted buyer market and requires buyerMarketResolution.evidenceStatus=SERVER_RESOLVED; DECLARED_UNVERIFIED fails closed. An already-created non-PENDING idempotent replay does not create another subscription or Grant. The immutable consent must be unexpired and match the current plan version. The trial uses the disclosed start/end timestamps; no Order, PaymentIntent or immediate charge is created. At trial end, W07 may convert only when the immutable consent and an active payment mandate both exist.
       operationId: startSubscriptionTrial
       parameters:
         - $ref: '#/components/parameters/IdempotencyKeyRequired'

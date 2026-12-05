@@ -73,7 +73,7 @@ export type ActiveMembershipPlan = {
   offerKind: 'STANDARD' | 'FOUNDING';
   foundingCapacity: number | null;
   currency: string;
-  trialPeriodDays?: number;
+  trialPeriodDays?: number | null;
   benefits: string[];
   createdAt: string;
   updatedAt: string;

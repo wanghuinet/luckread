@@ -1646,6 +1646,9 @@ export default {
         const result = await listSubscriptions(membershipReadStore, principal, requestedLimit, requestedPage)
         return json({ data: result, requestId: crypto.randomUUID() })
       }
+      if (typeof operation.subscriptionId !== 'string' || !operation.subscriptionId) {
+        throw new SubscriptionRuntimeError('RESOURCE_NOT_FOUND', 404)
+      }
       const membershipReadStore = getW07MembershipPostgresPool(runtimeEnv)
       const result = await getSubscription(membershipReadStore, principal, operation.subscriptionId)
       return json({ data: result, requestId: crypto.randomUUID() }, 200, result.etag)

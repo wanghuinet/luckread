@@ -219,7 +219,7 @@ export async function acceptTrialTermsPostgres(
       try {
         const replay = await pool.query(
           `SELECT a.acceptance_id, a.subscription_id, a.w06_audit_event_id, a.consent_id, a.terms_hash, a.accepted_at,
-            a.request_id, a.correlation_id, s.plan_id, s.plan_version, s.trial_started_at, s.trial_ends_at
+            a.request_id, a.correlation_id, s.plan_id, s.plan_version, s.buyer_market_code, s.trial_started_at, s.trial_ends_at
            FROM membership_trial_consent_acceptances a
            INNER JOIN membership_trial_consent_snapshots s ON s.consent_id = a.consent_id
            WHERE a.subscriber_id = $1 AND a.idempotency_key_hash = $2 LIMIT 1`,

@@ -52,6 +52,8 @@ DECLARE
     'article_offer_idempotency_receipts',
     'article_offer_audit',
     'membership_subscription_lifecycle_operation_receipts',
+    'membership_trial_consent_acceptances',
+    'membership_trial_consent_snapshots',
     'membership_subscriptions',
     'creator_applications',
     'creators',
