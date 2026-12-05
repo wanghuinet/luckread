@@ -1292,7 +1292,11 @@ export default {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
         }
         const marketData = (marketPayload as { data: Record<string, unknown> }).data
-        if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode) {
+        const marketResolution = marketData.buyerMarketResolution
+        if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode ||
+            !marketResolution || typeof marketResolution !== 'object' || Array.isArray(marketResolution) ||
+            (marketResolution as Record<string, unknown>).evidenceStatus !== 'SERVER_RESOLVED' ||
+            (marketResolution as Record<string, unknown>).marketCode !== buyerMarketCode) {
           throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
         }
         const terms = await createTrialTermsPostgres(
@@ -1355,7 +1359,11 @@ export default {
             throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
           }
           const marketData = (marketPayload as { data: Record<string, unknown> }).data
-          if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode) {
+          const marketResolution = marketData.buyerMarketResolution
+          if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode ||
+              !marketResolution || typeof marketResolution !== 'object' || Array.isArray(marketResolution) ||
+              (marketResolution as Record<string, unknown>).evidenceStatus !== 'SERVER_RESOLVED' ||
+              (marketResolution as Record<string, unknown>).marketCode !== buyerMarketCode) {
             throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
           }
         }
