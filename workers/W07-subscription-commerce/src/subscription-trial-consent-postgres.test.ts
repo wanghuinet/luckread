@@ -43,7 +43,7 @@ describe('Phase 5A trial terms and explicit consent', () => {
       trialPeriodDays: 7, trialStartsAt: nowIso, trialEndsAt,
       firstChargeAt: trialEndsAt, firstChargeAmountMinor: 1200,
       currency: 'USD', billingInterval: 'MONTHLY',
-      automaticConversion: true, replayed: undefined,
+      automaticConversion: true,
     })
     expect(terms.termsHash).toMatch(/^[a-f0-9]{64}$/)
     expect(f.calls[2]?.sql).toContain('INSERT INTO membership_trial_consent_snapshots')
