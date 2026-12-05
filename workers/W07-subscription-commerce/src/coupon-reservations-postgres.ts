@@ -286,6 +286,7 @@ export async function getCouponReservationForVerifiedPayment(
   membershipDb: W07WebhookPostgresPool,
   paymentIdInput: string,
   merchantIdInput: string,
+  expectedPaymentStates: readonly string[] = ['succeeded', 'failed', 'cancelled', 'expired'],
 ): Promise<CouponReservation | null> {
   const paymentId = requireBoundedId(paymentIdInput)
   const merchantId = requireBoundedId(merchantIdInput)
@@ -310,37 +311,51 @@ export async function getCouponReservationForVerifiedPayment(
     [paymentId, merchantId],
   )
   if (finance.rows.length === 0) return null
-  if (finance.rows.length !== 1) throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
-  const row = finance.rows[0]!
-  const paymentAmount = Number(row.payment_amount_minor)
-  const orderTotal = Number(row.order_total_minor)
-  if (row.payment_id !== paymentId || !Number.isSafeInteger(paymentAmount) || paymentAmount < 1 ||
-      paymentAmount !== orderTotal || row.payment_currency !== row.order_currency ||
-      !/^[A-Z]{3}$/.test(row.order_currency)) {
+  const first = finance.rows[0]!
+  const paymentAmount = Number(first.payment_amount_minor)
+  const orderTotal = Number(first.order_total_minor)
+  if (first.payment_id !== paymentId || !expectedPaymentStates.includes(first.payment_status) ||
+      !Number.isSafeInteger(paymentAmount) || paymentAmount < 1 || paymentAmount !== orderTotal ||
+      first.payment_currency !== first.order_currency || !/^[A-Z]{3}$/.test(first.order_currency) ||
+      finance.rows.some((row) => row.payment_id !== first.payment_id || row.order_id !== first.order_id ||
+        row.customer_id !== first.customer_id || row.payment_status !== first.payment_status ||
+        row.payment_amount_minor !== first.payment_amount_minor || row.payment_currency !== first.payment_currency ||
+        row.order_status !== first.order_status || row.order_total_minor !== first.order_total_minor ||
+        row.order_currency !== first.order_currency)) {
     throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
   }
-  let snapshot: unknown
-  try { snapshot = JSON.parse(row.item_snapshot_json) as unknown }
-  catch { throw new CouponReservationError('INTEGRITY_VIOLATION', 500) }
-  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+  const couponSnapshots: Record<string, unknown>[] = []
+  for (const row of finance.rows) {
+    let snapshot: unknown
+    try { snapshot = JSON.parse(row.item_snapshot_json) as unknown }
+    catch { throw new CouponReservationError('INTEGRITY_VIOLATION', 500) }
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+      throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+    }
+    const coupon = (snapshot as Record<string, unknown>).luckreadCoupon
+    if (coupon !== undefined) {
+      if (!coupon || typeof coupon !== 'object' || Array.isArray(coupon)) {
+        throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+      }
+      couponSnapshots.push(coupon as Record<string, unknown>)
+    }
+  }
+  if (couponSnapshots.length === 0) return null
+  if (couponSnapshots.length !== 1 || finance.rows.length !== 1 ||
+      typeof couponSnapshots[0]!.reservationId !== 'string') {
     throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
   }
-  const coupon = (snapshot as Record<string, unknown>).luckreadCoupon
-  if (coupon === undefined) return null
-  if (!coupon || typeof coupon !== 'object' || Array.isArray(coupon) ||
-      typeof (coupon as Record<string, unknown>).reservationId !== 'string') {
-    throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
-  }
-  const reservationId = (coupon as Record<string, unknown>).reservationId as string
-  const reservation = await getCouponReservationForOrder(membershipDb, row.customer_id, row.order_id)
+  const coupon = couponSnapshots[0]!
+  const reservationId = coupon.reservationId as string
+  const reservation = await getCouponReservationForOrder(membershipDb, first.customer_id, first.order_id)
   if (!reservation || reservation.reservationId !== reservationId ||
-      reservation.orderId !== row.order_id || reservation.buyerId !== row.customer_id ||
-      reservation.couponId !== (coupon as Record<string, unknown>).couponId ||
-      reservation.couponVersion !== (coupon as Record<string, unknown>).couponVersion ||
-      reservation.discountMinor !== (coupon as Record<string, unknown>).discountMinor ||
-      reservation.subtotalMinor !== (coupon as Record<string, unknown>).subtotalMinor ||
-      reservation.currency !== (coupon as Record<string, unknown>).currency ||
-      reservation.marketCode !== (coupon as Record<string, unknown>).marketCode) {
+      reservation.orderId !== first.order_id || reservation.buyerId !== first.customer_id ||
+      reservation.couponId !== coupon.couponId ||
+      reservation.couponVersion !== coupon.couponVersion ||
+      reservation.discountMinor !== coupon.discountMinor ||
+      reservation.subtotalMinor !== coupon.subtotalMinor ||
+      reservation.currency !== coupon.currency ||
+      reservation.marketCode !== coupon.marketCode) {
     throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
   }
   return reservation
