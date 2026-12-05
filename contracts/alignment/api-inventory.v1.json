@@ -2803,7 +2803,7 @@
       "featureIds": [
         "MON-004"
       ],
-      "schemaRef": "",
+      "schemaRef": "contracts/openapi/v1/openapi.yaml#/paths/~1memberships~1subscriptions~1trial/post/requestBody",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/memberships/subscriptions/trial",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
@@ -2812,7 +2812,9 @@
         "workers/W07-subscription-commerce/src/subscription-trial-consent-postgres.ts",
         "workers/W07-subscription-commerce/src/subscription-trial-postgres.ts",
         "workers/W07-subscription-commerce/src/subscription-renewal-outcome-postgres.ts",
-        "workers/W06-governance/src/index.ts"
+        "workers/W06-governance/src/index.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-contract.ts"
       ]
     },
     {
@@ -2832,7 +2834,8 @@
         "contracts/api/api-inventory.v1.json",
         "workers/W01-payload/src/app/api/v1/memberships/subscriptions/[[...segments]]/route.ts",
         "workers/W07-subscription-commerce/src/subscription-trial-consent-postgres.ts",
-        "workers/W06-governance/src/index.ts"
+        "workers/W06-governance/src/index.ts",
+        "workers/W07-subscription-commerce/src/index.ts"
       ]
     },
     {
