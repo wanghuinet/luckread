@@ -1,4 +1,4 @@
-name: AUTH-013 W02 Publication Fanout PostgreSQL 18 CI
+name: AUTH-013 W02 Publication Fanout CI
 
 on:
   push:
@@ -31,7 +31,6 @@ permissions:
 
 jobs:
   publication-fanout:
-    name: Rehearse AUTH-013 publisher against disposable PostgreSQL 18
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
