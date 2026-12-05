@@ -29,6 +29,7 @@ export type CouponDefinitionInput = Readonly<{
 export type CouponDefinitionResult = Readonly<{
   couponId: string
   version: number
+  definitionVersion: number
   status: CouponDefinitionStatus
   productType: CouponProductType
   scopeRef: string
@@ -46,7 +47,7 @@ type CouponDefinitionRow = Readonly<{
   issuer_id: string
   current_version: number
   status: CouponDefinitionStatus
-  version: number
+  version: number | string
   code_digest: string
 }>
 
@@ -228,6 +229,7 @@ const toDefinitionResult = (
 ): CouponDefinitionResult => ({
   couponId: definition.coupon_id,
   version: version.coupon_version,
+  definitionVersion: Number(definition.version),
   status: definition.status,
   productType: version.product_type,
   scopeRef: version.scope_ref,
@@ -387,7 +389,7 @@ export async function reviseCouponDefinition(
   return withTransaction(db, async (client) => {
     const current = await readCurrent(client, couponId, true)
     if (!current) throw new CouponReservationError('RESOURCE_NOT_FOUND', 404)
-    if (current.definition.version !== expectedVersion ||
+    if (Number(current.definition.version) !== expectedVersion ||
         ['EXPIRED', 'REVOKED'].includes(current.definition.status)) {
       throw new CouponReservationError('CONFLICT', 409)
     }
@@ -424,12 +426,12 @@ async function changeCouponStatus(
     const updated = await client.query<CouponDefinitionRow>(
       'UPDATE coupon_definitions SET status=$2, version=version+1, updated_at=$3 ' +
       'WHERE coupon_id=$1 AND version=$4 RETURNING coupon_id, issuer_type, issuer_id, current_version, status, version, code_digest',
-      [couponId, nextStatus, receipt.now.toISOString(), current.definition.version],
+      [couponId, nextStatus, receipt.now.toISOString(), Number(current.definition.version)],
     )
     if (updated.rowCount !== 1 || !updated.rows[0]) throw new CouponReservationError('CONFLICT', 409)
     await appendOperationReceipt(client, {
       ...receipt, couponId, couponVersion: current.version.coupon_version, operation,
-      metadata: { previousStatus: current.definition.status, status: nextStatus, version: updated.rows[0].version },
+      metadata: { previousStatus: current.definition.status, status: nextStatus, definitionVersion: Number(updated.rows[0].version) },
     })
     return toDefinitionResult(updated.rows[0], current.version, null, false)
   })
