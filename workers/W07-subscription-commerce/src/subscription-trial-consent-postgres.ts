@@ -215,7 +215,7 @@ export async function acceptTrialTermsPostgres(
     if (code === '23505') {
       try {
         const replay = await pool.query(
-          `SELECT a.acceptance_id, a.subscription_id, a.consent_id, a.terms_hash, a.accepted_at,
+          `SELECT a.acceptance_id, a.subscription_id, a.w06_audit_event_id, a.consent_id, a.terms_hash, a.accepted_at,
             a.request_id, a.correlation_id, s.plan_id, s.plan_version, s.trial_started_at, s.trial_ends_at
            FROM membership_trial_consent_acceptances a
            INNER JOIN membership_trial_consent_snapshots s ON s.consent_id = a.consent_id
@@ -226,7 +226,7 @@ export async function acceptTrialTermsPostgres(
         if (row && row.consent_id === body.consentId && row.terms_hash === body.termsHash && row.plan_id === body.planId) {
           return {
             acceptanceId: String(row.acceptance_id), subscriptionId: String(row.subscription_id),
-            consentId: String(row.consent_id), termsHash: String(row.terms_hash), planId: String(row.plan_id),
+            w06AuditEventId: String(row.w06_audit_event_id), consentId: String(row.consent_id), termsHash: String(row.terms_hash), planId: String(row.plan_id),
             planVersion: Number(row.plan_version), trialStartedAt: String(row.trial_started_at),
             trialEndsAt: String(row.trial_ends_at), acceptedAt: new Date(String(row.accepted_at)).toISOString(),
             requestId: String(row.request_id), correlationId: String(row.correlation_id), replayed: true,
