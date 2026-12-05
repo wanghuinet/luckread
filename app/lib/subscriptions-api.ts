@@ -137,6 +137,8 @@ export type SubscriptionTrialTerms = {
   trialEndsAt: string;
   firstChargeAt: string;
   firstChargeAmountMinor: number;
+  firstChargeAmountBasis: 'PRE_TAX';
+  firstChargeTaxDisclosure: string;
   currency: string;
   billingInterval: 'MONTHLY' | 'YEARLY';
   renewalCadence: 'MONTHLY' | 'YEARLY';
