@@ -24,6 +24,7 @@ import {
   isFoundingReservationActiveForOrder,
   withActiveFoundingReservationLock,
 } from './founding-offer-reservations-postgres.js';
+import { getCouponReservationForOrder, withActiveCouponReservationLock } from './coupon-reservations-postgres.js';
 import {
   getW07MembershipPostgresPool,
   type W07MembershipDatabaseRuntimeEnv,
@@ -168,12 +169,15 @@ export async function handleCommercePaymentIntentRequest(
     const pool = (dependencies.getPostgresPool ?? getW07PaymentWebhookPostgresPool)(env);
     if (!pool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
     const foundingReservationId = await getFoundingReservationIdForOrder(pool, customerId, route.orderId);
-    const membershipPool = foundingReservationId
-      ? (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env)
-      : undefined;
-    if (foundingReservationId && (!membershipPool || !await isFoundingReservationActiveForOrder(
+    const membershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
+    if (!membershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
+    const couponReservation = await getCouponReservationForOrder(membershipPool, customerId, route.orderId);
+    if (couponReservation && couponReservation.state !== 'ORDER_ATTACHED') {
+      return errorResponse(409, 'INVALID_STATE', 'Coupon reservation is not eligible for a new payment attempt');
+    }
+    if (foundingReservationId && !await isFoundingReservationActiveForOrder(
       membershipPool, pool, foundingReservationId, route.orderId,
-    ))) {
+    )) {
       return errorResponse(409, 'INVALID_STATE', 'Founding membership reservation has expired or is no longer active');
     }
     const createAttempt = dependencies.createAttempt ?? createPaymentAttemptPostgres;
@@ -189,16 +193,26 @@ export async function handleCommercePaymentIntentRequest(
         ...(reservationExpired ? { allowCreate: false } : {}),
       },
     );
-    const attempt: PaymentAttemptCreation = foundingReservationId && membershipPool
+    const createAttemptWithCouponLock = couponReservation
+      ? (reservationExpired = false) => withActiveCouponReservationLock(
+          membershipPool,
+          couponReservation.reservationId,
+          route.orderId,
+          (couponExpired) => createAttemptWhileEligible(reservationExpired || couponExpired),
+          new Date(),
+          (result) => result.replayed === true,
+        )
+      : createAttemptWhileEligible;
+    const attempt: PaymentAttemptCreation = foundingReservationId
       ? await withActiveFoundingReservationLock(
           membershipPool,
           foundingReservationId,
           route.orderId,
-          createAttemptWhileEligible,
+          createAttemptWithCouponLock,
           new Date(),
           (result) => result.replayed === true,
         )
-      : await createAttemptWhileEligible();
+      : await createAttemptWithCouponLock();
 
     // Recheck after the finance attempt is durably created. This closes the
     // expiry/reconciliation race between the first eligibility read and attempt
@@ -207,6 +221,13 @@ export async function handleCommercePaymentIntentRequest(
       membershipPool, pool, foundingReservationId, route.orderId,
     ))) {
       return errorResponse(409, 'INVALID_STATE', 'Founding membership reservation is no longer active');
+    }
+    if (couponReservation) {
+      const currentCouponReservation = await getCouponReservationForOrder(membershipPool, customerId, route.orderId)
+      if (!currentCouponReservation || currentCouponReservation.reservationId !== couponReservation.reservationId ||
+          currentCouponReservation.state !== 'ORDER_ATTACHED') {
+        return errorResponse(409, 'INVALID_STATE', 'Coupon reservation is no longer active')
+      }
     }
 
     if (!['INITIATING', 'requires_payment_method', 'requires_confirmation'].includes(attempt.payment.status)) {
