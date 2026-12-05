@@ -15,6 +15,9 @@ import {
 } from './paid-membership-order-fulfillment.js';
 import type { BillingDocumentDto } from './billing-contracts.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
+import { createW03ContentWorker } from '../../W03-content/src/index.js';
+import { enforceCurrentSingleArticleRightsForAccess } from './single-article-rights-access.js';
+import { verifyHyperswitchWebhookSignature } from './hyperswitch-webhook-signature.js';
 
 const SECRET = 'hyperswitch-webhook-test-secret';
 const MERCHANT = 'merchant_test';
@@ -264,6 +267,231 @@ function paymentEvent(
 }
 
 describe('W07 Hyperswitch webhook HTTP receiver', () => {
+  it('runs a signed single-article payment through W07 grant fulfillment and W03 body/media access', async () => {
+    const paymentId = 'pay_' + 'q'.repeat(26)
+    const orderId = 'ord_' + 'r'.repeat(24)
+    const lineId = 'oli_' + 's'.repeat(24)
+    const offerId = 'aof_' + 'a'.repeat(64)
+    const contentId = 'article_paid_01'
+    const creatorId = 'creator_paid_01'
+    const buyerId = 'reader_paid_01'
+    const confirmedAt = '2026-12-05T08:00:00.000Z'
+    const bodyRef = 'https://img.luckread.com/private/article-paid-body.json'
+    const mediaUrl = 'https://img.luckread.com/private/article-paid-media.png'
+    const snapshot = {
+      offerId, offerVersion: 1, contentId, contentVersion: '7',
+      creatorId, sellerRole: 'CREATOR', sellerId: creatorId,
+      entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
+      priceMinor: 499, currency: 'USD', territoryCodes: ['US'],
+      rightsDecisionId: 'rights_decision_paid_01', rightsDecisionVersion: 4,
+      priceDecisionRef: null,
+      luckreadMarketAdmission: {
+        marketCode: 'US-CA', productType: 'PAID_ARTICLE',
+        buyerMarketResolution: {
+          marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION',
+          evidenceStatus: 'SERVER_RESOLVED', resolvedAt: confirmedAt,
+        },
+      },
+    }
+    const paymentRow = {
+      payment_id: paymentId, order_id: orderId, customer_id: buyerId,
+      provider: 'hyperswitch', merchant_id: MERCHANT, payment_status: 'succeeded',
+      amount_minor: 499, payment_currency: 'USD', order_status: 'CONFIRMED',
+      order_currency: 'USD', total_minor: 499, confirmed_at: confirmedAt,
+    }
+    const lineRow = {
+      order_line_id: lineId, item_type: 'SINGLE_ARTICLE', item_ref: offerId,
+      item_version: '1', quantity: 1, unit_amount_minor: 499,
+      line_total_minor: 499, item_snapshot_json: JSON.stringify(snapshot),
+    }
+    const financePool = {
+      async query<T>(sql: string) {
+        if (sql.includes('FROM payments AS p')) return { rows: [paymentRow] as T[] }
+        if (sql.includes('FROM order_lines')) return { rows: [lineRow] as T[] }
+        return { rows: [] as T[] }
+      },
+    } as unknown as W07WebhookPostgresPool
+    const createdGrants: Array<Record<string, unknown>> = []
+    const membershipPool = {
+      async query<T>(sql: string) {
+        if (sql.includes('FROM membership_entitlement_grants')) {
+          return {
+            rows: createdGrants.map(grant => ({
+              grant_id: grant.grantId,
+              source_id: grant.sourceId,
+              version: 1,
+              status: grant.status,
+              owner_id: grant.ownerId,
+              source_type: grant.sourceType,
+            })) as T[],
+          }
+        }
+        return { rows: [] as T[] }
+      },
+    } as unknown as W07WebhookPostgresPool
+    const w06 = {
+      fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+        const forwarded = input instanceof Request ? input : new Request(input, init)
+        const body = await forwarded.json() as Record<string, unknown>
+        return Response.json({ data: {
+          verified: true,
+          decisionId: 'rights_decision_paid_01',
+          requestVersion: 4,
+          workRef: contentId,
+          contentVersion: 7,
+          licensorRef: creatorId,
+          useCase: 'SINGLE_ARTICLE_SALE',
+          territoryCode: body.territoryCode,
+        } })
+      },
+    }
+
+    const f = fixture({ result: receipt('APPLIED'), syncResult: { cycleId: '', outcome: 'NO_RENEWAL_CYCLE' } })
+    f.dependencies.receivePaymentWebhookPostgres = async (pool, input) => {
+      f.postgresPaymentCalls.push({ pool, input })
+      const valid = await verifyHyperswitchWebhookSignature(input.rawBody, input.signatureHeader, SECRET)
+      if (!valid) throw new PaymentPersistenceError('INVALID_SIGNATURE', 401)
+      return { ...receipt('APPLIED'), eventId: 'evt_single_article_paid_01' }
+    }
+    f.dependencies.fulfillPaidOrder = async (webhookEnv, webhookPaymentId, merchantId) => {
+      f.foundingSagaOrder.push('fulfill')
+      f.purchaseFulfillmentCalls.push({ env: webhookEnv, paymentId: webhookPaymentId, merchantId })
+      return fulfillPaidMembershipOrder(webhookEnv, webhookPaymentId, merchantId, {
+        getFinancePostgresPool: () => financePool,
+        getMembershipPostgresPool: () => membershipPool,
+        createGrant: async (_pool, grant) => {
+          createdGrants.push(grant)
+          return {} as never
+        },
+      })
+    }
+
+    const rawBody = JSON.stringify({
+      event_id: 'evt_single_article_paid_01',
+      merchant_id: MERCHANT,
+      event_type: 'payment_succeeded',
+      content: {
+        type: 'payment_details',
+        object: {
+          payment_id: paymentId, merchant_id: MERCHANT,
+          status: 'succeeded', amount: 499, currency: 'USD',
+        },
+      },
+    })
+    const key = await crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(SECRET), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign'],
+    )
+    const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(rawBody))
+    const signature = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+    const webhookResponse = await handleHyperswitchWebhookRequest(
+      request({ body: rawBody, signature }),
+      { ...f.env, W06_GOVERNANCE: w06 },
+      f.dependencies,
+    )
+    expect(webhookResponse?.status).toBe(200)
+    expect(f.postgresPaymentCalls).toHaveLength(1)
+    expect(f.purchaseFulfillmentCalls).toHaveLength(1)
+    expect(createdGrants).toHaveLength(1)
+    expect(createdGrants[0]).toMatchObject({
+      subjectId: buyerId, beneficiaryId: buyerId, ownerId: creatorId,
+      sourceType: 'SINGLE_CONTENT_PURCHASE',
+      sourceId: `commerce-order:${orderId}:line:${lineId}`,
+      entitlementKey: 'content.purchase',
+      resourceScopeType: 'CONTENT', resourceScopeId: contentId,
+      status: 'ACTIVE', effectiveAt: confirmedAt, expiresAt: null,
+    })
+
+    const w03Worker = createW03ContentWorker({
+      contentDetailReadStoreProvider: () => ({
+        async getContent() {
+          return {
+            id: contentId, content_type: 'article', owner_user_id: 'creator_owner',
+            creator_id: creatorId, ip_id: null, state: 'PUBLISHED', scheduled_at: null,
+            access_mode: 'MEMBERS_ONLY', version: 1, revision: 1,
+            slug: 'paid-article', title: 'Paid article', body_ref: bodyRef,
+            media_refs_json: JSON.stringify([mediaUrl]), cover_ref: mediaUrl,
+            etag: 'W/"1"', created_at: confirmedAt, updated_at: confirmedAt,
+          }
+        },
+      } as never),
+      publishedMediaReferenceReadStore: {
+        async listPublishedMediaReferences() {
+          return [{
+            id: contentId, owner_user_id: 'creator_owner', creator_id: creatorId,
+            content_type: 'article' as const, access_mode: 'MEMBERS_ONLY' as const,
+          }]
+        },
+      } as never,
+    })
+    let rightsDecisionCalls = 0
+    const w07Binding = {
+      fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+        const forwarded = input instanceof Request ? input : new Request(input, init)
+        const body = await forwarded.json() as Record<string, unknown>
+        if (body.entitlementKey === 'creator.membership') {
+          return Response.json({ data: { allowed: false, reason: 'GRANT_REQUIRED' }, requestId: 'req-membership-denied' })
+        }
+        if (body.entitlementKey !== 'content.purchase') {
+          return Response.json({ data: { allowed: false, reason: 'GRANT_REQUIRED' }, requestId: 'req-unsupported' })
+        }
+        rightsDecisionCalls += 1
+        const allowed = await enforceCurrentSingleArticleRightsForAccess({
+          membershipPool,
+          financePool,
+          w06,
+          beneficiaryId: forwarded.headers.get('X-LuckRead-Principal-User-Id') ?? '',
+          contentId: String(body.resourceScopeId ?? ''),
+          creatorId: String(body.resourceOwnerId ?? ''),
+          buyerMarketCode: forwarded.headers.get('X-LuckRead-Resolved-Buyer-Market') ?? '',
+          correlationId: forwarded.headers.get('X-LuckRead-Correlation-Id') ?? '',
+          requestId: 'req_w03_article_purchase_access',
+          now: '2026-12-05T08:01:00.000Z',
+        })
+        return Response.json({
+          data: { allowed, reason: allowed ? 'GRANT_ACTIVE' : 'GRANT_REQUIRED' },
+          requestId: 'req-w07-article-purchase',
+        })
+      },
+    }
+    const allowLimiter = { limit: async () => ({ success: true }) }
+    const w03Env = {
+      W07_SUBSCRIPTION: w07Binding,
+      CONTENT_ORIGIN_GLOBAL_LIMITER: allowLimiter,
+      CONTENT_PUBLIC_READ_LIMITER: allowLimiter,
+      CONTENT_MUTATION_LIMITER: allowLimiter,
+    } as never
+    const headers = {
+      'X-LuckRead-Caller': 'W01',
+      'X-LuckRead-Transport-Version': '1.0',
+      'X-LuckRead-Correlation-Id': 'corr_single_article_e2e',
+      'X-LuckRead-Principal-User-Id': buyerId,
+      'X-LuckRead-Principal-Layer': 'L2',
+      'X-LuckRead-Resolved-Buyer-Market': 'US-CA',
+    }
+    const detailResponse = await w03Worker.fetch(
+      new Request(`https://luckread-w03.internal/internal/content/contents/${contentId}`, { headers }),
+      w03Env,
+    )
+    expect(detailResponse.status).toBe(200)
+    await expect(detailResponse.json()).resolves.toMatchObject({
+      id: contentId, accessGranted: true,
+      bodyRef, mediaRefs: [mediaUrl], coverRef: mediaUrl,
+    })
+
+    const mediaResponse = await w03Worker.fetch(
+      new Request(
+        'https://luckread-w03.internal/internal/content/public-media-reference?url=' + encodeURIComponent(mediaUrl),
+        { headers },
+      ),
+      w03Env,
+    )
+    expect(mediaResponse.status).toBe(200)
+    await expect(mediaResponse.json()).resolves.toMatchObject({
+      data: { isPublic: false, isMemberContent: true, allowed: true },
+    })
+    expect(rightsDecisionCalls).toBe(2)
+  })
+
   it('does not claim unrelated routes or accept calls outside the W01 service binding', async () => {
     const f = fixture();
     await expect(
