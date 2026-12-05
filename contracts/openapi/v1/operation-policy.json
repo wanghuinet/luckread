@@ -3006,7 +3006,7 @@
       "permissions": [
         "subscription.create"
       ],
-      "auditRequired": true,
+      "auditRequired": false,
       "optimisticLockRequired": false,
       "idempotencyRequired": true,
       "stateMachine": "none",
