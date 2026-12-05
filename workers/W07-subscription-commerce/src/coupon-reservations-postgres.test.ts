@@ -3,6 +3,7 @@ import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres
 import {
   CouponReservationError,
   previewCouponReservation,
+  expireUnattachedCouponReservation,
   releaseCouponReservationAfterFinanceTerminal,
   withActiveCouponReservationLock,
 } from './coupon-reservations-postgres.js'
@@ -180,6 +181,34 @@ describe('Phase 5B coupon reservation transaction safety', () => {
       (value) => value.replayed,
     )
     expect(result).toEqual({ replayed: true })
+  })
+
+  it('releases an expired unbound hold only after the W06 EXPIRED receipt', async () => {
+    const released = reservationRow({
+      state: 'RELEASED',
+      order_id: null,
+      expires_at: '2026-12-05T23:59:00.000Z',
+      version: 2,
+    })
+    const membership = makePool(async (sql) => {
+      if (sql.includes('FROM coupon_reservations') && sql.includes('FOR UPDATE')) {
+        return { rows: [reservationRow({ state: 'RESERVED', order_id: null, expires_at: '2026-12-05T23:59:00.000Z' })] }
+      }
+      if (sql.includes('UPDATE coupon_reservations')) return { rows: [released], rowCount: 1 }
+      return { rows: [], rowCount: 1 }
+    })
+    const result = await expireUnattachedCouponReservation(membership.pool, {
+      reservationId: 'cpr_rehearsal',
+      actorId: 'W07_SYSTEM',
+      requestId: 'req_coupon_expiry',
+      correlationId: 'corr_coupon_expiry',
+      w06AuditEventId: 'w06_evt_coupon_expiry',
+      now: new Date('2026-12-06T00:00:00.000Z'),
+    })
+    expect(result.state).toBe('RELEASED')
+    expect(membership.calls.some((call) => call.sql.includes('UPDATE coupon_capacity_counters'))).toBe(true)
+    expect(membership.calls.some((call) => call.sql.includes('INSERT INTO coupon_operation_receipts') &&
+      call.values?.[4] === 'EXPIRED')).toBe(true)
   })
 
   it('does not release capacity while any finance payment remains unknown or nonterminal', async () => {

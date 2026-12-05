@@ -207,7 +207,7 @@ const insertOperationReceipt = async (
     couponId: string
     couponVersion: number
     actorId: string
-    operation: 'RESERVED' | 'ORDER_ATTACHED' | 'REDEEMED' | 'RELEASED'
+    operation: 'RESERVED' | 'ORDER_ATTACHED' | 'REDEEMED' | 'RELEASED' | 'EXPIRED'
     requestId: string
     correlationId: string
     w06AuditEventId: string
@@ -963,6 +963,72 @@ export async function releaseCouponReservationAfterFinanceTerminal(
         paymentCount,
         proof: 'D1_04_ALL_PAYMENT_ATTEMPTS_TERMINAL_UNPAID',
       },
+    })
+    return toPublic(updated.rows[0])
+  })
+}
+
+/** Release an expired reservation that never acquired a finance-owned order. */
+export async function expireUnattachedCouponReservation(
+  db: W07WebhookPostgresPool,
+  input: Readonly<{
+    reservationId: string
+    actorId: string
+    requestId: string
+    correlationId: string
+    w06AuditEventId: string
+    now?: Date
+  }>,
+): Promise<CouponReservation> {
+  const reservationId = requireBoundedId(input.reservationId)
+  const actorId = validatePrincipal(input.actorId)
+  const receipt = requireReceiptContext(input)
+  const now = input.now ?? new Date()
+  if (!Number.isFinite(now.getTime())) throw new CouponReservationError('VALIDATION_FAILED', 400)
+  return withTransaction(db, async (client) => {
+    const result = await client.query<ReservationRow>(
+      reservationSelect + 'FROM coupon_reservations WHERE reservation_id = $1 FOR UPDATE',
+      [reservationId],
+    )
+    const row = result.rows[0]
+    if (!row) throw new CouponReservationError('RESOURCE_NOT_FOUND', 404)
+    if (row.state === 'RELEASED' && row.order_id === null && Date.parse(row.expires_at) <= now.getTime()) {
+      return toPublic(row, true)
+    }
+    if (row.state !== 'RESERVED' || row.order_id !== null ||
+        !Number.isFinite(Date.parse(row.expires_at)) || Date.parse(row.expires_at) > now.getTime()) {
+      throw new CouponReservationError('INVALID_STATE', 409)
+    }
+    const capacity = await client.query<{ version: number }>(
+      'UPDATE coupon_capacity_counters SET reserved_count = reserved_count - 1, version = version + 1, updated_at = $3 ' +
+      'WHERE coupon_id = $1 AND coupon_version = $2 AND reserved_count > 0 RETURNING version',
+      [row.coupon_id, row.coupon_version, now.toISOString()],
+    )
+    const buyer = await client.query<{ version: number }>(
+      'UPDATE coupon_buyer_counters SET reserved_count = reserved_count - 1, version = version + 1, updated_at = $4 ' +
+      'WHERE coupon_id = $1 AND coupon_version = $2 AND buyer_id = $3 AND reserved_count > 0 RETURNING version',
+      [row.coupon_id, row.coupon_version, row.buyer_id, now.toISOString()],
+    )
+    if (capacity.rowCount !== 1 || buyer.rowCount !== 1) {
+      throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+    }
+    const updated = await client.query<ReservationRow>(
+      "UPDATE coupon_reservations SET state = 'RELEASED', released_at = $2, version = version + 1, updated_at = $2 " +
+      "WHERE reservation_id = $1 AND state = 'RESERVED' AND order_id IS NULL RETURNING " +
+      'reservation_id, coupon_id, coupon_version, issuer_type, issuer_id, discount_method, discount_value, refund_policy, ' +
+      'buyer_id, product_type, item_ref, item_version, market_code, currency, subtotal_minor, discount_minor, state, order_id, ' +
+      "to_char(expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS expires_at",
+      [reservationId, now.toISOString()],
+    )
+    if (updated.rowCount !== 1 || !updated.rows[0]) throw new CouponReservationError('CONFLICT', 409)
+    await insertOperationReceipt(client, {
+      couponId: row.coupon_id,
+      couponVersion: row.coupon_version,
+      actorId,
+      operation: 'EXPIRED',
+      ...receipt,
+      occurredAt: now.toISOString(),
+      metadata: { reservationId, expiresAt: row.expires_at, proof: 'RESERVATION_EXPIRED_WITHOUT_ORDER' },
     })
     return toPublic(updated.rows[0])
   })

@@ -430,4 +430,53 @@ describe('W06 direct AuditEvent HTTP persistence', () => {
     expect(fake.append).toHaveBeenCalledOnce()
   })
 
+  it('records W07 coupon no-restore evidence with a system actor', async () => {
+    const fake = createStore()
+    getAuditEventStore.mockReturnValue(fake.store)
+    const couponId = 'cpc_' + 'd'.repeat(32)
+    const reservationId = 'cpr_' + 'e'.repeat(32)
+    const body = {
+      eventId: 'evt_coupon_refund_no_restore_' + reservationId,
+      targetType: 'CouponReservation',
+      targetId: reservationId,
+      couponId,
+      couponVersion: 1,
+      operation: 'REFUND_NO_RESTORE',
+      issuerType: 'CREATOR',
+      productType: 'MEMBERSHIP_PLAN',
+      scopeRef: 'plan_' + 'f'.repeat(64),
+      currency: 'USD',
+      discountMethod: 'FIXED_AMOUNT',
+      discountValue: 200,
+      subtotalMinor: 2000,
+      discountMinor: 200,
+      marketCode: 'US-CA',
+      orderId: 'ord_coupon_refund_001',
+      occurredAt: '2026-12-06T00:00:00.000Z',
+    }
+    const response = await worker.fetch(new Request(
+      'https://w06.internal/internal/audit-events/coupon-operation',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'X-LuckRead-Caller': 'W07',
+          'X-LuckRead-Transport-Version': '1.0',
+          'X-LuckRead-Principal-User-Id': 'W07_SYSTEM',
+          'X-LuckRead-Principal-Layer': 'L7',
+          'X-LuckRead-Correlation-Id': 'corr_coupon_refund_system',
+          'X-LuckRead-Request-Id': 'req_coupon_refund_system',
+        },
+        body: JSON.stringify(body),
+      },
+    ), env as never)
+    expect(response.status).toBe(201)
+    expect(fake.rows.get(body.eventId)).toMatchObject({
+      actor: { actorId: 'W07_SYSTEM', actorType: 'system', layer: 'L7' },
+      action: 'coupon.reservation.refund_no_restore',
+      targetType: 'CouponReservation',
+      targetId: reservationId,
+    })
+  })
+
 })

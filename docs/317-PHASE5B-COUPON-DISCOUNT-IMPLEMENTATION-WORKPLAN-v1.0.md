@@ -183,3 +183,20 @@ The implementation must use the following sequence. It must not accept a buyer-s
 - [ ] Production checkout gate remains closed until every item above is VERIFIED.
 
 **Checkpoint update:** the source-level design for the missing W01/W07/W06/D1-04 integration is now explicit. Implementation remains OPEN; do not treat this design section as completed code or enable coupon checkout.
+
+
+## 17. Phase 5B checkout lifecycle implementation checkpoint
+
+The branch now contains the first end-to-end server integration across the existing W01/W07/W06 and D1-01/D1-04 boundaries:
+
+- W01 accepts and forwards only the generated bounded coupon code; W07 validates it and includes the code in the order idempotency fingerprint so the same key cannot replay a different coupon selection.
+- W07 has a read-only published-coupon preflight that resolves the code digest, current version, creator/product scope, currency, minimum subtotal and canonical integer discount. The subsequent reservation transaction rechecks the quote under locks and fails closed if any quoted field changed.
+- W07 obtains the W06 RESERVED audit receipt before capacity mutation, uses a deterministic reservation identity, and applies the committed discount through the existing sandbox/demo tax adapters only. The discounted immutable D1-04 line snapshot records coupon/version/reservation/discount evidence.
+- After finance order creation, W07 obtains a separate W06 ORDER_ATTACHED receipt and binds the reservation to the finance-owned order ID. Exact order retries recover the same reservation by buyer-scoped idempotency key.
+- The payment-intent path resolves the coupon identity from the immutable finance order-line snapshot and holds the D1-01 coupon reservation row lock across finance payment-attempt creation, then rechecks the hold before provider I/O.
+- Signed, durably committed payment-success webhooks resolve coupon identity from the D1-04 payment/order/line snapshot, verify amount/currency/buyer/order linkage, obtain W06 REDEEMED evidence and commit the reservation. Signed terminal-unpaid outcomes request release only through the existing D1-04 all-attempts-terminal check and shared lock discipline.
+- Paid refund success and lost-dispute events emit W06 REFUND_NO_RESTORE / DISPUTE_NO_RESTORE evidence only; they do not restore redeemed capacity. Coupon checkout attempts also run a bounded lazy expiry reconciliation: expired unbound holds require W06 EXPIRED evidence before releasing counters; attached holds are released only if D1-04 proves every payment attempt terminal unpaid.
+
+Admission remains restricted: the current checkout pricing dependency is still installed only behind the explicit demo/sandbox gate. There is no admitted live tax authority. This implementation therefore does not enable production coupon checkout, production DDL, payment, refund, deployment, or market activation.
+
+Verification state: source changes and focused tests have been added, but this checkpoint is not VERIFIED until the latest exact-head W07/W06 CI, W01 adapter tests, and PostgreSQL 18 D1-01/D1-04 rehearsals complete without failures. Any schema, test, or typecheck failure must be fixed before Phase 5B is marked complete.

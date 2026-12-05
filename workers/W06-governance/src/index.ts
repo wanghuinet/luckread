@@ -1024,6 +1024,7 @@ function parseCouponOperationAuditInput(value: unknown): CouponOperationAuditInp
     (body.orderId !== null && (typeof body.orderId !== 'string' || !resourceIdPattern.test(body.orderId))) ||
     typeof body.occurredAt !== 'string' || Number.isNaN(Date.parse(body.occurredAt)) ||
     (reservationOperation && body.operation === 'RESERVED' && (body.subtotalMinor === null || body.discountMinor === null || body.marketCode === null)) ||
+    (reservationOperation && ['REFUND_NO_RESTORE', 'DISPUTE_NO_RESTORE'].includes(String(body.operation)) && body.orderId === null) ||
     (definitionOperation && body.issuerType === null)
   ) throw new Error('INVALID_COUPON_AUDIT')
   if (definitionOperation && body.targetId !== body.couponId) throw new Error('INVALID_COUPON_AUDIT')
@@ -2269,7 +2270,9 @@ export default {
         ORDER_ATTACHED: 'coupon.reservation.order_attach_requested',
         REDEEMED: 'coupon.reservation.redeem_requested',
         RELEASED: 'coupon.reservation.release_requested',
-        EXPIRED: 'coupon.reservation.expire_requested',\n        REFUND_NO_RESTORE: 'coupon.reservation.refund_no_restore',\n        DISPUTE_NO_RESTORE: 'coupon.reservation.dispute_no_restore',
+        EXPIRED: 'coupon.reservation.expire_requested',
+        REFUND_NO_RESTORE: 'coupon.reservation.refund_no_restore',
+        DISPUTE_NO_RESTORE: 'coupon.reservation.dispute_no_restore',
       }
       const event: AuditEvent = {
         eventId: input.eventId,
