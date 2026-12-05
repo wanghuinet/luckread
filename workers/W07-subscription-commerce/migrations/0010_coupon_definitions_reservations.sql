@@ -2,6 +2,7 @@
 -- Coupon code plaintext is never persisted. Only SHA-256 code digests are stored.
 CREATE TABLE IF NOT EXISTS coupon_definitions (
   coupon_id TEXT PRIMARY KEY NOT NULL,
+  code_digest TEXT NOT NULL UNIQUE CHECK (length(code_digest) = 64),
   issuer_type TEXT NOT NULL CHECK (issuer_type IN ('CREATOR', 'PLATFORM')),
   issuer_id TEXT NOT NULL,
   current_version INTEGER NOT NULL CHECK (current_version > 0),
@@ -15,7 +16,6 @@ CREATE TABLE IF NOT EXISTS coupon_definitions (
 CREATE TABLE IF NOT EXISTS coupon_versions (
   coupon_id TEXT NOT NULL REFERENCES coupon_definitions(coupon_id) ON DELETE RESTRICT,
   coupon_version INTEGER NOT NULL CHECK (coupon_version > 0),
-  code_digest TEXT NOT NULL UNIQUE CHECK (length(code_digest) = 64),
   creator_id TEXT,
   product_type TEXT NOT NULL CHECK (product_type IN ('MEMBERSHIP_PLAN', 'SINGLE_ARTICLE')),
   scope_ref TEXT NOT NULL,
@@ -38,7 +38,6 @@ CREATE TABLE IF NOT EXISTS coupon_versions (
       OR (discount_method = 'PERCENT_BPS' AND percentage_basis_points IS NOT NULL AND percentage_basis_points BETWEEN 1 AND 9999 AND fixed_amount_minor IS NULL))
 );
 
-CREATE INDEX IF NOT EXISTS ix_coupon_versions_code_digest ON coupon_versions(code_digest);
 CREATE INDEX IF NOT EXISTS ix_coupon_versions_scope ON coupon_versions(product_type, scope_ref, coupon_id, coupon_version);
 
 CREATE TABLE IF NOT EXISTS coupon_capacity_counters (
