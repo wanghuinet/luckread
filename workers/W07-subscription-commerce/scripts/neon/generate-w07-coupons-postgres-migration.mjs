@@ -12,7 +12,7 @@ const template = readFileSync(templatePath, 'utf8')
 for (const token of [
   'coupon_definitions', 'coupon_versions', 'coupon_capacity_counters',
   'coupon_buyer_counters', 'coupon_reservations', 'issuer_type', 'discount_method', 'discount_value', 'refund_policy', 'coupon_operation_receipts',
-  'w06_audit_event_id', 'coupon_reservations_update_guard', 'coupon_reservations_retained',
+  'w06_audit_event_id', 'coupon_reservations_update_guard', 'coupon_reservations_retained', 'coupon_definitions_update_guard', 'coupon_definitions_retained',
   'code_digest', 'idempotency_key_hash', 'ux_coupon_reservations_order',
 ]) {
   if (!source.includes(token)) throw new Error('W07 coupon source migration missing: ' + token)
