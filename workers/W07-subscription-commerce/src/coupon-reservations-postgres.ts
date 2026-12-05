@@ -276,6 +276,22 @@ export type CouponReservationQuote = Readonly<{
   marketCode: string
 }>
 
+/** Resolve the buyer-owned reservation for a finance order before a payment attempt. */
+export async function getCouponReservationForOrder(
+  db: W07WebhookPostgresPool,
+  buyerIdInput: string,
+  orderIdInput: string,
+): Promise<CouponReservation | null> {
+  const buyerId = validatePrincipal(buyerIdInput)
+  const orderId = requireBoundedId(orderIdInput)
+  const result = await db.query<ReservationRow>(
+    reservationSelect + 'FROM coupon_reservations WHERE buyer_id = $1 AND order_id = $2',
+    [buyerId, orderId],
+  )
+  if (result.rows.length > 1) throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+  return result.rows[0] ? toPublic(result.rows[0], true) : null
+}
+
 /** Read-only preflight; the reservation transaction revalidates every field. */
 export async function previewCouponReservation(
   db: W07WebhookPostgresPool,
