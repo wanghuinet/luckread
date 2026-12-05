@@ -15,7 +15,8 @@ const resolveOperation = (method: string, segments: string[] | undefined): { pat
   const parts = segments ?? []
   if (parts.length === 0 && method === 'GET') return { pathname: '/memberships/subscriptions' }
   if (parts.length === 0 && method === 'POST') return { pathname: '/memberships/subscriptions' }
-  if (parts.length === 1 && method === 'POST' && parts[0] === 'trial') return { pathname: '/memberships/subscriptions/trial' }\n  if (parts.length === 2 && method === 'POST' && parts[0] === 'trial' && parts[1] === 'terms') return { pathname: '/memberships/subscriptions/trial/terms' }
+  if (parts.length === 1 && method === 'POST' && parts[0] === 'trial') return { pathname: '/memberships/subscriptions/trial' }
+  if (parts.length === 2 && method === 'POST' && parts[0] === 'trial' && parts[1] === 'terms') return { pathname: '/memberships/subscriptions/trial/terms' }
   if (parts.length === 1 && method === 'GET') return { pathname: '/memberships/subscriptions/' + encodeURIComponent(parts[0]!) }
   if (parts.length === 2 && method === 'GET' && parts[1] === 'change-plan-preview') return { pathname: '/memberships/subscriptions/' + encodeURIComponent(parts[0]!) + '/change-plan-preview' }
   if (parts.length === 2 && method === 'POST' && ['cancel', 'pause', 'resume'].includes(parts[1]!)) {
