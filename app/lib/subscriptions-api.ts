@@ -170,9 +170,13 @@ export function createSubscriptionTrialTerms(
 /** Accept the exact server-issued trial disclosure and start the trial once. */
 export function acceptSubscriptionTrialTerms(
   terms: Pick<SubscriptionTrialTerms, 'planId' | 'consentId' | 'termsHash'>,
+  acceptAutoConversion: boolean,
   idempotencyKey: string,
   options: { expectedAccountId?: string } = {},
 ) {
+  if (acceptAutoConversion !== true) {
+    throw new TypeError('Explicit acceptance of automatic conversion is required.');
+  }
   if (typeof terms.planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(terms.planId) ||
       typeof terms.consentId !== 'string' || !/^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(terms.consentId) ||
       typeof terms.termsHash !== 'string' || !/^[a-f0-9]{64}$/.test(terms.termsHash) ||
