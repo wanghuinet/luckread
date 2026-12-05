@@ -24,7 +24,7 @@ import {
   isFoundingReservationActiveForOrder,
   withActiveFoundingReservationLock,
 } from './founding-offer-reservations-postgres.js';
-import { getCouponReservationForOrder, withActiveCouponReservationLock } from './coupon-reservations-postgres.js';
+import { getCouponReservationForOrder, getCouponReservationIdForFinanceOrder, withActiveCouponReservationLock } from './coupon-reservations-postgres.js';
 import {
   getW07MembershipPostgresPool,
   type W07MembershipDatabaseRuntimeEnv,
@@ -169,15 +169,25 @@ export async function handleCommercePaymentIntentRequest(
     const pool = (dependencies.getPostgresPool ?? getW07PaymentWebhookPostgresPool)(env);
     if (!pool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
     const foundingReservationId = await getFoundingReservationIdForOrder(pool, customerId, route.orderId);
-    const membershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
-    if (!membershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
-    const couponReservation = await getCouponReservationForOrder(membershipPool, customerId, route.orderId);
+    const couponReservationId = await getCouponReservationIdForFinanceOrder(pool, customerId, route.orderId);
+    const membershipPool = foundingReservationId || couponReservationId
+      ? (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env)
+      : undefined;
+    if ((foundingReservationId || couponReservationId) && !membershipPool) {
+      throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
+    }
+    const couponReservation = couponReservationId && membershipPool
+      ? await getCouponReservationForOrder(membershipPool, customerId, route.orderId)
+      : null;
+    if (couponReservationId && (!couponReservation || couponReservation.reservationId !== couponReservationId)) {
+      throw new PaymentPersistenceError('INTEGRITY_VIOLATION', 500);
+    }
     if (couponReservation && couponReservation.state !== 'ORDER_ATTACHED') {
       return errorResponse(409, 'INVALID_STATE', 'Coupon reservation is not eligible for a new payment attempt');
     }
-    if (foundingReservationId && !await isFoundingReservationActiveForOrder(
+    if (foundingReservationId && (!membershipPool || !await isFoundingReservationActiveForOrder(
       membershipPool, pool, foundingReservationId, route.orderId,
-    )) {
+    ))) {
       return errorResponse(409, 'INVALID_STATE', 'Founding membership reservation has expired or is no longer active');
     }
     const createAttempt = dependencies.createAttempt ?? createPaymentAttemptPostgres;
@@ -193,7 +203,7 @@ export async function handleCommercePaymentIntentRequest(
         ...(reservationExpired ? { allowCreate: false } : {}),
       },
     );
-    const createAttemptWithCouponLock = couponReservation
+    const createAttemptWithCouponLock = couponReservation && membershipPool
       ? (reservationExpired = false) => withActiveCouponReservationLock(
           membershipPool,
           couponReservation.reservationId,
@@ -203,7 +213,7 @@ export async function handleCommercePaymentIntentRequest(
           (result) => result.replayed === true,
         )
       : createAttemptWhileEligible;
-    const attempt: PaymentAttemptCreation = foundingReservationId
+    const attempt: PaymentAttemptCreation = foundingReservationId && membershipPool
       ? await withActiveFoundingReservationLock(
           membershipPool,
           foundingReservationId,
@@ -222,7 +232,7 @@ export async function handleCommercePaymentIntentRequest(
     ))) {
       return errorResponse(409, 'INVALID_STATE', 'Founding membership reservation is no longer active');
     }
-    if (couponReservation) {
+    if (couponReservation && membershipPool) {
       const currentCouponReservation = await getCouponReservationForOrder(membershipPool, customerId, route.orderId)
       if (!currentCouponReservation || currentCouponReservation.reservationId !== couponReservation.reservationId ||
           currentCouponReservation.state !== 'ORDER_ATTACHED') {
