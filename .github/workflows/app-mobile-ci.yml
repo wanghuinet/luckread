@@ -33,31 +33,6 @@ env:
   CI: "1"
 
 jobs:
-  refresh-bun-lockfile:
-    name: Generate Expo-compatible Bun lockfile artifact
-    if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v5
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.1.38"
-      - name: Regenerate Bun lockfile from the committed Expo dependency manifest
-        working-directory: app
-        run: bun install
-      - name: Emit generated lockfile bytes for exact Git blob update
-        run: |
-          echo "LOCKFILE_BASE64_BEGIN"
-          base64 --wrap=0 app/bun.lockb
-          echo
-          echo "LOCKFILE_BASE64_END"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: phase4-expo-bun-lockfile
-          path: app/bun.lockb
-          if-no-files-found: error
-          retention-days: 3
 
   dependency-compatibility:
     name: Expo install, doctor and typecheck
