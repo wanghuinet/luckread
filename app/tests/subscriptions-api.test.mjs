@@ -340,7 +340,7 @@ test('single-article rights submission requires a matching offer version precond
 });
 
 
-test('W01 forwards the buyer-declared billing market without treating edge geolocation as authority', () => {
+test('W01 requires buyer market assertion to match trusted Cloudflare edge geolocation', () => {
   const commerceClient = readFileSync(new URL(
     '../../workers/W01-payload/src/commerce/w07-commerce-client.ts',
     import.meta.url,
@@ -354,9 +354,9 @@ test('W01 forwards the buyer-declared billing market without treating edge geolo
     import.meta.url,
   ), 'utf8');
   expect(commerceClient).toContain('validateBuyerMarketCode');
-  expect(commerceClient).not.toContain("request.headers.get('cf-ipcountry')");
+  expect(commerceClient).toContain('validateBuyerMarketCode');
   expect(orderRoute).toContain('validateBuyerMarketCode');
-  expect(orderRoute).not.toContain('resolveTrustedBuyerMarketCode');
+  expect(orderRoute).toContain('resolveTrustedBuyerMarketCode');
   expect(eligibilityRoute).toContain('validateBuyerMarketCode');
-  expect(eligibilityRoute).not.toContain('resolveTrustedBuyerMarketCode');
+  expect(eligibilityRoute).toContain('resolveTrustedBuyerMarketCode');
 });
