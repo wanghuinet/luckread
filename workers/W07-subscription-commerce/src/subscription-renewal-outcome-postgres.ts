@@ -134,7 +134,8 @@ async function updateSubscriptionForRenewalPostgres(
     'SELECT 1 FROM membership_trial_consent_acceptances a ' +
     'INNER JOIN membership_trial_consent_snapshots t ON t.consent_id = a.consent_id ' +
     'WHERE a.subscriber_id = membership_subscriptions.subscriber_id ' +
-    'AND a.plan_id = membership_subscriptions.plan_id AND a.terms_hash = t.terms_hash ' +
+    'AND a.plan_id = membership_subscriptions.plan_id AND a.subscription_id = membership_subscriptions.subscription_id ' +
+    'AND a.terms_hash = t.terms_hash ' +
     'AND t.plan_version = membership_subscriptions.plan_version ' +
     'AND t.trial_started_at = membership_subscriptions.trial_started_at ' +
     'AND t.trial_ends_at = membership_subscriptions.trial_ends_at)) ' +
