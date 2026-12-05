@@ -1101,9 +1101,9 @@ export default {
       if (refundResponse) return refundResponse
       const orderDependencies = {
         resolveMarketAdmission: async (input: unknown) => {
-          // W01 validates the buyer's explicit billing-market declaration, strips
-          // client-supplied copies of this header, and forwards the declaration only
-          // through the authenticated W01-to-W07 Service Binding context.
+          // W01 strips client-supplied copies of this header. Membership forwards
+          // the validated buyer declaration; article sales forward only the market
+          // resolved from trusted Cloudflare edge geolocation over the service binding.
           const marketCode = request.headers.get('X-LuckRead-Resolved-Buyer-Market')?.trim() ?? ''
           if (!isCatalogMarketCode(marketCode)) {
             throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
@@ -1237,10 +1237,16 @@ export default {
             },
             commercialSnapshot.sourceType === 'SINGLE_CONTENT_PURCHASE' ? 'PAID_ARTICLE' : undefined,
           )
-          return { ...admission, buyerMarketDeclaration: {
-            marketCode, evidenceType: 'BUYER_DECLARATION' as const,
-            evidenceStatus: 'DECLARED_UNVERIFIED' as const, resolvedAt: new Date().toISOString(),
-          }, resolvedItems: resolved }
+          const buyerMarketEvidence = commercialSnapshot.sourceType === 'SINGLE_CONTENT_PURCHASE'
+            ? { buyerMarketResolution: {
+                marketCode, evidenceType: 'EDGE_GEOLOCATION' as const,
+                evidenceStatus: 'SERVER_RESOLVED' as const, resolvedAt: new Date().toISOString(),
+              } }
+            : { buyerMarketDeclaration: {
+                marketCode, evidenceType: 'BUYER_DECLARATION' as const,
+                evidenceStatus: 'DECLARED_UNVERIFIED' as const, resolvedAt: new Date().toISOString(),
+              } }
+          return { ...admission, ...buyerMarketEvidence, resolvedItems: resolved }
         },
         ...(isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
           ? { resolvePricing: (input: unknown, marketAdmission: { resolvedItems?: ResolvedCommerceOrderItems }) => {
