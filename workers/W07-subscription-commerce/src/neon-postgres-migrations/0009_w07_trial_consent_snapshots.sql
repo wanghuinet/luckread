@@ -43,7 +43,9 @@ CREATE TABLE membership_trial_consent_acceptances (
   correlation_id TEXT NOT NULL,
   idempotency_key_hash TEXT NOT NULL CHECK (idempotency_key_hash ~ '^[a-f0-9]{64}$'),
   CONSTRAINT ux_trial_consent_acceptances_subscriber_idempotency UNIQUE (subscriber_id, idempotency_key_hash),
-  CONSTRAINT ux_trial_consent_acceptances_consent UNIQUE (consent_id)
+  CONSTRAINT ux_trial_consent_acceptances_consent UNIQUE (consent_id),
+  CONSTRAINT ux_trial_consent_acceptances_subscription UNIQUE (subscription_id),
+  CONSTRAINT ux_trial_consent_acceptances_w06_event UNIQUE (w06_audit_event_id)
 );
 CREATE INDEX ix_trial_consent_acceptances_subscriber
   ON membership_trial_consent_acceptances (subscriber_id, accepted_at);
