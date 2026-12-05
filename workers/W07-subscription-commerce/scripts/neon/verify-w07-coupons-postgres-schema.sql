@@ -23,6 +23,14 @@ BEGIN
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
+     WHERE schemaname='public' AND tablename='coupon_definitions'
+       AND indexdef ILIKE 'CREATE UNIQUE INDEX%' AND indexdef ILIKE '%(code_digest)%'
+  ) THEN
+    RAISE EXCEPTION 'Coupon code digest must be globally unique and stable across versions';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
      WHERE schemaname='public' AND tablename='coupon_reservations'
        AND indexname='ux_coupon_reservations_order'
        AND indexdef ILIKE 'CREATE UNIQUE INDEX%'
