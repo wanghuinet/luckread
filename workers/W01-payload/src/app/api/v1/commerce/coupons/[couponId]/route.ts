@@ -176,7 +176,7 @@ function validCurrentCoupon(data: Record<string, unknown>, couponId: string, cre
     data.issuerType === 'CREATOR' && data.issuerId === creatorId &&
     Number.isSafeInteger(data.version) && (data.version as number) >= 1 &&
     Number.isSafeInteger(data.definitionVersion) && (data.definitionVersion as number) >= 1 &&
-    (data.status === 'DRAFT' || data.status === 'PUBLISHED' || data.status === 'SUSPENDED' || data.status === 'EXPIRED') &&
+    (data.status === 'DRAFT' || data.status === 'PUBLISHED' || data.status === 'SUSPENDED' || data.status === 'EXPIRED' || data.status === 'REVOKED') &&
     (data.productType === 'MEMBERSHIP_PLAN' || data.productType === 'SINGLE_ARTICLE') &&
     typeof data.scopeRef === 'string' && typeof data.currency === 'string' &&
     (data.discountMethod === 'FIXED_AMOUNT' || data.discountMethod === 'PERCENT_BPS') &&
@@ -247,10 +247,11 @@ export async function POST(
   context: { params: Promise<{ couponId: string }> },
 ): Promise<Response> {
   const action = new URL(request.url).pathname.split('/').pop()
+  if (action !== 'publish' && action !== 'suspend' && action !== 'revoke') {
+    return errorResponse(405, 'METHOD_NOT_ALLOWED', 'Coupon lifecycle action is invalid')
+  }
   const operation: CouponOperation = action === 'publish' ? 'PUBLISHED'
-    : action === 'suspend' ? 'SUSPENDED'
-      : action === 'revoke' ? 'REVOKED'
-        : 'PUBLISHED'
+    : action === 'suspend' ? 'SUSPENDED' : 'REVOKED'
   return mutateCoupon(request, context, operation)
 }
 
@@ -280,8 +281,12 @@ async function mutateCoupon(
     const body = await readBody(request)
     if (body instanceof Response) return body
     const expectedVersion = body.expectedVersion
-    if (!Number.isSafeInteger(expectedVersion) || (expectedVersion as number) < 1 ||
-        expectedVersion !== current.definitionVersion) {
+    if (!Number.isSafeInteger(expectedVersion) || (expectedVersion as number) < 1) {
+      return errorResponse(400, 'VALIDATION_FAILED', 'Coupon definition version is invalid')
+    }
+    const expectedVersionNumber = expectedVersion as number
+    const isExactReplay = expectedVersionNumber + 1 === current.definitionVersion
+    if (expectedVersionNumber !== current.definitionVersion && !isExactReplay) {
       return errorResponse(409, 'CONFLICT', 'Coupon definition version changed')
     }
     let nextTerms: {
@@ -324,7 +329,9 @@ async function mutateCoupon(
           targetType: 'Coupon',
           targetId: couponId,
           couponId,
-          couponVersion: operation === 'REVISED' ? (current.version as number) + 1 : current.version as number,
+          couponVersion: operation === 'REVISED'
+            ? (isExactReplay ? current.version as number : (current.version as number) + 1)
+            : current.version as number,
           operation,
           issuerType: 'CREATOR',
           productType: nextTerms.productType,
@@ -373,7 +380,8 @@ async function mutateCoupon(
     if (!data || data.couponId !== couponId || data.issuerId !== creatorId ||
         data.status !== expectedStatus ||
         !Number.isSafeInteger(data.version) ||
-        !Number.isSafeInteger(data.definitionVersion)) {
+        data.definitionVersion !== expectedVersionNumber + 1 ||
+        (operation === 'REVISED' && data.version !== (isExactReplay ? current.version : (current.version as number) + 1))) {
       return errorResponse(503, 'COUPON_RESPONSE_INVALID', 'Coupon lifecycle result could not be verified')
     }
     return w07Response
