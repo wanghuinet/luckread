@@ -12,6 +12,7 @@ import { getCommerceOrderPostgres } from './order-read-postgres.js'
 import { issueInvoiceForOrderPostgres } from './billing-document-postgres-persistence.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
+import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 
 const env: Parameters<typeof handleCommerceOrderRequest>[2] = {}
 
@@ -321,6 +322,130 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(response?.status).toBe(503)
     expect(resolvePricing).not.toHaveBeenCalled()
     expect(persistenceReached).toBe(false)
+  })
+
+  it('resolves the current market admission before pricing and immutable order persistence', async () => {
+    const sequence: string[] = []
+    const marketRow = {
+      admission_id: 'mma_01',
+      creator_id: 'creator_01',
+      merchant_id: 'mrc_' + 'A'.repeat(26),
+      market_code: 'US-CA',
+      admission_version: 3,
+      association_version: 2,
+      declaration_version: 1,
+      product_seller_role: 'CREATOR',
+      tax_collection_role: 'PLATFORM_DEEMED_SUPPLIER',
+      tax_policy_version: 4,
+      tax_decision_ref: 'tax-decision:us-ca:v4',
+      tax_calculation_provider_ref: 'tax-provider:approved:v2',
+      psp_route_ref: 'psp-route:us-ca',
+      psp_route_policy_ref: 'psp-policy:us-ca:v3',
+      legal_policy_ref: 'jurisdiction:us-ca:subscription:v4',
+      policy_hash: 'f'.repeat(64),
+      policy_decision_id: 'jprd_policy123456789012',
+      product_type: 'SUBSCRIPTION',
+      transaction_type: 'INITIAL',
+      review_decision_ref: 'w06:decision:approved:123',
+      source_references: [
+        { sourceType: 'PROVIDER_CAPABILITY', jurisdiction: 'US-CA', capabilityType: 'TAX_CALCULATION', providerId: 'tax-provider', providerReference: 'tax-provider:approved:v2', evidenceRef: 'pcrd_tax_123456789012' },
+        { sourceType: 'PROVIDER_CAPABILITY', jurisdiction: 'US-CA', capabilityType: 'PAYMENT_PROCESSING', providerId: 'psp-provider', providerReference: 'psp-route:us-ca', evidenceRef: 'pcrd_psp_123456789' },
+      ],
+      seller_establishment_country: 'US',
+      seller_legal_form: 'LLC',
+      seller_tax_residence_country: 'US',
+    }
+    const marketPool = {
+      query: vi.fn(async () => {
+        sequence.push('market-query')
+        return { rows: [marketRow], rowCount: 1 }
+      }),
+      connect: vi.fn(),
+    } as unknown as W07WebhookPostgresPool
+    let capturedSnapshot: Record<string, unknown> | undefined
+    let resolvedAdmission: unknown
+    const resolveMarketAdmission = async () => {
+      sequence.push('market-admission')
+      const admission = await resolveActiveCreatorMarketAdmission(
+        marketPool,
+        'creator_01',
+        'US-CA',
+        async () => { sequence.push('w06-market-review'); return true },
+        async () => { sequence.push('w06-provider-capability'); return true },
+        async () => { sequence.push('w06-jurisdiction-policy'); return true },
+      )
+      const result = {
+        ...admission,
+        buyerMarketDeclaration: {
+          marketCode: 'US-CA',
+          evidenceType: 'BUYER_DECLARATION' as const,
+          evidenceStatus: 'DECLARED_UNVERIFIED' as const,
+          resolvedAt: '2026-12-05T08:00:00.000Z',
+        },
+      }
+      resolvedAdmission = result
+      return result
+    }
+    const resolvePricing = vi.fn(async (_request: unknown, admission: ActiveCreatorMarketAdmission) => {
+      sequence.push('pricing')
+      expect(admission).toMatchObject({
+        creatorId: 'creator_01', merchantId: 'mrc_' + 'A'.repeat(26),
+        marketCode: 'US-CA', productType: 'SUBSCRIPTION',
+        admissionId: 'mma_01', admissionVersion: 3, associationVersion: 2,
+        taxDecisionRef: 'tax-decision:us-ca:v4', pspRouteRef: 'psp-route:us-ca',
+      })
+      return explicitTestPricing
+    })
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      const priced = await args[4](args[3])
+      capturedSnapshot = JSON.parse(priced.items[0]!.itemSnapshotJson) as Record<string, unknown>
+      sequence.push('persist')
+      return createResult
+    }) as typeof createCommerceOrder
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }] }, {
+        'Idempotency-Key': 'market_admission_resolve_before_persist_01',
+      }),
+      'user_42',
+      env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
+        resolveMarketAdmission,
+        resolvePricing,
+      },
+    )
+
+    expect(response?.status).toBe(201)
+    expect(marketPool.query).toHaveBeenCalledTimes(1)
+    expect(resolvePricing).toHaveBeenCalledTimes(1)
+    expect(resolvedAdmission).toMatchObject({
+      marketCode: 'US-CA', productType: 'SUBSCRIPTION',
+      admissionId: 'mma_01', admissionVersion: 3, associationVersion: 2,
+      declarationVersion: 1, productSellerRole: 'CREATOR',
+      taxCollectionRole: 'PLATFORM_DEEMED_SUPPLIER',
+      taxDecisionRef: 'tax-decision:us-ca:v4',
+      pspRouteRef: 'psp-route:us-ca', legalPolicyRef: 'jurisdiction:us-ca:subscription:v4',
+    })
+    expect(capturedSnapshot?.luckreadMarketAdmission).toMatchObject({
+      marketCode: 'US-CA', productType: 'SUBSCRIPTION',
+      admissionId: 'mma_01', admissionVersion: 3, associationVersion: 2,
+      declarationVersion: 1, productSellerRole: 'CREATOR',
+      taxCollectionRole: 'PLATFORM_DEEMED_SUPPLIER',
+      taxDecisionRef: 'tax-decision:us-ca:v4',
+      pspRouteRef: 'psp-route:us-ca', legalPolicyRef: 'jurisdiction:us-ca:subscription:v4',
+      buyerMarketDeclaration: {
+        marketCode: 'US-CA', evidenceType: 'BUYER_DECLARATION',
+        evidenceStatus: 'DECLARED_UNVERIFIED',
+      },
+    })
+    expect(sequence.indexOf('market-query')).toBeLessThan(sequence.indexOf('pricing'))
+    expect(sequence.indexOf('pricing')).toBeLessThan(sequence.indexOf('persist'))
+    expect(sequence).toContain('w06-market-review')
+    expect(sequence).toContain('w06-provider-capability')
+    expect(sequence).toContain('w06-jurisdiction-policy')
   })
 
   it('passes the admitted market to pricing and snapshots immutable seller/tax/PSP decisions on each line', async () => {
