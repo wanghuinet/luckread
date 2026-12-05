@@ -24,12 +24,16 @@ import {
   reserveFoundingOfferCapacity,
 } from './founding-offer-reservations-postgres.js';
 import { getW07MembershipPostgresPool } from './neon/membership-database-runtime.js';
+import { previewCouponReservation, reserveCouponCapacity, attachCouponReservationOrder, type CouponReservation, type CouponReservationQuote } from './coupon-reservations-postgres.js';
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js';
 import type { ResolvedCommerceOrderItems } from './order-item-resolution.js';
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
 
 
-type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & { HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string } };
+type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & {
+  HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string }
+  W06_GOVERNANCE?: Fetcher
+};
 
 type CommerceOrderMarketAdmission = ActiveCreatorMarketAdmission & Readonly<{
   /** Membership market is a buyer-declared billing market, not proof of residence or tax status. */
@@ -49,6 +53,51 @@ type CommerceOrderMarketAdmission = ActiveCreatorMarketAdmission & Readonly<{
   /** Exact immutable item snapshot whose rights and buyer territory were verified before pricing. */
   resolvedItems?: ResolvedCommerceOrderItems;
 }>;
+
+async function couponLifecycleAudit(
+  env: OrderRuntimeEnv,
+  request: Request,
+  principalId: string,
+  body: Readonly<Record<string, unknown>>,
+): Promise<string> {
+  const w06 = env.W06_GOVERNANCE
+  const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+  const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID()
+  const requestId = 'req_' + crypto.randomUUID().replaceAll('-', '')
+  if (!w06 || !/^L[2-8]$/.test(layer) || correlationId.length > 256) {
+    throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  const response = await w06.fetch(new Request('https://luckread-w06.internal/internal/audit-events/coupon-operation', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'X-LuckRead-Caller': 'W07',
+      'X-LuckRead-Transport-Version': '1.0',
+      'X-LuckRead-Principal-User-Id': principalId,
+      'X-LuckRead-Principal-Layer': layer,
+      'X-LuckRead-Correlation-Id': correlationId,
+      'X-LuckRead-Request-Id': requestId,
+    },
+    body: JSON.stringify(body),
+  }))
+  const value: unknown = await response.json().catch(() => null)
+  if ((response.status !== 200 && response.status !== 201) || !value ||
+      typeof value !== 'object' || Array.isArray(value) ||
+      (value as Record<string, unknown>).eventId !== body.eventId ||
+      (value as Record<string, unknown>).targetId !== body.targetId) {
+    throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  return String(body.eventId)
+}
+
+async function deterministicCouponReservationId(buyerId: string, idempotencyKey: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode('luckread:coupon-reservation:v1:' + buyerId + ':' + idempotencyKey),
+  )
+  const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return 'cpr_' + hex.slice(0, 32)
+}
 
 function hasExpectedBuyerMarketEvidence(
   admission: CommerceOrderMarketAdmission,
@@ -84,7 +133,7 @@ type OrderRuntimeDependencies = Readonly<{
   getMembershipPool?: (env: OrderRuntimeEnv) => W07WebhookPostgresPool | undefined;
   getOrderCreateStore?: (env: OrderRuntimeEnv) => OrderCreatePersistenceStore | undefined;
   /** Must be an admitted pricing authority that returns immutable offer versions, discounts, and tax decisions. */
-  resolvePricing?: (request: unknown, marketAdmission: CommerceOrderMarketAdmission) => Promise<AuthoritativelyPricedOrder>;
+  resolvePricing?: (request: unknown, marketAdmission: CommerceOrderMarketAdmission, lineDiscountsMinor?: readonly number[]) => Promise<AuthoritativelyPricedOrder>;
   /** Must resolve the latest active W07 Creator/market admission before any price or order write. */
   resolveMarketAdmission?: (request: unknown) => Promise<CommerceOrderMarketAdmission>;
 }>;
