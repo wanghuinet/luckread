@@ -159,7 +159,7 @@ BEFORE DELETE ON coupon_reservations
 FOR EACH ROW EXECUTE FUNCTION w07_reject_coupon_reservation_delete();
 
 CREATE FUNCTION w07_guard_coupon_definition_update()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF ROW(NEW.coupon_id, NEW.code_digest, NEW.issuer_type, NEW.issuer_id, NEW.created_by, NEW.created_at)
      IS DISTINCT FROM
@@ -188,17 +188,17 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 CREATE TRIGGER coupon_definitions_update_guard
 BEFORE UPDATE ON coupon_definitions
 FOR EACH ROW EXECUTE FUNCTION w07_guard_coupon_definition_update();
 
 CREATE FUNCTION w07_reject_coupon_definition_delete()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   RAISE EXCEPTION 'coupon definitions are retained' USING ERRCODE = '23514';
 END;
-$;
+$$;
 CREATE TRIGGER coupon_definitions_retained
 BEFORE DELETE ON coupon_definitions
 FOR EACH ROW EXECUTE FUNCTION w07_reject_coupon_definition_delete();
