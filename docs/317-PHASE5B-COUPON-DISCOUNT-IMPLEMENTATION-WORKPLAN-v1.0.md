@@ -105,3 +105,26 @@ The current implementation is an internal foundation only. It does not expose co
 - No production DDL, payment, refund, deployment or market activation is authorized by this workplan.
 
 **Exit rule:** generic discount columns, helper tests, or a merged PR alone do not complete 5B. The complete W01→W07→D1-01/D1-04 lifecycle and recovery evidence are required.
+
+
+## 13. Current implementation gate — checkout integration remains blocked
+
+The following is the verified state of this branch after reviewing the actual W01 and W07 checkout entry points:
+
+- W01 `POST /api/v1/commerce/orders` currently admits only `buyerMarketCode` and `items`, and forwards only `items` to W07. It does not accept or forward a buyer coupon code.
+- W07 `order-request-validation.ts` currently admits only `items`. Unknown body fields are rejected. This is fail-closed behavior; do not weaken it by accepting a coupon code before the full reservation/order/tax saga is connected.
+- W07 `order-http-runtime.ts` currently resolves authoritative item pricing and attaches market-admission snapshots, then persists the order and issues its invoice. It does not call `reserveCouponCapacity`, `attachCouponReservationOrder`, or coupon finance transition functions.
+- The existing order persistence boundary stores aggregate and line discount/tax amounts, but the checkout caller must supply authoritative values. Persistence must not calculate a coupon discount or invent tax.
+- The W07 Worker currently wires demo commerce pricing only when the explicit demo-pricing gate is enabled. The existence of TaxJar sandbox/demo adapters is not production tax authority admission. A coupon-enabled checkout must fail closed unless an already-admitted tax provider can calculate tax against the post-discount taxable basis and return immutable tax evidence.
+- Payment webhook, refund, and chargeback integration is not demonstrated by the coupon reservation module alone. Before enabling coupon checkout, trace the existing signed W07 finance events and bind reservation transitions to the authoritative D1-04 payment/order/refund state, with idempotent replay and reconciliation.
+
+### Required implementation order before exposing coupon checkout
+
+1. Extend the canonical order request DTO and W01 adapter together, with strict validation, bounded code length/character policy, no logging, and account-scoped idempotency. Add W01→W07 contract tests proving the exact code is forwarded only over the private authenticated binding.
+2. In the existing W07 order pricing resolver, reserve the coupon only after authoritative product, buyer, creator, market, currency, and subtotal are known. Use the existing D1-01 reservation authority; do not create a second calculator or reservation store.
+3. Apply the returned discount to the authoritative taxable basis, call only the admitted tax authority, and validate that line-level and order-level subtotal/discount/tax/total reconcile exactly.
+4. Persist coupon ID/version/issuer/discount method/value/reservation ID and the exact pricing/tax evidence into the immutable D1-04 order-line snapshot. Associate the reservation with the created order using replay-safe semantics; handle ambiguous persistence outcomes by retaining the hold for reconciliation.
+5. Trace the existing signed payment webhook and refund/chargeback event handlers. Commit redemption only from authoritative successful payment evidence; release only from finance-proven terminal unpaid/cancelled outcomes. Unknown states remain reserved and reconcile; v1 paid refunds do not restore capacity.
+6. Add crash-injection, concurrency-at-capacity, idempotency replay, account isolation, payment replay, refund/partial-refund/chargeback, and APP/H5/PC DTO tests. Run exact-head CI and PostgreSQL 18 isolated rehearsals before removing the draft gate.
+
+**Current gate:** internal coupon definition/reservation foundation only. Buyer checkout is not admitted, not production-ready, and must remain unavailable. No production DDL, payment, refund, deployment, or market activation is authorized by this document.
