@@ -266,7 +266,7 @@ function PlanCard({ item, onPurchase, onStartTrial, busy, marketValid }: {
       {!flexible && (item.priceMinor ?? 0) === 0 ? (
         <Text className="mt-2 text-xs leading-5 text-neutral-500">免费方案需使用独立试用或零金额开通流程，当前不创建付费订单。</Text>
       ) : null}
-      {!flexible && (item.trialPeriodDays ?? 0) > 0 ? (
+      {!flexible && (item.priceMinor ?? 0) > 0 && (item.trialPeriodDays ?? 0) > 0 ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={'查看 ' + item.name + ' 的 ' + item.trialPeriodDays + ' 天免费试用条款'}
@@ -571,7 +571,7 @@ export default function MembershipPlansScreen() {
       openLogin();
       return;
     }
-    if (item.priceMode !== 'FIXED' || (item.trialPeriodDays ?? 0) < 1 || busyPlanId !== null) return;
+    if (item.priceMode !== 'FIXED' || (item.priceMinor ?? 0) <= 0 || (item.trialPeriodDays ?? 0) < 1 || busyPlanId !== null) return;
     if (!isValidBuyerMarketCode(buyerMarketCode)) {
       setPurchaseMessage('请先选择有效的账单国家/地区，再查看试用条款。');
       return;
