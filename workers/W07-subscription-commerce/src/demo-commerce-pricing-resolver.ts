@@ -84,7 +84,7 @@ export async function resolveDemoCommercePricing(
         apiKey: env.TAXJAR_SANDBOX_API_KEY ?? undefined,
         fromAddress: address(env, 'FROM'),
         toAddress: address(env, 'TO'),
-      });
+      }, dependencies.lineDiscountsMinor);
     } catch {
       // Keep vendor errors and credentials out of the Worker response.
       throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
