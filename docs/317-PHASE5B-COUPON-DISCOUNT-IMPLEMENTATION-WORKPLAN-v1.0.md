@@ -81,8 +81,9 @@ Implemented in the current single 5B workstream PR:
 
 Still required before 5B can be marked complete:
 
-- W06 permission/audit service-binding integration and creator/platform coupon create/revise/publish/suspend management.
-- W01 authenticated buyer apply/validate API and creator management API, with OpenAPI, authorization and event inventory alignment.
+- W06 immutable coupon intent-audit endpoint and W08 buyer/creator/platform coupon permission definitions are implemented.
+- W01 creator create/read/revise/publish/suspend/revoke routes and W07 internal management handlers are implemented in this draft. Their OpenAPI paths are staged in `contracts/openapi/v1/fragments/coupons.yaml`, but are not yet merged into the canonical `openapi.yaml`; therefore these routes remain outside the public API inventory and are not admitted for merge/deployment.
+- W01 authenticated buyer apply/validate API is still required.
 - Checkout integration that reserves before tax, recomputes tax on the discounted taxable basis, and writes the complete immutable coupon snapshot into D1-04 order-line JSON.
 - Payment-intent locking, signed payment-success redemption commit, failure/unknown-state reconciliation, refund/partial-refund/chargeback handling and crash-injection tests.
 - APP/H5/PC contract tests and exact-head CI across all relevant workflows.
