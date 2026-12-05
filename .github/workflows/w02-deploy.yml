@@ -18,6 +18,10 @@ permissions:
   deployments: read
   pull-requests: read
 
+concurrency:
+  group: w02-identity-production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     if: ${{ inputs.confirm == 'DEPLOY' && github.ref == 'refs/heads/main' && github.ref_protected == true }}

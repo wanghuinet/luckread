@@ -19,6 +19,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: w07-w10-subscription-production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     if: ${{ inputs.confirm == 'DEPLOY_W07_SUBSCRIPTION' && inputs.renewal_confirm == 'DEPLOY_W07_W10_RENEWAL_RUNTIME' && github.ref == 'refs/heads/main' && github.ref_protected == true }}

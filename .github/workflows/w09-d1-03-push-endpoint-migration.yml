@@ -10,7 +10,11 @@ on:
       confirm:
         description: Type APPLY_W09_D1_03_PUSH_ENDPOINT_MIGRATION to permit remote D1 mutation
         required: true
-        type: string
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - APPLY_W09_D1_03_PUSH_ENDPOINT_MIGRATION
 
 permissions:
   contents: read
@@ -21,9 +25,13 @@ env:
   EXPECTED_DB_ID: bda1d247-a371-4244-91ae-aef96034db7f
   EXPECTED_DB_NAME: secondary
 
+concurrency:
+  group: w09-d1-03-push-endpoint-migration
+  cancel-in-progress: false
+
 jobs:
   migrate:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY_W09_D1_03_PUSH_ENDPOINT_MIGRATION' }}
+    if: ${{ github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'APPLY_W09_D1_03_PUSH_ENDPOINT_MIGRATION' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

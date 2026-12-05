@@ -12,14 +12,19 @@ on:
         required: true
         type: choice
         options:
+          - CANCEL
           - DEPLOY_BINDING_AND_W08_CREATOR
-        default: DEPLOY_BINDING_AND_W08_CREATOR
+        default: CANCEL
 
 permissions:
   actions: read
   contents: read
   deployments: read
   pull-requests: read
+
+concurrency:
+  group: w01-w02-binding-production-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:

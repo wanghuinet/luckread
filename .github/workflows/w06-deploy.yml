@@ -7,12 +7,14 @@ on:
         description: Exact source commit to deploy
         required: true
         type: string
-        default: 158a5221d87ce74123338bcf1f5a4a174ec55e33
       confirm:
-        description: Type DEPLOY to permit this controlled W06 deployment
+        description: Type DEPLOY_W06_GOVERNANCE_RUNTIME to permit this controlled W06 deployment
         required: true
-        type: string
-        default: DEPLOY
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - DEPLOY_W06_GOVERNANCE_RUNTIME
 
 permissions:
   actions: read
@@ -20,9 +22,13 @@ permissions:
   deployments: read
   pull-requests: read
 
+concurrency:
+  group: w06-governance-production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
-    if: ${{ inputs.confirm == 'DEPLOY' && github.ref == 'refs/heads/main' && github.ref_protected == true }}
+    if: ${{ inputs.confirm == 'DEPLOY_W06_GOVERNANCE_RUNTIME' && github.ref == 'refs/heads/main' && github.ref_protected == true }}
     runs-on: ubuntu-latest
     environment: auth-mfa-rollout
     timeout-minutes: 15
@@ -32,6 +38,15 @@ jobs:
         with:
           ref: ${{ inputs.source_sha }}
           fetch-depth: 0
+      - name: Verify source SHA is contained in protected main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
 
       - name: Setup Node 24
         uses: actions/setup-node@v4
