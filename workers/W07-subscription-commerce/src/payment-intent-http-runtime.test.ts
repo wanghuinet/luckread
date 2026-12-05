@@ -364,6 +364,91 @@ describe('W07 internal payment-intent runtime', () => {
     expect(body.requestId).toMatch(/^req_/);
   });
 
+  it('holds the coupon reservation row lock across finance payment-attempt persistence', async () => {
+    const fixture = createFixture()
+    const reservationId = 'cpr_' + 'a'.repeat(32)
+    const reservation = {
+      reservation_id: reservationId,
+      coupon_id: 'cpc_' + 'b'.repeat(32),
+      coupon_version: 1,
+      issuer_type: 'CREATOR',
+      issuer_id: 'creator_001',
+      discount_method: 'FIXED_AMOUNT',
+      discount_value: 200,
+      refund_policy: 'NO_RESTORE',
+      buyer_id: CUSTOMER_ID,
+      product_type: 'MEMBERSHIP_PLAN',
+      item_ref: 'plan_' + 'c'.repeat(64),
+      item_version: '1',
+      market_code: 'US-CA',
+      currency: 'USD',
+      subtotal_minor: 1299,
+      discount_minor: 200,
+      state: 'ORDER_ATTACHED',
+      order_id: ORDER_ID,
+      expires_at: '2026-10-28T10:15:00.000Z',
+      version: 2,
+    }
+    const snapshot = JSON.stringify({
+      luckreadCoupon: {
+        reservationId,
+        couponId: reservation.coupon_id,
+        couponVersion: 1,
+        discountMinor: 200,
+        subtotalMinor: 1299,
+        currency: 'USD',
+        marketCode: 'US-CA',
+      },
+    })
+    const financePool: W07WebhookPostgresPool = {
+      async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string) {
+        if (sql.includes('foundingReservationId')) return { rows: [] as Row[], rowCount: 0 }
+        if (sql.includes('FROM order_lines')) return { rows: [{ item_snapshot_json: snapshot }] as Row[], rowCount: 1 }
+        throw new Error('unexpected finance query: ' + sql)
+      },
+      async connect() { throw new Error('no finance transaction expected'); },
+    }
+    const membershipCalls: string[] = []
+    let lockOpen = false
+    const membershipPool: W07WebhookPostgresPool = {
+      async query<Row extends Record<string, unknown> = Record<string, unknown>>() {
+        return { rows: [reservation] as Row[], rowCount: 1 }
+      },
+      async connect() {
+        return {
+          async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string) {
+            membershipCalls.push(sql)
+            if (sql === 'BEGIN') lockOpen = true
+            if (sql === 'COMMIT' || sql === 'ROLLBACK') lockOpen = false
+            return { rows: [reservation] as Row[], rowCount: 1 }
+          },
+          release() {},
+        }
+      },
+    }
+    const dependencies: RuntimeDependencies = {
+      ...fixture.dependencies,
+      getPostgresPool: () => financePool,
+      getMembershipPostgresPool: () => membershipPool,
+      createAttempt: async (...args) => {
+        expect(lockOpen).toBe(true)
+        fixture.calls.createAttempt.push(args)
+        return { payment: paymentDto, replayed: false, pricingMode: 'live' }
+      },
+    }
+    const response = await handleCommercePaymentIntentRequest(
+      request({ idempotencyKey: CLIENT_IDEMPOTENCY_KEY }),
+      CUSTOMER_ID,
+      fixture.env,
+      dependencies,
+    )
+    expect(response?.status).toBe(201)
+    expect(membershipCalls[0]).toBe('BEGIN')
+    expect(membershipCalls.some((sql) => sql.includes('FROM coupon_reservations') && sql.includes('FOR UPDATE'))).toBe(true)
+    expect(membershipCalls.at(-1)).toBe('COMMIT')
+    expect(fixture.calls.createProviderIntent).toHaveLength(1)
+  })
+
   it('uses the native D1-04 PostgreSQL pool for payment-attempt creation and intent persistence', async () => {
     const fixture = createFixture();
     const response = await handleCommercePaymentIntentRequest(
