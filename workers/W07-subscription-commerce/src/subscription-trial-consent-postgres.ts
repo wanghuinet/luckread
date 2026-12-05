@@ -91,10 +91,44 @@ export async function createTrialTermsPostgres(
   dependencies: Readonly<{ now?: () => Date; createId?: () => string; W06_GOVERNANCE?: Fetcher; requestId?: string; correlationId?: string }> = {},
 ) {
   const subscriberId = validatePrincipal(subscriberIdInput)
-  const body = exactObject(input, ['planId', 'buyerMarketCode'])
+  const body = exactObject(input, ['planId', 'buyerMarketCode', 'marketAdmission', 'buyerMarketEvidence'])
   const planId = parsePlanId({ planId: body.planId })
   const buyerMarketCode = typeof body.buyerMarketCode === 'string' ? body.buyerMarketCode : ''
   if (!/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  const admissionInput = body.marketAdmission
+  const evidenceInput = body.buyerMarketEvidence
+  if (!admissionInput || typeof admissionInput !== 'object' || Array.isArray(admissionInput) ||
+      !evidenceInput || typeof evidenceInput !== 'object' || Array.isArray(evidenceInput)) {
+    throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
+  }
+  const admission = admissionInput as Record<string, unknown>
+  const buyerMarketEvidence = evidenceInput as Record<string, unknown>
+  const admissionStringFields = [
+    'creatorId', 'merchantId', 'marketCode', 'productType', 'admissionId', 'productSellerRole',
+    'taxCollectionRole', 'taxDecisionRef', 'taxCalculationProviderRef', 'pspRouteRef',
+    'pspRoutePolicyRef', 'legalPolicyRef', 'policyHash', 'policyDecisionId', 'reviewDecisionRef',
+    'sellerEstablishmentCountry', 'sellerLegalForm', 'sellerTaxResidenceCountry',
+  ]
+  const admissionNumberFields = ['admissionVersion', 'associationVersion', 'declarationVersion', 'taxPolicyVersion']
+  if (admissionStringFields.some((field) => typeof admission[field] !== 'string' || !(admission[field] as string).trim()) ||
+      admissionNumberFields.some((field) => !Number.isSafeInteger(admission[field]) || Number(admission[field]) < 1) ||
+      !Array.isArray(admission.providerCapabilityDecisionRefs) ||
+      admission.marketCode !== buyerMarketCode || admission.productType !== 'SUBSCRIPTION' ||
+      buyerMarketEvidence.marketCode !== buyerMarketCode ||
+      buyerMarketEvidence.evidenceStatus !== 'SERVER_RESOLVED' ||
+      typeof buyerMarketEvidence.evidenceType !== 'string' || !buyerMarketEvidence.evidenceType.trim() ||
+      typeof buyerMarketEvidence.resolvedAt !== 'string' || !Number.isFinite(Date.parse(buyerMarketEvidence.resolvedAt))) {
+    throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
+  }
+  const marketAdmissionSnapshot = Object.fromEntries([
+    ...admissionStringFields, ...admissionNumberFields, 'providerCapabilityDecisionRefs',
+  ].map((field) => [field, admission[field]]))
+  const marketAdmissionJson = JSON.stringify(marketAdmissionSnapshot)
+  const buyerMarketEvidenceJson = JSON.stringify(buyerMarketEvidence)
+  if (new TextEncoder().encode(marketAdmissionJson).byteLength > 8192 ||
+      new TextEncoder().encode(buyerMarketEvidenceJson).byteLength > 4096) {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
   const idempotencyKey = validateIdempotencyKey(idempotencyKeyInput)
   const idempotencyHash = await digest('trial-terms-present-v1\u0000' + subscriberId + '\u0000' + idempotencyKey)
   const now = iso((dependencies.now ?? (() => new Date()))())
@@ -116,7 +150,7 @@ export async function createTrialTermsPostgres(
     )
     plan = (result.rows[0] as typeof plan) ?? null
   } catch { return unavailable() }
-  if (!plan || !plan.owner_id || !Number.isSafeInteger(plan.current_version) ||
+  if (!plan || !plan.owner_id || admission.creatorId !== plan.owner_id || !Number.isSafeInteger(plan.current_version) ||
       !Number.isSafeInteger(plan.trial_period_days) || plan.trial_period_days < 1 ||
       plan.trial_period_days > 30 || !Number.isSafeInteger(plan.price_minor) ||
       plan.price_minor < 1 || !/^[A-Z]{3}$/.test(plan.currency) ||
@@ -131,7 +165,9 @@ export async function createTrialTermsPostgres(
     if (replay.rows[0]) {
       const row = replay.rows[0] as { consent_id: string; terms_hash: string; terms_json: string }
       const terms = JSON.parse(row.terms_json) as Record<string, unknown>
-      if (terms.planId !== planId || terms.buyerMarketCode !== buyerMarketCode) throw new SubscriptionRuntimeError('CONFLICT', 409)
+      if (terms.planId !== planId || terms.buyerMarketCode !== buyerMarketCode ||
+          terms.marketAdmissionId !== admission.admissionId || terms.marketAdmissionVersion !== admission.admissionVersion ||
+          JSON.stringify(terms.buyerMarketEvidence) !== buyerMarketEvidenceJson) throw new SubscriptionRuntimeError('CONFLICT', 409)
       await auditTrialTermsIssued(dependencies, row.consent_id, row.terms_hash, terms)
       return { consentId: row.consent_id, termsHash: row.terms_hash, ...terms, replayed: true }
     }
@@ -150,6 +186,8 @@ export async function createTrialTermsPostgres(
     currency: plan.currency, billingInterval: plan.billing_interval,
     renewalCadence: plan.billing_interval, automaticConversion: true,
     cancellationMethod: 'Cancel in LuckRead membership settings before the first charge',
+    marketAdmissionId: admission.admissionId, marketAdmissionVersion: admission.admissionVersion,
+    buyerMarketEvidence,
     presentedAt: now, expiresAt,
   }
   const termsHash = await digest(JSON.stringify(terms))
@@ -158,13 +196,15 @@ export async function createTrialTermsPostgres(
     await pool.query(
       `INSERT INTO membership_trial_consent_snapshots
         (consent_id, subscriber_id, creator_id, plan_id, plan_version, trial_period_days,
-         billing_interval, price_minor, currency, buyer_market_code, trial_started_at, trial_ends_at,
-         terms_hash, terms_json, presented_at, expires_at, created_at, idempotency_key_hash)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::timestamptz,$12::timestamptz,
-         $13,$14,$15::timestamptz,$16::timestamptz,$15::timestamptz,$17)`,
+         billing_interval, price_minor, currency, buyer_market_code, market_admission_json,
+         buyer_market_evidence_json, trial_started_at, trial_ends_at, terms_hash, terms_json,
+         presented_at, expires_at, created_at, idempotency_key_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::jsonb,
+         $13::timestamptz,$14::timestamptz,$15,$16,$17::timestamptz,$18::timestamptz,$17::timestamptz,$19)`,
       [consentId, subscriberId, plan.owner_id, plan.plan_id, plan.current_version,
         plan.trial_period_days, plan.billing_interval, plan.price_minor, plan.currency, buyerMarketCode,
-        now, trialEndsAt, termsHash, JSON.stringify(terms), now, expiresAt, idempotencyHash],
+        marketAdmissionJson, buyerMarketEvidenceJson, now, trialEndsAt, termsHash, JSON.stringify(terms),
+        now, expiresAt, idempotencyHash],
     )
   } catch (error) {
     const code = typeof error === 'object' && error !== null && 'code' in error
@@ -178,7 +218,9 @@ export async function createTrialTermsPostgres(
         if (replay.rows[0]) {
           const row = replay.rows[0] as { consent_id: string; terms_hash: string; terms_json: string }
           const replayTerms = JSON.parse(row.terms_json) as Record<string, unknown>
-          if (replayTerms.planId !== planId || replayTerms.buyerMarketCode !== buyerMarketCode) throw new SubscriptionRuntimeError('CONFLICT', 409)
+          if (replayTerms.planId !== planId || replayTerms.buyerMarketCode !== buyerMarketCode ||
+              replayTerms.marketAdmissionId !== admission.admissionId || replayTerms.marketAdmissionVersion !== admission.admissionVersion ||
+              JSON.stringify(replayTerms.buyerMarketEvidence) !== buyerMarketEvidenceJson) throw new SubscriptionRuntimeError('CONFLICT', 409)
           await auditTrialTermsIssued(dependencies, row.consent_id, row.terms_hash, replayTerms)
           return { consentId: row.consent_id, termsHash: row.terms_hash, ...replayTerms, replayed: true }
         }
