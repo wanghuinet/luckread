@@ -45,6 +45,11 @@ describe('Phase 5B W07 coupon management transport boundary', () => {
           'X-LuckRead-Principal-Layer': 'L3',
           'X-LuckRead-Verified-Creator-Id': 'creator_2',
         },
+        body: JSON.stringify({
+          couponId: 'cpc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          definition: { issuerType: 'CREATOR', issuerId: 'creator_1', creatorId: 'creator_1' },
+          w06AuditEventId: 'evt_coupon_test',
+        }),
       }),
       'creator_1',
       env,
