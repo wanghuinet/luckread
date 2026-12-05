@@ -206,6 +206,7 @@ jobs:
         env:
           PROBE_ID: ${{ env.PROBE_ID }}
         run: |
+          # shellcheck disable=SC2153 # PROBE_ID is injected by the workflow job environment.
           set -euo pipefail
 
           peek_endpoint="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/queues/$DLQ_ID/messages/peek"
