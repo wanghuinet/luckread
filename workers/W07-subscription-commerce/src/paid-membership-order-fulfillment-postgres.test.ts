@@ -674,7 +674,7 @@ describe('native PostgreSQL single-article purchase fulfillment', () => {
       entitlementKey: 'content.purchase', resourceScopeType: 'CONTENT',
       resourceScopeId: 'article_content_01', effectiveAt: orderConfirmedAt,
       expiresAt: null, status: 'ACTIVE',
-      idempotencyKey: 'single-article-payment:' + orderId + ':line:line_article_01',
+      idempotencyKey: 'single-article-payment:' + orderId + ':line_article_01',
       correlationId: 'payment:' + paymentId,
     })
     expect(grantInput.grantId).toMatch(/^grant_[a-f0-9]{64}$/)
