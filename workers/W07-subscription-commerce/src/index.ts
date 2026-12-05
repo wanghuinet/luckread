@@ -35,6 +35,7 @@ import { createSubscriptionPlanUpgradeCheckout } from './subscription-plan-chang
 import { getScheduledPlanChangeStore, scheduleSubscriptionPlanDowngrade, scheduleSubscriptionBillingIntervalChange } from './subscription-plan-change-schedule.js'
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 import { startSubscriptionTrialPostgres } from './subscription-trial-postgres.js'
+import { acceptTrialTermsPostgres, createTrialTermsPostgres } from './subscription-trial-consent-postgres.js'
 import { listOwnedSavedPaymentMethods, revokeOwnedSavedPaymentMethod, PaymentMethodRuntimeError } from './payment-method-runtime.js'
 import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from './neon/payment-method-read-runtime.js'
 import {
@@ -1260,16 +1261,27 @@ export default {
       const commerceOrderResponse = await handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)
       if (commerceOrderResponse) return commerceOrderResponse
       const pathname = new URL(request.url).pathname
-      const operation = toOperation(request.method, parseSegments(pathname))
-      if (operation?.operation === 'trialStart') {
+      if (request.method === 'POST' && pathname === '/memberships/subscriptions/trial/terms') {
         requireLayer(request)
-        const input = await readJsonBody(request)
+        const terms = await createTrialTermsPostgres(
+          getW07MembershipPostgresPool(runtimeEnv), principal, await readJsonBody(request),
+        )
+        return json({ data: terms, requestId: crypto.randomUUID() }, 201)
+      }
+      if (request.method === 'POST' && pathname === '/memberships/subscriptions/trial') {
+        requireLayer(request)
         const idempotencyKey = request.headers.get('Idempotency-Key')
+        const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
+        const consent = await acceptTrialTermsPostgres(
+          membershipPool, principal, await readJsonBody(request), idempotencyKey,
+        )
         const result = await startSubscriptionTrialPostgres(
-          runtimeEnv, getW07MembershipPostgresPool(runtimeEnv), principal, input, idempotencyKey,
+          runtimeEnv, membershipPool, principal, { planId: consent.planId }, idempotencyKey,
+          { now: () => new Date(consent.trialStartedAt), expectedPlanVersion: consent.planVersion },
         )
         return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201, result.etag)
       }
+      const operation = toOperation(request.method, parseSegments(pathname))
 
       if (operation?.operation === 'subscriptionLifecycle') {
         requireLayer(request)
