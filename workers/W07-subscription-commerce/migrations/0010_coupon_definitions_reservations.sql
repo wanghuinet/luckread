@@ -38,6 +38,20 @@ CREATE TABLE IF NOT EXISTS coupon_versions (
       OR (discount_method = 'PERCENT_BPS' AND percentage_basis_points IS NOT NULL AND percentage_basis_points BETWEEN 1 AND 9999 AND fixed_amount_minor IS NULL))
 );
 
+CREATE TRIGGER IF NOT EXISTS coupon_definitions_update_guard
+BEFORE UPDATE ON coupon_definitions
+WHEN NEW.coupon_id IS NOT OLD.coupon_id
+  OR NEW.code_digest IS NOT OLD.code_digest
+  OR NEW.issuer_type IS NOT OLD.issuer_type
+  OR NEW.issuer_id IS NOT OLD.issuer_id
+  OR NEW.created_by IS NOT OLD.created_by
+  OR NEW.created_at IS NOT OLD.created_at
+  OR NEW.version <> OLD.version + 1
+BEGIN SELECT RAISE(ABORT, 'coupon code and issuer identity are immutable'); END;
+
+CREATE TRIGGER IF NOT EXISTS coupon_definitions_retained
+BEFORE DELETE ON coupon_definitions BEGIN SELECT RAISE(ABORT, 'coupon definitions are retained'); END;
+
 CREATE INDEX IF NOT EXISTS ix_coupon_versions_scope ON coupon_versions(product_type, scope_ref, coupon_id, coupon_version);
 
 CREATE TABLE IF NOT EXISTS coupon_capacity_counters (
