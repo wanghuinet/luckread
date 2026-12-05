@@ -33,6 +33,26 @@ describe('v1 subscription adapter', () => {
   const client = readFileSync(resolve(process.cwd(), 'src/subscription/w07-subscription-client.ts'), 'utf8')
   const wrangler = readFileSync(resolve(process.cwd(), 'wrangler.jsonc'), 'utf8')
 
+  const trialConsentRuntime = readFileSync(resolve(process.cwd(), '../W07-subscription-commerce/src/subscription-trial-consent-postgres.ts'), 'utf8')
+  const renewalOutcomeRuntime = readFileSync(resolve(process.cwd(), '../W07-subscription-commerce/src/subscription-renewal-outcome-postgres.ts'), 'utf8')
+  const appSubscriptionsApi = readFileSync(resolve(process.cwd(), '../../app/lib/subscriptions-api.ts'), 'utf8')
+
+  it('requires immutable server terms and explicit consent before any trial activation or auto-conversion', () => {
+    expect(route).toContain("parts[1] === 'terms'")
+    expect(route).toContain('isTrialTerms')
+    expect(route).toContain('Explicit acceptance of the presented trial terms is required')
+    expect(w07Worker).toContain("pathname === '/memberships/subscriptions/trial/terms'")
+    expect(w07Worker).toContain('acceptTrialTermsPostgres')
+    expect(w07Worker).toContain('expectedPlanVersion: consent.planVersion')
+    expect(trialConsentRuntime).toContain('membership_trial_consent_snapshots')
+    expect(trialConsentRuntime).toContain('membership_trial_consent_acceptances')
+    expect(trialConsentRuntime).toContain('acceptAutoConversion !== true')
+    expect(renewalOutcomeRuntime).toContain('membership_trial_consent_acceptances')
+    expect(renewalOutcomeRuntime).toContain('membership_trial_consent_snapshots')
+    expect(appSubscriptionsApi).toContain('createSubscriptionTrialTerms')
+    expect(appSubscriptionsApi).toContain('acceptSubscriptionTrialTerms')
+  })
+
   it('routes plan discovery through W07 and keeps the existing inventory path', () => {
     expect(openapi).toContain('operationId: getPlans')
     expect(apiInventory.domains.subscription_entitlement_payment.endpoint_groups).toContain('GET /v1/plans')
