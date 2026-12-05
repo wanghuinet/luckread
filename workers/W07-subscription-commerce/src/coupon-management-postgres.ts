@@ -416,7 +416,7 @@ async function changeCouponStatus(
   return withTransaction(db, async (client) => {
     const current = await readCurrent(client, couponId, true)
     if (!current) throw new CouponReservationError('RESOURCE_NOT_FOUND', 404)
-    if (current.definition.version !== expectedVersion) throw new CouponReservationError('CONFLICT', 409)
+    if (Number(current.definition.version) !== expectedVersion) throw new CouponReservationError('CONFLICT', 409)
     const allowed = nextStatus === 'PUBLISHED'
       ? ['DRAFT', 'SUSPENDED'].includes(current.definition.status)
       : nextStatus === 'SUSPENDED'
