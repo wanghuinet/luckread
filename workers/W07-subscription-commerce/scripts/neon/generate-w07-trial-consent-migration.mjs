@@ -29,7 +29,7 @@ const requiredPostgres = [
 for (const token of requiredPostgres) {
   if (!template.includes(token)) throw new Error('W07 trial consent PostgreSQL template missing: ' + token)
 }
-if (/PRAGMA|AUTOINCREMENT|strftime|julianday|RAISE\s*\\(\s*ABORT|GLOB/i.test(template)) {
+if (/PRAGMA|AUTOINCREMENT|strftime|julianday|RAISE\s*\(\s*ABORT|GLOB/i.test(template)) {
   throw new Error('W07 trial consent PostgreSQL template contains SQLite-only syntax')
 }
 mkdirSync(dirname(outputPath), { recursive: true })
