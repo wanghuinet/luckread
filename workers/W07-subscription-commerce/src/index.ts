@@ -1260,9 +1260,12 @@ export default {
           return resolvedAdmission
         },
         ...(isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
-          ? { resolvePricing: (input: unknown, marketAdmission: { resolvedItems?: ResolvedCommerceOrderItems }) => {
+          ? { resolvePricing: (input: unknown, marketAdmission: { resolvedItems?: ResolvedCommerceOrderItems }, lineDiscountsMinor?: readonly number[]) => {
               if (!marketAdmission.resolvedItems) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
-              return resolveDemoCommercePricing(runtimeEnv, input, { resolvedItems: marketAdmission.resolvedItems })
+              return resolveDemoCommercePricing(runtimeEnv, input, {
+                resolvedItems: marketAdmission.resolvedItems,
+                ...(lineDiscountsMinor ? { lineDiscountsMinor } : {}),
+              })
             } }
           : {}),
       }
