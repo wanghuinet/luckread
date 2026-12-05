@@ -161,7 +161,7 @@ export function createSubscriptionTrialTerms(
   if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId) ||
       typeof buyerMarketCode !== 'string' || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode) ||
       typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
-    throw new TypeError('A valid plan ID and trial terms idempotency key are required.');
+    throw new TypeError('A valid plan ID, buyer market code and trial terms idempotency key are required.');
   }
   return apiRequest<SubscriptionTrialTerms>('/memberships/subscriptions/trial/terms', {
     method: 'POST',
