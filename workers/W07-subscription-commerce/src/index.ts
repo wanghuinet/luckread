@@ -1275,10 +1275,25 @@ export default {
         const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
         const consent = await acceptTrialTermsPostgres(
           membershipPool, principal, await readJsonBody(request), idempotencyKey,
+          {
+            requestId: 'req_' + crypto.randomUUID().replaceAll('-', ''),
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || ('corr_' + crypto.randomUUID().replaceAll('-', '')),
+          },
         )
         const result = await startSubscriptionTrialPostgres(
           runtimeEnv, membershipPool, principal, { planId: consent.planId }, idempotencyKey,
-          { now: () => new Date(consent.trialStartedAt), expectedPlanVersion: consent.planVersion },
+          {
+            now: () => new Date(consent.trialStartedAt),
+            expectedPlanVersion: consent.planVersion,
+            consent: {
+              consentId: consent.consentId, termsHash: String((await membershipPool.query(
+                'SELECT terms_hash FROM membership_trial_consent_snapshots WHERE consent_id = $1 AND subscriber_id = $2 LIMIT 1',
+                [consent.consentId, principal],
+              )).rows[0]?.terms_hash ?? ''),
+              acceptanceId: consent.acceptanceId, acceptedAt: consent.acceptedAt,
+              requestId: consent.requestId, correlationId: consent.correlationId,
+            },
+          },
         )
         return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201, result.etag)
       }
