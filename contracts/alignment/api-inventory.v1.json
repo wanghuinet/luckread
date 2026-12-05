@@ -883,13 +883,19 @@
       "path": "/v1/commerce/orders",
       "openapiPath": "/commerce/orders",
       "domain": "subscription_entitlement_payment",
-      "status": "DISCOVERED",
-      "featureIds": [],
-      "schemaRef": "",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "PAY-002"
+      ],
+      "schemaRef": "contracts/candidates/PAY-002/order-commerce-api.v1.json",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/commerce/orders",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
-        "contracts/api/api-inventory.v1.json"
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts"
       ]
     },
     {
@@ -898,13 +904,18 @@
       "path": "/v1/commerce/orders/{orderId}",
       "openapiPath": "/commerce/orders/{orderId}",
       "domain": "subscription_entitlement_payment",
-      "status": "DISCOVERED",
-      "featureIds": [],
-      "schemaRef": "",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "PAY-002"
+      ],
+      "schemaRef": "contracts/candidates/PAY-002/order-commerce-api.v1.json",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/commerce/orders/{orderId}",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
-        "contracts/api/api-inventory.v1.json"
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts"
       ]
     },
     {

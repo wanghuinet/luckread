@@ -4692,7 +4692,13 @@
         "PAY-002 MARKET-ADMISSION-01 and EVIDENCE-REGISTRY-01 remain pending; trusted edge market assertion, creator/territory seller qualification, tax and PSP qualification must be evidenced separately for single-article purchases.",
         "Exact-commit executable Evidence Registry admission and production schema/runtime release evidence remain outstanding; no production DDL, order writes or market activation is authorized."
       ],
-      "securityIds": []
+      "securityIds": [
+        "article.offer.create.own",
+        "article.offer.publish.own",
+        "article.offer.suspend.own",
+        "article.offer.update.own",
+        "rights_commercial_license.submit"
+      ]
     },
     {
       "featureId": "MON-011",
