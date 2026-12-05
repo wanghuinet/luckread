@@ -317,6 +317,8 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
     'createSingleArticleOrder',
     'createSingleArticlePaymentIntent',
     'createSubscriptionPlanUpgradeCheckout',
+    'createSubscriptionTrialTerms',
+    'acceptSubscriptionTrialTerms',
     'fetchActiveMembershipPlansPage',
     'fetchActiveSingleArticleOffer',
     'fetchMySubscription',

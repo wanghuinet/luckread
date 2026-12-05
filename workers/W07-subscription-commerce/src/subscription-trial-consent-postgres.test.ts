@@ -18,6 +18,20 @@ function planRow() {
   }
 }
 
+function auditBinding() {
+  const fetch = vi.fn(async (request: Request) => {
+    const body = await request.json() as Record<string, unknown>
+    return Response.json({
+      eventId: body.eventId,
+      action: 'subscription.trial_terms_issued',
+      targetType: 'SubscriptionTrialConsent',
+      targetId: body.consentId,
+      replayed: false,
+    }, { status: 201 })
+  })
+  return { binding: { fetch } as never, fetch }
+}
+
 function poolWith(results: Array<{ rows: Array<Record<string, unknown>>; rowCount: number | null }>) {
   const calls: Array<{ sql: string; values: unknown[] }> = []
   const query = vi.fn(async (sql: string, values: unknown[] = []) => {
@@ -34,9 +48,10 @@ describe('Phase 5A trial terms and explicit consent', () => {
       { rows: [], rowCount: 0 },
       { rows: [], rowCount: 1 },
     ])
+    const audit = auditBinding()
     const terms = await createTrialTermsPostgres(
       f.pool, subscriberId, { planId, buyerMarketCode: 'US-CA' }, key,
-      { now: () => now, createId: () => 'b'.repeat(32) },
+      { now: () => now, createId: () => 'b'.repeat(32), W06_GOVERNANCE: audit.binding, requestId: 'req_trial_terms_test', correlationId: 'corr_trial_terms_test' },
     )
     expect(terms).toMatchObject({
       consentId: 'trc_' + 'b'.repeat(32),
@@ -50,17 +65,20 @@ describe('Phase 5A trial terms and explicit consent', () => {
     expect(f.calls[2]?.sql).toContain('INSERT INTO membership_trial_consent_snapshots')
     expect(f.calls[2]?.sql).toContain('idempotency_key_hash')
     expect(f.calls[2]?.values).toContain(terms.termsHash)
+    expect(audit.fetch).toHaveBeenCalledTimes(1)
   })
 
   it('returns the same terms snapshot for a repeated presentation idempotency key', async () => {
-    const termsJson = JSON.stringify({ planId, buyerMarketCode: 'US-CA', trialPeriodDays: 7, firstChargeAt: trialEndsAt })
+    const termsJson = JSON.stringify({ subscriberId, creatorId, planId, buyerMarketCode: 'US-CA', planVersion: 3, trialPeriodDays: 7, presentedAt: nowIso, expiresAt: '2026-12-05T12:05:00.000Z', firstChargeAt: trialEndsAt })
     const f = poolWith([
       { rows: [planRow()], rowCount: 1 },
       { rows: [{ consent_id: 'trc_' + 'b'.repeat(32), terms_hash: 'c'.repeat(64), terms_json: termsJson }], rowCount: 1 },
     ])
-    const result = await createTrialTermsPostgres(f.pool, subscriberId, { planId, buyerMarketCode: 'US-CA' }, key, { now: () => now })
+    const audit = auditBinding()
+    const result = await createTrialTermsPostgres(f.pool, subscriberId, { planId, buyerMarketCode: 'US-CA' }, key, { now: () => now, W06_GOVERNANCE: audit.binding, requestId: 'req_trial_terms_replay', correlationId: 'corr_trial_terms_replay' })
     expect(result).toMatchObject({ consentId: 'trc_' + 'b'.repeat(32), termsHash: 'c'.repeat(64), planId, replayed: true })
     expect(f.calls).toHaveLength(2)
+    expect(audit.fetch).toHaveBeenCalledTimes(1)
   })
 
   it('records explicit auto-conversion consent only for the matching live terms hash and plan version', async () => {

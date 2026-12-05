@@ -203,7 +203,7 @@ export async function startSubscriptionTrialPostgres(
     ? iso(new Date(dependencies.consent.trialEndsAt))
     : addTrialDays(trialStartedAt, plan.trial_period_days)
   if (!Number.isFinite(Date.parse(trialStartedAt)) || !Number.isFinite(Date.parse(trialEndsAt)) ||
-      trialEndsAt !== addTrialDays(new Date(trialStartedAt), plan.trial_period_days)) {
+      trialEndsAt !== addTrialDays(trialStartedAt, plan.trial_period_days)) {
     throw new SubscriptionRuntimeError('CONFLICT', 409)
   }
   let inserted: string[]

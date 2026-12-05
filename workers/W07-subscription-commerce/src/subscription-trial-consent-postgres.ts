@@ -26,12 +26,69 @@ function exactObject(input: unknown, keys: string[]): Record<string, unknown> {
   return value
 }
 
+type TrialTermsAuditDependencies = Readonly<{
+  W06_GOVERNANCE?: Fetcher
+  requestId?: string
+  correlationId?: string
+}>
+
+async function auditTrialTermsIssued(
+  dependencies: TrialTermsAuditDependencies,
+  consentId: string,
+  termsHash: string,
+  terms: Record<string, unknown>,
+): Promise<void> {
+  if (!dependencies.W06_GOVERNANCE) return unavailable()
+  const requestId = dependencies.requestId ?? ('req_' + crypto.randomUUID().replaceAll('-', ''))
+  const correlationId = dependencies.correlationId ?? ('corr_' + crypto.randomUUID().replaceAll('-', ''))
+  const payload = {
+    eventId: 'evt_subscription_trial_terms_issued_' + consentId,
+    consentId,
+    subscriberId: terms.subscriberId,
+    creatorId: terms.creatorId,
+    planId: terms.planId,
+    planVersion: terms.planVersion,
+    trialPeriodDays: terms.trialPeriodDays,
+    buyerMarketCode: terms.buyerMarketCode,
+    termsHash,
+    presentedAt: terms.presentedAt,
+    expiresAt: terms.expiresAt,
+  }
+  try {
+    const response = await dependencies.W06_GOVERNANCE.fetch(new Request(
+      'https://luckread-w06.internal/internal/audit-events/subscription-trial-terms-issued',
+      {
+        method: 'POST',
+        headers: {
+          'X-LuckRead-Caller': 'W07',
+          'X-LuckRead-Transport-Version': '1.0',
+          'X-LuckRead-Correlation-Id': correlationId,
+          'X-LuckRead-Request-Id': requestId,
+          'X-LuckRead-Principal-User-Id': String(terms.subscriberId ?? ''),
+          'content-type': 'application/json; charset=utf-8',
+        },
+        body: JSON.stringify(payload),
+      },
+    ))
+    const result: unknown = await response.json().catch((): null => null)
+    if ((response.status !== 200 && response.status !== 201) ||
+        !result || typeof result !== 'object' || Array.isArray(result) ||
+        (result as { eventId?: unknown }).eventId !== payload.eventId ||
+        (result as { action?: unknown }).action !== 'subscription.trial_terms_issued' ||
+        (result as { targetId?: unknown }).targetId !== consentId) {
+      throw new Error('trial terms audit not confirmed')
+    }
+  } catch {
+    return unavailable()
+  }
+}
+
 export async function createTrialTermsPostgres(
   pool: W07WebhookPostgresPool,
   subscriberIdInput: string,
   input: unknown,
   idempotencyKeyInput: string | null,
-  dependencies: Readonly<{ now?: () => Date; createId?: () => string }> = {},
+  dependencies: Readonly<{ now?: () => Date; createId?: () => string; W06_GOVERNANCE?: Fetcher; requestId?: string; correlationId?: string }> = {},
 ) {
   const subscriberId = validatePrincipal(subscriberIdInput)
   const body = exactObject(input, ['planId', 'buyerMarketCode'])
@@ -75,6 +132,7 @@ export async function createTrialTermsPostgres(
       const row = replay.rows[0] as { consent_id: string; terms_hash: string; terms_json: string }
       const terms = JSON.parse(row.terms_json) as Record<string, unknown>
       if (terms.planId !== planId || terms.buyerMarketCode !== buyerMarketCode) throw new SubscriptionRuntimeError('CONFLICT', 409)
+      await auditTrialTermsIssued(dependencies, row.consent_id, row.terms_hash, terms)
       return { consentId: row.consent_id, termsHash: row.terms_hash, ...terms, replayed: true }
     }
   } catch (error) {
@@ -121,6 +179,7 @@ export async function createTrialTermsPostgres(
           const row = replay.rows[0] as { consent_id: string; terms_hash: string; terms_json: string }
           const replayTerms = JSON.parse(row.terms_json) as Record<string, unknown>
           if (replayTerms.planId !== planId || replayTerms.buyerMarketCode !== buyerMarketCode) throw new SubscriptionRuntimeError('CONFLICT', 409)
+          await auditTrialTermsIssued(dependencies, row.consent_id, row.terms_hash, replayTerms)
           return { consentId: row.consent_id, termsHash: row.terms_hash, ...replayTerms, replayed: true }
         }
       } catch (replayError) {
@@ -130,6 +189,7 @@ export async function createTrialTermsPostgres(
     }
     return unavailable()
   }
+  await auditTrialTermsIssued(dependencies, consentId, termsHash, terms)
   return { consentId, termsHash, ...terms, replayed: false }
 }
 

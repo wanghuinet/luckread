@@ -563,6 +563,20 @@ type SubscriptionTrialStartedAuditInput = {
   consentAcceptedAt?: string
 }
 
+type SubscriptionTrialTermsIssuedAuditInput = {
+  eventId: string
+  consentId: string
+  subscriberId: string
+  creatorId: string
+  planId: string
+  planVersion: number
+  trialPeriodDays: number
+  buyerMarketCode: string
+  termsHash: string
+  presentedAt: string
+  expiresAt: string
+}
+
 type SubscriptionTrialConvertedAuditInput = {
   eventId: string
   subscriptionId: string
@@ -659,6 +673,38 @@ function parseSubscriptionTrialStartedAuditInput(value: unknown): SubscriptionTr
     ))
   ) throw new Error('INVALID_SUBSCRIPTION_TRIAL_STARTED_AUDIT')
   return body as SubscriptionTrialStartedAuditInput
+}
+
+function parseSubscriptionTrialTermsIssuedAuditInput(value: unknown): SubscriptionTrialTermsIssuedAuditInput {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('INVALID_SUBSCRIPTION_TRIAL_TERMS_ISSUED_AUDIT')
+  }
+  const body = value as Record<string, unknown>
+  const allowed = new Set([
+    'eventId', 'consentId', 'subscriberId', 'creatorId', 'planId', 'planVersion',
+    'trialPeriodDays', 'buyerMarketCode', 'termsHash', 'presentedAt', 'expiresAt',
+  ])
+  if (Object.keys(body).length !== allowed.size || Object.keys(body).some((key) => !allowed.has(key))) {
+    throw new Error('INVALID_SUBSCRIPTION_TRIAL_TERMS_ISSUED_AUDIT')
+  }
+  const validId = (input: unknown): input is string =>
+    typeof input === 'string' && input.length >= 1 && input.length <= 256 &&
+    input.trim() === input && !(/[\u0000-\u001f\u007f]/.test(input))
+  const canonicalIso = (input: unknown): input is string =>
+    typeof input === 'string' && !Number.isNaN(Date.parse(input)) && new Date(input).toISOString() === input
+  if (
+    typeof body.consentId !== 'string' || !/^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(body.consentId) ||
+    body.eventId !== 'evt_subscription_trial_terms_issued_' + body.consentId ||
+    !validId(body.subscriberId) || !validId(body.creatorId) ||
+    typeof body.planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(body.planId) ||
+    !Number.isSafeInteger(body.planVersion) || (body.planVersion as number) < 1 ||
+    !Number.isSafeInteger(body.trialPeriodDays) || (body.trialPeriodDays as number) < 1 || (body.trialPeriodDays as number) > 30 ||
+    typeof body.buyerMarketCode !== 'string' || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(body.buyerMarketCode) ||
+    typeof body.termsHash !== 'string' || !/^[a-f0-9]{64}$/.test(body.termsHash) ||
+    !canonicalIso(body.presentedAt) || !canonicalIso(body.expiresAt) ||
+    Date.parse(body.expiresAt) - Date.parse(body.presentedAt) !== 5 * 60_000
+  ) throw new Error('INVALID_SUBSCRIPTION_TRIAL_TERMS_ISSUED_AUDIT')
+  return body as SubscriptionTrialTermsIssuedAuditInput
 }
 
 function parseSubscriptionTrialConvertedAuditInput(value: unknown): SubscriptionTrialConvertedAuditInput {
@@ -1677,6 +1723,39 @@ export default {
       }
     }
 
+
+    if (request.method === 'POST' && url.pathname === '/internal/audit-events/subscription-trial-terms-issued') {
+      let transport: ReturnType<typeof requireW07Transport>
+      try { transport = requireW07Transport(request) }
+      catch (error) { return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+      let input: SubscriptionTrialTermsIssuedAuditInput
+      try { input = parseSubscriptionTrialTermsIssuedAuditInput(await readBoundedAuditJson(request, 4096)) }
+      catch { return json({ error: 'INVALID_SUBSCRIPTION_TRIAL_TERMS_ISSUED_AUDIT' }, 400) }
+      if (input.subscriberId !== transport.userId) return json({ error: 'PERMISSION_DENIED' }, 403)
+      const event: AuditEvent = {
+        eventId: input.eventId,
+        requestId: transport.requestId,
+        traceId: transport.correlationId,
+        actor: { actorId: 'W07', actorType: 'service' },
+        action: 'subscription.trial_terms_issued',
+        targetType: 'SubscriptionTrialConsent',
+        targetId: input.consentId,
+        before: { status: 'NONE' },
+        after: {
+          subscriberId: input.subscriberId,
+          creatorId: input.creatorId,
+          planId: input.planId,
+          planVersion: input.planVersion,
+          trialPeriodDays: input.trialPeriodDays,
+          buyerMarketCode: input.buyerMarketCode,
+          termsHash: input.termsHash,
+          presentedAt: input.presentedAt,
+          expiresAt: input.expiresAt,
+        },
+        occurredAt: input.presentedAt,
+      }
+      return persistImmutableAuditEvent(env, event)
+    }
 
     if (request.method === 'POST' && url.pathname === '/internal/audit-events/subscription-trial-started') {
       let transport: ReturnType<typeof requireW07Transport>

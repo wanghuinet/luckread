@@ -2958,7 +2958,7 @@ paths:
       responses:
         '201': { description: Trial started after explicit consent and the W06 audit event are durably confirmed; no immediate payment or Order is created. }
         '200': { description: Idempotent replay of the same accepted trial request. }
-        '409': { description: Terms are stale, expired, mismatched, or the subscriber already has an active creator membership or a prior trial for this creator. }
+        '409': { description: "Terms are stale, expired, mismatched, or the subscriber already has an active creator membership or a prior trial for this creator." }
         '412': { description: Buyer market is not server-resolved or is no longer admitted. }
         '428': { description: Idempotency-Key is required. }
         '4XX': { $ref: '#/components/responses/ClientError' }

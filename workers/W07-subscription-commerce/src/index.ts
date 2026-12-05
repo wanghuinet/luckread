@@ -1302,6 +1302,11 @@ export default {
         const terms = await createTrialTermsPostgres(
           getW07MembershipPostgresPool(runtimeEnv), principal, { planId, buyerMarketCode },
           request.headers.get('Idempotency-Key'),
+          {
+            W06_GOVERNANCE: runtimeEnv.W06_GOVERNANCE,
+            requestId: 'req_' + crypto.randomUUID().replaceAll('-', ''),
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || ('corr_' + crypto.randomUUID().replaceAll('-', '')),
+          },
         )
         return json({ data: terms, requestId: crypto.randomUUID() }, terms.replayed ? 200 : 201)
       }

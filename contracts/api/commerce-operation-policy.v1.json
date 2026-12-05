@@ -881,7 +881,8 @@
         "buyer_market_is_server_verified_through_existing_W07_W06_market_admission_before_terms_are_persisted",
         "buyer_market_code_is_bound_into_immutable_terms_snapshot_and_terms_hash",
         "trial_terms_replay_returns_the_exact_original_market_and_price_disclosure",
-        "buyerMarketResolution_evidenceStatus_must_equal_SERVER_RESOLVED;_DECLARED_UNVERIFIED_fails_closed"
+        "buyerMarketResolution_evidenceStatus_must_equal_SERVER_RESOLVED;_DECLARED_UNVERIFIED_fails_closed",
+        "W06_D1_03_audits_immutable_trial_terms_issued_before_returning_terms"
       ],
       "evidence": {
         "openapi": "PASS",
