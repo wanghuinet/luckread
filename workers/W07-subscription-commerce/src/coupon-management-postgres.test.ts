@@ -161,7 +161,7 @@ describe('Phase 5B coupon definition management', () => {
 
   it('requires explicit platform authorization for platform-issued coupons', async () => {
     const db = makePool(() => ({ rows: [], rowCount: 1 }))
-    await expect(createCouponDefinition(db.pool, {
+    await expect(createCouponDefinition(db.pool, 'cpc_' + '2'.repeat(32), {
       ...input,
       issuerType: 'PLATFORM',
       issuerId: 'luckread_platform',
