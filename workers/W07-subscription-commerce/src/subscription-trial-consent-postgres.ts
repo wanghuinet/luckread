@@ -149,6 +149,7 @@ export async function acceptTrialTermsPostgres(
   const idempotencyHash = await digest('trial-consent-accept-v1\u0000' + subscriberId + '\u0000' + idempotencyKey)
   const now = iso((dependencies.now ?? (() => new Date()))())
   const subscriptionId = await trialSubscriptionId(subscriberId, idempotencyKey)
+  const w06AuditEventId = 'evt_subscription_trial_started_' + subscriptionId
   const requestId = dependencies.requestId ?? ('req_' + crypto.randomUUID().replaceAll('-', ''))
   const correlationId = dependencies.correlationId ?? ('corr_' + crypto.randomUUID().replaceAll('-', ''))
   if (!/^req_[A-Za-z0-9_-]{1,124}$/.test(requestId) ||
@@ -157,7 +158,7 @@ export async function acceptTrialTermsPostgres(
   }
   try {
     const replay = await pool.query(
-      `SELECT a.acceptance_id, a.subscription_id, a.consent_id, a.terms_hash, a.accepted_at,
+      `SELECT a.acceptance_id, a.subscription_id, a.w06_audit_event_id, a.consent_id, a.terms_hash, a.accepted_at,
         a.request_id, a.correlation_id, s.plan_id, s.plan_version, s.trial_started_at, s.trial_ends_at
        FROM membership_trial_consent_acceptances a
        INNER JOIN membership_trial_consent_snapshots s ON s.consent_id = a.consent_id
@@ -171,7 +172,7 @@ export async function acceptTrialTermsPostgres(
       }
       return {
         acceptanceId: String(row.acceptance_id), subscriptionId: String(row.subscription_id),
-        consentId: String(row.consent_id), termsHash: String(row.terms_hash), planId: String(row.plan_id),
+        w06AuditEventId: String(row.w06_audit_event_id), consentId: String(row.consent_id), termsHash: String(row.terms_hash), planId: String(row.plan_id),
         planVersion: Number(row.plan_version), trialStartedAt: String(row.trial_started_at),
         trialEndsAt: String(row.trial_ends_at), acceptedAt: new Date(String(row.accepted_at)).toISOString(),
         requestId: String(row.request_id), correlationId: String(row.correlation_id), replayed: true,
@@ -192,17 +193,17 @@ export async function acceptTrialTermsPostgres(
     if (!row) throw new SubscriptionRuntimeError('CONFLICT', 409)
     const inserted = await pool.query<{ acceptance_id: string } & Record<string, unknown>>(
       `INSERT INTO membership_trial_consent_acceptances
-        (acceptance_id, consent_id, subscriber_id, subscription_id, plan_id, terms_hash,
-         accepted_at, request_id, correlation_id, idempotency_key_hash)
-       VALUES ($1,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9,$10)
+        (acceptance_id, consent_id, subscriber_id, subscription_id, w06_audit_event_id,
+         plan_id, terms_hash, accepted_at, request_id, correlation_id, idempotency_key_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::timestamptz,$9,$10,$11)
        RETURNING acceptance_id`,
       ['tca_' + crypto.randomUUID().replaceAll('-', ''), body.consentId, subscriberId,
-        subscriptionId, body.planId, body.termsHash, now, requestId, correlationId, idempotencyHash],
+        subscriptionId, w06AuditEventId, body.planId, body.termsHash, now, requestId, correlationId, idempotencyHash],
     )
     const acceptanceId = inserted.rows[0]?.acceptance_id
     if (!acceptanceId) return unavailable()
     return {
-      acceptanceId, subscriptionId, consentId: String(row.consent_id), termsHash: String(row.terms_hash),
+      acceptanceId, subscriptionId, w06AuditEventId, consentId: String(row.consent_id), termsHash: String(row.terms_hash),
       planId: String(row.plan_id), planVersion: Number(row.plan_version),
       trialStartedAt: String(row.trial_started_at), trialEndsAt: String(row.trial_ends_at),
       acceptedAt: now, requestId, correlationId, replayed: false,
