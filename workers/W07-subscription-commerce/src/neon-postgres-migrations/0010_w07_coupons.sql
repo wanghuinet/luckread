@@ -8,9 +8,7 @@ BEGIN;
 
 CREATE TABLE coupon_definitions (
   coupon_id TEXT PRIMARY KEY NOT NULL CHECK (char_length(coupon_id) BETWEEN 1 AND 255),
-  code_digest TEXT NOT NULL UNIQUE CHECK (code_digest ~ '^[a-f0-9]{64}),
-  issuer_type TEXT NOT NULL CHECK (issuer_type IN ('CREATOR', 'PLATFORM')),
-  issuer_id TEXT NOT NULL CHECK (char_length(issuer_id) BETWEEN 1 AND 256),
+  code_digest TEXT NOT NULL UNIQUE CHECK (code_digest ~ '^[a-f0-9]{64}  issuer_id TEXT NOT NULL CHECK (char_length(issuer_id) BETWEEN 1 AND 256),
   current_version INTEGER NOT NULL CHECK (current_version > 0),
   status TEXT NOT NULL CHECK (status IN ('DRAFT', 'PUBLISHED', 'SUSPENDED', 'EXPIRED', 'REVOKED')),
   version BIGINT NOT NULL CHECK (version > 0),
