@@ -18,7 +18,8 @@ INSERT INTO membership_trial_consent_acceptances (
   plan_id, terms_hash, accepted_at, request_id, correlation_id, idempotency_key_hash
 ) VALUES (
   'tca_' || repeat('e', 32), 'trc_' || repeat('a', 32),
-  'trial_consent_verify_subscriber', 'sub_' || repeat('f', 64), 'plan_' || repeat('b', 64),
+  'trial_consent_verify_subscriber', 'sub_' || repeat('f', 64),
+  'evt_subscription_trial_started_' || 'sub_' || repeat('f', 64), 'plan_' || repeat('b', 64),
   repeat('c', 64), TIMESTAMPTZ '2026-12-01 12:00:30+00',
   'req_trial_consent_verify', 'corr_trial_consent_verify', repeat('1', 64)
 );
