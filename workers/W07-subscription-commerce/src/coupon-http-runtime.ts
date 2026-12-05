@@ -141,14 +141,11 @@ export async function handleCouponManagementRequest(
     }
     const audit = auditContext(request, actorId, body.w06AuditEventId)
     const expectedVersion = body.expectedVersion as number
-    const actions: Record<'publish' | 'suspend' | 'revoke', (id: string, version: number, audit: typeof audit) => Promise<{
-      status: CouponDefinitionStatus
-    }>> = {
-      publish: (id, version, ctx) => publishCouponDefinition(pool, id, version, ctx),
-      suspend: (id, version, ctx) => suspendCouponDefinition(pool, id, version, ctx),
-      revoke: (id, version, ctx) => revokeCouponDefinition(pool, id, version, ctx),
-    }
-    const result = await actions[action as 'publish' | 'suspend' | 'revoke'](couponId, expectedVersion, audit)
+    const result = action === 'publish'
+      ? await publishCouponDefinition(pool, couponId, expectedVersion, audit)
+      : action === 'suspend'
+        ? await suspendCouponDefinition(pool, couponId, expectedVersion, audit)
+        : await revokeCouponDefinition(pool, couponId, expectedVersion, audit)
     return json({ data: result, requestId })
   }
 
