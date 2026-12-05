@@ -29,7 +29,7 @@ const requiredPostgres = [
 for (const token of requiredPostgres) {
   if (!template.includes(token)) throw new Error('W07 trial consent PostgreSQL template missing: ' + token)
 }
-if (/PRAGMA|AUTOINCREMENT|strftime|julianday|RAISE\\s*\\(\\s*ABORT|GLOB/i.test(template)) {
+if (/PRAGMA|AUTOINCREMENT|strftime|julianday|RAISE\s*\\(\s*ABORT|GLOB/i.test(template)) {
   throw new Error('W07 trial consent PostgreSQL template contains SQLite-only syntax')
 }
 mkdirSync(dirname(outputPath), { recursive: true })
@@ -39,6 +39,6 @@ const header = [
   '-- Source: migrations/0009_trial_consent_snapshots.sql.',
   '-- Template: scripts/neon/templates/w07-trial-consent-postgres.sql.',
   '',
-].join('\\n')
+].join('\n')
 writeFileSync(outputPath, header + template)
 console.log('W07_TRIAL_CONSENT_POSTGRES_MIGRATION_GENERATION_PASS')
