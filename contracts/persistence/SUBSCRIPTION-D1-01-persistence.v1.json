@@ -731,7 +731,8 @@
         "The subscription_id is derived server-side from the same subscriber/idempotency key used by the existing W07 trial creation runtime.",
         "Acceptance stores request/correlation IDs and exact terms hash; client-supplied price or billing terms are never trusted.",
         "UPDATE and DELETE are rejected by database triggers.",
-        "The deterministic W06 subscription.trial_started event ID is persisted before activation and must match the audit receipt returned by W06."
+        "The deterministic W06 subscription.trial_started event ID is persisted before activation and must match the audit receipt returned by W06.",
+        "Subscription ID and W06 audit event ID are each unique across accepted trial consent records."
       ]
     }
   ]
