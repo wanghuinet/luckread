@@ -70,13 +70,14 @@ describe('Phase 5A trial terms and explicit consent', () => {
         consent_id: consentId, plan_id: planId, plan_version: 3,
         trial_started_at: nowIso, trial_ends_at: trialEndsAt, terms_hash: 'c'.repeat(64),
       }], rowCount: 1 },
-      { rows: [], rowCount: 1 },
+      { rows: [{ acceptance_id: 'tca_' + 'd'.repeat(32) }], rowCount: 1 },
     ])
     const result = await acceptTrialTermsPostgres(f.pool, subscriberId, {
       planId, consentId, termsHash: 'c'.repeat(64), acceptAutoConversion: true,
     }, key, { now: () => now })
     expect(result).toMatchObject({
-      consentId, planId, planVersion: 3, trialStartedAt: nowIso, trialEndsAt, replayed: false,
+      acceptanceId: 'tca_' + 'd'.repeat(32), consentId, planId, planVersion: 3,
+      trialStartedAt: nowIso, trialEndsAt, replayed: false,
     })
     expect(f.calls[1]?.sql).toContain('p.current_version = s.plan_version')
     expect(f.calls[1]?.sql).toContain('s.expires_at > $5::timestamptz')
