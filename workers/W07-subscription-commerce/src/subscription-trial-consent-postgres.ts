@@ -46,10 +46,13 @@ export async function createTrialTermsPostgres(
   pool: W07WebhookPostgresPool,
   subscriberIdInput: string,
   input: unknown,
+  idempotencyKeyInput: string | null,
   dependencies: Readonly<{ now?: () => Date; createId?: () => string }> = {},
 ) {
   const subscriberId = validatePrincipal(subscriberIdInput)
   const planId = parsePlanId(input)
+  const idempotencyKey = validateIdempotencyKey(idempotencyKeyInput)
+  const idempotencyHash = await digest('trial-terms-present-v1\\u0000' + subscriberId + '\\u0000' + idempotencyKey)
   const now = iso((dependencies.now ?? (() => new Date()))())
   let plan: {
     plan_id: string; owner_id: string; current_version: number; name: string
@@ -76,6 +79,21 @@ export async function createTrialTermsPostgres(
       !['MONTHLY', 'YEARLY'].includes(plan.billing_interval)) {
     throw new SubscriptionRuntimeError('INVALID_STATE', 409)
   }
+  try {
+    const replay = await pool.query(
+      'SELECT consent_id, terms_hash, terms_json FROM membership_trial_consent_snapshots WHERE subscriber_id = $1 AND idempotency_key_hash = $2 LIMIT 1',
+      [subscriberId, idempotencyHash],
+    )
+    if (replay.rows[0]) {
+      const row = replay.rows[0] as { consent_id: string; terms_hash: string; terms_json: string }
+      const terms = JSON.parse(row.terms_json) as Record<string, unknown>
+      if (terms.planId !== planId) throw new SubscriptionRuntimeError('CONFLICT', 409)
+      return { consentId: row.consent_id, termsHash: row.terms_hash, ...terms, replayed: true }
+    }
+  } catch (error) {
+    if (error instanceof SubscriptionRuntimeError) throw error
+    return unavailable()
+  }
   const trialEndsAt = addTrialDays(now, plan.trial_period_days)
   const expiresAt = iso(new Date(Date.parse(now) + 5 * 60_000))
   const terms = {
@@ -94,12 +112,12 @@ export async function createTrialTermsPostgres(
       `INSERT INTO membership_trial_consent_snapshots
         (consent_id, subscriber_id, creator_id, plan_id, plan_version, trial_period_days,
          billing_interval, price_minor, currency, trial_started_at, trial_ends_at,
-         terms_hash, terms_json, presented_at, expires_at, created_at)
+         terms_hash, terms_json, presented_at, expires_at, created_at, idempotency_key_hash)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::timestamptz,$11::timestamptz,
-         $12,$13,$14::timestamptz,$15::timestamptz,$14::timestamptz)`,
+         $12,$13,$14::timestamptz,$15::timestamptz,$14::timestamptz,$16)`,
       [consentId, subscriberId, plan.owner_id, plan.plan_id, plan.current_version,
         plan.trial_period_days, plan.billing_interval, plan.price_minor, plan.currency,
-        now, trialEndsAt, termsHash, JSON.stringify(terms), now, expiresAt],
+        now, trialEndsAt, termsHash, JSON.stringify(terms), now, expiresAt, idempotencyHash],
     )
   } catch { return unavailable() }
   return { consentId, termsHash, ...terms }
