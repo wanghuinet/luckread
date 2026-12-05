@@ -10,7 +10,11 @@ on:
       confirm:
         description: Type APPLY_SOCIAL_009_MIGRATION to permit remote D1 mutation
         required: true
-        type: string
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - APPLY_SOCIAL_009_MIGRATION
 
 permissions:
   contents: read
@@ -22,9 +26,13 @@ env:
   EXPECTED_WORKER: luckread-w05
   EXPECTED_BINDING: DB
 
+concurrency:
+  group: social-009-block-mute-d1-02-migration
+  cancel-in-progress: false
+
 jobs:
   migrate:
-    if: ${{ inputs.confirm == 'APPLY_SOCIAL_009_MIGRATION' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'APPLY_SOCIAL_009_MIGRATION' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -38,11 +46,23 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_sha }}
-          fetch-depth: 1
+          fetch-depth: 0
       - name: Verify exact source SHA
         env:
           SOURCE_SHA: ${{ inputs.source_sha }}
         run: test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Verify exact source SHA is contained in protected main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+
       - name: Setup Node 24
         uses: actions/setup-node@v4
         with:

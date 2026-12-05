@@ -10,7 +10,11 @@ on:
       confirm:
         description: Type APPLY_SOCIAL_015_MIGRATION to permit remote D1 migration
         required: true
-        type: string
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - APPLY_SOCIAL_015_MIGRATION
 
 permissions:
   contents: read
@@ -22,9 +26,13 @@ env:
   EXPECTED_WORKER: luckread-w05
   EXPECTED_BINDING: DB
 
+concurrency:
+  group: social-015-reply-audience-d1-02-migration
+  cancel-in-progress: false
+
 jobs:
   migrate:
-    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm == 'APPLY_SOCIAL_015_MIGRATION' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'APPLY_SOCIAL_015_MIGRATION' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

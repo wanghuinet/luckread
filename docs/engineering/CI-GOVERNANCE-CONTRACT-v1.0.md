@@ -626,3 +626,35 @@ Four D1 migration workflows received stronger admission boundaries:
 - The migration workflows remain manual and fail closed. Their presence does not authorize D1 restoration, production migration, or runtime cutover.
 - The `CANCEL` defaults reduce accidental dispatch risk; they do not replace the required source review, business-data import evidence, change-control approval, or independent production readiness checks.
 - The new PR validation wave is expected to be broader because this PR changes many workflow definitions. The run count must be observed after the exact head settles; do not interpret queued or skipped checks as green.
+
+## 19. Phase 11 — SOCIAL D1-02 migration workflows: protected-ref and concurrency controls (2026-12-05)
+
+A focused review of the ten SOCIAL migration workflows found a shared pattern: all can apply remote D1-02 migrations, but most relied only on a typed confirmation and did not require a protected `main` ref, source ancestry, or single-flight execution. SOCIAL-001 also carried old source and binding-evidence defaults.
+
+### 19.1 Workflows hardened
+
+The following ten workflows now require a protected `main` dispatch, a `CANCEL`-default explicit migration phrase, and a workflow-specific non-cancelling concurrency group:
+
+- `social-001-follow-d1-02-migration.yml`
+- `social-003-like-d1-02-migration.yml`
+- `social-004-comments-d1-02-migration.yml`
+- `social-005-favorite-d1-02-migration.yml`
+- `social-006-share-d1-02-migration.yml`
+- `social-009-block-mute-d1-02-migration.yml`
+- `social-011-social-closure-d1-02-migration.yml`
+- `social-013-repost-pin-d1-02-migration.yml`
+- `social-015-reply-audience-d1-02-migration.yml`
+- `social-017-notification-push-d1-02-migration.yml`
+
+Where the workflow accepts a caller-supplied source SHA, the checked-out commit is now fetched with full history and verified as an ancestor of protected `origin/main`. Workflows that bind the source SHA to the workflow-dispatch commit retain that exact-commit check and additionally require `github.ref_protected == true`.
+
+### 19.2 SOCIAL-001 stale defaults removed
+
+`social-001-follow-d1-02-migration.yml` no longer defaults the migration source SHA, historical binding-evidence run ID, or binding-evidence source SHA. These values must be supplied explicitly and continue to be checked against the immutable expected provenance values before the remote preflight or apply steps.
+
+### 19.3 Safety boundary
+
+- These workflows remain manual-only. Their migration jobs are not dispatched by PR validation and no D1-02 migration was applied during this phase.
+- No Cloudflare token was used and no remote D1-02 database was read or changed by this source review.
+- The SOCIAL migration workflows remain **high-impact legacy D1 operations**. Protected-ref and confirmation controls do not authorize their execution; the current D1-to-Neon migration and data-retention decisions still govern whether any such migration may run.
+- Before any future production migration, the owner must verify the exact migration ledger, target database UUID, source commit, import status, rollback/recovery evidence, and current change-control approval.

@@ -6,7 +6,6 @@ on:
       source_sha:
         description: Exact source SHA containing the admitted Follow migration artifact
         required: true
-        default: 43253b7ed201e849909611a5ea43ee4157fc3e2b
         type: string
       database_name:
         description: D1-02 display name bound in W05 wrangler.jsonc
@@ -16,17 +15,19 @@ on:
       binding_run_id:
         description: Successful W05 D1-02 binding workflow run containing live binding evidence
         required: true
-        default: "36717067309"
         type: string
       binding_source_sha:
         description: Exact source SHA recorded by the W05 binding provenance artifact
         required: true
-        default: 72751a271946ba994e5f45e0d4cd1076cecc71a8
         type: string
       confirm:
         description: Type APPLY_SOCIAL_001_MIGRATION to permit remote D1 mutation
         required: true
-        type: string
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - APPLY_SOCIAL_001_MIGRATION
 
 permissions:
   contents: read
@@ -41,9 +42,13 @@ env:
   EXPECTED_BINDING_RUN: "36717067309"
   EXPECTED_BINDING_SOURCE_SHA: 72751a271946ba994e5f45e0d4cd1076cecc71a8
 
+concurrency:
+  group: social-001-follow-d1-02-migration
+  cancel-in-progress: false
+
 jobs:
   migrate:
-    if: ${{ inputs.confirm == 'APPLY_SOCIAL_001_MIGRATION' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'APPLY_SOCIAL_001_MIGRATION' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -65,7 +70,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_sha }}
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Validate exact source SHA
         env:
@@ -110,6 +115,18 @@ jobs:
                   raise SystemExit(f'binding provenance mismatch: {key}={data.get(key)!r}')
           print('SOCIAL_001_BINDING_EVIDENCE=PASS')
           PY
+
+      - name: Verify exact source SHA is contained in protected main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
 
       - name: Verify W05 D1-02 binding and migration source
         working-directory: workers/W05-social
