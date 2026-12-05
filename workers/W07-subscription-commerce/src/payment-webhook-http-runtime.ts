@@ -28,6 +28,7 @@ import { reconcileSucceededRefundSourceGrants, reconcileLostDisputeSourceGrants,
 import { receiveHyperswitchPaymentWebhookPostgres } from './payment-webhook-payment-postgres.js';
 import { receiveHyperswitchMandateWebhookPostgres } from './mandate-webhook-postgres-persistence.js'
 import { receiveHyperswitchDisputeWebhookPostgres } from './dispute-webhook-postgres-persistence.js';
+import { getCouponReservationForVerifiedPayment, commitCouponRedemption, releaseCouponReservationAfterFinanceTerminal, type CouponReservation } from './coupon-reservations-postgres.js';
 import { issueReceiptForPaidPaymentPostgres } from './billing-document-postgres-persistence.js';
 import { expirePendingSubscriptionPlanUpgradeForPaymentPostgres } from './subscription-plan-upgrade-expiry-postgres.js';
 import { commitFoundingReservationForVerifiedPayment, releaseFoundingReservationForUnpaidPayment } from './founding-offer-reservations-postgres.js';
@@ -82,6 +83,55 @@ function nonBlank(value: unknown, maxLength: number): value is string {
     value.length <= maxLength &&
     value.trim() === value &&
     !/[\u0000-\u001f\u007f]/.test(value);
+}
+
+async function writeCouponWebhookAudit(
+  env: HyperswitchWebhookRuntimeEnv,
+  reservation: CouponReservation,
+  operation: 'REDEEMED' | 'RELEASED',
+): Promise<string> {
+  const w06 = env.W06_GOVERNANCE
+  if (!w06 || !reservation.orderId) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503)
+  const eventId = 'evt_coupon_' + operation.toLowerCase() + '_' + reservation.reservationId
+  const response = await w06.fetch(new Request('https://luckread-w06.internal/internal/audit-events/coupon-operation', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'X-LuckRead-Caller': 'W07',
+      'X-LuckRead-Transport-Version': '1.0',
+      'X-LuckRead-Principal-User-Id': 'W07_SYSTEM',
+      'X-LuckRead-Principal-Layer': 'L7',
+      'X-LuckRead-Correlation-Id': 'corr_' + reservation.reservationId,
+      'X-LuckRead-Request-Id': 'req_' + reservation.reservationId,
+    },
+    body: JSON.stringify({
+      eventId,
+      targetType: 'CouponReservation',
+      targetId: reservation.reservationId,
+      couponId: reservation.couponId,
+      couponVersion: reservation.couponVersion,
+      operation,
+      issuerType: reservation.issuerType,
+      productType: reservation.productType,
+      scopeRef: reservation.itemRef,
+      currency: reservation.currency,
+      discountMethod: reservation.discountMethod,
+      discountValue: reservation.discountValue,
+      subtotalMinor: reservation.subtotalMinor,
+      discountMinor: reservation.discountMinor,
+      marketCode: reservation.marketCode,
+      orderId: reservation.orderId,
+      occurredAt: new Date().toISOString(),
+    }),
+  }))
+  const value: unknown = await response.json().catch(() => null)
+  if ((response.status !== 200 && response.status !== 201) || !value ||
+      typeof value !== 'object' || Array.isArray(value) ||
+      (value as Record<string, unknown>).eventId !== eventId ||
+      (value as Record<string, unknown>).targetId !== reservation.reservationId) {
+    throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503)
+  }
+  return eventId
 }
 
 function receiptResponse(
@@ -331,6 +381,37 @@ export async function handleHyperswitchWebhookRequest(
     const paymentId = (result.outcome === 'APPLIED' || result.outcome === 'DUPLICATE')
       ? paymentIdFromSignedPayload(rawBody)
       : null;
+    if (paymentId && (isSignedPaymentSucceededEvent(rawBody) || isSignedUnpaidTerminalPaymentEvent(rawBody))) {
+      const couponMembershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env)
+      if (!couponMembershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503)
+      const couponReservation = await getCouponReservationForVerifiedPayment(
+        postgresPool, couponMembershipPool, paymentId, env.HYPERSWITCH_MERCHANT_ID!,
+      )
+      if (couponReservation) {
+        if (!couponReservation.orderId) throw new PaymentPersistenceError('INTEGRITY_VIOLATION', 500)
+        if (isSignedPaymentSucceededEvent(rawBody)) {
+          const w06AuditEventId = await writeCouponWebhookAudit(env, couponReservation, 'REDEEMED')
+          await commitCouponRedemption(couponMembershipPool, {
+            reservationId: couponReservation.reservationId,
+            orderId: couponReservation.orderId,
+            actorId: 'W07_SYSTEM',
+            requestId: 'req_' + couponReservation.reservationId,
+            correlationId: 'corr_' + couponReservation.reservationId,
+            w06AuditEventId,
+          })
+        } else {
+          const w06AuditEventId = await writeCouponWebhookAudit(env, couponReservation, 'RELEASED')
+          await releaseCouponReservationAfterFinanceTerminal(couponMembershipPool, postgresPool, {
+            reservationId: couponReservation.reservationId,
+            orderId: couponReservation.orderId,
+            actorId: 'W07_SYSTEM',
+            requestId: 'req_' + couponReservation.reservationId,
+            correlationId: 'corr_' + couponReservation.reservationId,
+            w06AuditEventId,
+          })
+        }
+      }
+    }
     if (paymentId) {
       if (isSignedPaymentSucceededEvent(rawBody)) {
         // A receipt is created only after the native PostgreSQL Store has verified
