@@ -582,3 +582,138 @@ describe('deterministic paid subscription grant reconciliation', () => {
   });
 
 });
+
+
+describe('native PostgreSQL single-article purchase fulfillment', () => {
+  const articleOfferId = 'aof_' + 'e'.repeat(64)
+  const articleSnapshot = {
+    offerId: articleOfferId, offerVersion: 2, contentId: 'article_content_01',
+    contentVersion: '7', creatorId: 'creator_article_01', sellerRole: 'CREATOR',
+    sellerId: 'creator_article_01', entitlementKey: 'content.purchase',
+    sourceType: 'SINGLE_CONTENT_PURCHASE', priceMinor: 499, currency: 'USD',
+    territoryCodes: ['SG'], rightsDecisionId: 'rights_decision_article_01',
+    rightsDecisionVersion: 3, priceDecisionRef: 'price_decision_article_01',
+    luckreadMarketAdmission: {
+      marketCode: 'SG', productType: 'PAID_ARTICLE',
+      buyerMarketDeclaration: {
+        marketCode: 'SG', evidenceType: 'BUYER_DECLARATION',
+        evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: '2026-12-04T10:00:00.000Z',
+      },
+    },
+  }
+
+  function articleOrderLine(snapshot = articleSnapshot) {
+    return {
+      order_line_id: 'line_article_01', item_type: 'SINGLE_ARTICLE',
+      item_ref: articleOfferId, item_version: '2', quantity: 1,
+      unit_amount_minor: 499, line_total_minor: 499,
+      item_snapshot_json: JSON.stringify(snapshot),
+    }
+  }
+
+  function articleEnvironment(verified = true) {
+    const env = {
+      W07_DATABASE_DRIVER: 'neon',
+      W07_MEMBERSHIP_DATABASE_DRIVER: 'neon',
+      W06_GOVERNANCE: {
+        fetch: vi.fn(async (request: Request) => {
+          const body = await request.json() as Record<string, unknown>
+          expect(body).toMatchObject({
+            workRef: 'article_content_01', contentVersion: 7,
+            licensorRef: 'creator_article_01', territoryCode: 'SG',
+          })
+          return Response.json({ data: {
+            verified, decisionId: 'rights_decision_article_01', requestVersion: 3,
+            workRef: 'article_content_01', contentVersion: 7,
+            licensorRef: 'creator_article_01', useCase: 'SINGLE_ARTICLE_SALE',
+            territoryCode: 'SG',
+          } })
+        }),
+      } as unknown as Fetcher,
+    }
+    return env
+  }
+
+  function articleFinance(line = articleOrderLine()) {
+    return nativePool(async (sql) => {
+      if (sql.includes('FROM payments AS p')) return { rows: [{
+        payment_id: paymentId, order_id: orderId, customer_id: subscriberId,
+        provider: 'hyperswitch', merchant_id: merchantId, payment_status: 'succeeded',
+        amount_minor: 499, payment_currency: 'USD', order_status: 'CONFIRMED',
+        order_currency: 'USD', total_minor: 499, confirmed_at: orderConfirmedAt,
+      }], rowCount: 1 }
+      if (sql.includes('FROM order_lines WHERE order_id = $1')) return { rows: [line], rowCount: 1 }
+      throw new Error('unexpected single-article finance query: ' + sql)
+    })
+  }
+
+  it('grants exactly the purchased article after payment fulfillment and current W06 approval', async () => {
+    const finance = articleFinance()
+    const membership = nativePool(async () => ({ rows: [], rowCount: 0 }))
+    const createGrant = vi.fn<typeof import('./entitlement-grant-postgres.js').createEntitlementGrant>(async () => ({} as never))
+    const env = articleEnvironment(true)
+
+    const result = await fulfillPaidMembershipOrder(env, paymentId, merchantId, {
+      getFinancePostgresPool: () => finance.pool,
+      getMembershipPostgresPool: () => membership.pool,
+      createGrant,
+    })
+
+    expect(result).toEqual({ outcome: 'APPLIED', fulfilledCount: 1 })
+    expect(env.W06_GOVERNANCE.fetch).toHaveBeenCalledOnce()
+    expect(createGrant).toHaveBeenCalledOnce()
+    const [grantPool, grantInput, effectiveAt] = createGrant.mock.calls[0]!
+    expect(grantPool).toBe(membership.pool)
+    expect(effectiveAt).toBe(orderConfirmedAt)
+    expect(grantInput).toMatchObject({
+      subjectId: subscriberId, beneficiaryId: subscriberId,
+      ownerType: 'CREATOR', ownerId: 'creator_article_01',
+      sourceType: 'SINGLE_CONTENT_PURCHASE',
+      sourceId: 'commerce-order:' + orderId + ':line:line_article_01',
+      planId: null, offerId: articleOfferId, sourceVersion: 2,
+      entitlementKey: 'content.purchase', resourceScopeType: 'CONTENT',
+      resourceScopeId: 'article_content_01', effectiveAt: orderConfirmedAt,
+      expiresAt: null, status: 'ACTIVE',
+      idempotencyKey: 'single-article-payment:' + orderId + ':line_article_01',
+      correlationId: 'payment:' + paymentId,
+    })
+    expect(grantInput.grantId).toMatch(/^grant_[a-f0-9]{64}$/)
+    expect(grantInput.resourceScopeId).not.toBe('creator_article_01')
+    expect(membership.query).not.toHaveBeenCalled()
+  })
+
+  it('does not grant an article when W06 no longer confirms the exact rights decision', async () => {
+    const finance = articleFinance()
+    const membership = nativePool(async () => ({ rows: [], rowCount: 0 }))
+    const createGrant = vi.fn<typeof import('./entitlement-grant-postgres.js').createEntitlementGrant>(async () => ({} as never))
+
+    const result = await fulfillPaidMembershipOrder(articleEnvironment(false), paymentId, merchantId, {
+      getFinancePostgresPool: () => finance.pool,
+      getMembershipPostgresPool: () => membership.pool,
+      createGrant,
+    })
+
+    expect(result).toEqual({
+      outcome: 'RECONCILIATION_REQUIRED', fulfilledCount: 0,
+      reasonCode: 'SINGLE_ARTICLE_RIGHTS_DECISION_NO_LONGER_CURRENT',
+    })
+    expect(createGrant).not.toHaveBeenCalled()
+  })
+
+  it('fails closed on an altered article price before W06 or grant issuance', async () => {
+    const tampered = articleOrderLine({ ...articleSnapshot, priceMinor: 1 })
+    const finance = articleFinance(tampered)
+    const membership = nativePool(async () => ({ rows: [], rowCount: 0 }))
+    const createGrant = vi.fn<typeof import('./entitlement-grant-postgres.js').createEntitlementGrant>(async () => ({} as never))
+    const env = articleEnvironment(true)
+
+    await expect(fulfillPaidMembershipOrder(env, paymentId, merchantId, {
+      getFinancePostgresPool: () => finance.pool,
+      getMembershipPostgresPool: () => membership.pool,
+      createGrant,
+    })).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE', status: 503 })
+
+    expect(env.W06_GOVERNANCE.fetch).not.toHaveBeenCalled()
+    expect(createGrant).not.toHaveBeenCalled()
+  })
+})
