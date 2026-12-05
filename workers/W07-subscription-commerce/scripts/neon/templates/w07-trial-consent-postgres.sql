@@ -12,6 +12,8 @@ CREATE TABLE membership_trial_consent_snapshots (
   price_minor INTEGER NOT NULL CHECK (price_minor BETWEEN 1 AND 2147483647),
   currency TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
   buyer_market_code TEXT NOT NULL CHECK (buyer_market_code ~ '^[A-Z]{2}(-[A-Z0-9]{1,8})?$'),
+  market_admission_json TEXT NOT NULL CHECK (jsonb_typeof(market_admission_json::jsonb) = 'object'),
+  buyer_market_evidence_json TEXT NOT NULL CHECK (jsonb_typeof(buyer_market_evidence_json::jsonb) = 'object'),
   trial_started_at TIMESTAMPTZ NOT NULL,
   trial_ends_at TIMESTAMPTZ NOT NULL,
   terms_hash TEXT NOT NULL CHECK (terms_hash ~ '^[a-f0-9]{64}$'),
