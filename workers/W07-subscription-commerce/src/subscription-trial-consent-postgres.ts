@@ -103,7 +103,28 @@ export async function createTrialTermsPostgres(
         plan.trial_period_days, plan.billing_interval, plan.price_minor, plan.currency,
         now, trialEndsAt, termsHash, JSON.stringify(terms), now, expiresAt, idempotencyHash],
     )
-  } catch { return unavailable() }
+  } catch (error) {
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '') : ''
+    if (code === '23505') {
+      try {
+        const replay = await pool.query(
+          'SELECT consent_id, terms_hash, terms_json FROM membership_trial_consent_snapshots WHERE subscriber_id = $1 AND idempotency_key_hash = $2 LIMIT 1',
+          [subscriberId, idempotencyHash],
+        )
+        if (replay.rows[0]) {
+          const row = replay.rows[0] as { consent_id: string; terms_hash: string; terms_json: string }
+          const replayTerms = JSON.parse(row.terms_json) as Record<string, unknown>
+          if (replayTerms.planId !== planId) throw new SubscriptionRuntimeError('CONFLICT', 409)
+          return { consentId: row.consent_id, termsHash: row.terms_hash, ...replayTerms, replayed: true }
+        }
+      } catch (replayError) {
+        if (replayError instanceof SubscriptionRuntimeError) throw replayError
+        return unavailable()
+      }
+    }
+    return unavailable()
+  }
   return { consentId, termsHash, ...terms, replayed: false }
 }
 
