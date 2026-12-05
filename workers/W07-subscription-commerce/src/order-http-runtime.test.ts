@@ -385,7 +385,6 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     const articleAdmission = {
       ...explicitMarketAdmission,
       productType: 'PAID_ARTICLE' as const,
-      buyerMarketDeclaration: undefined,
       buyerMarketResolution: {
         marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION' as const,
         evidenceStatus: 'SERVER_RESOLVED' as const, resolvedAt: '2026-12-05T08:00:00.000Z',
@@ -407,6 +406,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         getPostgresPool: () => ({} as W07WebhookPostgresPool),
         getOrderCreateStore: () => orderCreateStore(),
         createOrder,
+        issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
         resolveMarketAdmission: async () => articleAdmission,
         resolvePricing: async () => articlePricing,
       },
