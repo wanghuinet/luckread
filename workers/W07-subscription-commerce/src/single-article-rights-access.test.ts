@@ -12,8 +12,8 @@ const snapshot = {
   sourceType: 'SINGLE_CONTENT_PURCHASE', entitlementKey: 'content.purchase',
   rightsDecisionId: 'rld_approved_123456', rightsDecisionVersion: 3,
   territoryCodes: ['SG', 'US'],
-  luckreadMarketAdmission: { marketCode: 'US', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
-    marketCode: 'US', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: '2026-12-04T10:00:00.000Z',
+  luckreadMarketAdmission: { marketCode: 'US', productType: 'PAID_ARTICLE', buyerMarketResolution: {
+    marketCode: 'US', evidenceType: 'EDGE_GEOLOCATION', evidenceStatus: 'SERVER_RESOLVED', resolvedAt: '2026-12-04T10:00:00.000Z',
   } },
 }
 const grant = {
@@ -99,7 +99,7 @@ describe('W07 current W06 rights enforcement for single-article content access',
       luckreadMarketAdmission: {
         ...snapshot.luckreadMarketAdmission,
         marketCode: 'SG',
-        buyerMarketDeclaration: { ...snapshot.luckreadMarketAdmission.buyerMarketDeclaration, marketCode: 'SG' },
+        buyerMarketResolution: { ...snapshot.luckreadMarketAdmission.buyerMarketResolution, marketCode: 'SG' },
       },
     }
     const membership = makePool(async sql => sql.includes('FROM membership_entitlement_grants') ? { rows: [grant] } : { rows: [] })
