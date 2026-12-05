@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => {
     )),
     resolvePrincipal: vi.fn(async (_request: Request) => ({ userId: 'buyer_market_test', layer: 'L2' })),
     callW07Subscription: vi.fn(async (_input: unknown) => Response.json({
-      data: { eligible: true, marketCode: 'SG', checkedAt: '2026-12-02T12:00:00.000Z' },
+      data: { eligible: true, marketCode: 'US-CA', checkedAt: '2026-12-02T12:00:00.000Z' },
       requestId: 'req_market_eligibility_test',
     })),
     callW08Creator: vi.fn(async (_request: Request) => Response.json({ data: { decision: 'ALLOW' } })),
@@ -49,11 +49,15 @@ vi.mock('../../src/auth/w08-creator-client.js', () => ({
 import { GET } from '../../src/app/api/v1/commerce/market-eligibility/route.js'
 
 const planId = 'plan_' + 'a'.repeat(64)
-const requestFor = (market = 'SG') => new Request(
+const requestFor = (market = 'US-CA') => {
+  const request = new Request(
   'https://www.luckread.com/api/v1/commerce/market-eligibility?planId=' + planId +
     '&buyerMarketCode=' + encodeURIComponent(market),
   { headers: { Cookie: 'better-auth.session_token=test-session-cookie', 'cf-ipcountry': 'US' } },
-)
+  )
+  Object.defineProperty(request, 'cf', { value: { country: 'US', regionCode: 'CA' } })
+  return request
+}
 
 beforeEach(() => {
   mocks.enforceWriteRateLimit.mockReset()
@@ -67,7 +71,7 @@ beforeEach(() => {
   mocks.resolvePrincipal.mockResolvedValue({ userId: 'buyer_market_test', layer: 'L2' })
   mocks.callW07Subscription.mockReset()
   mocks.callW07Subscription.mockResolvedValue(Response.json({
-    data: { eligible: true, marketCode: 'SG', checkedAt: '2026-12-02T12:00:00.000Z' },
+    data: { eligible: true, marketCode: 'US-CA', checkedAt: '2026-12-02T12:00:00.000Z' },
     requestId: 'req_market_eligibility_test',
   }))
   mocks.callW08Creator.mockReset()
@@ -98,15 +102,25 @@ describe('W01 membership market eligibility route', () => {
     expect(w07Input).toMatchObject({
       pathname: '/commerce/market-eligibility?planId=' + planId,
       method: 'GET',
-      resolvedBuyerMarketCode: 'SG',
+      resolvedBuyerMarketCode: 'US-CA',
       principal: { userId: 'buyer_market_test' },
     })
   })
 
-  it('uses the buyer-declared market rather than IP geolocation hints', async () => {
+  it('rejects a buyer market assertion that differs from trusted Cloudflare edge geolocation', async () => {
     const response = await GET(requestFor('SG'))
-    expect(response.status).toBe(200)
-    expect(mocks.callW07Subscription).toHaveBeenCalledWith(expect.objectContaining({ resolvedBuyerMarketCode: 'SG' }))
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: { code: 'BUYER_MARKET_MISMATCH' } })
+    expect(mocks.callW07Subscription).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when trusted edge geolocation is unavailable', async () => {
+    const request = requestFor('US-CA')
+    Object.defineProperty(request, 'cf', { value: {} })
+    request.headers.delete('cf-ipcountry')
+    const response = await GET(request)
+    expect(response.status).toBe(503)
+    expect(mocks.callW07Subscription).not.toHaveBeenCalled()
   })
 
   it('rejects invalid buyer markets without calling W07', async () => {
