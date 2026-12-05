@@ -264,6 +264,7 @@ const readCurrent = async (
 
 export async function createCouponDefinition(
   db: W07WebhookPostgresPool,
+  couponIdInput: string,
   input: CouponDefinitionInput,
   audit: AuditContext,
   platformCouponAuthorized = false,
@@ -274,9 +275,10 @@ export async function createCouponDefinition(
   if (normalized.issuerType === 'PLATFORM' && !platformCouponAuthorized) {
     throw new CouponReservationError('PERMISSION_DENIED', 403)
   }
+  const couponId = id(couponIdInput)
+  if (!/^cpc_[a-f0-9]{32}$/.test(couponId)) throw new CouponReservationError('VALIDATION_FAILED', 400)
   const couponCode = generateCouponCode()
   const codeDigest = await digestCouponCode(couponCode)
-  const couponId = 'cpc_' + crypto.randomUUID().replaceAll('-', '')
   return withTransaction(db, async (client) => {
     const prior = await client.query<{ coupon_id: string; coupon_version: number }>(
       'SELECT coupon_id, coupon_version FROM coupon_operation_receipts WHERE w06_audit_event_id=$1 LIMIT 1',
