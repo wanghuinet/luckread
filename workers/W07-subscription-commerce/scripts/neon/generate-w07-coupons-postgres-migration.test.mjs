@@ -20,7 +20,7 @@ test('coupon PostgreSQL migration generator emits the checked-in artifact', () =
   const generated = readFileSync(outputPath, 'utf8')
   for (const token of ['coupon_definitions', 'coupon_versions', 'coupon_capacity_counters',
     'coupon_buyer_counters', 'coupon_reservations', 'coupon_operation_receipts',
-    'coupon_reservations_update_guard', 'coupon_reservations_retained', 'ux_coupon_reservations_order']) {
+    'coupon_reservations_update_guard', 'coupon_reservations_retained', 'ux_coupon_reservations_order', 'coupon_definitions_update_guard', 'coupon_definitions_retained']) {
     assert.ok(source.includes(token), 'source migration missing ' + token)
     assert.ok(template.includes(token), 'PostgreSQL template missing ' + token)
     assert.ok(generated.includes(token), 'generated artifact missing ' + token)
