@@ -95,7 +95,7 @@ test('starts an upgrade checkout using W07 quote ETag and an idempotency key', a
   expect(calls[0]?.options.headers).toEqual({ 'If-Match': etag });
   expect(calls[0]?.options.idempotencyKey).toBe('upgrade_attempt_1');
   expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
-  expect(JSON.parse(calls[0]?.options.body)).toEqual({ planId });
+  expect(JSON.parse(calls[0]?.options.body)).toEqual({ planId, buyerMarketCode: 'US-CA' });
 });
 
 test('schedules a downgrade at the end of the current subscription period', async () => {
@@ -130,7 +130,7 @@ test('schedules a billing interval change through the existing W07 operation', a
 
 test('requests immutable server-priced trial terms with a stable idempotency key', async () => {
   const planId = 'plan_' + 'a'.repeat(64);
-  await createSubscriptionTrialTerms(planId, 'trial_terms_attempt_1', { expectedAccountId: 'viewer-a' });
+  await createSubscriptionTrialTerms(planId, 'US-CA', 'trial_terms_attempt_1', { expectedAccountId: 'viewer-a' });
 
   expect(calls).toHaveLength(1);
   expect(calls[0]?.path).toBe('/memberships/subscriptions/trial/terms');
@@ -154,8 +154,8 @@ test('accepts the exact immutable trial terms without allowing client price over
 });
 
 test('rejects invalid trial terms or consent identifiers before transport', () => {
-  expect(() => createSubscriptionTrialTerms('plan_invalid', 'trial_terms_attempt_1')).toThrow('plan ID');
-  expect(() => createSubscriptionTrialTerms('plan_' + 'a'.repeat(64), '')).toThrow('idempotency key');
+  expect(() => createSubscriptionTrialTerms('plan_invalid', 'US-CA', 'trial_terms_attempt_1')).toThrow('plan ID');
+  expect(() => createSubscriptionTrialTerms('plan_' + 'a'.repeat(64), 'US-CA', '')).toThrow('idempotency key');
   expect(() => acceptSubscriptionTrialTerms({
     planId: 'plan_' + 'a'.repeat(64), consentId: 'invalid', termsHash: 'c'.repeat(64),
   }, true, 'trial_accept_attempt_1')).toThrow('immutable trial terms');
