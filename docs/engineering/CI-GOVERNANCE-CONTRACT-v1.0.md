@@ -592,3 +592,37 @@ A focused second-pass review of the remaining live/manual workflows found three 
 - The `admin-readonly-audit.yml` result format must be validated by its first explicitly authorized manual run before being treated as production evidence.
 - The one-time LuckRead 2.0 launch remains a manual high-impact operation because its body still includes W02/W03/W01 deployments and a remote D1-02 migration. It must not be run merely because its workflow is available.
 - The 175-file census remains a first-pass file-coverage inventory. The remaining live/security and migration workflows still require individual review of their called scripts, secret scopes, artifacts, and production impact before any deletion or broad disablement.
+
+## 18. Phase 10 — production deployment and legacy migration admission hardening (2026-12-05)
+
+A second targeted review covered manual deployment and D1 migration workflows. The review found that several workflows had a protected-main check but still used weak confirmation defaults, omitted source ancestry validation, or allowed a migration job to start without a protected-ref guard.
+
+### 18.1 Default-safe confirmation and single-flight production deploys
+
+The following deployment workflows now serialize production operations and do not cancel an in-progress deployment:
+
+- `w02-deploy.yml`: single-flight W02 production deployment; its exact source SHA ancestry and existing Neon cutover gates remain in place.
+- `w06-deploy.yml`: removed the embedded source-SHA default and `DEPLOY` default; requires a source SHA, protected-main ancestry verification, and the explicit `DEPLOY_W06_GOVERNANCE_RUNTIME` confirmation.
+- `moderation-runtime-deploy.yml`: removed the embedded source-SHA default and changed its confirmation default to `CANCEL`; retains exact source ancestry and moderation source-CI admission.
+- `w03-content-runtime-deploy.yml`: changed deployment confirmation to a `CANCEL`-default choice and serialized W03 production deployment; existing protected-main source ancestry gate remains.
+- `w07-subscription-runtime-deploy.yml`: serialized the coordinated W07/W10 subscription deployment; existing exact-main SHA and two independent confirmation checks remain.
+- `w01-w02-binding-deploy.yml`: changed the only deployment choice to default `CANCEL` and serialized the coordinated W01/W02/W08 deployment.
+- `auth-013-w06-queue-slice-deploy.yml`: replaced generic `DEPLOY` with `DEPLOY_AUTH013_W06_QUEUE_SLICE`, default `CANCEL`, and serialized the operation; existing protected-main ancestry and exact-slice checks remain.
+- `w09-d1-03-push-endpoint-migration.yml`: confirmation now defaults to `CANCEL`, the apply job also requires `github.ref_protected == true`, and migration execution is serialized. Its source ancestry and exact database UUID checks remain.
+- `w01-username-redirect-migration.yml`: serialized the migration workflow; its existing preflight-only default and explicit apply phrase remain.
+
+### 18.2 Legacy D1 migration workflows fail closed
+
+Four D1 migration workflows received stronger admission boundaries:
+
+- `moderation-d1-03-migration.yml`: removed the historical default source SHA and default `APPLY`; the workflow now defaults to `CANCEL`, requires protected `main` and a source SHA contained in main, and separates `VERIFY_ONLY` from the explicit `APPLY_MODERATION_D1_03_MIGRATION` path.
+- `w06-audit-event-migration.yml`: requires protected `main`, exact source ancestry, and `APPLY_W06_AUDIT_EVENT_MIGRATION`; the default is `CANCEL`.
+- `auth-015-lifecycle-window-migration.yml`: requires protected `main`, exact source ancestry, and `APPLY_AUTH015_LIFECYCLE_MIGRATION`; the default is `CANCEL`.
+- `w01-ent-user-profile-migration-execution.yml`: the previous confirmation default matched the destructive migration phrase and the job had no protected-main condition. It now defaults to `CANCEL`, requires protected `main`, checks exact source ancestry, and serializes execution.
+
+### 18.3 Execution boundary
+
+- These changes only alter workflow definitions. No Worker was deployed, no D1 migration was applied, and no production database was queried or modified by this phase.
+- The migration workflows remain manual and fail closed. Their presence does not authorize D1 restoration, production migration, or runtime cutover.
+- The `CANCEL` defaults reduce accidental dispatch risk; they do not replace the required source review, business-data import evidence, change-control approval, or independent production readiness checks.
+- The new PR validation wave is expected to be broader because this PR changes many workflow definitions. The run count must be observed after the exact head settles; do not interpret queued or skipped checks as green.
