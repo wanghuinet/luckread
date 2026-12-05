@@ -35,12 +35,12 @@ describe('Phase 5A trial terms and explicit consent', () => {
       { rows: [], rowCount: 1 },
     ])
     const terms = await createTrialTermsPostgres(
-      f.pool, subscriberId, { planId }, key,
+      f.pool, subscriberId, { planId, buyerMarketCode: 'US-CA' }, key,
       { now: () => now, createId: () => 'b'.repeat(32) },
     )
     expect(terms).toMatchObject({
       consentId: 'trc_' + 'b'.repeat(32),
-      subscriberId, creatorId, planId, planVersion: 3,
+      subscriberId, creatorId, planId, buyerMarketCode: 'US-CA', planVersion: 3,
       trialPeriodDays: 7, trialStartsAt: nowIso, trialEndsAt,
       firstChargeAt: trialEndsAt, firstChargeAmountMinor: 1200,
       currency: 'USD', billingInterval: 'MONTHLY',
@@ -53,12 +53,12 @@ describe('Phase 5A trial terms and explicit consent', () => {
   })
 
   it('returns the same terms snapshot for a repeated presentation idempotency key', async () => {
-    const termsJson = JSON.stringify({ planId, trialPeriodDays: 7, firstChargeAt: trialEndsAt })
+    const termsJson = JSON.stringify({ planId, buyerMarketCode: 'US-CA', trialPeriodDays: 7, firstChargeAt: trialEndsAt })
     const f = poolWith([
       { rows: [planRow()], rowCount: 1 },
       { rows: [{ consent_id: 'trc_' + 'b'.repeat(32), terms_hash: 'c'.repeat(64), terms_json: termsJson }], rowCount: 1 },
     ])
-    const result = await createTrialTermsPostgres(f.pool, subscriberId, { planId }, key, { now: () => now })
+    const result = await createTrialTermsPostgres(f.pool, subscriberId, { planId, buyerMarketCode: 'US-CA' }, key, { now: () => now })
     expect(result).toMatchObject({ consentId: 'trc_' + 'b'.repeat(32), termsHash: 'c'.repeat(64), planId, replayed: true })
     expect(f.calls).toHaveLength(2)
   })
