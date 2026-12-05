@@ -15,6 +15,7 @@ import {
   validateOrderIdempotencyKey,
 } from '../../../../../commerce/w07-commerce-client.js'
 import { resolveCookieSubscriptionPrincipal, callW07Subscription, W07SubscriptionClientError } from '../../../../../subscription/w07-subscription-client.js'
+import { resolveTrustedBuyerMarketCode } from '../../../../../content/w03-content-client.js'
 import { callW06CommerceOrderAudit, W06ModerationClientError } from '../../../../../moderation/w06-moderation-client.js'
 import { W08CreatorClientError } from '../../../../../auth/w08-creator-client.js'
 
@@ -43,13 +44,20 @@ export async function POST(request: Request): Promise<Response> {
     if (!buyerMarketCode || !Array.isArray(checkoutInput.items)) {
       return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid buyer billing country/region and order items are required')
     }
+    const resolvedBuyerMarketCode = resolveTrustedBuyerMarketCode(request)
+    if (!resolvedBuyerMarketCode) {
+      return orderAdapterError(503, 'BUYER_MARKET_UNRESOLVED', 'Trusted buyer market could not be resolved')
+    }
+    if (buyerMarketCode !== resolvedBuyerMarketCode) {
+      return orderAdapterError(400, 'BUYER_MARKET_MISMATCH', 'Buyer billing market does not match the trusted edge market')
+    }
 
     const w07Response = await callW07Subscription({
       request,
       pathname: '/commerce/orders',
       method: 'POST',
       principal,
-      resolvedBuyerMarketCode: buyerMarketCode,
+      resolvedBuyerMarketCode,
       body: { items: checkoutInput.items },
     })
     if (!w07Response.ok) return w07Response
