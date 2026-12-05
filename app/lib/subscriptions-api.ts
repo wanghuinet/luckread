@@ -124,6 +124,71 @@ export function fetchActiveMembershipPlansPage(options: PlanPageOptions = {}) {
   });
 }
 
+export type SubscriptionTrialTerms = {
+  consentId: string;
+  termsHash: string;
+  subscriberId: string;
+  creatorId: string;
+  planId: string;
+  planVersion: number;
+  planName: string;
+  trialPeriodDays: number;
+  trialStartsAt: string;
+  trialEndsAt: string;
+  firstChargeAt: string;
+  firstChargeAmountMinor: number;
+  currency: string;
+  billingInterval: 'MONTHLY' | 'YEARLY';
+  renewalCadence: 'MONTHLY' | 'YEARLY';
+  automaticConversion: true;
+  cancellationMethod: string;
+  presentedAt: string;
+  expiresAt: string;
+};
+
+/** Resolve and persist exact server-priced trial terms before showing the consent screen. */
+export function createSubscriptionTrialTerms(
+  planId: string,
+  idempotencyKey: string,
+  options: { expectedAccountId?: string } = {},
+) {
+  if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId) ||
+      typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
+    throw new TypeError('A valid plan ID and trial terms idempotency key are required.');
+  }
+  return apiRequest<SubscriptionTrialTerms>('/memberships/subscriptions/trial/terms', {
+    method: 'POST',
+    idempotencyKey,
+    body: JSON.stringify({ planId }),
+    expectedAccountId: options.expectedAccountId,
+  });
+}
+
+/** Accept the exact server-issued trial disclosure and start the trial once. */
+export function acceptSubscriptionTrialTerms(
+  terms: Pick<SubscriptionTrialTerms, 'planId' | 'consentId' | 'termsHash'>,
+  idempotencyKey: string,
+  options: { expectedAccountId?: string } = {},
+) {
+  if (typeof terms.planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(terms.planId) ||
+      typeof terms.consentId !== 'string' || !/^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(terms.consentId) ||
+      typeof terms.termsHash !== 'string' || !/^[a-f0-9]{64}$/.test(terms.termsHash) ||
+      typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
+    throw new TypeError('The immutable trial terms or idempotency key is invalid.');
+  }
+  return apiRequest<unknown>('/memberships/subscriptions/trial', {
+    method: 'POST',
+    idempotencyKey,
+    body: JSON.stringify({
+      planId: terms.planId,
+      consentId: terms.consentId,
+      termsHash: terms.termsHash,
+      acceptAutoConversion: true,
+    }),
+    expectedAccountId: options.expectedAccountId,
+  });
+}
+
 export type SavedPaymentMethodStatus = 'ACTIVE' | 'SETUP_PENDING' | 'NO_RECURRING' | 'REVOCATION_PENDING';
 export type SavedPaymentMethodMandateStatus =
   | 'ACTIVE'
