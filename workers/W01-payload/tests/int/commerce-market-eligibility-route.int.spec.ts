@@ -112,6 +112,24 @@ describe('W01 membership market eligibility route', () => {
     expect(mocks.callW07Subscription).toHaveBeenCalledWith(expect.objectContaining({ resolvedBuyerMarketCode: 'SG' }))
   })
 
+  it('forwards the exact trusted edge market for a matching single-article assertion', async () => {
+    mocks.callW07Subscription.mockResolvedValueOnce(Response.json({
+      data: { eligible: true, marketCode: 'US-CA', checkedAt: '2026-12-02T12:00:00.000Z' },
+      requestId: 'req_article_market_eligibility_test',
+    }))
+    const request = new Request(
+      'https://www.luckread.com/api/v1/commerce/market-eligibility?offerId=' + 'aof_' + 'a'.repeat(64) + '&buyerMarketCode=US-CA',
+      { headers: { Cookie: 'better-auth.session_token=test-session-cookie' } },
+    )
+    Object.defineProperty(request, 'cf', { value: { country: 'US', regionCode: 'CA' } })
+    const response = await GET(request)
+    expect(response.status).toBe(200)
+    expect(mocks.callW07Subscription).toHaveBeenCalledWith(expect.objectContaining({
+      pathname: '/commerce/market-eligibility?offerId=' + 'aof_' + 'a'.repeat(64),
+      resolvedBuyerMarketCode: 'US-CA',
+    }))
+  })
+
   it('requires edge-resolved market for single-article offer eligibility', async () => {
     const request = new Request(
       'https://www.luckread.com/api/v1/commerce/market-eligibility?offerId=' + 'aof_' + 'a'.repeat(64) + '&buyerMarketCode=SG',
