@@ -1,3 +1,7 @@
+-- GENERATED FILE. Do not hand-edit.
+-- Regenerate with scripts/neon/generate-w07-trial-consent-migration.mjs.
+-- Source: migrations/0009_trial_consent_snapshots.sql.
+-- Template: scripts/neon/templates/w07-trial-consent-postgres.sql.
 -- W07 D1-01 incremental migration: immutable trial terms and acceptance evidence.
 BEGIN;
 
