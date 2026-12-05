@@ -118,7 +118,7 @@ jobs:
           mkdir -p artifacts/neon
           node scripts/neon/d1-01-migration-manifest.mjs
           node scripts/neon/plan-d1-01-schema-migrations.mjs > /tmp/d1-01-plan.json
-          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('/tmp/d1-01-plan.json','utf8')); if (p.summary.migrationCount !== 22 || p.readiness.generatedArtifactCount !== 0 || p.readiness.executable !== false || p.safety.remoteConnectionAttempted !== false) throw new Error('D1-01 manifest plan guard failed'); console.log('D1_01_MANIFEST_READY entries=' + p.summary.migrationCount)"
+          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('/tmp/d1-01-plan.json','utf8')); if (p.summary.migrationCount !== 23 || p.readiness.generatedArtifactCount !== 0 || p.readiness.executable !== false || p.safety.remoteConnectionAttempted !== false) throw new Error('D1-01 manifest plan guard failed'); console.log('D1_01_MANIFEST_READY entries=' + p.summary.migrationCount)"
           node scripts/neon/d1-01-migration-manifest.mjs --print-checksums > artifacts/neon/d1-01-manifest-checksums.json
 
       - name: Re-generate Better Auth core twice and compare with committed artifact
@@ -167,7 +167,8 @@ jobs:
             node scripts/neon/generate-w07-lifecycle-postgres-migration.mjs
             node scripts/neon/generate-w07-flexible-offer-pricing-postgres-migration.mjs
             node scripts/neon/generate-w07-founding-offer-reservations-postgres-migration.mjs
-            git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql
+            node scripts/neon/generate-w07-trial-consent-migration.mjs
+            git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql src/neon-postgres-migrations/0009_w07_trial_consent_snapshots.sql
           )
           (
             cd workers/W08-creator
@@ -235,6 +236,9 @@ jobs:
             --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql \
             > workers/W07-subscription-commerce/artifacts/neon/w07-d1-01-membership-postgres-schema-postflight.json
+          psql -A -t -q --host 127.0.0.1 --port 5432 --username postgres --dbname luckread_schema \
+            --set ON_ERROR_STOP=1 --no-psqlrc \
+            --file workers/W07-subscription-commerce/scripts/neon/verify-w07-trial-consent-postgres.sql
 
       - name: Deeply verify W08 creator schema after shared execution
         env:
