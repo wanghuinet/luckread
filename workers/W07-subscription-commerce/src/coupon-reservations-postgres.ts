@@ -276,6 +276,76 @@ export type CouponReservationQuote = Readonly<{
   marketCode: string
 }>
 
+/**
+ * Resolve coupon identity only from the immutable finance OrderLine snapshot
+ * and the provider Payment row after the webhook handler has committed its
+ * signed receipt. Client metadata is never consulted.
+ */
+export async function getCouponReservationForVerifiedPayment(
+  financeDb: W07WebhookPostgresPool,
+  membershipDb: W07WebhookPostgresPool,
+  paymentIdInput: string,
+  merchantIdInput: string,
+): Promise<CouponReservation | null> {
+  const paymentId = requireBoundedId(paymentIdInput)
+  const merchantId = requireBoundedId(merchantIdInput)
+  const finance = await financeDb.query<{
+    payment_id: string
+    order_id: string
+    customer_id: string
+    payment_status: string
+    payment_amount_minor: number | string
+    payment_currency: string
+    order_status: string
+    order_total_minor: number | string
+    order_currency: string
+    item_snapshot_json: string
+  }>(
+    'SELECT p.payment_id, p.order_id, p.customer_id, p.status AS payment_status, ' +
+    'p.amount_minor::text AS payment_amount_minor, p.currency AS payment_currency, ' +
+    'o.status AS order_status, o.total_minor::text AS order_total_minor, o.currency AS order_currency, ' +
+    'ol.item_snapshot_json FROM payments p INNER JOIN orders o ON o.order_id = p.order_id ' +
+    'AND o.customer_id = p.customer_id INNER JOIN order_lines ol ON ol.order_id = o.order_id ' +
+    "WHERE p.payment_id = $1 AND p.provider = 'hyperswitch' AND p.merchant_id = $2 ORDER BY ol.order_line_id",
+    [paymentId, merchantId],
+  )
+  if (finance.rows.length === 0) return null
+  if (finance.rows.length !== 1) throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+  const row = finance.rows[0]!
+  const paymentAmount = Number(row.payment_amount_minor)
+  const orderTotal = Number(row.order_total_minor)
+  if (row.payment_id !== paymentId || !Number.isSafeInteger(paymentAmount) || paymentAmount < 1 ||
+      paymentAmount !== orderTotal || row.payment_currency !== row.order_currency ||
+      !/^[A-Z]{3}$/.test(row.order_currency)) {
+    throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+  }
+  let snapshot: unknown
+  try { snapshot = JSON.parse(row.item_snapshot_json) as unknown }
+  catch { throw new CouponReservationError('INTEGRITY_VIOLATION', 500) }
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+    throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+  }
+  const coupon = (snapshot as Record<string, unknown>).luckreadCoupon
+  if (coupon === undefined) return null
+  if (!coupon || typeof coupon !== 'object' || Array.isArray(coupon) ||
+      typeof (coupon as Record<string, unknown>).reservationId !== 'string') {
+    throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+  }
+  const reservationId = (coupon as Record<string, unknown>).reservationId as string
+  const reservation = await getCouponReservationForOrder(membershipDb, row.customer_id, row.order_id)
+  if (!reservation || reservation.reservationId !== reservationId ||
+      reservation.orderId !== row.order_id || reservation.buyerId !== row.customer_id ||
+      reservation.couponId !== (coupon as Record<string, unknown>).couponId ||
+      reservation.couponVersion !== (coupon as Record<string, unknown>).couponVersion ||
+      reservation.discountMinor !== (coupon as Record<string, unknown>).discountMinor ||
+      reservation.subtotalMinor !== (coupon as Record<string, unknown>).subtotalMinor ||
+      reservation.currency !== (coupon as Record<string, unknown>).currency ||
+      reservation.marketCode !== (coupon as Record<string, unknown>).marketCode) {
+    throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+  }
+  return reservation
+}
+
 /** Resolve the buyer-owned reservation for a finance order before a payment attempt. */
 export async function getCouponReservationForOrder(
   db: W07WebhookPostgresPool,
