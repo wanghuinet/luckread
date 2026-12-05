@@ -262,7 +262,7 @@
   },
   "nonGoals": [
     "No independent public OrderLine API is admitted.",
-    "No remote D1-04 migration execution, production order/payment write, production cutover or live charging is claimed; the additive PostgreSQL constraint slice is limited to disposable PostgreSQL 18 rehearsal."
+    "No remote D1-04 migration execution, production order/payment write, production cutover or live charging is claimed; existing PostgreSQL migration/rehearsal evidence must be evaluated separately and does not promote this entity contract."
   ],
   "verificationRequirements": [
     "same-D1 parent scope",
