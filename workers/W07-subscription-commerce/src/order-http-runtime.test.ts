@@ -130,6 +130,33 @@ describe('W07 read-only commerce market eligibility preflight', () => {
     expect(JSON.stringify(envelope)).not.toContain('taxDecisionRef')
   })
 
+  it('requires trusted edge-resolved evidence for single-article offer eligibility', async () => {
+    const offerId = 'aof_' + 'b'.repeat(64)
+    const articleAdmission = {
+      ...explicitMarketAdmission,
+      productType: 'PAID_ARTICLE' as const,
+      buyerMarketResolution: {
+        marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION' as const,
+        evidenceStatus: 'SERVER_RESOLVED' as const, resolvedAt: '2026-12-05T08:00:00.000Z',
+      },
+    }
+    const eligible = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?offerId=' + offerId, {
+        headers: { 'X-LuckRead-Resolved-Buyer-Market': 'US-CA' },
+      }),
+      { resolveMarketAdmission: async () => articleAdmission },
+    )
+    expect(eligible?.status).toBe(200)
+
+    const declarationOnly = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?offerId=' + offerId, {
+        headers: { 'X-LuckRead-Resolved-Buyer-Market': 'US-CA' },
+      }),
+      { resolveMarketAdmission: async () => explicitMarketAdmission },
+    )
+    expect(declarationOnly?.status).toBe(503)
+  })
+
   it('rejects malformed plan or missing trusted market before admission lookup', async () => {
     const resolveMarketAdmission = vi.fn(async () => explicitMarketAdmission)
     const invalidPlan = await handleCommerceMarketEligibilityRequest(
