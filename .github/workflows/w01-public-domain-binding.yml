@@ -1,20 +1,75 @@
 name: W01 Public Domain Binding
 
 on:
-  push:
-    branches:
-      - main
+  pull_request:
+    branches: [main]
     paths:
       - workers/W01-payload/wrangler.jsonc
+      - .github/workflows/w01-public-domain-binding.yml
+  push:
+    branches: [main]
+    paths:
+      - workers/W01-payload/wrangler.jsonc
+      - .github/workflows/w01-public-domain-binding.yml
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact W01 source commit already contained in protected main.
+        required: true
+        type: string
+      confirm:
+        description: Type BIND_W01_PUBLIC_DOMAINS to attach the approved W01 hostnames.
+        required: true
+        type: choice
+        options:
+          - BIND_W01_PUBLIC_DOMAINS
 
 permissions:
   contents: read
 
+concurrency:
+  group: w01-public-domain-binding-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the fixed W01 domain allowlist
+        run: |
+          node - <<'NODE'
+          const fs = require('fs')
+          const source = fs.readFileSync('.github/workflows/w01-public-domain-binding.yml', 'utf8')
+          const found = [...source.matchAll(/^\\s+attach "([^\\"]+)"$/gm)].map(x => x[1])
+          const expected = ['luckread.com','api.luckread.com','www.luckread.com','sso.luckread.com','mp.luckread.com','img.luckread.com','video.luckread.com']
+          if (JSON.stringify(found) !== JSON.stringify(expected)) throw new Error('W01 domain allowlist changed unexpectedly')
+          console.log('W01_PUBLIC_DOMAIN_ALLOWLIST_VALID')
+          NODE
+
   bind:
+    needs: validate
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'BIND_W01_PUBLIC_DOMAINS' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Checkout exact dispatched source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+      - name: Verify protected-main source provenance
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
       - name: Attach W01 custom domains
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
