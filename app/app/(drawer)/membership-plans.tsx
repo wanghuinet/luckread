@@ -566,6 +566,105 @@ export default function MembershipPlansScreen() {
     }
   }, [authStatus, buyerMarketCode, busyPlanId, loadPage, openLogin]);
 
+  const handleStartTrial = useCallback(async (item: ActiveMembershipPlan) => {
+    if (authStatus !== 'authenticated') {
+      openLogin();
+      return;
+    }
+    if (item.priceMode !== 'FIXED' || (item.trialPeriodDays ?? 0) < 1 || busyPlanId !== null) return;
+    if (!isValidBuyerMarketCode(buyerMarketCode)) {
+      setPurchaseMessage('请先选择有效的账单国家/地区，再查看试用条款。');
+      return;
+    }
+    const purchaseViewerId = useAuthStore.getState().user?.id;
+    if (!purchaseViewerId) {
+      openLogin();
+      return;
+    }
+    const isCurrentViewer = () => {
+      const current = useAuthStore.getState();
+      return current.status === 'authenticated' && current.user?.id === purchaseViewerId;
+    };
+    setBusyPlanId(item.planId);
+    setPurchaseMessage('');
+    try {
+      const result = await createSubscriptionTrialTerms(
+        item.planId, buyerMarketCode, createIdempotencyKey(), { expectedAccountId: purchaseViewerId },
+      );
+      if (!isCurrentViewer()) return;
+      if (!result.response.ok) {
+        throw new Error(result.error?.message || getApiErrorMessage(
+          result.data, '当前市场暂不支持此方案的免费试用。', result.response.status,
+        ));
+      }
+      const terms = unwrapApiData<unknown>(result.data);
+      if (!isSubscriptionTrialTerms(terms) || terms.planId !== item.planId ||
+          terms.buyerMarketCode !== buyerMarketCode || Date.parse(terms.expiresAt) <= Date.now()) {
+        throw new Error('试用条款无效或已过期，请重新获取。');
+      }
+      setTrialTerms(terms);
+      setTrialPlanName(item.name);
+      setTrialConsent(false);
+    } catch (cause) {
+      if (isCurrentViewer()) setPurchaseMessage(cause instanceof Error ? cause.message : '暂时无法获取试用条款。');
+    } finally {
+      if (isCurrentViewer()) setBusyPlanId(null);
+    }
+  }, [authStatus, buyerMarketCode, busyPlanId, openLogin]);
+
+  const confirmTrialConsent = useCallback(async () => {
+    const terms = trialTerms;
+    if (!terms || !trialConsent || busyPlanId !== null) return;
+    if (Date.parse(terms.expiresAt) <= Date.now()) {
+      setTrialTerms(null);
+      setTrialConsent(false);
+      setPurchaseMessage('试用条款已过期，请重新获取并阅读最新条款。');
+      return;
+    }
+    const purchaseViewerId = useAuthStore.getState().user?.id;
+    if (!purchaseViewerId) {
+      setTrialTerms(null);
+      openLogin();
+      return;
+    }
+    const isCurrentViewer = () => {
+      const current = useAuthStore.getState();
+      return current.status === 'authenticated' && current.user?.id === purchaseViewerId;
+    };
+    const idempotencyKey = trialAcceptanceKeysRef.current.get(terms.consentId) ?? createIdempotencyKey();
+    trialAcceptanceKeysRef.current.set(terms.consentId, idempotencyKey);
+    setBusyPlanId(terms.planId);
+    setPurchaseMessage('');
+    try {
+      const result = await acceptSubscriptionTrialTerms(
+        terms, true, idempotencyKey, { expectedAccountId: purchaseViewerId },
+      );
+      if (!isCurrentViewer()) return;
+      if (!result.response.ok) {
+        throw new Error(result.error?.message || getApiErrorMessage(
+          result.data, '试用开通失败，请检查条款有效期后重试。', result.response.status,
+        ));
+      }
+      const payload = unwrapApiData<unknown>(result.data);
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+          typeof (payload as Record<string, unknown>).subscriptionId !== 'string' ||
+          !/^sub_[A-Za-z0-9_-]{1,128}$/.test((payload as Record<string, unknown>).subscriptionId as string) ||
+          (payload as Record<string, unknown>).status !== 'TRIALING') {
+        throw new Error('订阅服务未确认试用已生效，请到“我的订阅”核对状态。');
+      }
+      setTrialTerms(null);
+      setTrialConsent(false);
+      trialAcceptanceKeysRef.current.delete(terms.consentId);
+      setPurchaseMessage('试用已开通：' + terms.trialPeriodDays + ' 天。首笔计划扣款时间：' +
+        formatDateTime(terms.firstChargeAt) + '；金额 ' +
+        formatPrice(terms.firstChargeAmountMinor, terms.currency) + '（税前）。如届时没有有效付款授权，不会自动扣款。可在“我的订阅”查看状态。');
+    } catch (cause) {
+      if (isCurrentViewer()) setPurchaseMessage(cause instanceof Error ? cause.message : '试用开通失败，请稍后重试。');
+    } finally {
+      if (isCurrentViewer()) setBusyPlanId(null);
+    }
+  }, [busyPlanId, openLogin, trialConsent, trialTerms]);
+
   if (authStatus === 'loading') {
     return (
       <View className="flex-1 items-center justify-center bg-white dark:bg-black">
