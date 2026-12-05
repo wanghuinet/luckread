@@ -305,7 +305,9 @@
     "A new TRIALING subscription can be activated only after the authenticated subscriber accepts the exact immutable trial terms snapshot and automatic-conversion disclosure.",
     "Trial consent evidence is append-only in the D1-01 W07 auxiliary tables; it binds the exact subscriber, plan version, terms hash, accepted timestamp, request/correlation IDs and intended subscription ID.",
     "A trial subscription may auto-convert only when the renewal CAS finds a consent acceptance bound to that exact subscription ID, plan version, trial start and trial end; legacy trial rows without evidence fail closed.",
-    "The first renewal amount shown in trial disclosure is pre-tax; applicable taxes are calculated at charge time using the verified billing jurisdiction."
+    "The first renewal amount shown in trial disclosure is pre-tax; applicable taxes are calculated at charge time using the verified billing jurisdiction.",
+    "Trial terms may be presented only for an active public fixed-price plan after W07 verifies the buyer market through the existing W06 market-admission path; the buyer market is included in the immutable terms hash.",
+    "A new trial activation rechecks the snapshotted buyer market before starting the trial; an already-TRIALING idempotent replay returns the existing subscription without creating a second grant."
   ],
   "stateMachineReconciliation": {
     "ref": "contracts/state-machines/subscription.json",
