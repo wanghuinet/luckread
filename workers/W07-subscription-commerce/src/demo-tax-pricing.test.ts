@@ -39,6 +39,20 @@ describe('W07 Demo-only synthetic tax pricing', () => {
     expect(snapshot).not.toHaveProperty('jurisdiction');
   });
 
+  it('calculates synthetic tax on the discounted line basis and returns the discount', () => {
+    const priced = applyDemoTaxPricing(resolved, [200]);
+    expect(priced.items[0]).toMatchObject({
+      lineDiscountMinor: 200,
+      lineTaxMinor: 50,
+    });
+  });
+
+  it('rejects malformed or full-value demo discounts', () => {
+    expect(() => applyDemoTaxPricing(resolved, [-1])).toThrow();
+    expect(() => applyDemoTaxPricing(resolved, [1200])).toThrow();
+    expect(() => applyDemoTaxPricing(resolved, [100, 100])).toThrow();
+  });
+
   it('enables Demo pricing only when Hyperswitch is explicitly sandbox', () => {
     expect(isDemoPricingEnabled('demo', 'sandbox')).toBe(true);
     expect(isDemoPricingEnabled('demo', 'production')).toBe(false);
