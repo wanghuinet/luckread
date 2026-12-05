@@ -7,6 +7,7 @@ export type CreateCommerceOrderItem = Readonly<{
 
 export type CreateCommerceOrderRequest = Readonly<{
   items: readonly CreateCommerceOrderItem[]
+  couponCode?: string
 }>
 
 export type OrderRequestValidationErrorCode = 'VALIDATION_FAILED' | 'PRECONDITION_REQUIRED'
@@ -55,7 +56,10 @@ const hasOnlyKeys = (value: Record<string, unknown>, allowed: readonly string[])
 export function validateCreateCommerceOrderRequest(
   input: unknown,
 ): OrderRequestValidationResult<CreateCommerceOrderRequest> {
-  if (!isRecord(input) || !hasOnlyKeys(input, ['items', 'couponCode'])) return invalid('body')\n  const couponCode = input.couponCode\n  if (couponCode !== undefined && (typeof couponCode !== 'string' ||\n      !/^LR[A-F0-9]{48}$/.test(couponCode))) return invalid('couponCode')
+  if (!isRecord(input) || !hasOnlyKeys(input, ['items', 'couponCode'])) return invalid('body')
+  const couponCode = input.couponCode
+  if (couponCode !== undefined && (typeof couponCode !== 'string' ||
+      !/^LR[A-F0-9]{48}$/.test(couponCode))) return invalid('couponCode')
   if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > MAX_ORDER_ITEMS) {
     return invalid('items')
   }
