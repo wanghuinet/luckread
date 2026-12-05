@@ -385,7 +385,13 @@ export async function handleHyperswitchWebhookRequest(
       const couponMembershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env)
       if (!couponMembershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503)
       const couponReservation = await getCouponReservationForVerifiedPayment(
-        postgresPool, couponMembershipPool, paymentId, env.HYPERSWITCH_MERCHANT_ID!,
+        postgresPool,
+        couponMembershipPool,
+        paymentId,
+        env.HYPERSWITCH_MERCHANT_ID!,
+        isSignedPaymentSucceededEvent(rawBody)
+          ? ['succeeded']
+          : ['failed', 'cancelled', 'expired'],
       )
       if (couponReservation) {
         if (!couponReservation.orderId) throw new PaymentPersistenceError('INTEGRITY_VIOLATION', 500)
