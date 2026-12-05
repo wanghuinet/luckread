@@ -1373,7 +1373,7 @@ export default {
             now: () => new Date(consent.trialStartedAt),
             expectedPlanVersion: consent.planVersion,
             consent: {
-              consentId: consent.consentId, termsHash: consent.termsHash,
+              consentId: consent.consentId, termsHash: consent.termsHash, buyerMarketCode: consent.buyerMarketCode,
               acceptanceId: consent.acceptanceId, w06AuditEventId: consent.w06AuditEventId,
               acceptedAt: consent.acceptedAt,
               requestId: consent.requestId, correlationId: consent.correlationId,
