@@ -42,7 +42,7 @@ export type TrialEnv = Readonly<{ W06_GOVERNANCE?: Fetcher }>;
 export type TrialDependencies = Readonly<{
   now?: () => Date
   expectedPlanVersion?: number
-  consent?: Readonly<{ consentId: string; termsHash: string; acceptanceId: string; acceptedAt: string; requestId: string; correlationId: string }>
+  consent?: Readonly<{ consentId: string; termsHash: string; acceptanceId: string; w06AuditEventId: string; acceptedAt: string; requestId: string; correlationId: string }>
 }>;
 
 export function iso(date: Date): string {
