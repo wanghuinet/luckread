@@ -354,7 +354,6 @@ test('W01 requires buyer market assertion to match trusted Cloudflare edge geolo
     import.meta.url,
   ), 'utf8');
   expect(commerceClient).toContain('validateBuyerMarketCode');
-  expect(commerceClient).toContain('validateBuyerMarketCode');
   expect(orderRoute).toContain('validateBuyerMarketCode');
   expect(orderRoute).toContain('resolveTrustedBuyerMarketCode');
   expect(eligibilityRoute).toContain('validateBuyerMarketCode');
