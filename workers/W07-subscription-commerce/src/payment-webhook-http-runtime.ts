@@ -424,6 +424,7 @@ export async function handleHyperswitchWebhookRequest(
         const reservation = await getCouponReservationForVerifiedPayment(
           postgresPool, couponMembershipPool, disputedPayment.paymentId, env.HYPERSWITCH_MERCHANT_ID!,
           ['succeeded', 'disputed'],
+          { amountMinor: disputedPayment.amountMinor, currency: disputedPayment.currency },
         )
         if (reservation) await writeCouponWebhookAudit(env, reservation, 'DISPUTE_NO_RESTORE', disputedPayment.paymentId)
       }

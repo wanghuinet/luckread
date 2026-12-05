@@ -287,6 +287,7 @@ export async function getCouponReservationForVerifiedPayment(
   paymentIdInput: string,
   merchantIdInput: string,
   expectedPaymentStates: readonly string[] = ['succeeded', 'failed', 'cancelled', 'expired'],
+  expectedPayment?: Readonly<{ amountMinor: number; currency: string }>,
 ): Promise<CouponReservation | null> {
   const paymentId = requireBoundedId(paymentIdInput)
   const merchantId = requireBoundedId(merchantIdInput)
@@ -317,6 +318,7 @@ export async function getCouponReservationForVerifiedPayment(
   if (first.payment_id !== paymentId || !expectedPaymentStates.includes(first.payment_status) ||
       !Number.isSafeInteger(paymentAmount) || paymentAmount < 1 || paymentAmount !== orderTotal ||
       first.payment_currency !== first.order_currency || !/^[A-Z]{3}$/.test(first.order_currency) ||
+      (expectedPayment !== undefined && (paymentAmount !== expectedPayment.amountMinor || first.payment_currency !== expectedPayment.currency)) ||
       finance.rows.some((row) => row.payment_id !== first.payment_id || row.order_id !== first.order_id ||
         row.customer_id !== first.customer_id || row.payment_status !== first.payment_status ||
         row.payment_amount_minor !== first.payment_amount_minor || row.payment_currency !== first.payment_currency ||
