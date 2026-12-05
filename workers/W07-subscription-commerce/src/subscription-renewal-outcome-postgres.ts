@@ -79,6 +79,14 @@ async function updateSubscriptionForRenewalPostgres(
       "AND c.status = 'SCHEDULED' AND c.subscription_id = $18 AND c.subscriber_id = $19 " +
       'AND c.expected_plan_id = $20 AND c.expected_plan_version = $21 AND c.target_plan_id = $22 ' +
       'AND c.target_plan_version = $23 AND c.effective_at = $24::timestamptz) ' +
+      'AND (membership_subscriptions.trial_started_at IS NULL OR EXISTS (' +
+      'SELECT 1 FROM membership_trial_consent_acceptances a ' +
+      'INNER JOIN membership_trial_consent_snapshots t ON t.consent_id = a.consent_id ' +
+      'WHERE a.subscriber_id = membership_subscriptions.subscriber_id ' +
+      'AND a.plan_id = membership_subscriptions.plan_id AND a.terms_hash = t.terms_hash ' +
+      'AND t.plan_version = membership_subscriptions.plan_version ' +
+      'AND t.trial_started_at = membership_subscriptions.trial_started_at ' +
+      'AND t.trial_ends_at = membership_subscriptions.trial_ends_at)) ' +
       'RETURNING subscription_id',
       [
         nextPlanId, nextPlanVersion, nextStatus, nextPeriodStart, nextPeriodEnd, convertedAt,
@@ -121,6 +129,14 @@ async function updateSubscriptionForRenewalPostgres(
     'WHERE subscription_id = $8 AND subscriber_id = $9 AND plan_id = $10 AND plan_version = $11 ' +
     'AND status = $12 AND version = $13 AND current_period_start = $14::timestamptz ' +
     'AND current_period_end = $15::timestamptz AND (cancel_at IS NULL OR cancel_at > $16::timestamptz) ' +
+    'AND (membership_subscriptions.trial_started_at IS NULL OR EXISTS (' +
+    'SELECT 1 FROM membership_trial_consent_acceptances a ' +
+    'INNER JOIN membership_trial_consent_snapshots t ON t.consent_id = a.consent_id ' +
+    'WHERE a.subscriber_id = membership_subscriptions.subscriber_id ' +
+    'AND a.plan_id = membership_subscriptions.plan_id AND a.terms_hash = t.terms_hash ' +
+    'AND t.plan_version = membership_subscriptions.plan_version ' +
+    'AND t.trial_started_at = membership_subscriptions.trial_started_at ' +
+    'AND t.trial_ends_at = membership_subscriptions.trial_ends_at)) ' +
     'RETURNING subscription_id',
     [
       nextPlanId, nextPlanVersion, nextStatus, nextPeriodStart, nextPeriodEnd, convertedAt,
