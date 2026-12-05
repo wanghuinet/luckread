@@ -16,6 +16,10 @@ on:
       - '.github/workflows/unified-cl-preflight-report.yml'
   workflow_dispatch:
 
+concurrency:
+  group: unified-cl-preflight-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

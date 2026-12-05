@@ -4,17 +4,25 @@ on:
   push:
     branches: [main]
     paths:
-      - "workers/W02-identity/src/account/publication-journal-publisher.ts"
-      - "workers/W02-identity/src/account/publication-journal-publisher.test.ts"
+      - "workers/W02-identity/src/neon/account-state-publication-journal-publisher-postgres.ts"
+      - "workers/W02-identity/src/neon-postgres-migrations/0004_auth_013_publication_journal.sql"
+      - "workers/W02-identity/scripts/neon/w02-auth013-postgres-publisher-runtime-rehearsal.ts"
+      - "workers/W02-identity/package.json"
       - "workers/W02-identity/wrangler.jsonc"
       - ".github/workflows/auth-013-w02-publication-fanout-ci.yml"
   pull_request:
     paths:
-      - "workers/W02-identity/src/account/publication-journal-publisher.ts"
-      - "workers/W02-identity/src/account/publication-journal-publisher.test.ts"
+      - "workers/W02-identity/src/neon/account-state-publication-journal-publisher-postgres.ts"
+      - "workers/W02-identity/src/neon-postgres-migrations/0004_auth_013_publication_journal.sql"
+      - "workers/W02-identity/scripts/neon/w02-auth013-postgres-publisher-runtime-rehearsal.ts"
+      - "workers/W02-identity/package.json"
       - "workers/W02-identity/wrangler.jsonc"
       - ".github/workflows/auth-013-w02-publication-fanout-ci.yml"
   workflow_dispatch:
+
+concurrency:
+  group: auth-013-publication-fanout-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -22,7 +30,25 @@ permissions:
 jobs:
   publication-fanout:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_DB: luckread_schema
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d luckread_schema"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      W02_RUNTIME_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/luckread_schema
+      W02_SCHEMA_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/luckread_schema
+      W02_SCHEMA_EXPECTED_DATABASE: luckread_schema
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,13 +57,33 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Install exact W02 dependency graph
+        working-directory: workers/W02-identity
+        run: npm install --ignore-scripts --no-audit --no-fund
 
-      - name: Run focused publisher tests
-        run: npx vitest@3.2.4 run workers/W02-identity/src/account/publication-journal-publisher.test.ts
+      - name: Apply AUTH-013 journal migration to disposable PostgreSQL
+        working-directory: workers/W02-identity
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises'
+          import pg from 'pg'
+          const pool = new pg.Pool({ connectionString: process.env.W02_SCHEMA_DATABASE_URL, max: 1 })
+          try {
+            const sql = await readFile('src/neon-postgres-migrations/0004_auth_013_publication_journal.sql', 'utf8')
+            await pool.query(sql)
+          } finally {
+            await pool.end()
+          }
+          NODE
+
+      - name: Rehearse publisher success and retry behavior
+        working-directory: workers/W02-identity
+        run: npm run neon:auth013-publisher:runtime
+
+      - name: Verify AUTH-013 journal schema and constraints
+        working-directory: workers/W02-identity
+        run: npm run neon:auth013-journal:verify
 
       - name: Validate W02 projection queue binding
         run: |

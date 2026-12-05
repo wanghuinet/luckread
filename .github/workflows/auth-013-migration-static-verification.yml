@@ -22,6 +22,10 @@ on:
       - '.github/workflows/auth-013-migration-static-verification.yml'
   workflow_dispatch:
 
+concurrency:
+  group: auth-013-migration-static-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

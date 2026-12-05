@@ -16,6 +16,10 @@ on:
       - 'contracts/persistence/SOCIAL-001-follow-relationship-migration-contract.v1.json'
   workflow_dispatch:
 
+concurrency:
+  group: neon-d1-02-source-inventory-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 

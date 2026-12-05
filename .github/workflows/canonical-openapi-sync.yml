@@ -3,11 +3,16 @@ name: Canonical OpenAPI RC Sync
 # Contract CI is dispatched against the exact canonical ref produced by this workflow.
 on:
   push:
+    branches: [main]
     paths:
       - 'contracts/api/**'
       - 'contracts/openapi/v1/operation-policy.json'
       - 'scripts/sync-rc-openapi.mjs'
       - '.github/workflows/canonical-openapi-sync.yml'
+
+concurrency:
+  group: canonical-openapi-sync-main
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -31,13 +36,17 @@ jobs:
 
       - name: Commit canonical API surface when changed
         run: |
-          files="contracts/api/api-inventory.v1.json contracts/openapi/v1/openapi.yaml contracts/openapi/v1/operation-policy.json"
-          if git diff --quiet -- $files; then
+          files=(
+            contracts/api/api-inventory.v1.json
+            contracts/openapi/v1/openapi.yaml
+            contracts/openapi/v1/operation-policy.json
+          )
+          if git diff --quiet -- "${files[@]}"; then
             echo "No canonical API surface change required."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add $files
+            git add -- "${files[@]}"
             git commit -m "chore(api): synchronize canonical API surface"
             git push
           fi

@@ -2,6 +2,7 @@ name: AUTH-002 E6 Implementation Admission
 
 on:
   push:
+    branches: [main]
     paths:
       - "scripts/auth-002-e6-implementation-admission.mjs"
       - "docs/change-control/CC-MAPPING-0-AUTH-002-E6-RUNTIME-IMPLEMENTATION-ADMISSION-2026-09-21.md"

@@ -14,6 +14,10 @@ on:
       - '.github/workflows/neon-d1-04-w07-renewal-cycles-postgres-rehearsal.yml'
   workflow_dispatch:
 
+concurrency:
+  group: neon-d1-04-renewal-cycles-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
