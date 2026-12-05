@@ -1101,6 +1101,7 @@ export default {
       const refundResponse = await handleCommerceRefundRequest(request, principal, runtimeEnv)
       if (refundResponse) return refundResponse
       let resolvedTrialMarketAdmission: Record<string, unknown> | null = null
+      const getResolvedTrialMarketAdmission = (): Record<string, unknown> | null => resolvedTrialMarketAdmission
       const orderDependencies = {
         resolveMarketAdmission: async (input: unknown) => {
           // W01 strips client-supplied copies of this header. Membership forwards
@@ -1295,16 +1296,17 @@ export default {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
         }
         const marketData = (marketPayload as { data: Record<string, unknown> }).data
-        const marketResolution = resolvedTrialMarketAdmission?.buyerMarketResolution
+        const marketAdmissionForTrial = getResolvedTrialMarketAdmission()
+        const marketResolution = marketAdmissionForTrial?.buyerMarketResolution
         if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode ||
-            !resolvedTrialMarketAdmission || !marketResolution || typeof marketResolution !== 'object' || Array.isArray(marketResolution) ||
+            !marketAdmissionForTrial || !marketResolution || typeof marketResolution !== 'object' || Array.isArray(marketResolution) ||
             (marketResolution as Record<string, unknown>).evidenceStatus !== 'SERVER_RESOLVED' ||
             (marketResolution as Record<string, unknown>).marketCode !== buyerMarketCode) {
           throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
         }
         const terms = await createTrialTermsPostgres(
           getW07MembershipPostgresPool(runtimeEnv), principal, {
-            planId, buyerMarketCode, marketAdmission: resolvedTrialMarketAdmission, buyerMarketEvidence: marketResolution,
+            planId, buyerMarketCode, marketAdmission: marketAdmissionForTrial, buyerMarketEvidence: marketResolution,
           },
           request.headers.get('Idempotency-Key'),
           {
@@ -1369,9 +1371,10 @@ export default {
             throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
           }
           const marketData = (marketPayload as { data: Record<string, unknown> }).data
-          const marketResolution = resolvedTrialMarketAdmission?.buyerMarketResolution
+          const marketAdmissionForTrial = getResolvedTrialMarketAdmission()
+          const marketResolution = marketAdmissionForTrial?.buyerMarketResolution
           if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode ||
-              !resolvedTrialMarketAdmission || !marketResolution || typeof marketResolution !== 'object' || Array.isArray(marketResolution) ||
+              !marketAdmissionForTrial || !marketResolution || typeof marketResolution !== 'object' || Array.isArray(marketResolution) ||
               (marketResolution as Record<string, unknown>).evidenceStatus !== 'SERVER_RESOLVED' ||
               (marketResolution as Record<string, unknown>).marketCode !== buyerMarketCode) {
             throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)

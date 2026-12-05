@@ -331,7 +331,8 @@ export async function acceptTrialTermsPostgres(
         if (row && row.consent_id === body.consentId && row.terms_hash === body.termsHash && row.plan_id === body.planId) {
           return {
             acceptanceId: String(row.acceptance_id), subscriptionId: String(row.subscription_id),
-            w06AuditEventId: String(row.w06_audit_event_id), consentId: String(row.consent_id), termsHash: String(row.terms_hash), planId: String(row.plan_id),
+            w06AuditEventId: String(row.w06_audit_event_id), consentId: String(row.consent_id), termsHash: String(row.terms_hash),
+            buyerMarketCode: String(row.buyer_market_code), planId: String(row.plan_id),
             planVersion: Number(row.plan_version), trialStartedAt: String(row.trial_started_at),
             trialEndsAt: String(row.trial_ends_at), acceptedAt: new Date(String(row.accepted_at)).toISOString(),
             requestId: String(row.request_id), correlationId: String(row.correlation_id), replayed: true,
