@@ -70,7 +70,7 @@ beforeEach(() => {
   mocks.resolvePrincipal.mockResolvedValue({ userId: 'buyer_market_test', layer: 'L2' })
   mocks.callW07Subscription.mockReset()
   mocks.callW07Subscription.mockResolvedValue(Response.json({
-    data: { eligible: true, marketCode: 'US-CA', checkedAt: '2026-12-02T12:00:00.000Z' },
+    data: { eligible: true, marketCode: 'SG', checkedAt: '2026-12-02T12:00:00.000Z' },
     requestId: 'req_market_eligibility_test',
   }))
   mocks.callW08Creator.mockReset()
