@@ -650,7 +650,7 @@ describe('native PostgreSQL single-article purchase fulfillment', () => {
   it('grants exactly the purchased article after payment fulfillment and current W06 approval', async () => {
     const finance = articleFinance()
     const membership = nativePool(async () => ({ rows: [], rowCount: 0 }))
-    const createGrant = vi.fn(async () => ({} as never))
+    const createGrant = vi.fn<typeof import('./entitlement-grant-postgres.js').createEntitlementGrant>(async () => ({} as never))
     const env = articleEnvironment(true)
 
     const result = await fulfillPaidMembershipOrder(env, paymentId, merchantId, {
@@ -685,7 +685,7 @@ describe('native PostgreSQL single-article purchase fulfillment', () => {
   it('does not grant an article when W06 no longer confirms the exact rights decision', async () => {
     const finance = articleFinance()
     const membership = nativePool(async () => ({ rows: [], rowCount: 0 }))
-    const createGrant = vi.fn(async () => ({} as never))
+    const createGrant = vi.fn<typeof import('./entitlement-grant-postgres.js').createEntitlementGrant>(async () => ({} as never))
 
     const result = await fulfillPaidMembershipOrder(articleEnvironment(false), paymentId, merchantId, {
       getFinancePostgresPool: () => finance.pool,
@@ -704,7 +704,7 @@ describe('native PostgreSQL single-article purchase fulfillment', () => {
     const tampered = articleOrderLine({ ...articleSnapshot, priceMinor: 1 })
     const finance = articleFinance(tampered)
     const membership = nativePool(async () => ({ rows: [], rowCount: 0 }))
-    const createGrant = vi.fn(async () => ({} as never))
+    const createGrant = vi.fn<typeof import('./entitlement-grant-postgres.js').createEntitlementGrant>(async () => ({} as never))
     const env = articleEnvironment(true)
 
     await expect(fulfillPaidMembershipOrder(env, paymentId, merchantId, {
