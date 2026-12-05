@@ -42,7 +42,8 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
-          [[ "$GITHUB_REF" == "refs/heads/main" ]]\n          [[ "$GITHUB_REF_PROTECTED" == "true" ]]
+          [[ "$GITHUB_REF" == "refs/heads/main" ]]
+          [[ "$GITHUB_REF_PROTECTED" == "true" ]]
           MAIN_SHA="$(git rev-parse origin/main)"
           [[ "$SOURCE_SHA" == "$GITHUB_SHA" && "$SOURCE_SHA" == "$MAIN_SHA" ]]
           [[ "$DEPLOY_CONFIRM" == "DEPLOY_W07_SUBSCRIPTION" ]]

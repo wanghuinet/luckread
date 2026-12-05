@@ -203,6 +203,8 @@ jobs:
           echo "AUTH_013_W06_DLQ_RETRY_PATH=PASS"
 
       - name: Purge only the confirmed synthetic probe ref from the DLQ
+        env:
+          PROBE_ID: ${{ env.PROBE_ID }}
         run: |
           set -euo pipefail
 
