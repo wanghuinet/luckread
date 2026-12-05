@@ -1,12 +1,12 @@
 import {
   createCouponDefinition,
+  type CouponDefinitionStatus,
   publishCouponDefinition,
   reviseCouponDefinition,
   revokeCouponDefinition,
   suspendCouponDefinition,
   type CouponDefinitionInput,
 } from './coupon-management-postgres.js'
-import { CouponReservationError, type CouponDefinitionStatus } from './coupon-reservations-postgres.js'
 import type { W07MembershipDatabaseRuntimeEnv } from './neon/membership-database-runtime.js'
 import { getW07MembershipPostgresPool } from './neon/membership-database-runtime.js'
 import { SubscriptionRuntimeError, validatePrincipal } from './subscription-runtime.js'
@@ -112,7 +112,7 @@ export async function handleCouponManagementRequest(
 
   const match = pathname.match(/^\/commerce\/coupons\/(cpc_[a-f0-9]{32})(?:\/(publish|suspend|revoke))?$/)
   if (!match) throw new SubscriptionRuntimeError('RESOURCE_NOT_FOUND', 404)
-  const couponId = match[1]
+  const couponId = match[1] ?? ''
   const action = match[2] ?? 'revise'
 
   if (action === 'revise' && request.method === 'PATCH') {
