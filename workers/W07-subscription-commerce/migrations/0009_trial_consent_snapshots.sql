@@ -15,7 +15,9 @@ CREATE TABLE IF NOT EXISTS membership_trial_consent_snapshots (
   terms_json TEXT NOT NULL,
   presented_at TEXT NOT NULL,
   expires_at TEXT NOT NULL,
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  idempotency_key_hash TEXT NOT NULL CHECK (length(idempotency_key_hash) = 64),
+  UNIQUE (subscriber_id, idempotency_key_hash)
 );
 
 CREATE INDEX IF NOT EXISTS ix_trial_consent_snapshots_subscriber_expiry
