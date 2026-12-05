@@ -234,21 +234,19 @@ const requireW01Transport = (request: Request): { userId: string; layer: string;
   return { userId, layer, correlationId, requestId }
 }
 
-const requireW07Transport = (request: Request): { userId: string; layer: string; correlationId: string; requestId: string } => {
+const requireW07Transport = (request: Request): { userId: string; correlationId: string; requestId: string } => {
   if (
     request.headers.get('X-LuckRead-Caller') !== 'W07' ||
     request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
   ) throw new ModerationRuntimeError('PERMISSION_DENIED', 403)
   const userId = request.headers.get('X-LuckRead-Principal-User-Id')?.trim() ?? ''
-  const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
   const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
   const requestId = request.headers.get('X-LuckRead-Request-Id')?.trim() ?? ''
   if (!userId || userId.length > 256 || /[\\u0000-\\u001f\\u007f]/.test(userId) ||
-      !/^L[2-8]$/.test(layer) || !correlationId || correlationId.length > 256 ||
-      !requestId || requestId.length > 256) {
+      !correlationId || correlationId.length > 256 || !requestId || requestId.length > 256) {
     throw new ModerationRuntimeError('UNAUTHENTICATED', 401)
   }
-  return { userId, layer, correlationId, requestId }
+  return { userId, correlationId, requestId }
 }
 
 const parseDecision = (value: unknown): {
@@ -2227,11 +2225,16 @@ export default {
 
 
     if (request.method === 'POST' && url.pathname === '/internal/audit-events/coupon-operation') {
-      let principal: ReturnType<typeof requireW01Transport> | ReturnType<typeof requireW07Transport>
+      let principal: { userId: string; layer: string; correlationId: string; requestId: string }
       try {
-        principal = request.headers.get('X-LuckRead-Caller') === 'W07'
-          ? requireW07Transport(request)
-          : requireW01Transport(request)
+        if (request.headers.get('X-LuckRead-Caller') === 'W07') {
+          const w07Principal = requireW07Transport(request)
+          const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+          if (!/^L[2-8]$/.test(layer)) throw new ModerationRuntimeError('UNAUTHENTICATED', 401)
+          principal = { ...w07Principal, layer }
+        } else {
+          principal = requireW01Transport(request)
+        }
       } catch (error) {
         return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim())
       }
