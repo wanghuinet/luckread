@@ -1330,7 +1330,7 @@ export default {
           'SELECT status FROM membership_subscriptions WHERE subscription_id = $1 AND subscriber_id = $2 LIMIT 1',
           [consent.subscriptionId, principal],
         )
-        if ((existingTrial.rows[0] as { status?: unknown } | undefined)?.status !== 'TRIALING') {
+        if (!existingTrial.rows[0] || (existingTrial.rows[0] as { status?: unknown }).status === 'PENDING') {
           const marketSnapshot = await membershipPool.query(
             `SELECT buyer_market_code FROM membership_trial_consent_snapshots
              WHERE consent_id = $1 AND subscriber_id = $2 AND plan_id = $3 AND terms_hash = $4
