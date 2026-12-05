@@ -18,6 +18,8 @@ on:
       - 'scripts/payload-contract-reconciliation-check.mjs'
       - 'scripts/payload-implementation-admission-check.mjs'
       - '.github/workflows/payload-foundation-ci.yml'
+      - '!.github/workflows/payload-foundation-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 concurrency:

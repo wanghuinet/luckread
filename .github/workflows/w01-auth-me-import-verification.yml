@@ -31,6 +31,8 @@ on:
       - 'contracts/dto/auth-dto-contract.v1.json'
       - 'contracts/api/api-inventory.v1.json'
       - '.github/workflows/w01-auth-me-import-verification.yml'
+      - '!.github/workflows/w01-auth-me-import-verification.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 concurrency:

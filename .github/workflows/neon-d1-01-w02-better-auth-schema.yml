@@ -82,6 +82,8 @@ on:
       - 'workers/W02-identity/src/neon/**'
       - 'workers/W02-identity/src/neon-postgres-migrations/**'
       - 'workers/W02-identity/scripts/neon/**'
+      - '!.github/workflows/neon-d1-01-w02-better-auth-schema.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:

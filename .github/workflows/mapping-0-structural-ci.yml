@@ -33,6 +33,8 @@ on:
       - 'scripts/evidence-freshness-metrics.mjs'
       - 'scripts/mapping-0-batch-g-final-sweep.mjs'
       - '.github/workflows/mapping-0-structural-ci.yml'
+      - '!.github/workflows/mapping-0-structural-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:

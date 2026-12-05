@@ -6,6 +6,8 @@ on:
       - '.github/workflows/authz-l1-l2-live-e2e.yml'
       - '.github/workflows/stale-authz-d1-e2e-safety-ci.yml'
       - 'scripts/cloudflare/verify-stale-authz-d1-e2e-disabled.test.mjs'
+      - '!.github/workflows/stale-authz-d1-e2e-safety-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

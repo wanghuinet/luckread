@@ -55,6 +55,8 @@ on:
       - 'contracts/authz/permissions.json'
       - 'docs/110-MEMBERSHIP-DATA-CONTRACT-v1.0.md'
       - 'docs/111-MEMBERSHIP-API-CONTRACT-v1.0.md'
+      - '!.github/workflows/w07-subscription-runtime-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

@@ -42,6 +42,8 @@ on:
       - 'workers/W07-subscription-commerce/src/**'
       - 'workers/W07-subscription-commerce/wrangler.jsonc'
       - '.github/workflows/1.0-d1-traffic-guard-ci.yml'
+      - '!.github/workflows/1.0-d1-traffic-guard-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches:
       - 'codex/1.0-d1-traffic-guard-*'

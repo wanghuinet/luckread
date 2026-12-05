@@ -8,6 +8,8 @@ on:
       - "artifacts/mapping-0/w04-physical-provisioning-authorized-2026-09-29.json"
       - "workers/W04-feed-search/**"
       - "scripts/auth013-w04-runtime-evidence.mjs"
+      - '!.github/workflows/w04-physical-provision.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

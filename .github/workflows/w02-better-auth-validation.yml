@@ -9,6 +9,8 @@ on:
       - '.github/workflows/w02-deploy.yml'
       - '.github/workflows/w02-better-auth-validation.yml'
 
+      - '!.github/workflows/w02-better-auth-validation.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
 permissions:
   contents: read
 

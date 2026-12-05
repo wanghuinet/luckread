@@ -11,6 +11,8 @@ on:
       - 'workers/W01-payload/src/app/(twitter-clone)/**'
       - 'workers/W01-payload/src/app/(payload)/**'
       - '.github/workflows/three-client-development-contract.yml'
+      - '!.github/workflows/three-client-development-contract.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches:
       - main

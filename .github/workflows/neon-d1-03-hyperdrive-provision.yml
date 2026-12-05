@@ -8,6 +8,8 @@ on:
       - '.github/workflows/neon-d1-03-hyperdrive-provision.yml'
       - 'scripts/cloudflare/create-neon-hyperdrive.mjs'
       - 'scripts/cloudflare/create-neon-hyperdrive.test.mjs'
+      - '!.github/workflows/neon-d1-03-hyperdrive-provision.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

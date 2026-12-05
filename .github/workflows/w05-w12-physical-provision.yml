@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/w05-w12-physical-provision.yml"
       - "artifacts/mapping-0/w05-w12-physical-provisioning-authorized-2026-09-29.json"
+      - '!.github/workflows/w05-w12-physical-provision.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

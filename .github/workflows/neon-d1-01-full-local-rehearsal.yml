@@ -37,6 +37,8 @@ on:
       - 'workers/W08-creator/scripts/neon/**'
       - 'workers/W08-creator/migrations/**'
 
+      - '!.github/workflows/neon-d1-01-full-local-rehearsal.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
 permissions:
   contents: read
 

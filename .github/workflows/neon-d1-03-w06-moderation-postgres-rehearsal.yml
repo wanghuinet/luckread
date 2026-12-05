@@ -43,6 +43,8 @@ on:
       - 'workers/W06-governance/src/moderation-queue-read-store*.ts'
       - 'workers/W09-platform/src/neon-postgres-migrations/**'
       - 'workers/W06-governance/scripts/neon/rehearse-moderation-queue-postgres-runtime.mjs'
+      - '!.github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

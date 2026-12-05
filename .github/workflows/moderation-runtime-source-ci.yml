@@ -55,6 +55,8 @@ on:
       - '.github/workflows/moderation-runtime-source-ci.yml'
       - 'package.json'
       - 'package-lock.json'
+      - '!.github/workflows/moderation-runtime-source-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:

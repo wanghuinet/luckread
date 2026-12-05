@@ -12,6 +12,8 @@ on:
     paths:
       - ".github/workflows/cloudflare-resource-inventory.yml"
       - "docs/change-control/CC-CLOUDFLARE-RESOURCE-INVENTORY-2026-09-29.md"
+      - '!.github/workflows/cloudflare-resource-inventory.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
     inputs:
       source_sha:

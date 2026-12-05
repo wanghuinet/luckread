@@ -16,6 +16,8 @@ on:
       - 'workers/W11-growth-campaign-analytics-operations/migrations/**'
       - 'workers/W11-growth-campaign-analytics-operations/src/neon-postgres-migrations-d1-05/**'
       - 'workers/W11-growth-campaign-analytics-operations/scripts/neon/**'
+      - '!.github/workflows/neon-d1-05-reviewed-schema-only-apply.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

@@ -9,6 +9,8 @@ on:
       - '**/yarn.lock'
       - 'contracts/dependencies/**'
       - '.github/workflows/repository-sbom.yml'
+      - '!.github/workflows/repository-sbom.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

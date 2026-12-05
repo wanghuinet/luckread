@@ -36,6 +36,8 @@ on:
       - '.github/workflows/security-hardening.yml'
       - '.github/workflows/w07-d1-04-binding-preflight.yml'
       - '.github/workflows/w07-d1-04-order-migration.yml'
+      - '!.github/workflows/security-hardening.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:

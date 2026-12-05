@@ -48,6 +48,8 @@ on:
       - 'scripts/verify-creator-authorization-path.mjs'
       - 'scripts/verify-worker-terminal-routing.mjs'
       - '.github/workflows/creator-authorization-path-ci.yml'
+      - '!.github/workflows/creator-authorization-path-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:

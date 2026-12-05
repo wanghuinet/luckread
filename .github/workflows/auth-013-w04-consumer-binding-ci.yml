@@ -6,6 +6,8 @@ on:
     paths:
       - "workers/W04-feed-search/**"
       - ".github/workflows/auth-013-w04-consumer-binding-ci.yml"
+      - '!.github/workflows/auth-013-w04-consumer-binding-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

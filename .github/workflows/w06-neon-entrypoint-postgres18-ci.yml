@@ -12,6 +12,8 @@ on:
       - 'workers/W06-governance/src/moderation-decision-write-store-postgres.ts'
       - 'workers/W06-governance/src/neon-postgres-migrations/**'
       - 'workers/W09-platform/src/neon-postgres-migrations/**'
+      - '!.github/workflows/w06-neon-entrypoint-postgres18-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

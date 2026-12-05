@@ -17,6 +17,8 @@ on:
       - 'workers/W07-subscription-commerce/migrations-d1-04/**'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/**'
       - 'contracts/database/neon-d1-04-w07-*-schema.v1.json'
+      - '!.github/workflows/neon-d1-04-review-candidate-validation.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:

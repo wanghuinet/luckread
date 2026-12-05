@@ -74,6 +74,8 @@ on:
       - '.github/workflows/w02-role-assignment-migration.yml'
       - '.github/workflows/w06-deploy.yml'
       - '.github/workflows/w02-role-assignment-verification.yml'
+      - '!.github/workflows/w02-role-assignment-verification.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:

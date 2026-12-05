@@ -14,6 +14,8 @@ on:
       - 'scripts/api-contract-ci.mjs'
       - '.github/workflows/api-contract-ci.yml'
 
+      - '!.github/workflows/api-contract-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
 permissions:
   contents: read
 

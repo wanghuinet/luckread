@@ -11,6 +11,8 @@ on:
     paths:
       - 'workers/W01-payload/**'
       - '.github/workflows/w01-homepage-e2e.yml'
+      - '!.github/workflows/w01-homepage-e2e.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 concurrency:

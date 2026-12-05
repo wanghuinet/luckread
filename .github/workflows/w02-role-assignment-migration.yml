@@ -12,9 +12,13 @@ on:
         required: true
         type: string
       confirm:
-        description: Type APPLY to permit remote D1 mutation
+        description: Type APPLY_W02_ROLE_ASSIGNMENT_MIGRATION to permit remote D1 mutation.
         required: true
-        type: string
+        default: CANCEL
+        type: choice
+        options:
+          - CANCEL
+          - APPLY_W02_ROLE_ASSIGNMENT_MIGRATION
 
 permissions:
   actions: read
@@ -22,9 +26,13 @@ permissions:
   deployments: read
   pull-requests: read
 
+concurrency:
+  group: w02-role-assignment-migration
+  cancel-in-progress: false
+
 jobs:
   migrate:
-    if: ${{ inputs.confirm == 'APPLY' && github.ref == 'refs/heads/main' && github.ref_protected == true }}
+    if: ${{ inputs.confirm == 'APPLY_W02_ROLE_ASSIGNMENT_MIGRATION' && github.ref == 'refs/heads/main' && github.ref_protected == true }}
     runs-on: ubuntu-latest
     environment: auth-mfa-rollout
     timeout-minutes: 15

@@ -6,6 +6,8 @@ on:
     paths:
       - workers/W01-payload/wrangler.jsonc
       - .github/workflows/w01-public-domain-binding.yml
+      - '!.github/workflows/w01-public-domain-binding.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

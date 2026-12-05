@@ -19,6 +19,8 @@ on:
       - 'contracts/database/neon-d1-04-w07-revenuecat-webhook-schema.v1.json'
       - 'scripts/verify-worker-d1-access-boundary.mjs'
       - '.github/workflows/worker-d1-access-boundary-gate.yml'
+      - '!.github/workflows/worker-d1-access-boundary-gate.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:

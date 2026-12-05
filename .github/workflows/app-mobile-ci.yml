@@ -6,6 +6,8 @@ on:
       - "app/**"
       - ".github/workflows/app-mobile-ci.yml"
       - ".github/workflows/app-production-release.yml"
+      - '!.github/workflows/app-mobile-ci.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches:
       - main

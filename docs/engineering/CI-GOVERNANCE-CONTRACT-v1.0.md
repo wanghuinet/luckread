@@ -681,3 +681,60 @@ A high-risk review of the live AUTH-013 evidence workflows found that the W06 qu
 - Neither live evidence workflow was dispatched during this review. No queue message was posted, no DLQ was purged, and no KV key was deleted.
 - The targeted DLQ purge is intentionally fail-closed if the DLQ contains more than the one current synthetic probe. An operator must investigate unexpected messages rather than broad-purge the queue.
 - This correction does not authorize activating positive AUTH-013 business-event publication or changing the D1-to-Neon data authority boundary.
+
+## 20. Phase 12 — remaining D1 mutation and production-read workflow admission (2026-12-05)
+
+A further pass found additional one-time D1 and Cloudflare queue workflows that were manual but lacked a protected-ref gate, source ancestry, or a safe default. One schema-evidence workflow also performed production reads automatically on a push.
+
+### 20.1 Additional migration and queue controls
+
+- `report-appeal-d1-03-migration.yml`: now requires protected `main`, a source SHA contained in `origin/main`, a `CANCEL`-default choice, and the exact `APPLY_REPORT_APPEAL_MIGRATION` phrase; execution is serialized.
+- `w01-better-auth-profile-projection-migration.yml`: the previous confirmation default matched the destructive apply phrase and the job had no protected-main condition. It now defaults to `CANCEL`, requires protected `main`, verifies source ancestry, and is serialized.
+- `auth-013-w06-synthetic-dlq-cleanup.yml`: removed the default synthetic probe ID; added required source SHA, protected-main ancestry, `CANCEL`-default explicit cleanup phrase, and single-flight execution.
+- `auth-013-queue-resource-provisioning.yml`: queue creation now requires an exact source SHA, protected-main ancestry, `CANCEL`-default `CREATE_AUTH013_QUEUES` confirmation, and single-flight execution.
+- `auth-013-w04-derived-projection-destination-provision.yml`: changed automatic production KV inventory on push to an explicit protected-main manual verification with source ancestry and a `CANCEL`-default confirmation. It remains read-only.
+- `w01-media-upload-idempotency-migration.yml`: removed the historical source-SHA default and serialized the existing preflight/apply workflow. Its preflight-only default and explicit apply phrase remain.
+
+### 20.2 AUTH-002 post-migration evidence: manual and source-bound
+
+`w01-auth-002-postmigration-evidence.yml` previously queried production D1 automatically when its workflow file was pushed to `main`. It is now manual-dispatch only, requires protected `main`, an exact source SHA contained in main, and a `CANCEL`-default confirmation. The workflow continues to collect schema and migration-ledger evidence only; no row-level user export is intended.
+
+### 20.3 Reviewed Neon schema apply gates
+
+The manual schema-only apply jobs for D1-01, D1-02, D1-04, and D1-05 now explicitly require `github.ref_protected == true` in addition to `workflow_dispatch`, `refs/heads/main`, and their distinct target confirmation phrases. D1-03 retains its original main-ref and target-specific confirmation gate because its workflow source is locked by an independent-review contract; the attempted extra condition caused that review's source-drift test to fail and was reverted. Any further D1-03 workflow change must first update and re-run the independent review contract, not bypass it.
+
+### 20.4 Execution boundary and open verification
+
+- No D1 migration, queue creation, DLQ cleanup, KV inventory request, or production schema query was executed by these source changes.
+- The D1-01 through D1-05 reviewed schema apply workflows still require their existing target-specific approval, migration manifest, local rehearsal, and change-control evidence. Protected-main status alone is not production authorization.
+- `w01-media-owner-migration-execution.yml` remains explicitly blocked by its existing `if: false` job condition; it was not re-enabled.
+- The remaining 175-file semantic audit continues. Do not delete or broadly disable legacy workflows until callers, evidence dependencies, and data-retention obligations have been traced.
+
+## 22. Phase 14 — W02 role migration and W06 audit evidence controls (2026-12-05)
+
+- `w02-role-assignment-migration.yml`: retained its existing protected-main and source-ancestry gates, but replaced generic `APPLY` with `APPLY_W02_ROLE_ASSIGNMENT_MIGRATION`, default `CANCEL`, and a non-cancelling single-flight concurrency group.
+- `w06-audit-event-d1-03-evidence.yml`: removed its historical source-SHA default, added protected-main source ancestry, a `CANCEL`-default `CAPTURE_W06_AUDIT_EVENT_D1_03_EVIDENCE` confirmation, and single-flight concurrency. Its remote queries remain limited to table/index/trigger metadata, aggregate row count, and migration ledger; no audit-event rows are selected.
+- Neither workflow was dispatched. No D1 migration was applied and no production audit data was read during this source review.
+
+## 23. Phase 15 — stop workflow-only PRs from fanning out into the full CI fleet (2026-12-05)
+
+The latest governance-only PR head changed workflow definitions and this governance contract, yet launched 61 independent workflow runs. That is a configuration-change fan-out problem: most of those workflows were validating unrelated application code even though the PR changed only workflow definitions and this contract.
+
+### 23.1 Workflow-specific PR path boundaries
+
+- Added a negative path for each workflow's own YAML file to its existing `pull_request.paths` filter, while preserving any explicit cross-workflow dependencies and code paths. A workflow still runs when its tested code or a specifically referenced dependent workflow changes.
+- Workflows without an existing `paths` list now ignore workflow-definition-only changes and this governance contract in their PR trigger, while retaining their existing behavior for non-governance source changes.
+- The D1-03 reviewed partial schema apply workflow is deliberately excluded from this normalization because its exact source is locked by the independent-review contract. Its own source-drift check must be updated and re-approved before any further edit.
+
+### 23.2 One centralized workflow-definition validator
+
+Added `ci-workflow-definition-validation.yml`. It is the single PR entry point for `.github/workflows/**` and this governance contract. It installs `actionlint`, lints only the workflow YAML files changed by the PR, and runs `git diff --check`.
+
+This means a workflow-only governance PR should run the centralized definition validator plus only those workflow-specific checks whose explicit path filters identify a real cross-workflow dependency. It should no longer start the entire 61-workflow application validation fleet merely because workflow YAML files changed.
+
+### 23.3 Expected behavior and verification
+
+- The path filters are designed to preserve source-driven checks: changing a W05 source file still triggers W05 Social Runtime CI; changing a workflow explicitly listed as another workflow's dependency still triggers that dependent safety check.
+- The centralized validator must pass on the exact PR head before this fan-out reduction is considered verified.
+- The expected run count for a workflow-only PR is one centralized validator plus any narrowly identified dependency checks, not 61 broad runs. This is an expected policy result, not yet a measured steady-state claim.
+- No workflow was disabled or deleted. No production operation was executed.

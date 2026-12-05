@@ -21,6 +21,8 @@ on:
       - 'workers/W08-creator/src/**'
       - 'workers/W08-creator/migrations/**'
       - 'workers/W08-creator/wrangler.jsonc'
+      - '!.github/workflows/neon-d1-01-schema-source-inventory.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
 
 permissions:

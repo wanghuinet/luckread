@@ -26,6 +26,8 @@ on:
       - 'workers/W07-subscription-commerce/scripts/neon/**'
       - 'workers/W08-creator/src/neon-postgres-migrations/**'
       - 'workers/W08-creator/scripts/neon/**'
+      - '!.github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   push:
     branches: [main]
     paths:

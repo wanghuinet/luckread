@@ -10,6 +10,8 @@ on:
       - 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
       - 'workers/W03-content/src/neon-postgres-migrations/**'
       - 'workers/W05-social/src/neon-postgres-migrations/**'
+      - '!.github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml'
+      - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
   workflow_dispatch:
     inputs:
       confirm_target:
