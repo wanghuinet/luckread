@@ -15,7 +15,7 @@ const resolveOperation = (method: string, segments: string[] | undefined): { pat
   const parts = segments ?? []
   if (parts.length === 0 && method === 'GET') return { pathname: '/memberships/subscriptions' }
   if (parts.length === 0 && method === 'POST') return { pathname: '/memberships/subscriptions' }
-  if (parts.length === 1 && method === 'POST' && parts[0] === 'trial') return { pathname: '/memberships/subscriptions/trial' }
+  if (parts.length === 1 && method === 'POST' && parts[0] === 'trial') return { pathname: '/memberships/subscriptions/trial' }\n  if (parts.length === 2 && method === 'POST' && parts[0] === 'trial' && parts[1] === 'terms') return { pathname: '/memberships/subscriptions/trial/terms' }
   if (parts.length === 1 && method === 'GET') return { pathname: '/memberships/subscriptions/' + encodeURIComponent(parts[0]!) }
   if (parts.length === 2 && method === 'GET' && parts[1] === 'change-plan-preview') return { pathname: '/memberships/subscriptions/' + encodeURIComponent(parts[0]!) + '/change-plan-preview' }
   if (parts.length === 2 && method === 'POST' && ['cancel', 'pause', 'resume'].includes(parts[1]!)) {
@@ -263,12 +263,12 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
       parts[1] === 'change-plan' && parts[2] === 'schedule'
     const isBillingIntervalSchedule = request.method === 'POST' && parts.length === 3 &&
       parts[1] === 'change-plan' && parts[2] === 'interval-schedule'
-    const isTrialStart = request.method === 'POST' && parts.length === 1 && parts[0] === 'trial'
+    const isTrialStart = request.method === 'POST' && parts.length === 1 && parts[0] === 'trial'\n    const isTrialTerms = request.method === 'POST' && parts.length === 2 && parts[0] === 'trial' && parts[1] === 'terms'
     const isSubscriptionLifecycle = request.method === 'POST' && parts.length === 2 &&
       ['cancel', 'pause', 'resume'].includes(parts[1]!)
     if (request.method === 'POST') {
       if (!isPlanUpgradeCheckout && !isPlanDowngradeSchedule && !isBillingIntervalSchedule &&
-          !isTrialStart && !isSubscriptionLifecycle) {
+          !isTrialStart && !isTrialTerms && !isSubscriptionLifecycle) {
         return errorResponse(
           503,
           'SERVICE_UNAVAILABLE',
@@ -280,6 +280,16 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
       if (isSubscriptionLifecycle) {
         if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length !== 0) {
           return errorResponse(400, 'VALIDATION_FAILED', 'Subscription lifecycle operations require an empty JSON object')
+        }
+      } else if (isTrialStart) {
+        const value = body as Record<string, unknown>
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(value).length !== 4 ||
+            typeof value.planId !== 'string' || !PLAN_ID_PATTERN.test(value.planId) ||
+            typeof value.consentId !== 'string' || !/^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(value.consentId) ||
+            typeof value.termsHash !== 'string' || !/^[a-f0-9]{64}$/.test(value.termsHash) ||
+            value.acceptAutoConversion !== true) {
+          return errorResponse(400, 'VALIDATION_FAILED', 'Explicit acceptance of the presented trial terms is required')
         }
       } else if (!body || typeof body !== 'object' || Array.isArray(body) ||
           Object.keys(body).length !== 1 || !Object.hasOwn(body, 'planId') ||
@@ -294,7 +304,7 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
         return errorResponse(400, 'VALIDATION_FAILED', 'Idempotency-Key is invalid')
       }
       const expectedEtag = request.headers.get('If-Match')
-      if (!isTrialStart) {
+      if (!isTrialStart && !isTrialTerms) {
         if (!expectedEtag) return errorResponse(428, 'PRECONDITION_REQUIRED', 'If-Match is required')
         if (!/^"lr-v([1-9]\d*)"$/.test(expectedEtag)) {
           return errorResponse(412, 'PRECONDITION_FAILED', 'Subscription version does not match')
@@ -308,7 +318,7 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
             )
           : await authorizeSubscriptionPlanChange(request, principal.userId, parts[0]!)
       if (denied) return denied
-      if (isTrialStart || isSubscriptionLifecycle) {
+      if (isTrialStart || isTrialTerms || isSubscriptionLifecycle) {
         return await callW07Subscription({
           request,
           pathname: operation.pathname,
