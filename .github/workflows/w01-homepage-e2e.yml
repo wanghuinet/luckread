@@ -13,6 +13,10 @@ on:
       - '.github/workflows/w01-homepage-e2e.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   homepage-e2e:
     runs-on: ubuntu-latest

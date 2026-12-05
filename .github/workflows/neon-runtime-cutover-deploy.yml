@@ -1,33 +1,66 @@
 name: Neon Runtime Cutover Deploy — W05 Social
 
 on:
-  push:
-    branches:
-      - main
+  pull_request:
+    branches: [main]
     paths:
-      - 'workers/W05-social/wrangler.jsonc'
+      - '.github/workflows/neon-runtime-cutover-deploy.yml'
+      - 'workers/W05-social/**'
+      - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
+      - 'contracts/database/neon-production-cutover-authorization.v1.json'
+      - 'scripts/neon/assert-production-cutover-authorized.mjs'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/neon-runtime-cutover-deploy.yml'
+      - 'workers/W05-social/**'
+      - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
+      - 'contracts/database/neon-production-cutover-authorization.v1.json'
+      - 'scripts/neon/assert-production-cutover-authorized.mjs'
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact W05 source commit already contained in protected main.
+        required: true
+        type: string
+      confirm:
+        description: Type DEPLOY_W05_NEON_CUTOVER to deploy W05 to production.
+        required: true
+        type: choice
+        options:
+          - DEPLOY_W05_NEON_CUTOVER
 
 permissions:
   contents: read
 
 concurrency:
-  group: neon-runtime-cutover-w05
-  cancel-in-progress: false
+  group: neon-runtime-cutover-w05-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  deploy:
-    if: ${{ github.ref == 'refs/heads/main' && github.ref_protected == true }}
+  validate:
+    name: Validate W05 Neon cutover prerequisites (no deployment)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
-      - name: Checkout exact main deployment source
+      - name: Checkout exact validation or dispatched source
         uses: actions/checkout@v4
         with:
-          ref: main
-          fetch-depth: 1
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_sha || github.sha }}
+          fetch-depth: 0
 
-      - name: Require imported business data and explicit Neon production cutover approval
-        run: node scripts/neon/assert-production-cutover-authorized.mjs D1-02 D1-03
+      - name: Require dispatched source SHA to belong to protected main
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          echo "W05_DEPLOY_SOURCE_IS_PROTECTED_MAIN=PASS"
 
       - name: Validate W05 D1-free Neon D1-02 and delegated D1-03 runtimes
         run: |
@@ -42,7 +75,7 @@ jobs:
           const domain = (bootstrap.domains || []).find(x => x.domainId === 'D1-02')
           const governance = (bootstrap.domains || []).find(x => x.domainId === 'D1-03')
           if (w05.vars?.PUSH_DELIVERY_ENABLED !== 'false' ||
-                            !hyperdrive || hyperdrive.id !== 'c55183e1cc3446409c9c1075832c6615' ||
+              !hyperdrive || hyperdrive.id !== 'c55183e1cc3446409c9c1075832c6615' ||
               !governanceHyperdrive || governanceHyperdrive.id !== '7c8831416c18494faee04b96aa551cb9' ||
               domain?.databaseName !== 'luckreadpro' ||
               domain?.remoteSchemaApplied !== true ||
@@ -54,6 +87,41 @@ jobs:
           }
           console.log('W05_D1_FREE_NEON_D1_02_AND_DELEGATED_D1_03_RUNTIME_CONFIG=PASS')
           NODE
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install W05 runtime dependencies from committed lockfile
+        working-directory: workers/W05-social
+        run: npm ci --ignore-scripts --no-audit --fund=false
+
+  deploy:
+    needs: validate
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm == 'DEPLOY_W05_NEON_CUTOVER' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact dispatched deployment source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Reconfirm dispatched source is contained in protected main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+
+      - name: Require imported business data and explicit Neon production cutover approval
+        run: node scripts/neon/assert-production-cutover-authorized.mjs D1-02 D1-03
 
       - name: Setup Node 24
         uses: actions/setup-node@v4

@@ -28,8 +28,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: neon-d1-01-w07-membership-schema-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   postgres-schema:

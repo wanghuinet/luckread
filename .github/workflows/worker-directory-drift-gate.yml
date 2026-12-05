@@ -2,6 +2,7 @@ name: Worker Directory Drift Gate
 
 on:
   push:
+    branches: [main]
     paths:
       - 'workers/**'
       - '.github/workflows/worker-directory-drift-gate.yml'
@@ -15,6 +16,10 @@ on:
 
 permissions:
   contents: read
+concurrency:
+  group: worker-directory-drift-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 
 jobs:
   verify:

@@ -14,6 +14,10 @@ on:
       - '.github/workflows/w01-creator-center-admin-e2e.yml'
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   creator-center-admin:
     runs-on: ubuntu-latest

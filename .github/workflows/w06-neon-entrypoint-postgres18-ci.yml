@@ -29,8 +29,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: w06-neon-entrypoint-postgres18-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   w06-neon-entrypoint-runtime:

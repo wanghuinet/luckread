@@ -87,8 +87,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: neon-d1-03-w06-moderation-postgres-rehearsal-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: false
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   w06-moderation-local-rehearsal:

@@ -1,55 +1,47 @@
-name: Dependency Lock Bootstrap
+name: Dependency Lockfile Consistency CI
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/dependency-lock-bootstrap.yml
   push:
     branches: [main]
     paths:
       - package.json
+      - package-lock.json
       - .github/workflows/dependency-lock-bootstrap.yml
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: dependency-lock-bootstrap-main
-  cancel-in-progress: true
+  group: dependency-lock-consistency-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  bootstrap:
+  verify:
+    name: Verify npm manifest and lockfile consistency
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
 
-      - name: Setup Node
+      - name: Setup Node 24
         uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
 
-      - name: Generate deterministic npm lockfile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Verify lockfile
+      - name: Require committed lockfile
         run: test -s package-lock.json
 
-      - name: Commit lockfile when required
-        run: |
-          if git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
-            if git diff --quiet -- package-lock.json; then
-              echo "package-lock.json is already current"
-              exit 0
-            fi
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git diff --cached --quiet -- package-lock.json && {
-            echo "package-lock.json has no staged changes"
-            exit 0
-          }
-          git commit -m "chore: bootstrap npm lockfile"
-          git push origin main
+      - name: Verify lockfile matches package.json
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Ensure validation did not modify tracked dependency files
+        run: git diff --exit-code -- package.json package-lock.json
