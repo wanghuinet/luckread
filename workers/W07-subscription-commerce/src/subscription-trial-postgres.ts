@@ -196,7 +196,16 @@ export async function startSubscriptionTrialPostgres(
     throw new SubscriptionRuntimeError('INVALID_STATE', 409)
   }
 
-  const trialEndsAt = addTrialDays(now, plan.trial_period_days)
+  const trialStartedAt = dependencies.consent
+    ? iso(new Date(dependencies.consent.trialStartedAt))
+    : now
+  const trialEndsAt = dependencies.consent
+    ? iso(new Date(dependencies.consent.trialEndsAt))
+    : addTrialDays(new Date(trialStartedAt), plan.trial_period_days)
+  if (!Number.isFinite(Date.parse(trialStartedAt)) || !Number.isFinite(Date.parse(trialEndsAt)) ||
+      trialEndsAt !== addTrialDays(new Date(trialStartedAt), plan.trial_period_days)) {
+    throw new SubscriptionRuntimeError('CONFLICT', 409)
+  }
   let inserted: string[]
   try {
     const result = await pool.query<TrialIdDbRow>(
@@ -215,7 +224,7 @@ export async function startSubscriptionTrialPostgres(
       'RETURNING subscription_id',
       [
         subscriptionId, subscriberId, plan.plan_id, plan.current_version, plan.owner_id,
-        now, now, trialEndsAt, now, trialEndsAt, now, now,
+        trialStartedAt, trialStartedAt, trialEndsAt, trialStartedAt, trialEndsAt, now, now,
         plan.plan_id, plan.current_version, plan.owner_id,
         subscriberId, plan.owner_id, subscriberId, plan.owner_id, now,
       ],
@@ -236,6 +245,7 @@ export async function startSubscriptionTrialPostgres(
       return startSubscriptionTrialPostgres(
         env, pool, subscriberId, input, idempotencyKey, {
           now: () => new Date(now), createGrant: dependencies.createGrant,
+          expectedPlanVersion: dependencies.expectedPlanVersion, consent: dependencies.consent,
         },
       )
     }
