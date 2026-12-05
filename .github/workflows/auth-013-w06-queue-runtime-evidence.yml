@@ -217,13 +217,13 @@ jobs:
             echo "DLQ contains $message_count messages; expected exactly the single synthetic probe. Refusing to purge."
             exit 1
           }
-          probe_id="$(jq -r '
+          actual_probe_id="$(jq -r '
             .result.messages[0].body as $b
             | if ($b | type) == "object" then ($b.probeId // ($b.body.probeId // ""))
               elif ($b | type) == "string" then (try ($b | fromjson | (.probeId // (.body.probeId // ""))) catch "")
               else "" end
           ' dlq-peek.json)"
-          test "$probe_id" = "$PROBE_ID" || {
+          test "$actual_probe_id" = "$PROBE_ID" || {
             echo "DLQ candidate probe ID mismatch. Refusing to purge."
             exit 1
           }
