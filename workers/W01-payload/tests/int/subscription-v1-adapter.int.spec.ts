@@ -55,6 +55,7 @@ describe('v1 subscription adapter', () => {
     expect(renewalOutcomeRuntime).toContain('a.subscription_id = membership_subscriptions.subscription_id')
     expect(w06Worker).toContain('consentAcceptedAt')
     expect(w06Worker).toContain('termsHash')
+    expect(w06Worker).toContain('buyerMarketCode')
     expect(appSubscriptionsApi).toContain('createSubscriptionTrialTerms')
     expect(appSubscriptionsApi).toContain('acceptSubscriptionTrialTerms')
   })
