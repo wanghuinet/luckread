@@ -63,8 +63,6 @@ jobs:
         env:
           NODE_OPTIONS: --no-deprecation
           PAYLOAD_SECRET: luckread-creator-center-e2e-secret
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: pnpm run build
 
       - name: Install Chromium for local Creator Center browser acceptance

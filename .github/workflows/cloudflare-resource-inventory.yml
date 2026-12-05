@@ -1,5 +1,5 @@
 name: Cloudflare Resource Inventory
-run-name: Automated read-only Cloudflare inventory @ ${{ github.sha }}
+run-name: Controlled read-only Cloudflare inventory @ ${{ github.sha }}
 
 on:
   push:
@@ -8,15 +8,51 @@ on:
       - ".github/workflows/cloudflare-resource-inventory.yml"
       - "docs/change-control/CC-CLOUDFLARE-RESOURCE-INVENTORY-2026-09-29.md"
   pull_request:
+    branches: [main]
     paths:
       - ".github/workflows/cloudflare-resource-inventory.yml"
+      - "docs/change-control/CC-CLOUDFLARE-RESOURCE-INVENTORY-2026-09-29.md"
   workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact main commit containing the read-only inventory workflow and Change Control marker.
+        required: true
+        type: string
+      confirm_read_only:
+        description: Type RUN_CLOUDFLARE_READONLY_INVENTORY to read the configured Cloudflare account inventory.
+        required: true
+        type: choice
+        options:
+          - RUN_CLOUDFLARE_READONLY_INVENTORY
 
 permissions:
   contents: read
 
+concurrency:
+  group: cloudflare-resource-inventory-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  validate:
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+    name: Validate inventory workflow without production credentials
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assert read-only Cloudflare request methods and secret isolation
+        run: |
+          node - <<'NODE'
+          const fs = require('fs')
+          const source = fs.readFileSync('.github/workflows/cloudflare-resource-inventory.yml', 'utf8')
+          const validation = source.split('  inventory:')[0]
+          if (/secrets\./.test(validation)) throw new Error('PR/push validation must not access repository secrets')
+          if (/-X\s+(POST|PUT|PATCH|DELETE)|wrangler\s+deploy|wrangler\s+d1\s+(?:execute|migrations\s+apply)/i.test(source)) throw new Error('Inventory workflow must remain read-only')
+          console.log('CLOUDFLARE_RESOURCE_INVENTORY_READ_ONLY_GUARD_PASS')
+          NODE
+
   inventory:
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected == true) || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_read_only == 'RUN_CLOUDFLARE_READONLY_INVENTORY') }}
     name: Read-only Cloudflare D1 and Worker inventory
     runs-on: ubuntu-latest
     env:
@@ -24,6 +60,23 @@ jobs:
       CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
+      - name: Checkout exact authorized source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_sha || github.sha }}
+          fetch-depth: 0
+      - name: Verify protected-main source provenance and Change Control marker
+        env:
+          SOURCE_SHA: ${{ github.event_name == 'workflow_dispatch' && inputs.source_sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/main"
+          test "$GITHUB_REF_PROTECTED" = "true"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git fetch origin main --no-tags
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          grep -Fq 'READ-ONLY INVENTORY REQUEST' docs/change-control/CC-CLOUDFLARE-RESOURCE-INVENTORY-2026-09-29.md
       - name: Validate required secrets
         shell: bash
         run: |
