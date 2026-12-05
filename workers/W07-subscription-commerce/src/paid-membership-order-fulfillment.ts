@@ -186,10 +186,10 @@ type SingleArticlePurchaseSnapshot = Readonly<{
   luckreadMarketAdmission: Readonly<{
     marketCode: string;
     productType: 'PAID_ARTICLE';
-    buyerMarketDeclaration: Readonly<{
+    buyerMarketResolution: Readonly<{
       marketCode: string;
-      evidenceType: 'BUYER_DECLARATION';
-      evidenceStatus: 'DECLARED_UNVERIFIED';
+      evidenceType: 'EDGE_GEOLOCATION';
+      evidenceStatus: 'SERVER_RESOLVED';
       resolvedAt: string;
     }>;
   }>;
@@ -206,8 +206,8 @@ function parseSingleArticlePurchaseSnapshot(
   const snapshot = value as Record<string, unknown>;
   const territories = snapshot.territoryCodes;
   const marketAdmission = snapshot.luckreadMarketAdmission;
-  const buyerDeclaration = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
-    ? (marketAdmission as Record<string, unknown>).buyerMarketDeclaration as Record<string, unknown> | undefined
+  const buyerResolution = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
+    ? (marketAdmission as Record<string, unknown>).buyerMarketResolution as Record<string, unknown> | undefined
     : undefined;
   const buyerMarketCode = marketAdmission && typeof marketAdmission === 'object' && !Array.isArray(marketAdmission)
     ? (marketAdmission as Record<string, unknown>).marketCode
@@ -237,9 +237,9 @@ function parseSingleArticlePurchaseSnapshot(
       !territories.every((code) => typeof code === 'string' && (code === 'WORLDWIDE' || isCatalogMarketCode(code))) ||
       new Set(territories).size !== territories.length ||
       typeof buyerMarketCode !== 'string' || !isCatalogMarketCode(buyerMarketCode) ||
-      !buyerDeclaration || buyerDeclaration.marketCode !== buyerMarketCode ||
-      buyerDeclaration.evidenceType !== 'BUYER_DECLARATION' ||
-      buyerDeclaration.evidenceStatus !== 'DECLARED_UNVERIFIED' || !canonicalIso(buyerDeclaration.resolvedAt) ||
+      !buyerResolution || buyerResolution.marketCode !== buyerMarketCode ||
+      buyerResolution.evidenceType !== 'EDGE_GEOLOCATION' ||
+      buyerResolution.evidenceStatus !== 'SERVER_RESOLVED' || !canonicalIso(buyerResolution.resolvedAt) ||
       (!territories.includes(buyerMarketCode) && !territories.includes(buyerMarketCode.split('-')[0]) && !territories.includes('WORLDWIDE')) ||
       !boundedId(snapshot.rightsDecisionId) ||
       !Number.isSafeInteger(snapshot.rightsDecisionVersion) || Number(snapshot.rightsDecisionVersion) < 1 ||
