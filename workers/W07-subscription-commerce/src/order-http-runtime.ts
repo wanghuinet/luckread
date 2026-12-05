@@ -385,6 +385,7 @@ export async function handleCommerceOrderRequest(
       let foundingOfferDetected = false;
       let foundingReservationId: string | null = null;
       let foundingReservation: Awaited<ReturnType<typeof reserveFoundingOfferCapacity>> | null = null;
+      let couponReservation: CouponReservation | null = null;
       let membershipPool: W07WebhookPostgresPool | undefined;
       const getMembershipPool = () => {
         membershipPool ??= (dependencies.getMembershipPool ?? getW07MembershipPostgresPool)(env);
@@ -417,10 +418,119 @@ export async function handleCommerceOrderRequest(
         if (!dependencies.resolvePricing) {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
         }
-        const priced = attachMarketAdmissionSnapshot(
-          await dependencies.resolvePricing(validatedRequest, marketAdmission),
-          marketAdmission,
-        );
+        const initialPriced = await dependencies.resolvePricing(validatedRequest, marketAdmission)
+        let priced = attachMarketAdmissionSnapshot(initialPriced, marketAdmission)
+        const couponCode = validatedRequest && typeof validatedRequest === 'object' &&
+          !Array.isArray(validatedRequest)
+          ? (validatedRequest as { couponCode?: unknown }).couponCode
+          : undefined
+        if (couponCode !== undefined) {
+          if (typeof couponCode !== 'string' || priced.items.length !== 1 ||
+              !['MEMBERSHIP_PLAN', 'SINGLE_ARTICLE'].includes(priced.items[0]!.itemType) ||
+              !marketAdmission.creatorId) {
+            throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+          }
+          const couponItem = priced.items[0]!
+          const productType = couponItem.itemType === 'SINGLE_ARTICLE' ? 'SINGLE_ARTICLE' : 'MEMBERSHIP_PLAN'
+          const subtotalMinor = couponItem.unitAmountMinor * couponItem.quantity
+          if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor < 1 ||
+              couponItem.currency !== priced.currency) {
+            throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+          }
+          const quote = await previewCouponReservation(getMembershipPool(), {
+            couponCode,
+            buyerId: customerId,
+            creatorId: marketAdmission.creatorId,
+            productType,
+            itemRef: couponItem.itemRef,
+            currency: priced.currency,
+            subtotalMinor,
+            marketCode: buyerMarketCode,
+          })
+          const reservationId = await deterministicCouponReservationId(customerId, reservationKey)
+          const eventId = 'evt_coupon_reserved_' + reservationId
+          const occurredAt = new Date().toISOString()
+          const w06AuditEventId = await couponLifecycleAudit(env, request, customerId, {
+            eventId,
+            targetType: 'CouponReservation',
+            targetId: reservationId,
+            couponId: quote.couponId,
+            couponVersion: quote.couponVersion,
+            operation: 'RESERVED',
+            issuerType: quote.issuerType,
+            productType: quote.productType,
+            scopeRef: quote.itemRef,
+            currency: quote.currency,
+            discountMethod: quote.discountMethod,
+            discountValue: quote.discountValue,
+            subtotalMinor: quote.subtotalMinor,
+            discountMinor: quote.discountMinor,
+            marketCode: quote.marketCode,
+            orderId: null,
+            occurredAt,
+          })
+          const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() || 'corr_' + reservationId
+          const requestId = 'req_' + reservationId
+          couponReservation = await reserveCouponCapacity(getMembershipPool(), {
+            couponCode,
+            reservationId,
+            expectedQuote: quote,
+            buyerId: customerId,
+            creatorId: marketAdmission.creatorId,
+            productType,
+            itemRef: couponItem.itemRef,
+            itemVersion: couponItem.itemVersion,
+            marketCode: buyerMarketCode,
+            currency: priced.currency,
+            subtotalMinor,
+            idempotencyKey: reservationKey,
+            requestId,
+            correlationId,
+            w06AuditEventId,
+          })
+          const discounts = priced.items.map((item, index) =>
+            index === 0 ? couponReservation!.discountMinor : 0)
+          const discounted = await dependencies.resolvePricing(validatedRequest, marketAdmission, discounts)
+          if (discounted.currency !== priced.currency || discounted.items.length !== priced.items.length ||
+              discounted.items.some((item, index) => {
+                const gross = priced.items[index]!
+                return item.itemRef !== gross.itemRef || item.itemVersion !== gross.itemVersion ||
+                  item.itemType !== gross.itemType || item.quantity !== gross.quantity ||
+                  item.unitAmountMinor !== gross.unitAmountMinor || item.currency !== gross.currency ||
+                  item.lineDiscountMinor !== discounts[index]
+              })) {
+            throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+          }
+          priced = attachMarketAdmissionSnapshot(discounted, marketAdmission)
+          priced = {
+            ...priced,
+            items: priced.items.map((item) => {
+              let snapshot: unknown
+              try { snapshot = JSON.parse(item.itemSnapshotJson) as unknown }
+              catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500) }
+              if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+                throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+              }
+              const itemSnapshotJson = JSON.stringify({
+                ...(snapshot as Record<string, unknown>),
+                luckreadCoupon: {
+                  couponId: couponReservation!.couponId,
+                  couponVersion: couponReservation!.couponVersion,
+                  reservationId: couponReservation!.reservationId,
+                  discountMinor: couponReservation!.discountMinor,
+                  subtotalMinor: couponReservation!.subtotalMinor,
+                  currency: couponReservation!.currency,
+                  marketCode: couponReservation!.marketCode,
+                  refundPolicy: couponReservation!.refundPolicy,
+                },
+              })
+              if (new TextEncoder().encode(itemSnapshotJson).byteLength > 65_536) {
+                throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+              }
+              return { ...item, itemSnapshotJson }
+            }),
+          }
+        }
         pricingWasResolved = true;
         const membershipItem = priced.items.find((item) => item.itemType === 'MEMBERSHIP_PLAN');
         if (!membershipItem) return priced;
