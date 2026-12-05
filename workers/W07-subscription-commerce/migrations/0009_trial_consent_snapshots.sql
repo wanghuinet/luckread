@@ -27,9 +27,12 @@ CREATE TABLE IF NOT EXISTS membership_trial_consent_acceptances (
   acceptance_id TEXT PRIMARY KEY NOT NULL,
   consent_id TEXT NOT NULL REFERENCES membership_trial_consent_snapshots(consent_id) ON DELETE RESTRICT,
   subscriber_id TEXT NOT NULL,
+  subscription_id TEXT NOT NULL,
   plan_id TEXT NOT NULL,
   terms_hash TEXT NOT NULL CHECK (length(terms_hash) = 64),
   accepted_at TEXT NOT NULL,
+  request_id TEXT NOT NULL,
+  correlation_id TEXT NOT NULL,
   idempotency_key_hash TEXT NOT NULL CHECK (length(idempotency_key_hash) = 64),
   UNIQUE (subscriber_id, idempotency_key_hash),
   UNIQUE (consent_id)
