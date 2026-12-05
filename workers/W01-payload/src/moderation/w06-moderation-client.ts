@@ -71,6 +71,39 @@ export async function callW06MembershipPlanAudit(input: {
 
 
 
+/** Durable W06 audit receipt for a coupon definition or reservation lifecycle operation. */
+export async function callW06CouponOperationAudit(input: {
+  request: Request
+  principal: ContentPrincipal
+  body: {
+    eventId: string
+    targetType: 'Coupon' | 'CouponReservation'
+    targetId: string
+    couponId: string
+    couponVersion: number
+    operation: 'CREATED' | 'REVISED' | 'PUBLISHED' | 'SUSPENDED' | 'REVOKED' | 'RESERVED' | 'ORDER_ATTACHED' | 'REDEEMED' | 'RELEASED' | 'EXPIRED'
+    issuerType: 'CREATOR' | 'PLATFORM' | null
+    productType: 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE'
+    scopeRef: string
+    currency: string
+    discountMethod: 'FIXED_AMOUNT' | 'PERCENT_BPS'
+    discountValue: number
+    subtotalMinor: number | null
+    discountMinor: number | null
+    marketCode: string | null
+    orderId: string | null
+    occurredAt: string
+  }
+}): Promise<Response> {
+  return callW06Moderation({
+    request: input.request,
+    pathname: '/internal/audit-events/coupon-operation',
+    method: 'POST',
+    principal: input.principal,
+    body: input.body,
+  })
+}
+
 /** Durable intent record written before a membership plan becomes public. */
 export async function callW06MembershipPlanPublishRequestAudit(input: {
   request: Request
