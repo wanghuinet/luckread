@@ -115,7 +115,7 @@ export async function acceptTrialTermsPostgres(
   const subscriberId = validatePrincipal(subscriberIdInput)
   const body = exactObject(input, ['planId', 'consentId', 'termsHash', 'acceptAutoConversion'])
   if (typeof body.planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(body.planId) ||
-      typeof body.consentId !== 'string' || !/^trc_[a-f0-9-]{36}$/.test(body.consentId) ||
+      typeof body.consentId !== 'string' || !/^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(body.consentId) ||
       typeof body.termsHash !== 'string' || !/^[a-f0-9]{64}$/.test(body.termsHash) ||
       body.acceptAutoConversion !== true) {
     throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
