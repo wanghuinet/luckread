@@ -281,7 +281,8 @@ export async function reconcileLostDisputeSourceGrants(
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_PAYMENT_NOT_FULL_ORDER' }
   }
   const lines = await financePool.query<OrderLineRow & Record<string, unknown>>(
-    'SELECT order_line_id, item_type, quantity::text AS quantity, line_total_minor::text AS line_total_minor ' +
+    'SELECT order_line_id, item_type, item_ref, item_version, item_snapshot_json, ' +
+    'quantity::text AS quantity, line_total_minor::text AS line_total_minor ' +
     'FROM order_lines WHERE order_id = $1 ORDER BY order_line_id ASC LIMIT 2',
     [payment.order_id],
   )
