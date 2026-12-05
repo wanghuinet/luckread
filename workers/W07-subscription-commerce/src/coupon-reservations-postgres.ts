@@ -361,6 +361,43 @@ export async function getCouponReservationForVerifiedPayment(
   return reservation
 }
 
+/** Read the coupon reservation identity from the buyer-owned immutable finance OrderLine snapshot. */
+export async function getCouponReservationIdForFinanceOrder(
+  financeDb: W07WebhookPostgresPool,
+  buyerIdInput: string,
+  orderIdInput: string,
+): Promise<string | null> {
+  const buyerId = validatePrincipal(buyerIdInput)
+  const orderId = requireBoundedId(orderIdInput)
+  const result = await financeDb.query<{ item_snapshot_json: string }>(
+    'SELECT ol.item_snapshot_json FROM order_lines ol INNER JOIN orders o ON o.order_id = ol.order_id ' +
+    'WHERE o.order_id = $1 AND o.customer_id = $2 ORDER BY ol.order_line_id',
+    [orderId, buyerId],
+  )
+  const reservations: string[] = []
+  for (const row of result.rows) {
+    let snapshot: unknown
+    try { snapshot = JSON.parse(row.item_snapshot_json) as unknown }
+    catch { throw new CouponReservationError('INTEGRITY_VIOLATION', 500) }
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+      throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+    }
+    const coupon = (snapshot as Record<string, unknown>).luckreadCoupon
+    if (coupon === undefined) continue
+    if (!coupon || typeof coupon !== 'object' || Array.isArray(coupon) ||
+        typeof (coupon as Record<string, unknown>).reservationId !== 'string') {
+      throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+    }
+    reservations.push((coupon as Record<string, unknown>).reservationId as string)
+  }
+  if (reservations.length === 0) return null
+  if (reservations.length !== 1 || result.rows.length !== 1 ||
+      !/^cpr_[a-f0-9]{32}$/.test(reservations[0]!)) {
+    throw new CouponReservationError('INTEGRITY_VIOLATION', 500)
+  }
+  return reservations[0]!
+}
+
 /** Resolve the buyer-owned reservation for a finance order before a payment attempt. */
 export async function getCouponReservationForOrder(
   db: W07WebhookPostgresPool,
