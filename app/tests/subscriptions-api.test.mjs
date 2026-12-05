@@ -340,7 +340,7 @@ test('single-article rights submission requires a matching offer version precond
 });
 
 
-test('W01 resolves checkout market from trusted Cloudflare edge geolocation and rejects client-selected markets', () => {
+test('W01 forwards the buyer-declared billing market without treating edge geolocation as authority', () => {
   const commerceClient = readFileSync(new URL(
     '../../workers/W01-payload/src/commerce/w07-commerce-client.ts',
     import.meta.url,
@@ -353,10 +353,10 @@ test('W01 resolves checkout market from trusted Cloudflare edge geolocation and 
     '../../workers/W01-payload/src/app/api/v1/commerce/market-eligibility/route.ts',
     import.meta.url,
   ), 'utf8');
-  expect(commerceClient).toContain("request.headers.get('cf-ipcountry')");
-  expect(commerceClient).toContain('edge?.regionCode');
-  expect(orderRoute).toContain('resolveTrustedBuyerMarketCode(request)');
-  expect(orderRoute).toContain('assertedBuyerMarketCode !== buyerMarketCode');
-  expect(eligibilityRoute).toContain('resolveTrustedBuyerMarketCode(request)');
-  expect(eligibilityRoute).toContain('assertedBuyerMarketCode !== buyerMarketCode');
+  expect(commerceClient).toContain('validateBuyerMarketCode');
+  expect(commerceClient).not.toContain("request.headers.get('cf-ipcountry')");
+  expect(orderRoute).toContain('validateBuyerMarketCode');
+  expect(orderRoute).not.toContain('resolveTrustedBuyerMarketCode');
+  expect(eligibilityRoute).toContain('validateBuyerMarketCode');
+  expect(eligibilityRoute).not.toContain('resolveTrustedBuyerMarketCode');
 });

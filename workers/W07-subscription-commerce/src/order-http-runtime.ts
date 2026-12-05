@@ -32,7 +32,7 @@ import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdicti
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & { HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string } };
 
 type CommerceOrderMarketAdmission = ActiveCreatorMarketAdmission & Readonly<{
-  /** Buyer market is resolved by W01 from trusted edge geolocation, never from client input. */
+  /** Buyer market is the buyer-declared billing market validated by W01; it is not proof of residence or tax status. */
   buyerMarketDeclaration: Readonly<{
     marketCode: string;
     evidenceType: 'BUYER_DECLARATION';
@@ -245,8 +245,8 @@ export async function handleCommerceMarketEligibilityRequest(
     const declaration = admission.buyerMarketDeclaration;
     if (admission.marketCode !== buyerMarketCode || !declaration ||
         declaration.marketCode !== buyerMarketCode ||
-        declaration.evidenceType !== 'EDGE_GEOLOCATION' ||
-        declaration.evidenceStatus !== 'SERVER_RESOLVED') {
+        declaration.evidenceType !== 'BUYER_DECLARATION' ||
+        declaration.evidenceStatus !== 'DECLARED_UNVERIFIED') {
       return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market eligibility could not be verified');
     }
     return Response.json({
@@ -328,8 +328,8 @@ export async function handleCommerceOrderRequest(
         const declaration = marketAdmission.buyerMarketDeclaration;
         if (marketAdmission.marketCode !== buyerMarketCode || !declaration ||
             declaration.marketCode !== buyerMarketCode ||
-            declaration.evidenceType !== 'EDGE_GEOLOCATION' ||
-            declaration.evidenceStatus !== 'SERVER_RESOLVED') {
+            declaration.evidenceType !== 'BUYER_DECLARATION' ||
+            declaration.evidenceStatus !== 'DECLARED_UNVERIFIED') {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
         }
         if (!dependencies.resolvePricing) {
