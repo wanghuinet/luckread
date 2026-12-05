@@ -3,11 +3,11 @@ BEGIN;
 
 INSERT INTO membership_trial_consent_snapshots (
   consent_id, subscriber_id, creator_id, plan_id, plan_version, trial_period_days,
-  billing_interval, price_minor, currency, trial_started_at, trial_ends_at,
+  billing_interval, price_minor, currency, buyer_market_code, trial_started_at, trial_ends_at,
   terms_hash, terms_json, presented_at, expires_at, created_at, idempotency_key_hash
 ) VALUES (
   'trc_' || repeat('a', 32), 'trial_consent_verify_subscriber', 'trial_consent_verify_creator',
-  'plan_' || repeat('b', 64), 1, 7, 'MONTHLY', 1200, 'USD',
+  'plan_' || repeat('b', 64), 1, 7, 'MONTHLY', 1200, 'USD', 'US-CA',
   TIMESTAMPTZ '2026-12-01 12:00:00+00', TIMESTAMPTZ '2026-12-08 12:00:00+00',
   repeat('c', 64), '{"planId":"verify"}', TIMESTAMPTZ '2026-12-01 12:00:00+00',
   TIMESTAMPTZ '2026-12-01 12:05:00+00', TIMESTAMPTZ '2026-12-01 12:00:00+00', repeat('d', 64)
