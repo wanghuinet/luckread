@@ -146,6 +146,7 @@ export type SubscriptionTrialTerms = {
   cancellationMethod: string;
   presentedAt: string;
   expiresAt: string;
+  replayed: boolean;
 };
 
 /** Resolve and persist exact server-priced trial terms before showing the consent screen. */
