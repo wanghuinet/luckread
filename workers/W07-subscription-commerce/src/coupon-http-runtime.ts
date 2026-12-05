@@ -1,7 +1,6 @@
 import {
   createCouponDefinition,
   getCouponDefinition,
-  type CouponDefinitionStatus,
   publishCouponDefinition,
   reviseCouponDefinition,
   revokeCouponDefinition,
