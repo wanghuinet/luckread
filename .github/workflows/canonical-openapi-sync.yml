@@ -3,11 +3,16 @@ name: Canonical OpenAPI RC Sync
 # Contract CI is dispatched against the exact canonical ref produced by this workflow.
 on:
   push:
+    branches: [main]
     paths:
       - 'contracts/api/**'
       - 'contracts/openapi/v1/operation-policy.json'
       - 'scripts/sync-rc-openapi.mjs'
       - '.github/workflows/canonical-openapi-sync.yml'
+
+concurrency:
+  group: canonical-openapi-sync-main
+  cancel-in-progress: false
 
 permissions:
   contents: write

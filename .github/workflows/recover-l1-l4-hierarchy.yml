@@ -11,6 +11,10 @@ on:
       - '.github/workflows/recover-l1-l4-hierarchy.yml'
   workflow_dispatch:
 
+concurrency:
+  group: recover-l1-l4-hierarchy-main-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: write
 

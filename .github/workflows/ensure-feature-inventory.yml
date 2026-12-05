@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ensure-feature-inventory-main
+  cancel-in-progress: false
+
 permissions:
   contents: write
 

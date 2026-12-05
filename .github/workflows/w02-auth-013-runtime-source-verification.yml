@@ -3,6 +3,7 @@ name: W02 AUTH-013 Runtime Source Verification
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - 'workers/W02-identity/src/account/**'
       - 'contracts/state-machines/account.json'

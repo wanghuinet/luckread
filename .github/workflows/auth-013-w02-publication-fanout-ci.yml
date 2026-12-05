@@ -16,6 +16,10 @@ on:
       - ".github/workflows/auth-013-w02-publication-fanout-ci.yml"
   workflow_dispatch:
 
+concurrency:
+  group: auth-013-publication-fanout-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
