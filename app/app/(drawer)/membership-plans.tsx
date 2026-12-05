@@ -796,6 +796,123 @@ export default function MembershipPlansScreen() {
           </Pressable>
         ) : <View className="h-5" />}
       />
+
+      <Modal
+        visible={trialTerms !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (busyPlanId === null) {
+            setTrialTerms(null);
+            setTrialConsent(false);
+          }
+        }}
+      >
+        <View className="flex-1 justify-end bg-black/50">
+          <View className="max-h-[88%] rounded-t-3xl bg-white px-5 pb-8 pt-5 dark:bg-neutral-950">
+            <View className="mb-4 flex-row items-center justify-between">
+              <View className="flex-1 pr-3">
+                <Text className="text-lg font-extrabold text-neutral-900 dark:text-white">试用与自动续费确认</Text>
+                <Text className="mt-1 text-xs text-neutral-500">{trialPlanName}</Text>
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="关闭试用条款"
+                disabled={busyPlanId !== null}
+                onPress={() => {
+                  setTrialTerms(null);
+                  setTrialConsent(false);
+                }}
+                className="rounded-full p-2"
+              >
+                <Feather name="x" size={22} color="#667085" />
+              </Pressable>
+            </View>
+            {trialTerms ? (
+              <>
+                <ScrollView className="shrink" contentContainerStyle={{ paddingBottom: 12 }}>
+                  <View className="rounded-2xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-950/30">
+                    <Text className="text-sm font-bold text-sky-900 dark:text-sky-200">
+                      免费试用 {trialTerms.trialPeriodDays} 天
+                    </Text>
+                    <Text className="mt-2 text-sm leading-6 text-sky-800 dark:text-sky-300">
+                      开始：{formatDateTime(trialTerms.trialStartsAt)}（本地时间）
+                    </Text>
+                    <Text className="text-sm leading-6 text-sky-800 dark:text-sky-300">
+                      结束：{formatDateTime(trialTerms.trialEndsAt)}（本地时间）
+                    </Text>
+                  </View>
+
+                  <Text className="mb-1 mt-4 text-xs font-bold uppercase tracking-wider text-neutral-500">首笔付费转换</Text>
+                  <Text className="text-2xl font-extrabold text-neutral-900 dark:text-white">
+                    {formatPrice(trialTerms.firstChargeAmountMinor, trialTerms.currency)}
+                    <Text className="text-sm font-semibold text-neutral-500"> / {trialTerms.billingInterval === 'MONTHLY' ? '月' : '年'}</Text>
+                  </Text>
+                  <Text className="mt-1 text-sm font-semibold text-neutral-700 dark:text-neutral-300">
+                    计划扣款时间：{formatDateTime(trialTerms.firstChargeAt)}（本地时间）
+                  </Text>
+                  <Text className="mt-2 text-xs leading-5 text-neutral-500">
+                    账单市场：{trialTerms.buyerMarketCode} · 金额口径：税前
+                  </Text>
+                  <Text className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                    {trialTerms.firstChargeTaxDisclosure}
+                  </Text>
+
+                  <View className="mt-4 border-t border-neutral-100 pt-3 dark:border-neutral-800">
+                    <Text className="text-sm font-bold text-neutral-800 dark:text-neutral-200">自动转换说明</Text>
+                    <Text className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                      你同意在试用结束时，按上方方案价格开始付费续订。届时必须存在有效付款授权；如果没有有效授权，系统不会自动扣款，试用到期后会员访问将停止。
+                    </Text>
+                    <Text className="mt-2 text-sm leading-6 text-neutral-600 dark:text-neutral-400">
+                      取消方式：{trialTerms.cancellationMethod}。
+                    </Text>
+                    <Text className="mt-2 text-xs leading-5 text-neutral-500">
+                      本条款快照将在 {formatDateTime(trialTerms.expiresAt)}（本地时间）失效；过期后必须重新获取并确认最新条款。
+                    </Text>
+                  </View>
+                </ScrollView>
+
+                <View className="mt-3 flex-row items-start gap-3 border-t border-neutral-100 pt-4 dark:border-neutral-800">
+                  <Switch
+                    accessibilityLabel="同意试用结束后自动转换为付费订阅"
+                    value={trialConsent}
+                    onValueChange={setTrialConsent}
+                    disabled={busyPlanId !== null}
+                    trackColor={{ true: PRIMARY }}
+                  />
+                  <Text className="flex-1 text-sm leading-6 text-neutral-700 dark:text-neutral-300">
+                    我已阅读并理解试用期限、税前价格、首笔扣款时间及取消方式，并明确同意试用结束后按上述价格自动转为付费订阅。
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="同意条款并开始免费试用"
+                  accessibilityState={{ disabled: !trialConsent || busyPlanId !== null }}
+                  disabled={!trialConsent || busyPlanId !== null}
+                  onPress={() => void confirmTrialConsent()}
+                  className={'mt-4 min-h-12 items-center justify-center rounded-full px-5 py-3 ' +
+                    (!trialConsent || busyPlanId !== null ? 'bg-neutral-300 dark:bg-neutral-800' : 'bg-sky-500')}
+                >
+                  <Text className="font-bold text-white">
+                    {busyPlanId !== null ? '正在开通试用…' : '同意并开始试用'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busyPlanId !== null}
+                  onPress={() => {
+                    setTrialTerms(null);
+                    setTrialConsent(false);
+                  }}
+                  className="mt-2 min-h-10 items-center justify-center rounded-full px-5 py-2"
+                >
+                  <Text className="text-sm font-semibold text-neutral-500">不同意，暂不开通</Text>
+                </Pressable>
+              </>
+            ) : null}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
