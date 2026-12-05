@@ -35,6 +35,7 @@ import { createSubscriptionPlanUpgradeCheckout } from './subscription-plan-chang
 import { getScheduledPlanChangeStore, scheduleSubscriptionPlanDowngrade, scheduleSubscriptionBillingIntervalChange } from './subscription-plan-change-schedule.js'
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js'
 import { startSubscriptionTrialPostgres } from './subscription-trial-postgres.js'
+import { acceptTrialTermsPostgres, createTrialTermsPostgres } from './subscription-trial-consent-postgres.js'
 import { listOwnedSavedPaymentMethods, revokeOwnedSavedPaymentMethod, PaymentMethodRuntimeError } from './payment-method-runtime.js'
 import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from './neon/payment-method-read-runtime.js'
 import {
@@ -1099,6 +1100,8 @@ export default {
       if (billingReadResponse) return billingReadResponse
       const refundResponse = await handleCommerceRefundRequest(request, principal, runtimeEnv)
       if (refundResponse) return refundResponse
+      let resolvedTrialMarketAdmission: Record<string, unknown> | null = null
+      const getResolvedTrialMarketAdmission = (): Record<string, unknown> | null => resolvedTrialMarketAdmission
       const orderDependencies = {
         resolveMarketAdmission: async (input: unknown) => {
           // W01 strips client-supplied copies of this header. Membership forwards
@@ -1246,7 +1249,9 @@ export default {
                 marketCode, evidenceType: 'BUYER_DECLARATION' as const,
                 evidenceStatus: 'DECLARED_UNVERIFIED' as const, resolvedAt: new Date().toISOString(),
               } }
-          return { ...admission, ...buyerMarketEvidence, resolvedItems: resolved }
+          const resolvedAdmission = { ...admission, ...buyerMarketEvidence, resolvedItems: resolved }
+          resolvedTrialMarketAdmission = resolvedAdmission as unknown as Record<string, unknown>
+          return resolvedAdmission
         },
         ...(isDemoPricingEnabled(runtimeEnv.COMMERCE_PRICING_MODE, runtimeEnv.HYPERSWITCH_ENVIRONMENT)
           ? { resolvePricing: (input: unknown, marketAdmission: { resolvedItems?: ResolvedCommerceOrderItems }) => {
@@ -1260,16 +1265,136 @@ export default {
       const commerceOrderResponse = await handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)
       if (commerceOrderResponse) return commerceOrderResponse
       const pathname = new URL(request.url).pathname
-      const operation = toOperation(request.method, parseSegments(pathname))
-      if (operation?.operation === 'trialStart') {
+      if (request.method === 'POST' && pathname === '/memberships/subscriptions/trial/terms') {
         requireLayer(request)
         const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input) ||
+            Object.keys(input as Record<string, unknown>).length !== 2 ||
+            typeof (input as Record<string, unknown>).planId !== 'string' ||
+            typeof (input as Record<string, unknown>).buyerMarketCode !== 'string') {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const planId = (input as { planId: string }).planId
+        const buyerMarketCode = (input as { buyerMarketCode: string }).buyerMarketCode
+        const marketUrl = new URL('https://w07.internal/commerce/market-eligibility')
+        marketUrl.searchParams.set('planId', planId)
+        const marketResponse = await handleCommerceMarketEligibilityRequest(
+          new Request(marketUrl, {
+            method: 'GET',
+            headers: { 'X-LuckRead-Resolved-Buyer-Market': buyerMarketCode },
+          }),
+          orderDependencies,
+        )
+        if (!marketResponse || !marketResponse.ok) {
+          if (marketResponse) return marketResponse
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        const marketPayload: unknown = await marketResponse.json().catch(() => null)
+        if (!marketPayload || typeof marketPayload !== 'object' || Array.isArray(marketPayload) ||
+            !('data' in marketPayload) || !(marketPayload as { data?: unknown }).data ||
+            typeof (marketPayload as { data: Record<string, unknown> }).data !== 'object') {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        const marketData = (marketPayload as { data: Record<string, unknown> }).data
+        const marketAdmissionForTrial = getResolvedTrialMarketAdmission()
+        const marketResolution = marketAdmissionForTrial?.buyerMarketResolution
+        if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode ||
+            !marketAdmissionForTrial || !marketResolution || typeof marketResolution !== 'object' || Array.isArray(marketResolution) ||
+            (marketResolution as Record<string, unknown>).evidenceStatus !== 'SERVER_RESOLVED' ||
+            (marketResolution as Record<string, unknown>).marketCode !== buyerMarketCode) {
+          throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
+        }
+        const terms = await createTrialTermsPostgres(
+          getW07MembershipPostgresPool(runtimeEnv), principal, {
+            planId, buyerMarketCode, marketAdmission: marketAdmissionForTrial, buyerMarketEvidence: marketResolution,
+          },
+          request.headers.get('Idempotency-Key'),
+          {
+            W06_GOVERNANCE: runtimeEnv.W06_GOVERNANCE,
+            requestId: 'req_' + crypto.randomUUID().replaceAll('-', ''),
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || ('corr_' + crypto.randomUUID().replaceAll('-', '')),
+          },
+        )
+        return json({ data: terms, requestId: crypto.randomUUID() }, terms.replayed ? 200 : 201)
+      }
+      if (request.method === 'POST' && pathname === '/memberships/subscriptions/trial') {
+        requireLayer(request)
         const idempotencyKey = request.headers.get('Idempotency-Key')
+        const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
+        const consentInput = await readJsonBody(request)
+        if (!consentInput || typeof consentInput !== 'object' || Array.isArray(consentInput) ||
+            Object.keys(consentInput as Record<string, unknown>).length !== 4) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const consentBody = consentInput as Record<string, unknown>
+        if (typeof consentBody.planId !== 'string' || typeof consentBody.consentId !== 'string' ||
+            typeof consentBody.termsHash !== 'string' || consentBody.acceptAutoConversion !== true) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const consent = await acceptTrialTermsPostgres(
+          membershipPool, principal, consentInput, idempotencyKey,
+          {
+            requestId: 'req_' + crypto.randomUUID().replaceAll('-', ''),
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || ('corr_' + crypto.randomUUID().replaceAll('-', '')),
+          },
+        )
+        const existingTrial = await membershipPool.query(
+          'SELECT status FROM membership_subscriptions WHERE subscription_id = $1 AND subscriber_id = $2 LIMIT 1',
+          [consent.subscriptionId, principal],
+        )
+        if (!existingTrial.rows[0] || (existingTrial.rows[0] as { status?: unknown }).status === 'PENDING') {
+          const marketSnapshot = await membershipPool.query(
+            `SELECT buyer_market_code FROM membership_trial_consent_snapshots
+             WHERE consent_id = $1 AND subscriber_id = $2 AND plan_id = $3 AND terms_hash = $4
+             LIMIT 1`,
+            [consentBody.consentId, principal, consentBody.planId, consentBody.termsHash],
+          )
+          const buyerMarketCode = String((marketSnapshot.rows[0] as { buyer_market_code?: unknown } | undefined)?.buyer_market_code ?? '')
+          if (!buyerMarketCode) throw new SubscriptionRuntimeError('CONFLICT', 409)
+          const marketUrl = new URL('https://w07.internal/commerce/market-eligibility')
+          marketUrl.searchParams.set('planId', String(consentBody.planId))
+          const marketResponse = await handleCommerceMarketEligibilityRequest(
+            new Request(marketUrl, {
+              method: 'GET',
+              headers: { 'X-LuckRead-Resolved-Buyer-Market': buyerMarketCode },
+            }),
+            orderDependencies,
+          )
+          if (!marketResponse || !marketResponse.ok) {
+            if (marketResponse) return marketResponse
+            throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          }
+          const marketPayload: unknown = await marketResponse.json().catch(() => null)
+          if (!marketPayload || typeof marketPayload !== 'object' || Array.isArray(marketPayload) ||
+              !('data' in marketPayload) || !(marketPayload as { data?: unknown }).data ||
+              typeof (marketPayload as { data: Record<string, unknown> }).data !== 'object') {
+            throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          }
+          const marketData = (marketPayload as { data: Record<string, unknown> }).data
+          const marketAdmissionForTrial = getResolvedTrialMarketAdmission()
+          const marketResolution = marketAdmissionForTrial?.buyerMarketResolution
+          if (marketData.eligible !== true || marketData.marketCode !== buyerMarketCode ||
+              !marketAdmissionForTrial || !marketResolution || typeof marketResolution !== 'object' || Array.isArray(marketResolution) ||
+              (marketResolution as Record<string, unknown>).evidenceStatus !== 'SERVER_RESOLVED' ||
+              (marketResolution as Record<string, unknown>).marketCode !== buyerMarketCode) {
+            throw new SubscriptionRuntimeError('PRECONDITION_FAILED', 412)
+          }
+        }
         const result = await startSubscriptionTrialPostgres(
-          runtimeEnv, getW07MembershipPostgresPool(runtimeEnv), principal, input, idempotencyKey,
+          runtimeEnv, membershipPool, principal, { planId: consent.planId }, idempotencyKey,
+          {
+            expectedPlanVersion: consent.planVersion,
+            consent: {
+              consentId: consent.consentId, termsHash: consent.termsHash, buyerMarketCode: consent.buyerMarketCode,
+              acceptanceId: consent.acceptanceId, w06AuditEventId: consent.w06AuditEventId,
+              acceptedAt: consent.acceptedAt, trialStartedAt: consent.trialStartedAt, trialEndsAt: consent.trialEndsAt,
+              requestId: consent.requestId, correlationId: consent.correlationId,
+            },
+          },
         )
         return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201, result.etag)
       }
+      const operation = toOperation(request.method, parseSegments(pathname))
 
       if (operation?.operation === 'subscriptionLifecycle') {
         requireLayer(request)
@@ -1533,6 +1658,9 @@ export default {
         const membershipReadStore = getW07MembershipPostgresPool(runtimeEnv)
         const result = await listSubscriptions(membershipReadStore, principal, requestedLimit, requestedPage)
         return json({ data: result, requestId: crypto.randomUUID() })
+      }
+      if (typeof operation.subscriptionId !== 'string' || !operation.subscriptionId) {
+        throw new SubscriptionRuntimeError('RESOURCE_NOT_FOUND', 404)
       }
       const membershipReadStore = getW07MembershipPostgresPool(runtimeEnv)
       const result = await getSubscription(membershipReadStore, principal, operation.subscriptionId)

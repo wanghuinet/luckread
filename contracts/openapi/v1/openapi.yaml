@@ -2898,11 +2898,47 @@ paths:
         '201': { description: Subscription created. }
         '4XX': { $ref: '#/components/responses/ClientError' }
 
+  /memberships/subscriptions/trial/terms:
+    post:
+      tags: [Users]
+      summary: Create an immutable free-trial disclosure
+      description: Verifies the buyer market through the existing W07/W06 market-admission path and requires buyerMarketResolution.evidenceStatus=SERVER_RESOLVED. A DECLARED_UNVERIFIED buyer market fails closed. Resolves only an active public fixed-price creator plan and creates an immutable five-minute terms snapshot. The response contains the exact trial start/end and first charge date/time, server-resolved pre-tax plan amount, currency, billing interval, renewal cadence, tax disclosure and cancellation method. Applicable taxes are calculated at charge time using the verified billing jurisdiction. This operation does not start a trial or create a payment.
+      operationId: createSubscriptionTrialTerms
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [planId, buyerMarketCode]
+              properties:
+                planId: { type: string, pattern: '^plan_[a-f0-9]{64}$' }
+                buyerMarketCode: { type: string, pattern: '^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$' }
+      responses:
+        '201':
+          description: Immutable terms snapshot created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubscriptionTrialTermsResponse' }
+        '200':
+          description: Idempotent replay of the same terms request.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SubscriptionTrialTermsResponse' }
+        '412': { description: Buyer market is not server-resolved or is not admitted. }
+        '409': { description: The plan is not an active public fixed-price trial offer. }
+        '428': { description: Idempotency-Key is required. }
+        '4XX': { $ref: '#/components/responses/ClientError' }
+
   /memberships/subscriptions/trial:
     post:
       tags: [Users]
-      summary: Start a creator-configured free trial
-      description: Starts the immutable trial period configured on the selected active public creator plan. Only one trial may be claimed per subscriber and creator. The trial grants access only until trialEndsAt; no Order, PaymentIntent or immediate charge is created. At trial end, the existing W07 renewal pipeline uses an active saved payment mandate to create the first paid cycle. If no active mandate is available, the cycle remains AWAITING_MANDATE and the expired trial does not continue granting content access.
+      summary: Accept trial terms and start a creator-configured free trial
+      description: >-
+        Requires the exact server-issued consentId and termsHash and explicit acceptAutoConversion=true. Before a new trial activation, W07 rechecks the snapshotted buyer market and requires buyerMarketResolution.evidenceStatus=SERVER_RESOLVED; DECLARED_UNVERIFIED fails closed. An already-created non-PENDING idempotent replay does not create another subscription or Grant. The immutable consent must be unexpired and match the current plan version. The trial uses the disclosed start/end timestamps; no Order, PaymentIntent or immediate charge is created. At trial end, W07 may convert only when the immutable consent and an active payment mandate both exist.
       operationId: startSubscriptionTrial
       parameters:
         - $ref: '#/components/parameters/IdempotencyKeyRequired'
@@ -2913,13 +2949,17 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [planId]
+              required: [planId, consentId, termsHash, acceptAutoConversion]
               properties:
                 planId: { type: string, pattern: '^plan_[a-f0-9]{64}$' }
+                consentId: { type: string, pattern: '^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$' }
+                termsHash: { type: string, pattern: '^[a-f0-9]{64}$' }
+                acceptAutoConversion: { type: boolean, enum: [true] }
       responses:
-        '201': { description: Trial started after the W06 audit event is durably confirmed; no immediate payment or Order is created. }
-        '200': { description: Idempotent replay of the same trial request. }
-        '409': { description: "Trial is not configured for the plan, or the subscriber already has an active creator membership or a prior trial for this creator." }
+        '201': { description: Trial started after explicit consent and the W06 audit event are durably confirmed; no immediate payment or Order is created. }
+        '200': { description: Idempotent replay of the same accepted trial request. }
+        '409': { description: "Terms are stale, expired, mismatched, or the subscriber already has an active creator membership or a prior trial for this creator." }
+        '412': { description: Buyer market is not server-resolved or is no longer admitted. }
         '428': { description: Idempotency-Key is required. }
         '4XX': { $ref: '#/components/responses/ClientError' }
 
@@ -6528,6 +6568,40 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
   schemas:
+    SubscriptionTrialTermsResponse:
+      type: object
+      additionalProperties: false
+      required: [data, requestId]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [consentId, termsHash, subscriberId, creatorId, planId, buyerMarketCode, planVersion, planName, trialPeriodDays, trialStartsAt, trialEndsAt, firstChargeAt, firstChargeAmountMinor, firstChargeAmountBasis, firstChargeTaxDisclosure, currency, billingInterval, renewalCadence, automaticConversion, cancellationMethod, presentedAt, expiresAt, replayed]
+          properties:
+            consentId: { type: string, pattern: '^trc_[a-f0-9]{32}$' }
+            termsHash: { type: string, pattern: '^[a-f0-9]{64}$' }
+            subscriberId: { type: string, minLength: 1 }
+            creatorId: { type: string, minLength: 1 }
+            planId: { type: string, pattern: '^plan_[a-f0-9]{64}$' }
+            buyerMarketCode: { type: string, pattern: '^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$' }
+            planVersion: { type: integer, minimum: 1 }
+            planName: { type: string, minLength: 1 }
+            trialPeriodDays: { type: integer, minimum: 1, maximum: 30 }
+            trialStartsAt: { type: string, format: date-time }
+            trialEndsAt: { type: string, format: date-time }
+            firstChargeAt: { type: string, format: date-time }
+            firstChargeAmountMinor: { type: integer, minimum: 1 }
+            firstChargeAmountBasis: { type: string, const: PRE_TAX }
+            firstChargeTaxDisclosure: { type: string, minLength: 1 }
+            currency: { type: string, pattern: '^[A-Z]{3}$' }
+            billingInterval: { type: string, enum: [MONTHLY, YEARLY] }
+            renewalCadence: { type: string, enum: [MONTHLY, YEARLY] }
+            automaticConversion: { type: boolean, const: true }
+            cancellationMethod: { type: string, minLength: 1 }
+            presentedAt: { type: string, format: date-time }
+            expiresAt: { type: string, format: date-time }
+            replayed: { type: boolean }
+        requestId: { type: string, minLength: 1 }
     AuthMfaStatus:
       type: object
       required: [enabled, verified, enrolledAt]

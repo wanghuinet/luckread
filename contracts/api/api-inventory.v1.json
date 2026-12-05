@@ -273,6 +273,7 @@
         "POST /v1/membership/plans/{planId}/publish",
         "POST /v1/memberships/subscriptions",
         "POST /v1/memberships/subscriptions/trial",
+        "POST /v1/memberships/subscriptions/trial/terms",
         "POST /v1/memberships/subscriptions/{subscriptionId}/cancel",
         "POST /v1/memberships/subscriptions/{subscriptionId}/change-plan",
         "POST /v1/memberships/subscriptions/{subscriptionId}/change-plan/checkout",
@@ -471,6 +472,18 @@
         "PAY-002"
       ],
       "schema_ref": "contracts/candidates/PAY-002/order-commerce-api.v1.json"
+    },
+    "startSubscriptionTrial": {
+      "feature_ids": [
+        "MON-004"
+      ],
+      "schema_ref": "contracts/openapi/v1/openapi.yaml"
+    },
+    "createSubscriptionTrialTerms": {
+      "feature_ids": [
+        "MON-004"
+      ],
+      "schema_ref": "contracts/openapi/v1/openapi.yaml"
     }
   },
   "operation_overrides": {
@@ -575,6 +588,29 @@
       "source_refs": [
         "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts",
         "workers/W07-subscription-commerce/src/order-http-runtime.ts"
+      ]
+    },
+    "startSubscriptionTrial": {
+      "status": "CONTRACTED_PARTIAL",
+      "schema_ref": "contracts/openapi/v1/openapi.yaml",
+      "source_refs": [
+        "workers/W01-payload/src/app/api/v1/memberships/subscriptions/[[...segments]]/route.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-consent-postgres.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-postgres.ts",
+        "workers/W07-subscription-commerce/src/subscription-renewal-outcome-postgres.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-contract.ts"
+      ]
+    },
+    "createSubscriptionTrialTerms": {
+      "status": "CONTRACTED_PARTIAL",
+      "schema_ref": "contracts/openapi/v1/openapi.yaml",
+      "source_refs": [
+        "workers/W01-payload/src/app/api/v1/memberships/subscriptions/[[...segments]]/route.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-consent-postgres.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W07-subscription-commerce/src/index.ts"
       ]
     }
   }

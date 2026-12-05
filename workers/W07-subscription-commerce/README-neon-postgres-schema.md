@@ -1,6 +1,6 @@
 # W07 Membership Neon PostgreSQL Schema
 
-This directory contains the generated PostgreSQL 18 schema translation for W07's membership database. Its eight D1-01 migration files are retained as historical schema-source provenance, not as a runtime D1 dependency.
+This directory contains the generated PostgreSQL 18 schema translation for W07's membership database. Its nine D1-01 migration files are retained as historical schema-source provenance, not as a runtime D1 dependency.
 
 ## Authority and boundaries
 
@@ -14,7 +14,7 @@ This directory contains the generated PostgreSQL 18 schema translation for W07's
 
 ## Source and conversion
 
-The generator reads the eight canonical D1-01 migration files (0001 through 0008), the Subscription entity/persistence contracts and the five-domain bootstrap/source-inventory contracts. It validates their authority and key invariants before copying the reviewed PostgreSQL template into src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql.
+The baseline generator reads the eight canonical D1-01 migration files (0001 through 0008), the Subscription entity/persistence contracts and the five-domain bootstrap/source-inventory contracts. Incremental migration 0009 has its own deterministic source/template generator and is registered separately in the migration manifest. It validates their authority and key invariants before copying the reviewed PostgreSQL template into src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql.
 
 SQLite ISO-8601 timestamp TEXT fields are mapped to PostgreSQL TIMESTAMPTZ. benefits_json remains TEXT; PostgreSQL JSONB is used only to check that its contents form a JSON array. SQLite typeof, GLOB, RAISE(ABORT) and trigger syntax are replaced with PostgreSQL types, regular-expression checks and PL/pgSQL trigger functions.
 
@@ -30,7 +30,7 @@ A separate `0002_w07_subscription_lifecycle.sql` migration adds the pause snapsh
 
 ## Verification and apply gate
 
-The GitHub Actions workflow .github/workflows/neon-d1-01-w07-membership-schema.yml generates this DDL and applies it only to a disposable PostgreSQL 18 CI service. The SQL verifier runs synthetic inserts and negative probes inside one transaction, rolls everything back, and verifies nine W07 tables including lifecycle operation receipts and append-only audit.
+The GitHub Actions workflow .github/workflows/neon-d1-01-w07-membership-schema.yml generates this DDL and applies migrations 0001 through 0009 only to a disposable PostgreSQL 18 CI service. The baseline SQL verifier and the trial-consent verifier run synthetic inserts and negative probes inside transactions, roll everything back, and verify the relevant constraints, indexes and append-only triggers.
 
 The generated SQL and disposable PostgreSQL rehearsal verify the schema shape locally; they are not evidence of a remote Neon DDL operation. Read the bootstrap/ledger contracts and deployment evidence for actual remote schema and Worker rollout status. This source file does not authorize remote DDL or production cutover.
 
@@ -44,3 +44,12 @@ W07 D1-01 migration `0008_w07_single_article_offers.sql` owns the creator Articl
 The migration is generated from `scripts/neon/templates/w07-single-article-offers-postgres.sql` by `scripts/neon/generate-w07-single-article-offers-postgres-migration.mjs` and is registered as `D1-01-W07-SINGLE-ARTICLE-OFFERS-0008`. The W07 PostgreSQL 18 workflow applies it only to its disposable CI database and runs `scripts/neon/verify-w07-single-article-offers-postgres-schema.sql`, which verifies the schema, local-only references, immutable version/audit triggers, positive price constraints and idempotency uniqueness, then rolls back synthetic rows.
 
 This schema is not remote Neon apply evidence and does not implement ArticleOffer HTTP/runtime behavior or authorize article-sale order creation. Those remain separately gated.
+
+## Trial terms and explicit conversion consent (Phase 5A)
+
+W07 D1-01 migration `0009_w07_trial_consent_snapshots.sql` adds immutable `membership_trial_consent_snapshots` and `membership_trial_consent_acceptances`. The terms snapshot binds the authenticated subscriber, creator, immutable plan version, configured trial period, exact trial window, pre-tax plan amount, currency, billing interval, first-charge timestamp, tax disclosure and cancellation method. Its hash and five-minute presentation expiry are server-generated.
+
+The acceptance record is append-only and stores the exact consent/hash, deterministic intended subscription ID, deterministic W06 audit event ID, accepted timestamp, request ID, correlation ID and a hashed idempotency key. W07 requires the matching plan version and explicit `acceptAutoConversion=true` before starting the existing FREE_TRIAL Grant lifecycle. The existing renewal CAS also requires that the acceptance is bound to the exact trial subscription; legacy trial rows without consent cannot silently auto-convert. W06 receives the consent ID, hash, acceptance ID and acceptance timestamp in the durable `subscription.trial_started` audit record.
+
+The PostgreSQL template is `scripts/neon/templates/w07-trial-consent-postgres.sql`; generate the checked-in artifact with `node scripts/neon/generate-w07-trial-consent-migration.mjs`. The disposable PostgreSQL 18 workflow applies 0009 and runs `scripts/neon/verify-w07-trial-consent-postgres.sql` to prove the terms and acceptance rows reject UPDATE and DELETE. This does not apply the migration to remote Neon or authorize a production rollout. The displayed plan amount is explicitly pre-tax; applicable taxes are calculated at charge time using the verified billing jurisdiction.
+

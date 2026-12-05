@@ -69,8 +69,12 @@ function poolWith(
 }
 
 function environment(auditStatus = 201) {
+  const auditPayloads: Array<Record<string, unknown>> = []
+  const auditRequests: Request[] = []
   const fetch = vi.fn(async (request: Request) => {
     const payload = await request.json() as Record<string, unknown>
+    auditPayloads.push(payload)
+    auditRequests.push(request)
     return new Response(JSON.stringify({
       eventId: payload.eventId,
       action: 'subscription.trial_started',
@@ -82,6 +86,8 @@ function environment(auditStatus = 201) {
       W06_GOVERNANCE: { fetch } as unknown as Fetcher,
     },
     fetch,
+    auditPayloads,
+    auditRequests,
   }
 }
 
@@ -96,10 +102,23 @@ describe('native PostgreSQL subscription trial runtime', () => {
       { rows: [{ subscription_id: subscriptionId }], rowCount: 1 },
       { rows: [subscriptionRow(subscriptionId, 'TRIALING') as unknown as Record<string, unknown>], rowCount: 1 },
     ])
-    const { env, fetch } = environment()
+    const { env, fetch, auditPayloads, auditRequests } = environment()
     const createGrant = vi.fn(async (_pool: W07WebhookPostgresPool, _input: CreateGrantInput, _now: string) => undefined)
+    const consent = {
+      consentId: 'trc_' + 'b'.repeat(32),
+      termsHash: 'c'.repeat(64),
+      buyerMarketCode: 'US-CA',
+      acceptanceId: 'tca_' + 'd'.repeat(32),
+      w06AuditEventId: 'evt_subscription_trial_started_' + subscriptionId,
+      acceptedAt: '2026-11-18T12:00:01.000Z',
+      trialStartedAt: nowIso,
+      trialEndsAt,
+      requestId: 'req_trial_accept_001',
+      correlationId: 'corr_trial_accept_001',
+    }
     const result = await startSubscriptionTrialPostgres(
-      env, f.pool, subscriberId, { planId }, idempotencyKey, { now: () => now, createGrant },
+      env, f.pool, subscriberId, { planId }, idempotencyKey,
+      { now: () => now, createGrant, expectedPlanVersion: 1, consent },
     )
 
     expect(result).toMatchObject({
@@ -113,6 +132,18 @@ describe('native PostgreSQL subscription trial runtime', () => {
       replayed: false,
     })
     expect(fetch).toHaveBeenCalledTimes(1)
+    const auditRequest = auditRequests[0]!
+    expect(auditPayloads[0]).toMatchObject({
+      eventId: consent.w06AuditEventId,
+      occurredAt: consent.acceptedAt,
+      consentId: consent.consentId,
+      termsHash: consent.termsHash,
+      buyerMarketCode: consent.buyerMarketCode,
+      acceptanceId: consent.acceptanceId,
+      consentAcceptedAt: consent.acceptedAt,
+    })
+    expect(auditRequest.headers.get('X-LuckRead-Request-Id')).toBe(consent.requestId)
+    expect(auditRequest.headers.get('X-LuckRead-Correlation-Id')).toBe(consent.correlationId)
     expect(createGrant).toHaveBeenCalledWith(f.pool, expect.objectContaining({
       sourceType: 'FREE_TRIAL', sourceId: subscriptionId, beneficiaryId: subscriberId,
       ownerId: creatorId, entitlementKey: 'creator.membership', status: 'ACTIVE',

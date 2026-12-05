@@ -73,6 +73,7 @@ export type ActiveMembershipPlan = {
   offerKind: 'STANDARD' | 'FOUNDING';
   foundingCapacity: number | null;
   currency: string;
+  trialPeriodDays?: number | null;
   benefits: string[];
   createdAt: string;
   updatedAt: string;
@@ -120,6 +121,81 @@ export function fetchActiveMembershipPlansPage(options: PlanPageOptions = {}) {
   return apiRequest<unknown>('/plans?' + query.toString(), {
     method: 'GET',
     signal: options.signal,
+    expectedAccountId: options.expectedAccountId,
+  });
+}
+
+export type SubscriptionTrialTerms = {
+  consentId: string;
+  termsHash: string;
+  subscriberId: string;
+  creatorId: string;
+  planId: string;
+  buyerMarketCode: string;
+  planVersion: number;
+  planName: string;
+  trialPeriodDays: number;
+  trialStartsAt: string;
+  trialEndsAt: string;
+  firstChargeAt: string;
+  firstChargeAmountMinor: number;
+  firstChargeAmountBasis: 'PRE_TAX';
+  firstChargeTaxDisclosure: string;
+  currency: string;
+  billingInterval: 'MONTHLY' | 'YEARLY';
+  renewalCadence: 'MONTHLY' | 'YEARLY';
+  automaticConversion: true;
+  cancellationMethod: string;
+  presentedAt: string;
+  expiresAt: string;
+  replayed: boolean;
+};
+
+/** Resolve and persist exact server-priced trial terms before showing the consent screen. */
+export function createSubscriptionTrialTerms(
+  planId: string,
+  buyerMarketCode: string,
+  idempotencyKey: string,
+  options: { expectedAccountId?: string } = {},
+) {
+  if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId) ||
+      typeof buyerMarketCode !== 'string' || !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode) ||
+      typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
+    throw new TypeError('A valid plan ID, buyer market code and trial terms idempotency key are required.');
+  }
+  return apiRequest<SubscriptionTrialTerms>('/memberships/subscriptions/trial/terms', {
+    method: 'POST',
+    idempotencyKey,
+    body: JSON.stringify({ planId, buyerMarketCode }),
+    expectedAccountId: options.expectedAccountId,
+  });
+}
+
+/** Accept the exact server-issued trial disclosure and start the trial once. */
+export function acceptSubscriptionTrialTerms(
+  terms: Pick<SubscriptionTrialTerms, 'planId' | 'consentId' | 'termsHash'>,
+  acceptAutoConversion: boolean,
+  idempotencyKey: string,
+  options: { expectedAccountId?: string } = {},
+) {
+  if (acceptAutoConversion !== true) {
+    throw new TypeError('Explicit acceptance of automatic conversion is required.');
+  }
+  if (typeof terms.planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(terms.planId) ||
+      typeof terms.consentId !== 'string' || !/^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(terms.consentId) ||
+      typeof terms.termsHash !== 'string' || !/^[a-f0-9]{64}$/.test(terms.termsHash) ||
+      typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
+    throw new TypeError('The immutable trial terms or idempotency key is invalid.');
+  }
+  return apiRequest<unknown>('/memberships/subscriptions/trial', {
+    method: 'POST',
+    idempotencyKey,
+    body: JSON.stringify({
+      planId: terms.planId,
+      consentId: terms.consentId,
+      termsHash: terms.termsHash,
+      acceptAutoConversion: true,
+    }),
     expectedAccountId: options.expectedAccountId,
   });
 }

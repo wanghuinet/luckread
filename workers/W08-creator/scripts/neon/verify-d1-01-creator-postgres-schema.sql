@@ -53,6 +53,8 @@ DECLARE
     'membership_entitlement_grant_events',
     'membership_subscription_lifecycle_audit',
     'membership_subscription_lifecycle_operation_receipts',
+    'membership_trial_consent_acceptances',
+    'membership_trial_consent_snapshots',
     'article_offers',
     'article_offer_versions',
     'article_offer_idempotency_receipts',

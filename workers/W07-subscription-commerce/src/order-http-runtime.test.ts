@@ -164,6 +164,28 @@ describe('W07 read-only commerce market eligibility preflight', () => {
     expect(JSON.stringify(envelope)).not.toContain('taxDecisionRef')
   })
 
+  it('accepts server-resolved buyer-market evidence for a membership trial preflight without exposing admission internals', async () => {
+    const serverResolvedAdmission = {
+      ...explicitMarketAdmission,
+      buyerMarketDeclaration: undefined,
+      buyerMarketResolution: {
+        marketCode: 'US-CA', evidenceType: 'EDGE_GEOLOCATION' as const,
+        evidenceStatus: 'SERVER_RESOLVED' as const, resolvedAt: '2026-12-05T08:00:00.000Z',
+      },
+    }
+    const response = await handleCommerceMarketEligibilityRequest(
+      new Request('https://luckread-w07.internal/commerce/market-eligibility?planId=plan_' + 'a'.repeat(64), {
+        headers: { 'X-LuckRead-Resolved-Buyer-Market': 'US-CA' },
+      }),
+      { resolveMarketAdmission: vi.fn(async () => serverResolvedAdmission) },
+    )
+    expect(response?.status).toBe(200)
+    const envelope = await parseResponse(response!)
+    expect(envelope.data).toMatchObject({ eligible: true, marketCode: 'US-CA' })
+    expect(JSON.stringify(envelope)).not.toContain('buyerMarketResolution')
+    expect(JSON.stringify(envelope)).not.toContain('reviewDecisionRef')
+  })
+
   it('requires trusted edge-resolved evidence for single-article offer eligibility', async () => {
     const offerId = 'aof_' + 'b'.repeat(64)
     const articleAdmission = {

@@ -2810,13 +2810,45 @@
       "path": "/v1/memberships/subscriptions/trial",
       "openapiPath": "/memberships/subscriptions/trial",
       "domain": "subscription_entitlement_payment",
-      "status": "DISCOVERED",
-      "featureIds": [],
-      "schemaRef": "",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "MON-004"
+      ],
+      "schemaRef": "contracts/openapi/v1/openapi.yaml",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/memberships/subscriptions/trial",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
-        "contracts/api/api-inventory.v1.json"
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/memberships/subscriptions/[[...segments]]/route.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-consent-postgres.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-postgres.ts",
+        "workers/W07-subscription-commerce/src/subscription-renewal-outcome-postgres.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-contract.ts"
+      ]
+    },
+    {
+      "operationId": "createSubscriptionTrialTerms",
+      "method": "POST",
+      "path": "/v1/memberships/subscriptions/trial/terms",
+      "openapiPath": "/memberships/subscriptions/trial/terms",
+      "domain": "subscription_entitlement_payment",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "MON-004"
+      ],
+      "schemaRef": "contracts/openapi/v1/openapi.yaml",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/memberships/subscriptions/trial/terms",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/memberships/subscriptions/[[...segments]]/route.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-consent-postgres.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W07-subscription-commerce/src/index.ts"
       ]
     },
     {
