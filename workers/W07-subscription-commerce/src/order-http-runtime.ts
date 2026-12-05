@@ -55,7 +55,8 @@ function hasExpectedBuyerMarketEvidence(
   articleSale: boolean,
   marketCode: string,
 ): boolean {
-  if (admission.marketCode !== marketCode) return false;
+  if (admission.marketCode !== marketCode ||
+      (admission.productType === 'PAID_ARTICLE') !== articleSale) return false;
   if (articleSale) {
     const resolution = admission.buyerMarketResolution;
     return !!resolution && resolution.marketCode === marketCode &&
@@ -115,8 +116,10 @@ function attachMarketAdmissionSnapshot(
     sellerEstablishmentCountry: admission.sellerEstablishmentCountry,
     sellerLegalForm: admission.sellerLegalForm,
     sellerTaxResidenceCountry: admission.sellerTaxResidenceCountry,
-    ...(admission.buyerMarketDeclaration ? { buyerMarketDeclaration: admission.buyerMarketDeclaration } : {}),
-    ...(admission.buyerMarketResolution ? { buyerMarketResolution: admission.buyerMarketResolution } : {}),
+    ...(admission.productType !== 'PAID_ARTICLE' && admission.buyerMarketDeclaration
+      ? { buyerMarketDeclaration: admission.buyerMarketDeclaration } : {}),
+    ...(admission.productType === 'PAID_ARTICLE' && admission.buyerMarketResolution
+      ? { buyerMarketResolution: admission.buyerMarketResolution } : {}),
   };
   return {
     ...priced,
