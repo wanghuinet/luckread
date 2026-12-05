@@ -565,11 +565,11 @@
       },
       "resource": {
         "class": "BOUNDED_COMPOSITION",
-        "d1ReadMax": 3,
-        "d1WriteMax": 1,
-        "d1ReadRowsMax": 8,
-        "d1WriteRowsMax": 1,
-        "rpcMax": 3,
+        "d1ReadMax": 16,
+        "d1WriteMax": 4,
+        "d1ReadRowsMax": 64,
+        "d1WriteRowsMax": 4,
+        "rpcMax": 4,
         "requestBodyBytesMax": 16384,
         "responseBytesMax": 32768
       },
@@ -630,7 +630,10 @@
         "explicit_server_issued_terms_hash_and_consent_id_required",
         "automatic_conversion_requires_explicit_user_acceptance",
         "trial_renewal_CAS_requires_matching_immutable_consent_snapshot_and_acceptance",
-        "consent_snapshot_binds_plan_version_price_currency_billing_interval_and_first_charge_timestamp"
+        "consent_snapshot_binds_plan_version_price_currency_billing_interval_and_first_charge_timestamp",
+        "buyer_market_must_be_rechecked_through_W07_W06_market_admission_before_new_trial_activation",
+        "accepted_trial_consent_replay_is_bound_to_the_exact_subscription_and_W06_audit_event",
+        "existing_TRIALING_replay_does_not_create_a_second_subscription_or_acceptance"
       ],
       "evidence": {
         "openapi": "PASS",
@@ -821,11 +824,11 @@
       },
       "resource": {
         "class": "BOUNDED_COMPOSITION",
-        "d1ReadMax": 2,
+        "d1ReadMax": 10,
         "d1WriteMax": 1,
-        "d1ReadRowsMax": 2,
+        "d1ReadRowsMax": 34,
         "d1WriteRowsMax": 1,
-        "rpcMax": 0,
+        "rpcMax": 3,
         "requestBodyBytesMax": 16384,
         "responseBytesMax": 8192
       },
@@ -872,7 +875,11 @@
         "server_resolves_active_public_creator_plan_and_current_immutable_version",
         "client_cannot_supply_price_currency_trial_duration_or_first_charge_time",
         "terms_snapshot_is_immutable_and_expires_after_five_minutes",
-        "no_trial_subscription_order_payment_intent_or_charge_is_created_by_terms_presentation"
+        "no_trial_subscription_order_payment_intent_or_charge_is_created_by_terms_presentation",
+        "v1_trial_is_limited_to_fixed_price_active_public_creator_plans",
+        "buyer_market_is_server_verified_through_existing_W07_W06_market_admission_before_terms_are_persisted",
+        "buyer_market_code_is_bound_into_immutable_terms_snapshot_and_terms_hash",
+        "trial_terms_replay_returns_the_exact_original_market_and_price_disclosure"
       ],
       "evidence": {
         "openapi": "PASS",
