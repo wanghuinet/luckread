@@ -135,3 +135,20 @@ The following is the verified state of this branch after reviewing the actual W0
 The TaxJar sandbox adapter and synthetic fixed-rate Demo adapter now accept an optional line-aligned array of integer-minor-unit discounts. Both validate array cardinality, safe-integer amounts, non-negative discounts, and that each line remains payable after discount. TaxJar forwards each validated discount to its sandbox `line_items[].discount` field while preserving the original gross order `amount`; the synthetic Demo adapter calculates its simulated tax on the net line basis. Both return the line discount in the priced-order result. Tests cover discounted tax bases and reject negative, full-value, and misaligned discounts.
 
 This is a **demo adapter capability only**. It does not connect coupon reservation to the W07 order path, does not establish a production tax authority, and does not authorize coupon checkout. The production gate in section 13 remains unchanged.
+
+## 15. Verified payment/refund integration map and current CI blocker
+
+A follow-up source trace has now mapped the existing W07 finance lifecycle rather than assuming coupon helpers are already connected:
+
+- `handleHyperswitchWebhookRequest` first delegates raw-body signature verification and durable provider receipt application to the existing refund, mandate, dispute, or payment PostgreSQL handlers. Only an applied/duplicate durable result proceeds to post-commit work.
+- The existing payment-success path issues the payment receipt, synchronizes renewal outcome, and for an initial membership purchase commits the existing founding reservation before membership fulfillment. The coupon `commitCouponRedemption` helper is **not** called by this webhook path.
+- The existing terminal-unpaid path releases only the founding reservation after the finance store has recorded a signed failed/cancelled/expired payment. The coupon `releaseCouponReservationAfterFinanceTerminal` helper is **not** called by this webhook path.
+- Refund and lost-dispute paths reconcile existing membership source grants. They do not currently identify or transition coupon reservations. V1's `NO_RESTORE` policy means a paid refund/chargeback must not increment coupon capacity; it still needs a coupon-linked finance audit/reconciliation record.
+- The coupon reservation helper requires a reservation ID, order ID, actor, request/correlation IDs and a W06 audit event ID for order attachment/redemption. The current webhook result path does not yet resolve that complete coupon context from the immutable D1-04 order snapshot and durable payment/order association. Do not call the helper with guessed identifiers or client-supplied metadata.
+- The current order pricing dependency is only installed behind the explicit demo-pricing gate. Its synthetic and TaxJar sandbox branches can now receive line discounts, but there is no admitted live tax authority in this order path. A discounted checkout must remain unavailable until the admitted tax provider can price the post-discount taxable basis and the resulting evidence is persisted with the immutable order snapshot.
+
+### Exact-head CI finding
+
+For PR #2475 head `6f72ccf1d792803bb7dd2794d6475fa8464ef2d5`, the exact-head check-runs include completed successes for the coupon/runtime-related checks, but `Neon D1-01 Full Local PostgreSQL 18 Rehearsal` failed in its W08 creator-schema verifier. The failure is the verifier's exact D1-01 table allowlist reporting six tables outside its registered W01/W02/W07/W08/shared-ledger list; the W08 owner-specific three-table checks had already run. This is a shared schema-inventory/gate issue, not evidence of a coupon SQL failure. It must be corrected at the schema-inventory owner and re-run on the new exact head; do not weaken the verifier or silently classify the failed rehearsal as green.
+
+**Checkpoint:** payment/refund source trace = VERIFIED; coupon-to-order pricing integration = OPEN; coupon payment/refund transitions = OPEN; live tax authority admission = BLOCKED; full PostgreSQL 18 rehearsal = BLOCKED by the W08 D1-01 allowlist finding. Production checkout remains disabled.
