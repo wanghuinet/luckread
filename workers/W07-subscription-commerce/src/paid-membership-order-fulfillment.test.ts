@@ -349,6 +349,14 @@ describe('paid membership order fulfillment', () => {
           marketCode: 'US', buyerMarketResolution: { marketCode: 'SG', evidenceType: 'EDGE_GEOLOCATION', evidenceStatus: 'SERVER_RESOLVED', resolvedAt: orderConfirmedAt },
         } }),
       } }),
+      fixture({ order: { amount_minor: 1200, total_minor: 1200 }, line: {
+        item_type: 'SINGLE_ARTICLE', item_ref: offerId, item_version: '1', unit_amount_minor: 1200,
+        line_total_minor: 1200, item_snapshot_json: JSON.stringify({ ...valid, luckreadMarketAdmission: {
+          marketCode: 'SG', productType: 'PAID_ARTICLE', buyerMarketDeclaration: {
+            marketCode: 'SG', evidenceType: 'BUYER_DECLARATION', evidenceStatus: 'DECLARED_UNVERIFIED', resolvedAt: orderConfirmedAt,
+          },
+        } }),
+      } }),
     ];
     for (const f of cases) {
       let grantCount = 0;
