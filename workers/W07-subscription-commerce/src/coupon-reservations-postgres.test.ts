@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import {
   CouponReservationError,
+  previewCouponReservation,
   releaseCouponReservationAfterFinanceTerminal,
   withActiveCouponReservationLock,
 } from './coupon-reservations-postgres.js'
@@ -52,6 +53,87 @@ function makePool(handler: (sql: string, values?: unknown[]) => Promise<{
 }
 
 describe('Phase 5B coupon reservation transaction safety', () => {
+  it('previews an authoritative published coupon without mutating capacity', async () => {
+    const db = makePool(async (sql) => {
+      if (sql.includes('FROM coupon_versions v INNER JOIN coupon_definitions d')) {
+        return { rows: [{
+          coupon_id: 'cpc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          issuer_type: 'CREATOR',
+          issuer_id: 'creator_rehearsal',
+          current_version: 2,
+          status: 'PUBLISHED',
+          coupon_version: 2,
+          creator_id: 'creator_rehearsal',
+          product_type: 'MEMBERSHIP_PLAN',
+          scope_ref: 'plan_rehearsal',
+          currency: 'USD',
+          discount_method: 'FIXED_AMOUNT',
+          fixed_amount_minor: 200,
+          percentage_basis_points: null,
+          minimum_subtotal_minor: 500,
+          maximum_redemptions: 100,
+          per_buyer_limit: 1,
+          eligible_buyer_rules_json: {},
+          refund_policy: 'NO_RESTORE',
+          starts_at: '2026-12-01T00:00:00.000Z',
+          ends_at: '2027-01-01T00:00:00.000Z',
+        }] }
+      }
+      return { rows: [], rowCount: 0 }
+    })
+    const quote = await previewCouponReservation(db.pool, {
+      couponCode: 'LR' + 'A'.repeat(48),
+      buyerId: 'buyer_rehearsal',
+      creatorId: 'creator_rehearsal',
+      productType: 'MEMBERSHIP_PLAN',
+      itemRef: 'plan_rehearsal',
+      currency: 'USD',
+      subtotalMinor: 2000,
+      marketCode: 'US-CA',
+      now: new Date('2026-12-06T00:00:00.000Z'),
+    })
+    expect(quote).toMatchObject({
+      couponId: 'cpc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      couponVersion: 2,
+      issuerType: 'CREATOR',
+      productType: 'MEMBERSHIP_PLAN',
+      itemRef: 'plan_rehearsal',
+      currency: 'USD',
+      discountMethod: 'FIXED_AMOUNT',
+      discountValue: 200,
+      subtotalMinor: 2000,
+      discountMinor: 200,
+      marketCode: 'US-CA',
+    })
+    expect(db.calls.some((call) => call.sql === 'BEGIN' || /INSERT INTO|UPDATE /.test(call.sql))).toBe(false)
+  })
+
+  it('fails closed when the published coupon quote does not match product scope', async () => {
+    const db = makePool(async (sql) => sql.includes('FROM coupon_versions v INNER JOIN coupon_definitions d')
+      ? { rows: [{
+          coupon_id: 'cpc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          issuer_type: 'CREATOR', issuer_id: 'creator_rehearsal', current_version: 2, status: 'PUBLISHED',
+          coupon_version: 2, creator_id: 'creator_rehearsal', product_type: 'MEMBERSHIP_PLAN',
+          scope_ref: 'different_plan', currency: 'USD', discount_method: 'FIXED_AMOUNT',
+          fixed_amount_minor: 200, percentage_basis_points: null, minimum_subtotal_minor: 500,
+          maximum_redemptions: 100, per_buyer_limit: 1, eligible_buyer_rules_json: {},
+          refund_policy: 'NO_RESTORE', starts_at: '2026-12-01T00:00:00.000Z', ends_at: '2027-01-01T00:00:00.000Z',
+        }] }
+      : { rows: [], rowCount: 0 })
+    await expect(previewCouponReservation(db.pool, {
+      couponCode: 'LR' + 'A'.repeat(48),
+      buyerId: 'buyer_rehearsal',
+      creatorId: 'creator_rehearsal',
+      productType: 'MEMBERSHIP_PLAN',
+      itemRef: 'plan_rehearsal',
+      currency: 'USD',
+      subtotalMinor: 2000,
+      marketCode: 'US-CA',
+      now: new Date('2026-12-06T00:00:00.000Z'),
+    })).rejects.toMatchObject({ code: 'COUPON_NOT_AVAILABLE' })
+    expect(db.calls.some((call) => /INSERT INTO|UPDATE /.test(call.sql))).toBe(false)
+  })
+
   it('holds the D1-01 reservation lock across payment-attempt creation', async () => {
     const db = makePool(async (sql) => {
       if (sql.includes('FROM coupon_reservations') && sql.includes('FOR UPDATE')) {
