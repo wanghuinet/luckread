@@ -2999,6 +2999,21 @@
       "x-luckread-source": "contracts/api/commerce-operation-policy.v1.json"
     },
     {
+      "operationId": "createSubscriptionTrialTerms",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "subscription.create"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": true,
+      "stateMachine": "none",
+      "x-luckread-contract-status": "CONTRACTED_PARTIAL",
+      "x-luckread-source": "contracts/api/commerce-operation-policy.v1.json"
+    },
+    {
       "operationId": "createMessageRequest",
       "auth": {
         "mode": "authenticated"
