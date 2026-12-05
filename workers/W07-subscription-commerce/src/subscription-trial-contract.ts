@@ -39,7 +39,7 @@ export type TrialSubscriptionRow = Readonly<{
 }>;
 
 export type TrialEnv = Readonly<{ W06_GOVERNANCE?: Fetcher }>;
-export type TrialDependencies = Readonly<{ now?: () => Date }>;
+export type TrialDependencies = Readonly<{ now?: () => Date; expectedPlanVersion?: number }>;
 
 export function iso(date: Date): string {
   if (!(date instanceof Date) || !Number.isFinite(date.getTime())) {
