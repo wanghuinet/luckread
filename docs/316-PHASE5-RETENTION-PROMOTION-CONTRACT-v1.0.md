@@ -53,7 +53,7 @@ The Phase 5 umbrella is delivered through three cohesive vertical slices. They s
 ### 5A — Trial disclosure and conversion consent
 
 - Preserve the existing plan-version `trialPeriodDays`, one-trial-per-subscriber/creator rule, W06 audit, `FREE_TRIAL` Grant and W07 renewal state machine.
-- Before trial activation, return and persist a server-generated immutable consent snapshot bound to subscriber, creator, plan ID/version, trial duration, trial end, first paid amount, currency, billing interval, first charge date/time, renewal cadence and cancellation method.
+- Before trial activation, return and persist a server-generated immutable consent snapshot bound to subscriber, creator, plan ID/version, trial duration, trial end, first paid plan amount before tax, currency, billing interval, first charge date/time, renewal cadence, tax treatment/disclosure and cancellation method. Applicable taxes are calculated at charge time using the verified billing jurisdiction; do not label the pre-tax plan amount as a tax-inclusive total.
 - The user must explicitly accept automatic conversion and the exact first paid terms. A generic checkbox, stale plan page, saved payment method or client-supplied price is not sufficient evidence by itself.
 - The consent record must include a stable consent ID, accepted terms hash/version, server timestamp, authenticated actor, request/correlation IDs and idempotency reference. It must be append-only and linked to the subscription.
 - No Order, PaymentIntent, immediate charge or paid Grant is created at trial start.
