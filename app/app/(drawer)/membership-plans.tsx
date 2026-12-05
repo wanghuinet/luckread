@@ -89,19 +89,25 @@ function isSubscriptionTrialTerms(value: unknown): value is SubscriptionTrialTer
   return typeof item.consentId === 'string' && /^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(item.consentId) &&
     typeof item.termsHash === 'string' && /^[a-f0-9]{64}$/.test(item.termsHash) &&
     typeof item.planId === 'string' && /^plan_[a-f0-9]{64}$/.test(item.planId) &&
+    typeof item.planName === 'string' && item.planName.length > 0 &&
+    typeof item.subscriberId === 'string' && item.subscriberId.length > 0 &&
     typeof item.buyerMarketCode === 'string' && /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(item.buyerMarketCode) &&
     typeof item.trialPeriodDays === 'number' && Number.isSafeInteger(item.trialPeriodDays) && item.trialPeriodDays >= 1 && item.trialPeriodDays <= 30 &&
     typeof item.trialStartsAt === 'string' && Number.isFinite(Date.parse(item.trialStartsAt)) &&
     typeof item.trialEndsAt === 'string' && Number.isFinite(Date.parse(item.trialEndsAt)) &&
+    Date.parse(item.trialEndsAt) > Date.parse(item.trialStartsAt) &&
     item.firstChargeAt === item.trialEndsAt &&
     typeof item.firstChargeAmountMinor === 'number' && Number.isSafeInteger(item.firstChargeAmountMinor) && item.firstChargeAmountMinor > 0 &&
     item.firstChargeAmountBasis === 'PRE_TAX' &&
     typeof item.firstChargeTaxDisclosure === 'string' && item.firstChargeTaxDisclosure.length > 0 &&
     typeof item.currency === 'string' && /^[A-Z]{3}$/.test(item.currency) &&
     (item.billingInterval === 'MONTHLY' || item.billingInterval === 'YEARLY') &&
+    item.renewalCadence === item.billingInterval &&
     item.automaticConversion === true &&
     typeof item.cancellationMethod === 'string' && item.cancellationMethod.length > 0 &&
+    typeof item.presentedAt === 'string' && Number.isFinite(Date.parse(item.presentedAt)) &&
     typeof item.expiresAt === 'string' && Number.isFinite(Date.parse(item.expiresAt)) &&
+    Date.parse(item.expiresAt) > Date.parse(item.presentedAt) &&
     typeof item.replayed === 'boolean';
 }
 
@@ -599,7 +605,10 @@ export default function MembershipPlansScreen() {
       }
       const terms = unwrapApiData<unknown>(result.data);
       if (!isSubscriptionTrialTerms(terms) || terms.planId !== item.planId ||
-          terms.buyerMarketCode !== buyerMarketCode || Date.parse(terms.expiresAt) <= Date.now()) {
+          terms.planVersion !== item.planVersion || terms.planName !== item.name ||
+          terms.subscriberId !== purchaseViewerId || terms.trialPeriodDays !== item.trialPeriodDays ||
+          terms.firstChargeAmountMinor !== item.priceMinor || terms.buyerMarketCode !== buyerMarketCode ||
+          Date.parse(terms.expiresAt) <= Date.now()) {
         throw new Error('试用条款无效或已过期，请重新获取。');
       }
       setTrialTerms(terms);
