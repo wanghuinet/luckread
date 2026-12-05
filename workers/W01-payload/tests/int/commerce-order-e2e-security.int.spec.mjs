@@ -418,6 +418,18 @@ describe('PAY-002 W01 -> W07 -> W06 create/read security E2E', () => {
     ]))
   })
 
+  it('rejects a buyer market assertion that differs from trusted Cloudflare edge geolocation before W07', async () => {
+    const response = await POST(postRequest({
+      buyerMarketCode: 'SG',
+      items: [{ itemRef: planA, quantity: 1 }],
+    }, 'e2e_market_mismatch_001'))
+    expect(response.status).toBe(400)
+    expect(await response.json()).toMatchObject({ error: { code: 'BUYER_MARKET_MISMATCH' } })
+    expect(harness.w07Requests).toHaveLength(0)
+    expect(harness.orders.size).toBe(0)
+    expect(harness.auditEvents.size).toBe(0)
+  })
+
   it('rejects malformed JSON, missing keys, unknown fields, price spoofing and unavailable offers before audit/persistence', async () => {
     const malformed = new Request('https://www.luckread.com/api/v1/commerce/orders', {
       method: 'POST',
