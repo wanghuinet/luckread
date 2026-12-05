@@ -29,7 +29,8 @@ describe('Phase 5B coupon API and cross-worker contract', () => {
     expect(createRoute.indexOf('callW06CouponOperationAudit')).toBeLessThan(
       createRoute.indexOf('const w07Response = await callW07Subscription'),
     )
-    expect(createRoute).toContain("eventId: 'evt_coupon_created_' + couponId")
+    expect(createRoute).toContain("const eventId = 'evt_coupon_created_' + couponId")
+    expect(createRoute).toContain("eventId,\n          targetType: 'Coupon'")
     expect(createRoute).toContain("action?: unknown }).action !== 'coupon.definition.create_requested'")
     expect(createRoute).not.toContain('couponCode:')
     expect(w06Client).toContain("'/internal/audit-events/coupon-operation'")
