@@ -311,7 +311,7 @@ async function forward(request: Request, context: RouteContext): Promise<Respons
           return errorResponse(412, 'PRECONDITION_FAILED', 'Subscription version does not match')
         }
       }
-      const denied = isTrialStart
+      const denied = isTrialStart || isTrialTerms
         ? await authorizeSubscriptionCreate(request, principal.userId, (body as { planId: string }).planId)
         : isSubscriptionLifecycle
           ? await authorizeSubscriptionLifecycle(
