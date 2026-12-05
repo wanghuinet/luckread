@@ -70,6 +70,7 @@ BEGIN
     FROM membership_trial_consent_acceptances
    WHERE acceptance_id = 'tca_' || repeat('e', 32)
      AND subscription_id = 'sub_' || repeat('f', 64)
+     AND w06_audit_event_id = 'evt_subscription_trial_started_' || 'sub_' || repeat('f', 64)
      AND request_id = 'req_trial_consent_verify'
      AND correlation_id = 'corr_trial_consent_verify';
 
