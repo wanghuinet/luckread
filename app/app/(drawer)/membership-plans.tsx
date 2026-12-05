@@ -599,6 +599,9 @@ export default function MembershipPlansScreen() {
       );
       if (!isCurrentViewer()) return;
       if (!result.response.ok) {
+        if (result.response.status === 412) {
+          throw new Error('该账单地区尚未完成服务器核验，暂不能开启会自动转换为付费订阅的试用。');
+        }
         throw new Error(result.error?.message || getApiErrorMessage(
           result.data, '当前市场暂不支持此方案的免费试用。', result.response.status,
         ));
@@ -650,6 +653,9 @@ export default function MembershipPlansScreen() {
       );
       if (!isCurrentViewer()) return;
       if (!result.response.ok) {
+        if (result.response.status === 412) {
+          throw new Error('账单地区的服务器市场核验未通过，试用尚未开通。');
+        }
         throw new Error(result.error?.message || getApiErrorMessage(
           result.data, '试用开通失败，请检查条款有效期后重试。', result.response.status,
         ));
