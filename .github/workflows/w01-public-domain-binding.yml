@@ -42,9 +42,12 @@ jobs:
           node - <<'NODE'
           const fs = require('fs')
           const source = fs.readFileSync('.github/workflows/w01-public-domain-binding.yml', 'utf8')
-          const found = [...source.matchAll(/^\\s+attach "([^\\"]+)"$/gm)].map(x => x[1])
           const expected = ['luckread.com','api.luckread.com','www.luckread.com','sso.luckread.com','mp.luckread.com','img.luckread.com','video.luckread.com']
-          if (JSON.stringify(found) !== JSON.stringify(expected)) throw new Error('W01 domain allowlist changed unexpectedly')
+          for (const hostname of expected) {
+            if (!source.includes(`attach "${hostname}"`)) throw new Error('Missing approved W01 hostname: ' + hostname)
+          }
+          const attached = source.match(/attach "[^"]+"/g) || []
+          if (attached.length !== expected.length) throw new Error('Unexpected W01 hostname was added')
           console.log('W01_PUBLIC_DOMAIN_ALLOWLIST_VALID')
           NODE
 
