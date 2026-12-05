@@ -2799,13 +2799,36 @@
       "path": "/v1/memberships/subscriptions/trial",
       "openapiPath": "/memberships/subscriptions/trial",
       "domain": "subscription_entitlement_payment",
-      "status": "DISCOVERED",
+      "status": "CONTRACTED_PARTIAL",
       "featureIds": [],
       "schemaRef": "",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/memberships/subscriptions/trial",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
-        "contracts/api/api-inventory.v1.json"
+        "contracts/api/api-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/memberships/subscriptions/[[...segments]]/route.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-consent-postgres.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-postgres.ts",
+        "workers/W07-subscription-commerce/src/subscription-renewal-outcome-postgres.ts"
+      ]
+    },
+    {
+      "operationId": "createSubscriptionTrialTerms",
+      "method": "POST",
+      "path": "/v1/memberships/subscriptions/trial/terms",
+      "openapiPath": "/memberships/subscriptions/trial/terms",
+      "domain": "subscription_entitlement_payment",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "MON-013"
+      ],
+      "schemaRef": "contracts/openapi/v1/openapi.yaml#/paths/~1memberships~1subscriptions~1trial~1terms",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/memberships/subscriptions/trial/terms",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "workers/W01-payload/src/app/api/v1/memberships/subscriptions/[[...segments]]/route.ts",
+        "workers/W07-subscription-commerce/src/subscription-trial-consent-postgres.ts"
       ]
     },
     {
