@@ -263,7 +263,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-single-article-order-line-type.sql",
-        "gitBlobSha1": "025f2966166fe8983630aa37999439bc9a771dee"
+        "gitBlobSha1": "a0d8ddcec1db48da32bedd95b83ffbd4a7fafdb6"
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
