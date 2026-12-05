@@ -1,0 +1,178 @@
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { sha256BytesToHex } from '../../W10-async/src/canonical-json-idempotency.js'
+import { addTrialDays, parsePlanId } from './subscription-trial-contract.js'
+import { SubscriptionRuntimeError, validateIdempotencyKey, validatePrincipal } from './subscription-runtime.js'
+
+type TrialTermsRow = {
+  consent_id: string
+  subscriber_id: string
+  creator_id: string
+  plan_id: string
+  plan_version: number
+  trial_period_days: number
+  billing_interval: 'MONTHLY' | 'YEARLY'
+  price_minor: number
+  currency: string
+  trial_started_at: string
+  trial_ends_at: string
+  terms_hash: string
+  presented_at: string
+  expires_at: string
+}
+
+const unavailable = (): never => { throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503) }
+
+const iso = (value: Date): string => {
+  if (!(value instanceof Date) || !Number.isFinite(value.getTime())) unavailable()
+  return value.toISOString()
+}
+
+async function digest(value: string): Promise<string> {
+  try { return await sha256BytesToHex(new TextEncoder().encode(value)) } catch { return unavailable() }
+}
+
+function exactObject(input: unknown, keys: string[]): Record<string, unknown> {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
+  const value = input as Record<string, unknown>
+  if (Object.keys(value).length !== keys.length || Object.keys(value).some((key) => !keys.includes(key))) {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
+  return value
+}
+
+export async function createTrialTermsPostgres(
+  pool: W07WebhookPostgresPool,
+  subscriberIdInput: string,
+  input: unknown,
+  dependencies: Readonly<{ now?: () => Date; createId?: () => string }> = {},
+) {
+  const subscriberId = validatePrincipal(subscriberIdInput)
+  const planId = parsePlanId(input)
+  const now = iso((dependencies.now ?? (() => new Date()))())
+  let plan: {
+    plan_id: string; owner_id: string; current_version: number; name: string
+    billing_interval: 'MONTHLY' | 'YEARLY'; price_minor: number; currency: string; trial_period_days: number
+  } | null
+  try {
+    const result = await pool.query(
+      `SELECT p.plan_id, p.owner_id, p.current_version, v.name, v.billing_interval,
+        v.price_minor, v.currency, v.trial_period_days
+      FROM membership_plans p
+      INNER JOIN membership_plan_versions v
+        ON v.plan_id = p.plan_id AND v.plan_version = p.current_version
+      WHERE p.plan_id = $1 AND p.owner_type = 'CREATOR'
+        AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC'
+      LIMIT 1`,
+      [planId],
+    )
+    plan = (result.rows[0] as typeof plan) ?? null
+  } catch { return unavailable() }
+  if (!plan || !plan.owner_id || !Number.isSafeInteger(plan.current_version) ||
+      !Number.isSafeInteger(plan.trial_period_days) || plan.trial_period_days < 1 ||
+      plan.trial_period_days > 30 || !Number.isSafeInteger(plan.price_minor) ||
+      plan.price_minor < 1 || !/^[A-Z]{3}$/.test(plan.currency) ||
+      !['MONTHLY', 'YEARLY'].includes(plan.billing_interval)) {
+    throw new SubscriptionRuntimeError('INVALID_STATE', 409)
+  }
+  const trialEndsAt = addTrialDays(now, plan.trial_period_days)
+  const expiresAt = iso(new Date(Date.parse(now) + 5 * 60_000))
+  const terms = {
+    subscriberId, creatorId: plan.owner_id, planId: plan.plan_id, planVersion: plan.current_version,
+    planName: plan.name, trialPeriodDays: plan.trial_period_days, trialStartsAt: now,
+    trialEndsAt, firstChargeAt: trialEndsAt, firstChargeAmountMinor: plan.price_minor,
+    currency: plan.currency, billingInterval: plan.billing_interval,
+    renewalCadence: plan.billing_interval, automaticConversion: true,
+    cancellationMethod: 'Cancel in LuckRead membership settings before the first charge',
+    presentedAt: now, expiresAt,
+  }
+  const termsHash = await digest(JSON.stringify(terms))
+  const consentId = 'trc_' + (dependencies.createId ?? (() => crypto.randomUUID().replaceAll('-', '')))()
+  try {
+    await pool.query(
+      `INSERT INTO membership_trial_consent_snapshots
+        (consent_id, subscriber_id, creator_id, plan_id, plan_version, trial_period_days,
+         billing_interval, price_minor, currency, trial_started_at, trial_ends_at,
+         terms_hash, terms_json, presented_at, expires_at, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::timestamptz,$11::timestamptz,
+         $12,$13,$14::timestamptz,$15::timestamptz,$14::timestamptz)`,
+      [consentId, subscriberId, plan.owner_id, plan.plan_id, plan.current_version,
+        plan.trial_period_days, plan.billing_interval, plan.price_minor, plan.currency,
+        now, trialEndsAt, termsHash, JSON.stringify(terms), now, expiresAt],
+    )
+  } catch { return unavailable() }
+  return { consentId, termsHash, ...terms }
+}
+
+export async function acceptTrialTermsPostgres(
+  pool: W07WebhookPostgresPool,
+  subscriberIdInput: string,
+  input: unknown,
+  idempotencyKeyInput: string | null,
+  dependencies: Readonly<{ now?: () => Date }> = {},
+) {
+  const subscriberId = validatePrincipal(subscriberIdInput)
+  const body = exactObject(input, ['planId', 'consentId', 'termsHash', 'acceptAutoConversion'])
+  if (typeof body.planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(body.planId) ||
+      typeof body.consentId !== 'string' || !/^trc_[a-f0-9-]{36}$/.test(body.consentId) ||
+      typeof body.termsHash !== 'string' || !/^[a-f0-9]{64}$/.test(body.termsHash) ||
+      body.acceptAutoConversion !== true) {
+    throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+  }
+  const idempotencyKey = validateIdempotencyKey(idempotencyKeyInput)
+  const idempotencyHash = await digest('trial-consent-accept-v1\u0000' + subscriberId + '\u0000' + idempotencyKey)
+  const now = iso((dependencies.now ?? (() => new Date()))())
+  try {
+    const replay = await pool.query(
+      `SELECT a.consent_id, a.terms_hash, s.plan_id, s.plan_version, s.trial_started_at,
+        s.trial_ends_at
+       FROM membership_trial_consent_acceptances a
+       INNER JOIN membership_trial_consent_snapshots s ON s.consent_id = a.consent_id
+       WHERE a.subscriber_id = $1 AND a.idempotency_key_hash = $2 LIMIT 1`,
+      [subscriberId, idempotencyHash],
+    )
+    if (replay.rows[0]) {
+      const row = replay.rows[0] as Record<string, unknown>
+      if (row.consent_id !== body.consentId || row.terms_hash !== body.termsHash || row.plan_id !== body.planId) {
+        throw new SubscriptionRuntimeError('CONFLICT', 409)
+      }
+      return {
+        consentId: String(row.consent_id), planId: String(row.plan_id),
+        planVersion: Number(row.plan_version), trialStartedAt: String(row.trial_started_at),
+        trialEndsAt: String(row.trial_ends_at), replayed: true,
+      }
+    }
+    const snapshot = await pool.query(
+      `SELECT s.consent_id, s.plan_id, s.plan_version, s.trial_started_at, s.trial_ends_at,
+        s.terms_hash
+       FROM membership_trial_consent_snapshots s
+       INNER JOIN membership_plans p ON p.plan_id = s.plan_id
+         AND p.current_version = s.plan_version AND p.status = 'ACTIVE' AND p.visibility = 'PUBLIC'
+       WHERE s.consent_id = $1 AND s.subscriber_id = $2 AND s.plan_id = $3
+         AND s.terms_hash = $4 AND s.expires_at > $5::timestamptz
+       LIMIT 1`,
+      [body.consentId, subscriberId, body.planId, body.termsHash, now],
+    )
+    const row = snapshot.rows[0] as Record<string, unknown> | undefined
+    if (!row) throw new SubscriptionRuntimeError('CONFLICT', 409)
+    await pool.query(
+      `INSERT INTO membership_trial_consent_acceptances
+        (acceptance_id, consent_id, subscriber_id, plan_id, terms_hash, accepted_at, idempotency_key_hash)
+       VALUES ($1,$2,$3,$4,$5,$6::timestamptz,$7)`,
+      ['tca_' + crypto.randomUUID().replaceAll('-', ''), body.consentId, subscriberId,
+        body.planId, body.termsHash, now, idempotencyHash],
+    )
+    return {
+      consentId: String(row.consent_id), planId: String(row.plan_id),
+      planVersion: Number(row.plan_version), trialStartedAt: String(row.trial_started_at),
+      trialEndsAt: String(row.trial_ends_at), replayed: false,
+    }
+  } catch (error) {
+    if (error instanceof SubscriptionRuntimeError) throw error
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '') : ''
+    if (code === '23505') throw new SubscriptionRuntimeError('CONFLICT', 409)
+    return unavailable()
+  }
+}
