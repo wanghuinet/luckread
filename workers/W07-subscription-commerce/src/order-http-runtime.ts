@@ -32,16 +32,43 @@ import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdicti
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & { HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string } };
 
 type CommerceOrderMarketAdmission = ActiveCreatorMarketAdmission & Readonly<{
-  /** Buyer market is the buyer-declared billing market validated by W01; it is not proof of residence or tax status. */
-  buyerMarketDeclaration: Readonly<{
+  /** Membership market is a buyer-declared billing market, not proof of residence or tax status. */
+  buyerMarketDeclaration?: Readonly<{
     marketCode: string;
     evidenceType: 'BUYER_DECLARATION';
     evidenceStatus: 'DECLARED_UNVERIFIED';
     resolvedAt: string;
   }>;
+  /** Article market is resolved by W01 from trusted Cloudflare edge geolocation. */
+  buyerMarketResolution?: Readonly<{
+    marketCode: string;
+    evidenceType: 'EDGE_GEOLOCATION';
+    evidenceStatus: 'SERVER_RESOLVED';
+    resolvedAt: string;
+  }>;
   /** Exact immutable item snapshot whose rights and buyer territory were verified before pricing. */
   resolvedItems?: ResolvedCommerceOrderItems;
 }>;
+
+function hasExpectedBuyerMarketEvidence(
+  admission: CommerceOrderMarketAdmission,
+  articleSale: boolean,
+  marketCode: string,
+): boolean {
+  if (admission.marketCode !== marketCode) return false;
+  if (articleSale) {
+    const resolution = admission.buyerMarketResolution;
+    return !!resolution && resolution.marketCode === marketCode &&
+      resolution.evidenceType === 'EDGE_GEOLOCATION' &&
+      resolution.evidenceStatus === 'SERVER_RESOLVED' &&
+      typeof resolution.resolvedAt === 'string' && Number.isFinite(Date.parse(resolution.resolvedAt));
+  }
+  const declaration = admission.buyerMarketDeclaration;
+  return !!declaration && declaration.marketCode === marketCode &&
+    declaration.evidenceType === 'BUYER_DECLARATION' &&
+    declaration.evidenceStatus === 'DECLARED_UNVERIFIED' &&
+    typeof declaration.resolvedAt === 'string' && Number.isFinite(Date.parse(declaration.resolvedAt));
+}
 
 type OrderRuntimeDependencies = Readonly<{
   createOrder?: typeof createCommerceOrder;
@@ -89,6 +116,7 @@ function attachMarketAdmissionSnapshot(
     sellerLegalForm: admission.sellerLegalForm,
     sellerTaxResidenceCountry: admission.sellerTaxResidenceCountry,
     ...(admission.buyerMarketDeclaration ? { buyerMarketDeclaration: admission.buyerMarketDeclaration } : {}),
+    ...(admission.buyerMarketResolution ? { buyerMarketResolution: admission.buyerMarketResolution } : {}),
   };
   return {
     ...priced,
@@ -242,11 +270,8 @@ export async function handleCommerceMarketEligibilityRequest(
     const admission = await dependencies.resolveMarketAdmission({
       items: [{ itemRef, quantity: 1 }],
     });
-    const declaration = admission.buyerMarketDeclaration;
-    if (admission.marketCode !== buyerMarketCode || !declaration ||
-        declaration.marketCode !== buyerMarketCode ||
-        declaration.evidenceType !== 'BUYER_DECLARATION' ||
-        declaration.evidenceStatus !== 'DECLARED_UNVERIFIED') {
+    const articleSale = offerId !== null;
+    if (!hasExpectedBuyerMarketEvidence(admission, articleSale, buyerMarketCode)) {
       return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Market eligibility could not be verified');
     }
     return Response.json({
@@ -323,13 +348,13 @@ export async function handleCommerceOrderRequest(
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
         }
         const marketAdmission = await dependencies.resolveMarketAdmission(validatedRequest);
-        // Defense in depth: the admission and its immutable declaration snapshot
-        // must be for the exact server-injected W01 market, never a body/browser value.
-        const declaration = marketAdmission.buyerMarketDeclaration;
-        if (marketAdmission.marketCode !== buyerMarketCode || !declaration ||
-            declaration.marketCode !== buyerMarketCode ||
-            declaration.evidenceType !== 'BUYER_DECLARATION' ||
-            declaration.evidenceStatus !== 'DECLARED_UNVERIFIED') {
+        // Membership retains buyer-declaration semantics; single-article sales
+        // require W01's trusted edge-resolved market evidence.
+        if (!hasExpectedBuyerMarketEvidence(
+          marketAdmission,
+          marketAdmission.productType === 'PAID_ARTICLE',
+          buyerMarketCode,
+        )) {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);
         }
         if (!dependencies.resolvePricing) {
