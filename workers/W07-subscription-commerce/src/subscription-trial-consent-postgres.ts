@@ -36,7 +36,7 @@ export async function createTrialTermsPostgres(
   const subscriberId = validatePrincipal(subscriberIdInput)
   const planId = parsePlanId(input)
   const idempotencyKey = validateIdempotencyKey(idempotencyKeyInput)
-  const idempotencyHash = await digest('trial-terms-present-v1\\u0000' + subscriberId + '\\u0000' + idempotencyKey)
+  const idempotencyHash = await digest('trial-terms-present-v1\u0000' + subscriberId + '\u0000' + idempotencyKey)
   const now = iso((dependencies.now ?? (() => new Date()))())
   let plan: {
     plan_id: string; owner_id: string; current_version: number; name: string
