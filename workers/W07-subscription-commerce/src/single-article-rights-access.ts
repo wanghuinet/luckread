@@ -17,9 +17,9 @@ type ArticlePurchaseSnapshot = Readonly<{
   luckreadMarketAdmission: Readonly<{
     marketCode: string;
     productType: 'PAID_ARTICLE';
-    buyerMarketDeclaration: Readonly<{
-      marketCode: string; evidenceType: 'BUYER_DECLARATION';
-      evidenceStatus: 'DECLARED_UNVERIFIED'; resolvedAt: string;
+    buyerMarketResolution: Readonly<{
+      marketCode: string; evidenceType: 'EDGE_GEOLOCATION';
+      evidenceStatus: 'SERVER_RESOLVED'; resolvedAt: string;
     }>;
   }>;
 }>
@@ -34,8 +34,8 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
   const admission = value.luckreadMarketAdmission;
   const marketAdmission = admission && typeof admission === 'object' && !Array.isArray(admission)
     ? admission as Record<string, unknown> : null;
-  const declaration = marketAdmission?.buyerMarketDeclaration && typeof marketAdmission.buyerMarketDeclaration === 'object' && !Array.isArray(marketAdmission.buyerMarketDeclaration)
-    ? marketAdmission.buyerMarketDeclaration as Record<string, unknown> : null;
+  const declaration = marketAdmission?.buyerMarketResolution && typeof marketAdmission.buyerMarketResolution === 'object' && !Array.isArray(marketAdmission.buyerMarketResolution)
+    ? marketAdmission.buyerMarketResolution as Record<string, unknown> : null;
   const buyerMarketCode = marketAdmission?.marketCode;
   const productType = marketAdmission?.productType;
   if (!bounded(value.offerId) || !/^aof_[a-f0-9]{64}$/.test(value.offerId) ||
@@ -52,7 +52,7 @@ function parsePurchaseSnapshot(raw: unknown, contentId: string, creatorId: strin
       new Set(value.territoryCodes).size !== value.territoryCodes.length ||
       typeof buyerMarketCode !== 'string' || !isCatalogMarketCode(buyerMarketCode) || productType !== 'PAID_ARTICLE' ||
       !declaration || declaration.marketCode !== buyerMarketCode ||
-      declaration.evidenceType !== 'BUYER_DECLARATION' || declaration.evidenceStatus !== 'DECLARED_UNVERIFIED' ||
+      declaration.evidenceType !== 'EDGE_GEOLOCATION' || declaration.evidenceStatus !== 'SERVER_RESOLVED' ||
       typeof declaration.resolvedAt !== 'string' || !Number.isFinite(Date.parse(declaration.resolvedAt)) ||
       (!value.territoryCodes.includes(buyerMarketCode) && !value.territoryCodes.includes(buyerMarketCode.split('-')[0]) && !value.territoryCodes.includes('WORLDWIDE'))) return null
   return value as unknown as ArticlePurchaseSnapshot
