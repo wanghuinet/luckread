@@ -83,6 +83,33 @@ function isMembershipPlanPage(value: unknown): value is ActiveMembershipPlanPage
       : page.nextCursor === null);
 }
 
+function isSubscriptionTrialTerms(value: unknown): value is SubscriptionTrialTerms {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.consentId === 'string' && /^trc_(?:[a-f0-9]{32}|[a-f0-9-]{36})$/.test(item.consentId) &&
+    typeof item.termsHash === 'string' && /^[a-f0-9]{64}$/.test(item.termsHash) &&
+    typeof item.planId === 'string' && /^plan_[a-f0-9]{64}$/.test(item.planId) &&
+    typeof item.buyerMarketCode === 'string' && /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(item.buyerMarketCode) &&
+    typeof item.trialPeriodDays === 'number' && Number.isSafeInteger(item.trialPeriodDays) && item.trialPeriodDays >= 1 && item.trialPeriodDays <= 30 &&
+    typeof item.trialStartsAt === 'string' && Number.isFinite(Date.parse(item.trialStartsAt)) &&
+    typeof item.trialEndsAt === 'string' && Number.isFinite(Date.parse(item.trialEndsAt)) &&
+    item.firstChargeAt === item.trialEndsAt &&
+    typeof item.firstChargeAmountMinor === 'number' && Number.isSafeInteger(item.firstChargeAmountMinor) && item.firstChargeAmountMinor > 0 &&
+    item.firstChargeAmountBasis === 'PRE_TAX' &&
+    typeof item.firstChargeTaxDisclosure === 'string' && item.firstChargeTaxDisclosure.length > 0 &&
+    typeof item.currency === 'string' && /^[A-Z]{3}$/.test(item.currency) &&
+    (item.billingInterval === 'MONTHLY' || item.billingInterval === 'YEARLY') &&
+    item.automaticConversion === true &&
+    typeof item.cancellationMethod === 'string' && item.cancellationMethod.length > 0 &&
+    typeof item.expiresAt === 'string' && Number.isFinite(Date.parse(item.expiresAt)) &&
+    typeof item.replayed === 'boolean';
+}
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN') : '—';
+}
+
 function formatPrice(priceMinor: number, currency: string): string {
   if (priceMinor === 0) return '免费';
   try {
@@ -289,6 +316,10 @@ export default function MembershipPlansScreen() {
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState('');
   const [purchaseMessage, setPurchaseMessage] = useState('');
+  const [trialTerms, setTrialTerms] = useState<SubscriptionTrialTerms | null>(null);
+  const [trialPlanName, setTrialPlanName] = useState('');
+  const [trialConsent, setTrialConsent] = useState(false);
+  const trialAcceptanceKeysRef = useRef(new Map<string, string>());
   const [buyerMarketCode, setBuyerMarketCode] = useState('');
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -300,6 +331,10 @@ export default function MembershipPlansScreen() {
       setBusyPlanId(null);
       setPurchaseMessage('');
       setBuyerMarketCode('');
+      setTrialTerms(null);
+      setTrialPlanName('');
+      setTrialConsent(false);
+      trialAcceptanceKeysRef.current.clear();
     }
   }, [viewerId]);
 
