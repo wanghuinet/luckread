@@ -350,10 +350,15 @@ async function mutateCoupon(
       return errorResponse(503, 'AUDIT_UNAVAILABLE', 'Coupon audit service unavailable')
     }
     const auditValue: unknown = await auditResponse.json().catch((): null => null)
+    const expectedAuditAction = operation === 'REVISED' ? 'coupon.definition.revise_requested'
+      : operation === 'PUBLISHED' ? 'coupon.definition.publish_requested'
+        : operation === 'SUSPENDED' ? 'coupon.definition.suspend_requested'
+          : 'coupon.definition.revoke_requested'
     if ((auditResponse.status !== 200 && auditResponse.status !== 201) ||
         !auditValue || typeof auditValue !== 'object' ||
         (auditValue as { eventId?: unknown }).eventId !== eventId ||
-        (auditValue as { targetId?: unknown }).targetId !== couponId) {
+        (auditValue as { targetId?: unknown }).targetId !== couponId ||
+        (auditValue as { action?: unknown }).action !== expectedAuditAction) {
       return errorResponse(503, 'AUDIT_UNAVAILABLE', 'Coupon audit was not durably confirmed')
     }
 
