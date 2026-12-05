@@ -2803,7 +2803,7 @@
       "featureIds": [
         "MON-004"
       ],
-      "schemaRef": "contracts/openapi/v1/openapi.yaml#/paths/~1memberships~1subscriptions~1trial/post/requestBody",
+      "schemaRef": "contracts/openapi/v1/openapi.yaml",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/memberships/subscriptions/trial",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
@@ -2827,7 +2827,7 @@
       "featureIds": [
         "MON-004"
       ],
-      "schemaRef": "contracts/openapi/v1/openapi.yaml#/paths/~1memberships~1subscriptions~1trial~1terms",
+      "schemaRef": "contracts/openapi/v1/openapi.yaml",
       "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/memberships/subscriptions/trial/terms",
       "sourceRefs": [
         "contracts/openapi/v1/openapi.yaml",
