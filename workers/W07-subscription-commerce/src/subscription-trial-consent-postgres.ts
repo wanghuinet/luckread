@@ -84,6 +84,8 @@ export async function createTrialTermsPostgres(
     subscriberId, creatorId: plan.owner_id, planId: plan.plan_id, planVersion: plan.current_version,
     planName: plan.name, trialPeriodDays: plan.trial_period_days, trialStartsAt: now,
     trialEndsAt, firstChargeAt: trialEndsAt, firstChargeAmountMinor: plan.price_minor,
+    firstChargeAmountBasis: 'PRE_TAX',
+    firstChargeTaxDisclosure: 'Applicable taxes, if any, are calculated at the time of charge using the verified billing jurisdiction; the amount shown is before tax.',
     currency: plan.currency, billingInterval: plan.billing_interval,
     renewalCadence: plan.billing_interval, automaticConversion: true,
     cancellationMethod: 'Cancel in LuckRead membership settings before the first charge',
