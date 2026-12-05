@@ -22,6 +22,7 @@ import { declareCreatorMarketsPostgres, listCreatorMarketsPostgres, CreatorMarke
 import { submitCreatorMarketQualificationPostgres } from './creator-market-qualification-postgres.js'
 import { applyDemoTaxPricing, isDemoPricingEnabled } from './demo-tax-pricing.js'
 import { applyTaxJarSandboxPricing } from './taxjar-sandbox-pricing.js'
+import { handleCouponManagementRequest } from './coupon-http-runtime.js'
 import { handleCommercePaymentIntentRequest } from './payment-intent-http-runtime.js'
 import { handleCommerceRefundRequest } from './refund-http-runtime.js'
 import { handleCommerceBillingReadRequest } from './billing-read-http-runtime.js'
@@ -1267,6 +1268,8 @@ export default {
       }
       const marketEligibilityResponse = await handleCommerceMarketEligibilityRequest(request, orderDependencies)
       if (marketEligibilityResponse) return marketEligibilityResponse
+      const couponManagementResponse = await handleCouponManagementRequest(request, principal, runtimeEnv)
+      if (couponManagementResponse) return couponManagementResponse
       const commerceOrderResponse = await handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)
       if (commerceOrderResponse) return commerceOrderResponse
       const pathname = new URL(request.url).pathname
