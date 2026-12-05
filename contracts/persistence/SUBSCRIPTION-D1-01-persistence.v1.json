@@ -228,7 +228,8 @@
       "workers/W07-subscription-commerce/migrations/0005_membership_subscription_plan_change_attempts.sql",
       "workers/W07-subscription-commerce/migrations/0006_membership_subscription_scheduled_plan_changes.sql",
       "workers/W07-subscription-commerce/migrations/0007_scheduled_plan_change_type.sql",
-      "workers/W07-subscription-commerce/migrations/0008_subscription_trial_lifecycle.sql"
+      "workers/W07-subscription-commerce/migrations/0008_subscription_trial_lifecycle.sql",
+      "workers/W07-subscription-commerce/migrations/0009_trial_consent_snapshots.sql"
     ],
     "additionalColumns": [
       {
@@ -297,7 +298,13 @@
     "failed first paid renewal transitions TRIALING -> PAST_DUE without extending the trial period or granting entitlement",
     "missing or revoked MIT mandate leaves renewal AWAITING_MANDATE and requires a verified customer-present payment-method consent flow",
     "membership_plan_versions.trial_period_days is part of each immutable plan version and legacy plan versions read as zero after migration default",
-    "D1-01 triggers prevent changing trial_started_at/trial_ends_at after creation and prevent rewriting non-null trial_converted_at"
+    "D1-01 triggers prevent changing trial_started_at/trial_ends_at after creation and prevent rewriting non-null trial_converted_at",
+    "schema inspection proving immutable membership_trial_consent_snapshots and membership_trial_consent_acceptances tables, unique subscriber/idempotency and consent constraints, and append-only UPDATE/DELETE triggers",
+    "trial terms snapshot binds the authenticated subscriber, creator, immutable plan version, exact trial window, pre-tax amount/currency/billing interval, tax disclosure and cancellation method",
+    "trial acceptance is append-only, contains exact terms hash, accepted timestamp, authenticated subscriber, intended subscription ID, request/correlation IDs and idempotency evidence",
+    "W07 trial activation requires explicit acceptAutoConversion=true, exact unexpired terms hash and current plan version",
+    "W06 subscription.trial_started audit contains consent ID, terms hash, acceptance ID and accepted timestamp",
+    "trial renewal CAS requires acceptance bound to the exact subscription ID; legacy trial rows without matching consent fail closed"
   ],
   "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until the physical binding, migration, runtime authority and Evidence Registry evidence are all admitted.",
   "additionalTables": [
@@ -666,6 +673,63 @@
             "cycle_start"
           ]
         }
+      ]
+    }
+  ],
+  "auxiliaryTables": [
+    {
+      "name": "membership_trial_consent_snapshots",
+      "purpose": "Immutable server-issued disclosure of the trial window and first renewal plan price/tax treatment; never a subscription or payment authority.",
+      "primaryKey": "consent_id",
+      "appendOnly": true,
+      "columns": [
+        "consent_id",
+        "subscriber_id",
+        "creator_id",
+        "plan_id",
+        "plan_version",
+        "trial_period_days",
+        "billing_interval",
+        "price_minor",
+        "currency",
+        "trial_started_at",
+        "trial_ends_at",
+        "terms_hash",
+        "terms_json",
+        "presented_at",
+        "expires_at",
+        "created_at",
+        "idempotency_key_hash"
+      ],
+      "invariants": [
+        "One subscriber-scoped idempotency key resolves to one immutable snapshot.",
+        "The snapshot is bound to one immutable current MembershipPlan version and expires five minutes after presentation.",
+        "The displayed amount is pre-tax and the snapshot explicitly discloses tax calculation at charge time.",
+        "UPDATE and DELETE are rejected by database triggers."
+      ]
+    },
+    {
+      "name": "membership_trial_consent_acceptances",
+      "purpose": "Append-only evidence that the authenticated subscriber accepted the exact immutable trial terms and automatic-conversion policy; linked to the deterministic intended Subscription ID.",
+      "primaryKey": "acceptance_id",
+      "appendOnly": true,
+      "columns": [
+        "acceptance_id",
+        "consent_id",
+        "subscriber_id",
+        "subscription_id",
+        "plan_id",
+        "terms_hash",
+        "accepted_at",
+        "request_id",
+        "correlation_id",
+        "idempotency_key_hash"
+      ],
+      "invariants": [
+        "One immutable acceptance per consent snapshot and one per subscriber-scoped idempotency key.",
+        "The subscription_id is derived server-side from the same subscriber/idempotency key used by the existing W07 trial creation runtime.",
+        "Acceptance stores request/correlation IDs and exact terms hash; client-supplied price or billing terms are never trusted.",
+        "UPDATE and DELETE are rejected by database triggers."
       ]
     }
   ]
