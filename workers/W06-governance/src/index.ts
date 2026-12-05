@@ -1283,6 +1283,48 @@ async function persistImmutableAuditEvent(env: Env, event: AuditEvent): Promise<
 }
 
 /**
+ * Coupon intent retries preserve the first durable event timestamp while
+ * requiring actor, operation, target and every commercial term to match.
+ */
+async function persistIdempotentCouponOperationAudit(env: Env, event: AuditEvent): Promise<Response> {
+  let store: AuditEventStore
+  try {
+    store = getW06AuditEventStore(env)
+    const existing = await findAuditEvent(store, event.eventId)
+    if (existing) {
+      const expected = { ...event, occurredAt: existing.occurredAt }
+      if (!matchesImmutableAuditEvent(existing, expected)) return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
+      return json({
+        eventId: event.eventId, action: event.action, targetType: event.targetType,
+        targetId: event.targetId, replayed: true,
+      }, 200)
+    }
+  } catch {
+    return json({ error: 'AUDIT_EVENT_LOOKUP_FAILED' }, 503)
+  }
+  try {
+    await store.append(event)
+    return json({
+      eventId: event.eventId, action: event.action, targetType: event.targetType,
+      targetId: event.targetId, replayed: false,
+    }, 201)
+  } catch {
+    try {
+      const raced = await findAuditEvent(store, event.eventId)
+      if (raced && matchesImmutableAuditEvent(raced, { ...event, occurredAt: raced.occurredAt })) {
+        return json({
+          eventId: event.eventId, action: event.action, targetType: event.targetType,
+          targetId: event.targetId, replayed: true,
+        }, 200)
+      }
+    } catch {
+      // Keep the request closed if the durable outcome is unknown.
+    }
+    return json({ error: 'AUDIT_EVENT_PERSISTENCE_FAILED' }, 503)
+  }
+}
+
+/**
  * The request audit is keyed by the caller's idempotency-derived attempt ID.
  * Retries may arrive with a later wall-clock timestamp; preserve the first
  * durable timestamp while requiring every business field and actor to match.
@@ -2249,7 +2291,7 @@ export default {
         },
         occurredAt: input.occurredAt,
       }
-      return persistImmutableAuditEvent(env, event)
+      return persistIdempotentCouponOperationAudit(env, event)
     }
 
     if (request.method === 'POST' && url.pathname === '/internal/audit-events/membership-plan-publish-requested') {
