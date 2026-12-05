@@ -1286,10 +1286,7 @@ export default {
             now: () => new Date(consent.trialStartedAt),
             expectedPlanVersion: consent.planVersion,
             consent: {
-              consentId: consent.consentId, termsHash: String((await membershipPool.query(
-                'SELECT terms_hash FROM membership_trial_consent_snapshots WHERE consent_id = $1 AND subscriber_id = $2 LIMIT 1',
-                [consent.consentId, principal],
-              )).rows[0]?.terms_hash ?? ''),
+              consentId: consent.consentId, termsHash: consent.termsHash,
               acceptanceId: consent.acceptanceId, acceptedAt: consent.acceptedAt,
               requestId: consent.requestId, correlationId: consent.correlationId,
             },
