@@ -133,7 +133,7 @@ if (w02Package.dependencies?.['better-auth'] !== '1.7.8' ||
     w02Package.devDependencies?.pg !== '8.20.0') {
   fail('W02 Better Auth CLI/runtime and PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 22) {
+if (manifest.entries.length !== 23) {
   fail('D1-01 must contain exactly 22 ordered migration entries including W07 lifecycle, Grant, period-revision and expiry-audit migrations')
 }
 const requiredEntries = [
