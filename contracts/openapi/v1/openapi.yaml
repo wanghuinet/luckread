@@ -2902,7 +2902,7 @@ paths:
     post:
       tags: [Users]
       summary: Create an immutable free-trial disclosure
-      description: Resolves the current active public creator plan price and creates an immutable five-minute terms snapshot. The response contains the exact trial start/end, first charge date/time, amount, currency, billing interval, renewal cadence and cancellation method. This operation does not start a trial or create a payment.
+      description: Resolves the current active public creator plan price and creates an immutable five-minute terms snapshot. The response contains the exact trial start/end and first charge date/time, the server-resolved plan amount before tax, currency, billing interval, renewal cadence, tax disclosure and cancellation method. Applicable taxes are calculated at charge time using the verified billing jurisdiction. This operation does not start a trial or create a payment.
       operationId: createSubscriptionTrialTerms
       parameters:
         - $ref: '#/components/parameters/IdempotencyKeyRequired'
