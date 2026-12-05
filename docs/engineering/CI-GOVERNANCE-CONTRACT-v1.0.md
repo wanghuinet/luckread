@@ -410,3 +410,31 @@ Disposition: **KEEP DISABLED / BLOCKED RETIREMENT.** Do not remove its historica
 - Remote D1 or Neon reads that disclose production data must be manually dispatched and narrowly scoped.
 - Remote DDL, data mutation, and production cutover require a separate manual dispatch, protected-main source provenance, typed target confirmation, release/readiness evidence, and post-apply verification.
 - A workflow whose job is intentionally disabled is not equivalent to a safely retired workflow: preserve its historical intent and dependency references until the replacement is proven.
+
+
+## 14. Phase 3 — One-time, bootstrap and operational workflow disposition (2026-12-05)
+
+A second targeted review inspected seven previously flagged workflows and the scripts called by the bootstrap paths. This is a risk/disposition review, not authorization to execute or retire them.
+
+| Workflow | Verified behavior | Disposition / required action |
+|---|---|---|
+| `actions-execution-probe.yml` | Manual dispatch plus a push limited to changes to its own workflow file on main. Read-only runner/contract-baseline probe; no production credentials. | KEEP-ON-DEMAND. The self-file push is narrowly scoped and does not justify retirement by itself. |
+| `admin-account-bootstrap.yml` | Manual-only readiness audit. Calls `verify-admin-account-bootstrap-readiness.mjs`; no production credentials or direct mutation in the workflow. The verifier checks W02/W08 code, AUTH-007 evidence, MFA/replay protections, protected-main admission and the L8 request. | KEEP-ON-DEMAND as a read-only preflight. Do not confuse this readiness audit with the separate grant workflow. |
+| `l8-genesis-bootstrap.yml` | Manual-only, protected-main gate, serialized concurrency, dedicated GitHub Environment approval, OIDC audience-bound token, read-only production preflight followed by a one-time W01/W02 super-admin grant. The readiness verifier requires the request JSON to exist and be valid; that request file was not present at the audited governance head, so readiness is fail-closed. | KEEP-BLOCKED until the request artifact is present, valid, approved and independently rechecked. Never auto-trigger, bypass the Environment, or retry a failed grant blindly. No bootstrap was executed. |
+| `dependency-lock-bootstrap.yml` | Active PR/main validation only for root package manifest/lockfile or its own workflow; uses `npm ci --ignore-scripts` and read-only permissions. | KEEP-REQUIRED. Despite its historical filename, this is current lockfile consistency CI, not a one-time bootstrap. |
+| `luckread-2-0-one-time-launch.yml` | Manual launch path that can deploy W02, apply remote D1-02 migrations, deploy W03 and W01, then run production smoke checks. It relies on a historical launch marker and still asserts the W03 D1_02 binding/database ID. | HIGH-RISK / BLOCKED FOR RETIREMENT AND EXECUTION REVIEW. This is not a harmless historical check: it is a live production mutation path with legacy D1 coupling. Before any dispatch, reconcile the current W01/W02/W03 production architecture, D1 retirement/cutover state, migration ledger, and replacement release path. Do not run it as part of CI governance. A separate owner-approved change-control decision is required to disable/archive it or replace it with a current release workflow. |
+| `retire-legacy-cn-redirect.yml` | Manual destructive Cloudflare Rulesets operation. It validates the exact zone ID, rule ref and full redirect shape before deleting one matching rule, then reads back to verify removal. It does not currently require protected-main dispatch or a GitHub Environment approval. | KEEP-ON-DEMAND / HARDEN BEFORE USE. Add protected-main admission and a protected Environment approval, and bind the target zone to trusted repository configuration rather than relying only on operator-supplied input. No redirect was changed. |
+| `tidb-jim-db-connectivity-smoke.yml` | Manual-only, requires explicit non-production boolean, empty GitHub permissions, verifies TLS identity, restricts database to jim_db and uses a session-scoped temporary table. | KEEP-ON-DEMAND if the non-production TiDB POC remains in scope; otherwise INVESTIGATE ownership. It is not a production migration workflow and does not justify automatic PR execution. |
+
+### 14.1 Critical distinction: historical launch marker is not current deployment authority
+
+The 2.0 launch marker still contains `LAUNCH_2_0_R9=AUTHORIZED_BY_MAIN_MERGE`. That marker proves only that the historical launch was authorized at the time it was created. It does not prove that the present-day D1_02 binding, remote migration target, Worker deployment order, or production architecture remains valid. The one-time launch workflow therefore must not be treated as a reusable release button.
+
+### 14.2 Retirement and execution blockers
+
+- The current GitHub integration still cannot read branch-protection required checks (previous response: HTTP 403). No active workflow has been deleted, disabled or archived.
+- The L8 request artifact is absent at this audited head; the existing readiness script therefore blocks the bootstrap. This is an observed fail-closed condition, not a request to create or approve the artifact.
+- The legacy CN redirect workflow has an exact-target deletion guard but lacks a protected Environment gate; its next operational use should wait for hardening.
+- The 2.0 one-time launch workflow needs a separate production architecture/cutover review before any decision to retire or replace it.
+
+No production resource, Cloudflare rule, Worker, database, account role, queue, or migration was changed during this audit.
