@@ -104,7 +104,7 @@ describe('Phase 5B coupon definition management', () => {
   it('replays an existing create audit receipt without exposing the code again', async () => {
     const db = makePool((sql) => {
       if (sql.includes('FROM coupon_operation_receipts WHERE w06_audit_event_id')) {
-        return { rows: [{ coupon_id: 'cpc_' + 'c'.repeat(32), coupon_version: 1 }] }
+        return { rows: [{ coupon_id: 'cpc_' + 'c'.repeat(32), coupon_version: 1, operation: 'CREATED' }] }
       }
       if (sql.includes('FROM coupon_definitions d JOIN coupon_versions')) {
         return { rows: [definitionRow('cpc_' + 'c'.repeat(32))] }
