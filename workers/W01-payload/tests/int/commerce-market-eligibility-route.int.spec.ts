@@ -115,9 +115,10 @@ describe('W01 membership market eligibility route', () => {
   })
 
   it('fails closed when trusted edge geolocation is unavailable', async () => {
-    const request = requestFor('US-CA')
-    Object.defineProperty(request, 'cf', { value: {} })
-    request.headers.delete('cf-ipcountry')
+    const request = new Request(
+      'https://www.luckread.com/api/v1/commerce/market-eligibility?planId=' + planId + '&buyerMarketCode=US-CA',
+      { headers: { Cookie: 'better-auth.session_token=test-session-cookie' } },
+    )
     const response = await GET(request)
     expect(response.status).toBe(503)
     expect(mocks.callW07Subscription).not.toHaveBeenCalled()
