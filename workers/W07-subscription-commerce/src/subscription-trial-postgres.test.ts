@@ -108,6 +108,7 @@ describe('native PostgreSQL subscription trial runtime', () => {
       consentId: 'trc_' + 'b'.repeat(32),
       termsHash: 'c'.repeat(64),
       acceptanceId: 'tca_' + 'd'.repeat(32),
+      w06AuditEventId: 'evt_subscription_trial_started_' + subscriptionId,
       acceptedAt: '2026-11-18T12:00:01.000Z',
       requestId: 'req_trial_accept_001',
       correlationId: 'corr_trial_accept_001',
