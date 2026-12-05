@@ -1,5 +1,6 @@
 import {
   createCouponDefinition,
+  getCouponDefinition,
   type CouponDefinitionStatus,
   publishCouponDefinition,
   reviseCouponDefinition,
@@ -114,6 +115,11 @@ export async function handleCouponManagementRequest(
   if (!match) throw new SubscriptionRuntimeError('RESOURCE_NOT_FOUND', 404)
   const couponId = match[1] ?? ''
   const action = match[2] ?? 'revise'
+
+  if (!match[2] && request.method === 'GET') {
+    const result = await getCouponDefinition(pool, couponId, creatorId)
+    return json({ data: result, requestId })
+  }
 
   if (action === 'revise' && request.method === 'PATCH') {
     const body = await readBody(request)
