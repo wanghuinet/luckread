@@ -22,6 +22,7 @@ for (const token of requiredSource) {
 const requiredPostgres = [
   'CREATE TABLE membership_trial_consent_snapshots',
   'CREATE TABLE membership_trial_consent_acceptances',
+  'w06_audit_event_id',
   'CREATE TRIGGER membership_trial_consent_snapshots_immutable_update',
   'CREATE TRIGGER membership_trial_consent_acceptances_immutable_update',
   'TIMESTAMPTZ',
