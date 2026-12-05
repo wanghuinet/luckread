@@ -131,6 +131,7 @@ export type SubscriptionTrialTerms = {
   subscriberId: string;
   creatorId: string;
   planId: string;
+  buyerMarketCode: string;
   planVersion: number;
   planName: string;
   trialPeriodDays: number;
