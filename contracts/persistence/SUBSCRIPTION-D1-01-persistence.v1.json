@@ -692,6 +692,7 @@
         "billing_interval",
         "price_minor",
         "currency",
+        "buyer_market_code",
         "trial_started_at",
         "trial_ends_at",
         "terms_hash",
@@ -705,7 +706,8 @@
         "One subscriber-scoped idempotency key resolves to one immutable snapshot.",
         "The snapshot is bound to one immutable current MembershipPlan version and expires five minutes after presentation.",
         "The displayed amount is pre-tax and the snapshot explicitly discloses tax calculation at charge time.",
-        "UPDATE and DELETE are rejected by database triggers."
+        "UPDATE and DELETE are rejected by database triggers.",
+        "The server-verified buyer billing market is included in the immutable terms hash and cannot be changed by the client after presentation."
       ]
     },
     {
