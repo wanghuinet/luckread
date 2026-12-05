@@ -49,7 +49,7 @@
 | `auth-010-remote-e2e.yml` | KEEP-ON-DEMAND | 远程会话 E2E，包含专用测试账号清理 |
 | `auth-013-journal-migration-static-verification.yml` | KEEP-REQUIRED | AUTH-013 publication journal 静态迁移审计 |
 | `auth-013-migration-static-verification.yml` | KEEP-REQUIRED | AUTH-013 migration 静态与 workflow guard；已加 PR 并发收敛 |
-| `auth-013-w02-publication-fanout-ci.yml` | KEEP-REQUIRED | W02 publication publisher 单元测试与队列绑定验证；已加 PR 并发收敛 |
+| `auth-013-w02-publication-fanout-ci.yml` | KEEP-REQUIRED | W02 AUTH-013 publisher 使用一次性 PostgreSQL 18 验证成功投递、失败重试、schema 与队列绑定；已加 PR 并发收敛 |
 | `auth-mfa-rollout-preflight.yml` | KEEP-ON-DEMAND | MFA rollout 前置检查 |
 | `auth-session-migration-generation.yml` | KEEP-REQUIRED | 认证会话迁移生成/校验，限定 main |
 | `authz-l1-l2-live-e2e.yml` | KEEP-ON-DEMAND | L1/L2 授权 live E2E |
