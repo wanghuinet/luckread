@@ -197,6 +197,7 @@ const checkedMultiply = (left: number, right: number): number => {
 const MAX_ORDER_CANONICAL_REQUEST_BYTES = MAX_ORDER_ITEMS * (MAX_ORDER_ITEM_REF_LENGTH * 6 + 64) + 256;
 
 const canonicalRequestPayload = (request: CreateCommerceOrderRequest) => ({
+  ...(request.couponCode === undefined ? {} : { couponCode: request.couponCode }),
   // Item order has no business meaning in this API; sort the closed DTO
   // deterministically so retries for the same basket share one fingerprint.
   items: request.items
