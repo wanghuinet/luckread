@@ -340,7 +340,7 @@ test('single-article rights submission requires a matching offer version precond
 });
 
 
-test('W01 requires buyer market assertion to match trusted Cloudflare edge geolocation', () => {
+test('W01 requires trusted edge buyer market only for single-article commerce', () => {
   const commerceClient = readFileSync(new URL(
     '../../workers/W01-payload/src/commerce/w07-commerce-client.ts',
     import.meta.url,
@@ -355,7 +355,8 @@ test('W01 requires buyer market assertion to match trusted Cloudflare edge geolo
   ), 'utf8');
   expect(commerceClient).toContain('validateBuyerMarketCode');
   expect(orderRoute).toContain('validateBuyerMarketCode');
+  expect(orderRoute).toContain('containsSingleArticleOffer');
   expect(orderRoute).toContain('resolveTrustedBuyerMarketCode');
-  expect(eligibilityRoute).toContain('validateBuyerMarketCode');
+  expect(eligibilityRoute).toContain('offerId !== null');
   expect(eligibilityRoute).toContain('resolveTrustedBuyerMarketCode');
 });
