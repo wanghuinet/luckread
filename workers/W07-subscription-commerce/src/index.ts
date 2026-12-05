@@ -1263,8 +1263,38 @@ export default {
       const pathname = new URL(request.url).pathname
       if (request.method === 'POST' && pathname === '/memberships/subscriptions/trial/terms') {
         requireLayer(request)
+        const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input) ||
+            Object.keys(input as Record<string, unknown>).length !== 2 ||
+            typeof (input as Record<string, unknown>).planId !== 'string' ||
+            typeof (input as Record<string, unknown>).buyerMarketCode !== 'string') {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const planId = (input as { planId: string }).planId
+        const buyerMarketCode = (input as { buyerMarketCode: string }).buyerMarketCode
+        const marketUrl = new URL('https://w07.internal/commerce/market-eligibility')
+        marketUrl.searchParams.set('planId', planId)
+        const marketResponse = await handleCommerceMarketEligibilityRequest(
+          new Request(marketUrl, {
+            method: 'GET',
+            headers: { 'X-LuckRead-Resolved-Buyer-Market': buyerMarketCode },
+          }),
+          orderDependencies,
+        )
+        if (!marketResponse || !marketResponse.ok) {
+          if (marketResponse) return marketResponse
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        const marketPayload: unknown = await marketResponse.json().catch(() => null)
+        if (!marketPayload || typeof marketPayload !== 'object' || Array.isArray(marketPayload) ||
+            !('data' in marketPayload) || !(marketPayload as { data?: unknown }).data ||
+            typeof (marketPayload as { data: Record<string, unknown> }).data !== 'object' ||
+            (marketPayload as { data: Record<string, unknown> }).data.eligible !== true ||
+            (marketPayload as { data: Record<string, unknown> }).data.marketCode !== buyerMarketCode) {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
         const terms = await createTrialTermsPostgres(
-          getW07MembershipPostgresPool(runtimeEnv), principal, await readJsonBody(request),
+          getW07MembershipPostgresPool(runtimeEnv), principal, { planId, buyerMarketCode },
           request.headers.get('Idempotency-Key'),
         )
         return json({ data: terms, requestId: crypto.randomUUID() }, terms.replayed ? 200 : 201)
