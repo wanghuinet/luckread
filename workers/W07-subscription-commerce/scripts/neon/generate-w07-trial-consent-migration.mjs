@@ -15,6 +15,7 @@ const requiredSource = [
   'membership_trial_consent_snapshots_immutable_update',
   'membership_trial_consent_acceptances_immutable_update',
   'w06_audit_event_id',
+  'buyer_market_code',
 ]
 for (const token of requiredSource) {
   if (!source.includes(token)) throw new Error('W07 trial consent source migration missing: ' + token)
@@ -23,6 +24,7 @@ const requiredPostgres = [
   'CREATE TABLE membership_trial_consent_snapshots',
   'CREATE TABLE membership_trial_consent_acceptances',
   'w06_audit_event_id',
+  'buyer_market_code',
   'ux_trial_consent_acceptances_subscription',
   'ux_trial_consent_acceptances_w06_event',
   'CREATE TRIGGER membership_trial_consent_snapshots_immutable_update',
