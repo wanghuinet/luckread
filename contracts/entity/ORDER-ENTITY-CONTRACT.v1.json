@@ -289,7 +289,7 @@
     "No public API/DTO admitted by this entity contract alone.",
     "No provider callback directly mutates Order, ledger, subscription or entitlement state.",
     "No Payload Collection or Payload Core change.",
-    "No physical schema, migration execution or runtime implementation is claimed."
+    "No remote D1-04 migration execution, production order/payment write, production cutover or live charging is claimed; PostgreSQL migration evidence is limited to disposable local rehearsals."
   ],
   "verificationRequirements": [
     "canonical API/DTO/permission admission",
