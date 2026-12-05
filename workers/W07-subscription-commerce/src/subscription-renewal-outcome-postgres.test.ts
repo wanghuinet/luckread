@@ -192,6 +192,26 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
     expect(f.transactionCalls[2]?.sql).toContain('membership_trial_consent_acceptances')
   })
 
+  it('fails closed when a legacy trial has no matching immutable conversion consent', async () => {
+    const trialSubscription = {
+      ...subscriptionRow(),
+      trial_started_at: oldStart,
+      trial_ends_at: cycleStart,
+    }
+    const trialInput = { ...input(false), subscription: trialSubscription, convertedAt: cycleStart }
+    const f = postgresPool(async (sql) => {
+      if (sql === 'BEGIN' || sql === 'ROLLBACK' || sql === 'COMMIT') return { rows: [], rowCount: null }
+      if (sql.includes('UPDATE membership_subscriptions SET plan_id')) return { rows: [], rowCount: 0 }
+      throw new Error('unexpected PostgreSQL statement')
+    })
+    await expect(applyRenewalSubscriptionUpdatePostgres(f.pool, trialInput)).resolves.toBe('CAS_LOST')
+    const update = f.transactionCalls.find(call => call.sql.includes('UPDATE membership_subscriptions SET plan_id'))
+    expect(update?.sql).toContain('membership_trial_consent_acceptances')
+    expect(update?.sql).toContain('membership_trial_consent_snapshots')
+    expect(f.transactionCalls.at(-1)?.sql).toBe('ROLLBACK')
+    expect(f.transactionCalls.some(call => call.sql.includes('INSERT INTO membership_subscription_renewal_cycle_applications'))).toBe(false)
+  })
+
   it('accepts an exact existing cycle receipt as ALREADY_APPLIED without mutating subscription state', async () => {
     const receipt = { cycle_id: 'rcy_' + 'd'.repeat(26), subscription_id: subscriptionId, subscriber_id: subscriberId, cycle_start: cycleStart, cycle_end: cycleEnd, outcome: 'ACTIVE', applied_subscription_version: 5, plan_id: targetPlanId, plan_version: 2 }
     const f = postgresPool(async (sql) => { if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [], rowCount: null }; throw new Error('unexpected mutation') }, { receiptRow: receipt })
