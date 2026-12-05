@@ -59,18 +59,18 @@ END;
 $coupon_schema_verify$;
 
 INSERT INTO coupon_definitions (
-  coupon_id, issuer_type, issuer_id, current_version, status, version, created_by, created_at, updated_at
+  coupon_id, code_digest, issuer_type, issuer_id, current_version, status, version, created_by, created_at, updated_at
 ) VALUES (
-  'coupon_rehearsal', 'CREATOR', 'creator_rehearsal', 1, 'PUBLISHED', 1,
+  'coupon_rehearsal', repeat('a',64), 'CREATOR', 'creator_rehearsal', 1, 'PUBLISHED', 1,
   'creator_rehearsal', TIMESTAMPTZ '2026-12-05 00:00:00+00', TIMESTAMPTZ '2026-12-05 00:00:00+00'
 );
 INSERT INTO coupon_versions (
-  coupon_id, coupon_version, code_digest, creator_id, product_type, scope_ref, currency,
+  coupon_id, coupon_version, creator_id, product_type, scope_ref, currency,
   discount_method, fixed_amount_minor, percentage_basis_points, minimum_subtotal_minor,
   maximum_redemptions, per_buyer_limit, eligible_buyer_rules_json, refund_policy,
   starts_at, ends_at, created_by, created_at
 ) VALUES (
-  'coupon_rehearsal', 1, repeat('a',64), 'creator_rehearsal', 'MEMBERSHIP_PLAN',
+  'coupon_rehearsal', 1, 'creator_rehearsal', 'MEMBERSHIP_PLAN',
   'plan_rehearsal', 'USD', 'PERCENT_BPS', NULL, 1500, 100, 5, 1, '{}'::jsonb, 'NO_RESTORE',
   TIMESTAMPTZ '2026-12-05 00:00:00+00', TIMESTAMPTZ '2026-12-12 00:00:00+00',
   'creator_rehearsal', TIMESTAMPTZ '2026-12-05 00:00:00+00'
