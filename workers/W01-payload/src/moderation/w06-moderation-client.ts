@@ -81,7 +81,7 @@ export async function callW06CouponOperationAudit(input: {
     targetId: string
     couponId: string
     couponVersion: number
-    operation: 'CREATED' | 'REVISED' | 'PUBLISHED' | 'SUSPENDED' | 'REVOKED' | 'RESERVED' | 'ORDER_ATTACHED' | 'REDEEMED' | 'RELEASED' | 'EXPIRED'
+    operation: 'CREATED' | 'REVISED' | 'PUBLISHED' | 'SUSPENDED' | 'REVOKED' | 'RESERVED' | 'ORDER_ATTACHED' | 'REDEEMED' | 'RELEASED' | 'EXPIRED' | 'REFUND_NO_RESTORE' | 'DISPUTE_NO_RESTORE'
     issuerType: 'CREATOR' | 'PLATFORM' | null
     productType: 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE'
     scopeRef: string

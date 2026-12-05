@@ -88,11 +88,12 @@ function nonBlank(value: unknown, maxLength: number): value is string {
 async function writeCouponWebhookAudit(
   env: HyperswitchWebhookRuntimeEnv,
   reservation: CouponReservation,
-  operation: 'REDEEMED' | 'RELEASED',
+  operation: 'REDEEMED' | 'RELEASED' | 'REFUND_NO_RESTORE' | 'DISPUTE_NO_RESTORE',
+  eventSuffix = reservation.reservationId,
 ): Promise<string> {
   const w06 = env.W06_GOVERNANCE
   if (!w06 || !reservation.orderId) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503)
-  const eventId = 'evt_coupon_' + operation.toLowerCase() + '_' + reservation.reservationId
+  const eventId = 'evt_coupon_' + operation.toLowerCase() + '_' + eventSuffix
   const response = await w06.fetch(new Request('https://luckread-w06.internal/internal/audit-events/coupon-operation', {
     method: 'POST',
     headers: {
@@ -220,6 +221,33 @@ function disputeLostPaymentFromSignedPayload(rawBody: ArrayBuffer): Readonly<{ p
   } catch {
     return null;
   }
+}
+
+function isSignedRefundSucceededEvent(rawBody: ArrayBuffer): boolean {
+  try {
+    const parsed: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(rawBody))
+    return !!parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+      (parsed as Record<string, unknown>).event_type === 'refund_succeeded'
+  } catch {
+    return false
+  }
+}
+
+async function paymentIdForSucceededRefund(
+  financePool: W07WebhookPostgresPool,
+  refundId: string,
+  merchantId: string,
+): Promise<string | null> {
+  const result = await financePool.query<{ payment_id: string; status: string }>(
+    "SELECT payment_id, status FROM refunds WHERE refund_id = $1 AND provider = 'hyperswitch' AND merchant_id = $2 LIMIT 1",
+    [refundId, merchantId],
+  )
+  const row = result.rows[0]
+  if (!row || row.status !== 'SUCCEEDED') return null
+  if (typeof row.payment_id !== 'string' || !/^pay_[A-Za-z0-9]{26}$/.test(row.payment_id)) {
+    throw new PaymentPersistenceError('INTEGRITY_VIOLATION', 500)
+  }
+  return row.payment_id
 }
 
 function refundIdFromSignedPayload(rawBody: ArrayBuffer): string | null {
@@ -378,6 +406,29 @@ export async function handleHyperswitchWebhookRequest(
         disputedPayment.currency,
       );
     }
+    // Paid refunds and lost disputes never restore coupon capacity under V1 NO_RESTORE.
+    // Persist immutable W06 evidence only; do not mutate redeemed counters.
+    if ((refundId && isSignedRefundSucceededEvent(rawBody)) || disputedPayment) {
+      const couponMembershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env)
+      if (!couponMembershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503)
+      if (refundId && isSignedRefundSucceededEvent(rawBody)) {
+        const refundPaymentId = await paymentIdForSucceededRefund(postgresPool, refundId, env.HYPERSWITCH_MERCHANT_ID!)
+        if (refundPaymentId) {
+          const reservation = await getCouponReservationForVerifiedPayment(
+            postgresPool, couponMembershipPool, refundPaymentId, env.HYPERSWITCH_MERCHANT_ID!, ['succeeded'],
+          )
+          if (reservation) await writeCouponWebhookAudit(env, reservation, 'REFUND_NO_RESTORE', refundId)
+        }
+      }
+      if (disputedPayment) {
+        const reservation = await getCouponReservationForVerifiedPayment(
+          postgresPool, couponMembershipPool, disputedPayment.paymentId, env.HYPERSWITCH_MERCHANT_ID!,
+          ['succeeded', 'disputed'],
+        )
+        if (reservation) await writeCouponWebhookAudit(env, reservation, 'DISPUTE_NO_RESTORE', disputedPayment.paymentId)
+      }
+    }
+
     const paymentId = (result.outcome === 'APPLIED' || result.outcome === 'DUPLICATE')
       ? paymentIdFromSignedPayload(rawBody)
       : null;

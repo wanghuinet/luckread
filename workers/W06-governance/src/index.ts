@@ -389,7 +389,7 @@ type CouponOperationAuditInput = {
   targetId: string
   couponId: string
   couponVersion: number
-  operation: 'CREATED' | 'REVISED' | 'PUBLISHED' | 'SUSPENDED' | 'REVOKED' | 'RESERVED' | 'ORDER_ATTACHED' | 'REDEEMED' | 'RELEASED' | 'EXPIRED'
+  operation: 'CREATED' | 'REVISED' | 'PUBLISHED' | 'SUSPENDED' | 'REVOKED' | 'RESERVED' | 'ORDER_ATTACHED' | 'REDEEMED' | 'RELEASED' | 'EXPIRED' | 'REFUND_NO_RESTORE' | 'DISPUTE_NO_RESTORE'
   issuerType: 'CREATOR' | 'PLATFORM' | null
   productType: 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE'
   scopeRef: string
@@ -1004,7 +1004,7 @@ function parseCouponOperationAuditInput(value: unknown): CouponOperationAuditInp
     throw new Error('INVALID_COUPON_AUDIT')
   }
   const definitionOperation = ['CREATED', 'REVISED', 'PUBLISHED', 'SUSPENDED', 'REVOKED'].includes(String(body.operation))
-  const reservationOperation = ['RESERVED', 'ORDER_ATTACHED', 'REDEEMED', 'RELEASED', 'EXPIRED'].includes(String(body.operation))
+  const reservationOperation = ['RESERVED', 'ORDER_ATTACHED', 'REDEEMED', 'RELEASED', 'EXPIRED', 'REFUND_NO_RESTORE', 'DISPUTE_NO_RESTORE'].includes(String(body.operation))
   if (
     (!definitionOperation && !reservationOperation) ||
     (body.targetType !== (definitionOperation ? 'Coupon' : 'CouponReservation')) ||
@@ -2269,7 +2269,7 @@ export default {
         ORDER_ATTACHED: 'coupon.reservation.order_attach_requested',
         REDEEMED: 'coupon.reservation.redeem_requested',
         RELEASED: 'coupon.reservation.release_requested',
-        EXPIRED: 'coupon.reservation.expire_requested',
+        EXPIRED: 'coupon.reservation.expire_requested',\n        REFUND_NO_RESTORE: 'coupon.reservation.refund_no_restore',\n        DISPUTE_NO_RESTORE: 'coupon.reservation.dispute_no_restore',
       }
       const event: AuditEvent = {
         eventId: input.eventId,
