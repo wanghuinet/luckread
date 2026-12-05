@@ -51,17 +51,17 @@ try {
 
   await pool.query(
     'INSERT INTO coupon_definitions ' +
-    '(coupon_id, issuer_type, issuer_id, current_version, status, version, created_by, created_at, updated_at) ' +
-    "VALUES ($1, 'CREATOR', $2, 1, 'PUBLISHED', 1, $2, $3, $3)",
-    [couponId, creatorId, now.toISOString()],
+    '(coupon_id, code_digest, issuer_type, issuer_id, current_version, status, version, created_by, created_at, updated_at) ' +
+    "VALUES ($1, $2, 'CREATOR', $3, 1, 'PUBLISHED', 1, $3, $4, $4)",
+    [couponId, codeDigest, creatorId, now.toISOString()],
   )
   await pool.query(
     'INSERT INTO coupon_versions ' +
-    '(coupon_id, coupon_version, code_digest, creator_id, product_type, scope_ref, currency, ' +
+    '(coupon_id, coupon_version, creator_id, product_type, scope_ref, currency, ' +
     'discount_method, fixed_amount_minor, percentage_basis_points, minimum_subtotal_minor, ' +
     'maximum_redemptions, per_buyer_limit, eligible_buyer_rules_json, refund_policy, starts_at, ends_at, created_by, created_at) ' +
-    "VALUES ($1, 1, $2, $3, 'MEMBERSHIP_PLAN', $4, 'USD', 'FIXED_AMOUNT', 200, NULL, 100, 1, 1, '{}'::jsonb, 'NO_RESTORE', $5, $6, $3, $5)",
-    [couponId, codeDigest, creatorId, itemRef, now.toISOString(), new Date(now.getTime() + 7 * 86400000).toISOString()],
+    "VALUES ($1, 1, $2, 'MEMBERSHIP_PLAN', $3, 'USD', 'FIXED_AMOUNT', 200, NULL, 100, 1, 1, '{}'::jsonb, 'NO_RESTORE', $4, $5, $2, $4)",
+    [couponId, creatorId, itemRef, now.toISOString(), new Date(now.getTime() + 7 * 86400000).toISOString()],
   )
 
   const firstInput = baseInput('buyer_a_' + suffix, 'idem_a_' + suffix, 'w06_reserve_a_' + suffix)
@@ -173,7 +173,7 @@ try {
   )
   assert.equal(Number(receiptRows.rows[0].count), 6)
   const storedCode = await pool.query(
-    'SELECT COUNT(*)::integer AS count FROM coupon_versions WHERE coupon_id = $1 AND code_digest = $2',
+    'SELECT COUNT(*)::integer AS count FROM coupon_definitions WHERE coupon_id = $1 AND code_digest = $2',
     [couponId, codeDigest],
   )
   assert.equal(Number(storedCode.rows[0].count), 1)
