@@ -148,6 +148,8 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
     ])
     expect(f.transactionCalls[2]?.sql).toContain('version = $13')
     expect(f.transactionCalls[2]?.sql).toContain("c.status = 'SCHEDULED'")
+    expect(f.transactionCalls[2]?.sql).toContain('membership_trial_consent_acceptances')
+    expect(f.transactionCalls[2]?.sql).toContain('membership_trial_consent_snapshots')
     expect(f.transactionCalls[3]?.sql).toContain('applied_subscription_version = $2')
     expect(f.transactionCalls[3]?.sql).toContain('s.version = $16')
     expect(f.transactionCalls[3]?.values).toEqual(expect.arrayContaining([changeId, cycleStart, cycleEnd]))
@@ -187,6 +189,7 @@ describe('native PostgreSQL renewal outcome synchronization', () => {
       expect.stringContaining('INSERT INTO membership_entitlement_grant_events'),
       expect.stringContaining('INSERT INTO membership_subscription_renewal_cycle_applications'), 'COMMIT',
     ])
+    expect(f.transactionCalls[2]?.sql).toContain('membership_trial_consent_acceptances')
   })
 
   it('accepts an exact existing cycle receipt as ALREADY_APPLIED without mutating subscription state', async () => {
