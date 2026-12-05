@@ -91,14 +91,23 @@ const minor = (value: unknown, allowZero = false): number => {
   }
   return value
 }
-const auditContext = (input: AuditContext) => ({
-  actorId: validatePrincipal(input.actorId),
-  requestId: id(input.requestId),
-  correlationId: id(input.correlationId),
-  w06AuditEventId: id(input.w06AuditEventId),
-  now: input.now ?? new Date(),
-})
+const auditContext = (input: AuditContext) => {
+  const now = input.now ?? new Date()
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
+    throw new CouponReservationError('VALIDATION_FAILED', 400)
+  }
+  return {
+    actorId: validatePrincipal(input.actorId),
+    requestId: id(input.requestId),
+    correlationId: id(input.correlationId),
+    w06AuditEventId: id(input.w06AuditEventId),
+    now,
+  }
+}
 const validateDefinition = (input: CouponDefinitionInput) => {
+  if (!input || typeof input !== 'object' || !input.discount || typeof input.discount !== 'object') {
+    throw new CouponReservationError('VALIDATION_FAILED', 400)
+  }
   if (!['CREATOR', 'PLATFORM'].includes(input.issuerType) ||
       !['MEMBERSHIP_PLAN', 'SINGLE_ARTICLE'].includes(input.productType) ||
       !/^[A-Z]{3}$/.test(input.currency) ||
@@ -121,6 +130,9 @@ const validateDefinition = (input: CouponDefinitionInput) => {
   const maximumRedemptions = input.maximumRedemptions === null
     ? null
     : minor(input.maximumRedemptions)
+  if (typeof input.startsAt !== 'string' || typeof input.endsAt !== 'string') {
+    throw new CouponReservationError('VALIDATION_FAILED', 400)
+  }
   const startsAt = new Date(input.startsAt)
   const endsAt = new Date(input.endsAt)
   if (!Number.isFinite(startsAt.getTime()) || !Number.isFinite(endsAt.getTime()) ||
