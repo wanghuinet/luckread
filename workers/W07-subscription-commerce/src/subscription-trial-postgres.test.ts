@@ -98,8 +98,17 @@ describe('native PostgreSQL subscription trial runtime', () => {
     ])
     const { env, fetch } = environment()
     const createGrant = vi.fn(async (_pool: W07WebhookPostgresPool, _input: CreateGrantInput, _now: string) => undefined)
+    const consent = {
+      consentId: 'trc_' + 'b'.repeat(32),
+      termsHash: 'c'.repeat(64),
+      acceptanceId: 'tca_' + 'd'.repeat(32),
+      acceptedAt: '2026-11-18T12:00:01.000Z',
+      requestId: 'req_trial_accept_001',
+      correlationId: 'corr_trial_accept_001',
+    }
     const result = await startSubscriptionTrialPostgres(
-      env, f.pool, subscriberId, { planId }, idempotencyKey, { now: () => now, createGrant },
+      env, f.pool, subscriberId, { planId }, idempotencyKey,
+      { now: () => now, createGrant, expectedPlanVersion: 1, consent },
     )
 
     expect(result).toMatchObject({
@@ -113,6 +122,16 @@ describe('native PostgreSQL subscription trial runtime', () => {
       replayed: false,
     })
     expect(fetch).toHaveBeenCalledTimes(1)
+    const auditRequest = fetch.mock.calls[0]?.[0] as Request
+    const auditPayload = await auditRequest.json() as Record<string, unknown>
+    expect(auditPayload).toMatchObject({
+      consentId: consent.consentId,
+      termsHash: consent.termsHash,
+      acceptanceId: consent.acceptanceId,
+      consentAcceptedAt: consent.acceptedAt,
+    })
+    expect(auditRequest.headers.get('X-LuckRead-Request-Id')).toBe(consent.requestId)
+    expect(auditRequest.headers.get('X-LuckRead-Correlation-Id')).toBe(consent.correlationId)
     expect(createGrant).toHaveBeenCalledWith(f.pool, expect.objectContaining({
       sourceType: 'FREE_TRIAL', sourceId: subscriptionId, beneficiaryId: subscriberId,
       ownerId: creatorId, entitlementKey: 'creator.membership', status: 'ACTIVE',
