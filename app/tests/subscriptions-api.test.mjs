@@ -12,6 +12,8 @@ mock.module('../lib/api-client.ts', () => ({
 const {
   checkMembershipMarketEligibility,
   createMembershipOrder,
+  createSubscriptionTrialTerms,
+  acceptSubscriptionTrialTerms,
   createMembershipPaymentIntent,
   createSubscriptionPlanUpgradeCheckout,
   fetchActiveMembershipPlansPage,
@@ -124,6 +126,40 @@ test('schedules a billing interval change through the existing W07 operation', a
   expect(calls[0]?.options.idempotencyKey).toBe('interval_attempt_1');
   expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
   expect(JSON.parse(calls[0]?.options.body)).toEqual({ planId });
+});
+
+test('requests immutable server-priced trial terms with a stable idempotency key', async () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  await createSubscriptionTrialTerms(planId, 'trial_terms_attempt_1', { expectedAccountId: 'viewer-a' });
+
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.path).toBe('/memberships/subscriptions/trial/terms');
+  expect(calls[0]?.options.method).toBe('POST');
+  expect(calls[0]?.options.idempotencyKey).toBe('trial_terms_attempt_1');
+  expect(JSON.parse(calls[0]?.options.body)).toEqual({ planId });
+  expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
+});
+
+test('accepts the exact immutable trial terms without allowing client price overrides', async () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  const terms = { planId, consentId: 'trc_' + 'b'.repeat(32), termsHash: 'c'.repeat(64) };
+  await acceptSubscriptionTrialTerms(terms, 'trial_accept_attempt_1', { expectedAccountId: 'viewer-a' });
+
+  expect(calls).toHaveLength(1);
+  expect(calls[0]?.path).toBe('/memberships/subscriptions/trial');
+  expect(calls[0]?.options.method).toBe('POST');
+  expect(calls[0]?.options.idempotencyKey).toBe('trial_accept_attempt_1');
+  expect(JSON.parse(calls[0]?.options.body)).toEqual({ ...terms, acceptAutoConversion: true });
+  expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
+});
+
+test('rejects invalid trial terms or consent identifiers before transport', () => {
+  expect(() => createSubscriptionTrialTerms('plan_invalid', 'trial_terms_attempt_1')).toThrow('plan ID');
+  expect(() => createSubscriptionTrialTerms('plan_' + 'a'.repeat(64), '')).toThrow('idempotency key');
+  expect(() => acceptSubscriptionTrialTerms({
+    planId: 'plan_' + 'a'.repeat(64), consentId: 'invalid', termsHash: 'c'.repeat(64),
+  }, 'trial_accept_attempt_1')).toThrow('immutable trial terms');
+  expect(calls).toHaveLength(0);
 });
 
 test('loads active public membership plans through the existing W01 catalog route', async () => {
