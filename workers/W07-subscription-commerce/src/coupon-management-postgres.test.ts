@@ -89,7 +89,7 @@ describe('Phase 5B coupon definition management', () => {
       }
       return { rowCount: 1 }
     })
-    const result = await createCouponDefinition(db.pool, input, audit)
+    const result = await createCouponDefinition(db.pool, 'cpc_' + 'b'.repeat(32), input, audit)
     expect(result.status).toBe('DRAFT')
     expect(result.version).toBe(1)
     expect(result.definitionVersion).toBe(1)
@@ -104,15 +104,15 @@ describe('Phase 5B coupon definition management', () => {
   it('replays an existing create audit receipt without exposing the code again', async () => {
     const db = makePool((sql) => {
       if (sql.includes('FROM coupon_operation_receipts WHERE w06_audit_event_id')) {
-        return { rows: [{ coupon_id: 'cpc_existing', coupon_version: 1 }] }
+        return { rows: [{ coupon_id: 'cpc_' + 'c'.repeat(32), coupon_version: 1 }] }
       }
       if (sql.includes('FROM coupon_definitions d JOIN coupon_versions')) {
-        return { rows: [definitionRow('cpc_existing')] }
+        return { rows: [definitionRow('cpc_' + 'c'.repeat(32))] }
       }
       return { rowCount: 1 }
     })
-    const result = await createCouponDefinition(db.pool, input, audit)
-    expect(result.couponId).toBe('cpc_existing')
+    const result = await createCouponDefinition(db.pool, 'cpc_' + 'c'.repeat(32), input, audit)
+    expect(result.couponId).toBe('cpc_' + 'c'.repeat(32))
     expect(result.code).toBeNull()
     expect(result.codeAvailableOnce).toBe(false)
     expect(result.replayed).toBe(true)
@@ -140,19 +140,19 @@ describe('Phase 5B coupon definition management', () => {
 
   it('rejects invalid percentage, currency and unsupported eligibility rules before database access', async () => {
     const db = makePool(() => ({ rows: [], rowCount: 1 }))
-    await expect(createCouponDefinition(db.pool, {
+    await expect(createCouponDefinition(db.pool, 'cpc_' + 'd'.repeat(32), {
       ...input,
       discount: { method: 'PERCENT_BPS', basisPoints: 10_000 },
     }, audit)).rejects.toBeInstanceOf(CouponReservationError)
-    await expect(createCouponDefinition(db.pool, {
+    await expect(createCouponDefinition(db.pool, 'cpc_' + 'e'.repeat(32), {
       ...input,
       currency: 'usd',
     }, audit)).rejects.toBeInstanceOf(CouponReservationError)
-    await expect(createCouponDefinition(db.pool, {
+    await expect(createCouponDefinition(db.pool, 'cpc_' + 'f'.repeat(32), {
       ...input,
       eligibleBuyerRules: { allowList: ['buyer'] } as never,
     }, audit)).rejects.toBeInstanceOf(CouponReservationError)
-    await expect(createCouponDefinition(db.pool, {
+    await expect(createCouponDefinition(db.pool, 'cpc_' + '1'.repeat(32), {
       ...input,
       discount: null as never,
     }, audit)).rejects.toBeInstanceOf(CouponReservationError)
