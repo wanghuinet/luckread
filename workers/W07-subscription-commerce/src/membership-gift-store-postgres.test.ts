@@ -11,15 +11,21 @@ const base={giftId:'gift_1',orderId:'order_1',purchaserId:'buyer_1',planId:'plan
 describe('W07 membership gift PostgreSQL store',()=>{
  it('stores only a token digest and appends creation event atomically',async()=>{
   const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[{gift_id:'gift_1'}]:[])
-  await expect(createPendingMembershipGift(f.pool,base)).resolves.toBeUndefined()
+  await expect(createPendingMembershipGift(f.pool,base)).resolves.toBe(true)
   const insert=f.calls.find(x=>x.sql.includes('INSERT INTO membership_gifts'))!
   expect(insert.values).not.toContain('secret-token')
   expect(insert.values?.[11]).toMatch(/^[a-f0-9]{64}$/)
   expect(f.calls.some(x=>x.sql.includes('INSERT INTO membership_gift_events'))).toBe(true)
   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
  })
- it('rolls back duplicate order/gift creation',async()=>{
-  const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[]:[])
+ it('replays an existing gift order without replacing its claim-token digest',async()=>{
+  const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[]:sql.includes('SELECT gift_id,order_id,purchaser_id,plan_id,plan_version')?[{gift_id:'gift_1',order_id:'order_1',purchaser_id:'buyer_1',plan_id:'plan_1',plan_version:1}]:[])
+  await expect(createPendingMembershipGift(f.pool,base)).resolves.toBe(false)
+  expect(f.calls.some(x=>x.sql.includes('INSERT INTO membership_gift_events'))).toBe(false)
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+ it('rejects a conflicting order replay owned by another purchaser',async()=>{
+  const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[]:sql.includes('SELECT gift_id,order_id,purchaser_id,plan_id,plan_version')?[{gift_id:'gift_1',order_id:'order_1',purchaser_id:'other_buyer',plan_id:'plan_1',plan_version:1}]:[])
   await expect(createPendingMembershipGift(f.pool,base)).rejects.toMatchObject({code:'CONFLICT',status:409})
   expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
  })
