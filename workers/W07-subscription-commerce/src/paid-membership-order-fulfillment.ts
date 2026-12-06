@@ -1080,7 +1080,6 @@ export async function fulfillPaidMembershipOrder(
   const line = membershipLines[0]!;
   if (!boundedId(line.order_line_id, 255) || !PLAN_ID_PATTERN.test(line.item_ref)) return failClosed();
   const snapshot = parseSnapshot(line.item_snapshot_json, line, order.order_currency);
-  if (snapshot.membershipGift) return { outcome: 'RECONCILIATION_REQUIRED', fulfilledCount: 0, reasonCode: 'GIFT_ORDER_HAS_NO_SUBSCRIPTION_GRANT' };
   await readPlanVersion(stores.membership, snapshot);
 
   if (snapshot.membershipGift) {
