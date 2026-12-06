@@ -155,6 +155,22 @@ test('persistence identity registry rejects duplicate IDs and incomplete records
 })
 
 
+test('rejects expired ACTIVE/VERIFIED evidence and accepts explicit STALE status', () => {
+  const expiredVerified = baseRecord({ validUntil: '2026-12-05T23:59:59.000Z' })
+  const rejected = validateEvidenceRegistryV2(registry([expiredVerified]), undefined, {
+    now: '2026-12-06T00:00:00.000Z',
+  })
+  assert.equal(rejected.valid, false)
+  assert.ok(rejected.errors.some((error) => error.includes('expired validUntil')))
+  const stale = baseRecord({
+    status: 'STALE',
+    validUntil: '2026-12-05T23:59:59.000Z',
+  })
+  assert.deepEqual(validateEvidenceRegistryV2(registry([stale]), undefined, {
+    now: '2026-12-06T00:00:00.000Z',
+  }), { valid: true, errors: [] })
+})
+
 test('requires an immutable source snapshot for every v2 record', () => {
   const result = validateEvidenceRegistryV2(registry([
     baseRecord({ provenance: undefined }),
