@@ -8,53 +8,99 @@
     {
       "id": "API-OPENAPI-01",
       "requirement": "Review and bind the six proposed sender/recipient operations to canonical OpenAPI paths, operationIds, request/response schemas and error responses.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/api/gift-membership-api-proposal.v1.json",
+        "contracts/dto/gift-membership-dto-contract.v1.json",
+        "contracts/openapi/v1/openapi.yaml"
+      ]
     },
     {
       "id": "API-INVENTORY-01",
       "requirement": "Reconcile admitted public operations into the subscription_entitlement_payment API inventory domain without claiming runtime availability.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/api/gift-membership-api-proposal.v1.json",
+        "contracts/capability/feature-entity-persistence-registry.v1.json"
+      ]
     },
     {
       "id": "AUTH-PRINCIPAL-01",
       "requirement": "Prove W02 authenticated principal binding, sender-self and recipient-self ownership checks, and reject client-supplied subject identifiers.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "workers/W01-payload/src/subscription/w07-subscription-client.ts",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
+        "contracts/authz/MON-012-gift-membership-permission-proposal.v1.json"
+      ]
     },
     {
       "id": "AUTHZ-PERMISSION-01",
       "requirement": "Admit canonical permission identifiers and test deny-by-default behavior for create, read, rotate and claim operations.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/authz/MON-012-gift-membership-permission-proposal.v1.json",
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json"
+      ]
     },
     {
       "id": "STATE-CLAIM-01",
       "requirement": "Prove single-winner atomic claim, same-recipient idempotent replay, sender-self-claim denial and terminal-state behavior against PostgreSQL 18.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/state-machines/gift-membership.json",
+        "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json"
+      ]
     },
     {
       "id": "TOKEN-SECURITY-01",
       "requirement": "Prove high-entropy claim token generation, digest-only persistence, one-time return, atomic rotation and no token leakage to logs, traces, audit or notifications.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/state-machines/gift-membership.json",
+        "contracts/security/MON-012-gift-membership-anti-abuse.v1.json"
+      ]
     },
     {
       "id": "ANTIABUSE-01",
       "requirement": "Define and test account, endpoint, gift and global throttling; enumeration resistance; abuse response and recovery policy.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/security/MON-012-gift-membership-anti-abuse.v1.json",
+        "workers/W01-payload/src/auth/traffic-limit.ts",
+        "docs/170-RATE-LIMIT-QUOTA-TRAFFIC-SHAPING-CONTRACT-v1.0.md"
+      ]
     },
     {
       "id": "FINANCE-BOUNDARY-01",
       "requirement": "Prove D1-04 remains authoritative for order/payment/refund facts and D1-01 has no cross-database transaction or financial fact duplication.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts"
+      ]
     },
     {
       "id": "AUDIT-NOTIFY-01",
       "requirement": "Prove W06 audit acknowledgement for protected mutations and W10 best-effort notification without lifecycle rollback.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/events/MON-012-gift-membership-audit-binding.v1.json",
+        "contracts/events/MON-012-gift-membership-notification-proposal.v1.json",
+        "docs/319-MON012-CANONICAL-CAPABILITY-MAPPING-ADMISSION-PACKET-v1.0.md"
+      ]
     },
     {
       "id": "E2E-RECOVERY-01",
       "requirement": "Pass concurrent purchase/claim, payment callback replay, crash recovery, outbox replay, expiry and refund/revoke reconciliation integration and security E2E tests.",
-      "status": "PENDING"
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json",
+        "workers/W07-subscription-commerce/scripts/neon/rehearse-entitlement-grants-postgres-runtime.mjs"
+      ]
     }
   ],
-  "status": "BLOCKED_ON_CANONICAL_OPENAPI_ALIGNMENT"
+  "status": "BLOCKED_ON_CANONICAL_OPENAPI_ALIGNMENT",
+  "note": "Evidence references record source inspection and candidate artifacts only. They do not change PENDING status; each gate requires owner approval and executable verification."
 }
