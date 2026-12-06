@@ -75,12 +75,13 @@ export async function confirmMembershipGiftPaymentForVerifiedPayment(
 ):Promise<boolean>{
  if(!valid(input.paymentId)||!valid(input.merchantId)||!valid(input.correlationId)||!iso(input.now))
   throw new GiftMembershipStoreError('VALIDATION_FAILED',400)
- const paid=await financePool.query<{order_id:string;customer_id:string;payment_status:string;payment_amount_minor:string;payment_currency:string;order_total_minor:string;order_currency:string}>(
-  "SELECT p.order_id,p.customer_id,p.status AS payment_status,p.amount_minor::text AS payment_amount_minor,p.currency AS payment_currency,o.total_minor::text AS order_total_minor,o.currency AS order_currency FROM payments p INNER JOIN orders o ON o.order_id=p.order_id AND o.customer_id=p.customer_id WHERE p.payment_id=$1 AND p.provider='hyperswitch' AND p.merchant_id=$2",
+ const paid=await financePool.query<{order_id:string;customer_id:string;payment_status:string;payment_amount_minor:string;payment_currency:string;order_total_minor:string;order_currency:string;has_gift_marker:boolean}>(
+  "SELECT p.order_id,p.customer_id,p.status AS payment_status,p.amount_minor::text AS payment_amount_minor,p.currency AS payment_currency,o.total_minor::text AS order_total_minor,o.currency AS order_currency,EXISTS(SELECT 1 FROM order_lines l WHERE l.order_id=o.order_id AND (l.item_snapshot_json::jsonb->'membershipGift'->>'version')='1') AS has_gift_marker FROM payments p INNER JOIN orders o ON o.order_id=p.order_id AND o.customer_id=p.customer_id WHERE p.payment_id=$1 AND p.provider='hyperswitch' AND p.merchant_id=$2",
   [input.paymentId,input.merchantId])
  const payment=paid.rows[0]
  if(!payment)return false
  const amount=Number(payment.payment_amount_minor),total=Number(payment.order_total_minor)
+ if(!payment.has_gift_marker)return false
  if(payment.payment_status!=='succeeded'||!Number.isSafeInteger(amount)||amount<1||amount!==total||
    payment.payment_currency!==payment.order_currency||!/^[A-Z]{3}$/.test(payment.order_currency))
   throw new GiftMembershipStoreError('CONFLICT',409)
