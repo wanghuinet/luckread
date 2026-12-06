@@ -731,6 +731,14 @@ export default function MembershipPlansScreen() {
         >
           <Text className="text-sm font-bold text-sky-600">我的订阅</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="查看我的会员赠礼"
+          onPress={() => router.push('/membership-gifts' as never)}
+          className="rounded-full px-2 py-2"
+        >
+          <Text className="text-sm font-bold text-sky-600">我的赠礼</Text>
+        </Pressable>
       </View>
 
       <View className="border-b border-neutral-100 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black">
