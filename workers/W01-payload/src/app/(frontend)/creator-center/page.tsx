@@ -59,5 +59,12 @@ export default async function CreatorCenterPage() {
       ? principal.username
       : principal.email
 
-  return <CreatorStudio displayName={displayName} userId={principal.userId} locale={locale} />
+  return <>
+    <nav className="mx-auto flex w-full max-w-7xl justify-end px-4 pt-4">
+      <a href="/creator-center/coupons" className="rounded-md border px-3 py-2 text-sm">
+        {locale === 'en-US' ? 'Coupon management' : '优惠券管理'}
+      </a>
+    </nav>
+    <CreatorStudio displayName={displayName} userId={principal.userId} locale={locale} />
+  </>
 }
