@@ -612,3 +612,23 @@ Permission composition also needs an explicit owner decision. The current propos
 The permission proposal describes sender-own and recipient-own scopes as separate resource predicates. The catalog's generic scope enum uses `own`; W08 must preserve the sender-versus-recipient distinction in resource attributes/decision context and W07 must repeat the corresponding ownership predicate. A single generic `own` scope must not accidentally allow a sender to read recipient records or a recipient to read sender finance details.
 
 No canonical schema, semantic validator, permission catalog or runtime route was modified in this step. The owner-approved sequence remains: W08 permission decision; OpenAPI/state-machine policy decision; coordinated schema + semantic-CI implementation and tests; canonical OpenAPI/API inventory binding; full admission CI. This packet records verified source behavior only and does not substitute for owner approval.
+
+
+
+## 46. Gift authorization mode must remain independent from lifecycle binding — 2026-12-06
+
+A cross-check of the operation-policy extension proposal against the canonical semantic validator found a policy-modeling ambiguity that must be resolved before canonical binding.
+
+The canonical policy currently couples `auth.mode=state-machine` to `stateMachine` values, while W08 permission validation is performed for `auth.mode=permission`. The MON-012 permission proposal independently requires W08 ALLOW for gift create, token rotation and claim, in addition to W07 lifecycle enforcement. Modeling these three operations as `auth.mode=state-machine` would risk conflating the W07 lifecycle classification with W08 authorization and could omit the intended W08 decision from the canonical operation contract.
+
+The proposal was corrected (still proposed; not canonical) to make the dimensions orthogonal:
+
+- All six public operations use `auth.mode=permission`.
+- The three mutating lifecycle operations — `createGiftMembership`, `rotateOwnGiftClaimToken` and `claimGiftMembership` — additionally bind `stateMachine: gift`.
+- The three read operations use `stateMachine: none`.
+- The three write operations retain their respective candidate permission requirements; `createGiftMembership` requires both gift-resource creation permission and `order.create` for the finance-order leg.
+- W07 independently validates ownership, state, token digest, expected version/CAS and transactional invariants after W08 ALLOW.
+
+The coordinated semantic-CI change must therefore preserve existing `auth.mode=state-machine` behavior for account/content operations, while allowing a permission-mode operation to bind the gift lifecycle contract. It must reject unknown state-machine values, require the gift contract to exist, validate canonical permissions for every permission-mode operation, and ensure that gift lifecycle binding never bypasses W08.
+
+This is a proposal correction only. Canonical `operation-policy.json`, its schema, `scripts/contract-semantic-ci.mjs`, W08 permissions, API inventory and OpenAPI paths remain unchanged pending their respective owners' approvals. No runtime implementation authorization is implied.
