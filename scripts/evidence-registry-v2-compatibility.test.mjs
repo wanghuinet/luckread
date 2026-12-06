@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { isExecutableEvidenceKind, validateEvidenceRegistryV2, validatePersistenceIdentityRegistry } from './evidence-registry-v2-compatibility.mjs'
 
+const sha = 'a'.repeat(40)
+
 const baseRecord = (overrides = {}) => ({
   evidenceId: 'EVD-V2-001',
   evidenceKind: 'UNIT_TEST',
