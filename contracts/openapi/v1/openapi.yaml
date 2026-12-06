@@ -6475,7 +6475,7 @@ paths:
           headers:
             ETag:
               description: Current coupon definition version for If-Match concurrency.
-              schema: { type: string, pattern: '^"coupon-definition-v[1-9][0-9]*"
+              schema: { type: string, minLength: 1, maxLength: 128 }
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '404': { $ref: '#/components/responses/NotFound' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
@@ -6502,7 +6502,7 @@ paths:
           headers:
             ETag:
               description: Current coupon definition version for subsequent If-Match requests.
-              schema: { type: string, pattern: '^"coupon-definition-v[1-9][0-9]*"
+              schema: { type: string, minLength: 1, maxLength: 128 }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
@@ -6545,7 +6545,7 @@ paths:
           headers:
             ETag:
               description: Current coupon definition version for subsequent If-Match requests.
-              schema: { type: string, pattern: '^"coupon-definition-v[1-9][0-9]*"
+              schema: { type: string, minLength: 1, maxLength: 128 }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
@@ -6588,7 +6588,7 @@ paths:
           headers:
             ETag:
               description: Current coupon definition version for subsequent If-Match requests.
-              schema: { type: string, pattern: '^"coupon-definition-v[1-9][0-9]*"
+              schema: { type: string, minLength: 1, maxLength: 128 }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
@@ -6631,7 +6631,7 @@ paths:
           headers:
             ETag:
               description: Current coupon definition version for subsequent If-Match requests.
-              schema: { type: string, pattern: '^"coupon-definition-v[1-9][0-9]*"
+              schema: { type: string, minLength: 1, maxLength: 128 }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
