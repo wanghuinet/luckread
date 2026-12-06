@@ -218,6 +218,10 @@ export function buildEvidenceV1MigrationPlan(registry) {
           reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
         }
       }
+      if (['GITHUB_ACTIONS_ARTIFACT', 'GITHUB_ACTIONS_JOB_LOG'].includes(snapshot.kind) &&
+          !provenance.execution?.workflow) {
+        reasonCodes.push('V2_WORKFLOW_PROVENANCE_INCOMPLETE')
+      }
       const artifact = provenance.artifact
       if (artifact && snapshot.sha256 && artifact.sha256 && snapshot.sha256 !== artifact.sha256) {
         reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
