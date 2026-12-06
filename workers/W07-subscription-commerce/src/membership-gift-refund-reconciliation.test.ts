@@ -1,0 +1,48 @@
+import {describe,it,expect,vi} from 'vitest'
+import type {W07WebhookPostgresPool} from './payment-webhook-database-postgres.js'
+import {reconcileSucceededMembershipGiftRefund} from './membership-gift-refund-reconciliation.js'
+const NOW='2026-12-06T12:00:00.000Z'
+function finance(snapshot:unknown){
+ const line={order_line_id:'line_1',item_type:'MEMBERSHIP_PLAN',item_ref:'plan_1',item_version:1,quantity:'1',line_total_minor:'1200',item_snapshot_json:JSON.stringify(snapshot)}
+ return {query:vi.fn(async(sql:string)=>{
+  if(sql.includes('FROM refunds r JOIN payments'))return {rows:[{refund_id:'ref_12345678901234567890123456',payment_id:'pay_12345678901234567890123456',order_id:'order_1',customer_id:'buyer_1',refund_status:'SUCCEEDED',refund_amount:'1200',refund_currency:'USD',payment_status:'succeeded',payment_amount:'1200',payment_currency:'USD',order_total:'1200',order_currency:'USD',merchant_id:'merchant_1'}]}
+  if(sql.includes('FROM order_lines'))return {rows:[line]}
+  return {rows:[]}
+ })} as unknown as W07WebhookPostgresPool
+}
+function membership(status='READY'){
+ const calls:string[]=[]
+ const handler=async(sql:string)=>{
+  calls.push(sql)
+  if(sql.includes('SELECT gift_id,status,version::text'))return {rows:[{gift_id:'gift_1',status,version:4,purchaser_id:'buyer_1',recipient_id:null,grant_id:null}]}
+  if(sql.includes("SET status='REFUND_PENDING'"))return {rows:[{gift_id:'gift_1'}]}
+  if(sql.includes("SET status='REFUNDED'"))return {rows:[{gift_id:'gift_1'}]}
+  return {rows:[]}
+ }
+ const client={query:vi.fn(handler),release:vi.fn()}
+ return {pool:{connect:vi.fn(async()=>client),query:vi.fn(handler)} as unknown as W07WebhookPostgresPool,calls,client}
+}
+describe('W07 gift refund reconciliation',()=>{
+ it('does not change gift state for an ordinary membership refund',async()=>{
+  const result=await reconcileSucceededMembershipGiftRefund(finance({planId:'plan_1'}),membership().pool,'ref_12345678901234567890123456','merchant_1',NOW)
+  expect(result).toMatchObject({outcome:'NOT_GIFT',grantRevoked:false})
+ })
+ it('moves a fully refunded unclaimed gift to REFUNDED with immutable events',async()=>{
+  const m=membership()
+  const result=await reconcileSucceededMembershipGiftRefund(finance({membershipGift:{version:1},planId:'plan_1'}),m.pool,'ref_12345678901234567890123456','merchant_1',NOW)
+  expect(result).toMatchObject({outcome:'APPLIED',giftId:'gift_1',grantRevoked:false})
+  expect(m.calls.some(sql=>sql.includes("SET status='REFUND_PENDING'"))).toBe(true)
+  expect(m.calls.some(sql=>sql.includes("SET status='REFUNDED'"))).toBe(true)
+  expect(m.calls.filter(sql=>sql==='COMMIT')).toHaveLength(2)
+ })
+ it('does not proceed when the refund does not cover the complete order',async()=>{
+  const f=finance({membershipGift:{version:1}})
+  const wrapped={query:vi.fn(async(sql:string)=>sql.includes('FROM refunds r JOIN payments')
+   ?{rows:[{refund_id:'ref_12345678901234567890123456',payment_id:'pay_12345678901234567890123456',order_id:'order_1',customer_id:'buyer_1',refund_status:'SUCCEEDED',refund_amount:'500',refund_currency:'USD',payment_status:'succeeded',payment_amount:'1200',payment_currency:'USD',order_total:'1200',order_currency:'USD',merchant_id:'merchant_1'}]}
+   :{rows:[]})} as unknown as W07WebhookPostgresPool
+  const m=membership()
+  const result=await reconcileSucceededMembershipGiftRefund(wrapped,m.pool,'ref_12345678901234567890123456','merchant_1',NOW)
+  expect(result).toMatchObject({outcome:'RECONCILIATION_REQUIRED',reasonCode:'GIFT_REFUND_NOT_FULL_SETTLED_ORDER'})
+  expect(m.calls).toHaveLength(0)
+ })
+})
