@@ -106,8 +106,7 @@ export async function deliverMembershipGiftGrantOutbox(pool:W07WebhookPostgresPo
   await createEntitlementGrant(pool,item.payload_json,now)
   const done=await pool.query("UPDATE membership_gift_grant_outbox SET state='DELIVERED',delivered_at=$1::timestamptz,locked_at=NULL,last_error_code=NULL,updated_at=$1::timestamptz WHERE outbox_id=$2 AND state='PROCESSING' RETURNING outbox_id",[now,item.outbox_id])
   if(done.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
-  await pool.query("INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) SELECT $1,gift_id,version+1,'GRANT_ISSUED',NULL,$2,$3,$4,$5::timestamptz FROM membership_gifts WHERE gift_id=$6 ON CONFLICT(gift_id,idempotency_key) DO NOTHING",
-   ['gge_'+crypto.randomUUID(),'gift-grant-issued:'+item.gift_id,await fingerprint([item.gift_id,item.grant_id]),item.payload_json.correlationId,now,item.gift_id])
+
   return true
  }catch(e){
   await pool.query("UPDATE membership_gift_grant_outbox SET state=CASE WHEN attempts>=12 THEN 'DEAD' ELSE 'PENDING' END,available_at=$1::timestamptz + LEAST(3600,POWER(2,LEAST(attempts,10))) * INTERVAL '1 second',locked_at=NULL,last_error_code='GRANT_DELIVERY_FAILED',updated_at=$1::timestamptz WHERE outbox_id=$2 AND state='PROCESSING'",[now,item.outbox_id]).catch(()=>undefined)
