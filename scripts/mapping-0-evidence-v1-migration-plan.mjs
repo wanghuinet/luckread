@@ -28,6 +28,11 @@ function sha256(value) {
   return createHash('sha256').update(stableJson(value)).digest('hex')
 }
 
+function hasValidAssertions(value) {
+  return Array.isArray(value) && value.length > 0 &&
+    value.every((assertion) => typeof assertion === 'string' && assertion.length > 0)
+}
+
 function isValidRfc3339DateTime(value) {
   if (typeof value !== 'string') return false
   const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d+)?(Z|([+-])(\\d{2}):(\\d{2}))$/.exec(value)
@@ -73,14 +78,14 @@ export function buildEvidenceV1MigrationPlan(registry) {
     if (!candidateEvidenceKind) {
       reasonCodes.push('LEGACY_TYPE_HAS_NO_DETERMINISTIC_V2_MAPPING')
     } else if (['UNIT_TEST', 'INTEGRATION_TEST', 'SMOKE_TEST'].includes(candidateEvidenceKind) &&
-      (!Array.isArray(sourceRecord.assertions) || sourceRecord.assertions.length === 0)) {
+      !hasValidAssertions(sourceRecord.assertions)) {
       reasonCodes.push('V2_TEST_ASSERTIONS_MISSING')
     }
     if (candidateEvidenceKind && ['CI_RUN', 'DEPLOYMENT', 'OBSERVABILITY'].includes(candidateEvidenceKind)) {
       if (typeof sourceRecord.environment !== 'string' || sourceRecord.environment.trim() === '') {
         reasonCodes.push('V2_RUNTIME_ENVIRONMENT_MISSING')
       }
-      if (!Array.isArray(sourceRecord.assertions) || sourceRecord.assertions.length === 0) {
+      if (!hasValidAssertions(sourceRecord.assertions)) {
         reasonCodes.push('V2_RUNTIME_ASSERTIONS_MISSING')
       }
     }
@@ -94,11 +99,21 @@ export function buildEvidenceV1MigrationPlan(registry) {
         PERSISTENCE: 'persistenceId',
         MIGRATION: 'migrationManifestId',
       }
+      const allowedContextFields = ['featureId', 'entityId', 'persistenceId', 'migrationManifestId']
+      if (sourceRecord.subjectContext !== undefined &&
+        (!sourceRecord.subjectContext || typeof sourceRecord.subjectContext !== 'object' ||
+          Array.isArray(sourceRecord.subjectContext) ||
+          Object.keys(sourceRecord.subjectContext).some((key) => !allowedContextFields.includes(key)))) {
+        reasonCodes.push('V2_SUBJECT_CONTEXT_INVALID')
+      }
       const requiredContextField = contextRequirements[sourceRecord.subjectType]
       if (requiredContextField &&
         (typeof sourceRecord.subjectContext?.[requiredContextField] !== 'string' ||
           sourceRecord.subjectContext[requiredContextField].trim() === '')) {
         reasonCodes.push(`V2_SUBJECT_CONTEXT_${requiredContextField.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_MISSING`)
+      } else if (sourceRecord.subjectType === 'PERSISTENCE' &&
+        !/^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(sourceRecord.subjectContext.persistenceId)) {
+        reasonCodes.push('V2_SUBJECT_CONTEXT_PERSISTENCE_ID_INVALID')
       }
     }
     if (!/^[0-9a-f]{40}$/.test(sourceRecord.commitSha || '')) reasonCodes.push('V2_COMMIT_SHA_INVALID')
