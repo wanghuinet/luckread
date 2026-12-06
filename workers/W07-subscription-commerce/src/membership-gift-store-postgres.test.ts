@@ -1,0 +1,53 @@
+import {describe,it,expect,vi} from 'vitest'
+import type {W07WebhookPostgresPool} from './payment-webhook-database-postgres.js'
+import {createPendingMembershipGift,confirmMembershipGiftPayment,claimMembershipGift,GiftMembershipStoreError} from './membership-gift-store-postgres.js'
+const NOW='2026-12-06T12:00:00.000Z'
+function fixture(handler:(sql:string,values:unknown[])=>Record<string,unknown>[]){
+ const calls:Array<{sql:string;values:unknown[]}>=[]
+ const client={query:vi.fn(async(sql:string,values:unknown[]=[])=>(calls.push({sql,values}),{rows:handler(sql,values)})),release:vi.fn()}
+ return {pool:{connect:vi.fn(async()=>client)} as unknown as W07WebhookPostgresPool,calls,client}
+}
+const base={giftId:'gift_1',orderId:'order_1',purchaserId:'buyer_1',planId:'plan_1',planVersion:1,ownerType:'CREATOR' as const,ownerId:'creator_1',entitlementKey:'creator.membership',resourceScopeType:'CREATOR' as const,resourceScopeId:'creator_1',durationDays:30,claimToken:'secret-token',claimExpiresAt:'2027-01-06T12:00:00.000Z',idempotencyKey:'gift-create-1',correlationId:'corr-1',now:NOW}
+describe('W07 membership gift PostgreSQL store',()=>{
+ it('stores only a token digest and appends creation event atomically',async()=>{
+  const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[{gift_id:'gift_1'}]:[])
+  await expect(createPendingMembershipGift(f.pool,base)).resolves.toBeUndefined()
+  const insert=f.calls.find(x=>x.sql.includes('INSERT INTO membership_gifts'))!
+  expect(insert.values).not.toContain('secret-token')
+  expect(insert.values?.[11]).toMatch(/^[a-f0-9]{64}$/)
+  expect(f.calls.some(x=>x.sql.includes('INSERT INTO membership_gift_events'))).toBe(true)
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+ it('rolls back duplicate order/gift creation',async()=>{
+  const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[]:[])
+  await expect(createPendingMembershipGift(f.pool,base)).rejects.toMatchObject({code:'CONFLICT',status:409})
+  expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
+ })
+ it('rejects malformed and expired token windows before database access',async()=>{
+  const f=fixture(()=>[])
+  await expect(createPendingMembershipGift(f.pool,{...base,claimExpiresAt:NOW})).rejects.toBeInstanceOf(GiftMembershipStoreError)
+  expect(f.calls).toHaveLength(0)
+ })
+ it('promotes only pending gifts after the trusted payment-confirmation call',async()=>{
+  const f=fixture(sql=>sql.includes('FROM membership_gifts')?[{gift_id:'gift_1',version:1,status:'PENDING_PAYMENT'}]:
+   sql.startsWith('UPDATE membership_gifts')?[{gift_id:'gift_1'}]:[])
+  await expect(confirmMembershipGiftPayment(f.pool,{giftId:'gift_1',idempotencyKey:'paid-1',correlationId:'corr-1',now:NOW})).resolves.toBeUndefined()
+  expect(f.calls.some(x=>x.sql.includes("status='READY'")||x.sql.includes("status='READY'"))).toBe(true)
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+ it('atomically claims once and writes the grant outbox payload',async()=>{
+  const f=fixture(sql=>sql.includes('FROM membership_gifts')?[{gift_id:'gift_1',version:2,status:'READY',claim_expires_at:'2027-01-06T12:00:00.000Z',plan_id:'plan_1',plan_version:1,owner_type:'CREATOR',owner_id:'creator_1',entitlement_key:'creator.membership',resource_scope_type:'CREATOR',resource_scope_id:'creator_1',duration_days:30,recipient_id:null}]:
+   sql.startsWith('UPDATE membership_gifts')?[{gift_id:'gift_1'}]:[])
+  await expect(claimMembershipGift(f.pool,{claimToken:'secret-token',recipientId:'recipient_1',grantId:'grant_1',idempotencyKey:'claim-1',correlationId:'corr-1',now:NOW})).resolves.toEqual({giftId:'gift_1',grantId:'grant_1'})
+  const outbox=f.calls.find(x=>x.sql.includes('INSERT INTO membership_gift_grant_outbox'))!
+  expect(outbox.values?.[2]).toBe('grant_1')
+  expect(String(outbox.values?.[3])).toContain('GIFT_REDEMPTION')
+  expect(f.calls.some(x=>x.sql.includes("status='CLAIMED'"))).toBe(true)
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+ it('rejects expired gifts without changing state',async()=>{
+  const f=fixture(sql=>sql.includes('FROM membership_gifts')?[{gift_id:'gift_1',version:2,status:'READY',claim_expires_at:'2026-12-01T00:00:00.000Z'}]:[])
+  await expect(claimMembershipGift(f.pool,{claimToken:'secret-token',recipientId:'recipient_1',grantId:'grant_1',idempotencyKey:'claim-1',correlationId:'corr-1',now:NOW})).rejects.toMatchObject({code:'EXPIRED',status:410})
+  expect(f.calls.some(x=>x.sql.startsWith('UPDATE membership_gifts'))).toBe(false)
+ })
+})
