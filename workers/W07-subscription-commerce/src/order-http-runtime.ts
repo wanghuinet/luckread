@@ -687,7 +687,7 @@ export async function handleCommerceOrderRequest(
         if (couponReservation.state === 'RESERVED') {
           const eventId = 'evt_coupon_order_attached_' + couponReservation.reservationId
           const occurredAt = new Date().toISOString()
-          const w06AuditEventId = await couponLifecycleAudit(env, request, customerId, {
+          const w06AuditEventId = await (dependencies.writeCouponLifecycleAudit ?? couponLifecycleAudit)(env, request, customerId, {
             eventId,
             targetType: 'CouponReservation',
             targetId: couponReservation.reservationId,
