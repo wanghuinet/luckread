@@ -89,7 +89,7 @@ export function buildEvidenceV1MigrationPlan(registry) {
     if (!/^[0-9a-f]{40}$/.test(sourceRecord.commitSha || '')) reasonCodes.push('V2_COMMIT_SHA_INVALID')
     const timestamp = sourceRecord.timestamp
     if (typeof timestamp !== 'string' ||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(timestamp) ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(timestamp) ||
       Number.isNaN(Date.parse(timestamp))) reasonCodes.push('V2_TIMESTAMP_INVALID')
     if (!['PASS', 'FAIL', 'BLOCKED', 'NOT_APPLICABLE'].includes(sourceRecord.result)) reasonCodes.push('V2_RESULT_UNSUPPORTED')
     if (!['CREATED', 'VERIFIED', 'ACTIVE', 'SUPERSEDED', 'EXPIRED', 'INVALIDATED'].includes(sourceRecord.status)) {
