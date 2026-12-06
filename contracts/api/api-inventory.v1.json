@@ -244,6 +244,7 @@
         "DELETE /v1/subscriptions/{subscriptionId}",
         "GET /v1/article-offers/{offerId}",
         "GET /v1/billing/documents",
+        "GET /v1/commerce/coupons",
         "GET /v1/commerce/coupons/{couponId}",
         "GET /v1/commerce/market-eligibility",
         "GET /v1/commerce/orders/{orderId}",
