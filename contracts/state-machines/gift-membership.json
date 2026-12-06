@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/state-machines/gift-membership.json",
+  "title": "MON-012 Gift Membership Lifecycle State Machine Candidate",
+  "type": "object",
+  "x-luckread": {
+    "featureId": "MON-012",
+    "entity": "ENT-GIFT-MEMBERSHIP",
+    "domain": "D1-01",
+    "owner": "W07",
+    "state-field": "state",
+    "version-field": "version",
+    "requires-optimistic-lock": true,
+    "initial-state": "PENDING_PAYMENT",
+    "states": [
+      "PENDING_PAYMENT",
+      "ISSUED",
+      "CLAIMED",
+      "EXPIRED",
+      "REFUNDED",
+      "REVOKED"
+    ],
+    "terminal-states": [
+      "EXPIRED",
+      "REFUNDED",
+      "REVOKED"
+    ],
+    "admissionStatus": "CANDIDATE_NOT_GREEN",
+    "authority": "W07 gift lifecycle; D1-04 remains authoritative for Order, Payment and Refund facts",
+    "note": "Candidate lifecycle model only. It does not admit runtime, DDL, payment-finality or entitlement mutation."
+  },
+  "x-transitions": [
+    {
+      "from": "PENDING_PAYMENT",
+      "to": "ISSUED",
+      "actor": "system|W07",
+      "precondition": "D1-04 confirms a durable paid Order and successful Payment using admitted signed provider evidence; amount, currency, merchant and order identity match immutable gift snapshot; W06 issue-audit acknowledgement is durable; expected-version CAS succeeds."
+    },
+    {
+      "from": "PENDING_PAYMENT",
+      "to": "REFUNDED",
+      "actor": "system|W07",
+      "precondition": "D1-04 provides authoritative refund/chargeback evidence for the exact order/payment; no gift claim or Grant exists; expected-version CAS succeeds."
+    },
+    {
+      "from": "ISSUED",
+      "to": "CLAIMED",
+      "actor": "recipient|W07",
+      "precondition": "Token digest matches in constant-time; token is current and unexpired; recipient is derived from verified W02 session and differs from sender; eligibility passes; W06 claim-audit acknowledgement is durable; one expected-version CAS winner atomically binds beneficiary and writes exactly one Grant outbox item."
+    },
+    {
+      "from": "ISSUED",
+      "to": "EXPIRED",
+      "actor": "system|W07",
+      "precondition": "Database time is at or after claimExpiresAt; no beneficiary or Grant exists; expected-version CAS succeeds."
+    },
+    {
+      "from": "ISSUED",
+      "to": "REFUNDED",
+      "actor": "system|W07",
+      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; no claim winner exists; expected-version CAS succeeds."
+    },
+    {
+      "from": "CLAIMED",
+      "to": "REVOKED",
+      "actor": "system|W07",
+      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; W07 revokes only the exact source-scoped GIFT_REDEMPTION Grant; revocation is durably confirmed; expected-version CAS succeeds."
+    }
+  ],
+  "x-same-state-mutations": [
+    {
+      "state": "ISSUED",
+      "action": "ROTATE_CLAIM_TOKEN",
+      "actor": "sender|W07",
+      "precondition": "Authenticated sender ownership; gift remains unclaimed and unexpired; W06 audit acknowledgement; invalidate old digest, increment token version and aggregate version, return replacement raw token exactly once."
+    }
+  ],
+  "x-forbidden": [
+    {
+      "from": "CLAIMED",
+      "to": "EXPIRED",
+      "reason": "Claim won before expiry; expiry cannot invalidate an accepted claim."
+    },
+    {
+      "from": "CLAIMED",
+      "to": "REFUNDED",
+      "reason": "A finance refund is not itself Grant revocation; only transition to REVOKED after exact Grant revocation succeeds."
+    },
+    {
+      "from": "EXPIRED",
+      "to": "CLAIMED",
+      "reason": "Expired gifts cannot be claimed; sender must create a new purchase."
+    },
+    {
+      "from": "REFUNDED",
+      "to": "ISSUED",
+      "reason": "Refunded gifts cannot be reissued."
+    },
+    {
+      "from": "REVOKED",
+      "to": "CLAIMED",
+      "reason": "Revoked gifts cannot be reclaimed."
+    },
+    {
+      "from": "REVOKED",
+      "to": "ISSUED",
+      "reason": "Revoked gifts cannot be reissued."
+    },
+    {
+      "from": "EXPIRED",
+      "to": "ISSUED",
+      "reason": "Expired gifts cannot be reopened."
+    }
+  ],
+  "x-invariants": [
+    "Gift issuance is idempotent by unique D1-04 order reference; one finance order can issue at most one gift.",
+    "Only D1-04 can establish paid, refunded or chargeback facts; D1-01 stores opaque references and reconciliation outcomes only.",
+    "A gift claim has exactly one winner enforced by expected-version CAS and a unique durable claim binding.",
+    "The winning claim and one Grant fulfillment outbox row commit in the same D1-01 transaction.",
+    "Grant fulfillment uses the existing W07 createEntitlementGrant authority with sourceType GIFT_REDEMPTION and sourceId giftId.",
+    "A Grant delivery retry cannot create a second Grant; the gift identity is the stable idempotency source.",
+    "Raw claim tokens never persist or enter logs, traces, events, audit payloads or read DTOs.",
+    "Token rotation is permitted only while ISSUED and invalidates the previous digest atomically.",
+    "Every accepted lifecycle or token-rotation mutation increments version exactly once.",
+    "Refund after claim cannot mark the gift REVOKED until the exact Grant revocation is durably confirmed."
+  ],
+  "reconciliation": {
+    "sourceRefs": [
+      "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md",
+      "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
+      "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
+      "contracts/state-machines/order.json",
+      "contracts/state-machines/payment.json"
+    ],
+    "note": "Proposed state machine. Payment/refund facts and Order transitions remain D1-04-owned. Candidate must pass canonical state-machine admission and concurrency/recovery evidence before promotion."
+  }
+}
