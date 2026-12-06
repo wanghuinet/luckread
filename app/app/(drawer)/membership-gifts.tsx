@@ -15,8 +15,9 @@ const PAGE_SIZE = 20;
 
 function getCurrentViewerId(): string | null {
   const user: unknown = useAuthStore.getState().user;
-  if (!user || typeof user !== 'object' || !('id' in user) || typeof user.id !== 'string') return null;
-  return user.id;
+  if (!user || typeof user !== 'object') return null;
+  const id = (user as { id?: unknown }).id;
+  return typeof id === 'string' ? id : null;
 }
 
 function isGift(value: unknown): value is MembershipGiftSummary {
@@ -94,13 +95,20 @@ export default function MembershipGiftsScreen() {
       if (controller.signal.aborted || getCurrentViewerId() !== viewerId) return;
       if (!result.response.ok) throw new Error(result.error?.message || getApiErrorMessage(result.data, '赠礼列表读取失败。', result.response.status));
       const payload = unwrapApiData<unknown>(result.data);
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
-          !Array.isArray((payload as Record<string, unknown>).items) ||
-          !(payload as Record<string, unknown>).items.every(isGift) ||
-          !((payload as Record<string, unknown>).nextCursor === null || typeof (payload as Record<string, unknown>).nextCursor === 'string')) {
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
         throw new Error('赠礼服务返回的数据格式无效。');
       }
-      const data = payload as { items: MembershipGiftSummary[]; nextCursor: string | null };
+      const record = payload as Record<string, unknown>;
+      const rawItems = record.items;
+      const nextCursor = record.nextCursor;
+      if (!Array.isArray(rawItems) || !rawItems.every(isGift) ||
+          !(nextCursor === null || typeof nextCursor === 'string')) {
+        throw new Error('赠礼服务返回的数据格式无效。');
+      }
+      const data: { items: MembershipGiftSummary[]; nextCursor: string | null } = {
+        items: rawItems,
+        nextCursor,
+      };
       setItems(current => append ? [...current, ...data.items.filter(item => !current.some(existing => existing.giftId === item.giftId))] : data.items);
       setCursor(data.nextCursor);
       setHasMore(data.nextCursor !== null);
@@ -183,6 +191,6 @@ export default function MembershipGiftsScreen() {
       <Text className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">有效期：{item.durationDays} 天</Text>
       {item.claimExpiresAt ? <Text className="mt-1 text-xs text-neutral-500">领取截止：{new Date(item.claimExpiresAt).toLocaleString()}</Text> : null}
       {item.claimedAt ? <Text className="mt-1 text-xs text-neutral-500">领取时间：{new Date(item.claimedAt).toLocaleString()}</Text> : null}
-    </View>} ListEmptyComponent={() => <View className="items-center py-8"><Text className="text-sm text-neutral-500">{error ? '暂时无法显示赠礼' : '还没有赠礼记录'}</Text></View>} ListFooterComponent={hasMore && cursor ? <Pressable disabled={busy} onPress={() => void load(cursor, true)} className="items-center py-4"><Text className="font-bold text-sky-600">加载更多</Text></Pressable> : null} />
+    </View>} ListEmptyComponent={() => <View className="items-center py-8"><Text className="text-sm text-neutral-500">{error ? '暂时无法显示赠礼' : '还没有赠礼记录'}</Text></View>} ListFooterComponent={hasMore && cursor ? <Pressable disabled={busy} onPress={() => void load(cursor, true)} className="items-center py-4"><Text className="font-bold text-sky-600">加载更多</Text></Pressable> : undefined} />
   </View>;
 }
