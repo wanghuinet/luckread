@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { fetchJson } from '../../../lib/client-api.js'
 
 type Coupon = {
   couponId: string
@@ -34,10 +35,10 @@ export default function CouponsPageClient({ locale = 'zh-CN' }: { locale?: 'zh-C
     try {
       const query = new URLSearchParams({ limit: '20' })
       if (after) query.set('cursor', after)
-      const response = await fetch('/api/v1/commerce/coupons?' + query.toString(), {
-        credentials: 'include', cache: 'no-store', headers: { accept: 'application/json' },
-      })
-      const body = await response.json() as Envelope
+      const { response, data: body } = await fetchJson<Envelope>(
+        '/api/v1/commerce/coupons?' + query.toString(),
+        { credentials: 'include', cache: 'no-store', headers: { accept: 'application/json' } },
+      )
       if (response.status === 401) {
         window.location.assign('/login?returnTo=%2Fcreator-center%2Fcoupons')
         return
