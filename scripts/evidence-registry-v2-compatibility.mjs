@@ -329,6 +329,7 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
             add(`${label}: artifact.retentionMode is invalid`)
           }
           if (githubArtifact) {
+            // GitHub artifact IDs are numeric; keep the field path in diagnostics for actionable reports.
             if (!/^\d+$/.test(artifact.artifactId || '')) add(`${label}: artifact.artifactId (GitHub artifact ID) must be numeric`)
             if (!/^\d+$/.test(artifact.workflowRunId || '')) add(`${label}: artifact.workflowRunId is invalid`)
             if (!shaPattern.test(artifact.workflowRunHeadSha || '')) add(`${label}: GitHub artifact workflowRunHeadSha is required`)
