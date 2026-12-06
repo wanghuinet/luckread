@@ -1,6 +1,7 @@
 name: Canonical OpenAPI RC Sync
 
-# Contract CI is dispatched against the exact canonical ref produced by this workflow.
+# Keep generated canonical API changes behind the protected-main PR boundary.
+# This workflow runs only after a main update and opens/updates one automation PR.
 on:
   push:
     branches: [main]
@@ -12,10 +13,11 @@ on:
 
 concurrency:
   group: canonical-openapi-sync-main
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   sync:
@@ -34,22 +36,23 @@ jobs:
       - name: Synchronize canonical API surface
         run: node scripts/sync-rc-openapi.mjs
 
-      - name: Commit canonical API surface when changed
-        run: |
-          files=(
-            contracts/api/api-inventory.v1.json
-            contracts/openapi/v1/openapi.yaml
-            contracts/openapi/v1/operation-policy.json
-          )
-          if git diff --quiet -- "${files[@]}"; then
-            echo "No canonical API surface change required."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- "${files[@]}"
-            git commit -m "chore(api): synchronize canonical API surface"
-            git push
-          fi
+      - name: Open or update canonical API synchronization PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/canonical-openapi-sync
+          delete-branch: false
+          commit-message: 'chore(api): synchronize canonical API surface'
+          title: 'chore(api): synchronize canonical API surface'
+          body: |
+            ## Purpose
+            Keep generated API inventory/OpenAPI policy artifacts synchronized with the canonical API source.
 
-      - name: Rely on active Contract Admission CI
-        run: echo "Canonical sync completed; active Contract Admission CI v2 is triggered by the resulting main push."
+            ## Safety
+            - Generated changes are proposed through a pull request; this workflow never pushes to protected `main`.
+            - A single stable automation branch is reused to avoid PR/CI fan-out.
+            - Contract Admission CI remains the merge gate.
+            - No runtime, database, Worker, or production behavior is changed.
+          labels: |
+            automation
+            contracts
