@@ -1,8 +1,6 @@
 import {
   TrafficLimitError,
-  enforceW01ReadAccountRateLimit,
-  enforceW01ReadEndpointRateLimit,
-  enforceW01ReadRateLimit,
+  enforcePublicReadRateLimit,
   rateLimitResponse,
 } from '../../../../../../auth/traffic-limit.js'
 import {
@@ -18,11 +16,9 @@ const errorResponse=(status:number,code:string,message:string)=>Response.json(
 
 export async function GET(request:Request):Promise<Response>{
  try{
-  await enforceW01ReadRateLimit(request)
+  await enforcePublicReadRateLimit(request)
   const principal=await resolveCookieSubscriptionPrincipal(request)
   if(principal instanceof Response)return principal
-  await enforceW01ReadAccountRateLimit(principal.userId)
-  await enforceW01ReadEndpointRateLimit('listMembershipGifts')
   const url=new URL(request.url)
   const limit=url.searchParams.get('limit')
   const cursor=url.searchParams.get('cursor')
