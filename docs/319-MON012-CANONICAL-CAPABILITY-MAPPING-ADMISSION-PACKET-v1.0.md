@@ -311,3 +311,12 @@ The proposal separates six actions: create, sender list/read, token rotation, re
 The claim token is a bearer capability only; it does not establish recipient identity. The recipient is always derived from the verified W02 session. Administrative `entitlement.grant.complimentary` is explicitly excluded from paid gift redemption.
 
 No canonical permission IDs or feature-action records were added, and W08 runtime was not changed. Remaining gates: permission catalog owner approval, canonical IDs, feature-action registry binding, W08 decision tests and W07 independent ownership tests. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
+
+
+## 20. Persistence/state-machine consistency correction — 2026-12-06
+
+A cross-contract comparison found that the candidate persistence `membership_gifts.state` allowed `RECONCILIATION_REQUIRED`, while the candidate lifecycle state machine intentionally defines only the six gift lifecycle states. This would have created a state that could be written to the authoritative state column but had no admitted transition graph.
+
+Corrected `contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json`: the lifecycle `state` column now permits only `PENDING_PAYMENT`, `ISSUED`, `CLAIMED`, `EXPIRED`, `REFUNDED` and `REVOKED`. Operational reconciliation remains represented in the dedicated `finance_reconciliation_status` and `grant_outbox_state` fields, each of which has its own `RECONCILIATION_REQUIRED` value; `reconciliation_reason` carries the bounded reason code. This avoids mixing operational delivery/finance exceptions with the business lifecycle state machine.
+
+This was a genuine cross-contract mismatch and is fixed in the candidate contract. No DDL was generated or applied. The migration candidate still requires physical PostgreSQL validation, constraints/index review and concurrency/recovery rehearsal before admission.
