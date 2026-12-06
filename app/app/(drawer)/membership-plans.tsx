@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 
@@ -164,12 +165,13 @@ function formatMinorInput(value: number, currency: string): string {
 
 function PlanCard({ item, onPurchase, onStartTrial, busy, marketValid }: {
   item: ActiveMembershipPlan;
-  onPurchase: (item: ActiveMembershipPlan, selectedAmountMinor?: number) => void;
+  onPurchase: (item: ActiveMembershipPlan, selectedAmountMinor?: number, gift?: boolean) => void;
   onStartTrial: (item: ActiveMembershipPlan) => void;
   busy: boolean;
   marketValid: boolean;
 }) {
   const flexible = item.priceMode === 'FLEXIBLE';
+  const [giftMode, setGiftMode] = useState(false);
   const [amountText, setAmountText] = useState(() => formatMinorInput(
     item.suggestedPriceMinor ?? item.minimumPriceMinor ?? 0, item.currency,
   ));
@@ -261,7 +263,7 @@ function PlanCard({ item, onPurchase, onStartTrial, busy, marketValid }: {
         accessibilityLabel={'订阅 ' + item.name}
         accessibilityState={{ disabled: busy || !canPurchase || !marketValid }}
         disabled={busy || !canPurchase || !marketValid}
-        onPress={() => onPurchase(item, selectedAmountMinor ?? undefined)}
+        onPress={() => onPurchase(item, selectedAmountMinor ?? undefined, false)}
         className={'mt-5 min-h-11 items-center justify-center rounded-full px-5 py-3 ' +
           (busy || !canPurchase || !marketValid ? 'bg-neutral-300 dark:bg-neutral-800' : 'bg-sky-500')}
       >
@@ -269,6 +271,16 @@ function PlanCard({ item, onPurchase, onStartTrial, busy, marketValid }: {
           {busy ? '正在准备支付…' : !marketValid ? '先选择账单国家/地区' : flexible ? '按所选金额订阅' : (item.priceMinor ?? 0) === 0 ? '免费方案暂未开放' : '订阅并付款'}
         </Text>
       </Pressable>
+      {!flexible && item.offerKind === 'STANDARD' && (item.trialPeriodDays ?? 0) === 0 && (item.priceMinor ?? 0) > 0 ? (
+        <View className="mt-3 rounded-xl border border-sky-100 p-3 dark:border-sky-900">
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: giftMode, disabled: busy }} disabled={busy} onPress={() => setGiftMode(value => !value)} className="flex-row items-center gap-2">
+            <Feather name={giftMode ? 'check-square' : 'square'} size={18} color={PRIMARY} />
+            <Text className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">作为赠礼购买</Text>
+          </Pressable>
+          <Text className="mt-1 text-xs leading-5 text-neutral-500">付款成功后可将一次性领取码分享给接收人；领取后会员权益绑定接收人账号。</Text>
+          {giftMode ? <Pressable accessibilityRole="button" disabled={busy || !marketValid} onPress={() => onPurchase(item, undefined, true)} className="mt-3 min-h-11 items-center justify-center rounded-full bg-violet-600 px-5 py-3"><Text className="font-bold text-white">{busy ? '正在创建赠礼…' : '购买会员赠礼'}</Text></Pressable> : null}
+        </View>
+      ) : null}
       {!flexible && (item.priceMinor ?? 0) === 0 ? (
         <Text className="mt-2 text-xs leading-5 text-neutral-500">免费方案需使用独立试用或零金额开通流程，当前不创建付费订单。</Text>
       ) : null}
@@ -322,6 +334,7 @@ export default function MembershipPlansScreen() {
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState('');
   const [purchaseMessage, setPurchaseMessage] = useState('');
+  const [pendingGiftClaimToken, setPendingGiftClaimToken] = useState<string | null>(null);
   const [trialTerms, setTrialTerms] = useState<SubscriptionTrialTerms | null>(null);
   const [trialPlanName, setTrialPlanName] = useState('');
   const [trialConsent, setTrialConsent] = useState(false);
@@ -337,6 +350,7 @@ export default function MembershipPlansScreen() {
       previousViewerIdRef.current = viewerId;
       setBusyPlanId(null);
       setPurchaseMessage('');
+      setPendingGiftClaimToken(null);
       setBuyerMarketCode('');
       setCouponCode('');
       setTrialTerms(null);
@@ -431,12 +445,14 @@ export default function MembershipPlansScreen() {
     router.push(('/login?returnTo=' + encodeURIComponent(membershipPlansPath)) as never);
   }, [membershipPlansPath, router]);
 
-  const handlePurchase = useCallback(async (item: ActiveMembershipPlan, selectedAmountMinor?: number) => {
+  const handlePurchase = useCallback(async (item: ActiveMembershipPlan, selectedAmountMinor?: number, gift = false) => {
     if (authStatus !== 'authenticated') {
       openLogin();
       return;
     }
-    if ((item.priceMode === 'FIXED' && (item.priceMinor ?? 0) <= 0) || busyPlanId !== null) return;
+    if ((item.priceMode === 'FIXED' && (item.priceMinor ?? 0) <= 0) ||
+        (gift && (item.priceMode !== 'FIXED' || item.offerKind !== 'STANDARD' || (item.trialPeriodDays ?? 0) !== 0 ||
+          !['MONTHLY', 'YEARLY'].includes(item.billingInterval))) || busyPlanId !== null) return;
     if (item.priceMode === 'FLEXIBLE' && (
       selectedAmountMinor === undefined ||
       !Number.isSafeInteger(selectedAmountMinor) ||
@@ -448,7 +464,7 @@ export default function MembershipPlansScreen() {
       return;
     }
     const purchaseBuyerMarketCode = buyerMarketCode;
-    const purchaseCouponCode = couponCode.trim().toUpperCase()
+    const purchaseCouponCode = gift ? '' : couponCode.trim().toUpperCase()
     if (purchaseCouponCode && !/^LR[A-F0-9]{48}$/.test(purchaseCouponCode)) {
       setPurchaseMessage('优惠码格式无效，请检查后重试。')
       return
@@ -495,8 +511,9 @@ export default function MembershipPlansScreen() {
 
       const orderResult = await createMembershipOrder(item.planId, {
         buyerMarketCode: purchaseBuyerMarketCode,
-        ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
-        ...(purchaseCouponCode ? { couponCode: purchaseCouponCode } : {}),
+        ...(!gift && selectedAmountMinor !== undefined ? { selectedAmountMinor } : {}),
+        ...(!gift && purchaseCouponCode ? { couponCode: purchaseCouponCode } : {}),
+        ...(gift ? { gift: true } : {}),
         expectedAccountId: purchaseViewerId,
       });
       if (!isPurchaseViewerCurrent()) return;
@@ -521,6 +538,13 @@ export default function MembershipPlansScreen() {
       ) {
         throw new Error('订单服务返回了无效的订单或金额信息，支付已停止。');
       }
+      const giftEnvelope = (order as Record<string, unknown>).gift;
+      const giftClaimToken = gift ? (giftEnvelope && typeof giftEnvelope === 'object' && !Array.isArray(giftEnvelope)
+        ? (giftEnvelope as Record<string, unknown>).claimToken : null) : null;
+      if (gift && (typeof giftClaimToken !== 'string' || !/^[a-f0-9]{64}$/.test(giftClaimToken))) {
+        throw new Error('赠礼领取码无法验证，已停止继续支付。');
+      }
+      if (gift && typeof giftClaimToken === 'string') setPendingGiftClaimToken(giftClaimToken);
       const orderData = order as {
         orderId: string;
         totalMinor: number;
@@ -564,7 +588,9 @@ export default function MembershipPlansScreen() {
       const result = await presentNativeMembershipPayment((intent as Record<string, unknown>).sdkAuthorization as string);
       if (!isPurchaseViewerCurrent()) return;
       if (result.status === 'completed') {
-        setPurchaseMessage('支付表单已完成提交。LuckRead 正在等待服务端验证 Hyperswitch 支付 Webhook 并完成订阅开通；此状态不代表会员权益已经生效。');
+        setPurchaseMessage(gift
+          ? '支付表单已完成提交。此回调不代表付款已由服务端确认；请等待赠礼状态变为“等待领取”后再分享领取码。'
+          : '支付表单已完成提交。LuckRead 正在等待服务端验证 Hyperswitch 支付 Webhook 并完成订阅开通；此状态不代表会员权益已经生效。');
         await loadPage(null, false);
       } else if (result.status === 'canceled') {
         setPurchaseMessage('你已取消本次支付，订阅尚未开通。');
@@ -731,6 +757,14 @@ export default function MembershipPlansScreen() {
         >
           <Text className="text-sm font-bold text-sky-600">我的订阅</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="查看我的会员赠礼"
+          onPress={() => router.push('/membership-gifts' as never)}
+          className="rounded-full px-2 py-2"
+        >
+          <Text className="text-sm font-bold text-sky-600">我的赠礼</Text>
+        </Pressable>
       </View>
 
       <View className="border-b border-neutral-100 bg-white px-4 py-3 dark:border-neutral-800 dark:bg-black">
@@ -777,6 +811,15 @@ export default function MembershipPlansScreen() {
       {purchaseMessage ? (
         <View className="mx-4 mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-3 dark:border-sky-900 dark:bg-sky-950/30">
           <Text accessibilityRole="alert" className="text-sm leading-5 text-sky-800 dark:text-sky-200">{purchaseMessage}</Text>
+          {pendingGiftClaimToken ? (
+            <View className="mt-3 rounded-xl border border-sky-200 bg-white p-3 dark:border-sky-800 dark:bg-neutral-950">
+              <Text className="text-xs font-bold text-neutral-500">赠礼领取码（请勿在付款确认前分享）</Text>
+              <Text selectable className="mt-2 font-mono text-sm leading-6 text-neutral-900 dark:text-white">{pendingGiftClaimToken}</Text>
+              <Pressable accessibilityRole="button" onPress={() => void Clipboard.setStringAsync(pendingGiftClaimToken).then(copied => setPurchaseMessage(copied === false ? '复制失败，请长按领取码手动复制。' : '领取码已复制。请先在“我的赠礼”确认状态为等待领取，再分享给接收人。')).catch(() => setPurchaseMessage('复制失败，请长按领取码手动复制。'))} className="mt-3 min-h-10 items-center justify-center rounded-full bg-sky-500 px-4 py-2">
+                <Text className="font-bold text-white">复制领取码</Text>
+              </Pressable>
+            </View>
+          ) : null}
           {returnTo ? (
             <Pressable
               accessibilityRole="button"
