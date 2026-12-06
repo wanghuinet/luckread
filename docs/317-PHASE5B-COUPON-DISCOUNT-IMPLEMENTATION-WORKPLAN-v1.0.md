@@ -200,3 +200,24 @@ The branch now contains the first end-to-end server integration across the exist
 Admission remains restricted: the current checkout pricing dependency is still installed only behind the explicit demo/sandbox gate. There is no admitted live tax authority. This implementation therefore does not enable production coupon checkout, production DDL, payment, refund, deployment, or market activation.
 
 Verification state: source changes and focused tests have been added, but this checkpoint is not VERIFIED until the latest exact-head W07/W06 CI, W01 adapter tests, and PostgreSQL 18 D1-01/D1-04 rehearsals complete without failures. Any schema, test, or typecheck failure must be fixed before Phase 5B is marked complete.
+## 18. Follow-up implementation and contract reconciliation
+
+Latest follow-up on the Phase 5B branch:
+
+- Restored `contracts/openapi/v1/openapi.yaml` from the clean `main` contract baseline after detecting an accidental duplicated component block and unterminated coupon regex in the prior branch version.
+- Added the optional `couponCode` field to `CommerceOrderCreateRequest`; the schema accepts only the generated `LR` + 48 uppercase hexadecimal format and does not admit client-supplied discount amounts.
+- Merged the creator coupon paths and schemas from `contracts/openapi/v1/fragments/coupons.yaml` into the canonical OpenAPI document. The canonical contract now includes create/read/revise/publish/suspend/revoke operations and their DTO schemas.
+- Re-reviewed the W01 order adapter, W07 order runtime, coupon reservation store, payment-intent path and signed webhook integration. Source code contains the reservation-before-discounted-pricing sequence, finance-owned order attachment, payment-attempt reservation locking, signed-success redemption and terminal-unpaid release paths. Paid refund/lost-dispute handling records `NO_RESTORE` evidence without restoring capacity.
+- The W07 `order-http-runtime.test.ts` currently has no coupon-specific end-to-end assertions, and `payment-webhook-http-runtime.test.ts` has no coupon redemption/release/refund assertions. Focused helper tests do not replace these lifecycle integration tests; this remains an explicit verification gap.
+- The last observed exact-head PostgreSQL 18 rehearsal failure was on an earlier head and reported six tables outside the W08 verifier allowlist. The current branch's W08 verifier now lists all six coupon tables, but this is not considered fixed until the full ordered PostgreSQL 18 rehearsal passes on the latest exact head.
+- No latest exact-head workflow result is available for the follow-up commits yet. Do not infer green CI from prior-head successes.
+
+### Current status after follow-up
+
+- Canonical OpenAPI coupon registration: **IMPLEMENTED; exact-head contract CI pending**.
+- W01/W07 checkout and signed finance lifecycle source integration: **IMPLEMENTED; lifecycle integration tests still required**.
+- PostgreSQL 18 full ordered rehearsal: **PENDING exact-head verification**.
+- Live production tax authority: **BLOCKED / not admitted**. Coupon checkout remains fail-closed outside the explicit demo/sandbox pricing gate.
+- Phase 5B: **OPEN — not ready to merge or close**.
+
+Production DDL, production payment/refund, deployment and market activation remain unauthorized.
