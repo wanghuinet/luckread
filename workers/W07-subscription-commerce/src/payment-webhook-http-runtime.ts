@@ -65,6 +65,10 @@ type HyperswitchWebhookRuntimeDependencies = Readonly<{
   commitFoundingReservation?: typeof commitFoundingReservationForVerifiedPayment;
   releaseFoundingReservation?: typeof releaseFoundingReservationForUnpaidPayment;
   expirePendingPlanUpgradePostgres?: typeof expirePendingSubscriptionPlanUpgradeForPaymentPostgres;
+  getCouponReservation?: typeof getCouponReservationForVerifiedPayment;
+  commitCouponRedemption?: typeof commitCouponRedemption;
+  releaseCouponReservation?: typeof releaseCouponReservationAfterFinanceTerminal;
+  writeCouponAudit?: typeof writeCouponWebhookAudit;
 }>;
 
 const WEBHOOK_PATH = '/internal/webhooks/hyperswitch';
@@ -414,19 +418,19 @@ export async function handleHyperswitchWebhookRequest(
       if (refundId && isSignedRefundSucceededEvent(rawBody)) {
         const refundPaymentId = await paymentIdForSucceededRefund(postgresPool, refundId, env.HYPERSWITCH_MERCHANT_ID!)
         if (refundPaymentId) {
-          const reservation = await getCouponReservationForVerifiedPayment(
+          const reservation = await (dependencies.getCouponReservation ?? getCouponReservationForVerifiedPayment)(
             postgresPool, couponMembershipPool, refundPaymentId, env.HYPERSWITCH_MERCHANT_ID!, ['succeeded'],
           )
-          if (reservation) await writeCouponWebhookAudit(env, reservation, 'REFUND_NO_RESTORE', refundId)
+          if (reservation) await (dependencies.writeCouponAudit ?? writeCouponWebhookAudit)(env, reservation, 'REFUND_NO_RESTORE', refundId)
         }
       }
       if (disputedPayment) {
-        const reservation = await getCouponReservationForVerifiedPayment(
+        const reservation = await (dependencies.getCouponReservation ?? getCouponReservationForVerifiedPayment)(
           postgresPool, couponMembershipPool, disputedPayment.paymentId, env.HYPERSWITCH_MERCHANT_ID!,
           ['succeeded', 'disputed'],
           { amountMinor: disputedPayment.amountMinor, currency: disputedPayment.currency },
         )
-        if (reservation) await writeCouponWebhookAudit(env, reservation, 'DISPUTE_NO_RESTORE', disputedPayment.paymentId)
+        if (reservation) await (dependencies.writeCouponAudit ?? writeCouponWebhookAudit)(env, reservation, 'DISPUTE_NO_RESTORE', disputedPayment.paymentId)
       }
     }
 
@@ -436,7 +440,7 @@ export async function handleHyperswitchWebhookRequest(
     if (paymentId && (isSignedPaymentSucceededEvent(rawBody) || isSignedUnpaidTerminalPaymentEvent(rawBody))) {
       const couponMembershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env)
       if (!couponMembershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503)
-      const couponReservation = await getCouponReservationForVerifiedPayment(
+      const couponReservation = await (dependencies.getCouponReservation ?? getCouponReservationForVerifiedPayment)(
         postgresPool,
         couponMembershipPool,
         paymentId,
@@ -448,8 +452,8 @@ export async function handleHyperswitchWebhookRequest(
       if (couponReservation) {
         if (!couponReservation.orderId) throw new PaymentPersistenceError('INTEGRITY_VIOLATION', 500)
         if (isSignedPaymentSucceededEvent(rawBody)) {
-          const w06AuditEventId = await writeCouponWebhookAudit(env, couponReservation, 'REDEEMED')
-          await commitCouponRedemption(couponMembershipPool, {
+          const w06AuditEventId = await (dependencies.writeCouponAudit ?? writeCouponWebhookAudit)(env, couponReservation, 'REDEEMED')
+          await (dependencies.commitCouponRedemption ?? commitCouponRedemption)(couponMembershipPool, {
             reservationId: couponReservation.reservationId,
             orderId: couponReservation.orderId,
             actorId: 'W07_SYSTEM',
@@ -458,8 +462,8 @@ export async function handleHyperswitchWebhookRequest(
             w06AuditEventId,
           })
         } else {
-          const w06AuditEventId = await writeCouponWebhookAudit(env, couponReservation, 'RELEASED')
-          await releaseCouponReservationAfterFinanceTerminal(couponMembershipPool, postgresPool, {
+          const w06AuditEventId = await (dependencies.writeCouponAudit ?? writeCouponWebhookAudit)(env, couponReservation, 'RELEASED')
+          await (dependencies.releaseCouponReservation ?? releaseCouponReservationAfterFinanceTerminal)(couponMembershipPool, postgresPool, {
             reservationId: couponReservation.reservationId,
             orderId: couponReservation.orderId,
             actorId: 'W07_SYSTEM',
