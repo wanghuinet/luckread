@@ -841,8 +841,28 @@
               "properties": {
                 "provenance": {
                   "required": [
-                    "artifact"
-                  ]
+                    "artifact",
+                    "execution"
+                  ],
+                  "properties": {
+                    "execution": {
+                      "required": [
+                        "workflow"
+                      ],
+                      "properties": {
+                        "workflow": {
+                          "required": [
+                            "runId",
+                            "runHeadSha",
+                            "jobId",
+                            "jobName",
+                            "jobCheckoutSha",
+                            "jobConclusion"
+                          ]
+                        }
+                      }
+                    }
+                  }
                 }
               }
             }
@@ -997,6 +1017,57 @@
                           "enum": [
                             "CLOUDFLARE_R2",
                             "S3_COMPATIBLE"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "properties": {
+                        "kind": {
+                          "const": "GITHUB_ACTIONS_JOB_LOG"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "required": [
+                    "execution"
+                  ],
+                  "properties": {
+                    "execution": {
+                      "required": [
+                        "workflow"
+                      ],
+                      "properties": {
+                        "workflow": {
+                          "required": [
+                            "runId",
+                            "runHeadSha",
+                            "jobId",
+                            "jobName",
+                            "jobCheckoutSha",
+                            "jobConclusion"
                           ]
                         }
                       }
