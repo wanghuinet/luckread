@@ -169,3 +169,31 @@ Admission disposition:
 - docs/170 defines reusable dimensions and high-risk protection principles but does not specify gift-specific thresholds, enumeration resistance, token-attempt limits, per-account/per-gift quotas or recovery behavior. Those anti-abuse requirements remain explicit pending evidence, not assumed satisfied by the generic contract.
 
 No permission catalog or feature-action registry mutation was made in this slice because canonical IDs and exact scope semantics have not been admitted. MON-012 remains BLOCKED_NOT_GREEN and implementation authorization remains FALSE.
+
+
+## 13. Gift lifecycle state machine and event proposal — 2026-12-06
+
+Added two explicit candidate artifacts after reviewing the existing D1-04 Order/Payment state machines and the shared domain-completion event envelope:
+
+- `contracts/state-machines/gift-membership.json` — candidate lifecycle states and transitions for `PENDING_PAYMENT`, `ISSUED`, `CLAIMED`, `EXPIRED`, `REFUNDED` and `REVOKED`; optimistic-lock versioning; forbidden transitions; token rotation as a same-state mutation; and refund/Grant ordering invariants. Admission marker: `CANDIDATE_NOT_GREEN`.
+- `contracts/events/MON-012-gift-membership-event-proposal.v1.json` — nine proposed append-only event semantics. Status: `PROPOSED_NOT_EVENT_CATALOG_BOUND`; no event name has been promoted into the canonical event catalog.
+
+### Important lifecycle decisions captured
+
+1. D1-04 alone proves payment and refund/chargeback facts. W07 must validate exact order/payment identity, amount and currency before gift issue or finance reconciliation.
+2. The claim winner is established by one D1-01 expected-version CAS; beneficiary binding and one Grant outbox row are committed atomically.
+3. Grant fulfillment remains the existing W07 `createEntitlementGrant` authority with source type `GIFT_REDEMPTION`; the outbox retries against the stable gift identity.
+4. Expiry only applies to an unclaimed issued gift. A claim that won before expiry cannot later be expired.
+5. A post-claim refund/chargeback does not directly mark the gift refunded/revoked. W07 must revoke the exact Grant and confirm durable success before the gift enters `REVOKED`.
+6. Token rotation does not change the gift lifecycle state, but atomically invalidates the old digest and increments both token and aggregate versions.
+7. Event payloads exclude raw tokens, token digests, private beneficiary profile data, payment credentials and full finance payloads. Events are ordered by aggregate version and consumers must be idempotent.
+
+### Remaining event/state admission work
+
+- Canonical state-machine validator and semantic review of all transition edges.
+- Canonical event catalog, event schema/registry and event-to-outbox binding.
+- Exact W06 audit acknowledgement contracts for issue, claim and token rotation.
+- W10 notification mapping as best-effort delivery only; no raw token may enter notifications.
+- Cross-domain refund/claim race, expiry/claim race, crash-after-CAS-before-Grant, duplicate event and retry-exhaustion tests.
+
+These artifacts are proposals only. They do not register canonical event IDs, authorize state transitions in production, create a queue, or authorize DDL/runtime. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
