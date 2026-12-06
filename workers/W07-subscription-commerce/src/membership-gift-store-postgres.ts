@@ -86,7 +86,7 @@ export async function confirmMembershipGiftPaymentForVerifiedPayment(
    payment.payment_currency!==payment.order_currency||!/^[A-Z]{3}$/.test(payment.order_currency))
   throw new GiftMembershipStoreError('CONFLICT',409)
  const orderLines=await financePool.query<{item_ref:string;item_version:string|number;item_type:string;quantity:string;item_snapshot_json:string}>(
-  'SELECT item_ref,item_version,item_type,quantity::text AS quantity,item_snapshot_json FROM order_lines WHERE order_id=$1 ORDER BY order_line_id',[payment.order_id])
+  'SELECT item_ref,item_version,item_type,quantity::text AS quantity,item_snapshot_json::text AS item_snapshot_json FROM order_lines WHERE order_id=$1 ORDER BY order_line_id',[payment.order_id])
  if(orderLines.rows.length!==1||orderLines.rows[0]!.item_type!=='MEMBERSHIP_PLAN'||orderLines.rows[0]!.quantity!=='1')return false
  let snapshot:unknown
  try{snapshot=JSON.parse(orderLines.rows[0]!.item_snapshot_json) as unknown}catch{throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
