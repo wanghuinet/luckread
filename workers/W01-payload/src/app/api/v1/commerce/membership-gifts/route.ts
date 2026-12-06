@@ -30,8 +30,7 @@ export async function GET(request:Request):Promise<Response>{
     (cursor!==null&&(cursor.length<1||cursor.length>256||/[\\u0000-\\u001f\\u007f]/.test(cursor))))
    return errorResponse(400,'VALIDATION_FAILED','Invalid gift list pagination')
   const response=await callW07Subscription({
-   request,pathname:'/commerce/membership-gifts',method:'GET',principal,
-   query:{...(limit?{limit}:{}),...(cursor?{cursor}:{})},
+   request,pathname:'/commerce/membership-gifts'+url.search,method:'GET',principal,
   })
   if(!response.ok)return response
   const value:unknown=await response.clone().json().catch(():null=>null)
