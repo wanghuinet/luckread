@@ -143,6 +143,7 @@ The validator must not require runHeadSha = jobCheckoutSha = testedSourceCommitS
 
 - `validUntil` is a hard admission boundary, not a descriptive hint.
 - Expired evidence may remain in the registry for historical traceability, but it cannot satisfy current admission.
+- A record with an elapsed `validUntil` cannot remain `ACTIVE` or `VERIFIED`; transition it to `STALE` or `EXPIRED` through an explicit review action.
 - `SUPERSEDED` records remain immutable history and cannot be revived by a later PASS.
 - `FAIL` records remain preserved even when a later record supersedes them.
 - `INHERITED_UNCHANGED_SCOPE` requires a specific inheritance reference and proof that the tested source scope is unchanged.
