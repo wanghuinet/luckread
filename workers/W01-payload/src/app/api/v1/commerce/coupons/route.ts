@@ -15,7 +15,7 @@ const errorResponse = (status: number, code: string, message: string) =>
 async function authorizeCouponPermission(
   request: Request,
   principalUserId: string,
-  action: 'coupon.create.own',
+  action: 'coupon.create.own' | 'coupon.read.own',
 ): Promise<Response | null> {
   const headers = new Headers(request.headers)
   headers.delete('host')
@@ -170,6 +170,54 @@ async function couponIdentityFromIdempotencyKey(principalId: string, key: string
   )
   const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
   return 'cpc_' + hex.slice(0, 32)
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const principal = await resolveCookieSubscriptionPrincipal(request)
+    if (principal instanceof Response) return principal
+    const denied = await authorizeCouponPermission(request, principal.userId, 'coupon.read.own')
+    if (denied) return denied
+    const creatorId = await resolveActiveCreatorId(request)
+    if (creatorId instanceof Response) return creatorId
+    const url = new URL(request.url)
+    const rawLimit = url.searchParams.get('limit') ?? '20'
+    const cursor = url.searchParams.get('cursor')
+    if (!/^(?:[1-9]|[1-4][0-9]|50)$/.test(rawLimit) ||
+        [...url.searchParams.keys()].some((key) => key !== 'limit' && key !== 'cursor') ||
+        (cursor !== null && (cursor.length > 128 || !/^[A-Za-z0-9_-]+$/.test(cursor)))) {
+      return errorResponse(400, 'VALIDATION_FAILED', 'Coupon list pagination is invalid')
+    }
+    const response = await callW07Subscription({
+      request,
+      pathname: '/commerce/coupons?limit=' + encodeURIComponent(rawLimit) +
+        (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''),
+      method: 'GET',
+      principal,
+      verifiedCreatorId: creatorId,
+    })
+    if (!response.ok) return response
+    const envelope: unknown = await response.clone().json().catch((): null => null)
+    const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+      ? (envelope as { data?: { items?: unknown; nextCursor?: unknown } }).data
+      : undefined
+    if (!data || !Array.isArray(data.items) ||
+        !(data.nextCursor === null || (typeof data.nextCursor === 'string' && data.nextCursor.length <= 128)) ||
+        !data.items.every((item) => {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) return false
+          const coupon = item as Record<string, unknown>
+          return coupon.issuerType === 'CREATOR' && coupon.issuerId === creatorId &&
+            typeof coupon.couponId === 'string' && /^cpc_[a-f0-9]{32}$/.test(coupon.couponId) &&
+            coupon.codeAvailableOnce === false && !('code' in coupon) && !('codeDigest' in coupon)
+        })) {
+      return errorResponse(503, 'COUPON_RESPONSE_INVALID', 'Coupon list could not be verified')
+    }
+    return response
+  } catch (error) {
+    if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
+    if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Coupon service unavailable')
+  }
 }
 
 export async function POST(request: Request): Promise<Response> {
