@@ -6476,6 +6476,9 @@ paths:
             ETag:
               description: Current coupon definition version for If-Match concurrency.
               schema: { type: string, minLength: 1, maxLength: 128 }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '404': { $ref: '#/components/responses/NotFound' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
@@ -6503,15 +6506,6 @@ paths:
             ETag:
               description: Current coupon definition version for subsequent If-Match requests.
               schema: { type: string, minLength: 1, maxLength: 128 }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
-        '400': { $ref: '#/components/responses/ClientError' }
-        '403': { $ref: '#/components/responses/PermissionDenied' }
-        '409': { $ref: '#/components/responses/InvalidState' }
-        '412': { $ref: '#/components/responses/PreconditionFailed' }
-        '428': { $ref: '#/components/responses/PreconditionRequired' }
-        '503': { $ref: '#/components/responses/ServiceUnavailable' } }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
@@ -6554,15 +6548,6 @@ paths:
         '409': { $ref: '#/components/responses/InvalidState' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
-        '503': { $ref: '#/components/responses/ServiceUnavailable' } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
-        '400': { $ref: '#/components/responses/ClientError' }
-        '403': { $ref: '#/components/responses/PermissionDenied' }
-        '409': { $ref: '#/components/responses/InvalidState' }
-        '412': { $ref: '#/components/responses/PreconditionFailed' }
-        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /commerce/coupons/{couponId}/suspend:
     post:
@@ -6589,15 +6574,6 @@ paths:
             ETag:
               description: Current coupon definition version for subsequent If-Match requests.
               schema: { type: string, minLength: 1, maxLength: 128 }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
-        '400': { $ref: '#/components/responses/ClientError' }
-        '403': { $ref: '#/components/responses/PermissionDenied' }
-        '409': { $ref: '#/components/responses/InvalidState' }
-        '412': { $ref: '#/components/responses/PreconditionFailed' }
-        '428': { $ref: '#/components/responses/PreconditionRequired' }
-        '503': { $ref: '#/components/responses/ServiceUnavailable' } }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
@@ -6640,16 +6616,8 @@ paths:
         '409': { $ref: '#/components/responses/InvalidState' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
-        '503': { $ref: '#/components/responses/ServiceUnavailable' } }
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
-        '400': { $ref: '#/components/responses/ClientError' }
-        '403': { $ref: '#/components/responses/PermissionDenied' }
-        '409': { $ref: '#/components/responses/InvalidState' }
-        '412': { $ref: '#/components/responses/PreconditionFailed' }
-        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
 components:
   securitySchemes:
     bearerAuth:
