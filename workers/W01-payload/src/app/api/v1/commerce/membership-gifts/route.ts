@@ -2,12 +2,12 @@ import {
   TrafficLimitError,
   enforcePublicReadRateLimit,
   rateLimitResponse,
-} from '../../../../../../auth/traffic-limit.js'
+} from '../../../../../auth/traffic-limit.js'
 import {
   resolveCookieSubscriptionPrincipal,
   callW07Subscription,
   W07SubscriptionClientError,
-} from '../../../../../../subscription/w07-subscription-client.js'
+} from '../../../../../subscription/w07-subscription-client.js'
 
 const errorResponse=(status:number,code:string,message:string)=>Response.json(
  {error:{code,message,details:{}},requestId:'req_'+crypto.randomUUID().replaceAll('-','')},
