@@ -55,7 +55,7 @@ export async function confirmMembershipGiftPayment(pool:W07WebhookPostgresPool,i
   const next=await c.query('UPDATE membership_gifts SET status=\'READY\',version=version+1,updated_at=$1::timestamptz WHERE gift_id=$2 AND version=$3 RETURNING gift_id',[input.now,input.giftId,currentVersion])
   if(next.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
   await c.query("INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) VALUES ($1,$2,$3,'PAYMENT_CONFIRMED',NULL,$4,$5,$6,$7::timestamptz)",
-   ['gge_'+crypto.randomUUID(),input.giftId,g.version+1,input.idempotencyKey,fp,input.correlationId,input.now])
+   ['gge_'+crypto.randomUUID(),input.giftId,currentVersion+1,input.idempotencyKey,fp,input.correlationId,input.now])
   await c.query('COMMIT');tx=false
  }catch(e){if(tx)await c.query('ROLLBACK').catch(()=>undefined);if(e instanceof GiftMembershipStoreError)throw e;throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
  finally{c.release()}
