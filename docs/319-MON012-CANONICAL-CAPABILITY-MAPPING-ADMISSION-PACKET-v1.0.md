@@ -592,3 +592,23 @@ A source-level reconciliation of the current MON-012 proposals against the canon
 ### Disposition
 
 This source inspection confirms a precise API/authorization admission blocker. It does not grant owner approval, register canonical operations or permissions, authorize runtime implementation, or authorize DDL/production writes. Existing W01/W07/W02/W06 boundaries remain the intended implementation topology; no new Worker, database, Queue, Payload collection or service binding is proposed.
+
+
+
+## 45. Semantic-CI implementation point and permission composition — 2026-12-06
+
+The canonical semantic validator was inspected directly at `scripts/contract-semantic-ci.mjs` (current branch blob `553a7648a22b02ede2e8e5d902fd5b85f7932978`). Its current non-draft policy checks enforce all of the following:
+
+- `auth.mode` must be one of `public`, `permission`, `state-machine` or `authenticated`;
+- every permission must exist in the canonical permission catalog;
+- permission-mode operations must declare at least one permission;
+- state-machine mode currently accepts only `account` or `content`;
+- non-state-machine operations must declare `stateMachine: none`.
+
+Therefore the gift extension is a coordinated three-part change, not a schema-only enum edit: JSON Schema enum, semantic-CI mode validation, and semantic-CI contract tests must change together. The validator must also verify that every `stateMachine: gift` operation is bound to `contracts/state-machines/gift-membership.json`, while preserving current account/content checks and rejecting unknown state-machine names. Read-only `gift.read` operations remain permission-mode with `stateMachine: none`.
+
+Permission composition also needs an explicit owner decision. The current proposal correctly distinguishes the finance leg from gift-resource authorization: `order.create` is required for creating the underlying finance order, while a separate gift permission is required for gift creation and ownership-scoped lifecycle access. The current canonical validator rejects any non-draft policy operation referencing a permission absent from `contracts/authz/permissions.json`; therefore the proposed `gift.*` IDs cannot be inserted into canonical operation policy before W08 registers and tests them.
+
+The permission proposal describes sender-own and recipient-own scopes as separate resource predicates. The catalog's generic scope enum uses `own`; W08 must preserve the sender-versus-recipient distinction in resource attributes/decision context and W07 must repeat the corresponding ownership predicate. A single generic `own` scope must not accidentally allow a sender to read recipient records or a recipient to read sender finance details.
+
+No canonical schema, semantic validator, permission catalog or runtime route was modified in this step. The owner-approved sequence remains: W08 permission decision; OpenAPI/state-machine policy decision; coordinated schema + semantic-CI implementation and tests; canonical OpenAPI/API inventory binding; full admission CI. This packet records verified source behavior only and does not substitute for owner approval.
