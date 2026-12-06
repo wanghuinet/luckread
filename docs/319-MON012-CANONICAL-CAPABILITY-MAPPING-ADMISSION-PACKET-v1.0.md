@@ -262,3 +262,17 @@ The inspected `workers/W10-async/src/index.ts` exports the membership renewal wo
 5. Keep W10 delivery failure independent of payment, claim and Grant fulfillment correctness.
 
 These files are proposals only. No canonical W06 action or W10 event route was registered; no runtime code, queue, schema migration or deployment is authorized. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
+
+
+## 17. Audit authority correction after canonical schema inspection — 2026-12-06
+
+A deeper inspection of `contracts/schemas/common/audit-event.json` revealed an important ownership distinction that must be preserved:
+
+- The canonical AuditEvent schema declares D1-03 and **W09 as the authoritative Neon schema writer**.
+- W06 retains a legacy Cloudflare D1 compatibility writer until a separate runtime adapter slice, and exposes the existing audit API/store boundary used by W01.
+- `workers/W06-governance/src/audit-event-store-postgres.ts` is a W06-side Postgres adapter guarded by W09's `assertW09AuditEventStatement`; its existence does not make W06 the canonical schema owner.
+- W01's existing commerce order route calls the W06 audit client and validates a durable receipt before returning a successful order response.
+
+The earlier wording in Sections 14 and 16 that could be read as assigning canonical AuditEvent write ownership to W06 was too broad. The candidate binding `contracts/events/MON-012-gift-membership-audit-binding.v1.json` has been corrected: W06 is the existing audit facade/compatibility boundary, while W09 remains canonical AuditEvent schema writer/owner. No canonical schema ownership is transferred.
+
+Before runtime, verify the exact W06 endpoint, the selected D1-03 persistence adapter for the deployed environment, W09 canonical writer topology and same-commit durable receipt semantics. Gift audit must reuse that existing governed path; it must not add an audit table or bypass W09 ownership. MON-012 remains blocked and implementation authorization remains FALSE.
