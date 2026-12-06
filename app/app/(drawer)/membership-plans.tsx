@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 
@@ -333,6 +334,7 @@ export default function MembershipPlansScreen() {
   const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState('');
   const [purchaseMessage, setPurchaseMessage] = useState('');
+  const [pendingGiftClaimToken, setPendingGiftClaimToken] = useState<string | null>(null);
   const [trialTerms, setTrialTerms] = useState<SubscriptionTrialTerms | null>(null);
   const [trialPlanName, setTrialPlanName] = useState('');
   const [trialConsent, setTrialConsent] = useState(false);
@@ -348,6 +350,7 @@ export default function MembershipPlansScreen() {
       previousViewerIdRef.current = viewerId;
       setBusyPlanId(null);
       setPurchaseMessage('');
+      setPendingGiftClaimToken(null);
       setBuyerMarketCode('');
       setCouponCode('');
       setTrialTerms(null);
@@ -541,6 +544,7 @@ export default function MembershipPlansScreen() {
       if (gift && (typeof giftClaimToken !== 'string' || !/^[a-f0-9]{64}$/.test(giftClaimToken))) {
         throw new Error('赠礼领取码无法验证，已停止继续支付。');
       }
+      if (gift && typeof giftClaimToken === 'string') setPendingGiftClaimToken(giftClaimToken);
       const orderData = order as {
         orderId: string;
         totalMinor: number;
@@ -585,7 +589,7 @@ export default function MembershipPlansScreen() {
       if (!isPurchaseViewerCurrent()) return;
       if (result.status === 'completed') {
         setPurchaseMessage(gift
-          ? '支付表单已完成提交。赠礼仅在服务端确认付款后生效。领取码：' + String(giftClaimToken) + '。请在付款确认后再分享给接收人。'
+          ? '支付表单已完成提交。此回调不代表付款已由服务端确认；请等待赠礼状态变为“等待领取”后再分享领取码。'
           : '支付表单已完成提交。LuckRead 正在等待服务端验证 Hyperswitch 支付 Webhook 并完成订阅开通；此状态不代表会员权益已经生效。');
         await loadPage(null, false);
       } else if (result.status === 'canceled') {
@@ -807,6 +811,15 @@ export default function MembershipPlansScreen() {
       {purchaseMessage ? (
         <View className="mx-4 mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-3 dark:border-sky-900 dark:bg-sky-950/30">
           <Text accessibilityRole="alert" className="text-sm leading-5 text-sky-800 dark:text-sky-200">{purchaseMessage}</Text>
+          {pendingGiftClaimToken ? (
+            <View className="mt-3 rounded-xl border border-sky-200 bg-white p-3 dark:border-sky-800 dark:bg-neutral-950">
+              <Text className="text-xs font-bold text-neutral-500">赠礼领取码（请勿在付款确认前分享）</Text>
+              <Text selectable className="mt-2 font-mono text-sm leading-6 text-neutral-900 dark:text-white">{pendingGiftClaimToken}</Text>
+              <Pressable accessibilityRole="button" onPress={() => void Clipboard.setStringAsync(pendingGiftClaimToken).then(copied => setPurchaseMessage(copied === false ? '复制失败，请长按领取码手动复制。' : '领取码已复制。请先在“我的赠礼”确认状态为等待领取，再分享给接收人。')).catch(() => setPurchaseMessage('复制失败，请长按领取码手动复制。'))} className="mt-3 min-h-10 items-center justify-center rounded-full bg-sky-500 px-4 py-2">
+                <Text className="font-bold text-white">复制领取码</Text>
+              </Pressable>
+            </View>
+          ) : null}
           {returnTo ? (
             <Pressable
               accessibilityRole="button"
