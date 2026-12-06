@@ -3840,6 +3840,23 @@
         "contracts/openapi/v1/openapi.yaml",
         "contracts/api/api-inventory.v1.json"
       ]
+    },
+    {
+      "operationId": "listOwnCoupons",
+      "method": "GET",
+      "path": "/v1/commerce/coupons",
+      "openapiPath": "/commerce/coupons",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "contracts/openapi/v1/openapi.yaml#/components/schemas/CouponListEnvelope",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/commerce/coupons",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/commerce/coupons/route.ts",
+        "workers/W07-subscription-commerce/src/coupon-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/coupon-management-postgres.ts"
+      ]
     }
   ]
 }
