@@ -32,6 +32,27 @@ const validProvenance = () => ({
     environmentClass: 'LOCAL_UNIT',
   },
 })
+const validArchiveProvenance = () => ({
+  sourceSnapshot: {
+    kind: 'DURABLE_ARCHIVE_OBJECT',
+    ref: 'r2://luckread-evidence/test/evidence.zip',
+    sha256: 'c'.repeat(64),
+  },
+  execution: {
+    testedSourceCommitSha: 'a'.repeat(40),
+    environmentClass: 'CONTROLLED_REMOTE_D1',
+  },
+  artifact: {
+    provider: 'CLOUDFLARE_R2',
+    artifactId: 'test/evidence.zip',
+    artifactName: 'evidence.zip',
+    bucket: 'luckread-evidence',
+    objectKey: 'test/evidence.zip',
+    sha256: 'c'.repeat(64),
+    createdAt: '2026-12-06T00:00:00.000Z',
+    retentionMode: 'IMMUTABLE',
+  },
+})
 const validAssertionEvidence = () => [{
   assertionId: 'ASSERT-TEST-001',
   description: 'example assertion output',
@@ -96,6 +117,49 @@ test('preserves every source field, value, and historical lifecycle state', () =
   assert.equal(plan.records[0].sourceRecord.status, 'SUPERSEDED')
   assert.equal(plan.records[0].sourceRecord.result, 'FAIL')
   assert.equal(plan.acceptance.everySourceRecordSnapshotted, true)
+})
+
+test('accepts a complete immutable durable-archive provenance envelope for review', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['remote D1 schema query completed'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance: validArchiveProvenance(),
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'REVIEW_REQUIRED')
+  assert.deepEqual(plan.records[0].reasonCodes, [])
+})
+
+test('quarantines GitHub artifact snapshots missing run and retention metadata', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['remote runtime assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance: {
+        sourceSnapshot: {
+          kind: 'GITHUB_ACTIONS_ARTIFACT',
+          ref: 'https://github.com/wanghuinet/luckread/actions/runs/123/artifacts/456',
+          sha256: 'c'.repeat(64),
+        },
+        execution: {
+          testedSourceCommitSha: 'a'.repeat(40),
+          environmentClass: 'DEPLOYED_WORKER',
+        },
+        artifact: {
+          provider: 'GITHUB_ACTIONS',
+          artifactId: '456',
+          artifactName: 'evidence.zip',
+          workflowRunId: '123',
+          sha256: 'c'.repeat(64),
+          createdAt: '2026-12-06T00:00:00.000Z',
+          retentionMode: 'EXPIRING',
+        },
+      },
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+  assert.ok(plan.records[0].reasonCodes.includes('V2_ARTIFACT_PROVENANCE_INCOMPLETE'))
 })
 
 test('marks a record review-required only when all v2 structural prerequisites exist', () => {
