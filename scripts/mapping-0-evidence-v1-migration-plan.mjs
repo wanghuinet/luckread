@@ -64,6 +64,8 @@ const reviewActionByReason = Object.freeze({
     'Reconcile the legacy commitSha with the exact implementation commit tested; keep workflow head, job checkout and component SHAs separate.',
   V2_ENVIRONMENT_CLASS_MISSING:
     'Classify the original execution environment precisely (local, remote D1, deployed Worker or live API) from contemporaneous evidence.',
+  V2_ASSERTION_OUTPUT_EVIDENCE_INVALID:
+    'Repair assertion IDs, outcomes, output references and SHA-256 digests using the original contemporaneous output.',
   V2_ASSERTION_OUTPUT_EVIDENCE_MISSING:
     'Attach each assertion to contemporaneous output with a SHA-256 digest; do not reconstruct missing results.',
   V2_TEST_HARNESS_PROVENANCE_INCOMPLETE:
@@ -203,6 +205,8 @@ export function buildEvidenceV1MigrationPlan(registry) {
             !/^[0-9a-f]{64}$/.test(artifact.sha256 || '') ||
             !isValidRfc3339DateTime(artifact.createdAt) ||
             !isValidRfc3339DateTime(artifact.expiresAt) ||
+            (isValidRfc3339DateTime(artifact.createdAt) && isValidRfc3339DateTime(artifact.expiresAt) &&
+              Date.parse(artifact.expiresAt) <= Date.parse(artifact.createdAt)) ||
             artifact.retentionMode !== 'EXPIRING' ||
             !Number.isInteger(artifact.retentionDays) || artifact.retentionDays < 1) {
           reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
@@ -257,6 +261,15 @@ export function buildEvidenceV1MigrationPlan(registry) {
       }
       if (!Array.isArray(sourceRecord.assertionEvidence) || sourceRecord.assertionEvidence.length === 0) {
         reasonCodes.push('V2_ASSERTION_OUTPUT_EVIDENCE_MISSING')
+      } else if (sourceRecord.assertionEvidence.some((assertion) =>
+        !assertion || typeof assertion !== 'object' ||
+        typeof assertion.assertionId !== 'string' || assertion.assertionId.trim() === '' ||
+        typeof assertion.description !== 'string' || assertion.description.trim() === '' ||
+        !['PASS', 'FAIL', 'SKIPPED', 'INCONCLUSIVE'].includes(assertion.outcome) ||
+        typeof assertion.outputRef !== 'string' || assertion.outputRef.trim() === '' ||
+        !/^[0-9a-f]{64}$/.test(assertion.outputSha256 || '')
+      )) {
+        reasonCodes.push('V2_ASSERTION_OUTPUT_EVIDENCE_INVALID')
       }
       if (execution?.workflow) {
         const workflow = execution.workflow
