@@ -92,7 +92,7 @@ No new Worker, Neon database, Queue, Service Binding, payment provider, Payload 
 - Apply bounded per-account, per-IP/device and per-token-digest claim-attempt limits using existing rate/abuse controls; do not introduce a new Redis/DO/database solely for gifts.
 - Bind claim to the authenticated account at the winning atomic transaction; reject self-gift, replay, cross-account re-claim and token substitution.
 - Sender can see gift status and timestamps only; sender cannot read recipient profile-private fields, reading activity, subscriptions, payment data or account identifiers.
-- Gift code is a bearer secret until claim; after claim it is unusable, and sender-facing read APIs never return it again.
+- Gift code is a bearer secret until claim; after claim it is unusable, and sender-facing read APIs never return it again. Exact purchase idempotency replays return gift/order status but never re-disclose the raw token. If the sender lost the initial response, a dedicated audited token-rotation action may invalidate the prior digest, increment token version and reveal a replacement token exactly once; token rotation is allowed only while unclaimed and before expiry.
 - Audit event payloads carry gift ID, action, actor class, state/version, order reference and correlation ID, never raw token.
 
 ## 5. API / DTO / schema reconciliation
@@ -100,7 +100,7 @@ No new Worker, Neon database, Queue, Service Binding, payment provider, Payload 
 The parent contract's API paths are proposals until they are registered in the canonical API inventory and OpenAPI operation policy. This workplan intentionally does not invent operation IDs or DTO IDs.
 
 The mapping activity must discover or register, through canonical governance:
-- sender: create gift purchase, list/read own gift status, retrieve one-time claim token only in the immediate purchase response;
+- sender: create gift purchase (one-time token reveal in the initial response), list/read own gift status, rotate/reveal a replacement token exactly once if the initial response was lost;
 - recipient: claim gift, read own claimed gift status;
 - internal W07: issue after signed payment success, reconcile claim/Grant, expire, process finance-authoritative refund/chargeback/revocation;
 - DTOs: purchase request/result, sender status, recipient claim request/result, gift lifecycle event;
