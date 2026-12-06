@@ -744,6 +744,7 @@ export async function handleCommerceOrderRequest(
       }
       let giftResponse: Readonly<{giftId:string;status:'PENDING_PAYMENT'|'READY'|'CLAIMED'|'EXPIRED'|'REVOKED'|'REFUND_PENDING'|'REFUNDED';claimToken:string|null}> | undefined
       if (requestValidation.value.gift === true) {
+        if (env.MEMBERSHIP_GIFT_ENABLED !== 'true') throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
         if (requestValidation.value.couponCode !== undefined || result.data.items.length !== 1 || result.data.totalMinor < 1) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
