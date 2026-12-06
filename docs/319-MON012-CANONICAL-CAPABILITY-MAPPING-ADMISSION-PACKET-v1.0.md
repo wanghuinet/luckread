@@ -435,7 +435,7 @@ This source mapping closes an important architecture question but does not chang
 
 ## 30. W07 payment, issue and refund source-path reconciliation — 2026-12-06
 
-Added `contracts/alignment/mapping-batches/MON-012-w07-payment-lifecycle-reuse.v1.md` after inspecting the actual W07 signed webhook dispatch, paid-order fulfillment and refund/chargeback source reconciliation code.
+Consolidated the exact W07 signed webhook dispatch, paid-order fulfillment and refund/chargeback source reconciliation evidence into `contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md` (sections 7–9), avoiding a duplicate mapping artifact.
 
 The inspection confirms that the existing payment infrastructure is reusable, but the fulfillment and refund business logic is not gift-aware:
 
