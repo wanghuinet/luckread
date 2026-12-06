@@ -17,7 +17,11 @@ const registries = () => ({
   migrationManifests: [
     { migrations: [{ migrationId: 'MIG-AUTH-001-V1' }] },
     { migrations: [{ migrationId: 'MIG-AUTH-002-V1' }] }
-  ]
+  ],
+  persistenceIdentityRegistry: { records: [
+    { persistenceId: 'PERSISTENCE-AUTH-SESSION', status: 'APPROVED', canonicalContractRef: 'contracts/persistence/AUTH-002-minimum-session-integration-contract.v1.json' },
+    { persistenceId: 'PERSISTENCE-DRAFT-ONLY', status: 'DRAFT', canonicalContractRef: 'contracts/persistence/AUTH-001-registration-envelope-contract.v1.json' }
+  ] }
 })
 
 test('resolves canonical Feature, Entity, DTO and manifest-scoped Migration IDs', () => {
@@ -50,7 +54,9 @@ test('fails closed for missing, duplicate and unsupported subjects', () => {
   const resolver = buildEvidenceSubjectResolver(data)
   assert.equal(resolver.resolve('ENTITY', 'ENT-USER').status, 'AMBIGUOUS')
   assert.equal(resolver.resolve('ENTITY', 'ENT-MISSING').status, 'NOT_FOUND')
-  assert.equal(resolver.resolve('PERSISTENCE', 'anything').status, 'UNSUPPORTED')
+  assert.equal(resolver.resolve('PERSISTENCE', 'PERSISTENCE-AUTH-SESSION').status, 'RESOLVED')
+  assert.equal(resolver.resolve('PERSISTENCE', 'PERSISTENCE-DRAFT-ONLY').status, 'NOT_FOUND')
+  assert.equal(resolver.resolve('PERSISTENCE', 'PERSISTENCE-UNKNOWN').status, 'NOT_FOUND')
   assert.equal(resolver.resolve('UNKNOWN', 'anything').status, 'UNSUPPORTED')
 })
 
