@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
-import { fetchJson, getApiErrorMessage } from '../../lib/client-api.js'
+import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
 
 type Gift = {
   giftId: string
