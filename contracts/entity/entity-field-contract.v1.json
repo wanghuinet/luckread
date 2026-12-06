@@ -4239,6 +4239,22 @@
           "adminExposure": "SCOPED",
           "eventExposure": "SCOPED",
           "sourceRef": "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md"
+        },
+        {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-IDEMPOTENCY-KEY-DIGEST",
+          "name": "idempotencyKeyDigest",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "IDEMPOTENCY_SECRET_DERIVED_MATERIAL",
+          "status": "PROPOSED",
+          "apiExposure": "NONE",
+          "adminExposure": "NONE",
+          "eventExposure": "NONE",
+          "sourceRef": "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json"
         }
       ],
       "evidenceRefs": [
