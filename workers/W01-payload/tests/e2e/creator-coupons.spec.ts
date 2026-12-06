@@ -64,6 +64,15 @@ test('creator creates a coupon, receives the code once, and publishes it', async
   await page.route('**/api/v1/commerce/coupons**', async (route) => {
     const request = route.request()
     const url = new URL(request.url())
+    if (request.method() === 'GET' && url.pathname === `/api/v1/commerce/coupons/${couponId}`) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { ETag: '"coupon-definition-v' + (published ? '2' : '1') + '"' },
+        body: JSON.stringify({ data: coupon(published ? 'PUBLISHED' : 'DRAFT', published ? 2 : 1) }),
+      })
+      return
+    }
     if (request.method() === 'GET') {
       await route.fulfill({
         status: 200,
