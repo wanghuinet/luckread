@@ -196,9 +196,15 @@ export function buildEvidenceV1MigrationPlan(registry) {
 
   const countsByLegacyType = {}
   const countsByDisposition = {}
+  const countsByReasonCode = {}
+  const reviewActionsByReasonCode = {}
   for (const record of records) {
     countsByLegacyType[record.legacyType] = (countsByLegacyType[record.legacyType] || 0) + 1
     countsByDisposition[record.disposition] = (countsByDisposition[record.disposition] || 0) + 1
+    for (const action of record.humanReviewActions) {
+      countsByReasonCode[action.reasonCode] = (countsByReasonCode[action.reasonCode] || 0) + 1
+      reviewActionsByReasonCode[action.reasonCode] = action.action
+    }
   }
 
   return {
@@ -210,6 +216,9 @@ export function buildEvidenceV1MigrationPlan(registry) {
     totalSourceRecords: registry.records.length,
     countsByLegacyType,
     countsByDisposition,
+    countsByReasonCode,
+    reviewActionsByReasonCode,
+    humanReviewRequiredCount: records.filter((record) => record.disposition === 'QUARANTINED').length,
     v2RecordsCreated: 0,
     writesPerformed: false,
     automaticPromotionPerformed: false,
