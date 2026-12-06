@@ -14,8 +14,12 @@ export class MembershipRenewalWorkflow extends WorkflowEntrypoint<
   unknown
 > {
   async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
-    const runStep = <T,>(name: string, options: Readonly<{ retries: Readonly<{ limit: number; delay: '5 seconds'; backoff: 'exponential' }> }>, callback: () => Promise<T>) =>
-      step.do(name, options, callback)
+    const runStep = <T,>(
+      name: string,
+      options: Readonly<{ retries: Readonly<{ limit: number; delay: '5 seconds'; backoff: 'exponential' }> }>,
+      callback: () => Promise<T>,
+    ): Promise<T> =>
+      step.do(name, options, callback as never) as unknown as Promise<T>
     const renewal = await runMembershipRenewalWorkflow(this.env, event.schedule, runStep)
     if (this.env.MEMBERSHIP_GIFT_GRANT_ENABLED !== 'true') return renewal
     const giftGrant = await runMembershipGiftGrantWorkflow(this.env, event.schedule, runStep)
