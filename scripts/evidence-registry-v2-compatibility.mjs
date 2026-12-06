@@ -87,8 +87,10 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
   status: 'NOT_GREEN',
   sourceOfTruth: persistenceRegistrySource,
   records: [],
-}) {
+}, options = {}) {
   const errors = []
+  const nowValue = options.now instanceof Date ? options.now.getTime() : Date.parse(options.now ?? new Date().toISOString())
+  const nowMs = Number.isFinite(nowValue) ? nowValue : Date.now()
   const add = (message) => errors.push(message)
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
     return { valid: false, errors: ['registry must be an object'] }
@@ -135,7 +137,14 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
     if (!shaPattern.test(record.commitSha || '')) add(`${label}: commitSha must be 40 lowercase hex chars`)
     if (Number.isNaN(Date.parse(record.timestamp || ''))) add(`${label}: timestamp must be date-time`)
     if (!results.has(record.result)) add(`${label}: result is invalid`)
-    if (!['CREATED', 'VERIFIED', 'ACTIVE', 'SUPERSEDED', 'EXPIRED', 'INVALIDATED'].includes(record.status)) {
+    if (record.validUntil !== undefined) {
+      if (!isValidDateTime(record.validUntil)) {
+        add(`${label}: validUntil must be a valid RFC3339 date-time`)
+      } else if (activeStatuses.has(record.status) && Date.parse(record.validUntil) <= nowMs) {
+        add(`${label}: expired validUntil cannot retain ACTIVE or VERIFIED status; mark STALE or EXPIRED`)
+      }
+    }
+    if (!['CREATED', 'VERIFIED', 'ACTIVE', 'SUPERSEDED', 'EXPIRED', 'INVALIDATED', 'STALE'].includes(record.status)) {
       add(`${label}: status is invalid`)
     }
 
