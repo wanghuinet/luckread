@@ -7,16 +7,18 @@ import {
   runMembershipRenewalWorkflow,
   type MembershipRenewalWorkflowEnv,
 } from './membership-renewal-workflow-runtime.js'
+import { runMembershipGiftGrantWorkflow } from './membership-gift-grant-workflow-runtime.js'
 
 export class MembershipRenewalWorkflow extends WorkflowEntrypoint<
   MembershipRenewalWorkflowEnv,
   unknown
 > {
   async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
-    return runMembershipRenewalWorkflow(
-      this.env,
-      event.schedule,
-      (name, options, callback) => step.do(name, options, callback),
-    )
+    const runStep = (name: string, options: Readonly<{ retries: Readonly<{ limit: number; delay: '5 seconds'; backoff: 'exponential' }> }>, callback: () => Promise<any>) =>
+      step.do(name, options, callback)
+    const renewal = await runMembershipRenewalWorkflow(this.env, event.schedule, runStep)
+    if (this.env.MEMBERSHIP_GIFT_GRANT_ENABLED !== 'true') return renewal
+    const giftGrant = await runMembershipGiftGrantWorkflow(this.env, event.schedule, runStep)
+    return { renewal, giftGrant }
   }
 }
