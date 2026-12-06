@@ -1,4 +1,5 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { createEntitlementGrant, type CreateGrantInput } from './entitlement-grant-postgres.js'
 
 export class GiftMembershipStoreError extends Error {
   constructor(readonly code:'VALIDATION_FAILED'|'CONFLICT'|'NOT_FOUND'|'EXPIRED'|'SERVICE_UNAVAILABLE',readonly status:number){
@@ -73,7 +74,7 @@ export async function claimMembershipGift(pool:W07WebhookPostgresPool,i:GiftClai
   const fp=await fingerprint([g.gift_id,i.recipientId,i.grantId])
   const replay=await c.query<{request_fingerprint:string}>('SELECT request_fingerprint FROM membership_gift_events WHERE gift_id=$1 AND idempotency_key=$2',[g.gift_id,i.idempotencyKey])
   if(replay.rows[0]){if(replay.rows[0].request_fingerprint!==fp)throw new GiftMembershipStoreError('CONFLICT',409);await c.query('COMMIT');tx=false;return {giftId:g.gift_id,grantId:i.grantId}}
-  const grantPayload={grantId:i.grantId,beneficiaryId:i.recipientId,planId:g.plan_id,planVersion:g.plan_version,ownerType:g.owner_type,ownerId:g.owner_id,entitlementKey:g.entitlement_key,resourceScopeType:g.resource_scope_type,resourceScopeId:g.resource_scope_id,durationDays:g.duration_days,sourceType:'GIFT_REDEMPTION',sourceId:g.gift_id}
+  const expiresAt=new Date(Date.parse(i.now)+g.duration_days*86400000).toISOString()\n  const grantPayload:CreateGrantInput={grantId:i.grantId,subjectId:i.recipientId,beneficiaryId:i.recipientId,ownerType:g.owner_type as CreateGrantInput['ownerType'],ownerId:g.owner_id,sourceType:'GIFT_REDEMPTION',sourceId:g.gift_id,planId:g.plan_id,offerId:null,sourceVersion:g.plan_version,entitlementKey:g.entitlement_key,resourceScopeType:g.resource_scope_type as CreateGrantInput['resourceScopeType'],resourceScopeId:g.resource_scope_id,effectiveAt:i.now,expiresAt,status:'ACTIVE',grantReason:'gift membership redemption',revokeReason:null,idempotencyKey:'gift-grant:'+g.gift_id,correlationId:i.correlationId,grantedByActorId:null,w06AuditEventId:null}
   const changed=await c.query('UPDATE membership_gifts SET status=\'CLAIMED\',recipient_id=$1,claimed_at=$2::timestamptz,grant_id=$3,version=version+1,updated_at=$2::timestamptz WHERE gift_id=$4 AND version=$5 AND status=\'READY\' RETURNING gift_id',[i.recipientId,i.now,i.grantId,g.gift_id,g.version])
   if(changed.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
   await c.query("INSERT INTO membership_gift_grant_outbox(outbox_id,gift_id,grant_id,payload_json,state,available_at,created_at,updated_at) VALUES ($1,$2,$3,$4::jsonb,'PENDING',$5::timestamptz,$5::timestamptz,$5::timestamptz)",
@@ -83,4 +84,33 @@ export async function claimMembershipGift(pool:W07WebhookPostgresPool,i:GiftClai
   await c.query('COMMIT');tx=false;return {giftId:g.gift_id,grantId:i.grantId}
  }catch(e){if(tx)await c.query('ROLLBACK').catch(()=>undefined);if(e instanceof GiftMembershipStoreError)throw e;throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
  finally{c.release()}
+}
+
+/** Delivers one durable outbox item. Grant creation is independently idempotent. */
+export async function deliverMembershipGiftGrantOutbox(pool:W07WebhookPostgresPool,now:string):Promise<boolean>{
+ if(!iso(now))throw new GiftMembershipStoreError('VALIDATION_FAILED',400)
+ const c=await pool.connect();let tx=false
+ let item:{outbox_id:string;gift_id:string;grant_id:string;payload_json:CreateGrantInput}|undefined
+ try{
+  await c.query('BEGIN');tx=true
+  const r=await c.query<{outbox_id:string;gift_id:string;grant_id:string;payload_json:CreateGrantInput}>(
+   "SELECT outbox_id,gift_id,grant_id,payload_json FROM membership_gift_grant_outbox WHERE state IN ('PENDING','PROCESSING') AND available_at<=$1::timestamptz ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",[now])
+  item=r.rows[0]
+  if(!item){await c.query('COMMIT');tx=false;return false}
+  await c.query("UPDATE membership_gift_grant_outbox SET state='PROCESSING',attempts=attempts+1,locked_at=$1::timestamptz,updated_at=$1::timestamptz WHERE outbox_id=$2",[now,item.outbox_id])
+  await c.query('COMMIT');tx=false
+ }catch(e){if(tx)await c.query('ROLLBACK').catch(()=>undefined);throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
+ finally{c.release()}
+ if(!item)return false
+ try{
+  await createEntitlementGrant(pool,item.payload_json,now)
+  const done=await pool.query("UPDATE membership_gift_grant_outbox SET state='DELIVERED',delivered_at=$1::timestamptz,locked_at=NULL,last_error_code=NULL,updated_at=$1::timestamptz WHERE outbox_id=$2 AND state='PROCESSING' RETURNING outbox_id",[now,item.outbox_id])
+  if(done.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
+  await pool.query("INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) SELECT $1,gift_id,version+1,'GRANT_ISSUED',NULL,$2,$3,$4,$5::timestamptz FROM membership_gifts WHERE gift_id=$6 ON CONFLICT(gift_id,idempotency_key) DO NOTHING",
+   ['gge_'+crypto.randomUUID(),'gift-grant-issued:'+item.gift_id,await fingerprint([item.gift_id,item.grant_id]),item.payload_json.correlationId,now,item.gift_id])
+  return true
+ }catch(e){
+  await pool.query("UPDATE membership_gift_grant_outbox SET state=CASE WHEN attempts>=12 THEN 'DEAD' ELSE 'PENDING' END,available_at=$1::timestamptz + LEAST(3600,POWER(2,LEAST(attempts,10))) * INTERVAL '1 second',locked_at=NULL,last_error_code='GRANT_DELIVERY_FAILED',updated_at=$1::timestamptz WHERE outbox_id=$2 AND state='PROCESSING'",[now,item.outbox_id]).catch(()=>undefined)
+  throw e instanceof GiftMembershipStoreError?e:new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
+ }
 }
