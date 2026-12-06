@@ -64,6 +64,10 @@ const reviewActionByReason = Object.freeze({
     'Classify the original execution environment precisely (local, remote D1, deployed Worker or live API) from contemporaneous evidence.',
   V2_ASSERTION_OUTPUT_EVIDENCE_MISSING:
     'Attach each assertion to contemporaneous output with a SHA-256 digest; do not reconstruct missing results.',
+  V2_TEST_HARNESS_PROVENANCE_INCOMPLETE:
+    'Record the separately sourced test harness path, source commit and Git blob SHA; do not merge it with the implementation SHA.',
+  V2_COMPONENT_PROVENANCE_INCOMPLETE:
+    'Record every material Worker/database/Queue component with its own environment, source SHA, deployment run and deployed version.',
   V2_WORKFLOW_PROVENANCE_INCOMPLETE:
     'Recover workflow run head, job ID, job checkout SHA and job conclusion as separate provenance facts.',
   V2_ARTIFACT_PROVENANCE_INCOMPLETE:
@@ -212,6 +216,18 @@ export function buildEvidenceV1MigrationPlan(registry) {
           reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
         }
       }
+      const artifact = provenance.artifact
+      if (artifact && snapshot.sha256 && artifact.sha256 && snapshot.sha256 !== artifact.sha256) {
+        reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+      }
+      if (artifact?.workflowRunId && provenance.execution?.workflow?.runId &&
+          artifact.workflowRunId !== provenance.execution.workflow.runId) {
+        reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+      }
+      if (artifact?.workflowRunHeadSha && provenance.execution?.workflow?.runHeadSha &&
+          artifact.workflowRunHeadSha !== provenance.execution.workflow.runHeadSha) {
+        reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+      }
     }
     if (candidateEvidenceKind && v2ExecutableKinds.has(candidateEvidenceKind)) {
       const execution = provenance?.execution
@@ -240,6 +256,36 @@ export function buildEvidenceV1MigrationPlan(registry) {
             !/^[0-9a-f]{40}$/.test(workflow.jobCheckoutSha || '') ||
             !['success', 'failure', 'cancelled', 'skipped', 'timed_out', 'action_required', 'neutral', 'stale', 'startup_failure'].includes(workflow.jobConclusion)) {
           reasonCodes.push('V2_WORKFLOW_PROVENANCE_INCOMPLETE')
+        }
+      }
+      if (execution?.testHarness) {
+        const harness = execution.testHarness
+        if (typeof harness.path !== 'string' || harness.path.trim() === '' ||
+            !/^[0-9a-f]{40}$/.test(harness.sourceCommitSha || '') ||
+            !/^[0-9a-f]{40}$/.test(harness.gitBlobSha1 || '')) {
+          reasonCodes.push('V2_TEST_HARNESS_PROVENANCE_INCOMPLETE')
+        }
+      }
+      if (execution?.environmentClass === 'MULTI_COMPONENT' &&
+          (!Array.isArray(execution.components) || execution.components.length === 0)) {
+        reasonCodes.push('V2_COMPONENT_PROVENANCE_INCOMPLETE')
+      }
+      if (execution?.components !== undefined) {
+        if (!Array.isArray(execution.components)) {
+          reasonCodes.push('V2_COMPONENT_PROVENANCE_INCOMPLETE')
+        } else {
+          for (const component of execution.components) {
+            if (!component || typeof component !== 'object' ||
+                typeof component.componentId !== 'string' || component.componentId.trim() === '' ||
+                !['WORKER', 'D1_DATABASE', 'QUEUE', 'R2_BUCKET', 'API_ORIGIN', 'TEST_HARNESS', 'OTHER'].includes(component.componentType) ||
+                !environmentClasses.includes(component.environmentClass) ||
+                (component.componentType === 'WORKER' && !/^[0-9a-f]{40}$/.test(component.sourceCommitSha || '')) ||
+                (component.deploymentRunId !== undefined &&
+                  (!/^\d+$/.test(component.deploymentRunId) || !/^[0-9a-f]{40}$/.test(component.deploymentRunHeadSha || ''))) {
+              reasonCodes.push('V2_COMPONENT_PROVENANCE_INCOMPLETE')
+              break
+            }
+          }
         }
       }
     }
