@@ -117,7 +117,7 @@ export function buildEvidenceV1MigrationPlan(registry, options = {}) {
   if (registry.version !== '1.0') throw new Error('v1 evidence registry version must be 1.0')
   if (!Array.isArray(registry.records)) throw new Error('v1 evidence registry records must be an array')
 
-  const nowValue = options.now instanceof Date ? options.now.getTime() : Date.parse(options.now ?? new Date().toISOString())
+  const nowValue = options?.now instanceof Date ? options.now.getTime() : Date.parse(options?.now ?? new Date().toISOString())
   const nowMs = Number.isFinite(nowValue) ? nowValue : Date.now()
   const seenIds = new Set()
   const records = registry.records.map((sourceRecord, index) => {
