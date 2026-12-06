@@ -77,6 +77,28 @@ test('marks a record review-required only when all v2 structural prerequisites e
   assert.equal(plan.automaticPromotionPerformed, false)
 })
 
+
+test('quarantines records missing required v2 fields or subject context', () => {
+  const missingFields = base({ assertions: ['assertion exists'], subjectId: '' })
+  const missingContext = base({
+    assertions: ['assertion exists'],
+    subjectType: 'FIELD',
+    subjectContext: {},
+  })
+  const plan = buildEvidenceV1MigrationPlan(registry([missingFields, missingContext]))
+  assert.ok(plan.records[0].reasonCodes.includes('V2_REQUIRED_FIELD_SUBJECT_ID_MISSING'))
+  assert.ok(plan.records[1].reasonCodes.includes('V2_SUBJECT_CONTEXT_ENTITY_ID_MISSING'))
+  assert.ok(plan.records.every((record) => record.disposition === 'QUARANTINED'))
+})
+
+test('requires an RFC 3339 date-time rather than any Date.parse-compatible string', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({ assertions: ['assertion exists'], timestamp: 'December 6, 2026' }),
+  ]))
+  assert.ok(plan.records[0].reasonCodes.includes('V2_TIMESTAMP_INVALID'))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+})
+
 test('rejects duplicate IDs and malformed registries', () => {
   assert.throws(() => buildEvidenceV1MigrationPlan(registry([base(), base()])), /duplicate evidenceId/)
   assert.throws(() => buildEvidenceV1MigrationPlan({ version: '2.0', records: [] }), /version/)
