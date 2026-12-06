@@ -27,6 +27,7 @@ for (const [, script] of required) {
 const authoritativeInputs = [
   'scripts/verify-governance-feature-id-alignment.mjs',
   'scripts/verify-governance-feature-id-alignment.test.mjs',
+  'scripts/code-evidence-classification.test.mjs',
   'contracts/alignment/database-entity-persistence-inventory.v1.json',
   'contracts/alignment/cross-system-mapping.v1.json',
 ];
@@ -42,6 +43,7 @@ for (const p of authoritativeInputs) {
 for (const [, script] of required.slice(0, 4)) run(script);
 run('scripts/verify-governance-feature-id-alignment.mjs');
 run('scripts/verify-governance-feature-id-alignment.test.mjs', ['--test']);
+run('scripts/code-evidence-classification.test.mjs', ['--test']);
 run('scripts/build-five-way-reconciliation.mjs');
 run('scripts/build-change-impact.mjs');
 

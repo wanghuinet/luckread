@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { isTestEvidenceRef } from './code-evidence-classification.mjs';
 
 const root = process.cwd();
 const read = (p) => JSON.parse(fs.readFileSync(`${root}/${p}`, 'utf8'));
@@ -51,7 +52,7 @@ for (const entity of entityRecords) {
     implementationRefs: ev.implementationRefs ?? [],
     testRefs: [...new Set([
       ...(ev.testEvidenceRefs ?? []),
-      ...(ev.extensionEvidenceRefs ?? []).filter((ref) => /\\.(test|spec)\\./.test(ref)),
+      ...(ev.extensionEvidenceRefs ?? []).filter(isTestEvidenceRef),
     ])],
     schemaEvidenceRefs: ev.schemaEvidenceRefs ?? [],
     sourceRefs: [entityCatalogPath, entityEvidencePath],
