@@ -211,9 +211,9 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
             if (!workflow || typeof workflow !== 'object' || Array.isArray(workflow)) {
               add(`${label}: execution.workflow must be an object`)
             } else {
-              if (!/^\\d+$/.test(workflow.runId || '')) add(`${label}: workflow.runId is invalid`)
+              if (!/^\d+$/.test(workflow.runId || '')) add(`${label}: workflow.runId is invalid`)
               if (!shaPattern.test(workflow.runHeadSha || '')) add(`${label}: workflow.runHeadSha is invalid`)
-              if (!/^\\d+$/.test(workflow.jobId || '')) add(`${label}: workflow.jobId is invalid`)
+              if (!/^\d+$/.test(workflow.jobId || '')) add(`${label}: workflow.jobId is invalid`)
               if (typeof workflow.jobName !== 'string' || workflow.jobName.trim() === '') {
                 add(`${label}: workflow.jobName is required`)
               }
@@ -261,7 +261,7 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
                   add(`${componentLabel}: WORKER requires sourceCommitSha`)
                 }
                 if (component.deploymentRunId !== undefined) {
-                  if (!/^\\d+$/.test(component.deploymentRunId)) add(`${componentLabel}.deploymentRunId is invalid`)
+                  if (!/^\d+$/.test(component.deploymentRunId)) add(`${componentLabel}.deploymentRunId is invalid`)
                   if (!shaPattern.test(component.deploymentRunHeadSha || '')) {
                     add(`${componentLabel}: deploymentRunId requires deploymentRunHeadSha`)
                   }
@@ -278,11 +278,11 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
           add(`${label}: GITHUB_ACTIONS_ARTIFACT requires provenance.artifact`)
         } else {
           if (artifact.provider !== 'GITHUB_ACTIONS') add(`${label}: artifact.provider must be GITHUB_ACTIONS`)
-          if (!/^\\d+$/.test(artifact.artifactId || '')) add(`${label}: artifact.artifactId is invalid`)
+          if (!/^\d+$/.test(artifact.artifactId || '')) add(`${label}: artifact.artifactId is invalid`)
           if (typeof artifact.artifactName !== 'string' || artifact.artifactName.trim() === '') {
             add(`${label}: artifact.artifactName is required`)
           }
-          if (!/^\\d+$/.test(artifact.workflowRunId || '')) add(`${label}: artifact.workflowRunId is invalid`)
+          if (!/^\d+$/.test(artifact.workflowRunId || '')) add(`${label}: artifact.workflowRunId is invalid`)
           if (!/^[0-9a-f]{64}$/.test(artifact.sha256 || '')) add(`${label}: artifact.sha256 is invalid`)
           if (!isValidDateTime(artifact.createdAt) || !isValidDateTime(artifact.expiresAt)) {
             add(`${label}: artifact createdAt/expiresAt must be valid date-time values`)
