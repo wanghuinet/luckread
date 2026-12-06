@@ -346,10 +346,10 @@
         "UNIQUE(order_id)",
         "UNIQUE(claim_token_digest) WHERE claim_token_digest IS NOT NULL",
         "(sender_subject_id,created_at DESC,gift_id)",
-        "(state,claim_expires_at,gift_id)",
         "(finance_reconciliation_status,updated_at,gift_id)",
         "UNIQUE(sender_subject_id,idempotency_fingerprint)",
-        "UNIQUE(grant_id) WHERE grant_id IS NOT NULL"
+        "UNIQUE(grant_id) WHERE grant_id IS NOT NULL",
+        "INDEX(state,claim_expires_at,gift_id) WHERE state='ISSUED'"
       ]
     },
     "membership_gift_events": {
