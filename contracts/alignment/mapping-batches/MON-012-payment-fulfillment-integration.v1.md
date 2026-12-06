@@ -106,3 +106,19 @@ The current preferred candidate is therefore:
 - in refund/dispute reconciliation, detect the same immutable discriminator before Subscription lineage lookup and transition only the exact gift state/Grant.
 
 This avoids an unnecessary D1-04 enum/schema migration while still separating fulfillment semantics explicitly. It remains a candidate requiring W07 and commerce contract owner approval. If the owner chooses a distinct itemType instead, the full schema/migration/rehearsal changes must be included; no implicit `DIGITAL_GOOD` support is assumed.
+
+
+## 9. Purchase-intent cross-database saga and one-time token safety
+
+D1-04 owns the finance Order/OrderLine while D1-01 owns the GiftMembership lifecycle. They cannot be committed in one transaction. The proposed sequence is:
+
+1. W01 authenticates the sender and sends the gift purchase command plus one public Idempotency-Key to W07; client-supplied sender, price, currency, creator, beneficiary, order ID or Gift state are forbidden.
+2. W07 derives the sender from the verified W02 principal, resolves the canonical plan/version and computes a canonical request fingerprint.
+3. W07 creates or replays exactly one D1-04 Order/OrderLine using a deterministic internal child idempotency identity derived from the public gift idempotency identity. The finance line carries `item_type = MEMBERSHIP_PLAN` and immutable `purchaseKind = GIFT_MEMBERSHIP` / gift-policy version in its snapshot.
+4. W07 then creates or replays the D1-01 gift record bound to that exact finance order. A unique order reference plus sender/idempotency fingerprint prevents duplicate gift records. The D1-01 write persists only the claim-token digest/version/key ID, never the raw token.
+5. W07 returns the order and raw claim token only after both the D1-04 order and D1-01 gift intent are durably confirmed. Payment initiation must not be exposed before the gift record exists.
+6. If the worker crashes after D1-04 order creation but before D1-01 gift creation, retrying the same public idempotency key replays the same finance order and resumes gift creation; it must not create a second order. If the worker crashes after gift creation but before the HTTP response, a replay returns safe status/order metadata only and does not reveal the raw token again; sender uses the separately audited token-rotation operation to obtain a new one-time token.
+
+The child idempotency key must be deterministic, collision-resistant, bounded and scoped to the existing D1-04 order-create operation. The public key and canonical fingerprint remain sender-bound. Any same-key/different-request replay is a conflict. Do not introduce a distributed transaction or a new queue to coordinate D1-01 and D1-04.
+
+This sequence makes the cross-domain failure windows explicit while preserving the one-time secret disclosure rule. It requires tests for both crash windows and uncertain commit outcomes against real PostgreSQL 18.
