@@ -192,3 +192,10 @@ Do not change `Implementation authorization` to `true` by editing a status line 
 - Phase 5: **OPEN**; 5B server merge does not close H5/PC acceptance, and 5C remains to be implemented and verified.
 
 Next work is canonical MON-012 mapping admission, followed by one cohesive W01/W07 gift lifecycle implementation phase. No production operation is authorized by this workplan.
+
+
+## 9. Terminal unpaid payment disposition
+
+A finance order/payment that reaches an authoritative terminal unpaid status (`FAILED`, `CANCELLED` or `EXPIRED`) does not create a new gift lifecycle state. The gift record remains `PENDING_PAYMENT` for immutable history and idempotency reconciliation, while its separate normalized `financePaymentStatus` mirror is updated from D1-04. Such a gift is permanently non-claimable and cannot transition to `ISSUED`; its claim token remains unusable. Sender list/detail responses may display the normalized finance status, but never provider credentials or raw finance payloads.
+
+A retry after terminal unpaid finality is a new purchase intent with a new D1-04 order, new gift ID and new idempotency key. The old intent is retained for audit/history and exact replay; it is not reopened. A late webhook may only issue a gift if D1-04's canonical order/payment state still authoritatively confirms a valid paid transition; a stale or contradictory provider notification cannot override terminal finance authority. This keeps the six gift lifecycle states unchanged and avoids inventing `PAYMENT_FAILED`/`CANCELLED` as gift lifecycle states.

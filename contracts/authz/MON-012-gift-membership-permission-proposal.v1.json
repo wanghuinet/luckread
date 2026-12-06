@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/authz/MON-012-gift-membership-permission-proposal.v1.json",
+  "title": "MON-012 Gift Membership Permission Mapping Proposal",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_CANONICAL_AUTHZ_BOUND",
+  "featureId": "MON-012",
+  "decisionAuthority": "W08",
+  "principalAuthority": "W02 verified session",
+  "publicAdapter": "W01",
+  "lifecycleAuthority": "W07",
+  "sourceRefs": [
+    "contracts/authz/permissions.json",
+    "contracts/authz/feature-action-permission-registry.v1.json",
+    "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+    "workers/W01-payload/src/auth/w08-creator-client.ts",
+    "contracts/api/gift-membership-api-proposal.v1.json",
+    "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md"
+  ],
+  "existingPermissionsReused": [
+    {
+      "permissionId": "order.create",
+      "purpose": "Necessary finance-order creation authorization for the purchase leg only; insufficient for gift lifecycle access."
+    },
+    {
+      "permissionId": "order.read",
+      "purpose": "May authorize reading the finance order owned by the buyer; does not authorize gift status or recipient disclosure."
+    }
+  ],
+  "candidateActions": [
+    {
+      "actionId": "createGiftMembership",
+      "candidatePermissionId": "gift.create",
+      "resourceType": "GiftMembership",
+      "scope": "sender_own",
+      "principal": "W02 authenticated subject",
+      "additionalRequirements": [
+        "order.create",
+        "server-resolved plan and price",
+        "idempotency key"
+      ]
+    },
+    {
+      "actionId": "listOwnGiftMemberships",
+      "candidatePermissionId": "gift.read",
+      "resourceType": "GiftMembership",
+      "scope": "sender_own",
+      "principal": "W02 authenticated subject",
+      "additionalRequirements": [
+        "owner filter enforced inside W07 query",
+        "bounded pagination"
+      ]
+    },
+    {
+      "actionId": "getOwnGiftMembership",
+      "candidatePermissionId": "gift.read",
+      "resourceType": "GiftMembership",
+      "scope": "sender_own",
+      "principal": "W02 authenticated subject",
+      "additionalRequirements": [
+        "W07 verifies senderSubjectId equals principal"
+      ]
+    },
+    {
+      "actionId": "rotateOwnGiftClaimToken",
+      "candidatePermissionId": "gift.token.rotate",
+      "resourceType": "GiftMembership",
+      "scope": "sender_own",
+      "principal": "W02 authenticated subject",
+      "additionalRequirements": [
+        "gift state ISSUED",
+        "not expired",
+        "W06 durable audit receipt",
+        "atomic digest rotation"
+      ]
+    },
+    {
+      "actionId": "claimGiftMembership",
+      "candidatePermissionId": "gift.claim",
+      "resourceType": "GiftMembership",
+      "scope": "recipient_self_via_bearer_token",
+      "principal": "W02 authenticated subject",
+      "additionalRequirements": [
+        "recipient derived from session",
+        "recipient differs from sender",
+        "single-winner CAS",
+        "eligibility check",
+        "W06 durable audit receipt"
+      ]
+    },
+    {
+      "actionId": "listOwnClaimedGiftMemberships",
+      "candidatePermissionId": "gift.read",
+      "resourceType": "GiftMembership",
+      "scope": "recipient_own",
+      "principal": "W02 authenticated subject",
+      "additionalRequirements": [
+        "beneficiaryId equals principal",
+        "never expose sender private fields"
+      ]
+    }
+  ],
+  "authorizationRules": [
+    "W01 obtains actor identity only from the verified W02 session and sends a server-derived owner scope to W08.",
+    "W08 decision must be ALLOW; DENY is 403; unavailable, malformed or unknown decision is fail-closed 503.",
+    "W07 independently enforces gift ownership and lifecycle invariants; a W08 ALLOW never bypasses owner checks.",
+    "Sender-self and recipient-self are distinct resource scopes; neither can enumerate the other party's gifts.",
+    "The claim bearer token proves possession of the gift claim capability, not recipient identity; recipient identity always comes from W02.",
+    "The existing order.create permission is required for the finance order but does not grant access to gift lifecycle resources.",
+    "The administrative entitlement.grant.complimentary permission is not applicable to paid gift redemption."
+  ],
+  "admission": {
+    "permissionCatalogOwnerApproval": "PENDING",
+    "canonicalPermissionIds": "PENDING",
+    "featureActionRegistryBinding": "PENDING",
+    "W08DecisionTests": "PENDING",
+    "W07IndependentOwnershipTests": "PENDING"
+  },
+  "nonGoals": [
+    "Does not add candidate IDs to the canonical permission catalog.",
+    "Does not modify W08 or mint permissions without catalog-owner approval.",
+    "Does not authorize runtime routes or implementation."
+  ]
+}

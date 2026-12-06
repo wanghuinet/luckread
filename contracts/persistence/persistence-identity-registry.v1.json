@@ -2,5 +2,15 @@
   "version": "1.0",
   "status": "NOT_GREEN",
   "sourceOfTruth": "contracts/persistence/persistence-identity-registry.v1.schema.json",
-  "records": []
+  "records": [
+    {
+      "persistenceId": "PERSISTENCE-MON-012-GIFT-MEMBERSHIP-D1-01",
+      "resourceType": "PERSISTENCE",
+      "authority": "D1-01 existing Neon membership database",
+      "canonicalContractRef": "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
+      "owner": "W07",
+      "scope": "MON-012 gift lifecycle only; finance facts remain D1-04",
+      "status": "DRAFT"
+    }
+  ]
 }

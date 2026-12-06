@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/events/MON-012-gift-membership-event-proposal.v1.json",
+  "title": "MON-012 Gift Membership Lifecycle Event Proposal",
+  "version": "1.0.0",
+  "featureId": "MON-012",
+  "status": "PROPOSED_NOT_EVENT_CATALOG_BOUND",
+  "implementationAuthorization": false,
+  "owner": "W07",
+  "aggregate": "GiftMembership",
+  "purpose": "Propose append-only lifecycle event semantics. Event names are candidates and are not yet registered in the canonical event catalog or event registry.",
+  "privacy": {
+    "rawClaimTokenIncluded": false,
+    "tokenDigestIncluded": false,
+    "beneficiaryPrivateProfileIncluded": false,
+    "paymentCredentialsIncluded": false,
+    "fullFinancePayloadIncluded": false,
+    "allowedReferences": [
+      "giftId",
+      "opaqueOrderReference",
+      "opaquePaymentReference",
+      "grantId",
+      "correlationId",
+      "schemaVersion",
+      "aggregateVersion",
+      "occurredAt",
+      "actorType",
+      "actorId"
+    ]
+  },
+  "events": [
+    {
+      "name": "membership.gift.created",
+      "trigger": "W07 commits the pending gift intent after the D1-04 order identity is established; the deterministic W06 audit receipt must be durable before public success or one-time token disclosure.",
+      "aggregate": "GiftMembership",
+      "state": "PENDING_PAYMENT",
+      "actor": "sender|system",
+      "payload": [
+        "giftId",
+        "opaqueOrderReference",
+        "correlationId",
+        "aggregateVersion",
+        "eventSequence"
+      ]
+    },
+    {
+      "name": "membership.gift.issued",
+      "trigger": "W07 commits the ISSUED transition and event from authoritative D1-04 payment success; the W06 receipt must be durable before the gift is claimable or issue is reported successful.",
+      "aggregate": "GiftMembership",
+      "state": "ISSUED",
+      "actor": "system",
+      "payload": [
+        "giftId",
+        "opaqueOrderReference",
+        "opaquePaymentReference",
+        "issuedAt",
+        "claimExpiresAt",
+        "aggregateVersion",
+        "eventSequence"
+      ]
+    },
+    {
+      "name": "membership.gift.claimed",
+      "trigger": "One recipient wins claim CAS and the transactional Grant outbox row/event commit atomically; W06 receipt is confirmed before claim success and before Grant outbox delivery.",
+      "aggregate": "GiftMembership",
+      "state": "CLAIMED",
+      "actor": "recipient",
+      "payload": [
+        "giftId",
+        "aggregateVersion",
+        "claimedAt",
+        "grantOutboxReference",
+        "eventSequence"
+      ]
+    },
+    {
+      "name": "membership.gift.claim_token_rotated",
+      "trigger": "W07 commits the atomic token digest rotation and event; W06 receipt must be durable before the replacement raw token is disclosed.",
+      "aggregate": "GiftMembership",
+      "state": "ISSUED",
+      "actor": "sender",
+      "payload": [
+        "giftId",
+        "tokenVersion",
+        "aggregateVersion",
+        "rotatedAt",
+        "eventSequence"
+      ]
+    },
+    {
+      "name": "membership.gift.expired",
+      "trigger": "W07 commits expiry by database-time CAS and event; W06 receipt is confirmed before expiry is reported fully reconciled.",
+      "aggregate": "GiftMembership",
+      "state": "EXPIRED",
+      "actor": "system",
+      "payload": [
+        "giftId",
+        "aggregateVersion",
+        "expiredAt",
+        "eventSequence"
+      ]
+    },
+    {
+      "name": "membership.gift.refunded",
+      "trigger": "D1-04 authoritative refund evidence commits the gift refund transition/event; W06 receipt is confirmed before refund is reported fully reconciled.",
+      "aggregate": "GiftMembership",
+      "state": "REFUNDED",
+      "actor": "system",
+      "payload": [
+        "giftId",
+        "opaqueOrderReference",
+        "opaquePaymentReference",
+        "aggregateVersion",
+        "reconciliationReference",
+        "eventSequence"
+      ]
+    },
+    {
+      "name": "membership.gift.revoked",
+      "trigger": "After claim, W07 durably revokes the exact GIFT_REDEMPTION Grant, commits gift revoke state/event, then confirms W06 receipt before reporting revoke fully reconciled.",
+      "aggregate": "GiftMembership",
+      "state": "REVOKED",
+      "actor": "system",
+      "payload": [
+        "giftId",
+        "grantId",
+        "opaqueOrderReference",
+        "aggregateVersion",
+        "reconciliationReference",
+        "eventSequence"
+      ]
+    },
+    {
+      "name": "membership.gift.grant_fulfilled",
+      "trigger": "Existing W07 Grant authority confirms the exact source-scoped Grant and W07 marks the outbox delivered.",
+      "aggregate": "GiftMembership",
+      "state": "CLAIMED",
+      "actor": "system",
+      "payload": [
+        "giftId",
+        "grantId",
+        "aggregateVersion",
+        "fulfilledAt",
+        "eventSequence"
+      ]
+    },
+    {
+      "name": "membership.gift.reconciliation_required",
+      "trigger": "W07 detects a durable mismatch or exhausted bounded retry requiring operator reconciliation; this is an operational signal, not a lifecycle-state transition.",
+      "aggregate": "GiftMembership",
+      "state": "UNCHANGED",
+      "actor": "system",
+      "payload": [
+        "giftId",
+        "reasonCode",
+        "aggregateVersion",
+        "correlationId",
+        "eventSequence"
+      ]
+    },
+    {
+      "name": "membership.gift.finance_status_changed",
+      "trigger": "W07 mirrors an authoritative D1-04 payment/order status change into financePaymentStatus; this is a non-lifecycle operational event and cannot issue, claim, refund or revoke a gift by itself.",
+      "aggregate": "GiftMembership",
+      "state": "PENDING_PAYMENT",
+      "actor": "system|W07",
+      "payload": [
+        "giftId",
+        "financePaymentStatus",
+        "opaqueOrderReference",
+        "correlationId",
+        "aggregateVersion",
+        "eventSequence"
+      ]
+    }
+  ],
+  "delivery": {
+    "appendOnly": true,
+    "atLeastOnceConsumersMustBeIdempotent": true,
+    "outboxRequiredForStateAndEventAtomicity": true,
+    "eventOrder": "aggregateVersion",
+    "rawTokenNeverPublished": true,
+    "noNewQueue": true,
+    "useExistingW07EventAndOutboxConventions": true,
+    "retrySemantics": "W07 writes/replays W06 audit by deterministic event ID after the authoritative D1-01 state/event transaction. Public success and raw-token disclosure wait for durable W06 receipt. Claim Grant outbox must confirm/replay the same claim audit receipt before Grant creation. Audit outage never rolls back gift state and never permits public success.",
+    "financeStatusUpdates": "The finance_status_changed event is emitted only after the normalized D1-04 status mirror commits in D1-01; it contains no provider payload/credentials and does not imply a gift lifecycle transition. Terminal unpaid statuses remain non-claimable; D1-04 remains authoritative."
+  },
+  "admission": {
+    "canonicalEventCatalogBinding": "PENDING",
+    "eventSchemaAndRegistryBinding": "PENDING",
+    "W06AuditBinding": "PENDING",
+    "W10NotificationMapping": "PENDING",
+    "runtimeEvidence": "PENDING"
+  },
+  "namespaceDecision": {
+    "canonicalPrefix": "membership.gift.*",
+    "rationale": "Aligns with the existing docs/112 membership event namespace (membership.plan.*, membership.subscription.*, membership.entitlement.*).",
+    "status": "PROPOSED_PENDING_MEMBERSHIP_EVENT_OWNER_APPROVAL",
+    "previousCandidateNames": "gift.membership.* are superseded and must not be registered."
+  },
+  "ordering": {
+    "aggregateVersion": "Monotonic gift aggregate version; increments on each accepted aggregate mutation, including CLAIMED grant-outbox completion.",
+    "eventSequence": "Strictly increasing per-gift append sequence for every event; multiple operational events may share aggregateVersion but never eventSequence.",
+    "deduplication": "eventId unique; (giftId,eventSequence) unique; aggregateVersion is not used as the sole event sequence key.",
+    "replay": "Consumers deduplicate by eventId and order by eventSequence, validating aggregateVersion is non-decreasing."
+  }
+}

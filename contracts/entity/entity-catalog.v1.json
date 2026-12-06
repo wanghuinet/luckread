@@ -242,6 +242,20 @@
       "evidenceRefs": [
         "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
       ]
+    },
+    {
+      "entityId": "ENT-GIFT-MEMBERSHIP",
+      "name": "GiftMembership",
+      "domainId": "D1-01",
+      "classification": "AUTHORITATIVE",
+      "status": "PROPOSED",
+      "implementationRef": "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
+        "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md",
+        "docs/316-PHASE5-RETENTION-PROMOTION-CONTRACT-v1.0.md"
+      ]
     }
   ],
   "rules": {

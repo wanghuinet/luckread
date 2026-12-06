@@ -2,5 +2,26 @@
   "contractVersion": "1.0",
   "sourceOfTruth": "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md",
   "status": "NOT_GREEN",
-  "features": []
+  "features": [
+    {
+      "featureId": "MON-012",
+      "hierarchy": {
+        "l1": "Q. Paid content, subscription and membership",
+        "l2": "Membership",
+        "l3": "Gift membership",
+        "l4": "Gift purchase, issue, claim, expiry and revocation"
+      },
+      "name": "Gift membership",
+      "description": "One-time creator membership gift purchase, payment-confirmed issuance, secure one-time recipient claim, finite non-renewing entitlement fulfillment, expiry and source-scoped refund/revocation reconciliation. All clients use W01 public APIs; W07 is the sole gift lifecycle and entitlement-grant authority.",
+      "owner": "W07",
+      "businessObject": "Gift membership lifecycle",
+      "status": "CONTRACTED",
+      "exposure": "PUBLIC_API",
+      "dependencies": [
+        "MON-002",
+        "MON-006",
+        "PAY-002"
+      ]
+    }
+  ]
 }

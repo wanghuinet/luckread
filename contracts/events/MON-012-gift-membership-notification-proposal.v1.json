@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/events/MON-012-gift-membership-notification-proposal.v1.json",
+  "title": "MON-012 Gift Membership W10 Notification Proposal",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_W10_DELIVERY_BOUND",
+  "featureId": "MON-012",
+  "owner": "W10",
+  "sourceRefs": [
+    "contracts/events/MON-012-gift-membership-event-proposal.v1.json",
+    "workers/W10-async/src/index.ts",
+    "workers/W10-async/src/expo-push-service.ts",
+    "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md"
+  ],
+  "deliveryBoundary": {
+    "worker": "W10",
+    "currentSourceCapability": "Expo push client and scheduled membership renewal workflow",
+    "genericGiftEventConsumerFound": false,
+    "genericGiftNotificationOutboxFound": false,
+    "newQueueAllowed": false,
+    "newWorkerAllowed": false
+  },
+  "notificationCandidates": [
+    {
+      "event": "membership.gift.issued",
+      "recipient": "sender",
+      "purpose": "Gift purchase issued; show safe gift status, never the claim token."
+    },
+    {
+      "event": "membership.gift.claimed",
+      "recipient": "sender",
+      "purpose": "Recipient claimed the gift; do not disclose recipient private profile details."
+    },
+    {
+      "event": "membership.gift.claimed",
+      "recipient": "recipient",
+      "purpose": "Gift membership is active; link to authenticated membership view."
+    },
+    {
+      "event": "membership.gift.expired",
+      "recipient": "sender",
+      "purpose": "Unclaimed gift expired; show status and permitted next step."
+    },
+    {
+      "event": "membership.gift.refunded",
+      "recipient": "sender",
+      "purpose": "Gift purchase refunded before claim."
+    },
+    {
+      "event": "membership.gift.revoked",
+      "recipient": "recipient",
+      "purpose": "Gift entitlement was revoked following authoritative finance/policy reconciliation."
+    }
+  ],
+  "privacy": {
+    "rawClaimTokenForbidden": true,
+    "claimTokenDigestForbidden": true,
+    "paymentCredentialsForbidden": true,
+    "fullFinancePayloadForbidden": true,
+    "recipientPrivateProfileForbidden": true,
+    "notificationIsNotClaimCredential": true
+  },
+  "failurePolicy": {
+    "delivery": "BEST_EFFORT",
+    "notificationFailureMustNotRollbackGiftLifecycle": true,
+    "notificationFailureMustNotBlockGrantFulfillment": true,
+    "notificationFailureMustNotChangePaymentOrRefundFacts": true,
+    "durableRetryRequiresAnAlreadyAdmittedExistingW10Mechanism": true
+  },
+  "admission": {
+    "eventCatalogBinding": "PENDING",
+    "recipientPreferenceAndConsentBinding": "PENDING",
+    "W10ExistingWorkflowOrOutboxBinding": "PENDING",
+    "templateAndLocalizationBinding": "PENDING",
+    "deliveryEvidence": "PENDING"
+  },
+  "nonGoals": [
+    "No raw claim token is sent by push, email or notification",
+    "No notification delivery is treated as proof of payment, claim or Grant fulfillment",
+    "No new Queue, Worker, database or service binding is proposed",
+    "No runtime notification path is authorized"
+  ],
+  "namespaceDecision": "Notification candidates consume membership.gift.* events; W10 delivery remains unbound and pending owner approval."
+}

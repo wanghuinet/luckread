@@ -17,6 +17,6 @@
     {"featureId":"MON-009","name":"video/series paywall","hierarchy":{"l1":"Q. Paid content, subscription and membership","l2":null,"l3":null,"l4":null},"reconciliationState":"BLUEPRINT_ONLY","admissionState":null},
     {"featureId":"MON-010","name":"single purchase/bundle","hierarchy":{"l1":"Q. Paid content, subscription and membership","l2":null,"l3":null,"l4":null},"reconciliationState":"BLUEPRINT_ONLY","admissionState":null},
     {"featureId":"MON-011","name":"purchased-content library","hierarchy":{"l1":"Q. Paid content, subscription and membership","l2":null,"l3":null,"l4":null},"reconciliationState":"BLUEPRINT_ONLY","admissionState":null},
-    {"featureId":"MON-012","name":"gift membership","hierarchy":{"l1":"Q. Paid content, subscription and membership","l2":null,"l3":null,"l4":null},"reconciliationState":"BLUEPRINT_ONLY","admissionState":null}
+    {"featureId":"MON-012","name":"gift membership","hierarchy":{"l1":"Q. Paid content, subscription and membership","l2":"Membership","l3":"Gift membership","l4":"Gift purchase, issue, claim, expiry and revocation"},"reconciliationState":"MAPPING_IN_PROGRESS","admissionState":"BLOCKED_NOT_GREEN"}
   ]
 }

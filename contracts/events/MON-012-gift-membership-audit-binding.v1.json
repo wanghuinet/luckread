@@ -1,0 +1,212 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/events/MON-012-gift-membership-audit-binding.v1.json",
+  "title": "MON-012 Gift Membership W06 Audit Binding Candidate",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_W06_ACTION_CATALOG_BOUND",
+  "featureId": "MON-012",
+  "owner": "W06",
+  "sourceRefs": [
+    "contracts/events/MON-012-gift-membership-event-proposal.v1.json",
+    "contracts/schemas/common/audit-event.json",
+    "workers/W06-governance/src/audit-event.ts",
+    "workers/W06-governance/src/audit-event-store.ts",
+    "workers/W06-governance/src/audit-event-store-postgres.ts",
+    "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md",
+    "contracts/schemas/common/audit-event.json",
+    "workers/W09-platform/src/audit-event-postgres-adapter.ts",
+    "workers/W06-governance/src/index.ts",
+    "workers/W06-governance/src/audit-event-http-runtime.test.ts",
+    "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts"
+  ],
+  "authority": {
+    "publicEntry": "W01",
+    "principalAuthority": "W02 verified session",
+    "lifecycleAuthority": "W07",
+    "auditAuthority": {
+      "worker": "W09",
+      "database": "D1-03",
+      "entity": "AuditEvent",
+      "writer": "W09 canonical Neon schema writer"
+    },
+    "auditAdapter": {
+      "worker": "W06",
+      "role": "existing audit API/facade and legacy Cloudflare D1 compatibility adapter; not the canonical Neon schema writer"
+    }
+  },
+  "actions": [
+    {
+      "action": "membership.gift.created",
+      "targetType": "GiftMembership",
+      "actor": "server-derived verified sender",
+      "trigger": "W07 durably creates pending gift intent; record contains no raw claim token.",
+      "sourceDomainEvent": "membership.gift.created"
+    },
+    {
+      "action": "membership.gift.issued",
+      "targetType": "GiftMembership",
+      "actor": "system",
+      "trigger": "W07 verifies D1-04 paid order/payment evidence and durably issues the gift.",
+      "sourceDomainEvent": "membership.gift.issued"
+    },
+    {
+      "action": "membership.gift.claimed",
+      "targetType": "GiftMembership",
+      "actor": "server-derived verified recipient",
+      "trigger": "W07 commits the unique claim winner and Grant outbox atomically.",
+      "sourceDomainEvent": "membership.gift.claimed"
+    },
+    {
+      "action": "membership.gift.claim_token_rotated",
+      "targetType": "GiftMembership",
+      "actor": "server-derived verified sender",
+      "trigger": "W07 atomically invalidates the previous token digest and creates a replacement digest.",
+      "sourceDomainEvent": "membership.gift.claim_token_rotated"
+    },
+    {
+      "action": "membership.gift.expired",
+      "targetType": "GiftMembership",
+      "actor": "system",
+      "trigger": "W07 expires an unclaimed gift using database time.",
+      "sourceDomainEvent": "membership.gift.expired"
+    },
+    {
+      "action": "membership.gift.refunded",
+      "targetType": "GiftMembership",
+      "actor": "system",
+      "trigger": "W07 reconciles D1-04 authoritative refund/chargeback evidence before any claim.",
+      "sourceDomainEvent": "membership.gift.refunded"
+    },
+    {
+      "action": "membership.gift.revoked",
+      "targetType": "GiftMembership",
+      "actor": "system",
+      "trigger": "W07 confirms exact source-scoped Grant revocation after a post-claim refund/chargeback.",
+      "sourceDomainEvent": "membership.gift.revoked"
+    }
+  ],
+  "payloadPolicy": {
+    "beforeAllowedFields": [
+      "state",
+      "version",
+      "claimExpiresAt"
+    ],
+    "afterAllowedFields": [
+      "state",
+      "version",
+      "issuedAt",
+      "claimedAt",
+      "expiredAt",
+      "grantId",
+      "reconciliationReference"
+    ],
+    "forbiddenFields": [
+      "rawClaimToken",
+      "claimTokenDigest",
+      "claimTokenKeyId",
+      "paymentCredentials",
+      "fullFinancePayload",
+      "beneficiaryPrivateProfile",
+      "sessionToken",
+      "cookie"
+    ],
+    "actorAndTargetServerDerived": true,
+    "reasonCodeOnly": true
+  },
+  "receiptRequirements": {
+    "durableW06AcknowledgementRequiredBeforePublicMutationSuccess": true,
+    "matchFields": [
+      "eventId",
+      "action",
+      "targetType",
+      "targetId",
+      "idempotencyKeyDigest"
+    ],
+    "duplicateEventIdMustResolveToSameLogicalActionAndTarget": true,
+    "auditFailureBehavior": "NO_PUBLIC_SUCCESS_OR_SECRET_DISCLOSURE; retain the committed gift event and deterministic audit event ID for retry. Do not fabricate a success receipt.",
+    "noSuccessResponseBeforeReceipt": true,
+    "note": "W01 calls the existing W06 audit facade and validates the durable receipt. The canonical AuditEvent Neon schema writer is W09; W06 Postgres adapter is a retained compatibility path. Exact live route and persistence topology must be verified before runtime.",
+    "auditOrdering": "Authoritative W07 gift state/event transaction commits first with a deterministic audit event ID; W07 then persists/replays the immutable W06 AuditEvent and must confirm the exact durable receipt before returning public success or disclosing a raw token. An audit outage does not roll back the committed gift state; the same event ID is retried idempotently.",
+    "grantOutboxGate": "The Grant outbox consumer must confirm/replay the exact claim audit event with W06 before calling createEntitlementGrant; audit pending/unavailable keeps the outbox unfulfilled."
+  },
+  "delivery": {
+    "mode": "EXISTING_W06_AUDIT_FACADE_TO_W09_CANONICAL_AUDIT_WRITER",
+    "newQueueAllowed": false,
+    "newAuditTableAllowed": false,
+    "appendOnly": true,
+    "retry": "W07 retries the same deterministic eventId after uncertain W06 result; exact duplicate returns the original receipt, conflicting action/target fails closed."
+  },
+  "verificationRequirements": [
+    "W06 action/target allowlist admission",
+    "W01 mutation response is gated on matching durable W06 receipt",
+    "actor and target cannot be spoofed by client-supplied fields",
+    "duplicate event ID with same content is idempotently reconciled",
+    "duplicate event ID with different action or target is rejected",
+    "audit storage failure never produces a successful public mutation response",
+    "secret and token redaction tests",
+    "same-commit W01/W06 integration evidence"
+  ],
+  "nonGoals": [
+    "Does not claim any action has been admitted to a canonical W06 allowlist",
+    "Does not create a new queue, table, Worker or service binding",
+    "Does not authorize runtime or production audit writes"
+  ],
+  "mappingRule": "W06 audit action identifiers are a separate namespace from domain event names; sourceDomainEvent is the explicit mapping. Both namespaces require independent owner admission.",
+  "namespaceDecision": "sourceDomainEvent uses the canonical membership.gift.* candidate namespace; W06 audit action remains a separate namespace.",
+  "transportProposal": {
+    "method": "POST",
+    "candidateInternalPath": "/internal/audit-events/gift-membership-operation",
+    "serviceBinding": "W06_GOVERNANCE",
+    "caller": "W07",
+    "transportVersion": "1.0",
+    "requiredHeaders": [
+      "X-LuckRead-Caller",
+      "X-LuckRead-Transport-Version",
+      "X-LuckRead-Principal-User-Id",
+      "X-LuckRead-Principal-Layer",
+      "X-LuckRead-Correlation-Id",
+      "X-LuckRead-Request-Id",
+      "Idempotency-Key"
+    ],
+    "bodyAllowedFields": [
+      "eventId",
+      "operation",
+      "giftId",
+      "state",
+      "version",
+      "issuedAt",
+      "claimExpiresAt",
+      "claimedAt",
+      "grantId",
+      "reconciliationReference",
+      "reasonCode",
+      "occurredAt",
+      "idempotencyKeyDigest"
+    ],
+    "bodyForbiddenFields": [
+      "actorId",
+      "beneficiaryId",
+      "senderSubjectId",
+      "rawClaimToken",
+      "claimTokenDigest",
+      "claimTokenKeyId",
+      "paymentCredentials",
+      "fullFinancePayload",
+      "recipientPrivateProfile",
+      "idempotencyKey"
+    ],
+    "principalRule": "W06 derives actor from the authenticated W07 internal transport context; W07 derives user actor from the verified W02 principal forwarded by W01, or uses the fixed W07_SYSTEM principal for lifecycle jobs. The body cannot override actor or target. Raw idempotency keys are transport-only and must never be persisted in AuditEvent payloads; W07 supplies only a one-way digest for correlation/deduplication.",
+    "targetRule": "W06 fixes targetType=GiftMembership and targetId=giftId; caller cannot submit arbitrary target type.",
+    "operationAllowlist": {
+      "CREATED": "membership.gift.created",
+      "ISSUED": "membership.gift.issued",
+      "CLAIMED": "membership.gift.claimed",
+      "TOKEN_ROTATED": "membership.gift.claim_token_rotated",
+      "EXPIRED": "membership.gift.expired",
+      "REFUNDED": "membership.gift.refunded",
+      "REVOKED": "membership.gift.revoked"
+    },
+    "response": "Return eventId, action, targetType, targetId, occurredAt, correlationId and replayed; 201 new, 200 exact replay, 409 conflicting event identity, 503 persistence/lookup uncertainty.",
+    "status": "PROPOSED_ROUTE_NOT_IMPLEMENTED"
+  }
+}
