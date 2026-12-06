@@ -295,6 +295,32 @@ export async function getCouponDefinition(
   })
 }
 
+
+/** List only the authenticated creator's coupons; raw codes are never recoverable. */
+export async function listOwnCouponDefinitions(
+  db: W07WebhookPostgresPool,
+  ownerIdInput: string,
+  limitInput = 50,
+): Promise<readonly CouponDefinitionResult[]> {
+  const ownerId = validatePrincipal(ownerIdInput)
+  if (!Number.isSafeInteger(limitInput) || limitInput < 1 || limitInput > 50) {
+    throw new CouponReservationError('VALIDATION_FAILED', 400)
+  }
+  return withTransaction(db, async (client) => {
+    const result = await client.query<CouponDefinitionRow & CouponVersionRow>(
+      'SELECT d.coupon_id, d.issuer_type, d.issuer_id, d.current_version, d.status, d.version, d.code_digest, ' +
+      'v.coupon_version, v.creator_id, v.product_type, v.scope_ref, v.currency, v.discount_method, ' +
+      'v.fixed_amount_minor, v.percentage_basis_points, v.minimum_subtotal_minor, v.maximum_redemptions, ' +
+      'v.per_buyer_limit, v.refund_policy, v.starts_at::text AS starts_at, v.ends_at::text AS ends_at ' +
+      'FROM coupon_definitions d JOIN coupon_versions v ON v.coupon_id=d.coupon_id AND v.coupon_version=d.current_version ' +
+      'WHERE d.issuer_type=\'CREATOR\' AND d.issuer_id=$1 ' +
+      'ORDER BY d.created_at DESC, d.coupon_id DESC LIMIT $2',
+      [ownerId, limitInput],
+    )
+    return result.rows.map((row) => toDefinitionResult(row, row, null, false))
+  })
+}
+
 export async function createCouponDefinition(
   db: W07WebhookPostgresPool,
   couponIdInput: string,
