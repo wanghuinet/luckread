@@ -174,6 +174,7 @@ export async function resolveCommerceOrderItems(
         name: plan.name,
         tier: plan.tier,
         billingInterval: plan.billingInterval,
+        trialPeriodDays: plan.trialPeriodDays,
         priceMinor: unitAmountMinor,
         priceMode: 'FIXED',
         offerKind: plan.offerKind ?? 'STANDARD',
