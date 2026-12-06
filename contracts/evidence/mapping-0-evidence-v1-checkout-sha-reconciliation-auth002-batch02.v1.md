@@ -85,7 +85,7 @@ The registry describes a controlled remote D1 runtime evidence run at the exact 
 2. Preserve `RUN_COMMIT_SHA_MISMATCH` as the run-metadata result; record exact checkout SHA as a separate, independently sourced fact.
 3. Do not infer the 14-file payload contents from the upload count, ZIP digest, or validation marker.
 4. These two runs show that 30-day artifact retention is inadequate for long-lived evidence references. Future evidence-producing workflows should use a retention period aligned with the evidence lifecycle or mirror immutable evidence payloads to an approved durable store, with checksum and provenance recorded. Do not retroactively claim that expired archives are available.
-5. Continue the remaining run-head mismatch records in batches. This report does not resolve the other 13 mismatched records.
+5. Continue the remaining run-head mismatch records in batches. This report does not resolve the other 8 mismatched records.
 6. No D1 or Worker current-state claim is made from these historical runs.
 
 This is a historical provenance reconciliation, not a signed attestation or a new test execution.
