@@ -31,7 +31,7 @@
   "events": [
     {
       "name": "membership.gift.created",
-      "trigger": "W07 creates the pending gift intent after the D1-04 order identity is established; no payment-success claim is implied.",
+      "trigger": "W07 commits the pending gift intent after the D1-04 order identity is established; the deterministic W06 audit receipt must be durable before public success or one-time token disclosure.",
       "aggregate": "GiftMembership",
       "state": "PENDING_PAYMENT",
       "actor": "sender|system",
@@ -44,7 +44,7 @@
     },
     {
       "name": "membership.gift.issued",
-      "trigger": "W07 verifies authoritative D1-04 payment success and durable W06 audit acknowledgement before issue.",
+      "trigger": "W07 commits the ISSUED transition and event from authoritative D1-04 payment success; the W06 receipt must be durable before the gift is claimable or issue is reported successful.",
       "aggregate": "GiftMembership",
       "state": "ISSUED",
       "actor": "system",
@@ -59,7 +59,7 @@
     },
     {
       "name": "membership.gift.claimed",
-      "trigger": "One recipient wins claim CAS and the transactional Grant outbox row is committed.",
+      "trigger": "One recipient wins claim CAS and the transactional Grant outbox row/event commit atomically; W06 receipt is confirmed before claim success and before Grant outbox delivery.",
       "aggregate": "GiftMembership",
       "state": "CLAIMED",
       "actor": "recipient",
@@ -72,7 +72,7 @@
     },
     {
       "name": "membership.gift.claim_token_rotated",
-      "trigger": "Sender rotates an unclaimed, unexpired gift token after required audit acknowledgement.",
+      "trigger": "W07 commits the atomic token digest rotation and event; W06 receipt must be durable before the replacement raw token is disclosed.",
       "aggregate": "GiftMembership",
       "state": "ISSUED",
       "actor": "sender",
@@ -85,7 +85,7 @@
     },
     {
       "name": "membership.gift.expired",
-      "trigger": "W07 expires an unclaimed gift after the database-time claim deadline.",
+      "trigger": "W07 commits expiry by database-time CAS and event; W06 receipt is confirmed before expiry is reported fully reconciled.",
       "aggregate": "GiftMembership",
       "state": "EXPIRED",
       "actor": "system",
@@ -97,7 +97,7 @@
     },
     {
       "name": "membership.gift.refunded",
-      "trigger": "D1-04 authoritative refund evidence applies before a claim winner exists.",
+      "trigger": "D1-04 authoritative refund evidence commits the gift refund transition/event; W06 receipt is confirmed before refund is reported fully reconciled.",
       "aggregate": "GiftMembership",
       "state": "REFUNDED",
       "actor": "system",
@@ -111,7 +111,7 @@
     },
     {
       "name": "membership.gift.revoked",
-      "trigger": "After claim, W07 confirms revocation of the exact GIFT_REDEMPTION Grant in response to D1-04 authoritative refund/chargeback evidence.",
+      "trigger": "After claim, W07 durably revokes the exact GIFT_REDEMPTION Grant, commits gift revoke state/event, then confirms W06 receipt before reporting revoke fully reconciled.",
       "aggregate": "GiftMembership",
       "state": "REVOKED",
       "actor": "system",
@@ -157,7 +157,8 @@
     "eventOrder": "aggregateVersion",
     "rawTokenNeverPublished": true,
     "noNewQueue": true,
-    "useExistingW07EventAndOutboxConventions": true
+    "useExistingW07EventAndOutboxConventions": true,
+    "retrySemantics": "W07 writes/replays W06 audit by deterministic event ID after the authoritative D1-01 state/event transaction. Public success and raw-token disclosure wait for durable W06 receipt. Claim Grant outbox must confirm/replay the same claim audit receipt before Grant creation. Audit outage never rolls back gift state and never permits public success."
   },
   "admission": {
     "canonicalEventCatalogBinding": "PENDING",
