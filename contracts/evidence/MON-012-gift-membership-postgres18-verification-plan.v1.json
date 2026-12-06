@@ -48,9 +48,12 @@
       "name": "parallel purchase idempotency",
       "concurrency": 20,
       "assertions": [
-        "same principal+key+fingerprint yields one gift and one finance-order intent",
-        "same key with different fingerprint conflicts",
-        "all callers converge on same durable result"
+        "D1-04 finance order creation independently uses its existing idempotency authority and yields one order for the same sender/key/fingerprint.",
+        "D1-01 gift creation independently uses UNIQUE(order_id) and UNIQUE(sender_subject_id,idempotency_fingerprint) and yields one gift.",
+        "No cross-database transaction or atomicity assumption is made between D1-04 order creation and D1-01 gift creation.",
+        "Crash after D1-04 order commit but before D1-01 gift insert is recoverable by retry/reconciliation against the same durable order identity.",
+        "Same key with different canonical fingerprint conflicts at the owning domain.",
+        "All retries converge on the same durable order and gift identities."
       ]
     },
     {
@@ -196,9 +199,19 @@
       "name": "index and query budget",
       "assertions": [
         "sender/recipient listing uses owner indexes",
-        "expiry scan uses partial expiry index",
+        "expiry scan uses a bounded index scoped to ISSUED gifts and claim_expires_at",
         "outbox recovery scan is bounded and indexed",
         "EXPLAIN ANALYZE evidence captured at representative row volume"
+      ]
+    },
+    {
+      "id": "PG18-17",
+      "name": "cross-database purchase crash recovery without distributed transaction",
+      "assertions": [
+        "D1-04 order is committed independently before D1-01 gift intent references it.",
+        "Crash between the D1-04 order commit and D1-01 gift insert does not create a second finance order on retry.",
+        "W07 reconciles by the existing D1-04 idempotency identity and creates at most one D1-01 gift via order_id uniqueness.",
+        "No two-phase commit, cross-database FK, or open database transaction spanning D1-04 and D1-01 is used."
       ]
     }
   ],
