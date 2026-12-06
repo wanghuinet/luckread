@@ -83,7 +83,7 @@ export async function reconcileSucceededMembershipGiftRefund(
  if(!gift)return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_ROW_MISSING'}
  let giftGrantOutboxCancelled=false
  let grantRevoked=false
- if(gift.status==='CLAIMED'||gift.status==='REFUND_PENDING'){
+ if((gift.status==='CLAIMED'||gift.status==='REFUND_PENDING')&&(gift.grant_id!==null||gift.recipient_id!==null)){
   const outbox=await membership.query<{state:string}&Record<string,unknown>>(
    'SELECT state FROM membership_gift_grant_outbox WHERE gift_id=$1 LIMIT 2',[gift.gift_id])
   if(outbox.rows.length!==1)return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_OUTBOX_NOT_UNIQUE'}
