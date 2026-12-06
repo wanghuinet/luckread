@@ -84,7 +84,7 @@ export async function reconcileSucceededMembershipGiftRefund(
    return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_DELIVERY_IN_FLIGHT'}
   }
  }
- if(gift.status==='CLAIMED'||gift.status==='REFUND_PENDING'){
+ if((gift.status==='CLAIMED'||gift.status==='REFUND_PENDING')&&(gift.grant_id!==null||gift.recipient_id!==null)){
   if(!gift.grant_id||!gift.recipient_id)return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_CLAIM_IDENTITY_MISSING'}
   // Outbox state is not proof that grant creation did or did not commit. A prior
   // attempt may have created the grant and then failed while marking the outbox
