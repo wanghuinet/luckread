@@ -339,6 +339,25 @@ test('preserves multi-worker component commits and a separately sourced test har
 })
 
 
+test('requires workflow provenance for Actions job-log snapshots', () => {
+  const record = baseRecord({
+    provenance: {
+      sourceSnapshot: {
+        kind: 'GITHUB_ACTIONS_JOB_LOG',
+        ref: 'https://github.com/wanghuinet/luckread/actions/runs/123/jobs/456/logs',
+        sha256: 'c'.repeat(64),
+      },
+      execution: {
+        testedSourceCommitSha: sha,
+        environmentClass: 'CI_ONLY',
+      },
+    },
+  })
+  const result = validateEvidenceRegistryV2(registry([record]))
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('GITHUB_ACTIONS_JOB_LOG requires execution.workflow')))
+})
+
 test('accepts immutable Cloudflare R2 evidence archives with matching payload digest', () => {
   const record = baseRecord({
     provenance: {
