@@ -1,0 +1,499 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
+  "title": "LuckRead Gift Membership D1-01 Logical Persistence Candidate",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_VERIFIED",
+  "featureIds": [
+    "MON-012"
+  ],
+  "entityId": "ENT-GIFT-MEMBERSHIP",
+  "entityFieldContract": "contracts/entity/entity-field-contract.v1.json#ENT-GIFT-MEMBERSHIP",
+  "sourceOfTruth": "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
+  "authoritativeDomain": "D1-01",
+  "primaryWorker": "W07",
+  "physicalResource": {
+    "binding": "HYPERDRIVE_MEMBERSHIP_DB",
+    "database": "existing Neon PostgreSQL membership database",
+    "allocationStatus": "EXISTING_BINDING_REUSE_REQUIRED",
+    "noNewDatabase": true
+  },
+  "tables": {
+    "membership_gifts": {
+      "purpose": "Authoritative gift purchase/claim lifecycle record; contains no finance ledger authority.",
+      "primaryKey": "gift_id",
+      "columns": {
+        "gift_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-GIFT-ID",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "sender_subject_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-SENDER-SUBJECT-ID",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "creator_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CREATOR-ID",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "plan_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-PLAN-ID",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "plan_version": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-PLAN-VERSION",
+          "type": "BIGINT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": false,
+          "immutable": true
+        },
+        "billing_interval": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-BILLING-INTERVAL",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": false,
+          "immutable": true,
+          "allowed": [
+            "MONTHLY",
+            "YEARLY"
+          ]
+        },
+        "currency": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CURRENCY",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": false,
+          "immutable": true
+        },
+        "amount_minor": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-AMOUNT-MINOR",
+          "type": "BIGINT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": false,
+          "immutable": true
+        },
+        "order_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-ORDER-ID",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "payment_reference": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-PAYMENT-REFERENCE",
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": true,
+          "immutable": false
+        },
+        "policy_version": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-POLICY-VERSION",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": false,
+          "immutable": true
+        },
+        "state": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-STATE",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": false,
+          "allowed": [
+            "PENDING_PAYMENT",
+            "ISSUED",
+            "CLAIMED",
+            "EXPIRED",
+            "REFUNDED",
+            "REVOKED",
+            "RECONCILIATION_REQUIRED"
+          ]
+        },
+        "issued_at": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-ISSUED-AT",
+          "type": "TIMESTAMPTZ",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": true,
+          "immutable": false
+        },
+        "claim_expires_at": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-EXPIRES-AT",
+          "type": "TIMESTAMPTZ",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": true,
+          "immutable": false
+        },
+        "claim_token_digest": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-TOKEN-DIGEST",
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "unique": true,
+          "indexed": true,
+          "immutable": false
+        },
+        "claim_token_version": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-TOKEN-VERSION",
+          "type": "BIGINT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": false,
+          "immutable": false
+        },
+        "claim_token_key_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-TOKEN-KEY-ID",
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": false,
+          "immutable": false
+        },
+        "beneficiary_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-BENEFICIARY-ID",
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "claimed_at": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIMED-AT",
+          "type": "TIMESTAMPTZ",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "grant_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-GRANT-ID",
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": true,
+          "immutable": false
+        },
+        "grant_outbox_state": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-GRANT-OUTBOX-STATE",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": false,
+          "immutable": false,
+          "allowed": [
+            "NOT_READY",
+            "PENDING",
+            "DELIVERED",
+            "RETRYABLE_FAILURE",
+            "RECONCILIATION_REQUIRED"
+          ]
+        },
+        "finance_reconciliation_status": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-FINANCE-RECONCILIATION-STATUS",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": false,
+          "immutable": false,
+          "allowed": [
+            "NONE",
+            "PENDING",
+            "REFUNDED",
+            "CHARGEBACK_LOST",
+            "RECONCILIATION_REQUIRED"
+          ]
+        },
+        "finance_reference": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-FINANCE-REFERENCE",
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": true,
+          "immutable": false
+        },
+        "reconciliation_reason": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-RECONCILIATION-REASON",
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": false,
+          "immutable": false
+        },
+        "idempotency_fingerprint": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-IDEMPOTENCY-FINGERPRINT",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "correlation_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CORRELATION-ID",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "issue_audit_event_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-ISSUE-AUDIT-EVENT-ID",
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": true,
+          "immutable": false
+        },
+        "claim_audit_event_id": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-AUDIT-EVENT-ID",
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "unique": false,
+          "indexed": true,
+          "immutable": false
+        },
+        "created_at": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-CREATED-AT",
+          "type": "TIMESTAMPTZ",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": true
+        },
+        "updated_at": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-UPDATED-AT",
+          "type": "TIMESTAMPTZ",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": false
+        },
+        "version": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-VERSION",
+          "type": "BIGINT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": false
+        }
+      },
+      "constraints": [
+        "UNIQUE(order_id) prevents duplicate gift issuance per finance order.",
+        "UNIQUE(claim_token_digest) applies to non-null digest; token rotation replaces digest under CAS.",
+        "beneficiary_id is NULL until claim and then immutable.",
+        "sender_subject_id is immutable and must differ from beneficiary_id.",
+        "version starts at 1 and all accepted transitions use expected-version CAS.",
+        "order_id/payment_reference are opaque references to D1-04; no cross-database FK.",
+        "claim_expires_at equals verified payment time plus exactly 30 days.",
+        "grant_id is unique when present and references the existing W07 Grant identity opaquely.",
+        "No client may write state, amount, currency, payment reference, beneficiary or Grant fields."
+      ],
+      "indexes": [
+        "UNIQUE(order_id)",
+        "UNIQUE(claim_token_digest) WHERE claim_token_digest IS NOT NULL",
+        "(sender_subject_id,created_at DESC,gift_id)",
+        "(state,claim_expires_at,gift_id)",
+        "(finance_reconciliation_status,updated_at,gift_id)"
+      ]
+    },
+    "membership_gift_events": {
+      "purpose": "Append-only gift lifecycle and security audit correlation history.",
+      "primaryKey": "event_id",
+      "columns": {
+        "event_id": {
+          "type": "TEXT",
+          "required": true,
+          "unique": true
+        },
+        "gift_id": {
+          "type": "TEXT",
+          "required": true,
+          "indexed": true
+        },
+        "event_type": {
+          "type": "TEXT",
+          "required": true
+        },
+        "from_state": {
+          "type": "TEXT",
+          "required": false,
+          "nullable": true
+        },
+        "to_state": {
+          "type": "TEXT",
+          "required": true
+        },
+        "gift_version": {
+          "type": "BIGINT",
+          "required": true
+        },
+        "actor_subject_id": {
+          "type": "TEXT",
+          "required": false,
+          "nullable": true
+        },
+        "audit_event_id": {
+          "type": "TEXT",
+          "required": false,
+          "nullable": true
+        },
+        "correlation_id": {
+          "type": "TEXT",
+          "required": true
+        },
+        "created_at": {
+          "type": "TIMESTAMPTZ",
+          "required": true
+        }
+      },
+      "constraints": [
+        "INSERT only; UPDATE and DELETE are rejected by database trigger/policy.",
+        "UNIQUE(gift_id,gift_version) prevents duplicate lifecycle versions.",
+        "Never store raw token, full token URL or recipient private profile data."
+      ]
+    },
+    "membership_gift_grant_outbox": {
+      "purpose": "Transactional same-D1-01 delivery/recovery marker for the one GIFT_REDEMPTION Grant.",
+      "primaryKey": "outbox_id",
+      "columns": {
+        "outbox_id": {
+          "type": "TEXT",
+          "required": true,
+          "unique": true
+        },
+        "gift_id": {
+          "type": "TEXT",
+          "required": true,
+          "unique": true
+        },
+        "state": {
+          "type": "TEXT",
+          "required": true,
+          "allowed": [
+            "PENDING",
+            "DELIVERED",
+            "RETRYABLE_FAILURE",
+            "RECONCILIATION_REQUIRED"
+          ]
+        },
+        "attempt_count": {
+          "type": "INTEGER",
+          "required": true
+        },
+        "last_error_code": {
+          "type": "TEXT",
+          "required": false,
+          "nullable": true
+        },
+        "grant_id": {
+          "type": "TEXT",
+          "required": false,
+          "nullable": true
+        },
+        "created_at": {
+          "type": "TIMESTAMPTZ",
+          "required": true
+        },
+        "updated_at": {
+          "type": "TIMESTAMPTZ",
+          "required": true
+        }
+      },
+      "constraints": [
+        "Outbox row is inserted in the same D1-01 transaction as the winning CLAIMED transition.",
+        "W07 retries use stable gift source identity and existing createEntitlementGrant idempotency.",
+        "No remote call is made while holding a D1-01 database transaction.",
+        "One outbox row per gift; terminal reconciliation does not create a second gift or Grant."
+      ]
+    }
+  },
+  "mutationBudgets": {
+    "d1ReadMax": 2,
+    "d1WriteTransactionMax": 1,
+    "distributedTransactions": false,
+    "financeNetworkCallsInsideD1Transaction": false
+  },
+  "migration": {
+    "status": "PROPOSED_NOT_APPLIED",
+    "file": "workers/W07-subscription-commerce/src/neon-postgres-migrations/0006_w07_d1_01_gift_membership.sql",
+    "id": "0006_w07_d1_01_gift_membership",
+    "targetBinding": "HYPERDRIVE_MEMBERSHIP_DB",
+    "appliedRemotely": false,
+    "rule": "Candidate mapping only; no migration execution, remote schema mutation or deployment is authorized."
+  },
+  "runtimeGates": {
+    "physicalDatabaseBinding": "EXISTING_BINDING_REUSE_REQUIRED",
+    "migrationExecution": "NOT_AUTHORIZED",
+    "optimisticConcurrency": "REQUIRED",
+    "idempotency": "REQUIRED",
+    "securityE2E": "REQUIRED",
+    "runtimePositive": "REQUIRED",
+    "runtimeNegative": "REQUIRED",
+    "remoteRuntimeEvidence": "REQUIRED"
+  },
+  "nonGoals": [
+    "No D1-04 order/payment/refund/ledger tables in D1-01.",
+    "No Payload collection.",
+    "No cross-database FK or distributed transaction.",
+    "No production migration, deployment or data write."
+  ],
+  "verification": {
+    "schemaValidation": "PENDING",
+    "postgresql18RuntimeRehearsal": "PENDING",
+    "schemaReadback": "PENDING",
+    "productionCutoverAuthorized": false
+  }
+}
