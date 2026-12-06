@@ -519,3 +519,45 @@ export const revokeCouponDefinition = (
   expectedVersion: number,
   audit: AuditContext,
 ) => changeCouponStatus(db, couponId, expectedVersion, 'REVOKED', 'REVOKED', audit)
+
+export type CouponDefinitionListItem = Omit<CouponDefinitionResult, 'code' | 'codeAvailableOnce' | 'replayed'> & Readonly<{ codeAvailableOnce: false }>
+export type CouponDefinitionListResult = Readonly<{ items: readonly CouponDefinitionListItem[]; nextCursor: string | null }>
+const encodeCouponCursor = (couponId: string): string => btoa(couponId).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '')
+const decodeCouponCursor = (value: string): string => {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(value)) throw new CouponReservationError('VALIDATION_FAILED', 400)
+  try {
+    const normalized = value.replaceAll('-', '+').replaceAll('_', '/') + '='.repeat((4 - value.length % 4) % 4)
+    const decoded = atob(normalized)
+    if (!/^cpc_[a-f0-9]{32}$/.test(decoded)) throw new Error('invalid cursor')
+    return decoded
+  } catch { throw new CouponReservationError('VALIDATION_FAILED', 400) }
+}
+
+/** Owner-scoped keyset listing. Secret code digests and raw codes never leave W07. */
+export async function listCreatorCouponDefinitions(
+  db: W07WebhookPostgresPool, ownerIdInput: string, limitInput: number, cursorInput?: string | null,
+): Promise<CouponDefinitionListResult> {
+  const ownerId = validatePrincipal(ownerIdInput)
+  if (!Number.isSafeInteger(limitInput) || limitInput < 1 || limitInput > 50) throw new CouponReservationError('VALIDATION_FAILED', 400)
+  const cursorId = cursorInput ? decodeCouponCursor(cursorInput) : null
+  return withTransaction(db, async (client) => {
+    const result = await client.query<CouponDefinitionRow & CouponVersionRow>(
+      'SELECT d.coupon_id, d.issuer_type, d.issuer_id, d.current_version, d.status, d.version, d.code_digest, ' +
+      'v.coupon_version, v.creator_id, v.product_type, v.scope_ref, v.currency, v.discount_method, ' +
+      'v.fixed_amount_minor, v.percentage_basis_points, v.minimum_subtotal_minor, v.maximum_redemptions, ' +
+      'v.per_buyer_limit, v.refund_policy, v.starts_at::text AS starts_at, v.ends_at::text AS ends_at ' +
+      'FROM coupon_definitions d JOIN coupon_versions v ON v.coupon_id=d.coupon_id AND v.coupon_version=d.current_version ' +
+      'WHERE d.issuer_type=$1 AND d.issuer_id=$2 AND ($3::text IS NULL OR d.coupon_id < $3) ' +
+      'ORDER BY d.coupon_id DESC LIMIT $4',
+      ['CREATOR', ownerId, cursorId, limitInput + 1],
+    )
+    const hasMore = result.rows.length > limitInput
+    const rows = result.rows.slice(0, limitInput)
+    const items = rows.map((row) => {
+      const item = toDefinitionResult(row, row, null, false)
+      const { code: _code, replayed: _replayed, ...safe } = item
+      return { ...safe, codeAvailableOnce: false as const }
+    })
+    return { items, nextCursor: hasMore && rows.length ? encodeCouponCursor(rows[rows.length - 1]!.coupon_id) : null }
+  })
+}
