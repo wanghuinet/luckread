@@ -248,3 +248,8 @@ W07 order-runtime regression coverage now exercises the buyer checkout orchestra
 - An exact replay of an already attached coupon order returns the original order without re-running market admission, pricing, preview, capacity reservation or order attachment.
 
 The new tests assert runtime ordering and snapshot contents. They use injected W07 persistence boundaries and therefore do not prove Neon transaction isolation, concurrent capacity contention, or the PostgreSQL 18 migration rehearsal. Those remain separate required verification gates.
+
+
+### Canonical API inventory reconciliation for creator coupons
+
+The six creator coupon operations are now represented consistently in the canonical OpenAPI operation policy and the public API inventory: create, read, revise, publish, suspend, and revoke. The generated API alignment inventory also contains the corresponding six records with the existing `DISCOVERED` classification; this records contract discovery and does not imply production admission. The exact-head API inventory reconciliation must pass before this contract work is considered verified.

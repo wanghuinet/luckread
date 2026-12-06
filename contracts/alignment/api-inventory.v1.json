@@ -863,6 +863,96 @@
       ]
     },
     {
+      "operationId": "createOwnCoupon",
+      "method": "POST",
+      "path": "/v1/commerce/coupons",
+      "openapiPath": "/commerce/coupons",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/commerce/coupons",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "getOwnCoupon",
+      "method": "GET",
+      "path": "/v1/commerce/coupons/{couponId}",
+      "openapiPath": "/commerce/coupons/{couponId}",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/commerce/coupons/{couponId}",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "reviseOwnCoupon",
+      "method": "PATCH",
+      "path": "/v1/commerce/coupons/{couponId}",
+      "openapiPath": "/commerce/coupons/{couponId}",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#patch:/commerce/coupons/{couponId}",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "publishOwnCoupon",
+      "method": "POST",
+      "path": "/v1/commerce/coupons/{couponId}/publish",
+      "openapiPath": "/commerce/coupons/{couponId}/publish",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/commerce/coupons/{couponId}/publish",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "revokeOwnCoupon",
+      "method": "POST",
+      "path": "/v1/commerce/coupons/{couponId}/revoke",
+      "openapiPath": "/commerce/coupons/{couponId}/revoke",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/commerce/coupons/{couponId}/revoke",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "suspendOwnCoupon",
+      "method": "POST",
+      "path": "/v1/commerce/coupons/{couponId}/suspend",
+      "openapiPath": "/commerce/coupons/{couponId}/suspend",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/commerce/coupons/{couponId}/suspend",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
       "operationId": "getCommerceMarketEligibility",
       "method": "GET",
       "path": "/v1/commerce/market-eligibility",
