@@ -85,10 +85,16 @@ export async function reconcileSucceededMembershipGiftRefund(
     correlationId:'gift-refund:'+refundId,now})
   }
  }
- const done=await membership.query("UPDATE membership_gifts SET status='REFUNDED',claim_token_digest=NULL,version=version+1,updated_at=$1::timestamptz WHERE gift_id=$2 AND status='REFUND_PENDING' RETURNING gift_id",[now,gift.gift_id])
- if(done.rows.length!==1)return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_FINALIZE_CONFLICT'}
  const finalVersion=integer(gift.version)!+(gift.status==='REFUND_PENDING'?1:2)
- await membership.query("INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) VALUES ($1,$2,$3,'REFUNDED',NULL,$4,$5,$6,$7::timestamptz)",
-  ['gge_'+crypto.randomUUID(),gift.gift_id,finalVersion,'gift-refunded:'+refundId,refundId,'refund:'+refundId,now])
+ const finalizer=await membership.connect();let finalTx=false
+ try{
+  await finalizer.query('BEGIN');finalTx=true
+  const done=await finalizer.query("UPDATE membership_gifts SET status='REFUNDED',claim_token_digest=NULL,version=version+1,updated_at=$1::timestamptz WHERE gift_id=$2 AND status='REFUND_PENDING' AND version=$3 RETURNING gift_id",[now,gift.gift_id,finalVersion-1])
+  if(done.rows.length!==1)throw new Error('GIFT_REFUND_FINALIZE_CONFLICT')
+  await finalizer.query("INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) VALUES ($1,$2,$3,'REFUNDED',NULL,$4,$5,$6,$7::timestamptz)",
+   ['gge_'+crypto.randomUUID(),gift.gift_id,finalVersion,'gift-refunded:'+refundId,refundId,'refund:'+refundId,now])
+  await finalizer.query('COMMIT');finalTx=false
+ }catch(e){if(finalTx)await finalizer.query('ROLLBACK').catch(()=>undefined);return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_FINALIZE_CONFLICT'}}
+ finally{finalizer.release()}
  return {outcome:'APPLIED',giftId:gift.gift_id,grantRevoked:!!gift.grant_id}
 }
