@@ -145,6 +145,8 @@ describe('v1 commerce order adapter', () => {
     expect(createRoute).toContain("checkoutInput.gift === true && checkoutInput.couponCode !== undefined")
     expect(createRoute).toContain("!/^LR[A-F0-9]{48}$/.test(checkoutInput.couponCode)")
     expect(createRoute).toContain('containsSingleArticleOffer')
+    expect(createRoute).toContain('GIFT_ORDER_RESPONSE_INVALID')
+    expect(createRoute).toContain('/^gift_[a-f0-9]{64}$/')
     expect(createRoute).toContain('resolveTrustedBuyerMarketCode')
     expect(w07Index).toContain("request.headers.get('X-LuckRead-Resolved-Buyer-Market')")
     expect(w07Index).toContain('resolveActiveCreatorMarketAdmission')
