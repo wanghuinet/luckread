@@ -40,11 +40,20 @@ describe('W07 membership gift PostgreSQL store',()=>{
   await expect(rotateMembershipGiftClaimToken(f.pool,{
    giftId:'gift_1',purchaserId:'buyer_1',claimToken:'replacement-token',
    claimExpiresAt:'2027-01-06T12:00:00.000Z',idempotencyKey:'rotate-1',correlationId:'corr-1',now:NOW,
-  })).resolves.toBeUndefined()
+  })).resolves.toEqual({status:'READY',rotated:true})
   const update=f.calls.find(x=>x.sql.startsWith('UPDATE membership_gifts'))!
   expect(update.values?.[0]).toMatch(/^[a-f0-9]{64}$/)
   expect(update.values).not.toContain('replacement-token')
   expect(f.calls.some(x=>x.sql.includes("'TOKEN_ROTATED'"))).toBe(true)
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+ it('does not rotate a token after the gift has been claimed',async()=>{
+  const f=fixture(sql=>sql.includes('SELECT gift_id,purchaser_id,version,status')?[{gift_id:'gift_1',purchaser_id:'buyer_1',version:3,status:'CLAIMED'}]:[])
+  await expect(rotateMembershipGiftClaimToken(f.pool,{
+   giftId:'gift_1',purchaserId:'buyer_1',claimToken:'replacement-token',
+   claimExpiresAt:'2027-01-06T12:00:00.000Z',idempotencyKey:'rotate-after-claim',correlationId:'corr-1',now:NOW,
+  })).resolves.toEqual({status:'CLAIMED',rotated:false})
+  expect(f.calls.some(x=>x.sql.startsWith('UPDATE membership_gifts'))).toBe(false)
   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
  })
  it('promotes only pending gifts after the trusted payment-confirmation call',async()=>{
