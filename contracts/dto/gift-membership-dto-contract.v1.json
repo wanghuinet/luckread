@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/v1/dto/gift-membership-dto-contract.v1.json",
   "contractId": "MON-012-GIFT-MEMBERSHIP-DTO-v1.0",
   "status": "PROPOSED_NOT_OPENAPI_BOUND",
-  "sourceOfTruth": "contracts/api/gift-membership-operation-policy.v1.json",
+  "sourceOfTruth": "contracts/api/gift-membership-api-proposal.v1.json",
   "implementationAuthorization": false,
   "purpose": "Define proposed wire DTO boundaries for the Phase 5C sender and recipient journeys. These IDs and shapes remain provisional until operation paths and schemas are admitted to canonical OpenAPI.",
   "records": [
