@@ -131,6 +131,26 @@ test('accepts a complete immutable durable-archive provenance envelope for revie
   assert.deepEqual(plan.records[0].reasonCodes, [])
 })
 
+test('requires separate test-harness and multi-component deployment provenance', () => {
+  const provenance = validProvenance()
+  provenance.execution.environmentClass = 'MULTI_COMPONENT'
+  provenance.execution.testHarness = {
+    path: 'scripts/harness.mjs',
+    sourceCommitSha: 'bad-sha',
+    gitBlobSha1: 'also-bad',
+  }
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['multi-worker assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance,
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+  assert.ok(plan.records[0].reasonCodes.includes('V2_TEST_HARNESS_PROVENANCE_INCOMPLETE'))
+  assert.ok(plan.records[0].reasonCodes.includes('V2_COMPONENT_PROVENANCE_INCOMPLETE'))
+})
+
 test('quarantines GitHub artifact snapshots missing run and retention metadata', () => {
   const plan = buildEvidenceV1MigrationPlan(registry([
     base({
