@@ -1,7 +1,6 @@
-name: Canonical OpenAPI RC Sync
+name: Canonical OpenAPI RC Consistency Check
 
-# Keep generated canonical API changes behind the protected-main PR boundary.
-# This workflow runs only after a main update and opens/updates one automation PR.
+# Validate generated canonical API surfaces without writing to protected main.
 on:
   push:
     branches: [main]
@@ -16,8 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   sync:
@@ -33,26 +31,21 @@ jobs:
         with:
           node-version: 24
 
-      - name: Synchronize canonical API surface
+      - name: Reconcile canonical API surface
         run: node scripts/sync-rc-openapi.mjs
 
-      - name: Open or update canonical API synchronization PR
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          branch: automation/canonical-openapi-sync
-          delete-branch: false
-          commit-message: 'chore(api): synchronize canonical API surface'
-          title: 'chore(api): synchronize canonical API surface'
-          body: |
-            ## Purpose
-            Keep generated API inventory/OpenAPI policy artifacts synchronized with the canonical API source.
-
-            ## Safety
-            - Generated changes are proposed through a pull request; this workflow never pushes to protected `main`.
-            - A single stable automation branch is reused to avoid PR/CI fan-out.
-            - Contract Admission CI remains the merge gate.
-            - No runtime, database, Worker, or production behavior is changed.
-          labels: |
-            automation
-            contracts
+      - name: Verify generated API files are committed
+        shell: bash
+        run: |
+          files=(
+            contracts/api/api-inventory.v1.json
+            contracts/openapi/v1/openapi.yaml
+            contracts/openapi/v1/operation-policy.json
+          )
+          if git diff --quiet -- "${files[@]}"; then
+            echo "Canonical API surfaces are synchronized."
+          else
+            echo "::error::Canonical API drift detected. Review the diff and submit generated changes through a pull request; this workflow never writes to main."
+            git diff --stat -- "${files[@]}"
+            exit 1
+          fi
