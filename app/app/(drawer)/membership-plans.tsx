@@ -270,7 +270,7 @@ function PlanCard({ item, onPurchase, onStartTrial, busy, marketValid }: {
           {busy ? '正在准备支付…' : !marketValid ? '先选择账单国家/地区' : flexible ? '按所选金额订阅' : (item.priceMinor ?? 0) === 0 ? '免费方案暂未开放' : '订阅并付款'}
         </Text>
       </Pressable>
-      {!flexible && (item.priceMinor ?? 0) > 0 ? (
+      {!flexible && item.offerKind === 'STANDARD' && (item.trialPeriodDays ?? 0) === 0 && (item.priceMinor ?? 0) > 0 ? (
         <View className="mt-3 rounded-xl border border-sky-100 p-3 dark:border-sky-900">
           <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: giftMode, disabled: busy }} disabled={busy} onPress={() => setGiftMode(value => !value)} className="flex-row items-center gap-2">
             <Feather name={giftMode ? 'check-square' : 'square'} size={18} color={PRIMARY} />
@@ -447,7 +447,9 @@ export default function MembershipPlansScreen() {
       openLogin();
       return;
     }
-    if ((item.priceMode === 'FIXED' && (item.priceMinor ?? 0) <= 0) || busyPlanId !== null) return;
+    if ((item.priceMode === 'FIXED' && (item.priceMinor ?? 0) <= 0) ||
+        (gift && (item.priceMode !== 'FIXED' || item.offerKind !== 'STANDARD' || (item.trialPeriodDays ?? 0) !== 0 ||
+          !['MONTHLY', 'YEARLY'].includes(item.billingInterval))) || busyPlanId !== null) return;
     if (item.priceMode === 'FLEXIBLE' && (
       selectedAmountMinor === undefined ||
       !Number.isSafeInteger(selectedAmountMinor) ||
