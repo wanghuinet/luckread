@@ -207,6 +207,7 @@ test('requires structured artifact metadata and matching workflow run identity',
     artifactId: '15980233590',
     artifactName: 'evidence-proof',
     workflowRunId: '47630000001',
+    workflowRunHeadSha: 'a'.repeat(40),
     sha256: 'c'.repeat(64),
     createdAt: '2026-12-06T00:00:00.000Z',
     expiresAt: '2027-01-05T00:00:00.000Z',
@@ -244,6 +245,22 @@ test('requires structured artifact metadata and matching workflow run identity',
   const mismatchResult = validateEvidenceRegistryV2(registry([mismatch]))
   assert.equal(mismatchResult.valid, false)
   assert.ok(mismatchResult.errors.some((error) => error.includes('artifact.workflowRunId must match')))
+  const headMismatch = baseRecord({
+    provenance: {
+      ...valid.provenance,
+      artifact: { ...artifact, workflowRunHeadSha: 'f'.repeat(40) },
+    },
+  })
+  const headMismatchResult = validateEvidenceRegistryV2(registry([headMismatch]))
+  assert.ok(headMismatchResult.errors.some((error) => error.includes('artifact.workflowRunHeadSha must match')))
+  const expiredBeforeCreated = baseRecord({
+    provenance: {
+      ...valid.provenance,
+      artifact: { ...artifact, expiresAt: '2026-12-05T00:00:00.000Z' },
+    },
+  })
+  const expiryResult = validateEvidenceRegistryV2(registry([expiredBeforeCreated]))
+  assert.ok(expiryResult.errors.some((error) => error.includes('expiresAt must be later')))
 })
 
 test('preserves multi-worker component commits and a separately sourced test harness', () => {
