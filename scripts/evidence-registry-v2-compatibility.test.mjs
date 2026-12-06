@@ -19,7 +19,7 @@ const baseRecord = (overrides = {}) => ({
   ...overrides,
 })
 
-const registry = (records) => ({
+const persistenceRegistry = (records) => ({\n  version: '1.0',\n  status: 'NOT_GREEN',\n  sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',\n  records,\n})\n\nconst registry = (records) => ({
   version: '2.0',
   status: 'NOT_GREEN',
   sourceOfTruth: 'docs/176-EVIDENCE-REGISTRY-ACCEPTANCE-TRACEABILITY-CONTRACT-v1.0.md',
@@ -70,7 +70,7 @@ test('PERSISTENCE rejects mismatched and unapproved identities', () => {
     subjectId: 'PERSISTENCE-OTHER',
     subjectContext: { persistenceId: 'PERSISTENCE-AUTH-SESSION' },
   })
-  const identities = { records: [{ persistenceId: 'PERSISTENCE-AUTH-SESSION', status: 'DRAFT' }] }
+  const identities = persistenceRegistry([{ persistenceId: 'PERSISTENCE-TEST-ONLY-001', resourceType: 'PERSISTENCE', authority: 'test-fixture-only', canonicalContractRef: 'test-fixtures/persistence-contract.json', owner: 'test', scope: 'unit-test', status: 'DRAFT' }])
   const result = validateEvidenceRegistryV2(registry([record]), identities)
   assert.equal(result.valid, false)
   assert.ok(result.errors.some((error) => error.includes('subjectId must equal')))
