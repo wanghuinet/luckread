@@ -30,7 +30,12 @@ jobs:
             });
             const paths = changed.map(f => f.filename);
             const implementationRoots = /^(app|workers|contracts|packages|server|migrations|db|src)\//;
-            const implementationFiles = paths.filter(p => implementationRoots.test(p));
+            // Contract Markdown is governance/documentation, not an executable implementation.
+            // Keep structured contracts under admission while allowing evidence reports and runbooks to remain docs-only.
+            const implementationFiles = paths.filter(p =>
+              implementationRoots.test(p) &&
+              !(p.startsWith('contracts/') && /\.md$/i.test(p))
+            );
             const body = current.body || '';
 
             core.info(`PR #${prNumber}: base=${current.base.sha} head=${current.head.sha}`);
