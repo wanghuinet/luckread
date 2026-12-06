@@ -12,7 +12,7 @@
         "l4": "Gift purchase, issue, claim, expiry and revocation"
       },
       "name": "Gift membership",
-      "description": "One-time creator membership gift purchase, payment-confirmed issuance, secure one-time recipient claim, finite non-renewing entitlement fulfillment, expiry and source-scoped refund/revocation reconciliation.",
+      "description": "One-time creator membership gift purchase, payment-confirmed issuance, secure one-time recipient claim, finite non-renewing entitlement fulfillment, expiry and source-scoped refund/revocation reconciliation. All clients use W01 public APIs; W07 is the sole gift lifecycle and entitlement-grant authority.",
       "owner": "W07",
       "businessObject": "Gift membership lifecycle",
       "status": "CONTRACTED",
