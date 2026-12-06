@@ -146,6 +146,24 @@ test('quarantines mismatched tested-source and legacy commit SHAs', () => {
   assert.ok(plan.records[0].reasonCodes.includes('V2_TESTED_SOURCE_COMMIT_SHA_MISMATCH'))
 })
 
+test('quarantines assertion evidence without a valid immutable output digest', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['assertion output is available'],
+      provenance: validProvenance(),
+      assertionEvidence: [{
+        assertionId: 'ASSERT-BAD',
+        description: 'bad output digest',
+        outcome: 'PASS',
+        outputRef: 'logs/result.json',
+        outputSha256: 'not-a-sha256',
+      }],
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+  assert.ok(plan.records[0].reasonCodes.includes('V2_ASSERTION_OUTPUT_EVIDENCE_INVALID'))
+})
+
 test('requires separate test-harness and multi-component deployment provenance', () => {
   const provenance = validProvenance()
   provenance.execution.environmentClass = 'MULTI_COMPONENT'
