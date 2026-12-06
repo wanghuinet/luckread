@@ -167,7 +167,8 @@
     "rawTokenNeverPublished": true,
     "noNewQueue": true,
     "useExistingW07EventAndOutboxConventions": true,
-    "retrySemantics": "W07 writes/replays W06 audit by deterministic event ID after the authoritative D1-01 state/event transaction. Public success and raw-token disclosure wait for durable W06 receipt. Claim Grant outbox must confirm/replay the same claim audit receipt before Grant creation. Audit outage never rolls back gift state and never permits public success."
+    "retrySemantics": "W07 writes/replays W06 audit by deterministic event ID after the authoritative D1-01 state/event transaction. Public success and raw-token disclosure wait for durable W06 receipt. Claim Grant outbox must confirm/replay the same claim audit receipt before Grant creation. Audit outage never rolls back gift state and never permits public success.",
+    "financeStatusUpdates": "D1-04 payment/order status changes are mirrored to financePaymentStatus and emitted as a versioned gift finance-status update using the existing allowed event family or a separately admitted event name. Terminal unpaid statuses never issue or enable claim; no new queue is introduced."
   },
   "admission": {
     "canonicalEventCatalogBinding": "PENDING",
