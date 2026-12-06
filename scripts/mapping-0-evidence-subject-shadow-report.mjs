@@ -18,7 +18,13 @@ export function summarizeShadowResolution(records, resolver) {
   const counts = Object.create(null)
   const unresolved = []
   for (const record of records) {
-    const resolution = resolver.resolve(record.subjectType, record.subjectId)
+    // Context is explicit provenance on the evidence record; never infer a
+    // parent from a matching ID or from whichever registry happens to match.
+    const resolution = resolver.resolve(
+      record.subjectType,
+      record.subjectId,
+      record.subjectContext ?? {}
+    )
     counts[resolution.status] = (counts[resolution.status] ?? 0) + 1
     if (resolution.status !== 'RESOLVED') {
       unresolved.push({
