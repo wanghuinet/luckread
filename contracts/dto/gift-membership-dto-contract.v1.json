@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/dto/gift-membership-dto-contract.v1.json",
+  "contractId": "MON-012-GIFT-MEMBERSHIP-DTO-v1.0",
+  "status": "PROPOSED_NOT_OPENAPI_BOUND",
+  "sourceOfTruth": "contracts/api/gift-membership-operation-policy.v1.json",
+  "implementationAuthorization": false,
+  "purpose": "Define proposed wire DTO boundaries for the Phase 5C sender and recipient journeys. These IDs and shapes remain provisional until operation paths and schemas are admitted to canonical OpenAPI.",
+  "records": [
+    {
+      "operationId": "createGiftMembership",
+      "requestDtoId": "DTO-GIFT-CREATE-REQUEST",
+      "responseDtoId": "DTO-GIFT-CREATE-RESPONSE",
+      "openApiStatus": "NOT_BOUND",
+      "bindingStatus": "PROPOSED"
+    },
+    {
+      "operationId": "listOwnGiftMemberships",
+      "requestDtoId": "DTO-GIFT-SENDER-LIST-QUERY",
+      "responseDtoId": "DTO-GIFT-SENDER-LIST-RESPONSE",
+      "openApiStatus": "NOT_BOUND",
+      "bindingStatus": "PROPOSED"
+    },
+    {
+      "operationId": "getOwnGiftMembership",
+      "requestDtoId": "DTO-GIFT-SENDER-DETAIL-PATH",
+      "responseDtoId": "DTO-GIFT-SENDER-DETAIL-RESPONSE",
+      "openApiStatus": "NOT_BOUND",
+      "bindingStatus": "PROPOSED"
+    },
+    {
+      "operationId": "rotateOwnGiftClaimToken",
+      "requestDtoId": "DTO-GIFT-TOKEN-ROTATE-PATH",
+      "responseDtoId": "DTO-GIFT-TOKEN-ROTATE-RESPONSE",
+      "openApiStatus": "NOT_BOUND",
+      "bindingStatus": "PROPOSED"
+    },
+    {
+      "operationId": "claimGiftMembership",
+      "requestDtoId": "DTO-GIFT-CLAIM-REQUEST",
+      "responseDtoId": "DTO-GIFT-CLAIM-RESPONSE",
+      "openApiStatus": "NOT_BOUND",
+      "bindingStatus": "PROPOSED"
+    },
+    {
+      "operationId": "listOwnClaimedGiftMemberships",
+      "requestDtoId": "DTO-GIFT-RECIPIENT-LIST-QUERY",
+      "responseDtoId": "DTO-GIFT-RECIPIENT-LIST-RESPONSE",
+      "openApiStatus": "NOT_BOUND",
+      "bindingStatus": "PROPOSED"
+    }
+  ],
+  "schemas": {
+    "DTO-GIFT-CREATE-REQUEST": {
+      "status": "PROPOSED",
+      "shape": {
+        "planId": "canonical active public creator membership plan identifier",
+        "planVersion": "exact immutable plan version"
+      },
+      "serverOwned": [
+        "senderSubjectId",
+        "creatorId",
+        "price",
+        "currency",
+        "billingInterval",
+        "recipientId",
+        "orderId",
+        "giftState",
+        "claimToken"
+      ]
+    },
+    "DTO-GIFT-CREATE-RESPONSE": {
+      "status": "PROPOSED",
+      "shape": {
+        "giftId": "opaque gift identifier",
+        "state": "PENDING_PAYMENT or ISSUED according to confirmed payment result",
+        "orderId": "opaque finance order reference",
+        "claimToken": "high-entropy one-time secret; present only when gift is confirmed issued",
+        "claimExpiresAt": "date-time or null before confirmed payment",
+        "createdAt": "date-time",
+        "requestId": "request identifier"
+      },
+      "sensitiveData": "claimToken is returned once over TLS with no-store; never include it in list/detail DTOs, analytics, logs or audit payloads"
+    },
+    "DTO-GIFT-SENDER-LIST-QUERY": {
+      "status": "PROPOSED",
+      "shape": {
+        "limit": "integer 1..50, default 20",
+        "cursor": "opaque cursor or null"
+      }
+    },
+    "DTO-GIFT-SENDER-LIST-RESPONSE": {
+      "status": "PROPOSED",
+      "shape": {
+        "items": "bounded sender-owned gift summaries; no raw token",
+        "nextCursor": "opaque cursor or null",
+        "hasMore": "boolean",
+        "requestId": "request identifier"
+      }
+    },
+    "DTO-GIFT-SENDER-DETAIL-PATH": {
+      "status": "PROPOSED",
+      "shape": {
+        "giftId": "opaque gift identifier"
+      }
+    },
+    "DTO-GIFT-SENDER-DETAIL-RESPONSE": {
+      "status": "PROPOSED",
+      "shape": {
+        "giftId": "opaque gift identifier",
+        "creatorId": "creator identifier",
+        "planId": "plan identifier",
+        "planVersion": "immutable plan version",
+        "state": "gift lifecycle state",
+        "claimExpiresAt": "date-time or null",
+        "claimedAt": "date-time or null",
+        "version": "optimistic concurrency version",
+        "createdAt": "date-time",
+        "updatedAt": "date-time",
+        "requestId": "request identifier"
+      },
+      "sensitiveData": "never returns token digest, token key ID, beneficiary identity, payment credentials or internal reconciliation details"
+    },
+    "DTO-GIFT-TOKEN-ROTATE-PATH": {
+      "status": "PROPOSED",
+      "shape": {
+        "giftId": "opaque gift identifier",
+        "ifMatch": "If-Match header",
+        "idempotencyKey": "Idempotency-Key header"
+      }
+    },
+    "DTO-GIFT-TOKEN-ROTATE-RESPONSE": {
+      "status": "PROPOSED",
+      "shape": {
+        "giftId": "opaque gift identifier",
+        "claimToken": "new high-entropy token returned once",
+        "tokenVersion": "monotonically increasing version",
+        "claimExpiresAt": "unchanged gift claim deadline",
+        "version": "new optimistic concurrency version",
+        "requestId": "request identifier"
+      },
+      "sensitiveData": "old token is invalidated atomically; raw token is never retrievable again"
+    },
+    "DTO-GIFT-CLAIM-REQUEST": {
+      "status": "PROPOSED",
+      "shape": {
+        "claimToken": "one-time high-entropy claim token",
+        "idempotencyKey": "Idempotency-Key header"
+      },
+      "serverOwned": [
+        "beneficiaryId",
+        "claimedAt",
+        "grantId",
+        "creatorId",
+        "planVersion"
+      ]
+    },
+    "DTO-GIFT-CLAIM-RESPONSE": {
+      "status": "PROPOSED",
+      "shape": {
+        "giftId": "opaque gift identifier",
+        "state": "CLAIMED",
+        "creatorId": "creator identifier",
+        "planId": "plan identifier",
+        "planVersion": "immutable plan version",
+        "grantId": "opaque entitlement Grant identifier",
+        "effectiveAt": "date-time",
+        "expiresAt": "date-time",
+        "requestId": "request identifier"
+      },
+      "sensitiveData": "does not expose sender identity, token digest or internal finance references"
+    },
+    "DTO-GIFT-RECIPIENT-LIST-QUERY": {
+      "status": "PROPOSED",
+      "shape": {
+        "limit": "integer 1..50, default 20",
+        "cursor": "opaque cursor or null"
+      }
+    },
+    "DTO-GIFT-RECIPIENT-LIST-RESPONSE": {
+      "status": "PROPOSED",
+      "shape": {
+        "items": "bounded recipient-owned claimed gift summaries",
+        "nextCursor": "opaque cursor or null",
+        "hasMore": "boolean",
+        "requestId": "request identifier"
+      }
+    }
+  },
+  "bindingRules": {
+    "operationIdsMustExistInOpenApiBeforeCanonicalBinding": true,
+    "dtoIdsMustBeStableAfterAdmission": true,
+    "openApiSchemasAreWireShapeAuthority": true,
+    "no_runtime_claim": true,
+    "no_persistence_claim": true,
+    "no_security_evidence_claim": true,
+    "no_raw_token_in_read_models": true
+  }
+}
