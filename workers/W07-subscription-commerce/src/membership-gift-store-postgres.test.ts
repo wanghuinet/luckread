@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from 'vitest'
 import type {W07WebhookPostgresPool} from './payment-webhook-database-postgres.js'
-import {createPendingMembershipGift,confirmMembershipGiftPayment,claimMembershipGift,GiftMembershipStoreError} from './membership-gift-store-postgres.js'
+import {createPendingMembershipGift,confirmMembershipGiftPayment,claimMembershipGift,rotateMembershipGiftClaimToken,GiftMembershipStoreError} from './membership-gift-store-postgres.js'
 const NOW='2026-12-06T12:00:00.000Z'
 function fixture(handler:(sql:string,values:unknown[])=>Record<string,unknown>[]){
  const calls:Array<{sql:string;values:unknown[]}>=[]
@@ -33,6 +33,19 @@ describe('W07 membership gift PostgreSQL store',()=>{
   const f=fixture(()=>[])
   await expect(createPendingMembershipGift(f.pool,{...base,claimExpiresAt:NOW})).rejects.toBeInstanceOf(GiftMembershipStoreError)
   expect(f.calls).toHaveLength(0)
+ })
+ it('rotates claim tokens only for the purchaser and appends a versioned immutable event',async()=>{
+  const f=fixture(sql=>sql.includes('SELECT gift_id,purchaser_id,version,status')?[{gift_id:'gift_1',purchaser_id:'buyer_1',version:1,status:'READY'}]:
+   sql.startsWith('UPDATE membership_gifts')?[{gift_id:'gift_1'}]:[])
+  await expect(rotateMembershipGiftClaimToken(f.pool,{
+   giftId:'gift_1',purchaserId:'buyer_1',claimToken:'replacement-token',
+   claimExpiresAt:'2027-01-06T12:00:00.000Z',idempotencyKey:'rotate-1',correlationId:'corr-1',now:NOW,
+  })).resolves.toBeUndefined()
+  const update=f.calls.find(x=>x.sql.startsWith('UPDATE membership_gifts'))!
+  expect(update.values?.[0]).toMatch(/^[a-f0-9]{64}$/)
+  expect(update.values).not.toContain('replacement-token')
+  expect(f.calls.some(x=>x.sql.includes("'TOKEN_ROTATED'"))).toBe(true)
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
  })
  it('promotes only pending gifts after the trusted payment-confirmation call',async()=>{
   const f=fixture(sql=>sql.includes('FROM membership_gifts')?[{gift_id:'gift_1',version:1,status:'PENDING_PAYMENT'}]:
