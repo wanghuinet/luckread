@@ -221,3 +221,7 @@ Latest follow-up on the Phase 5B branch:
 - Phase 5B: **OPEN — not ready to merge or close**.
 
 Production DDL, production payment/refund, deployment and market activation remain unauthorized.
+### OpenAPI follow-up validation
+
+- The canonical coupon endpoint references were reconciled to the repository's existing response components (`PermissionDenied` and `InvalidState`); the fragment's non-existent `Forbidden` and `Conflict` response references were removed from the canonical document.
+- Static cross-reference review now finds no missing `#/components/responses/*` or `#/components/schemas/*` references and no duplicate `operationId` values in the canonical OpenAPI file. This is a source-level check only; the exact-head OpenAPI/contract CI remains authoritative.
