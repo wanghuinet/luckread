@@ -547,3 +547,13 @@ Added PG18-20 for the W07-commit/W06-audit-outage window: gift CAS/event commits
 ## 35. Append-only event payload persistence completeness — 2026-12-06
 
 The initial `membership_gift_events` persistence proposal stored event identity, type, state/version, actor, audit reference and timestamp, but omitted the event-specific payload fields declared by the domain event proposal (for example opaque finance references, token version, Grant outbox reference and reconciliation reason). The persistence contract now includes immutable `schema_version` and bounded `payload_json` columns, with event-specific schema validation and explicit secret/privacy exclusions. No GIN index is added; event history is queried by gift ID/version, not arbitrary JSON search. This keeps the event stream genuinely replayable and auditable without expanding database query cost.
+
+
+## 36. Event ordering versus aggregate version correction — 2026-12-06
+
+The original event persistence constraint used `UNIQUE(gift_id,gift_version)`. That is too restrictive because the domain event proposal includes operational events such as `grant_fulfilled` and `reconciliation_required`, which may occur without a lifecycle transition. The persistence model now separates:
+
+- `gift_version`: the aggregate version observed by the event; it increments for accepted aggregate mutations, including the CLAIMED same-state mutation that marks Grant outbox delivery complete;
+- `event_sequence`: a strictly increasing per-gift append sequence for every event, including operational signals.
+
+The event table now enforces `UNIQUE(gift_id,event_sequence)` and indexes `(gift_id,gift_version,event_sequence)`. `grant_fulfilled` is explicitly modeled as a CLAIMED same-state mutation that marks the outbox DELIVERED and increments aggregate version once. `reconciliation_required` can append at the current aggregate version while still receiving a new event sequence. PG18-12 now verifies this distinction under concurrency.
