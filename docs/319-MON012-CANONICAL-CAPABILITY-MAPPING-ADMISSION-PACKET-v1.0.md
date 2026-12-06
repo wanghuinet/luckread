@@ -502,3 +502,18 @@ Corrected the proposal: gift create, claim and token rotation are state-machine 
 A state-machine review found that the first candidate preconditions required W06 acknowledgement for issue, claim and token rotation, but omitted explicit audit acknowledgements for expiry, pre-claim refund and post-claim revoke. The state machine now requires a matching durable W06 receipt for gift creation, issue, claim, expiry, refund, revoke and token rotation. For post-claim revoke, the exact source-scoped Grant revocation must be durably confirmed as well; neither audit nor Grant failure may be reported as a successful terminal gift state.
 
 The same review found that the workplan/state machine does not yet define the gift lifecycle disposition when the finance order's payment reaches a terminal unpaid state (failed, cancelled or expired) while the gift remains `PENDING_PAYMENT`. It must never become claimable, but whether the gift record remains pending for a retry, becomes a new terminal `CANCELLED`/`PAYMENT_FAILED` state, or is retained with a separate finance terminal status needs an explicit W07/product owner decision. This must be resolved before runtime so the sender list does not show indefinitely pending gifts and idempotency/payment retry behavior is deterministic.
+
+
+## 31. Gift purchase idempotency scope correction — 2026-12-06
+
+A review of the candidate persistence constraints found a product-breaking uniqueness mistake: `UNIQUE(sender_subject_id,idempotency_fingerprint)` would prevent a sender from intentionally buying the same creator/plan gift more than once, even when using a new idempotency key. The product contract does not prohibit repeat gifts.
+
+Corrected the entity and persistence candidates:
+
+- add `idempotencyKeyDigest`, a one-way/keyed digest of the public idempotency key; raw keys are never stored;
+- unique creation scope is `(sender_subject_id, idempotency_key_digest)`;
+- `idempotencyFingerprint` remains the canonical request-content fingerprint and is compared on replay, but is not unique by itself;
+- same key + same fingerprint returns the original result; same key + changed fingerprint conflicts; different key + same plan/request creates a separate gift;
+- append-only lifecycle events now carry optional idempotency-key digest and request fingerprint so token-rotation/claim retries can be reconciled without persisting raw keys.
+
+Added PostgreSQL 18 scenario PG18-19 to prove that intentional repeat gifts remain possible while exact retries remain idempotent. This correction prevents a subtle but severe false duplicate rejection before runtime implementation.
