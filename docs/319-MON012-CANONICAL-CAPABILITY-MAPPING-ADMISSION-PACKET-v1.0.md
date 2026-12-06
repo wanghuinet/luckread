@@ -116,3 +116,17 @@ The reconciliation confirms that `createCommerceOrder` and `getCommerceOrder` ar
 No operation IDs, paths, DTO IDs or schema names were invented. The gift-specific API and DTO chain remains blocked pending canonical operation resolution and OpenAPI schema binding. Internal W07 issue/reconcile/expire/refund/revoke work remains service-only, not public OpenAPI.
 
 **Disposition remains unchanged:** MON-012 `BLOCKED_NOT_GREEN`; implementation authorization `FALSE`; no runtime implementation or production operation is authorized.
+
+
+## 9. W01 API and DTO proposal — 2026-12-06
+
+The next mapping slice records a proposed public API and wire DTO boundary. It is deliberately **not** a canonical OpenAPI binding and does not authorize runtime routes:
+
+- API proposal: `contracts/api/gift-membership-operation-policy.v1.json` — six candidate sender/recipient operations, all marked `PROPOSED_NOT_OPENAPI_BOUND`.
+- DTO proposal: `contracts/dto/gift-membership-dto-contract.v1.json` — proposed request/response identities and privacy boundaries, all marked `PROPOSED`.
+- Candidate public surface: create gift; list/read sender gifts; rotate a sender's lost token; claim a gift; list recipient's claimed gifts.
+- W01 remains the only public adapter. W02 verified session supplies the sender/recipient principal. W07 remains lifecycle authority.
+- Internal expiry, refund, revoke and reconciliation are deliberately not exposed as public client operations.
+- Raw claim tokens are returned only once on issue/rotation, never in read DTOs or telemetry. Claim response never reveals sender identity; sender views never reveal beneficiary identity.
+- The proposal does not yet update OpenAPI, API inventory or feature API operation registry. Paths and operation IDs require canonical review before those bindings are made.
+- Implementation authorization remains `false`; MON-012 remains `BLOCKED_NOT_GREEN`.
