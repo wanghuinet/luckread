@@ -276,3 +276,25 @@ A deeper inspection of `contracts/schemas/common/audit-event.json` revealed an i
 The earlier wording in Sections 14 and 16 that could be read as assigning canonical AuditEvent write ownership to W06 was too broad. The candidate binding `contracts/events/MON-012-gift-membership-audit-binding.v1.json` has been corrected: W06 is the existing audit facade/compatibility boundary, while W09 remains canonical AuditEvent schema writer/owner. No canonical schema ownership is transferred.
 
 Before runtime, verify the exact W06 endpoint, the selected D1-03 persistence adapter for the deployed environment, W09 canonical writer topology and same-commit durable receipt semantics. Gift audit must reuse that existing governed path; it must not add an audit table or bypass W09 ownership. MON-012 remains blocked and implementation authorization remains FALSE.
+
+
+## 18. Gift anti-abuse policy candidate — 2026-12-06
+
+Added `contracts/security/MON-012-gift-membership-anti-abuse.v1.json` after inspecting the actual W01 and W07 limiter implementations.
+
+### Existing controls confirmed in source
+
+- W01 already has origin/IP write limiting, authenticated account limiting and fixed-operation endpoint limiting. Its order route applies these before W08 authorization and W07 order creation.
+- W07 already applies global-origin plus actor-scoped read/write limiting. Actor keys use the verified forwarded principal when present, otherwise fall back to client IP or transport bucket.
+- W07's rate-limit helper fails closed with service unavailable if required limiter bindings are missing.
+- The existing limiter framework supports global, per-IP, per-user, per-operation and per-resource dimensions through the W01 shared write limiter; no new binding is proposed.
+
+### Threat coverage proposed
+
+The candidate covers gift/token enumeration, token brute force and replay, purchase/idempotency abuse, repeated token rotation, cross-owner reads and resource exhaustion. It requires opaque IDs, uniform non-disclosing errors, W02-derived principal keys, sender/recipient ownership checks, bounded pagination/body size, atomic token rotation, single-winner claim CAS and strict secret redaction.
+
+### Numeric threshold gate
+
+The inspected source confirms the limiter dimensions and binding names, but does not establish the deployed numeric thresholds for gift creation, claim attempts, token rotation, resource buckets or global ceilings. The policy therefore deliberately leaves numeric values `PENDING_OWNER_APPROVAL`. They must be selected against deployed Cloudflare binding configuration and realistic load/cost tests; no threshold has been invented or represented as production-configured.
+
+Before runtime admission, read back the deployed binding values, approve burst and sustained limits for each operation/resource, prove retry-after behavior, and test limiter outage fail-closed behavior. The candidate adds no Worker, Queue, Durable Object, Neon database or limiter binding. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
