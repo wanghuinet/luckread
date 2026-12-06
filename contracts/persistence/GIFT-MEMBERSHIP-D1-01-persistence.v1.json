@@ -337,6 +337,23 @@
           "indexed": true,
           "immutable": true,
           "description": "One-way/keyed digest of sender's public gift-create idempotency key; raw key is never persisted."
+        },
+        "finance_payment_status": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-FINANCE-PAYMENT-STATUS",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": false,
+          "immutable": false,
+          "allowed": [
+            "PENDING",
+            "PAID",
+            "FAILED",
+            "CANCELLED",
+            "EXPIRED"
+          ],
+          "description": "Read-only normalized snapshot of D1-04 order/payment finality; D1-04 remains authoritative."
         }
       },
       "constraints": [
@@ -351,7 +368,8 @@
         "No client may write state, amount, currency, payment reference, beneficiary or Grant fields.",
         "RECONCILIATION_REQUIRED is not a lifecycle state; finance_reconciliation_status and grant_outbox_state carry their own reconciliation-required values, while reconciliation_reason records the bounded reason.",
         "UNIQUE(sender_subject_id,idempotency_key_digest) scopes creation idempotency; a replay with the same digest and same idempotency_fingerprint returns the original result, while a different fingerprint conflicts.",
-        "idempotency_fingerprint is not unique by itself: separate idempotency keys may create separate gifts for the same sender, plan and creator."
+        "idempotency_fingerprint is not unique by itself: separate idempotency keys may create separate gifts for the same sender, plan and creator.",
+        "finance_payment_status is updated only from authoritative D1-04 payment/order evidence; PENDING_PAYMENT gifts with FAILED, CANCELLED or EXPIRED finance status remain retained and permanently non-claimable; retry requires a new gift/order and a new public idempotency key."
       ],
       "indexes": [
         "UNIQUE(order_id)",
