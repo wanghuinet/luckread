@@ -1442,7 +1442,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
         'Idempotency-Key': 'gift_checkout_01',
       }),
       'user_42',
-      env,
+      { ...env, MEMBERSHIP_GIFT_ENABLED: 'true' },
       {
         getPostgresPool: () => financePool,
         getMembershipPool: () => membershipPool,
