@@ -237,7 +237,7 @@ export function buildEvidenceV1MigrationPlan(registry) {
 }
 
 function markdownCell(value) {
-  return String(value ?? '').split('|').join('\\\\|').replaceAll('\\n', ' ').replaceAll('\\r', ' ')
+  return String(value ?? '').split('|').join('\\|').replaceAll('\n', ' ').replaceAll('\r', ' ')
 }
 
 /** Render a human-readable review queue; this remains a read-only view of the plan. */
@@ -291,7 +291,7 @@ export function renderEvidenceV1MigrationPlanMarkdown(plan) {
     '- Any future v2 record must be created through a separately approved process.',
     '',
   ]
-  return lines.join('\\n')
+  return lines.join('\n')
 }
 
 async function main() {
@@ -301,7 +301,7 @@ async function main() {
   const registry = JSON.parse(await readFile(inputPath, 'utf8'))
   const plan = buildEvidenceV1MigrationPlan(registry)
   process.stdout.write(format === 'markdown'
-    ? renderEvidenceV1MigrationPlanMarkdown(plan) + '\\n'
+    ? renderEvidenceV1MigrationPlanMarkdown(plan) + '\n'
     : JSON.stringify(plan, null, 2) + '\\n')
   if (!plan.acceptance.sourceRecordCountPreserved || !plan.acceptance.everySourceRecordSnapshotted) {
     process.exitCode = 1
