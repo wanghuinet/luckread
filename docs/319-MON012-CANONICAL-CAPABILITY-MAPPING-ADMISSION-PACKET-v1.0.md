@@ -522,3 +522,18 @@ Added PostgreSQL 18 scenario PG18-19 to prove that intentional repeat gifts rema
 ## 32. Lifecycle state enum reconciliation — 2026-12-06
 
 Cross-checking the entity-field registry against the persistence and state-machine contracts found that `ENT-GIFT-MEMBERSHIP.state` incorrectly listed `RECONCILIATION_REQUIRED` as a lifecycle state. The persistence contract already correctly states that reconciliation-required is carried by `financeReconciliationStatus` and `grantOutboxState`, not by the gift lifecycle state. The entity-field registry is now aligned to the six canonical lifecycle states: `PENDING_PAYMENT`, `ISSUED`, `CLAIMED`, `EXPIRED`, `REFUNDED`, `REVOKED`. This prevents runtime code from inventing a seventh terminal/side state outside the state machine.
+
+
+## 33. W06 audit ordering and crash-safe acknowledgement semantics — 2026-12-06
+
+A deeper transaction-order review corrected an important ambiguity. W06 audit acknowledgement must gate public success and one-time secret disclosure, but the authoritative W07 mutation must not be falsely described as audited before its CAS winner is known. The adopted candidate ordering is:
+
+1. W07 commits the authoritative gift state change and append-only lifecycle event in D1-01 (claim and its one Grant outbox row remain in the same transaction).
+2. The lifecycle event carries a deterministic W06 audit event ID.
+3. W07 writes/replays the corresponding W06 AuditEvent using that exact ID; exact duplicate returns the original durable receipt, conflicting action/target fails closed.
+4. W01/W07 returns public success only after the matching W06 receipt is confirmed. Purchase/token-rotation raw tokens are not disclosed until the receipt is durable.
+5. The Grant outbox independently confirms/replays the exact claim audit receipt before invoking `createEntitlementGrant`; a pending/unavailable audit keeps Grant fulfillment blocked.
+
+If W06 is temporarily unavailable after the W07 transaction commits, the state is not rolled back across databases. The request returns no success; retries reconcile the same event ID. If a purchase/token-rotation response was lost or audit failed, same-key replay never re-discloses the raw token; the sender uses a new audited token-rotation key. This matches the existing W01 pattern of durable domain write followed by W06 receipt verification, while preserving single-winner CAS and no cross-database transaction.
+
+The state machine and W06 audit binding now state this ordering explicitly. This is still a proposed contract and must be verified by same-commit W07/W06 integration tests, including crashes after D1-01 commit and before W06 acknowledgement, and crashes after W06 acknowledgement but before HTTP response.
