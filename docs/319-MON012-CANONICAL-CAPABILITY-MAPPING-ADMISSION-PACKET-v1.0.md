@@ -564,3 +564,31 @@ The event table now enforces `UNIQUE(gift_id,event_sequence)` and indexes `(gift
 Resolved the open terminal-unpaid gap without expanding the gift lifecycle enum. Added `financePaymentStatus` as a normalized, read-only mirror of D1-04 (`PENDING`, `PAID`, `FAILED`, `CANCELLED`, `EXPIRED`). If D1-04 reaches FAILED/CANCELLED/EXPIRED, the gift remains in `PENDING_PAYMENT` for immutable audit/idempotency history but is permanently non-claimable; it cannot transition to ISSUED. Sender list/detail may display this normalized status. Retry requires a new order, gift ID and idempotency key; the old intent is never reopened. D1-04 remains the sole finance authority and late webhooks cannot override its canonical finality.
 
 The entity contract, field registry, D1-01 persistence candidate, state-machine invariants and sender DTO proposal are aligned. Added PG18-21 to verify terminal unpaid behavior. The PostgreSQL 18 plan had an accidental duplicate `PG18-17`; removed the duplicate, leaving 21 unique scenarios. The plan remains unexecuted.
+
+
+
+## 44. Canonical API and authorization admission boundary — 2026-12-06
+
+A source-level reconciliation of the current MON-012 proposals against the canonical API and authorization registries confirms that the remaining blocker is not merely missing evidence references; the canonical contracts do not yet have the structures needed to represent these operations safely.
+
+### Verified repository state
+
+- `contracts/openapi/v1/openapi.yaml` contains no gift-membership paths or gift DTO schemas.
+- `contracts/api/api-inventory.v1.json` contains no MON-012 gift operation records.
+- `contracts/openapi/v1/operation-policy.json` uses `additionalProperties: false` and currently permits only `account`, `content`, `creator` and `none` for `operations[].stateMachine`. Gift lifecycle operations cannot be bound by using `none` without losing their lifecycle contract, nor by inserting an unrecognized `gift` value.
+- `contracts/openapi/MON-012-gift-operation-policy-extension-proposal.v1.json` proposes an additive `gift` state-machine value and corresponding semantic-CI rule. It explicitly remains proposed and requires approval from the OpenAPI, state-machine, API inventory, semantic-CI and W08 permission owners.
+- `contracts/authz/permissions.json` contains no canonical gift-specific permission IDs. The `gift.create`, `gift.read`, `gift.token.rotate` and `gift.claim` strings remain candidates only. Existing `order.create` authorizes finance-order creation, not gift lifecycle ownership or claim.
+- `contracts/dto/gift-membership-dto-contract.v1.json` defines the six operation DTO pairs, but every record remains `PROPOSED` / `NOT_BOUND`; none is registered in canonical OpenAPI.
+- `contracts/capability/feature-entity-persistence-registry.v1.json` now references the proposed gift entity and persistence mapping, but MON-012 remains `BLOCKED`. This is consistent with the unexecuted PostgreSQL 18 plan and absent runtime evidence.
+
+### Required next admission actions
+
+1. OpenAPI contract owner and state-machine owner approve or reject the additive `gift` state-machine classification. If approved, update the canonical policy schema and semantic-CI implementation/tests in one governed change; preserve every existing enum value and reject unknown values.
+2. W08 permission catalog owner defines and registers the exact gift permissions and semantics. Do not promote candidate strings by copying them into operation policy.
+3. API inventory owner binds the six operation IDs, canonical paths, request/response schemas and error contracts. The same six DTO records must then become canonical OpenAPI component schemas and inventory references.
+4. Re-run the canonical OpenAPI, operation-policy, permission, API-inventory and contract-admission validators against the same commit.
+5. Keep MON-012 implementation authorization false until the mapping gate, owner approvals, executable PostgreSQL 18 rehearsal and required runtime evidence are all admitted.
+
+### Disposition
+
+This source inspection confirms a precise API/authorization admission blocker. It does not grant owner approval, register canonical operations or permissions, authorize runtime implementation, or authorize DDL/production writes. Existing W01/W07/W02/W06 boundaries remain the intended implementation topology; no new Worker, database, Queue, Payload collection or service binding is proposed.
