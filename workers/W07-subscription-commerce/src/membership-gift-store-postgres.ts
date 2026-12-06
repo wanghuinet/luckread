@@ -36,7 +36,7 @@ export async function createPendingMembershipGift(pool:W07WebhookPostgresPool,i:
    const existing=await c.query<{gift_id:string;order_id:string;purchaser_id:string;plan_id:string;plan_version:number|string}>(
     'SELECT gift_id,order_id,purchaser_id,plan_id,plan_version FROM membership_gifts WHERE order_id=$1',[i.orderId])
    const row=existing.rows[0]
-   if(!row||row.purchaser_id!==i.purchaserId||row.plan_id!==i.planId||Number(row.plan_version)!==i.planVersion)
+   if(!row||row.gift_id!==i.giftId||row.purchaser_id!==i.purchaserId||row.plan_id!==i.planId||Number(row.plan_version)!==i.planVersion)
     throw new GiftMembershipStoreError('CONFLICT',409)
    await c.query('COMMIT');tx=false;return false
   }
