@@ -93,6 +93,22 @@ describe('W07 refund source grant reconciliation', () => {
     expect(transitionEntitlementGrant).not.toHaveBeenCalled()
   })
 
+  it('leaves gift entitlement refunds to the dedicated gift reconciler', async () => {
+    const giftLine = {
+      ...line,
+      item_snapshot_json: JSON.stringify({ planId: 'plan_1', membershipGift: { version: 1 } }),
+    }
+    const fake = pool({ lines: [giftLine], subscriptions: [] })
+    const result = await reconcileSucceededRefundSourceGrants(
+      fake.finance, fake.membership, refund.refund_id, '2026-12-03T12:00:00.000Z',
+    )
+    expect(result).toEqual({
+      outcome: 'ALREADY_APPLIED', grantCount: 0, reasonCode: 'GIFT_ORDER_OWNED_BY_GIFT_RECONCILER',
+    })
+    expect(fake.calls.some(call => call.sql.includes('FROM membership_subscriptions'))).toBe(false)
+    expect(transitionEntitlementGrant).not.toHaveBeenCalled()
+  })
+
   it('fails closed when the subscription source is missing or non-unique', async () => {
     const missing = pool({ subscriptions: [] })
     const missingResult = await reconcileSucceededRefundSourceGrants(
