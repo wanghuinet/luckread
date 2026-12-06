@@ -18,6 +18,8 @@ test('shadow report counts statuses and preserves unresolved provenance', () => 
     { evidenceId: 'EVD-4', subjectType: 'UNKNOWN', subjectId: 'X' },
   ], resolver)
   assert.equal(report.total, 4)
+  // Unresolved historical references are reported, never promoted to a gate failure.
+  assert.equal(report.blocking, false)
   assert.deepEqual({ ...report.counts }, { RESOLVED: 2, CONTEXT_REQUIRED: 1, UNSUPPORTED: 1 })
   assert.equal(report.unresolved[0].evidenceId, 'EVD-2')
   assert.equal(report.unresolved[0].requiredContext, 'entityId')
