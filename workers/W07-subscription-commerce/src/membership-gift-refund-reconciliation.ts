@@ -39,16 +39,29 @@ export async function reconcileSucceededMembershipGiftRefund(
  const line=lines.rows[0];let snapshot:unknown
  try{snapshot=JSON.parse(line.item_snapshot_json)}catch{return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_REFUND_SNAPSHOT_INVALID'}}
  if(line.item_type!=='MEMBERSHIP_PLAN'||integer(line.quantity)!==1||integer(line.line_total_minor)!==amount||
-  !snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)||
-  (snapshot as Record<string,unknown>).membershipGift===undefined)
+  !snapshot||typeof snapshot!=='object'||Array.isArray(snapshot))
   return {outcome:'NOT_GIFT',grantRevoked:false}
+ const snapshotRecord=snapshot as Record<string,unknown>
+ const marker=snapshotRecord.membershipGift
+ if(marker===undefined)return {outcome:'NOT_GIFT',grantRevoked:false}
+ const itemVersion=integer(line.item_version)
+ if(!marker||typeof marker!=='object'||Array.isArray(marker)||
+  (marker as Record<string,unknown>).version!==1||
+  snapshotRecord.planId!==line.item_ref||itemVersion===null||itemVersion<1||
+  snapshotRecord.planVersion!==itemVersion||typeof snapshotRecord.creatorId!=='string'||
+  snapshotRecord.sellerRole!=='CREATOR'||snapshotRecord.sellerId!==snapshotRecord.creatorId)
+  return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_REFUND_SNAPSHOT_MISMATCH'}
  const c=await membership.connect();let tx=false;let gift:GiftRow|undefined
  try{
   await c.query('BEGIN');tx=true
   const rows=await c.query<GiftRow & Record<string,unknown>>(
-   'SELECT gift_id,status,version::text AS version,purchaser_id,recipient_id,grant_id FROM membership_gifts WHERE order_id=$1 AND purchaser_id=$2 FOR UPDATE',[f.order_id,f.customer_id])
+   'SELECT gift_id,status,version::text AS version,purchaser_id,recipient_id,grant_id,plan_id,plan_version,owner_id FROM membership_gifts WHERE order_id=$1 AND purchaser_id=$2 FOR UPDATE',[f.order_id,f.customer_id])
   if(rows.rows.length!==1){await c.query('ROLLBACK');tx=false;return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_REFUND_GIFT_NOT_UNIQUE'}}
   gift=rows.rows[0]
+  if(gift.plan_id!==line.item_ref||integer(gift.plan_version)!==itemVersion||gift.owner_id!==snapshotRecord.creatorId){
+   await c.query('ROLLBACK');tx=false
+   return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GIFT_SNAPSHOT_MISMATCH'}
+  }
   const version=integer(gift.version)
   if(version===null||version<1||!id(gift.gift_id)){throw new Error('GIFT_ROW_INVALID')}
   if(gift.status==='REFUNDED'){await c.query('COMMIT');tx=false;return {outcome:'ALREADY_APPLIED',giftId:gift.gift_id,grantRevoked:false}}
