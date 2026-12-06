@@ -437,21 +437,29 @@
           "required": true,
           "nullable": false,
           "description": "Bounded immutable allowlisted event payload; never includes raw token, token digest/key material, private recipient profile or payment credentials."
+        },
+        "event_sequence": {
+          "type": "BIGINT",
+          "required": true,
+          "nullable": false,
+          "description": "Strictly increasing per-gift append sequence; distinct from aggregate gift_version because operational events may share an aggregate version."
         }
       },
       "constraints": [
         "INSERT only; UPDATE and DELETE are rejected by database trigger/policy.",
-        "UNIQUE(gift_id,gift_version) prevents duplicate lifecycle versions.",
+        "UNIQUE(gift_id,event_sequence) guarantees deterministic append order; gift_version records the aggregate version observed by the event and may repeat for operational events.",
         "Never store raw token, full token URL or recipient private profile data.",
         "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL; same digest and same request_fingerprint replays, conflicting fingerprint rejects.",
         "payload_json is validated against the event-specific schema and contains only the allowlisted opaque references, state/version and timestamps; raw claim token, token digest, token key material, payment credentials and private profile fields are forbidden.",
         "Do not add a GIN index for payload_json; event history is queried by gift_id/gift_version and JSON search is not a runtime requirement.",
-        "For protected event types membership.gift.created, issued, claimed, claim_token_rotated, expired, refunded and revoked, audit_event_id is the deterministic W06 event identity allocated before the W07 transaction commits; W07 retries the same W06 write until the durable receipt is confirmed. Operational grant_fulfilled/reconciliation_required events may omit it."
+        "For protected event types membership.gift.created, issued, claimed, claim_token_rotated, expired, refunded and revoked, audit_event_id is the deterministic W06 event identity allocated before the W07 transaction commits; W07 retries the same W06 write until the durable receipt is confirmed. Operational grant_fulfilled/reconciliation_required events may omit it.",
+        "event_sequence is allocated atomically under the gift aggregate lock/CAS and increments exactly once for every appended event, including operational grant_fulfilled and reconciliation_required events."
       ],
       "indexes": [
-        "UNIQUE(gift_id,gift_version)",
+        "UNIQUE(gift_id,event_sequence)",
         "(gift_id,created_at,event_id)",
-        "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL"
+        "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL",
+        "(gift_id,gift_version,event_sequence)"
       ]
     },
     "membership_gift_grant_outbox": {
