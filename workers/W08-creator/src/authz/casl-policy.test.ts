@@ -433,6 +433,59 @@ describe('CASL L0-L8 authorization policy', () => {
     }).decision).toBe('DENY')
   })
 
+  it('authorizes coupon application for buyers and creator coupon management by ownership', () => {
+    expect(evaluate({
+      layer: 'L2',
+      action: 'coupon.apply',
+      resourceType: 'Coupon',
+    }).decision).toBe('ALLOW')
+    expect(evaluate({
+      layer: 'L1',
+      action: 'coupon.apply',
+      resourceType: 'Coupon',
+    }).decision).toBe('DENY')
+    expect(evaluate({
+      accountState: 'RESTRICTED',
+      action: 'coupon.apply',
+      resourceType: 'Coupon',
+    }).decision).toBe('DENY')
+
+    for (const action of [
+      'coupon.create.own', 'coupon.read.own', 'coupon.update.own',
+      'coupon.publish.own', 'coupon.suspend.own', 'coupon.revoke.own',
+    ]) {
+      expect(evaluate({
+        layer: 'L3',
+        action,
+        resourceType: 'Coupon',
+        resourceAttributes: { ownerId: 'user-1' },
+      }).decision).toBe('ALLOW')
+      expect(evaluate({
+        layer: 'L3',
+        action,
+        resourceType: 'Coupon',
+        resourceAttributes: { ownerId: 'user-2' },
+      }).decision).toBe('DENY')
+      expect(evaluate({
+        layer: 'L2',
+        action,
+        resourceType: 'Coupon',
+        resourceAttributes: { ownerId: 'user-1' },
+      }).decision).toBe('DENY')
+    }
+
+    expect(evaluate({
+      layer: 'L7',
+      action: 'coupon.manage.any',
+      resourceType: 'Coupon',
+    }).decision).toBe('ALLOW')
+    expect(evaluate({
+      layer: 'L6',
+      action: 'coupon.manage.any',
+      resourceType: 'Coupon',
+    }).decision).toBe('DENY')
+  })
+
   it('authorizes owner-scoped commerce orders for L2+ and fails closed for unsafe accounts', () => {
     expect(evaluate({
       action: 'order.create',

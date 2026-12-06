@@ -374,4 +374,109 @@ describe('W06 direct AuditEvent HTTP persistence', () => {
     expect(fake.append).toHaveBeenCalledOnce()
   })
 
+  it('accepts a buyer-scoped coupon reservation audit over authenticated W07 transport', async () => {
+    const fake = createStore()
+    getAuditEventStore.mockReturnValue(fake.store)
+    const couponId = 'cpc_' + 'a'.repeat(32)
+    const reservationId = 'cpr_' + 'b'.repeat(32)
+    const body = {
+      eventId: 'evt_coupon_reserved_' + reservationId,
+      targetType: 'CouponReservation',
+      targetId: reservationId,
+      couponId,
+      couponVersion: 3,
+      operation: 'RESERVED',
+      issuerType: 'CREATOR',
+      productType: 'MEMBERSHIP_PLAN',
+      scopeRef: 'plan_' + 'c'.repeat(64),
+      currency: 'USD',
+      discountMethod: 'PERCENT_BPS',
+      discountValue: 1500,
+      subtotalMinor: 2000,
+      discountMinor: 300,
+      marketCode: 'US-CA',
+      orderId: null,
+      occurredAt: '2026-12-06T00:00:00.000Z',
+    }
+    const makeRequest = (requestId: string) => new Request(
+      'https://w06.internal/internal/audit-events/coupon-operation',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'X-LuckRead-Caller': 'W07',
+          'X-LuckRead-Transport-Version': '1.0',
+          'X-LuckRead-Principal-User-Id': 'buyer_001',
+          'X-LuckRead-Principal-Layer': 'L2',
+          'X-LuckRead-Correlation-Id': 'corr_coupon_reserved',
+          'X-LuckRead-Request-Id': requestId,
+        },
+        body: JSON.stringify(body),
+      },
+    )
+    const first = await worker.fetch(makeRequest('req_coupon_reserved_first'), env as never)
+    expect(first.status).toBe(201)
+    await expect(first.json()).resolves.toMatchObject({ eventId: body.eventId, replayed: false })
+    expect(fake.rows.get(body.eventId)).toMatchObject({
+      actor: { actorId: 'buyer_001', actorType: 'user', layer: 'L2' },
+      action: 'coupon.reservation.reserve_requested',
+      targetType: 'CouponReservation',
+      targetId: reservationId,
+      after: { couponId, couponVersion: 3, operation: 'RESERVED', subtotalMinor: 2000, discountMinor: 300 },
+    })
+    const replay = await worker.fetch(makeRequest('req_coupon_reserved_replay'), env as never)
+    expect(replay.status).toBe(200)
+    await expect(replay.json()).resolves.toMatchObject({ eventId: body.eventId, replayed: true })
+    expect(fake.append).toHaveBeenCalledOnce()
+  })
+
+  it('records W07 coupon no-restore evidence with a system actor', async () => {
+    const fake = createStore()
+    getAuditEventStore.mockReturnValue(fake.store)
+    const couponId = 'cpc_' + 'd'.repeat(32)
+    const reservationId = 'cpr_' + 'e'.repeat(32)
+    const body = {
+      eventId: 'evt_coupon_refund_no_restore_' + reservationId,
+      targetType: 'CouponReservation',
+      targetId: reservationId,
+      couponId,
+      couponVersion: 1,
+      operation: 'REFUND_NO_RESTORE',
+      issuerType: 'CREATOR',
+      productType: 'MEMBERSHIP_PLAN',
+      scopeRef: 'plan_' + 'f'.repeat(64),
+      currency: 'USD',
+      discountMethod: 'FIXED_AMOUNT',
+      discountValue: 200,
+      subtotalMinor: 2000,
+      discountMinor: 200,
+      marketCode: 'US-CA',
+      orderId: 'ord_coupon_refund_001',
+      occurredAt: '2026-12-06T00:00:00.000Z',
+    }
+    const response = await worker.fetch(new Request(
+      'https://w06.internal/internal/audit-events/coupon-operation',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'X-LuckRead-Caller': 'W07',
+          'X-LuckRead-Transport-Version': '1.0',
+          'X-LuckRead-Principal-User-Id': 'W07_SYSTEM',
+          'X-LuckRead-Principal-Layer': 'L7',
+          'X-LuckRead-Correlation-Id': 'corr_coupon_refund_system',
+          'X-LuckRead-Request-Id': 'req_coupon_refund_system',
+        },
+        body: JSON.stringify(body),
+      },
+    ), env as never)
+    expect(response.status).toBe(201)
+    expect(fake.rows.get(body.eventId)).toMatchObject({
+      actor: { actorId: 'W07_SYSTEM', actorType: 'system', layer: 'L7' },
+      action: 'coupon.reservation.refund_no_restore',
+      targetType: 'CouponReservation',
+      targetId: reservationId,
+    })
+  })
+
 })

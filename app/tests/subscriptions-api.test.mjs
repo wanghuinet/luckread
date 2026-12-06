@@ -12,6 +12,7 @@ mock.module('../lib/api-client.ts', () => ({
 const {
   checkMembershipMarketEligibility,
   createMembershipOrder,
+  createSingleArticleOrder,
   createSubscriptionTrialTerms,
   acceptSubscriptionTrialTerms,
   createMembershipPaymentIntent,
@@ -224,6 +225,43 @@ test('creates a fixed-price membership order without client price assertions', a
     buyerMarketCode: 'SG',
     items: [{ itemRef: planId, quantity: 1 }],
   });
+});
+
+test('passes a validated creator coupon code through membership checkout', async () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  const couponCode = 'LR' + 'A'.repeat(48);
+  await createMembershipOrder(planId, { buyerMarketCode: 'US-CA', couponCode, expectedAccountId: 'viewer-a' });
+
+  expect(calls).toHaveLength(1);
+  expect(JSON.parse(calls[0]?.options.body)).toEqual({
+    buyerMarketCode: 'US-CA',
+    couponCode,
+    items: [{ itemRef: planId, quantity: 1 }],
+  });
+  expect(calls[0]?.options.expectedAccountId).toBe('viewer-a');
+});
+
+test('passes a validated coupon code through single-article checkout', async () => {
+  const offerId = 'aof_' + 'b'.repeat(64);
+  const couponCode = 'LR' + 'C'.repeat(48);
+  await createSingleArticleOrder(offerId, { buyerMarketCode: 'US-CA', couponCode });
+
+  expect(calls).toHaveLength(1);
+  expect(JSON.parse(calls[0]?.options.body)).toEqual({
+    buyerMarketCode: 'US-CA',
+    couponCode,
+    items: [{ itemRef: offerId, quantity: 1 }],
+  });
+});
+
+test('rejects malformed coupon codes before transport for either commerce product', () => {
+  const planId = 'plan_' + 'a'.repeat(64);
+  const offerId = 'aof_' + 'b'.repeat(64);
+  for (const couponCode of ['', 'lr' + 'A'.repeat(48), 'LR' + 'a'.repeat(48), 'LR' + 'A'.repeat(47), 'LR' + 'A'.repeat(49)]) {
+    expect(() => createMembershipOrder(planId, { buyerMarketCode: 'US-CA', couponCode })).toThrow('generated coupon code');
+    expect(() => createSingleArticleOrder(offerId, { buyerMarketCode: 'US-CA', couponCode })).toThrow('generated coupon code');
+  }
+  expect(calls).toHaveLength(0);
 });
 
 test('passes only a bounded selected minor-unit amount for flexible membership checkout', async () => {

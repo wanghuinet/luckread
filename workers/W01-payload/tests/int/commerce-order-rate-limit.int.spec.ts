@@ -106,6 +106,34 @@ describe('W01 commerce order anti-abuse admission', () => {
     expect(mocks.callW06CommerceOrderAudit).not.toHaveBeenCalled()
   })
 
+  it('forwards the bounded coupon code only with the order items to W07', async () => {
+    const couponCode = 'LR' + 'A'.repeat(48)
+    const request = new Request('https://www.luckread.com/api/v1/commerce/orders', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'cf-ipcountry': 'SG',
+        'Idempotency-Key': 'order-coupon-forward-test-0001',
+        Cookie: 'better-auth.session_token=test-session-cookie',
+      },
+      body: JSON.stringify({
+        buyerMarketCode: 'SG',
+        items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }],
+        couponCode,
+      }),
+    })
+    const response = await POST(request)
+    expect(response.status).toBe(503)
+    expect(mocks.callW07Subscription).toHaveBeenCalledTimes(1)
+    const forwarded = mocks.callW07Subscription.mock.calls[0]?.[0] as {
+      body?: Record<string, unknown>
+    }
+    expect(forwarded.body).toEqual({
+      items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }],
+      couponCode,
+    })
+  })
+
   it('short-circuits at the edge/origin bucket before resolving identity', async () => {
     const request = requestFor()
     mocks.enforceWriteRateLimit.mockRejectedValueOnce(new mocks.MockTrafficLimitError())

@@ -103,11 +103,13 @@ function snapshotWithTax(
 export async function applyTaxJarSandboxPricing(
   resolved: ResolvedCommerceOrderItems,
   config: TaxJarSandboxPricingConfig,
+  lineDiscountsMinor: readonly number[] = resolved.items.map(() => 0),
 ): Promise<AuthoritativelyPricedOrder> {
   if (!config.apiKey || config.apiKey !== config.apiKey.trim() || config.apiKey.length > 4096 ||
       /[\u0000-\u001f\u007f]/.test(config.apiKey) ||
       resolved.currency !== 'USD' || !Array.isArray(resolved.items) ||
-      resolved.items.length < 1 || resolved.items.length > 50) {
+      resolved.items.length < 1 || resolved.items.length > 50 ||
+      !Array.isArray(lineDiscountsMinor) || lineDiscountsMinor.length !== resolved.items.length) {
     throw new TaxJarSandboxPricingError();
   }
 
@@ -121,16 +123,21 @@ export async function applyTaxJarSandboxPricing(
       throw new TaxJarSandboxPricingError();
     }
     const lineSubtotalMinor = item.unitAmountMinor * item.quantity;
+    const lineDiscountMinor = lineDiscountsMinor[index];
+    if (!Number.isSafeInteger(lineSubtotalMinor) || lineSubtotalMinor < 1 ||
+        !Number.isSafeInteger(lineDiscountMinor) || lineDiscountMinor < 0 ||
+        lineDiscountMinor >= lineSubtotalMinor) {
+      throw new TaxJarSandboxPricingError();
+    }
     subtotalMinor += lineSubtotalMinor;
-    if (!Number.isSafeInteger(lineSubtotalMinor) || !Number.isSafeInteger(subtotalMinor) ||
-        subtotalMinor > MAX_MINOR) {
+    if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor > MAX_MINOR) {
       throw new TaxJarSandboxPricingError();
     }
     return {
       id: String(index + 1),
       quantity: item.quantity,
       unit_price: item.unitAmountMinor / 100,
-      discount: 0,
+      discount: lineDiscountMinor / 100,
     };
   });
 
@@ -193,9 +200,9 @@ export async function applyTaxJarSandboxPricing(
     return {
       currency: 'USD',
       pricingMode: 'demo',
-      items: resolved.items.map((item) => ({
+      items: resolved.items.map((item, index) => ({
         ...item,
-        lineDiscountMinor: 0,
+        lineDiscountMinor: lineDiscountsMinor[index]!,
         lineTaxMinor: 0,
         itemSnapshotJson: snapshotWithTax(item.itemSnapshotJson, 0, false, rate),
       })),
@@ -222,7 +229,7 @@ export async function applyTaxJarSandboxPricing(
     if (!Number.isSafeInteger(sumLineTaxMinor)) throw new TaxJarSandboxPricingError();
     return {
       ...item,
-      lineDiscountMinor: 0,
+      lineDiscountMinor: lineDiscountsMinor[index]!,
       lineTaxMinor: taxMinor,
       itemSnapshotJson: snapshotWithTax(item.itemSnapshotJson, taxMinor, nexus, rate),
     };

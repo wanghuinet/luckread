@@ -73,6 +73,7 @@ export const SUPPORTED_AUTHZ_SUBJECTS = [
   'PaymentMethod',
   'MembershipPlan',
   'ArticleOffer',
+  'Coupon',
   'Order',
   'Payment',
   'PlatformConfig',
@@ -119,6 +120,13 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'article.offer.update.own',
   'article.offer.publish.own',
   'article.offer.suspend.own',
+  'coupon.apply',
+  'coupon.create.own',
+  'coupon.update.own',
+  'coupon.publish.own',
+  'coupon.suspend.own',
+  'coupon.revoke.own',
+  'coupon.manage.any',
   'merchant.market.review',
   'jurisdiction.policy.review',
   'provider.capability.review',
@@ -157,6 +165,7 @@ const ADMIN_ONLY_ACTIONS = new Set([
   'role.assign.any',
   'org.manage.any',
   'subscription.manage.any',
+  'coupon.manage.any',
   'config.manage',
   'feature_flag.manage',
   'secret.manage',
@@ -226,6 +235,7 @@ function addL2Rules(
   subjectId: string,
 ): void {
   grant('comment.create', 'Comment')
+  grant('coupon.apply', 'Coupon')
   grant('comment.read', 'Comment', {
     contentVisibility: 'public',
     contentState: 'published',
@@ -271,6 +281,12 @@ function addL3Rules(
   grant('article.offer.update.own', 'ArticleOffer', selfOwnerCondition(subjectId))
   grant('article.offer.publish.own', 'ArticleOffer', selfOwnerCondition(subjectId))
   grant('article.offer.suspend.own', 'ArticleOffer', selfOwnerCondition(subjectId))
+  grant('coupon.create.own', 'Coupon', selfOwnerCondition(subjectId))
+  grant('coupon.read.own', 'Coupon', selfOwnerCondition(subjectId))
+  grant('coupon.update.own', 'Coupon', selfOwnerCondition(subjectId))
+  grant('coupon.publish.own', 'Coupon', selfOwnerCondition(subjectId))
+  grant('coupon.suspend.own', 'Coupon', selfOwnerCondition(subjectId))
+  grant('coupon.revoke.own', 'Coupon', selfOwnerCondition(subjectId))
   grant('merchant.market.declare.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.read.own', 'MerchantMarket', selfOwnerCondition(subjectId))
   grant('merchant.market.qualify.own', 'MerchantMarket', selfOwnerCondition(subjectId))
@@ -330,6 +346,7 @@ function addL7Rules(
   })
   grant('org.manage.any', 'Organization')
   grant('subscription.manage.any', 'Subscription')
+  grant('coupon.manage.any', 'Coupon')
   grant('entitlement.grant.complimentary', 'EntitlementGrant')
   grant('config.manage', 'PlatformConfig')
   grant('feature_flag.manage', 'FeatureFlag')

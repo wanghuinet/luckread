@@ -53,3 +53,15 @@ The acceptance record is append-only and stores the exact consent/hash, determin
 
 The PostgreSQL template is `scripts/neon/templates/w07-trial-consent-postgres.sql`; generate the checked-in artifact with `node scripts/neon/generate-w07-trial-consent-migration.mjs`. The disposable PostgreSQL 18 workflow applies 0009 and runs `scripts/neon/verify-w07-trial-consent-postgres.sql` to prove the terms and acceptance rows reject UPDATE and DELETE. This does not apply the migration to remote Neon or authorize a production rollout. The displayed plan amount is explicitly pre-tax; applicable taxes are calculated at charge time using the verified billing jurisdiction.
 
+
+
+## D1-01 W07 coupon definitions and reservation saga (migration 0010)
+
+- Source: `migrations/0010_coupon_definitions_reservations.sql`.
+- PostgreSQL template: `scripts/neon/templates/w07-coupons-postgres.sql`.
+- Generator: `node scripts/neon/generate-w07-coupons-postgres-migration.mjs`.
+- Generated artifact: `src/neon-postgres-migrations/0010_w07_coupons.sql`.
+- Manifest: `contracts/database/neon-d1-01-migration-manifest.v1.json`, order 590.
+- Owns immutable coupon definition versions, one-way code digests, capacity/per-buyer counters, immutable commercial reservation snapshots, guarded reservation transitions and append-only W07 operation receipts that reference W06 audit event IDs; W06 remains the audit authority.
+- Reservation transitions must be implemented with transactionally locked counters and version checks. Cross-database order/payment association remains a recoverable saga; this migration does not authorize production DDL or payment activity.
+- No plaintext coupon code is persisted. D1-04 remains the financial order/payment/refund authority.

@@ -10,23 +10,29 @@ export function isDemoPricingEnabled(mode: unknown, hyperswitchEnvironment: unkn
 
 /**
  * Synthetic test tax only. This is deliberately not a tax engine and must never
- * be used for production charging, filing, or reporting. Discounts are explicitly
- * unsupported in this demo policy; each resolved offer price remains W07-owned.
+ * be used for production charging, filing, or reporting. Optional line discounts
+ * are validated and tax is simulated on each discounted line basis.
  */
 export function applyDemoTaxPricing(
   resolved: ResolvedCommerceOrderItems,
+  lineDiscountsMinor: readonly number[] = resolved.items.map(() => 0),
 ): AuthoritativelyPricedOrder {
   if (!resolved || !/^[A-Z]{3}$/.test(resolved.currency) ||
-      !Array.isArray(resolved.items) || resolved.items.length < 1 || resolved.items.length > 50) {
+      !Array.isArray(resolved.items) || resolved.items.length < 1 || resolved.items.length > 50 ||
+      !Array.isArray(lineDiscountsMinor) || lineDiscountsMinor.length !== resolved.items.length) {
     throw new TypeError('Invalid resolved order items for Demo tax pricing');
   }
 
-  const items = resolved.items.map((item) => {
+  const items = resolved.items.map((item, index) => {
     const lineSubtotalMinor = item.unitAmountMinor * item.quantity;
-    if (!Number.isSafeInteger(lineSubtotalMinor) || lineSubtotalMinor < 0) {
-      throw new TypeError('Demo tax subtotal is outside the supported integer range');
+    const lineDiscountMinor = lineDiscountsMinor[index];
+    if (!Number.isSafeInteger(lineSubtotalMinor) || lineSubtotalMinor < 1 ||
+        !Number.isSafeInteger(lineDiscountMinor) || lineDiscountMinor < 0 ||
+        lineDiscountMinor >= lineSubtotalMinor) {
+      throw new TypeError('Demo tax line discount or subtotal is invalid');
     }
-    const taxMinor = Number((BigInt(lineSubtotalMinor) * BigInt(DEMO_TAX_RATE_BASIS_POINTS) + 5000n) / 10000n);
+    const taxableBasisMinor = lineSubtotalMinor - lineDiscountMinor;
+    const taxMinor = Number((BigInt(taxableBasisMinor) * BigInt(DEMO_TAX_RATE_BASIS_POINTS) + 5000n) / 10000n);
     let snapshot: unknown;
     try {
       snapshot = JSON.parse(item.itemSnapshotJson) as unknown;
@@ -48,7 +54,7 @@ export function applyDemoTaxPricing(
     };
     return {
       ...item,
-      lineDiscountMinor: 0,
+      lineDiscountMinor,
       lineTaxMinor: taxMinor,
       itemSnapshotJson: JSON.stringify(demoSnapshot),
     };

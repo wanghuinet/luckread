@@ -13,6 +13,7 @@ import { issueInvoiceForOrderPostgres } from './billing-document-postgres-persis
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
 import { resolveActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js'
+import type { CouponReservation, CouponReservationQuote } from './coupon-reservations-postgres.js'
 
 const env: Parameters<typeof handleCommerceOrderRequest>[2] = {}
 
@@ -1053,6 +1054,195 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       foundingCapacity: 10,
       foundingReservationId: reservationRow.reservation_id,
     });
+  });
+
+  it('reserves coupon capacity before discounted pricing and attaches the immutable reservation to the created order', async () => {
+    const sequence: string[] = [];
+    const couponCode = 'LR' + 'A'.repeat(48);
+    const reservation: CouponReservation = {
+      reservationId: 'cpr_' + 'a'.repeat(32), couponId: 'cpn_' + 'b'.repeat(26),
+      couponVersion: 3, issuerType: 'CREATOR', issuerId: 'creator_01',
+      discountMethod: 'PERCENT_BPS', discountValue: 2000, refundPolicy: 'NO_RESTORE',
+      buyerId: 'user_42', productType: 'MEMBERSHIP_PLAN',
+      itemRef: 'plan_' + 'a'.repeat(64), itemVersion: '1', marketCode: 'US-CA',
+      currency: 'USD', subtotalMinor: 1200, discountMinor: 240,
+      state: 'RESERVED', orderId: null, expiresAt: '2026-12-06T07:00:00.000Z', replayed: false,
+    };
+    const quote: CouponReservationQuote = {
+      couponId: reservation.couponId, couponVersion: 3, issuerType: 'CREATOR',
+      issuerId: 'creator_01', productType: 'MEMBERSHIP_PLAN', itemRef: reservation.itemRef,
+      currency: 'USD', discountMethod: 'PERCENT_BPS', discountValue: 2000,
+      subtotalMinor: 1200, discountMinor: 240, marketCode: 'US-CA',
+    };
+    const resolvePricing = vi.fn(async (_input: unknown, _admission: typeof explicitMarketAdmission, discounts?: readonly number[]) => {
+      sequence.push(discounts ? 'discounted-pricing' : 'gross-pricing');
+      return {
+        ...explicitTestPricing,
+        items: [{
+          ...explicitTestPricing.items[0]!,
+          lineDiscountMinor: discounts?.[0] ?? 0,
+          itemSnapshotJson: JSON.stringify({ planId: reservation.itemRef, planVersion: 1 }),
+        }],
+      };
+    });
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      const priced = await args[4](args[3]);
+      sequence.push('persist-order');
+      expect(priced.items[0]?.lineDiscountMinor).toBe(240);
+      expect(JSON.parse(priced.items[0]!.itemSnapshotJson)).toMatchObject({
+        luckreadCoupon: {
+          couponId: reservation.couponId, couponVersion: 3,
+          reservationId: reservation.reservationId, discountMinor: 240,
+          subtotalMinor: 1200, currency: 'USD', marketCode: 'US-CA',
+          refundPolicy: 'NO_RESTORE',
+        },
+      });
+      return createResult;
+    }) as typeof createCommerceOrder;
+    const preview = vi.fn(async () => { sequence.push('preview'); return quote; });
+    const reserve = vi.fn(async () => { sequence.push('reserve'); return reservation; });
+    const audit = vi.fn(async (_env: unknown, _request: Request, _principal: string, body: Readonly<Record<string, unknown>>) => {
+      sequence.push(String(body.operation));
+      return String(body.eventId);
+    });
+    const attach = vi.fn(async (_db: W07WebhookPostgresPool, input: { orderId: string }) => {
+      sequence.push('attach-order');
+      return { ...reservation, state: 'ORDER_ATTACHED' as const, orderId: input.orderId };
+    });
+    const response = await handleCommerceOrderRequest(
+      postRequest({ couponCode, items: [{ itemRef: reservation.itemRef, quantity: 1 }] }, {
+        'Idempotency-Key': 'coupon_checkout_reservation_01',
+        'X-LuckRead-Principal-Layer': 'L3',
+        'X-LuckRead-Resolved-Buyer-Market': 'US-CA',
+      }),
+      'user_42', env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getMembershipPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
+        resolveMarketAdmission: async () => explicitMarketAdmission,
+        resolvePricing, previewCoupon: preview, reserveCoupon: reserve,
+        attachCouponOrder: attach,
+        reconcileCouponHolds: vi.fn(async () => { sequence.push('reconcile-expired'); }),
+        writeCouponLifecycleAudit: audit,
+      },
+    );
+    expect(response?.status).toBe(201);
+    expect(resolvePricing).toHaveBeenCalledTimes(2);
+    expect(reserve).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      couponCode, buyerId: 'user_42', creatorId: 'creator_01',
+      productType: 'MEMBERSHIP_PLAN', itemRef: reservation.itemRef,
+    }));
+    expect(attach).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      reservationId: reservation.reservationId, orderId: createResult.data.orderId,
+      actorId: 'user_42', w06AuditEventId: 'evt_coupon_order_attached_' + reservation.reservationId,
+    }));
+    expect(sequence.indexOf('reserve')).toBeLessThan(sequence.indexOf('discounted-pricing'));
+    expect(sequence.indexOf('discounted-pricing')).toBeLessThan(sequence.indexOf('persist-order'));
+    expect(sequence.indexOf('persist-order')).toBeLessThan(sequence.indexOf('attach-order'));
+  });
+
+  it('retains the coupon hold when discounted pricing fails before order persistence', async () => {
+    const couponCode = 'LR' + 'C'.repeat(48);
+    const reservation: CouponReservation = {
+      reservationId: 'cpr_' + 'm'.repeat(32), couponId: 'cpn_' + 'n'.repeat(26),
+      couponVersion: 1, issuerType: 'CREATOR', issuerId: 'creator_01',
+      discountMethod: 'PERCENT_BPS', discountValue: 1500, refundPolicy: 'NO_RESTORE',
+      buyerId: 'user_42', productType: 'MEMBERSHIP_PLAN',
+      itemRef: 'plan_' + 'a'.repeat(64), itemVersion: '1', marketCode: 'US-CA',
+      currency: 'USD', subtotalMinor: 1200, discountMinor: 180,
+      state: 'RESERVED', orderId: null, expiresAt: '2026-12-06T07:00:00.000Z', replayed: false,
+    };
+    const quote: CouponReservationQuote = {
+      couponId: reservation.couponId, couponVersion: 1, issuerType: 'CREATOR',
+      issuerId: 'creator_01', productType: 'MEMBERSHIP_PLAN', itemRef: reservation.itemRef,
+      currency: 'USD', discountMethod: 'PERCENT_BPS', discountValue: 1500,
+      subtotalMinor: 1200, discountMinor: 180, marketCode: 'US-CA',
+    };
+    const resolvePricing = vi.fn()
+      .mockResolvedValueOnce(explicitTestPricing)
+      .mockRejectedValueOnce(new Error('discount tax authority unavailable'));
+    const reserve = vi.fn(async () => reservation);
+    const attach = vi.fn();
+    let persistenceReached = false;
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      await args[4](args[3]);
+      persistenceReached = true;
+      return createResult;
+    }) as typeof createCommerceOrder;
+    const response = await handleCommerceOrderRequest(
+      postRequest({ couponCode, items: [{ itemRef: reservation.itemRef, quantity: 1 }] }, {
+        'Idempotency-Key': 'coupon_checkout_discount_failure_01',
+      }),
+      'user_42', env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getMembershipPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        resolveMarketAdmission: async () => explicitMarketAdmission,
+        resolvePricing,
+        previewCoupon: vi.fn(async () => quote),
+        reserveCoupon: reserve,
+        attachCouponOrder: attach,
+        reconcileCouponHolds: vi.fn(async () => undefined),
+        writeCouponLifecycleAudit: vi.fn(async (_env: unknown, _request: Request, _principal: string, body: Readonly<Record<string, unknown>>) => String(body.eventId)),
+      },
+    );
+    expect(response?.status).toBe(503);
+    expect(reserve).toHaveBeenCalledOnce();
+    expect(resolvePricing).toHaveBeenCalledTimes(2);
+    expect(attach).not.toHaveBeenCalled();
+    expect(persistenceReached).toBe(false);
+  });
+
+  it('replays an already attached coupon order without repricing or reserving capacity again', async () => {
+    const couponCode = 'LR' + 'B'.repeat(48);
+    const reservation: CouponReservation = {
+      reservationId: 'cpr_' + 'j'.repeat(32), couponId: 'cpn_' + 'k'.repeat(26),
+      couponVersion: 2, issuerType: 'CREATOR', issuerId: 'creator_01',
+      discountMethod: 'FIXED_AMOUNT', discountValue: 100, refundPolicy: 'NO_RESTORE',
+      buyerId: 'user_42', productType: 'MEMBERSHIP_PLAN',
+      itemRef: 'plan_' + 'a'.repeat(64), itemVersion: '1', marketCode: 'US-CA',
+      currency: 'USD', subtotalMinor: 1200, discountMinor: 100,
+      state: 'ORDER_ATTACHED', orderId: createResult.data.orderId,
+      expiresAt: '2026-12-06T07:00:00.000Z', replayed: true,
+    };
+    const resolveMarketAdmission = vi.fn(async () => explicitMarketAdmission);
+    const resolvePricing = vi.fn(async () => explicitTestPricing);
+    const preview = vi.fn();
+    const reserve = vi.fn();
+    const attach = vi.fn();
+    const getByIdempotency = vi.fn(async () => reservation);
+    const replay = { ...createResult, status: 200 as const, replayed: true };
+    const createOrder = vi.fn(async () => replay) as unknown as typeof createCommerceOrder;
+    const response = await handleCommerceOrderRequest(
+      postRequest({ couponCode, items: [{ itemRef: reservation.itemRef, quantity: 1 }] }, {
+        'Idempotency-Key': 'coupon_checkout_replay_01',
+      }),
+      'user_42', env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getMembershipPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
+        resolveMarketAdmission, resolvePricing,
+        previewCoupon: preview as unknown as typeof import('./coupon-reservations-postgres.js').previewCouponReservation,
+        reserveCoupon: reserve as unknown as typeof import('./coupon-reservations-postgres.js').reserveCouponCapacity,
+        attachCouponOrder: attach as unknown as typeof import('./coupon-reservations-postgres.js').attachCouponReservationOrder,
+        getCouponByIdempotency: getByIdempotency,
+      },
+    );
+    expect(response?.status).toBe(200);
+    expect(resolveMarketAdmission).not.toHaveBeenCalled();
+    expect(resolvePricing).not.toHaveBeenCalled();
+    expect(preview).not.toHaveBeenCalled();
+    expect(reserve).not.toHaveBeenCalled();
+    expect(attach).not.toHaveBeenCalled();
+    expect(getByIdempotency).toHaveBeenCalledWith(expect.anything(), 'user_42', 'coupon_checkout_replay_01');
   });
 
   it('fails closed if either Neon store or finance pool is unavailable before writing an Order', async () => {

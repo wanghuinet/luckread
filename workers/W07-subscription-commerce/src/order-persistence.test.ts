@@ -162,6 +162,31 @@ describe('PAY-002 order creation with the Neon persistence contract', () => {
     expect(fixture.persistCalls).toBe(1);
   });
 
+  it('binds the coupon code into the order idempotency fingerprint', async () => {
+    const fixture = memoryStore()
+    const couponCode = 'LR' + 'A'.repeat(48)
+    await createCommerceOrder(
+      fixture.store,
+      'customer_1',
+      'key_coupon',
+      { ...request, couponCode },
+      pricingFor,
+      deterministicDependencies('coupon'),
+    )
+    await expect(createCommerceOrder(
+      fixture.store,
+      'customer_1',
+      'key_coupon',
+      request,
+      pricingFor,
+      deterministicDependencies('without-coupon'),
+    )).rejects.toMatchObject({
+      code: 'IDEMPOTENCY_KEY_REUSE_CONFLICT',
+      status: 409,
+    })
+    expect(fixture.persistCalls).toBe(1)
+  })
+
   it('returns the winner response when a concurrent transaction claims the idempotency key first', async () => {
     const fixture = memoryStore({ loseClaim: true });
     const result = await createCommerceOrder(

@@ -383,6 +383,26 @@ type MembershipPlanAuditInput = {
 
 
 
+type CouponOperationAuditInput = {
+  eventId: string
+  targetType: 'Coupon' | 'CouponReservation'
+  targetId: string
+  couponId: string
+  couponVersion: number
+  operation: 'CREATED' | 'REVISED' | 'PUBLISHED' | 'SUSPENDED' | 'REVOKED' | 'RESERVED' | 'ORDER_ATTACHED' | 'REDEEMED' | 'RELEASED' | 'EXPIRED' | 'REFUND_NO_RESTORE' | 'DISPUTE_NO_RESTORE'
+  issuerType: 'CREATOR' | 'PLATFORM' | null
+  productType: 'MEMBERSHIP_PLAN' | 'SINGLE_ARTICLE'
+  scopeRef: string
+  currency: string
+  discountMethod: 'FIXED_AMOUNT' | 'PERCENT_BPS'
+  discountValue: number
+  subtotalMinor: number | null
+  discountMinor: number | null
+  marketCode: string | null
+  orderId: string | null
+  occurredAt: string
+}
+
 type MembershipPlanPublishRequestAuditInput = {
   eventId: string
   planId: string
@@ -972,6 +992,46 @@ function parseMembershipPlanAuditInput(value: unknown): MembershipPlanAuditInput
 
 
 
+function parseCouponOperationAuditInput(value: unknown): CouponOperationAuditInput {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('INVALID_COUPON_AUDIT')
+  const body = value as Record<string, unknown>
+  const allowed = new Set([
+    'eventId', 'targetType', 'targetId', 'couponId', 'couponVersion', 'operation',
+    'issuerType', 'productType', 'scopeRef', 'currency', 'discountMethod', 'discountValue',
+    'subtotalMinor', 'discountMinor', 'marketCode', 'orderId', 'occurredAt',
+  ])
+  if (Object.keys(body).some((key) => !allowed.has(key)) || Object.keys(body).length !== allowed.size) {
+    throw new Error('INVALID_COUPON_AUDIT')
+  }
+  const definitionOperation = ['CREATED', 'REVISED', 'PUBLISHED', 'SUSPENDED', 'REVOKED'].includes(String(body.operation))
+  const reservationOperation = ['RESERVED', 'ORDER_ATTACHED', 'REDEEMED', 'RELEASED', 'EXPIRED', 'REFUND_NO_RESTORE', 'DISPUTE_NO_RESTORE'].includes(String(body.operation))
+  if (
+    (!definitionOperation && !reservationOperation) ||
+    (body.targetType !== (definitionOperation ? 'Coupon' : 'CouponReservation')) ||
+    typeof body.targetId !== 'string' ||
+    !(definitionOperation ? /^cpc_[a-f0-9]{32}$/.test(body.targetId) : /^cpr_[a-f0-9]{32}$/.test(body.targetId)) ||
+    typeof body.couponId !== 'string' || !/^cpc_[a-f0-9]{32}$/.test(body.couponId) ||
+    !Number.isSafeInteger(body.couponVersion) || (body.couponVersion as number) < 1 ||
+    (body.issuerType !== 'CREATOR' && body.issuerType !== 'PLATFORM' && body.issuerType !== null) ||
+    (body.productType !== 'MEMBERSHIP_PLAN' && body.productType !== 'SINGLE_ARTICLE') ||
+    typeof body.scopeRef !== 'string' || body.scopeRef.length < 1 || body.scopeRef.length > 256 ||
+    typeof body.currency !== 'string' || !/^[A-Z]{3}$/.test(body.currency) ||
+    (body.discountMethod !== 'FIXED_AMOUNT' && body.discountMethod !== 'PERCENT_BPS') ||
+    !Number.isSafeInteger(body.discountValue) || (body.discountValue as number) < 1 ||
+    (body.subtotalMinor !== null && (!Number.isSafeInteger(body.subtotalMinor) || (body.subtotalMinor as number) < 1)) ||
+    (body.discountMinor !== null && (!Number.isSafeInteger(body.discountMinor) || (body.discountMinor as number) < 1)) ||
+    (body.marketCode !== null && (typeof body.marketCode !== 'string' || !/^[A-Z]{2}(-[A-Z0-9]{1,8})?$/.test(body.marketCode))) ||
+    (body.orderId !== null && (typeof body.orderId !== 'string' || !resourceIdPattern.test(body.orderId))) ||
+    typeof body.occurredAt !== 'string' || Number.isNaN(Date.parse(body.occurredAt)) ||
+    (reservationOperation && body.operation === 'RESERVED' && (body.subtotalMinor === null || body.discountMinor === null || body.marketCode === null)) ||
+    (reservationOperation && ['REFUND_NO_RESTORE', 'DISPUTE_NO_RESTORE'].includes(String(body.operation)) && body.orderId === null) ||
+    (definitionOperation && body.issuerType === null)
+  ) throw new Error('INVALID_COUPON_AUDIT')
+  if (definitionOperation && body.targetId !== body.couponId) throw new Error('INVALID_COUPON_AUDIT')
+  if (reservationOperation && body.targetId === body.couponId) throw new Error('INVALID_COUPON_AUDIT')
+  return body as CouponOperationAuditInput
+}
+
 function parseMembershipPlanUpdateTerms(body: Record<string, unknown>): void {
   if (
     typeof body.name !== 'string' || body.name.trim().length < 1 || body.name.length > 120 ||
@@ -1218,6 +1278,48 @@ async function persistImmutableAuditEvent(env: Env, event: AuditEvent): Promise<
       }
     } catch {
       // Keep the response closed if the durable outcome cannot be confirmed.
+    }
+    return json({ error: 'AUDIT_EVENT_PERSISTENCE_FAILED' }, 503)
+  }
+}
+
+/**
+ * Coupon intent retries preserve the first durable event timestamp while
+ * requiring actor, operation, target and every commercial term to match.
+ */
+async function persistIdempotentCouponOperationAudit(env: Env, event: AuditEvent): Promise<Response> {
+  let store: AuditEventStore
+  try {
+    store = getW06AuditEventStore(env)
+    const existing = await findAuditEvent(store, event.eventId)
+    if (existing) {
+      const expected = { ...event, occurredAt: existing.occurredAt }
+      if (!matchesImmutableAuditEvent(existing, expected)) return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
+      return json({
+        eventId: event.eventId, action: event.action, targetType: event.targetType,
+        targetId: event.targetId, replayed: true,
+      }, 200)
+    }
+  } catch {
+    return json({ error: 'AUDIT_EVENT_LOOKUP_FAILED' }, 503)
+  }
+  try {
+    await store.append(event)
+    return json({
+      eventId: event.eventId, action: event.action, targetType: event.targetType,
+      targetId: event.targetId, replayed: false,
+    }, 201)
+  } catch {
+    try {
+      const raced = await findAuditEvent(store, event.eventId)
+      if (raced && matchesImmutableAuditEvent(raced, { ...event, occurredAt: raced.occurredAt })) {
+        return json({
+          eventId: event.eventId, action: event.action, targetType: event.targetType,
+          targetId: event.targetId, replayed: true,
+        }, 200)
+      }
+    } catch {
+      // Keep the request closed if the durable outcome is unknown.
     }
     return json({ error: 'AUDIT_EVENT_PERSISTENCE_FAILED' }, 503)
   }
@@ -2122,6 +2224,88 @@ export default {
     }
 
 
+
+    if (request.method === 'POST' && url.pathname === '/internal/audit-events/coupon-operation') {
+      let principal: { userId: string; layer: string; correlationId: string; requestId: string }
+      try {
+        if (request.headers.get('X-LuckRead-Caller') === 'W07') {
+          const w07Principal = requireW07Transport(request)
+          const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+          if (!/^L[2-8]$/.test(layer)) throw new ModerationRuntimeError('UNAUTHENTICATED', 401)
+          principal = { ...w07Principal, layer }
+        } else {
+          principal = requireW01Transport(request)
+        }
+      } catch (error) {
+        return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim())
+      }
+
+      const declaredLength = Number(request.headers.get('content-length') ?? '0')
+      if (Number.isFinite(declaredLength) && declaredLength > 4096) {
+        return json({ error: 'INVALID_COUPON_AUDIT' }, 400)
+      }
+      let input: CouponOperationAuditInput
+      try {
+        const bodyText = await request.text()
+        if (new TextEncoder().encode(bodyText).byteLength > 4096) throw new Error('INVALID_COUPON_AUDIT')
+        input = parseCouponOperationAuditInput(JSON.parse(bodyText) as unknown)
+      } catch {
+        return json({ error: 'INVALID_COUPON_AUDIT' }, 400)
+      }
+
+      const managementOperation = ['CREATED', 'REVISED', 'PUBLISHED', 'SUSPENDED', 'REVOKED'].includes(input.operation)
+      if (
+        (managementOperation && input.issuerType === 'PLATFORM' && !/^L[7-8]$/.test(principal.layer)) ||
+        (managementOperation && input.issuerType === 'CREATOR' && !/^L[3-8]$/.test(principal.layer)) ||
+        (!managementOperation && !/^L[2-8]$/.test(principal.layer))
+      ) return json({ error: 'PERMISSION_DENIED' }, 403)
+
+      const actionByOperation: Record<CouponOperationAuditInput['operation'], string> = {
+        CREATED: 'coupon.definition.create_requested',
+        REVISED: 'coupon.definition.revise_requested',
+        PUBLISHED: 'coupon.definition.publish_requested',
+        SUSPENDED: 'coupon.definition.suspend_requested',
+        REVOKED: 'coupon.definition.revoke_requested',
+        RESERVED: 'coupon.reservation.reserve_requested',
+        ORDER_ATTACHED: 'coupon.reservation.order_attach_requested',
+        REDEEMED: 'coupon.reservation.redeem_requested',
+        RELEASED: 'coupon.reservation.release_requested',
+        EXPIRED: 'coupon.reservation.expire_requested',
+        REFUND_NO_RESTORE: 'coupon.reservation.refund_no_restore',
+        DISPUTE_NO_RESTORE: 'coupon.reservation.dispute_no_restore',
+      }
+      const event: AuditEvent = {
+        eventId: input.eventId,
+        requestId: principal.requestId,
+        traceId: principal.correlationId,
+        actor: {
+          actorId: principal.userId,
+          actorType: principal.userId === 'W07_SYSTEM' ? 'system' : 'user',
+          layer: principal.layer as AuditEvent['actor']['layer'],
+        },
+        action: actionByOperation[input.operation],
+        targetType: input.targetType,
+        targetId: input.targetId,
+        before: {},
+        after: {
+          couponId: input.couponId,
+          couponVersion: input.couponVersion,
+          operation: input.operation,
+          issuerType: input.issuerType,
+          productType: input.productType,
+          scopeRef: input.scopeRef,
+          currency: input.currency,
+          discountMethod: input.discountMethod,
+          discountValue: input.discountValue,
+          subtotalMinor: input.subtotalMinor,
+          discountMinor: input.discountMinor,
+          marketCode: input.marketCode,
+          orderId: input.orderId,
+        },
+        occurredAt: input.occurredAt,
+      }
+      return persistIdempotentCouponOperationAudit(env, event)
+    }
 
     if (request.method === 'POST' && url.pathname === '/internal/audit-events/membership-plan-publish-requested') {
       let principal: ReturnType<typeof requireW01Transport>

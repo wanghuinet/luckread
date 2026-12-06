@@ -15,6 +15,7 @@ import {
 } from './paid-membership-order-fulfillment.js';
 import type { BillingDocumentDto } from './billing-contracts.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
+import type { CouponReservation } from './coupon-reservations-postgres.js';
 import { createW03ContentWorker } from '../../W03-content/src/index.js';
 import { enforceCurrentSingleArticleRightsForAccess } from './single-article-rights-access.js';
 import { verifyHyperswitchWebhookSignature } from './hyperswitch-webhook-signature.js';
@@ -81,8 +82,17 @@ function fixture(options: {
   const postgresMandateCalls: Array<{ pool: unknown; input: ReceiveHyperswitchWebhookInput }> = [];
   const postgresDisputeCalls: Array<{ pool: unknown; input: ReceiveHyperswitchWebhookInput }> = [];
   const postgresReceiptCalls: Array<{ pool: unknown; paymentId: string; merchantId: string }> = [];
-  const postgresPool = {} as W07WebhookPostgresPool;
-  const membershipPostgresPool = { marker: 'neon-membership-pool' } as unknown as W07WebhookPostgresPool;
+  const postgresPool = {
+    async query<Row extends Record<string, unknown> = Record<string, unknown>>() {
+      return { rows: [] as Row[], rowCount: 0 };
+    },
+  } as unknown as W07WebhookPostgresPool;
+  const membershipPostgresPool = {
+    marker: 'neon-membership-pool',
+    async query<Row extends Record<string, unknown> = Record<string, unknown>>() {
+      return { rows: [] as Row[], rowCount: 0 };
+    },
+  } as unknown as W07WebhookPostgresPool;
   const nativeUpgradeExpiryCalls: Array<{ financePool: unknown; membershipPool: unknown; paymentId: string; merchantId: string }> = [];
   const foundingCommitCalls: Array<{ membershipPool: unknown; financePool: unknown; paymentId: string; merchantId: string; eventId: string }> = [];
   const foundingReleaseCalls: Array<{ membershipPool: unknown; financePool: unknown; paymentId: string; merchantId: string }> = [];
@@ -1002,5 +1012,97 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     );
     expect(streamedResponse?.status).toBe(413);
     expect(streamed.dependencies.getWebhookPostgresPool).not.toHaveBeenCalled();
+  });
+
+  it('redeems a coupon only after a signed payment success is durably accepted', async () => {
+    const f = fixture({ result: receipt('APPLIED') });
+    const paymentId = 'pay_' + 'j'.repeat(26);
+    const reservation = { reservationId: 'cpr_' + 'a'.repeat(32), orderId: 'ord_' + 'b'.repeat(26) } as CouponReservation;
+    const lookup = vi.fn(async () => reservation);
+    const audit = vi.fn(async () => 'w06_evt_coupon_redeemed');
+    const commit = vi.fn(async () => reservation);
+    const release = vi.fn();
+    Object.assign(f.dependencies, { getCouponReservation: lookup, writeCouponAudit: audit, commitCouponRedemption: commit, releaseCouponReservation: release });
+    const response = await handleHyperswitchWebhookRequest(request({ body: paymentEvent(paymentId), signature: 'signed-provider-event' }), f.env, f.dependencies);
+    expect(response?.status).toBe(200);
+    expect(lookup).toHaveBeenCalledWith(f.postgresPool, f.membershipPostgresPool, paymentId, MERCHANT, ['succeeded']);
+    expect(audit).toHaveBeenCalledWith(f.env, reservation, 'REDEEMED');
+    expect(commit).toHaveBeenCalledWith(f.membershipPostgresPool, expect.objectContaining({ reservationId: reservation.reservationId, orderId: reservation.orderId, actorId: 'W07_SYSTEM', w06AuditEventId: 'w06_evt_coupon_redeemed' }));
+    expect(release).not.toHaveBeenCalled();
+  });
+
+  it('releases a coupon hold only for a signed terminal unpaid payment outcome', async () => {
+    const f = fixture({ result: receipt('APPLIED') });
+    const paymentId = 'pay_' + 'k'.repeat(26);
+    const reservation = { reservationId: 'cpr_' + 'c'.repeat(32), orderId: 'ord_' + 'd'.repeat(26) } as CouponReservation;
+    const lookup = vi.fn(async () => reservation);
+    const audit = vi.fn(async () => 'w06_evt_coupon_released');
+    const commit = vi.fn();
+    const release = vi.fn(async () => reservation);
+    Object.assign(f.dependencies, { getCouponReservation: lookup, writeCouponAudit: audit, commitCouponRedemption: commit, releaseCouponReservation: release });
+    const response = await handleHyperswitchWebhookRequest(request({ body: paymentEvent(paymentId, 'payment_failed'), signature: 'signed-provider-event' }), f.env, f.dependencies);
+    expect(response?.status).toBe(200);
+    expect(lookup).toHaveBeenCalledWith(f.postgresPool, f.membershipPostgresPool, paymentId, MERCHANT, ['failed', 'cancelled', 'expired']);
+    expect(audit).toHaveBeenCalledWith(f.env, reservation, 'RELEASED');
+    expect(release).toHaveBeenCalledWith(f.membershipPostgresPool, f.postgresPool, expect.objectContaining({ reservationId: reservation.reservationId, orderId: reservation.orderId, actorId: 'W07_SYSTEM', w06AuditEventId: 'w06_evt_coupon_released' }));
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('records a successful refund as NO_RESTORE without changing redeemed coupon capacity', async () => {
+    const f = fixture({ result: receipt('APPLIED') });
+    const refundId = 'ref_' + 'm'.repeat(26);
+    const paymentId = 'pay_' + 'n'.repeat(26);
+    const reservation = { reservationId: 'cpr_' + 'e'.repeat(32), orderId: 'ord_' + 'f'.repeat(26) } as CouponReservation;
+    const lookup = vi.fn(async () => reservation);
+    const audit = vi.fn(async () => 'w06_evt_coupon_refund');
+    const commit = vi.fn();
+    const release = vi.fn();
+    Object.assign(f.dependencies, {
+      getCouponReservation: lookup,
+      writeCouponAudit: audit,
+      commitCouponRedemption: commit,
+      releaseCouponReservation: release,
+      resolveSucceededRefundPaymentId: vi.fn(async () => paymentId),
+    });
+    const body = JSON.stringify({
+      event_id: 'evt_coupon_refund',
+      event_type: 'refund_succeeded',
+      merchant_id: MERCHANT,
+      content: { type: 'refund_details', object: { refund_id: refundId, payment_id: paymentId, amount: 200, currency: 'USD', status: 'succeeded' } },
+    });
+    const response = await handleHyperswitchWebhookRequest(request({ body, signature: 'signed-provider-event' }), f.env, f.dependencies);
+    expect(response?.status).toBe(200);
+    expect(lookup).toHaveBeenCalledWith(f.postgresPool, f.membershipPostgresPool, paymentId, MERCHANT, ['succeeded']);
+    expect(audit).toHaveBeenCalledWith(f.env, reservation, 'REFUND_NO_RESTORE', refundId);
+    expect(commit).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
+  });
+
+  it('records a lost dispute as NO_RESTORE without changing redeemed coupon capacity', async () => {
+    const f = fixture({ nativeDisputeResult: receipt('APPLIED') });
+    const paymentId = 'pay_' + 'q'.repeat(26);
+    const reservation = { reservationId: 'cpr_' + 'g'.repeat(32), orderId: 'ord_' + 'h'.repeat(26) } as CouponReservation;
+    const lookup = vi.fn(async () => reservation);
+    const audit = vi.fn(async () => 'w06_evt_coupon_dispute');
+    const commit = vi.fn();
+    const release = vi.fn();
+    Object.assign(f.dependencies, {
+      getCouponReservation: lookup,
+      writeCouponAudit: audit,
+      commitCouponRedemption: commit,
+      releaseCouponReservation: release,
+    });
+    const body = JSON.stringify({
+      event_id: 'evt_coupon_dispute',
+      event_type: 'dispute_lost',
+      merchant_id: MERCHANT,
+      content: { type: 'dispute_details', object: { payment_id: paymentId, amount: 200, currency: 'USD', dispute_id: 'dp_test' } },
+    });
+    const response = await handleHyperswitchWebhookRequest(request({ body, signature: 'signed-provider-event' }), f.env, f.dependencies);
+    expect(response?.status).toBe(200);
+    expect(lookup).toHaveBeenCalledWith(f.postgresPool, f.membershipPostgresPool, paymentId, MERCHANT, ['succeeded', 'disputed'], { amountMinor: 200, currency: 'USD' });
+    expect(audit).toHaveBeenCalledWith(f.env, reservation, 'DISPUTE_NO_RESTORE', paymentId);
+    expect(commit).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
   });
 });

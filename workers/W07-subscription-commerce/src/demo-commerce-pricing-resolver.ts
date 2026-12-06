@@ -31,6 +31,7 @@ type DemoCommercePricingDependencies = Readonly<{
   getMembershipPostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
   getFinancePostgresPool?: (env: DemoCommercePricingEnv) => W07WebhookPostgresPool;
   resolvedItems?: ResolvedCommerceOrderItems;
+  lineDiscountsMinor?: readonly number[];
   resolveItems?: typeof resolveCommerceOrderItems;
   applyTaxJar?: typeof applyTaxJarSandboxPricing;
 }>;
@@ -74,17 +75,22 @@ export async function resolveDemoCommercePricing(
   );
 
   if (env.COMMERCE_DEMO_TAX_PROVIDER === 'synthetic') {
-    return applyDemoTaxPricing(resolved);
+    return dependencies.lineDiscountsMinor === undefined
+      ? applyDemoTaxPricing(resolved)
+      : applyDemoTaxPricing(resolved, dependencies.lineDiscountsMinor);
   }
 
   if (env.COMMERCE_DEMO_TAX_PROVIDER === 'taxjar-sandbox') {
     try {
       const applyTaxJar = dependencies.applyTaxJar ?? applyTaxJarSandboxPricing;
-      return await applyTaxJar(resolved, {
+      const taxConfig = {
         apiKey: env.TAXJAR_SANDBOX_API_KEY ?? undefined,
         fromAddress: address(env, 'FROM'),
         toAddress: address(env, 'TO'),
-      });
+      };
+      return dependencies.lineDiscountsMinor === undefined
+        ? await applyTaxJar(resolved, taxConfig)
+        : await applyTaxJar(resolved, taxConfig, dependencies.lineDiscountsMinor);
     } catch {
       // Keep vendor errors and credentials out of the Worker response.
       throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503);

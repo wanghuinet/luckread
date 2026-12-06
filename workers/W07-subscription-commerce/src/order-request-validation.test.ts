@@ -8,6 +8,26 @@ import {
 } from './order-request-validation.js'
 
 describe('Commerce Order candidate DTO validation', () => {
+  it('accepts only the generated bounded coupon-code format and preserves it in the validated DTO', () => {
+    const couponCode = 'LR' + 'A'.repeat(48)
+    expect(validateCreateCommerceOrderRequest({
+      items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }],
+      couponCode,
+    })).toEqual({
+      ok: true,
+      value: { items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }], couponCode },
+    })
+    for (const invalidCouponCode of ['', 'lr' + 'A'.repeat(48), 'LR' + 'a'.repeat(48), 'LR' + 'A'.repeat(47), 'LR' + 'A'.repeat(49), 123]) {
+      expect(validateCreateCommerceOrderRequest({
+        items: [{ itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }],
+        couponCode: invalidCouponCode,
+      })).toEqual({
+        ok: false,
+        error: { code: 'VALIDATION_FAILED', status: 400, field: 'couponCode' },
+      })
+    }
+  })
+
   it('accepts a bounded item-reference/quantity request and returns a defensive canonical value', () => {
     const request = { items: [{ itemRef: 'content_123', quantity: 2 }] }
     const result = validateCreateCommerceOrderRequest(request)

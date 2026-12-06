@@ -1,5 +1,7 @@
 import { apiRequest } from './api-client';
 
+const COUPON_CODE_PATTERN = /^LR[A-F0-9]{48}$/;
+
 export type SubscriptionStatus =
   | 'PENDING'
   | 'TRIALING'
@@ -273,7 +275,7 @@ export function checkMembershipMarketEligibility(
 /** Create a customer-owned order for one immutable membership plan version. Price and tax remain server-resolved. */
 export function createMembershipOrder(
   planId: string,
-  options: { buyerMarketCode: string; selectedAmountMinor?: number; expectedAccountId?: string },
+  options: { buyerMarketCode: string; selectedAmountMinor?: number; couponCode?: string; expectedAccountId?: string },
 ) {
   if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId)) {
     throw new TypeError('A valid published membership plan ID is required.');
@@ -282,6 +284,10 @@ export function createMembershipOrder(
   if (typeof buyerMarketCode !== 'string' ||
       !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
     throw new TypeError('A valid buyer billing country/region is required.');
+  }
+  const couponCode = options.couponCode;
+  if (couponCode !== undefined && (typeof couponCode !== 'string' || !COUPON_CODE_PATTERN.test(couponCode))) {
+    throw new TypeError('A valid generated coupon code is required.');
   }
   // W01 owns authoritative ISO-country validation; APP validates syntax only.
   const selectedAmountMinor = options.selectedAmountMinor;
@@ -294,6 +300,7 @@ export function createMembershipOrder(
     method: 'POST',
     body: JSON.stringify({
       buyerMarketCode,
+      ...(couponCode === undefined ? {} : { couponCode }),
       items: [{
         itemRef: planId,
         quantity: 1,
@@ -448,7 +455,7 @@ export function checkSingleArticleMarketEligibility(
 /** Create a customer-owned single-article order; amount, seller and tax remain server-resolved. */
 export function createSingleArticleOrder(
   offerId: string,
-  options: { buyerMarketCode: string; expectedAccountId?: string },
+  options: { buyerMarketCode: string; couponCode?: string; expectedAccountId?: string },
 ) {
   if (typeof offerId !== 'string' || !ARTICLE_OFFER_ID_PATTERN.test(offerId)) {
     throw new TypeError('A valid single-article offer ID is required.');
@@ -458,9 +465,13 @@ export function createSingleArticleOrder(
       !/^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(buyerMarketCode)) {
     throw new TypeError('A valid buyer billing country/region is required.');
   }
+  const couponCode = options.couponCode;
+  if (couponCode !== undefined && (typeof couponCode !== 'string' || !COUPON_CODE_PATTERN.test(couponCode))) {
+    throw new TypeError('A valid generated coupon code is required.');
+  }
   return apiRequest<unknown>('/commerce/orders', {
     method: 'POST',
-    body: JSON.stringify({ buyerMarketCode, items: [{ itemRef: offerId, quantity: 1 }] }),
+    body: JSON.stringify({ buyerMarketCode, ...(couponCode === undefined ? {} : { couponCode }), items: [{ itemRef: offerId, quantity: 1 }] }),
     expectedAccountId: options.expectedAccountId,
   });
 }

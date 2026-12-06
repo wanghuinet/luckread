@@ -15,7 +15,11 @@ function runStage(stage) {
     });
     return { exitCode: 0 };
   } catch (error) {
-    return { exitCode: Number.isInteger(error.status) ? error.status : 1 };
+    return {
+      exitCode: Number.isInteger(error.status) ? error.status : 1,
+      stdout: String(error.stdout ?? ''),
+      stderr: String(error.stderr ?? error.message ?? ''),
+    };
   }
 }
 function readReport(expectedStage) {
@@ -26,7 +30,7 @@ function readReport(expectedStage) {
 }
 
 const contractRun = runStage('contract');
-assert.equal(contractRun.exitCode, 0, 'current API inventory must pass structural contract reconciliation');
+assert.equal(contractRun.exitCode, 0, 'current API inventory must pass structural contract reconciliation\n' + contractRun.stdout + '\n' + contractRun.stderr);
 const contractReport = readReport('CONTRACT');
 assert.equal(contractReport.status, 'PASS');
 assert.equal(contractReport.contractStatus, 'PASS');
