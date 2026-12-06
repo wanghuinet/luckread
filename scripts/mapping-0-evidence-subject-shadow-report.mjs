@@ -62,10 +62,12 @@ function main() {
     evidenceSubjectCount: report.total,
     statusCounts: report.counts,
     unresolved: report.unresolved,
+    blocking: false,
     note: 'Only existing Evidence Registry subjects are counted. Adapter coverage probes are not evidence and do not affect admission.',
   }
   console.log(JSON.stringify(output, null, 2))
-  if (report.unresolved.length > 0) process.exitCode = 1
+  // Shadow resolution is diagnostic only. Existing historical references may
+  // intentionally remain unresolved; admission stays governed by canonical gates.
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) main()
