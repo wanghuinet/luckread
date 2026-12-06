@@ -368,3 +368,18 @@ The operation policy requires every OpenAPI operationId to appear exactly once a
 The W06 audit action names and MON-012 domain event names are distinct namespaces. `contracts/events/MON-012-gift-membership-audit-binding.v1.json` now includes an explicit `sourceDomainEvent` mapping for each of the seven proposed protected lifecycle audit actions. Both the W06 action allowlist and the domain event catalog still require independent owner admission.
 
 The API evidence gate now carries traceable source/artifact references for all ten checks. Every check deliberately remains `PENDING`; source references are not approvals, and candidate documents are not executable proof. This avoids treating a documented design as a green gate.
+
+
+## 22. One-time claim-token disclosure and idempotency correction — 2026-12-06
+
+Cross-checking the API proposal, DTO proposal and docs/318 found a wire-contract ambiguity: docs/318 requires the raw claim token to be disclosed once in the initial successful purchase response when the gift intent is created, while the DTO text incorrectly said the token appears only after the gift is confirmed `ISSUED`. The gift intent may still be `PENDING_PAYMENT` when that initial response is returned; the token exists but cannot be redeemed until the authoritative payment transition reaches `ISSUED`.
+
+Corrected both candidate API/DTO artifacts:
+
+- Initial successful purchase-intent response returns the raw token exactly once, whether the returned lifecycle state is `PENDING_PAYMENT` or `ISSUED`; `claimExpiresAt` remains null until verified payment issues the gift.
+- The token is not redeemable while the gift is `PENDING_PAYMENT`; W07 must reject the claim without exposing payment/gift state details.
+- A same-idempotency-key replay for purchase or token rotation returns status/order/gift identifiers only and **never** re-discloses the raw token.
+- If the original one-time response was lost, the sender must use the explicit audited token-rotation operation with a new idempotency key; this invalidates the previous digest and reveals a new token once.
+- List/detail/status DTOs never return the raw token or token digest.
+
+This aligns the proposed wire contract with the contracted purchase-intent/token lifecycle and closes a potential secret replay leak. It remains a candidate DTO/API correction, not an OpenAPI admission or runtime implementation. MON-012 remains blocked and implementation authorization remains FALSE.
