@@ -237,6 +237,20 @@
       "nullable": false,
       "classification": "IDEMPOTENCY_SECRET_DERIVED_MATERIAL",
       "lifecycle": "immutable"
+    },
+    "financePaymentStatus": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-FINANCE-PAYMENT-STATUS",
+      "type": "enum",
+      "nullable": false,
+      "classification": "FINANCE_STATUS_SNAPSHOT",
+      "lifecycle": "mirrored-from-D1-04",
+      "allowedValues": [
+        "PENDING",
+        "PAID",
+        "FAILED",
+        "CANCELLED",
+        "EXPIRED"
+      ]
     }
   },
   "invariants": [
@@ -250,7 +264,8 @@
     "The claim deadline is 30 days after verified payment; membership effective time is claim time and expiry is exactly one MONTHLY or YEARLY interval later.",
     "Refund and chargeback facts are sourced from D1-04; reconciliation may affect only the exact gift and its exact Grant.",
     "Lifecycle events are append-only; every accepted mutable transition increments version exactly once.",
-    "Creation idempotency is keyed by sender plus a one-way digest of the idempotency key; idempotencyFingerprint stores canonical request content and is compared on replay but is not unique by itself."
+    "Creation idempotency is keyed by sender plus a one-way digest of the idempotency key; idempotencyFingerprint stores canonical request content and is compared on replay but is not unique by itself.",
+    "financePaymentStatus is a normalized read-only mirror of D1-04 payment/order finality; it never overrides D1-04 authority. Terminal unpaid statuses (FAILED, CANCELLED, EXPIRED) leave the gift in PENDING_PAYMENT but permanently non-claimable; the sender sees the terminal finance status and must create a new gift purchase with a new idempotency key to retry."
   ],
   "lifecycle": {
     "create": "Create one PENDING_PAYMENT gift intent in D1-01 linked by opaque orderId to the D1-04 order; never create a sender Grant.",
