@@ -263,6 +263,34 @@ test('rejects impossible calendar dates and out-of-range time components', () =>
   ))
 })
 
+test('quarantines elapsed validUntil on non-superseded evidence', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      status: 'VERIFIED',
+      validUntil: '2026-12-05T23:59:59.000Z',
+      assertions: ['historical assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance: validProvenance(),
+    }),
+    base({
+      evidenceId: 'EVD-FUTURE-VALIDITY',
+      status: 'VERIFIED',
+      validUntil: '2026-12-07T00:00:00.000Z',
+      assertions: ['future assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance: validProvenance(),
+    }),
+    base({
+      evidenceId: 'EVD-SUPERSEDED-VALIDITY',
+      status: 'SUPERSEDED',
+      validUntil: '2026-12-05T23:59:59.000Z',
+    }),
+  ]), { now: '2026-12-06T00:00:00.000Z' })
+  assert.ok(plan.records[0].reasonCodes.includes('V2_VALID_UNTIL_EXPIRED'))
+  assert.ok(!plan.records[1].reasonCodes.includes('V2_VALID_UNTIL_EXPIRED'))
+  assert.ok(!plan.records[2].reasonCodes.includes('V2_VALID_UNTIL_EXPIRED'))
+})
+
 test('accepts valid leap days and valid timezone offsets', () => {
   const plan = buildEvidenceV1MigrationPlan(registry([
     base({ assertions: ['assertion exists'], assertionEvidence: validAssertionEvidence(), provenance: validProvenance(), timestamp: '2024-02-29T23:59:59.999Z' }),
