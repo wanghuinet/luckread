@@ -2151,6 +2151,21 @@
       "stateMachine": "none"
     },
     {
+      "operationId": "listOwnCoupons",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "coupon.read.own"
+      ],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none",
+      "x-luckread-contract-status": "DISCOVERY_DRAFT",
+      "x-luckread-source": "contracts/api/api-inventory.v1.json"
+    },
+    {
       "operationId": "listOwnMedia",
       "auth": {
         "mode": "permission"
