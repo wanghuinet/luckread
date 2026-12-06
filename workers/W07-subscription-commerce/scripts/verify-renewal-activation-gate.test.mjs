@@ -27,9 +27,14 @@ test('renewal scheduling runs only through the existing W10 durable Workflow', (
   assert.equal(w10.vars?.MEMBERSHIP_RENEWAL_ENABLED, 'false', 'W10 activation must default off');
   assert.equal(w10.services?.some((binding) =>
     binding.binding === 'W07_COMMERCE' && binding.service === 'luckread-w07'), true);
-  assert.equal(w10.workflows?.length, 1);
-  assert.equal(w10.workflows?.[0]?.class_name, 'MembershipRenewalWorkflow');
-  assert.deepEqual(w10.workflows?.[0]?.schedules, ['* * * * *']);
+  assert.equal(w10.workflows?.length, 2, 'W10 owns the existing renewal Workflow and the disabled gift Grant outbox Workflow');
+  const renewalWorkflow = w10.workflows?.find((workflow) => workflow.class_name === 'MembershipRenewalWorkflow');
+  const giftGrantWorkflow = w10.workflows?.find((workflow) => workflow.class_name === 'MembershipGiftGrantWorkflow');
+  assert.ok(renewalWorkflow);
+  assert.ok(giftGrantWorkflow);
+  assert.deepEqual(renewalWorkflow.schedules, ['* * * * *']);
+  assert.deepEqual(giftGrantWorkflow.schedules, ['* * * * *']);
+  assert.equal(w10.vars?.MEMBERSHIP_GIFT_GRANT_ENABLED, 'false', 'gift Grant scheduling must default off');
   assert.equal(transport.producer.logicalWorker, 'W10');
   assert.equal(transport.consumer.logicalWorker, 'W07');
   assert.equal(transport.transport.queue, false);
@@ -39,6 +44,7 @@ test('renewal scheduling runs only through the existing W10 durable Workflow', (
     workers: 0, databases: 0, queues: 0, serviceBindings: 1, workflows: 1,
   });
   assert.equal(w10Entry.includes('MembershipRenewalWorkflow'), true);
+  assert.equal(w10Entry.includes('MembershipGiftGrantWorkflow'), true);
   assert.equal(workflowRuntime.includes("backoff: 'exponential'"), true);
   assert.equal(workflowRuntime.includes('limit: 3'), true);
 });
