@@ -1020,7 +1020,7 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     const reservation = { reservationId: 'cpr_' + 'a'.repeat(32), orderId: 'ord_' + 'b'.repeat(26) } as CouponReservation;
     const lookup = vi.fn(async () => reservation);
     const audit = vi.fn(async () => 'w06_evt_coupon_redeemed');
-    const commit = vi.fn(async () => ({ state: 'REDEEMED' }));
+    const commit = vi.fn(async () => reservation);
     const release = vi.fn();
     Object.assign(f.dependencies, { getCouponReservation: lookup, writeCouponAudit: audit, commitCouponRedemption: commit, releaseCouponReservation: release });
     const response = await handleHyperswitchWebhookRequest(request({ body: paymentEvent(paymentId), signature: 'signed-provider-event' }), f.env, f.dependencies);
@@ -1038,7 +1038,7 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     const lookup = vi.fn(async () => reservation);
     const audit = vi.fn(async () => 'w06_evt_coupon_released');
     const commit = vi.fn();
-    const release = vi.fn(async () => ({ state: 'RELEASED' }));
+    const release = vi.fn(async () => reservation);
     Object.assign(f.dependencies, { getCouponReservation: lookup, writeCouponAudit: audit, commitCouponRedemption: commit, releaseCouponReservation: release });
     const response = await handleHyperswitchWebhookRequest(request({ body: paymentEvent(paymentId, 'payment_failed'), signature: 'signed-provider-event' }), f.env, f.dependencies);
     expect(response?.status).toBe(200);
