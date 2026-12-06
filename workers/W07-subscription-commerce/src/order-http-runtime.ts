@@ -740,7 +740,7 @@ export async function handleCommerceOrderRequest(
           throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
         }
       }
-      let giftResponse: Readonly<{giftId:string;status:'PENDING_PAYMENT';claimToken:string|null}> | undefined
+      let giftResponse: Readonly<{giftId:string;status:'PENDING_PAYMENT'|'READY'|'CLAIMED'|'EXPIRED'|'REVOKED'|'REFUND_PENDING'|'REFUNDED';claimToken:string|null}> | undefined
       if (requestValidation.value.gift === true) {
         if (requestValidation.value.couponCode !== undefined || result.data.items.length !== 1 || result.data.totalMinor < 1) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
@@ -785,16 +785,22 @@ export async function handleCommerceOrderRequest(
           claimExpiresAt:new Date(Date.parse(now)+90*86400000).toISOString(),
           idempotencyKey:reservationKey,correlationId:request.headers.get('X-LuckRead-Correlation-Id')?.trim()||'gift:'+result.data.orderId,now,
         })
+        let giftStatus:'PENDING_PAYMENT'|'READY'|'CLAIMED'|'EXPIRED'|'REVOKED'|'REFUND_PENDING'|'REFUNDED'='PENDING_PAYMENT'
+        let tokenAvailable=created
         if(!created){
-          await rotateMembershipGiftClaimToken(getMembershipPool(),{
+          const rotated=await rotateMembershipGiftClaimToken(getMembershipPool(),{
             giftId,purchaserId:customerId,claimToken,
             claimExpiresAt:new Date(Date.parse(now)+90*86400000).toISOString(),
             idempotencyKey:'gift-token-rotation:'+crypto.randomUUID(),
             correlationId:request.headers.get('X-LuckRead-Correlation-Id')?.trim()||'gift:'+result.data.orderId,
             now,
           })
+          if(!['PENDING_PAYMENT','READY','CLAIMED','EXPIRED','REVOKED','REFUND_PENDING','REFUNDED'].includes(rotated.status))
+            throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500)
+          giftStatus=rotated.status as typeof giftStatus
+          tokenAvailable=rotated.rotated
         }
-        giftResponse={giftId,status:'PENDING_PAYMENT',claimToken}
+        giftResponse={giftId,status:giftStatus,claimToken:tokenAvailable?claimToken:null}
       }
       // Invoice issuance is replay-safe on (INVOICE, order_id) and runs in the
       // same Neon D1-04 finance domain as the Order, never through a D1 facade.
