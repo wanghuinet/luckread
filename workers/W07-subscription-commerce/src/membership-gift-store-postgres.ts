@@ -95,6 +95,45 @@ export async function confirmMembershipGiftPaymentForVerifiedPayment(
  return true
 }
 
+/** Sender-authorized token rotation supports safe recovery when a checkout response is lost. */
+export async function rotateMembershipGiftClaimToken(
+ pool:W07WebhookPostgresPool,
+ input:{giftId:string;purchaserId:string;claimToken:string;claimExpiresAt:string;idempotencyKey:string;correlationId:string;now:string},
+):Promise<void>{
+ if(!valid(input.giftId)||!valid(input.purchaserId)||!valid(input.claimToken,512)||
+   !valid(input.idempotencyKey)||!valid(input.correlationId)||!iso(input.claimExpiresAt)||!iso(input.now)||
+   Date.parse(input.claimExpiresAt)<=Date.parse(input.now))
+  throw new GiftMembershipStoreError('VALIDATION_FAILED',400)
+ const c=await pool.connect();let tx=false
+ try{
+  await c.query('BEGIN');tx=true
+  const r=await c.query<{gift_id:string;purchaser_id:string;version:number|string;status:string}>(
+   'SELECT gift_id,purchaser_id,version,status FROM membership_gifts WHERE gift_id=$1 FOR UPDATE',[input.giftId])
+  const g=r.rows[0];if(!g||g.purchaser_id!==input.purchaserId)throw new GiftMembershipStoreError('NOT_FOUND',404)
+  const currentVersion=Number(g.version)
+  if(!Number.isSafeInteger(currentVersion)||currentVersion<1)throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
+  if(g.status!=='PENDING_PAYMENT'&&g.status!=='READY')throw new GiftMembershipStoreError('CONFLICT',409)
+  const tokenDigest=await digest(input.claimToken)
+  const fp=await fingerprint([input.giftId,input.purchaserId,tokenDigest,input.claimExpiresAt])
+  const replay=await c.query<{request_fingerprint:string}>(
+   'SELECT request_fingerprint FROM membership_gift_events WHERE gift_id=$1 AND idempotency_key=$2',
+   [input.giftId,input.idempotencyKey])
+  if(replay.rows[0]){
+   if(replay.rows[0].request_fingerprint!==fp)throw new GiftMembershipStoreError('CONFLICT',409)
+   await c.query('COMMIT');tx=false;return
+  }
+  const changed=await c.query(
+   "UPDATE membership_gifts SET claim_token_digest=$1,claim_expires_at=$2::timestamptz,version=version+1,updated_at=$3::timestamptz WHERE gift_id=$4 AND purchaser_id=$5 AND version=$6 AND status IN ('PENDING_PAYMENT','READY') RETURNING gift_id",
+   [tokenDigest,input.claimExpiresAt,input.now,input.giftId,input.purchaserId,currentVersion])
+  if(changed.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
+  await c.query(
+   "INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) VALUES ($1,$2,$3,'TOKEN_ROTATED',$4,$5,$6,$7,$8::timestamptz)",
+   ['gge_'+crypto.randomUUID(),input.giftId,currentVersion+1,input.purchaserId,input.idempotencyKey,fp,input.correlationId,input.now])
+  await c.query('COMMIT');tx=false
+ }catch(e){if(tx)await c.query('ROLLBACK').catch(()=>undefined);if(e instanceof GiftMembershipStoreError)throw e;throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
+ finally{c.release()}
+}
+
 /** Atomic one-time claim; outbox delivery can safely retry without issuing a second claim. */
 export async function claimMembershipGift(pool:W07WebhookPostgresPool,i:GiftClaimInput):Promise<{giftId:string;grantId:string}>{
  if(!valid(i.claimToken,512)||!valid(i.recipientId)||!valid(i.grantId)||!valid(i.idempotencyKey)||!valid(i.correlationId)||!iso(i.now))
