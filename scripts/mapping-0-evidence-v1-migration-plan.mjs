@@ -309,7 +309,7 @@ export function buildEvidenceV1MigrationPlan(registry, options = {}) {
                 !environmentClasses.includes(component.environmentClass) ||
                 (component.componentType === 'WORKER' && !/^[0-9a-f]{40}$/.test(component.sourceCommitSha || '')) ||
                 (component.deploymentRunId !== undefined &&
-                  (!/^\d+$/.test(component.deploymentRunId) || !/^[0-9a-f]{40}$/.test(component.deploymentRunHeadSha || ''))) {
+                  (!/^\d+$/.test(component.deploymentRunId) || !/^[0-9a-f]{40}$/.test(component.deploymentRunHeadSha || '')))) {
               reasonCodes.push('V2_COMPONENT_PROVENANCE_INCOMPLETE')
               break
             }
