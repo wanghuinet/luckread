@@ -32,6 +32,7 @@ import { getCouponReservationForVerifiedPayment, commitCouponRedemption, release
 import { issueReceiptForPaidPaymentPostgres } from './billing-document-postgres-persistence.js';
 import { expirePendingSubscriptionPlanUpgradeForPaymentPostgres } from './subscription-plan-upgrade-expiry-postgres.js';
 import { commitFoundingReservationForVerifiedPayment, releaseFoundingReservationForUnpaidPayment } from './founding-offer-reservations-postgres.js';
+import { confirmMembershipGiftPaymentForVerifiedPayment } from './membership-gift-store-postgres.js';
 
 type HyperswitchWebhookRuntimeEnv =
   Pick<W07PaymentMethodReadRuntimeEnv, 'W07_DATABASE_DRIVER' | 'HYPERDRIVE_FINANCE_DB'> &
@@ -477,6 +478,14 @@ export async function handleHyperswitchWebhookRequest(
     }
     if (paymentId) {
       if (isSignedPaymentSucceededEvent(rawBody)) {
+        const giftMembershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
+        if (!giftMembershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
+        await confirmMembershipGiftPaymentForVerifiedPayment(giftMembershipPool, postgresPool, {
+          paymentId,
+          merchantId: env.HYPERSWITCH_MERCHANT_ID!,
+          correlationId: request.headers.get('X-LuckRead-Correlation-Id')!,
+          now: new Date().toISOString(),
+        });
         // A receipt is created only after the native PostgreSQL Store has verified
         // the raw HMAC signature and durably committed the successful Payment state.
         // Duplicate signed events safely retry a previously interrupted receipt.
