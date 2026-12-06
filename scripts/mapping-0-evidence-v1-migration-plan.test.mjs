@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildEvidenceV1MigrationPlan } from './mapping-0-evidence-v1-migration-plan.mjs'
+import { buildEvidenceV1MigrationPlan, renderEvidenceV1MigrationPlanMarkdown } from './mapping-0-evidence-v1-migration-plan.mjs'
 
 const base = (overrides = {}) => ({
   evidenceId: 'EVD-TEST-001',
@@ -217,6 +217,27 @@ test('aggregates exact per-reason review workload without changing source record
   assert.equal(plan.countsByReasonCode.V2_RUNTIME_ENVIRONMENT_MISSING, 1)
   assert.equal(plan.countsByReasonCode.V2_RUNTIME_ASSERTIONS_MISSING, 1)
   assert.ok(plan.reviewActionsByReasonCode.V2_TEST_ASSERTIONS_MISSING.includes('do not reconstruct'))
+  assert.equal(plan.v2RecordsCreated, 0)
+  assert.equal(plan.writesPerformed, false)
+})
+
+
+test('renders a complete record-level Markdown review queue without migration side effects', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({ evidenceId: 'EVD-REPORT-001' }),
+    base({ evidenceId: 'EVD-REPORT-002', type: 'SECURITY' }),
+    base({ evidenceId: 'EVD-REPORT-003', assertions: ['historical assertion'] }),
+  ]))
+  const report = renderEvidenceV1MigrationPlanMarkdown(plan)
+  assert.match(report, /Record-by-record review queue/)
+  assert.match(report, /EVD-REPORT-001/)
+  assert.match(report, /EVD-REPORT-002/)
+  assert.match(report, /EVD-REPORT-003/)
+  assert.match(report, /V2_TEST_ASSERTIONS_MISSING/)
+  assert.match(report, /LEGACY_TYPE_HAS_NO_DETERMINISTIC_V2_MAPPING/)
+  assert.match(report, /v2 records created \\| 0/)
+  assert.match(report, /Writes performed \\| No/)
+  assert.match(report, /not migration approval/)
   assert.equal(plan.v2RecordsCreated, 0)
   assert.equal(plan.writesPerformed, false)
 })
