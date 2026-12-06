@@ -83,21 +83,29 @@ export async function reconcileSucceededMembershipGiftRefund(
    return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_DELIVERY_IN_FLIGHT'}
   }
  }
- if((gift.status==='CLAIMED'||gift.status==='REFUND_PENDING')&&!giftGrantOutboxCancelled){
+ if(gift.status==='CLAIMED'||gift.status==='REFUND_PENDING'){
   if(!gift.grant_id||!gift.recipient_id)return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_CLAIM_IDENTITY_MISSING'}
+  // Outbox state is not proof that grant creation did or did not commit. A prior
+  // attempt may have created the grant and then failed while marking the outbox
+  // DELIVERED. Always inspect the authoritative grant row, even after cancelling
+  // a PENDING/DEAD outbox item.
   const grants=await membership.query<{grant_id:string;status:string;version:string|number;source_type:string;source_id:string;beneficiary_id:string;owner_id:string}>(
    'SELECT grant_id,status,version::text AS version,source_type,source_id,beneficiary_id,owner_id FROM membership_entitlement_grants WHERE grant_id=$1 LIMIT 2',[gift.grant_id])
-  if(grants.rows.length!==1)return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_NOT_UNIQUE'}
-  const g=grants.rows[0]
-  if(g.source_type!=='GIFT_REDEMPTION'||g.source_id!==gift.gift_id||g.beneficiary_id!==gift.recipient_id||!id(g.owner_id))
-   return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_IDENTITY_MISMATCH'}
-  if(!['REFUNDED','REVOKED','EXPIRED'].includes(g.status)){
-   const v=integer(g.version)
-   if(v===null||v<1||!['ACTIVE','PENDING','SUSPENDED'].includes(g.status))
-    return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_STATUS_UNSUPPORTED'}
-   await transitionEntitlementGrant(membership,{grantId:g.grant_id,expectedVersion:v,status:'REFUNDED',
-    reason:'PROVIDER_REFUND_SUCCEEDED:'+refundId,actorId:null,idempotencyKey:'gift-refund-grant:'+refundId+':'+g.grant_id,
-    correlationId:'gift-refund:'+refundId,now})
+  if(grants.rows.length===0){
+   if(!giftGrantOutboxCancelled)return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_MISSING'}
+  }else{
+   if(grants.rows.length!==1)return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_NOT_UNIQUE'}
+   const g=grants.rows[0]
+   if(g.source_type!=='GIFT_REDEMPTION'||g.source_id!==gift.gift_id||g.beneficiary_id!==gift.recipient_id||!id(g.owner_id))
+    return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_IDENTITY_MISMATCH'}
+   if(!['REFUNDED','REVOKED','EXPIRED'].includes(g.status)){
+    const v=integer(g.version)
+    if(v===null||v<1||!['ACTIVE','PENDING','SUSPENDED'].includes(g.status))
+     return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_STATUS_UNSUPPORTED'}
+    await transitionEntitlementGrant(membership,{grantId:g.grant_id,expectedVersion:v,status:'REFUNDED',
+     reason:'PROVIDER_REFUND_SUCCEEDED:'+refundId,actorId:null,idempotencyKey:'gift-refund-grant:'+refundId+':'+g.grant_id,
+     correlationId:'gift-refund:'+refundId,now})
+   }
   }
  }
  const finalVersion=integer(gift.version)!+(gift.status==='REFUND_PENDING'?1:2)
