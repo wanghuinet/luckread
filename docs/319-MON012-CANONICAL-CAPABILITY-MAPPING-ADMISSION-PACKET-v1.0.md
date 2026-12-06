@@ -431,3 +431,20 @@ The current webhook already provides a safe retry opportunity: after a verified 
 The audit route also needs precision: the W07 webhook's existing `/internal/audit-events/coupon-operation` route is coupon-specific and must not be reused for gift actions. The candidate W06 audit binding remains pending an admitted gift action/target route, while W09 retains canonical AuditEvent schema ownership.
 
 This source mapping closes an important architecture question but does not change runtime authorization. The gift order item type, payment fulfilment branch, refund branch and W06 audit action route are still not implemented or admitted. MON-012 remains `BLOCKED_NOT_GREEN`.
+
+
+## 24. W07 payment, issue and refund source-path reconciliation — 2026-12-06
+
+Added `contracts/alignment/mapping-batches/MON-012-w07-payment-lifecycle-reuse.v1.md` after inspecting the actual W07 signed webhook dispatch, paid-order fulfillment and refund/chargeback source reconciliation code.
+
+The inspection confirms that the existing payment infrastructure is reusable, but the fulfillment and refund business logic is not gift-aware:
+
+- W07 verifies and durably records the native finance webhook receipt before post-commit fulfillment work. A verified initial payment with `NO_RENEWAL_CYCLE` reaches `fulfillPaidMembershipOrder`.
+- That fulfillment currently dispatches only `SINGLE_ARTICLE` and `MEMBERSHIP_PLAN` order lines. Unsupported line types return `NOT_APPLICABLE`; no gift issuance, claim-token generation or gift lifecycle event is performed.
+- The refund reconciler supports exact full-line `SINGLE_ARTICLE` and `MEMBERSHIP_PLAN` source mappings. It does not resolve `GIFT_REDEMPTION` grants or update a gift aggregate. Lost-dispute reconciliation has the same non-gift source boundary.
+
+Therefore Phase 5C must add explicit W07 gift issue and gift-specific refund/chargeback adapters after canonical order-line and lifecycle admission. Reusing the generic payment webhook or Grant primitive alone would leave gifts unissued or refunds unable to revoke the exact recipient Grant. The future revoke path must match gift identity, `GIFT_REDEMPTION` source, recorded recipient, owner/plan snapshot and Grant version; it must not touch the sender's own subscription Grant.
+
+The mapping preserves the existing split authority: finance facts in D1-04, gift lifecycle and claim/outbox in D1-01, no cross-database transaction. Gift issue/revoke require idempotent recovery beyond merely assuming the provider will retry. PostgreSQL 18 concurrency and crash-recovery proof remains mandatory.
+
+**Disposition unchanged:** source reuse boundaries are now documented; no W07 runtime code or DDL was changed; MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains `FALSE`.
