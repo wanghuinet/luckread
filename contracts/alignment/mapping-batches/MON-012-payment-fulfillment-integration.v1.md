@@ -67,3 +67,27 @@ The existing W07 webhook code has a specific W07→W06 audit endpoint for coupon
 The current `workers/W07-subscription-commerce/src/order-item-resolution.ts` defines `ResolvedCommerceOrderItem.itemType` as only `MEMBERSHIP_PLAN | SINGLE_ARTICLE`. It resolves a plan reference through the current active/public plan query and snapshots plan identity/version, creator, billing interval, price mode, amount, currency and benefits. It deliberately rejects multi-line carts. There is no gift item type, gift product discriminator or gift-specific order request shape today. The candidate `MEMBERSHIP_GIFT` therefore requires coordinated W01 request allowlisting, W07 resolver branch, D1-04 OrderLine item-type constraints and downstream payment/refund dispatch; adding only a new W07 fulfiller branch is insufficient.
 
 The existing order resolver is read-only against D1-01 membership data and the D1-04 finance pool is not used for catalog reads. Preserve this boundary: resolve the plan and gift eligibility in D1-01, then persist only the immutable item snapshot and order/payment facts in D1-04. Do not create a second catalog or copy the entire membership plan table into finance.
+
+
+## 7. Exact webhook recovery and dispatch evidence
+
+The current webhook runtime commits the provider receipt before post-commit work. For an initial successful payment it enters the existing paid-order fulfiller only when the subscription synchronizer reports `NO_RENEWAL_CYCLE`; the fulfiller then reloads the finance-owned order and immutable order lines. This is the reusable hook for a gift-specific order-line dispatcher, but the current dispatcher recognizes only `SINGLE_ARTICLE` and `MEMBERSHIP_PLAN`; other item types return `NOT_APPLICABLE`.
+
+The existing webhook response returns 202 when post-commit fulfillment/reconciliation still needs work. This convention can be reused, but it is not by itself a durable gift recovery mechanism. The implementation must persist gift issue/revoke pending state and prove a bounded existing W07 recovery path for delayed webhook, duplicate webhook and crash-after-finance-receipt windows.
+
+## 8. Exact refund/chargeback source matching boundary
+
+The current refund reconciler requires one exact finance order line and full-line amount equality. It supports content purchase and membership subscription source shapes; membership refunds resolve `membership_subscriptions` by the immutable order-line snapshot reference and then select Grants with source type `SUBSCRIPTION`. The lost-dispute path similarly validates a full-order payment and supported source family.
+
+A gift branch must be explicit and separate. It must resolve the immutable gift-to-order-line reference, require the authoritative finance refund/chargeback facts, and then match only the exact `GIFT_REDEMPTION` Grant by gift source ID, recorded recipient, owner/plan snapshot and current version. It must never query/revoke a purchaser's subscription Grant as a proxy. Before claim, the finance terminal fact blocks claim; after claim, gift state reaches `REVOKED` only after the exact Grant transition is durable. Partial refunds remain blocked pending an owner-approved policy.
+
+## 9. Transactional recovery requirements
+
+- Finance receipt/order/payment/refund remain D1-04 authority; gift lifecycle remains D1-01 authority.
+- There is no distributed transaction. Gift issue after finance receipt is an idempotent saga keyed by stable order-line identity.
+- Claim CAS and exactly one Grant outbox record commit in the same D1-01 transaction.
+- Grant fulfillment uses the existing W07 `createEntitlementGrant` function with a stable `GIFT_REDEMPTION` source identity.
+- Issue/revoke retries must be recoverable through an already-existing W07 execution/reconciliation mechanism; do not add a Worker, Queue or scheduler.
+- PostgreSQL 18 verification must cover delayed/duplicate webhook, payment issue crash, refund-before-claim, refund-after-claim, claim/refund race and exact Grant revoke recovery.
+
+This is source mapping only. No runtime code, DDL or production payment operation is authorized.
