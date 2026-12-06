@@ -36,43 +36,50 @@
       "action": "membership.gift.created",
       "targetType": "GiftMembership",
       "actor": "server-derived verified sender",
-      "trigger": "W07 durably creates pending gift intent; record contains no raw claim token."
+      "trigger": "W07 durably creates pending gift intent; record contains no raw claim token.",
+      "sourceDomainEvent": "gift.membership.created"
     },
     {
       "action": "membership.gift.issued",
       "targetType": "GiftMembership",
       "actor": "system",
-      "trigger": "W07 verifies D1-04 paid order/payment evidence and durably issues the gift."
+      "trigger": "W07 verifies D1-04 paid order/payment evidence and durably issues the gift.",
+      "sourceDomainEvent": "gift.membership.issued"
     },
     {
       "action": "membership.gift.claimed",
       "targetType": "GiftMembership",
       "actor": "server-derived verified recipient",
-      "trigger": "W07 commits the unique claim winner and Grant outbox atomically."
+      "trigger": "W07 commits the unique claim winner and Grant outbox atomically.",
+      "sourceDomainEvent": "gift.membership.claimed"
     },
     {
       "action": "membership.gift.claim_token_rotated",
       "targetType": "GiftMembership",
       "actor": "server-derived verified sender",
-      "trigger": "W07 atomically invalidates the previous token digest and creates a replacement digest."
+      "trigger": "W07 atomically invalidates the previous token digest and creates a replacement digest.",
+      "sourceDomainEvent": "gift.membership.claim_token_rotated"
     },
     {
       "action": "membership.gift.expired",
       "targetType": "GiftMembership",
       "actor": "system",
-      "trigger": "W07 expires an unclaimed gift using database time."
+      "trigger": "W07 expires an unclaimed gift using database time.",
+      "sourceDomainEvent": "gift.membership.expired"
     },
     {
       "action": "membership.gift.refunded",
       "targetType": "GiftMembership",
       "actor": "system",
-      "trigger": "W07 reconciles D1-04 authoritative refund/chargeback evidence before any claim."
+      "trigger": "W07 reconciles D1-04 authoritative refund/chargeback evidence before any claim.",
+      "sourceDomainEvent": "gift.membership.refunded"
     },
     {
       "action": "membership.gift.revoked",
       "targetType": "GiftMembership",
       "actor": "system",
-      "trigger": "W07 confirms exact source-scoped Grant revocation after a post-claim refund/chargeback."
+      "trigger": "W07 confirms exact source-scoped Grant revocation after a post-claim refund/chargeback.",
+      "sourceDomainEvent": "gift.membership.revoked"
     }
   ],
   "payloadPolicy": {
@@ -136,5 +143,6 @@
     "Does not claim any action has been admitted to a canonical W06 allowlist",
     "Does not create a new queue, table, Worker or service binding",
     "Does not authorize runtime or production audit writes"
-  ]
+  ],
+  "mappingRule": "W06 audit action identifiers are a separate namespace from domain event names; sourceDomainEvent is the explicit mapping. Both namespaces require independent owner admission."
 }
