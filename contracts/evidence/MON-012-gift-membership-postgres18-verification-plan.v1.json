@@ -21,7 +21,10 @@
     "workers/W07-subscription-commerce/src/paid-membership-order-fulfillment.ts",
     "workers/W07-subscription-commerce/src/refund-source-grant-reconciliation.ts",
     "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
-    "contracts/entity/entity-field-contract.v1.json"
+    "contracts/entity/entity-field-contract.v1.json",
+    "contracts/events/MON-012-gift-membership-audit-binding.v1.json",
+    "workers/W06-governance/src/index.ts",
+    "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts"
   ],
   "harness": {
     "pattern": "Reuse W07 existing pg Pool rehearsal pattern: isolated disposable schema, bounded pool, explicit search_path, real PostgreSQL 18 server, deterministic cleanup in finally.",
@@ -251,6 +254,18 @@
         "same sender plus a different idempotency key and identical plan/request creates a separate gift and finance order",
         "idempotency key is stored only as one-way/keyed digest; raw key is never persisted",
         "request fingerprint is compared on replay but is not a uniqueness key by itself"
+      ]
+    },
+    {
+      "id": "PG18-20",
+      "name": "W06 audit acknowledgement outage after durable gift mutation",
+      "assertions": [
+        "W07 state CAS and append-only event commit with deterministic audit event ID",
+        "W06 unavailable after commit yields no public success and no raw token disclosure",
+        "same event ID retry persists/replays exactly one W06 AuditEvent receipt",
+        "claim Grant outbox remains unfulfilled until claim audit receipt is confirmed",
+        "after W06 recovery the same claim retry returns original result and outbox creates exactly one Grant",
+        "lost HTTP response after audit ack never re-discloses purchase/rotation raw token"
       ]
     }
   ],
