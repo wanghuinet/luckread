@@ -14,7 +14,7 @@ The current W07 webhook path is:
 4. For a signed initial successful payment with `subscriptionSync.outcome === 'NO_RENEWAL_CYCLE'`, the runtime commits any verified founding reservation and calls `fulfillPaidMembershipOrder`.
 5. `workers/W07-subscription-commerce/src/paid-membership-order-fulfillment.ts` reloads the finance-owned paid order and immutable order lines, validates total/snapshot, then currently handles only `SINGLE_ARTICLE` and `MEMBERSHIP_PLAN`. Membership plan purchase creates a Subscription and then a source-scoped `SUBSCRIPTION` Grant.
 
-**MON-012 consequence:** adding a gift purchase cannot assume the existing paid-membership fulfiller already supports gifts. It currently does not. Gift fulfillment needs an explicit, narrowly scoped branch that recognizes the admitted gift order-line type/snapshot and issues the same gift record from the verified D1-04 order/payment facts. It must not create a sender Subscription or a sender `SUBSCRIPTION` Grant.
+**MON-012 consequence:** adding a gift purchase cannot assume the existing paid-membership fulfiller already supports gifts. It currently does not. The safest low-migration candidate is to retain the existing `MEMBERSHIP_PLAN` order-line type (the purchased product is still a creator membership plan) and add an explicit immutable snapshot discriminator such as `purchaseKind: GIFT_MEMBERSHIP` plus a versioned non-renewing gift policy. W07's fulfiller must branch on this discriminator before the ordinary subscription path, issue/reconcile the gift record from verified D1-04 facts, and never create a sender Subscription or sender `SUBSCRIPTION` Grant. This is preferable to adding a new order-line enum unless the commerce owner determines that itemType must represent fulfillment mode rather than catalog product family.
 
 ## 2. Order item taxonomy gate
 
@@ -91,3 +91,18 @@ A gift branch must be explicit and separate. It must resolve the immutable gift-
 - PostgreSQL 18 verification must cover delayed/duplicate webhook, payment issue crash, refund-before-claim, refund-after-claim, claim/refund race and exact Grant revoke recovery.
 
 This is source mapping only. No runtime code, DDL or production payment operation is authorized.
+
+
+## 8. Order-line representation decision refinement
+
+A follow-up review of the D1-04 order-line schema found that `DIGITAL_GOOD` is already an admitted enum value, but the current W07 resolver does not resolve it and the current paid-order fulfiller returns `NOT_APPLICABLE` for it. Adding `MEMBERSHIP_GIFT` would require changing the OrderLine entity contract, persistence contract, cumulative finance schema, generated migration, source migration lineage and local PostgreSQL 18 rehearsal. That is a larger change than needed if itemType is intended to describe the catalog product family.
+
+The current preferred candidate is therefore:
+
+- keep `item_type = MEMBERSHIP_PLAN` and `item_ref = canonical planId`;
+- add a strict immutable snapshot discriminator `purchaseKind = GIFT_MEMBERSHIP` and gift policy version;
+- validate the exact fixed-price active public plan/version and MONTHLY/YEARLY interval as today, while the gift purchase endpoint—not the generic subscription purchase endpoint—selects the gift semantic;
+- in `fulfillPaidMembershipOrder`, detect the discriminator before subscription-upgrade/ordinary subscription handling and issue the gift record only;
+- in refund/dispute reconciliation, detect the same immutable discriminator before Subscription lineage lookup and transition only the exact gift state/Grant.
+
+This avoids an unnecessary D1-04 enum/schema migration while still separating fulfillment semantics explicitly. It remains a candidate requiring W07 and commerce contract owner approval. If the owner chooses a distinct itemType instead, the full schema/migration/rehearsal changes must be included; no implicit `DIGITAL_GOOD` support is assumed.
