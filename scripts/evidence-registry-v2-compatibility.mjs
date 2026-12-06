@@ -89,7 +89,7 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
   records: [],
 }, options = {}) {
   const errors = []
-  const nowValue = options.now instanceof Date ? options.now.getTime() : Date.parse(options.now ?? new Date().toISOString())
+  const nowValue = options?.now instanceof Date ? options.now.getTime() : Date.parse(options?.now ?? new Date().toISOString())
   const nowMs = Number.isFinite(nowValue) ? nowValue : Date.now()
   const add = (message) => errors.push(message)
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
