@@ -199,6 +199,7 @@ export function buildEvidenceV1MigrationPlan(registry) {
         if (!artifact || artifact.provider !== 'GITHUB_ACTIONS' ||
             !/^\d+$/.test(artifact.artifactId || '') ||
             !/^\d+$/.test(artifact.workflowRunId || '') ||
+            !/^[0-9a-f]{40}$/.test(artifact.workflowRunHeadSha || '') ||
             !/^[0-9a-f]{64}$/.test(artifact.sha256 || '') ||
             !isValidRfc3339DateTime(artifact.createdAt) ||
             !isValidRfc3339DateTime(artifact.expiresAt) ||
