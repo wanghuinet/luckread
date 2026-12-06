@@ -120,4 +120,33 @@ describe('W07 membership gift PostgreSQL store',()=>{
   await expect(claimMembershipGift(f.pool,{claimToken:'secret-token',recipientId:'recipient_1',grantId:'grant_1',idempotencyKey:'claim-1',correlationId:'corr-1',now:NOW})).rejects.toMatchObject({code:'EXPIRED',status:410})
   expect(f.calls.some(x=>x.sql.startsWith('UPDATE membership_gifts'))).toBe(false)
  })
+
+ it('lists only caller-owned gifts and never selects token material',async()=>{
+  const f=fixture(sql=>sql.includes('FROM membership_gifts WHERE (purchaser_id=$1 OR recipient_id=$1)')
+   ?[{gift_id:'gift_1',order_id:'order_1',status:'READY',plan_id:'plan_1',duration_days:30,
+     purchaser_id:'buyer_1',recipient_id:null,claim_expires_at:'2027-01-06T12:00:00.000Z',
+     claimed_at:null,grant_id:null,created_at:NOW,updated_at:NOW}]:[])
+  const result=await listMembershipGiftsForActor(f.pool,{actorId:'buyer_1',limit:20})
+  expect(result.items[0]).toMatchObject({giftId:'gift_1',status:'READY',purchaserId:'buyer_1'})
+  expect(result).not.toHaveProperty('claimToken')
+  expect(f.calls[0]?.sql).not.toContain('claim_token_digest')
+  expect(f.calls[0]?.values?.[0]).toBe('buyer_1')
+ })
+ it('expires due READY gifts with a versioned immutable event in one transaction',async()=>{
+  const f=fixture(sql=>sql.includes("status='READY' AND claim_expires_at")
+   ?[{gift_id:'gift_1',version:3}]:sql.startsWith("UPDATE membership_gifts SET status='EXPIRED'")
+   ?[{gift_id:'gift_1'}]:[])
+  await expect(expireReadyMembershipGifts(f.pool,NOW,10)).resolves.toBe(1)
+  expect(f.calls.some(x=>x.sql.includes("SET status='EXPIRED'")&&x.sql.includes('claim_token_digest=NULL'))).toBe(true)
+  expect(f.calls.some(x=>x.sql.includes("'EXPIRED'"))).toBe(true)
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+ it('requeues only bounded DEAD grant outbox rows and resets retry budget',async()=>{
+  const f=fixture(sql=>sql.includes("state='DEAD'")?[{outbox_id:'outbox_1'}]:[])
+  await expect(requeueDeadMembershipGiftGrantOutbox(f.pool,NOW,5)).resolves.toBe(1)
+  const update=f.calls.find(x=>x.sql.includes("SET state='PENDING'"))!
+  expect(update.values).toEqual([NOW,'outbox_1'])
+  expect(update.sql).toContain('attempts=0')
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
 })
