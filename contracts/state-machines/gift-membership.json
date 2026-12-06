@@ -73,6 +73,12 @@
       "action": "ROTATE_CLAIM_TOKEN",
       "actor": "sender|W07",
       "precondition": "Authenticated sender ownership; gift remains unclaimed and unexpired; W07 atomically invalidates old digest, writes replacement digest and version, and appends event with deterministic audit event ID; W06 durable receipt is required before the replacement raw token is disclosed. If audit acknowledgement fails, do not disclose the token; same-key replay never re-discloses it, and sender must use a new key to rotate again."
+    },
+    {
+      "state": "CLAIMED",
+      "action": "MARK_GRANT_FULFILLED",
+      "actor": "system|W07",
+      "precondition": "Exact GIFT_REDEMPTION Grant exists durably with sourceId=giftId and expected beneficiary/creator/plan/scope; exact claim W06 audit receipt has been confirmed; outbox row transitions to DELIVERED and gift grantOutboxState becomes DELIVERED under one D1-01 transaction; aggregate version increments once and membership.gift.grant_fulfilled event is appended."
     }
   ],
   "x-forbidden": [
@@ -127,7 +133,9 @@
     "A terminal unpaid finance order must not issue or claim a gift; the exact gift state/retention treatment for failed/cancelled/expired payment attempts remains an explicit product/state-machine owner decision before runtime.",
     "W07 retries W06 audit persistence idempotently using the same event ID after an uncertain result; audit failure never rolls back an already committed authoritative gift state and never produces a public success response.",
     "The Grant outbox consumer must confirm or replay the exact claim W06 audit receipt before invoking createEntitlementGrant; a pending or unconfirmed claim audit blocks Grant fulfillment.",
-    "Initial purchase and token-rotation responses disclose raw token only after the corresponding W06 audit receipt is durable; a lost or failed response never causes same-key replay to disclose raw token again."
+    "Initial purchase and token-rotation responses disclose raw token only after the corresponding W06 audit receipt is durable; a lost or failed response never causes same-key replay to disclose raw token again.",
+    "Grant fulfillment acknowledgement is a CLAIMED same-state aggregate mutation: it increments gift version once and appends a grant_fulfilled event after exact Grant and outbox delivery are durably reconciled.",
+    "Event sequence is a per-gift append order independent of aggregate version; operational events may share an aggregate version but never an event sequence."
   ],
   "reconciliation": {
     "sourceRefs": [
