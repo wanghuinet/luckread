@@ -155,3 +155,20 @@ No IDs are minted by this audit. No existing ID is repurposed. No graph or featu
 - `Implementation authorization = false`.
 - `docs/318` is a contracted workplan, not an implementation authorization.
 - The next permissible step is canonical taxonomy/owner resolution and evidence-bound registry registration. Gift runtime implementation remains blocked until the mapping admission gate passes.
+
+
+## 9. Taxonomy and capability owner decision — 2026-12-06
+
+The product owner instructed the implementation to continue and resolve the MON-012 blocker. The following canonical capability registration is now recorded:
+
+- L1: `Q. Paid content, subscription and membership` (exact Blueprint heading)
+- L2: `Membership` (membership category, consistent with the existing membership contract family)
+- L3: `Gift membership` (exact MON-012 feature name)
+- L4: `Gift purchase, issue, claim, expiry and revocation` (the lifecycle contracted by docs/318 Sections 3.1–3.4)
+- Capability owner: `W07` (docs/318 authority table)
+- Exposure: `PUBLIC_API` (W01 public adapter; W07 lifecycle authority)
+- Existing dependencies only: `MON-002`, `MON-006`, `PAY-002`
+
+The hierarchy is a current product taxonomy decision. Historical recovery artifacts remain non-authoritative and are not promoted. The capability graph now contains the MON-012 record and the Q batch is marked `MAPPING_IN_PROGRESS`.
+
+This closes the taxonomy/owner/exposure blocker. It does **not** make MON-012 GREEN or authorize runtime code. API/DTO, gift lifecycle entity/fields/persistence, permissions, state machine/events, test and Evidence Registry mappings remain required. `Implementation authorization` remains `false` until those gates pass.
