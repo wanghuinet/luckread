@@ -44,9 +44,9 @@ No new Worker, Neon database, Queue, Service Binding, payment provider, Payload 
 2. W07 reloads the canonical plan version and verifies fixed price, active/public status, creator ownership, MONTHLY/YEARLY interval and market/product admission.
 3. W07 creates the normal finance-owned order through the existing D1-04 order path. The immutable order snapshot must identify the exact gift product, plan/version, seller/creator, amount, currency, billing interval, non-renewing policy and 30-day claim policy version.
 4. A client cannot submit or override price, currency, tax, seller, duration, recipient or entitlement state.
-5. Only after a verified signed payment-success event is durably committed does W07 create one `ISSUED` gift record. Payment retries and webhook replays must converge on the same gift.
+5. W07 creates one gift purchase intent in `PENDING_PAYMENT` and binds it to the finance order. After a verified signed payment-success event is durably committed, W07 transitions that same record to `ISSUED`. Payment retries and webhook replays must converge on the same gift.
 6. Gift issue does not create a subscription or Grant for the sender.
-7. W07 generates a cryptographically random high-entropy claim token. Persist only a one-way digest; show the raw token once to the sender. Never place the raw token in logs, analytics, traces, audit payloads or notification event bodies.
+7. During purchase-intent creation, W07 generates a cryptographically random high-entropy claim token, persists only its one-way digest and token version, and returns the raw token once in the initial purchase response. The token is not claimable until the gift reaches `ISSUED`. Never place the raw token in logs, analytics, traces, audit payloads or notification event bodies.
 8. W06 audit evidence is required for the protected issue transition. W10 notification is best-effort and idempotent.
 
 ### 3.2 Claim and recipient binding
