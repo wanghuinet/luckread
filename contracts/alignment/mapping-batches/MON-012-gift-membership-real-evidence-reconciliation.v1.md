@@ -110,3 +110,48 @@ The Phase 5 parent contract `docs/316-PHASE5-RETENTION-PROMOTION-CONTRACT-v1.0.m
 - Do not treat the presence of `GIFT_REDEMPTION` in Grant enums as a gift implementation.
 - Do not invent API/DTO/entity/field/persistence/security/lifecycle/test IDs to force the mapping green. Register IDs only through the repository's canonical registries and their validation workflow.
 - The next authorized activity is canonical mapping/registry reconciliation. Gift runtime code must wait until the mapping gate explicitly admits it.
+
+
+## 8. Canonical capability registration audit — 2026-12-06
+
+The Phase 5C workplan is merged at `docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md`. This audit checks whether MON-012 can be promoted into the canonical capability and feature/entity/persistence registries without inventing hierarchy or IDs.
+
+### 8.1 Canonical feature evidence
+
+- `contracts/alignment/feature-inventory.v1.json` is generated from the master Blueprint and contains MON-012 / gift membership as a discovered feature.
+- `contracts/capability/reconciliation-batches/Q-monetization.v1.json` contains MON-012 under the monetization/membership family, but its current `reconciliationState` is `BLUEPRINT_ONLY` and `admissionState` is null.
+- The Q batch is not a complete L1-L4 hierarchy registration for the capability graph.
+
+### 8.2 Capability graph blocker
+
+- `contracts/capability/capability-contract-graph.v1.json` currently has `features: []` and `status: NOT_GREEN`.
+- Its schema requires each feature to have complete `l1`, `l2`, `l3`, `l4` hierarchy, name, owner, status and exposure. It can additionally bind canonical API operations, entity IDs, persistence mapping IDs, permissions, state machine, events and evidence IDs.
+- Current MON-012 evidence does not supply a verified complete hierarchy, capability owner assignment, API operation IDs, DTO IDs, security permission IDs or gift-specific lifecycle/evidence IDs.
+- Historical hierarchy recovery includes older membership/monetization headings and L4 candidates without explicit L3. The recovery artifact itself records that such L3 values must not be inferred. It is unsafe to copy those historical candidates into the current capability graph as approved taxonomy.
+
+### 8.3 Feature/entity/persistence registry blocker
+
+- `contracts/capability/feature-entity-persistence-registry.v1.json` has no MON-012 record.
+- Its schema requires a canonical domain ID, entity ID list, persistence mode, owner, status and evidence references.
+- Existing `ENT-ENTITLEMENT-GRANT` and its D1-01 persistence mapping are reusable primitives, but do not identify the gift lifecycle entity or its persistence fields. Assigning the Grant entity as the only MON-012 entity would falsely imply the gift record/token/claim lifecycle is persisted by the Grant table.
+- D1-01 / W07 is the intended owner boundary in docs/318, but the new gift entity and its fields have not been registered or admitted.
+
+### 8.4 API/DTO/code evidence status
+
+- The canonical feature API operation registry has no MON-012 records.
+- Public API inventory/OpenAPI has no gift purchase, sender status, token rotation, recipient claim or recipient status operation.
+- Existing order creation and Grant primitives are not gift API/DTO/runtime evidence.
+- No gift-specific W01 route, W07 lifecycle module, security test, concurrency test or Evidence Registry record was found in the current main tree.
+
+### 8.5 Required owner decision before promotion
+
+The mapping owner must resolve the current canonical L1-L4 taxonomy and approve the capability owner/exposure before adding a graph record. Then the mapping owner must register the gift entity and field contract, gift persistence mapping, public API operations/DTO schemas, W01/W07 code ownership, security permissions, gift state machine/events and test/evidence claims in their respective authoritative registries.
+
+No IDs are minted by this audit. No existing ID is repurposed. No graph or feature/entity registry status is changed to GREEN.
+
+### 8.6 Admission decision
+
+- `MON-012 = BLOCKED_NOT_GREEN`.
+- `Implementation authorization = false`.
+- `docs/318` is a contracted workplan, not an implementation authorization.
+- The next permissible step is canonical taxonomy/owner resolution and evidence-bound registry registration. Gift runtime implementation remains blocked until the mapping admission gate passes.
