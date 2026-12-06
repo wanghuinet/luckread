@@ -200,6 +200,22 @@ test('keeps workflow event SHA, job checkout SHA and tested source SHA distinct'
   assert.notEqual(record.provenance.execution.testedSourceCommitSha, record.provenance.execution.workflow.jobCheckoutSha)
 })
 
+test('requires legacy commitSha to identify the tested implementation source', () => {
+  const record = baseRecord({
+    commitSha: 'f'.repeat(40),
+    provenance: {
+      ...baseRecord().provenance,
+      execution: {
+        ...baseRecord().provenance.execution,
+        testedSourceCommitSha: 'a'.repeat(40),
+      },
+    },
+  })
+  const result = validateEvidenceRegistryV2(registry([record]))
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('commitSha must equal execution.testedSourceCommitSha')))
+})
+
 test('requires structured artifact metadata and matching workflow run identity', () => {
   const base = baseRecord()
   const artifact = {
