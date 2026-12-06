@@ -69,7 +69,7 @@ export async function confirmMembershipGiftPayment(pool:W07WebhookPostgresPool,i
 }
 /** Resolves a gift only from the exact successful finance Payment and immutable Order. */
 export async function confirmMembershipGiftPaymentForVerifiedPayment(
- membershipPool:W07WebhookPostgresPool,
+ getMembershipPool:()=>W07WebhookPostgresPool|undefined,
  financePool:W07WebhookPostgresPool,
  input:{paymentId:string;merchantId:string;correlationId:string;now:string},
 ):Promise<boolean>{
@@ -94,6 +94,8 @@ export async function confirmMembershipGiftPaymentForVerifiedPayment(
  if(giftMarker===undefined)return false
  if(!giftMarker||typeof giftMarker!=='object'||Array.isArray(giftMarker)||(giftMarker as Record<string,unknown>).version!==1)
   throw new GiftMembershipStoreError('CONFLICT',409)
+ const membershipPool=getMembershipPool()
+ if(!membershipPool)throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
  const gifts=await membershipPool.query<{gift_id:string;plan_id:string;status:string}>(
   'SELECT gift_id,plan_id,status FROM membership_gifts WHERE order_id=$1 AND purchaser_id=$2',[payment.order_id,payment.customer_id])
  if(gifts.rows.length!==1||gifts.rows[0]!.plan_id!==orderLines.rows[0]!.item_ref)
