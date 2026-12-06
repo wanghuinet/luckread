@@ -140,3 +140,32 @@ The first CI run exposed two real registration defects; they are not suppressed:
 2. API Inventory Reconciliation classifies files named `*-operation-policy.v1.json` as active detailed domain policies and therefore requires the full authorization/resource/cache/retry/event/queue/anti-abuse/idempotency/security/evidence matrix. This proposal is not yet a canonical detailed policy. Renamed it to `contracts/api/gift-membership-api-proposal.v1.json` and updated the DTO source reference, preventing a proposal from being misclassified as admitted detailed policy.
 
 The evidence gate remains `BLOCKED_ON_CANONICAL_OPENAPI_ALIGNMENT`; all evidence is PENDING. No endpoint has been inserted into canonical OpenAPI or API inventory, no route/runtime is claimed, and implementation authorization remains false. This correction restores correct classification; it does not assert the inventory reconciliation is green.
+
+
+## 11. DTO registry integrity correction — 2026-12-06
+
+The first DTO registry integrity run correctly rejected six candidate gift operation IDs because they do not exist in canonical OpenAPI. The underlying issue was validator classification: it scanned every JSON file under `contracts/dto` as a canonical binding, including a DTO contract explicitly marked `PROPOSED_NOT_OPENAPI_BOUND`.
+
+Updated `scripts/verify-dto-registry-integrity.mjs` to treat that exact top-level status as a tracked proposal and exclude its records from canonical operation binding checks. The file is reported in `skippedProposals`; it is not silently discarded. Once the proposal is admitted and its status changes, normal operation existence validation applies. Other DTO statuses continue through normal validation.
+
+Validation after the correction:
+- API Contract CI: PASS on commit `ee747e570c373551672bafce6d74e31c32e47777`.
+- API Inventory Reconciliation: PASS on the same commit.
+- The remaining contract, runtime and mapping checks were still running at the time of this update; no overall all-green claim is made.
+
+This is a validator classification fix, not an API admission. No gift operation was added to OpenAPI or API inventory, and implementation authorization remains FALSE.
+
+## 12. Permission and anti-abuse evidence reconciliation — 2026-12-06
+
+Inspected the canonical `contracts/authz/permissions.json`, `contracts/authz/feature-action-permission-registry.v1.json` and `docs/170-RATE-LIMIT-QUOTA-TRAFFIC-SHAPING-CONTRACT-v1.0.md`.
+
+Existing relevant permissions include `order.create`, `order.read`, `entitlement.check`, `entitlement.read`, and `entitlement.grant.complimentary`. Existing feature-action mapping includes PAY-002 `createCommerceOrder` → `order.create` and `getCommerceOrder` → `order.read`. The registry has no MON-012 gift action mapping and the permission catalog has no gift-specific permissions.
+
+Admission disposition:
+- A gift purchase must satisfy the existing finance-order authorization (`order.create`) and a separately admitted gift-lifecycle create authorization; `order.create` alone does not authorize creation or disclosure of gift lifecycle resources.
+- Sender and recipient gift reads, token rotation and claim are distinct gift-resource actions. Do not reuse `order.read` or entitlement read as a substitute for ownership-scoped gift authorization.
+- The candidate identifiers `gift.create`, `gift.read`, `gift.token.rotate` and `gift.claim` remain PROPOSED only. They are not present in the canonical permission catalog and must not be referenced as admitted permission IDs until the catalog owner approves them and the feature-action registry is updated.
+- `entitlement.grant.complimentary` is an administrative complimentary-grant permission; it is not the permission for a recipient to claim a paid gift. W07 continues to invoke the existing Grant authority internally.
+- docs/170 defines reusable dimensions and high-risk protection principles but does not specify gift-specific thresholds, enumeration resistance, token-attempt limits, per-account/per-gift quotas or recovery behavior. Those anti-abuse requirements remain explicit pending evidence, not assumed satisfied by the generic contract.
+
+No permission catalog or feature-action registry mutation was made in this slice because canonical IDs and exact scope semantics have not been admitted. MON-012 remains BLOCKED_NOT_GREEN and implementation authorization remains FALSE.
