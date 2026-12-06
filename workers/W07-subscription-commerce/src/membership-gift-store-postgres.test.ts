@@ -1,11 +1,11 @@
 import {describe,it,expect,vi} from 'vitest'
 import type {W07WebhookPostgresPool} from './payment-webhook-database-postgres.js'
-import {createPendingMembershipGift,confirmMembershipGiftPayment,claimMembershipGift,rotateMembershipGiftClaimToken,GiftMembershipStoreError} from './membership-gift-store-postgres.js'
+import {createPendingMembershipGift,confirmMembershipGiftPayment,confirmMembershipGiftPaymentForVerifiedPayment,claimMembershipGift,rotateMembershipGiftClaimToken,GiftMembershipStoreError} from './membership-gift-store-postgres.js'
 const NOW='2026-12-06T12:00:00.000Z'
 function fixture(handler:(sql:string,values:unknown[])=>Record<string,unknown>[]){
  const calls:Array<{sql:string;values:unknown[]}>=[]
  const client={query:vi.fn(async(sql:string,values:unknown[]=[])=>(calls.push({sql,values}),{rows:handler(sql,values)})),release:vi.fn()}
- return {pool:{connect:vi.fn(async()=>client)} as unknown as W07WebhookPostgresPool,calls,client}
+ return {pool:{connect:vi.fn(async()=>client),query:client.query} as unknown as W07WebhookPostgresPool,calls,client}
 }
 const base={giftId:'gift_1',orderId:'order_1',purchaserId:'buyer_1',planId:'plan_1',planVersion:1,ownerType:'CREATOR' as const,ownerId:'creator_1',entitlementKey:'creator.membership',resourceScopeType:'CREATOR' as const,resourceScopeId:'creator_1',durationDays:30,claimToken:'secret-token',claimExpiresAt:'2027-01-06T12:00:00.000Z',idempotencyKey:'gift-create-1',correlationId:'corr-1',now:NOW}
 describe('W07 membership gift PostgreSQL store',()=>{
@@ -62,6 +62,48 @@ describe('W07 membership gift PostgreSQL store',()=>{
   await expect(confirmMembershipGiftPayment(f.pool,{giftId:'gift_1',idempotencyKey:'paid-1',correlationId:'corr-1',now:NOW})).resolves.toBeUndefined()
   expect(f.calls.some(x=>x.sql.includes("status='READY'")||x.sql.includes("status='READY'"))).toBe(true)
   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+ it('confirms only a paid gift whose finance order snapshot matches the persisted gift',async()=>{
+  const financeCalls:string[]=[]
+  const financePool={
+   query:vi.fn(async(sql:string)=>{
+    financeCalls.push(sql)
+    if(sql.includes('SELECT p.order_id'))return {rows:[{
+     order_id:'order_1',customer_id:'buyer_1',payment_status:'succeeded',
+     payment_amount_minor:'1200',payment_currency:'USD',order_total_minor:'1200',
+     order_currency:'USD',has_gift_marker:true,
+    }]}
+    return {rows:[{
+     item_ref:'plan_1',item_version:1,item_type:'MEMBERSHIP_PLAN',quantity:'1',
+     item_snapshot_json:JSON.stringify({
+      membershipGift:{version:1},planId:'plan_1',planVersion:1,creatorId:'creator_1',
+      sellerRole:'CREATOR',sellerId:'creator_1',offerKind:'STANDARD',
+      trialPeriodDays:0,billingInterval:'MONTHLY',
+     }),
+    }]}
+   }),
+  } as unknown as W07WebhookPostgresPool
+  const membership=fixture(sql=>sql.includes('SELECT gift_id,plan_id,plan_version,owner_id,status')
+   ?[{gift_id:'gift_1',plan_id:'plan_1',plan_version:1,owner_id:'creator_1',status:'PENDING_PAYMENT'}]
+   :sql.includes('FROM membership_gifts')?[{gift_id:'gift_1',version:1,status:'PENDING_PAYMENT'}]
+   :sql.startsWith('UPDATE membership_gifts')?[{gift_id:'gift_1'}]:[])
+  await expect(confirmMembershipGiftPaymentForVerifiedPayment(()=>membership.pool,financePool,{
+   paymentId:'pay_1',merchantId:'merchant_1',correlationId:'corr-1',now:NOW,
+  })).resolves.toBe(true)
+  expect(financeCalls).toHaveLength(2)
+  expect(membership.calls.some(x=>x.sql.includes("status='READY'"))).toBe(true)
+ })
+ it('does not open the membership database for an ordinary non-gift payment',async()=>{
+  const financePool={query:vi.fn(async()=>({rows:[{
+   order_id:'order_1',customer_id:'buyer_1',payment_status:'succeeded',
+   payment_amount_minor:'1200',payment_currency:'USD',order_total_minor:'1200',
+   order_currency:'USD',has_gift_marker:false,
+  }]}))} as unknown as W07WebhookPostgresPool
+  const getMembershipPool=vi.fn()
+  await expect(confirmMembershipGiftPaymentForVerifiedPayment(getMembershipPool,financePool,{
+   paymentId:'pay_ordinary',merchantId:'merchant_1',correlationId:'corr-1',now:NOW,
+  })).resolves.toBe(false)
+  expect(getMembershipPool).not.toHaveBeenCalled()
  })
  it('atomically claims once and writes the grant outbox payload',async()=>{
   const f=fixture(sql=>sql.includes('FROM membership_gifts')?[{gift_id:'gift_1',version:2,status:'READY',claim_expires_at:'2027-01-06T12:00:00.000Z',plan_id:'plan_1',plan_version:1,owner_type:'CREATOR',owner_id:'creator_1',entitlement_key:'creator.membership',resource_scope_type:'CREATOR',resource_scope_id:'creator_1',duration_days:30,recipient_id:null}]:
