@@ -522,7 +522,15 @@
                         "expiresAt",
                         "retentionDays",
                         "workflowRunHeadSha"
-                      ]
+                      ],
+                      "properties": {
+                        "artifactId": {
+                          "pattern": "^[0-9]+$"
+                        },
+                        "workflowRunId": {
+                          "pattern": "^[0-9]+$"
+                        }
+                      }
                     }
                   },
                   {
