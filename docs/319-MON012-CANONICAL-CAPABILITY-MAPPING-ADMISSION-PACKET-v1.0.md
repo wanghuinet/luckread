@@ -27,20 +27,24 @@
 
 The existing `GIFT_REDEMPTION` source type is an entitlement Grant source discriminator. It is not a gift lifecycle entity, a claim token store, a gift purchase API, or a redemption state machine. Mapping MON-012 only to `ENT-ENTITLEMENT-GRANT` would omit the sender/order/token/claim/expiry/refund lifecycle and is therefore rejected.
 
-## 3. Taxonomy resolution
+## 3. Taxonomy resolution — decision recorded 2026-12-06
 
-The capability graph schema requires complete L1/L2/L3/L4 values. Current Q-batch data gives a broad membership/monetization family but not an approved complete hierarchy. Historical recovery artifacts contain legacy headings and explicitly flag L4 candidates with no explicit L3. Do not infer or silently promote legacy taxonomy.
+Following the product owner's instruction to continue and resolve the MON-012 blocker, the current feature hierarchy is now registered from the canonical product grouping and the Phase 5C lifecycle contract. The hierarchy is a current product taxonomy decision; historical recovery artifacts remain recovery-only and are not promoted.
 
-The canonical taxonomy owner must approve:
-- current L1 and L2 path for MON-012;
-- explicit L3 capability grouping (or a documented schema/governance change if L3 is not applicable);
-- explicit L4 gift membership capability name;
-- accountable capability owner and client exposure;
-- dependencies on existing order, payment-finality, Grant and identity capabilities.
+| Level | Registered value | Grounding |
+|---|---|---|
+| L1 | `Q. Paid content, subscription and membership` | Exact Blueprint domain heading and Q reconciliation batch |
+| L2 | `Membership` | Membership category named by the canonical L1 domain and the existing membership contract family |
+| L3 | `Gift membership` | Exact MON-012 feature name in the Blueprint and feature inventory |
+| L4 | `Gift purchase, issue, claim, expiry and revocation` | Phase 5C workplan lifecycle sections 3.1–3.4 |
 
-## 4. Registration sequence after taxonomy approval
+Capability owner: `W07`, per docs/318. Exposure: `PUBLIC_API`, because all clients enter through W01 public APIs while W07 retains lifecycle authority. Existing canonical dependencies: `MON-002` (creator membership), `MON-006` (entitlement), and `PAY-002` (commerce order). No new dependency IDs are created.
 
-1. Register MON-012 in the capability graph with approved hierarchy, owner, exposure and only already-canonical dependency IDs.
+This resolves the taxonomy/owner/exposure prerequisite only. It does **not** admit implementation: API/DTO, gift entity/field/persistence, permission, lifecycle/event, test and evidence mappings remain open. The graph and Q-batch admission state therefore remain `NOT_GREEN` / `BLOCKED_NOT_GREEN`.
+
+## 4. Remaining registration sequence
+
+1. Taxonomy, capability owner, exposure and existing feature dependencies are now registered in the capability graph and Q batch.
 2. Register the gift lifecycle entity in the entity catalog and field contract; do not overload the Grant entity.
 3. Register gift persistence mapping to the existing W07 / D1-01 Neon membership database, with an opaque D1-04 order reference and no cross-database FK.
 4. Register W01 public API operations in OpenAPI, API inventory and feature API operation registry; register request/response DTO schemas.
@@ -62,3 +66,8 @@ The canonical taxonomy owner must approve:
 ## 6. Acceptance result
 
 This packet establishes a precise, evidence-backed mapping queue. It does not close the queue. MON-012 remains BLOCKED_NOT_GREEN and implementation authorization remains FALSE until Sections 3–5 are completed by the canonical registry owners and the admission validators pass.
+
+
+## 7. Taxonomy owner decision recorded
+
+The product owner's instruction on 2026-12-06 to continue and resolve the blocker is recorded as the decision to register the hierarchy in Section 3. This decision is intentionally limited to taxonomy, W07 capability ownership, PUBLIC_API exposure and dependencies on existing canonical features. It does not waive the remaining registry, security, lifecycle, test or evidence gates and does not authorize gift runtime implementation.
