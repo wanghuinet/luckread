@@ -24,6 +24,17 @@ describe('Phase 5B coupon API and cross-worker contract', () => {
     expect(createRoute).not.toContain('body.creatorId')
   })
 
+  it('lists only authenticated creator-owned coupons and never re-discloses one-time codes', () => {
+    expect(createRoute).toContain("export async function GET(request: Request)")
+    expect(createRoute).toContain("'coupon.read.own'")
+    expect(createRoute).toContain("pathname: '/commerce/coupons?limit=50'")
+    expect(createRoute).toContain("coupon.code === null")
+    expect(w07Http).toContain("request.method === 'GET'")
+    expect(w07Http).toContain('listOwnCouponDefinitions(pool, creatorId, limit)')
+    expect(w07Management).toContain("d.issuer_type='CREATOR' AND d.issuer_id=$1")
+    expect(w07Management).toContain('codeAvailableOnce: code !== null')
+  })
+
   it('writes W06 intent audit before invoking W07 and never sends the raw code to W06', () => {
     expect(createRoute).toContain('callW06CouponOperationAudit')
     expect(createRoute.indexOf('callW06CouponOperationAudit')).toBeLessThan(
