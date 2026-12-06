@@ -62,24 +62,26 @@ jobs:
             }
 
             const currentSet = new Set(implementationFiles);
-            const open = await github.paginate(github.rest.pulls.list, {
-              owner, repo, state: 'open', per_page: 100, sort: 'updated', direction: 'desc'
+            const openResponse = await github.rest.pulls.list({
+              owner, repo, state: 'open', per_page: 20, sort: 'updated', direction: 'desc'
             });
-            const closed = await github.paginate(github.rest.pulls.list, {
-              owner, repo, state: 'closed', per_page: 100, sort: 'updated', direction: 'desc'
+            const closedResponse = await github.rest.pulls.list({
+              owner, repo, state: 'closed', per_page: 20, sort: 'updated', direction: 'desc'
             });
+            const open = openResponse.data;
+            const closed = closedResponse.data;
             const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
             const candidates = [
               ...open.filter(p => p.number !== prNumber),
               ...closed.filter(p => p.merged_at && Date.parse(p.merged_at) >= cutoff)
-            ].slice(0, 35);
+            ].slice(0, 20);
 
             const overlaps = [];
             for (const other of candidates) {
-              const files = await github.paginate(github.rest.pulls.listFiles, {
+              const filesResponse = await github.rest.pulls.listFiles({
                 owner, repo, pull_number: other.number, per_page: 100
               });
-              const shared = files.map(f => f.filename).filter(p => currentSet.has(p));
+              const shared = filesResponse.data.map(f => f.filename).filter(p => currentSet.has(p));
               if (shared.length) overlaps.push({
                 number: other.number, title: other.title, state: other.state,
                 url: other.html_url, paths: shared
