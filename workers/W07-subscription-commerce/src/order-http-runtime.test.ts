@@ -1492,4 +1492,5 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(JSON.stringify(envelope)).not.toContain('relation orders')
     expect(JSON.stringify(envelope)).not.toContain('sensitive SQL')
   })
-})\n})\n
+})
+})
