@@ -70,7 +70,10 @@ export function buildEvidenceSubjectResolver(registries = {}) {
         case 'MIGRATION':
           return exact(migrations, 'migrationId', subjectId)
         case 'PERSISTENCE':
-          return exact(persistenceIdentities, 'persistenceId', subjectId, (identity) =>\n            identity.status === 'APPROVED' && identity.resourceType === 'PERSISTENCE' &&\n            ['authority', 'canonicalContractRef', 'owner', 'scope'].every((field) =>\n              typeof identity[field] === 'string' && identity[field].trim().length > 0))
+          return exact(persistenceIdentities, 'persistenceId', subjectId, (identity) =>
+            identity.status === 'APPROVED' && identity.resourceType === 'PERSISTENCE' &&
+            ['authority', 'canonicalContractRef', 'owner', 'scope'].every((field) =>
+              typeof identity[field] === 'string' && identity[field].trim().length > 0))
         default:
           return result('UNSUPPORTED', { reason: 'Unknown subject type' })
       }
