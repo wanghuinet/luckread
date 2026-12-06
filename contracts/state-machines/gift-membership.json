@@ -34,37 +34,37 @@
       "from": "PENDING_PAYMENT",
       "to": "ISSUED",
       "actor": "system|W07",
-      "precondition": "D1-04 confirms a durable paid Order and successful Payment using admitted signed provider evidence; amount, currency, merchant and order identity match immutable gift snapshot; W06 issue-audit acknowledgement is durable; expected-version CAS succeeds."
+      "precondition": "D1-04 confirms a durable paid Order and successful Payment using admitted signed provider evidence; amount, currency, merchant and order identity match immutable gift snapshot; W07 commits the expected-version CAS and append-only lifecycle event with a deterministic audit event ID; W06 durable receipt must be confirmed before the gift is claimable or issue is reported successful."
     },
     {
       "from": "PENDING_PAYMENT",
       "to": "REFUNDED",
       "actor": "system|W07",
-      "precondition": "D1-04 provides authoritative refund/chargeback evidence for the exact order/payment; no gift claim or Grant exists; expected-version CAS succeeds.; W06 refund-audit acknowledgement is durable."
+      "precondition": "D1-04 provides authoritative refund/chargeback evidence for the exact order/payment; no gift claim or Grant exists; expected-version CAS and append-only event commit; W06 durable receipt must be confirmed before refund is reported as fully reconciled."
     },
     {
       "from": "ISSUED",
       "to": "CLAIMED",
       "actor": "recipient|W07",
-      "precondition": "Token digest matches in constant-time; token is current and unexpired; recipient is derived from verified W02 session and differs from sender; eligibility passes; W06 claim-audit acknowledgement is durable; one expected-version CAS winner atomically binds beneficiary and writes exactly one Grant outbox item."
+      "precondition": "Token digest matches in constant-time; token is current and unexpired; recipient is derived from verified W02 session and differs from sender; eligibility passes; one expected-version CAS winner atomically binds beneficiary, writes exactly one Grant outbox item and appends the lifecycle event with deterministic audit event ID; W06 durable receipt must be confirmed before claim success is returned, and the Grant outbox must independently confirm/replay the same W06 receipt before Grant creation."
     },
     {
       "from": "ISSUED",
       "to": "EXPIRED",
       "actor": "system|W07",
-      "precondition": "Database time is at or after claimExpiresAt; no beneficiary or Grant exists; expected-version CAS succeeds.; W06 expiry-audit acknowledgement is durable."
+      "precondition": "Database time is at or after claimExpiresAt; no beneficiary or Grant exists; expected-version CAS and append-only event commit; W06 durable receipt must be confirmed before expiry is reported as fully reconciled."
     },
     {
       "from": "ISSUED",
       "to": "REFUNDED",
       "actor": "system|W07",
-      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; no claim winner exists; expected-version CAS succeeds.; W06 refund-audit acknowledgement is durable."
+      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; no claim winner exists; expected-version CAS and append-only event commit; W06 durable receipt must be confirmed before refund is reported as fully reconciled."
     },
     {
       "from": "CLAIMED",
       "to": "REVOKED",
       "actor": "system|W07",
-      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; W07 revokes only the exact source-scoped GIFT_REDEMPTION Grant; revocation is durably confirmed; expected-version CAS succeeds.; W06 revoke-audit acknowledgement is durable before the gift terminal transition (the exact Grant revocation must also be durable)."
+      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; W07 durably revokes only the exact source-scoped GIFT_REDEMPTION Grant; expected-version CAS and append-only event commit; W06 durable receipt must be confirmed before revoke is reported as fully reconciled."
     }
   ],
   "x-same-state-mutations": [
@@ -72,7 +72,7 @@
       "state": "ISSUED",
       "action": "ROTATE_CLAIM_TOKEN",
       "actor": "sender|W07",
-      "precondition": "Authenticated sender ownership; gift remains unclaimed and unexpired; W06 audit acknowledgement; invalidate old digest, increment token version and aggregate version, return replacement raw token exactly once."
+      "precondition": "Authenticated sender ownership; gift remains unclaimed and unexpired; W07 atomically invalidates old digest, writes replacement digest and version, and appends event with deterministic audit event ID; W06 durable receipt is required before the replacement raw token is disclosed. If audit acknowledgement fails, do not disclose the token; same-key replay never re-discloses it, and sender must use a new key to rotate again."
     }
   ],
   "x-forbidden": [
@@ -123,8 +123,11 @@
     "Token rotation is permitted only while ISSUED and invalidates the previous digest atomically.",
     "Every accepted lifecycle or token-rotation mutation increments version exactly once.",
     "Refund after claim cannot mark the gift REVOKED until the exact Grant revocation is durably confirmed.",
-    "Gift creation, issue, claim, expiry, refund, revoke and token rotation require a matching durable W06 audit receipt before public mutation success; audit failure cannot be reported as success.",
-    "A terminal unpaid finance order must not issue or claim a gift; the exact gift state/retention treatment for failed/cancelled/expired payment attempts remains an explicit product/state-machine owner decision before runtime."
+    "Gift creation, issue, claim, expiry, refund, revoke and token rotation append a durable lifecycle event with a deterministic audit event ID; W06 acknowledgement is required before public success/disclosure, not before the authoritative state transaction.",
+    "A terminal unpaid finance order must not issue or claim a gift; the exact gift state/retention treatment for failed/cancelled/expired payment attempts remains an explicit product/state-machine owner decision before runtime.",
+    "W07 retries W06 audit persistence idempotently using the same event ID after an uncertain result; audit failure never rolls back an already committed authoritative gift state and never produces a public success response.",
+    "The Grant outbox consumer must confirm or replay the exact claim W06 audit receipt before invoking createEntitlementGrant; a pending or unconfirmed claim audit blocks Grant fulfillment.",
+    "Initial purchase and token-rotation responses disclose raw token only after the corresponding W06 audit receipt is durable; a lost or failed response never causes same-key replay to disclose raw token again."
   ],
   "reconciliation": {
     "sourceRefs": [
