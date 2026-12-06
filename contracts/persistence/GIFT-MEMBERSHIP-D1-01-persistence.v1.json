@@ -445,7 +445,8 @@
         "Never store raw token, full token URL or recipient private profile data.",
         "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL; same digest and same request_fingerprint replays, conflicting fingerprint rejects.",
         "payload_json is validated against the event-specific schema and contains only the allowlisted opaque references, state/version and timestamps; raw claim token, token digest, token key material, payment credentials and private profile fields are forbidden.",
-        "Do not add a GIN index for payload_json; event history is queried by gift_id/gift_version and JSON search is not a runtime requirement."
+        "Do not add a GIN index for payload_json; event history is queried by gift_id/gift_version and JSON search is not a runtime requirement.",
+        "For protected event types membership.gift.created, issued, claimed, claim_token_rotated, expired, refunded and revoked, audit_event_id is the deterministic W06 event identity allocated before the W07 transaction commits; W07 retries the same W06 write until the durable receipt is confirmed. Operational grant_fulfilled/reconciliation_required events may omit it."
       ],
       "indexes": [
         "UNIQUE(gift_id,gift_version)",
