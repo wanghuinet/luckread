@@ -242,10 +242,10 @@ export async function listMembershipGiftsForActor(
    grant_id:string|null;created_at:string;updated_at:string
   }>(
    "SELECT gift_id,order_id,status,plan_id,duration_days,purchaser_id,recipient_id,"+
-   "CASE WHEN claim_expires_at IS NULL THEN NULL ELSE to_char(claim_expires_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') END AS claim_expires_at,"+
-   "CASE WHEN claimed_at IS NULL THEN NULL ELSE to_char(claimed_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') END AS claimed_at,"+
-   "grant_id,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') AS created_at,"+
-   "to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') AS updated_at "+
+   "CASE WHEN claim_expires_at IS NULL THEN NULL ELSE to_char(claim_expires_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') END AS claim_expires_at,"+
+   "CASE WHEN claimed_at IS NULL THEN NULL ELSE to_char(claimed_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') END AS claimed_at,"+
+   "grant_id,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS created_at,"+
+   "to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS updated_at "+
    "FROM membership_gifts WHERE (purchaser_id=$1 OR recipient_id=$1) AND ($2::text IS NULL OR gift_id<$2) "+
    "ORDER BY gift_id DESC LIMIT $3",
    [input.actorId,input.cursor??null,input.limit+1])
