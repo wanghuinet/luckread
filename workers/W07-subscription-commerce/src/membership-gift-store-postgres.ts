@@ -301,8 +301,9 @@ export async function requeueDeadMembershipGiftGrantOutbox(
  try{
   await c.query('BEGIN');tx=true
   const picked=await c.query<{outbox_id:string}>(
-   "SELECT outbox_id FROM membership_gift_grant_outbox WHERE state='DEAD' "+
-   "ORDER BY updated_at,outbox_id LIMIT $1 FOR UPDATE SKIP LOCKED",[limit])
+   "SELECT o.outbox_id FROM membership_gift_grant_outbox o JOIN membership_gifts g ON g.gift_id=o.gift_id "+
+   "WHERE o.state='DEAD' AND g.status='CLAIMED' "+
+   "ORDER BY o.updated_at,o.outbox_id LIMIT $1 FOR UPDATE OF o SKIP LOCKED",[limit])
   for(const item of picked.rows){
    await c.query(
     "UPDATE membership_gift_grant_outbox SET state='PENDING',attempts=0,available_at=$1::timestamptz,"+
