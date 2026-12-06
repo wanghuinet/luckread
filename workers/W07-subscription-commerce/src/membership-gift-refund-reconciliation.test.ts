@@ -40,6 +40,14 @@ function claimedMembership(outboxState:'PENDING'|'DEAD'|'DELIVERED',grantExists:
  return {pool:{connect:vi.fn(async()=>client),query:vi.fn(handler)} as unknown as W07WebhookPostgresPool,calls}
 }
 describe('W07 gift refund reconciliation',()=>{
+ it('binds the refund payment to the same order and customer before touching gift state',async()=>{
+  const financePool=finance({membershipGift:{version:1}})
+  await reconcileSucceededMembershipGiftRefund(financePool,membership().pool,'ref_12345678901234567890123456','merchant_1',NOW)
+  expect(financePool.query).toHaveBeenCalledWith(
+   expect.stringContaining('p.order_id=r.order_id AND p.customer_id=r.customer_id'),
+   expect.any(Array),
+  )
+ })
  it('does not change gift state for an ordinary membership refund',async()=>{
   const result=await reconcileSucceededMembershipGiftRefund(finance({planId:'plan_1'}),membership().pool,'ref_12345678901234567890123456','merchant_1',NOW)
   expect(result).toMatchObject({outcome:'NOT_GIFT',grantRevoked:false})
