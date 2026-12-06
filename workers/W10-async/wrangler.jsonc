@@ -5,7 +5,8 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": false,
   "vars": {
-    "MEMBERSHIP_RENEWAL_ENABLED": "false"
+    "MEMBERSHIP_RENEWAL_ENABLED": "false",
+    "MEMBERSHIP_GIFT_GRANT_ENABLED": "false"
   },
   "services": [
     {
@@ -18,6 +19,12 @@
       "name": "luckread-membership-renewal",
       "binding": "MEMBERSHIP_RENEWAL_WORKFLOW",
       "class_name": "MembershipRenewalWorkflow",
+      "schedules": ["* * * * *"]
+    },
+    {
+      "name": "luckread-membership-gift-grant",
+      "binding": "MEMBERSHIP_GIFT_GRANT_WORKFLOW",
+      "class_name": "MembershipGiftGrantWorkflow",
       "schedules": ["* * * * *"]
     }
   ]
