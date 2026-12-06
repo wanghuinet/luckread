@@ -62,7 +62,7 @@ export async function POST(request:Request):Promise<Response>{
    request,pathname:'/commerce/membership-gifts/claim',method:'POST',principal,body,
   })
   if(!response.ok)return response
-  const value:unknown=await response.clone().json().catch(()=>null)
+  const value:unknown=await response.clone().json().catch(():null=>null)
   const data=value&&typeof value==='object'&&!Array.isArray(value)
    ?(value as {data?:unknown}).data:undefined
   if(!data||typeof data!=='object'||Array.isArray(data)||
