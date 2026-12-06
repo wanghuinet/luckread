@@ -450,7 +450,7 @@ The mapping preserves the existing split authority: finance facts in D1-04, gift
 **Disposition unchanged:** source reuse boundaries are now documented; no W07 runtime code or DDL was changed; MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains `FALSE`.
 
 
-## 25. Canonical event registry and W06 route evidence — 2026-12-06
+## 31. Canonical event registry and W06 route evidence — 2026-12-06
 
 The repository's executable canonical domain-event registration input is `contracts/events/domain-completion.v1.json`, validated by `scripts/contract-ci.mjs`. It currently contains existing domain events and AUTH-007 MFA events, but no MON-012 gift events. The membership naming convention is documented in `docs/112-MEMBERSHIP-EVENT-CONTRACT-v1.0.md`. Therefore, MON-012 `membership.gift.*` names are correctly aligned candidates but remain unregistered; event catalog owner admission and an explicit domain-completion registry change are required before runtime.
 
