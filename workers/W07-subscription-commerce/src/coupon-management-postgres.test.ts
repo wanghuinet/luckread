@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import {
   createCouponDefinition,
+  listOwnCouponDefinitions,
   publishCouponDefinition,
   type CouponDefinitionInput,
 } from './coupon-management-postgres.js'
@@ -73,6 +74,36 @@ const audit = {
 }
 
 describe('Phase 5B coupon definition management', () => {
+  it('lists only the requested creator coupons without exposing code material', async () => {
+    const id = 'cpc_' + '9'.repeat(32)
+    const db = makePool((sql, values) => {
+      if (sql.includes('FROM coupon_definitions d JOIN coupon_versions')) {
+        expect(sql).toContain("d.issuer_type='CREATOR' AND d.issuer_id=$1")
+        expect(sql).toContain('LIMIT $2')
+        expect(values).toEqual(['creator_rehearsal', 20])
+        return { rows: [definitionRow(id)] }
+      }
+      return { rowCount: 1 }
+    })
+    const result = await listOwnCouponDefinitions(db.pool, 'creator_rehearsal', 20)
+    expect(result).toHaveLength(1)
+    expect(result[0]).toMatchObject({
+      couponId: id,
+      issuerId: 'creator_rehearsal',
+      code: null,
+      codeAvailableOnce: false,
+      status: 'DRAFT',
+    })
+    expect(JSON.stringify(result)).not.toMatch(/LR[A-F0-9]{48}/)
+  })
+
+  it('rejects an unbounded coupon list limit before opening a database connection', async () => {
+    const db = makePool(() => ({ rows: [], rowCount: 1 }))
+    await expect(listOwnCouponDefinitions(db.pool, 'creator_rehearsal', 500))
+      .rejects.toBeInstanceOf(CouponReservationError)
+    expect(db.client.release).not.toHaveBeenCalled()
+  })
+
   it('creates a draft with a one-time high-entropy code and stores only its digest', async () => {
     let couponId = ''
     const db = makePool((sql, values) => {

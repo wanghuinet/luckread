@@ -3,6 +3,7 @@ import React from 'react'
 
 import CreatorLanguageToggle from './CreatorLanguageToggle'
 import CreatorMembershipPlans from './CreatorMembershipPlans'
+import CreatorCoupons from './CreatorCoupons'
 
 import CreatorContentList from '../../(payload)/v1beta/CreatorContentList'
 import CreatorCenterAssistant from '../../(payload)/v1beta/CreatorCenterAssistant'
@@ -50,6 +51,7 @@ const navigationByLocale: Record<StudioLocale, {
       { label: '审核与发布', href: '#quality', icon: 'fa-shield-halved' },
       { label: '素材库', href: '#assets', icon: 'fa-photo-film' },
       { label: '会员方案', href: '#membership-plans', icon: 'fa-gem' },
+      { label: '优惠券', href: '#creator-coupons', icon: 'fa-ticket' },
     ],
     operate: [
       { label: '粉丝与关注', href: '#audience', icon: 'fa-users' },
@@ -76,6 +78,7 @@ const navigationByLocale: Record<StudioLocale, {
       { label: 'Review & publish', href: '#quality', icon: 'fa-shield-halved' },
       { label: 'Media library', href: '#assets', icon: 'fa-photo-film' },
       { label: 'Membership plans', href: '#membership-plans', icon: 'fa-gem' },
+      { label: 'Coupons', href: '#creator-coupons', icon: 'fa-ticket' },
     ],
     operate: [
       { label: 'Audience', href: '#audience', icon: 'fa-users' },
@@ -341,7 +344,7 @@ export function CreatorStudio({
 
               {adminMode ? <CreatorModerationQueue /> : null}
 
-              {!adminMode ? <CreatorMembershipPlans locale={locale} /> : null}
+              {!adminMode ? <><CreatorMembershipPlans locale={locale} /><CreatorCoupons locale={locale} /></> : null}
 
               <CreatorAudienceSummary userId={String(userId)} loginPath={adminMode ? '/admin/login' : '/login'} />
 

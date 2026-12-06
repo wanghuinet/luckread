@@ -15,7 +15,7 @@ const errorResponse = (status: number, code: string, message: string) =>
 async function authorizeCouponPermission(
   request: Request,
   principalUserId: string,
-  action: 'coupon.create.own',
+  action: 'coupon.create.own' | 'coupon.read.own',
 ): Promise<Response | null> {
   const headers = new Headers(request.headers)
   headers.delete('host')
@@ -170,6 +170,57 @@ async function couponIdentityFromIdempotencyKey(principalId: string, key: string
   )
   const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
   return 'cpc_' + hex.slice(0, 32)
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const principal = await resolveCookieSubscriptionPrincipal(request)
+    if (principal instanceof Response) return principal
+    const denied = await authorizeCouponPermission(request, principal.userId, 'coupon.read.own')
+    if (denied) return denied
+    const creatorId = await resolveActiveCreatorId(request)
+    if (creatorId instanceof Response) return creatorId
+    const url = new URL(request.url)
+    if ([...url.searchParams.keys()].some((key) => key !== 'limit') ||
+        (url.searchParams.has('limit') && url.searchParams.get('limit') !== '50')) {
+      return errorResponse(400, 'VALIDATION_FAILED', 'Coupon list query is invalid')
+    }
+    const response = await callW07Subscription({
+      request,
+      pathname: '/commerce/coupons?limit=50',
+      method: 'GET',
+      principal,
+      verifiedCreatorId: creatorId,
+    })
+    if (!response.ok) return response
+    const value: unknown = await response.clone().json().catch((): null => null)
+    const data = value && typeof value === 'object' && !Array.isArray(value)
+      ? (value as { data?: unknown }).data
+      : null
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        !Array.isArray((data as { items?: unknown }).items) ||
+        (data as { items: unknown[] }).items.length > 50 ||
+        (data as { items: unknown[] }).items.some((item) => {
+          if (!item || typeof item !== 'object' || Array.isArray(item)) return true
+          const coupon = item as Record<string, unknown>
+          return typeof coupon.couponId !== 'string' || !/^cpc_[a-f0-9]{32}$/.test(coupon.couponId) ||
+            coupon.issuerType !== 'CREATOR' || coupon.issuerId !== creatorId ||
+            !Number.isSafeInteger(coupon.version) || !Number.isSafeInteger(coupon.definitionVersion) ||
+            !['DRAFT', 'PUBLISHED', 'SUSPENDED', 'EXPIRED', 'REVOKED'].includes(String(coupon.status)) ||
+            !['MEMBERSHIP_PLAN', 'SINGLE_ARTICLE'].includes(String(coupon.productType)) ||
+            typeof coupon.scopeRef !== 'string' || typeof coupon.currency !== 'string' ||
+            !['FIXED_AMOUNT', 'PERCENT_BPS'].includes(String(coupon.discountMethod)) ||
+            !Number.isSafeInteger(coupon.discountValue) || typeof coupon.startsAt !== 'string' ||
+            typeof coupon.endsAt !== 'string' || coupon.code !== null
+        })) {
+      return errorResponse(503, 'COUPON_RESPONSE_INVALID', 'Coupon list could not be verified')
+    }
+    return response
+  } catch (error) {
+    if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
+    if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Coupon service unavailable')
+  }
 }
 
 export async function POST(request: Request): Promise<Response> {

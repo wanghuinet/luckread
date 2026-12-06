@@ -6435,6 +6435,28 @@ paths:
           description: Discovery-only operation; detailed response contract remains to be closed.
 
   /commerce/coupons:
+    get:
+      tags: [Commerce]
+      summary: List creator-owned coupons
+      operationId: listOwnCoupons
+      description: Requires coupon.read.own. Returns at most 50 newest creator-owned coupon definitions; one-time coupon codes are never returned.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, enum: [50], default: 50 }
+      responses:
+        '200':
+          description: Creator-owned coupon definitions without raw coupon codes.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CouponListEnvelope' }
+        '400': { $ref: '#/components/responses/ClientError' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     post:
       tags: [Commerce]
       summary: Create a creator-owned coupon
@@ -6797,6 +6819,46 @@ components:
       required: [expectedVersion]
       properties:
         expectedVersion: { type: integer, minimum: 1 }
+    CouponListEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, requestId]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [items, hasMore]
+          properties:
+            items:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required: [couponId, issuerType, issuerId, version, definitionVersion, status, productType, scopeRef, currency, discountMethod, discountValue, minimumSubtotalMinor, maximumRedemptions, perBuyerLimit, startsAt, endsAt, refundPolicy, code, codeAvailableOnce, replayed]
+                properties:
+                  couponId: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
+                  issuerType: { type: string, const: CREATOR }
+                  issuerId: { type: string, minLength: 1, maxLength: 256 }
+                  version: { type: integer, minimum: 1 }
+                  definitionVersion: { type: integer, minimum: 1 }
+                  status: { type: string, enum: [DRAFT, PUBLISHED, SUSPENDED, EXPIRED, REVOKED] }
+                  productType: { type: string, enum: [MEMBERSHIP_PLAN, SINGLE_ARTICLE] }
+                  scopeRef: { type: string, minLength: 1, maxLength: 256 }
+                  currency: { type: string, pattern: '^[A-Z]{3}$' }
+                  discountMethod: { type: string, enum: [FIXED_AMOUNT, PERCENT_BPS] }
+                  discountValue: { type: integer, minimum: 1 }
+                  minimumSubtotalMinor: { type: integer, minimum: 0 }
+                  maximumRedemptions: { type: [integer, 'null'], minimum: 1 }
+                  perBuyerLimit: { type: integer, minimum: 1 }
+                  startsAt: { type: string, format: date-time }
+                  endsAt: { type: string, format: date-time }
+                  refundPolicy: { type: string, const: NO_RESTORE }
+                  code: { type: ['null'], const: null }
+                  codeAvailableOnce: { type: boolean, const: false }
+                  replayed: { type: boolean }
+            hasMore: { type: boolean, const: false }
+        requestId: { type: string, minLength: 1 }
     CouponDefinitionEnvelope:
       type: object
       additionalProperties: false
