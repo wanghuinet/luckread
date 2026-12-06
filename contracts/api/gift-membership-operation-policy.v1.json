@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/api/gift-membership-operation-policy.v1.json",
+  "title": "MON-012 Gift Membership API Operation Proposal",
+  "version": "1.0.0",
+  "featureId": "MON-012",
+  "status": "PROPOSED_NOT_OPENAPI_BOUND",
+  "implementationAuthorization": false,
+  "purpose": "Propose the W01 public adapter surface for the contracted Phase 5C sender and recipient journeys. Candidate operation IDs and paths are not canonical until reviewed and added to OpenAPI and the feature API operation registry.",
+  "operations": [
+    {
+      "operationId": "createGiftMembership",
+      "method": "POST",
+      "path": "/v1/memberships/gifts",
+      "owner": "W01",
+      "lifecycleAuthority": "W07",
+      "auth": {
+        "required": true,
+        "principal": "W02 verified session",
+        "permission": "PROPOSED gift.create",
+        "scope": "self"
+      },
+      "request": {
+        "required": [
+          "planId",
+          "planVersion"
+        ],
+        "headers": {
+          "Idempotency-Key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          }
+        },
+        "serverOwned": [
+          "senderSubjectId",
+          "creatorId",
+          "price",
+          "currency",
+          "billingInterval",
+          "recipientId",
+          "giftState",
+          "orderId",
+          "claimToken"
+        ]
+      },
+      "success": {
+        "status": 201,
+        "idempotent": true,
+        "rawClaimTokenReturnedOnce": true
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "RESOURCE_NOT_FOUND",
+        "INVALID_STATE",
+        "VALIDATION_FAILED",
+        "RATE_LIMITED",
+        "CONFLICT"
+      ]
+    },
+    {
+      "operationId": "listOwnGiftMemberships",
+      "method": "GET",
+      "path": "/v1/memberships/gifts",
+      "owner": "W01",
+      "lifecycleAuthority": "W07",
+      "auth": {
+        "required": true,
+        "principal": "W02 verified session",
+        "permission": "PROPOSED gift.read",
+        "scope": "sender-self"
+      },
+      "request": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 512
+          }
+        }
+      },
+      "success": {
+        "status": 200,
+        "bounded": true
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "VALIDATION_FAILED",
+        "RATE_LIMITED"
+      ]
+    },
+    {
+      "operationId": "getOwnGiftMembership",
+      "method": "GET",
+      "path": "/v1/memberships/gifts/{giftId}",
+      "owner": "W01",
+      "lifecycleAuthority": "W07",
+      "auth": {
+        "required": true,
+        "principal": "W02 verified session",
+        "permission": "PROPOSED gift.read",
+        "scope": "sender-self"
+      },
+      "success": {
+        "status": 200
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "RESOURCE_NOT_FOUND"
+      ]
+    },
+    {
+      "operationId": "rotateOwnGiftClaimToken",
+      "method": "POST",
+      "path": "/v1/memberships/gifts/{giftId}/claim-token/rotate",
+      "owner": "W01",
+      "lifecycleAuthority": "W07",
+      "auth": {
+        "required": true,
+        "principal": "W02 verified session",
+        "permission": "PROPOSED gift.token.rotate",
+        "scope": "sender-self"
+      },
+      "request": {
+        "headers": {
+          "Idempotency-Key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          },
+          "If-Match": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        }
+      },
+      "success": {
+        "status": 200,
+        "idempotent": true,
+        "rawClaimTokenReturnedOnce": true
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "RESOURCE_NOT_FOUND",
+        "PRECONDITION_REQUIRED",
+        "PRECONDITION_FAILED",
+        "INVALID_STATE",
+        "RATE_LIMITED",
+        "CONFLICT"
+      ],
+      "concurrency": {
+        "strategy": "ETAG_COMPARE_AND_SWAP"
+      }
+    },
+    {
+      "operationId": "claimGiftMembership",
+      "method": "POST",
+      "path": "/v1/memberships/gifts/claim",
+      "owner": "W01",
+      "lifecycleAuthority": "W07",
+      "auth": {
+        "required": true,
+        "principal": "W02 verified session",
+        "permission": "PROPOSED gift.claim",
+        "scope": "recipient-self"
+      },
+      "request": {
+        "required": [
+          "claimToken"
+        ],
+        "headers": {
+          "Idempotency-Key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          }
+        },
+        "serverOwned": [
+          "beneficiaryId",
+          "claimedAt",
+          "grantId"
+        ]
+      },
+      "success": {
+        "status": 200,
+        "idempotent": true
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "RESOURCE_NOT_FOUND",
+        "INVALID_STATE",
+        "VALIDATION_FAILED",
+        "RATE_LIMITED",
+        "CONFLICT"
+      ],
+      "concurrency": {
+        "strategy": "ATOMIC_SINGLE_WINNER_CAS"
+      },
+      "privacy": {
+        "unknownTokenAndIneligibleGiftUseNonEnumeratingResponse": true,
+        "neverDiscloseClaimingRecipient": true
+      }
+    },
+    {
+      "operationId": "listOwnClaimedGiftMemberships",
+      "method": "GET",
+      "path": "/v1/memberships/gifts/claimed",
+      "owner": "W01",
+      "lifecycleAuthority": "W07",
+      "auth": {
+        "required": true,
+        "principal": "W02 verified session",
+        "permission": "PROPOSED gift.read",
+        "scope": "recipient-self"
+      },
+      "request": {
+        "query": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20
+          },
+          "cursor": {
+            "type": "string",
+            "maxLength": 512
+          }
+        }
+      },
+      "success": {
+        "status": 200,
+        "bounded": true
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "VALIDATION_FAILED",
+        "RATE_LIMITED"
+      ]
+    }
+  ],
+  "globalInvariants": [
+    "All clients use W01; clients never call W07 or Neon directly.",
+    "W02 verified session is the sole sender and recipient principal source; client-supplied subject IDs are rejected or ignored.",
+    "W07 reloads canonical plan and price; clients cannot write price, currency, seller, duration, beneficiary, order or Grant facts.",
+    "Raw claim token is returned only on initial issue or explicit token rotation and is never persisted, logged, traced, audited or included in notifications.",
+    "Sender cannot claim own gift; gift-of-gift and multi-quantity are excluded.",
+    "Claim is one atomic winner; claim retry by same recipient and semantic idempotency key returns original result.",
+    "Gift claim and Grant outbox are committed in the same D1-01 transaction; Grant issuance uses existing W07 createEntitlementGrant authority.",
+    "Order, payment and refund facts remain owned by existing D1-04; no cross-database transaction or foreign key.",
+    "Protected mutations require W06 audit acknowledgement; W10 notification is best-effort and cannot roll back lifecycle state.",
+    "No public endpoint exposes internal W07 reconciliation, expiry, refund or revoke commands."
+  ],
+  "greenEvidence": {
+    "openapi": "required",
+    "apiInventory": "required",
+    "featureOperationRegistry": "required",
+    "dto": "required",
+    "permission": "required",
+    "principalBinding": "required",
+    "state": "required",
+    "idempotency": "required",
+    "antiAbuse": "required",
+    "audit": "required",
+    "securityE2E": "required"
+  },
+  "statusNote": "Candidate contract only. Do not register as MAPPED, add runtime routes, or enable implementation until canonical review and admission."
+}
