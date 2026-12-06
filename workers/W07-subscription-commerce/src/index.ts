@@ -267,10 +267,13 @@ export default {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
         try {
+          const claimToken = (input as Record<string, unknown>).claimToken as string
+          const grantKeyDigest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(recipientId + ':' + idempotencyKey + ':' + claimToken))
+          const stableGrantId = 'giftgrant_' + Array.from(new Uint8Array(grantKeyDigest)).map(value => value.toString(16).padStart(2, '0')).join('')
           const result = await claimMembershipGift(getW07MembershipPostgresPool(runtimeEnv), {
-            claimToken: (input as Record<string, unknown>).claimToken as string,
+            claimToken,
             recipientId,
-            grantId: 'giftgrant_' + crypto.randomUUID().replaceAll('-', ''),
+            grantId: stableGrantId,
             idempotencyKey,
             correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
             now: new Date().toISOString(),
