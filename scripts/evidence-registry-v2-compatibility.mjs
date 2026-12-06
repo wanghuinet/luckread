@@ -198,6 +198,11 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
           if (!shaPattern.test(execution.testedSourceCommitSha || '')) {
             add(`${label}: execution.testedSourceCommitSha must be 40 lowercase hex chars`)
           }
+          if (shaPattern.test(record.commitSha || '') &&
+              shaPattern.test(execution.testedSourceCommitSha || '') &&
+              record.commitSha !== execution.testedSourceCommitSha) {
+            add(`${label}: commitSha must equal execution.testedSourceCommitSha for executable evidence`)
+          }
           const environmentClasses = new Set([
             'LOCAL_UNIT', 'LOCAL_WORKER_LOCAL_D1', 'LOCAL_WORKER_REMOTE_D1',
             'CONTROLLED_REMOTE_D1', 'DEPLOYED_WORKER', 'LIVE_API',
