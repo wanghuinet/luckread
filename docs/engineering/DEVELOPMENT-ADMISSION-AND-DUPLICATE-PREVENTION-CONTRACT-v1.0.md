@@ -108,12 +108,19 @@ The following automation is required, but must be introduced incrementally and m
 - This is a governance requirement, not yet an automated semantic duplicate detector.
 
 **Stage B — Cheap deterministic preflight**
-- Add one read-only PR preflight that records base/head SHAs and changed paths.
-- Check required admission fields in the PR body.
-- Detect duplicate declarations for stable identifiers such as `operationId`, DTO IDs, feature IDs and migration IDs using existing registries/validators where available.
-- Report likely overlapping changed paths against open PRs and recent merges as warnings for human review; path overlap alone must not fail when the change is a legitimate extension.
-- Run once per PR update with PR-scoped concurrency. Do not trigger all app/Worker suites from this preflight.
-
+- One read-only PR preflight records exact base/head SHAs and changed paths.
+- The preflight checks required admission fields for implementation PRs.
+- It compares a bounded sample of up to 10 other open PRs and up to 10 recently merged PRs from the last 14 days. Separate quotas prevent a busy open-PR queue from crowding merged evidence out of the sample.
+- Exact changed-path overlap is advisory and requires human review; it is never an automatic duplicate verdict or automatic failure.
+- Stable identifiers are checked by the existing deterministic validators, not by a second regex-only validator:
+  - API operation IDs and route/method collisions: existing API contract/OpenAPI validation.
+  - DTO IDs and their operation/feature references: `scripts/verify-dto-registry-integrity.mjs`.
+  - Feature-ID alignment: `scripts/verify-governance-feature-id-alignment.mjs` for its explicitly governed feature set; it is not a repository-wide uniqueness proof.
+  - Migration IDs and ordering: `scripts/neon/d1-01-migration-manifest.mjs` for the D1-01 manifest; it is not a global migration-ID registry.
+- Existing validators remain the authority and must run through their owning workflow when their source inputs change. This lightweight preflight does not duplicate those scans or claim to provide repository-wide semantic duplicate detection.
+- Run once per PR update with PR-scoped concurrency. Do not trigger all App/Worker suites from this preflight.
+- Coverage limitation: identifiers outside the canonical registries above, DTO/feature records not covered by those validators, and semantic duplicates across different paths remain a Stage C gap.
+ 
 **Stage C — Semantic coverage**
 - Extend existing validators rather than creating duplicate validators.
 - Build explicit feature-to-contract-to-API-to-DTO-to-entity/persistence-to-runtime-to-test/evidence links.
