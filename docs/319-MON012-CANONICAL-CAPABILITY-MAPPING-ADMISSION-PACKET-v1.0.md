@@ -222,3 +222,17 @@ W01 is the only public route adapter; W02's existing verified session resolution
 4. Prove the W07 Grant create/revoke retry semantics under concurrent duplicate outbox delivery using the existing Grant API and database uniqueness constraints.
 
 This section records source evidence and required reuse. It does not assert the missing gift routes, permission IDs, audit actions or transport guards already exist. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
+
+
+## 15. W07 internal transport guard confirmed — 2026-12-06
+
+Follow-up inspection of `workers/W07-subscription-commerce/src/index.ts` confirms the existing generic internal guard used by W07 routes:
+
+- `requireTransport(request, 'W01')` requires the exact caller marker, transport version `1.0` and a non-empty correlation ID.
+- `requirePrincipal(request)` invokes that transport guard and validates the forwarded principal user ID.
+- Existing W01-origin internal handlers reject browser `Authorization` and `Cookie` headers, then require the validated principal and (where required) the L0–L8 layer.
+- The existing W03 entitlement-decision endpoint explicitly expects caller `W03`, demonstrating caller-specific transport allowlisting rather than a generic public route.
+
+Therefore the W01→W07 trust boundary already has a reusable transport guard. Any future gift handler must invoke the W01-specific guard, reject browser credentials at the internal boundary, validate the W02-derived principal, enforce layer and gift-specific ownership/permission checks, and apply existing W07 rate limiting. Merely forwarding `X-LuckRead-Caller` from an untrusted public request is prohibited; W01 must construct the internal request as the existing client does.
+
+The generic guard does not replace W08 permission checks, sender/recipient ownership checks, W06 audit receipts or idempotency/CAS. No new transport implementation or runtime route is added in this mapping slice.
