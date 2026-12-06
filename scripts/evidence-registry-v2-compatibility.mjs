@@ -57,7 +57,21 @@ const executableEvidenceKinds = new Set([
 const activeStatuses = new Set(['ACTIVE', 'VERIFIED'])
 const results = new Set(['PASS', 'FAIL', 'BLOCKED', 'NOT_APPLICABLE'])
 const shaPattern = /^[0-9a-f]{40}$/
-const isValidDateTime = (value) => typeof value === 'string' && !Number.isNaN(Date.parse(value))
+function isValidDateTime(value) {
+  if (typeof value !== 'string') return false
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d+)?(Z|([+-])(\\d{2}):(\\d{2}))$/.exec(value)
+  if (!match) return false
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, , , offsetHourText, offsetMinuteText] = match
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText)
+  const hour = Number(hourText), minute = Number(minuteText), second = Number(secondText)
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const monthDays = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  if (month < 1 || month > 12 || day < 1 || day > monthDays[month - 1]) return false
+  if (hour > 23 || minute > 59 || second > 59) return false
+  if (offsetHourText !== undefined &&
+      (Number(offsetHourText) > 23 || Number(offsetMinuteText) > 59)) return false
+  return true
+}
 
 export function isExecutableEvidenceKind(kind) {
   return executableEvidenceKinds.has(kind)
