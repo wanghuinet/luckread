@@ -85,9 +85,9 @@ export async function confirmMembershipGiftPaymentForVerifiedPayment(
  if(payment.payment_status!=='succeeded'||!Number.isSafeInteger(amount)||amount<1||amount!==total||
    payment.payment_currency!==payment.order_currency||!/^[A-Z]{3}$/.test(payment.order_currency))
   throw new GiftMembershipStoreError('CONFLICT',409)
- const orderLines=await financePool.query<{item_ref:string;item_type:string;item_snapshot_json:string}>(
-  'SELECT item_ref,item_type,item_snapshot_json FROM order_lines WHERE order_id=$1 ORDER BY order_line_id',[payment.order_id])
- if(orderLines.rows.length!==1||orderLines.rows[0]!.item_type!=='MEMBERSHIP_PLAN')return false
+ const orderLines=await financePool.query<{item_ref:string;item_version:string|number;item_type:string;quantity:string;item_snapshot_json:string}>(
+  'SELECT item_ref,item_version,item_type,quantity::text AS quantity,item_snapshot_json FROM order_lines WHERE order_id=$1 ORDER BY order_line_id',[payment.order_id])
+ if(orderLines.rows.length!==1||orderLines.rows[0]!.item_type!=='MEMBERSHIP_PLAN'||orderLines.rows[0]!.quantity!=='1')return false
  let snapshot:unknown
  try{snapshot=JSON.parse(orderLines.rows[0]!.item_snapshot_json) as unknown}catch{throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
  const giftMarker=snapshot&&typeof snapshot==='object'&&!Array.isArray(snapshot)
@@ -95,11 +95,22 @@ export async function confirmMembershipGiftPaymentForVerifiedPayment(
  if(giftMarker===undefined)return false
  if(!giftMarker||typeof giftMarker!=='object'||Array.isArray(giftMarker)||(giftMarker as Record<string,unknown>).version!==1)
   throw new GiftMembershipStoreError('CONFLICT',409)
+ const snapshotRecord=snapshot as Record<string,unknown>
+ const snapshotPlanVersion=Number(orderLines.rows[0]!.item_version)
+ if(snapshotRecord.planId!==orderLines.rows[0]!.item_ref||
+   !Number.isSafeInteger(snapshotPlanVersion)||snapshotPlanVersion<1||
+   snapshotRecord.planVersion!==snapshotPlanVersion||
+   typeof snapshotRecord.creatorId!=='string'||snapshotRecord.sellerRole!=='CREATOR'||
+   snapshotRecord.sellerId!==snapshotRecord.creatorId||snapshotRecord.offerKind!=='STANDARD'||
+   snapshotRecord.trialPeriodDays!==0||
+   (snapshotRecord.billingInterval!=='MONTHLY'&&snapshotRecord.billingInterval!=='YEARLY'))
+  throw new GiftMembershipStoreError('CONFLICT',409)
  const membershipPool=getMembershipPool()
  if(!membershipPool)throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
- const gifts=await membershipPool.query<{gift_id:string;plan_id:string;status:string}>(
-  'SELECT gift_id,plan_id,status FROM membership_gifts WHERE order_id=$1 AND purchaser_id=$2',[payment.order_id,payment.customer_id])
- if(gifts.rows.length!==1||gifts.rows[0]!.plan_id!==orderLines.rows[0]!.item_ref)
+ const gifts=await membershipPool.query<{gift_id:string;plan_id:string;plan_version:number|string;owner_id:string;status:string}>(
+  'SELECT gift_id,plan_id,plan_version,owner_id,status FROM membership_gifts WHERE order_id=$1 AND purchaser_id=$2',[payment.order_id,payment.customer_id])
+ if(gifts.rows.length!==1||gifts.rows[0]!.plan_id!==orderLines.rows[0]!.item_ref||
+   Number(gifts.rows[0]!.plan_version)!==snapshotPlanVersion||gifts.rows[0]!.owner_id!==snapshotRecord.creatorId)
   throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
  await confirmMembershipGiftPayment(membershipPool,{
   giftId:gifts.rows[0]!.gift_id,idempotencyKey:'gift-payment:'+input.paymentId,
