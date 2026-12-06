@@ -71,3 +71,37 @@ This packet establishes a precise, evidence-backed mapping queue. It does not cl
 ## 7. Taxonomy owner decision recorded
 
 The product owner's instruction on 2026-12-06 to continue and resolve the blocker is recorded as the decision to register the hierarchy in Section 3. This decision is intentionally limited to taxonomy, W07 capability ownership, PUBLIC_API exposure and dependencies on existing canonical features. It does not waive the remaining registry, security, lifecycle, test or evidence gates and does not authorize gift runtime implementation.
+
+
+## 8. Gift entity and persistence registration — 2026-12-06
+
+The canonical registry owner has now recorded the first gift lifecycle data model proposal on the MON-012 mapping branch:
+
+- Entity catalog: `ENT-GIFT-MEMBERSHIP` — `PROPOSED`.
+- Field registry: 31 gift-specific fields — all `PROPOSED`.
+- Entity contract: `contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json`.
+- Persistence identity: `PERSISTENCE-MON-012-GIFT-MEMBERSHIP-D1-01` — `DRAFT`.
+- Persistence contract: `contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json`.
+- Feature/entity/persistence registry: MON-012 now references `ENT-GIFT-MEMBERSHIP`, the existing `ENT-ENTITLEMENT-GRANT`, and existing `ENT-ORDER`; record status remains `BLOCKED`.
+
+### Data authority decision
+
+Gift lifecycle, immutable sender/plan snapshot, token digest, beneficiary binding, CAS version, append-only events and Grant fulfillment outbox are assigned to the existing D1-01 Neon membership database under W07. The finance Order, Payment and Refund remain D1-04 authorities. D1-01 holds opaque cross-domain references only. There are no cross-database foreign keys or distributed transactions.
+
+The token raw value is never stored; only a unique digest, token version and optional key identifier are persisted. The outbox is committed with the winning claim transition and is later fulfilled by the existing W07 `createEntitlementGrant` authority using `GIFT_REDEMPTION`.
+
+### Status and remaining blockers
+
+These are canonical **proposals**, not verified physical schema or runtime evidence. The entity and fields remain PROPOSED; persistence identity remains DRAFT; MON-012 remains BLOCKED_NOT_GREEN; capability graph remains NOT_GREEN; implementation authorization remains FALSE.
+
+Still open:
+1. W01 public API operations, canonical OpenAPI and API inventory registration.
+2. Request/response DTO schemas and canonical DTO registry entries.
+3. W01→W07 transport and W02 authenticated-principal binding.
+4. Permission/anti-abuse admission.
+5. Gift state machine and append-only event catalog.
+6. Migration candidate validation and disposable PostgreSQL rehearsal.
+7. W07 runtime, crash recovery, concurrency, refund/claim race and token security tests.
+8. Exact-commit Evidence Registry claims and final mapping admission.
+
+No migration is applied, no runtime code is authorized, and no production gift purchase is enabled by this registration.
