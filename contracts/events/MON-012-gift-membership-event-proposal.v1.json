@@ -39,7 +39,8 @@
         "giftId",
         "opaqueOrderReference",
         "correlationId",
-        "aggregateVersion"
+        "aggregateVersion",
+        "eventSequence"
       ]
     },
     {
@@ -54,7 +55,8 @@
         "opaquePaymentReference",
         "issuedAt",
         "claimExpiresAt",
-        "aggregateVersion"
+        "aggregateVersion",
+        "eventSequence"
       ]
     },
     {
@@ -67,7 +69,8 @@
         "giftId",
         "aggregateVersion",
         "claimedAt",
-        "grantOutboxReference"
+        "grantOutboxReference",
+        "eventSequence"
       ]
     },
     {
@@ -80,7 +83,8 @@
         "giftId",
         "tokenVersion",
         "aggregateVersion",
-        "rotatedAt"
+        "rotatedAt",
+        "eventSequence"
       ]
     },
     {
@@ -92,7 +96,8 @@
       "payload": [
         "giftId",
         "aggregateVersion",
-        "expiredAt"
+        "expiredAt",
+        "eventSequence"
       ]
     },
     {
@@ -106,7 +111,8 @@
         "opaqueOrderReference",
         "opaquePaymentReference",
         "aggregateVersion",
-        "reconciliationReference"
+        "reconciliationReference",
+        "eventSequence"
       ]
     },
     {
@@ -120,7 +126,8 @@
         "grantId",
         "opaqueOrderReference",
         "aggregateVersion",
-        "reconciliationReference"
+        "reconciliationReference",
+        "eventSequence"
       ]
     },
     {
@@ -133,7 +140,8 @@
         "giftId",
         "grantId",
         "aggregateVersion",
-        "fulfilledAt"
+        "fulfilledAt",
+        "eventSequence"
       ]
     },
     {
@@ -146,7 +154,8 @@
         "giftId",
         "reasonCode",
         "aggregateVersion",
-        "correlationId"
+        "correlationId",
+        "eventSequence"
       ]
     }
   ],
@@ -172,5 +181,11 @@
     "rationale": "Aligns with the existing docs/112 membership event namespace (membership.plan.*, membership.subscription.*, membership.entitlement.*).",
     "status": "PROPOSED_PENDING_MEMBERSHIP_EVENT_OWNER_APPROVAL",
     "previousCandidateNames": "gift.membership.* are superseded and must not be registered."
+  },
+  "ordering": {
+    "aggregateVersion": "Monotonic gift aggregate version; increments on each accepted aggregate mutation, including CLAIMED grant-outbox completion.",
+    "eventSequence": "Strictly increasing per-gift append sequence for every event; multiple operational events may share aggregateVersion but never eventSequence.",
+    "deduplication": "eventId unique; (giftId,eventSequence) unique; aggregateVersion is not used as the sole event sequence key.",
+    "replay": "Consumers deduplicate by eventId and order by eventSequence, validating aggregateVersion is non-decreasing."
   }
 }
