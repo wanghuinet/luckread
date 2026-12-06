@@ -36,7 +36,7 @@ export function summarizeShadowResolution(records, resolver) {
       })
     }
   }
-  return { total: records.length, counts, unresolved }
+  return { total: records.length, counts, unresolved, blocking: false }
 }
 
 function main() {
