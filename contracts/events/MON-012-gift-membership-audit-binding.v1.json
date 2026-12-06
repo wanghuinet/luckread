@@ -122,15 +122,18 @@
       "targetId"
     ],
     "duplicateEventIdMustResolveToSameLogicalActionAndTarget": true,
-    "auditFailureBehavior": "FAIL_CLOSED",
+    "auditFailureBehavior": "NO_PUBLIC_SUCCESS_OR_SECRET_DISCLOSURE; retain the committed gift event and deterministic audit event ID for retry. Do not fabricate a success receipt.",
     "noSuccessResponseBeforeReceipt": true,
-    "note": "W01 calls the existing W06 audit facade and validates the durable receipt. The canonical AuditEvent Neon schema writer is W09; W06 Postgres adapter is a retained compatibility path. Exact live route and persistence topology must be verified before runtime."
+    "note": "W01 calls the existing W06 audit facade and validates the durable receipt. The canonical AuditEvent Neon schema writer is W09; W06 Postgres adapter is a retained compatibility path. Exact live route and persistence topology must be verified before runtime.",
+    "auditOrdering": "Authoritative W07 gift state/event transaction commits first with a deterministic audit event ID; W07 then persists/replays the immutable W06 AuditEvent and must confirm the exact durable receipt before returning public success or disclosing a raw token. An audit outage does not roll back the committed gift state; the same event ID is retried idempotently.",
+    "grantOutboxGate": "The Grant outbox consumer must confirm/replay the exact claim audit event with W06 before calling createEntitlementGrant; audit pending/unavailable keeps the outbox unfulfilled."
   },
   "delivery": {
     "mode": "EXISTING_W06_AUDIT_FACADE_TO_W09_CANONICAL_AUDIT_WRITER",
     "newQueueAllowed": false,
     "newAuditTableAllowed": false,
-    "appendOnly": true
+    "appendOnly": true,
+    "retry": "W07 retries the same deterministic eventId after uncertain W06 result; exact duplicate returns the original receipt, conflicting action/target fails closed."
   },
   "verificationRequirements": [
     "W06 action/target allowlist admission",
