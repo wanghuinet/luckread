@@ -225,3 +225,15 @@ Production DDL, production payment/refund, deployment and market activation rema
 
 - The canonical coupon endpoint references were reconciled to the repository's existing response components (`PermissionDenied` and `InvalidState`); the fragment's non-existent `Forbidden` and `Conflict` response references were removed from the canonical document.
 - Static cross-reference review now finds no missing `#/components/responses/*` or `#/components/schemas/*` references and no duplicate `operationId` values in the canonical OpenAPI file. This is a source-level check only; the exact-head OpenAPI/contract CI remains authoritative.
+
+## 19. Payment webhook lifecycle regression coverage
+
+The W07 webhook runtime now exposes narrow dependency seams for the coupon-specific post-commit operations. Production defaults remain the existing Neon/W06 implementations; the seams exist so lifecycle tests can assert the runtime's orchestration without replacing the authoritative persistence helpers.
+
+Added regression cases cover:
+- A provider-accepted signed `payment_succeeded` event looks up the exact coupon reservation, writes the W06 `REDEEMED` audit evidence, and then invokes the idempotent redemption commit.
+- A provider-accepted signed terminal unpaid event looks up only `failed` / `cancelled` / `expired` payment reservations, writes `RELEASED` evidence, and invokes the finance-terminal release path.
+- A successful refund records `REFUND_NO_RESTORE`; neither redemption nor reservation release is invoked.
+- A lost dispute records `DISPUTE_NO_RESTORE`; neither redemption nor reservation release is invoked.
+
+These are runtime orchestration regression tests with injected persistence boundaries. They do not replace the PostgreSQL transaction/helper tests or a full ordered PostgreSQL 18 rehearsal. CI execution for the exact resulting PR head remains a required verification gate; no passing result is claimed by this source update.
