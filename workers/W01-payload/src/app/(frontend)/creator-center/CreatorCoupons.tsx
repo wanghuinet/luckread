@@ -110,7 +110,7 @@ export default function CreatorCoupons({ locale = 'zh-CN' }: { locale?: 'zh-CN' 
     }
   }, [en])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void Promise.resolve().then(load) }, [load])
 
   const createCoupon = async () => {
     if (!selectedPlan || busy) return
