@@ -69,6 +69,7 @@ export async function reconcileSucceededMembershipGiftRefund(
  finally{c.release()}
  if(!gift)return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_ROW_MISSING'}
  let giftGrantOutboxCancelled=false
+ let grantRevoked=false
  if(gift.status==='CLAIMED'||gift.status==='REFUND_PENDING'){
   const outbox=await membership.query<{state:string}&Record<string,unknown>>(
    'SELECT state FROM membership_gift_grant_outbox WHERE gift_id=$1 LIMIT 2',[gift.gift_id])
@@ -106,6 +107,7 @@ export async function reconcileSucceededMembershipGiftRefund(
      reason:'PROVIDER_REFUND_SUCCEEDED:'+refundId,actorId:null,idempotencyKey:'gift-refund-grant:'+refundId+':'+g.grant_id,
      correlationId:'gift-refund:'+refundId,now})
    }
+   grantRevoked=true
   }
  }
  const finalVersion=integer(gift.version)!+(gift.status==='REFUND_PENDING'?1:2)
@@ -119,5 +121,5 @@ export async function reconcileSucceededMembershipGiftRefund(
   await finalizer.query('COMMIT');finalTx=false
  }catch(e){if(finalTx)await finalizer.query('ROLLBACK').catch(()=>undefined);return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_FINALIZE_CONFLICT'}}
  finally{finalizer.release()}
- return {outcome:'APPLIED',giftId:gift.gift_id,grantRevoked:!!gift.grant_id}
+ return {outcome:'APPLIED',giftId:gift.gift_id,grantRevoked}
 }
