@@ -459,7 +459,7 @@ W06 source inspection also confirms a route-per-action-family pattern rather tha
 The API evidence gate now references both `domain-completion.v1.json` and the operation-policy extension proposal. All evidence statuses remain pending until the canonical registry/policy owners approve the change and same-commit runtime tests verify the actual route and durable receipt.
 
 
-## 26. Existing commerce-order permission contract inconsistency — 2026-12-06
+## 32. Existing commerce-order permission contract inconsistency — 2026-12-06
 
 A cross-check found a pre-existing inconsistency that affects the gift purchase path:
 
