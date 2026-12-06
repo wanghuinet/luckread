@@ -327,6 +327,16 @@
           "unique": false,
           "indexed": true,
           "immutable": false
+        },
+        "idempotency_key_digest": {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-IDEMPOTENCY-KEY-DIGEST",
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "unique": false,
+          "indexed": true,
+          "immutable": true,
+          "description": "One-way/keyed digest of sender's public gift-create idempotency key; raw key is never persisted."
         }
       },
       "constraints": [
@@ -340,16 +350,17 @@
         "grant_id is unique when present and references the existing W07 Grant identity opaquely.",
         "No client may write state, amount, currency, payment reference, beneficiary or Grant fields.",
         "RECONCILIATION_REQUIRED is not a lifecycle state; finance_reconciliation_status and grant_outbox_state carry their own reconciliation-required values, while reconciliation_reason records the bounded reason.",
-        "UNIQUE(sender_subject_id,idempotency_fingerprint) prevents duplicate gift creation for the same sender and canonical request fingerprint."
+        "UNIQUE(sender_subject_id,idempotency_key_digest) scopes creation idempotency; a replay with the same digest and same idempotency_fingerprint returns the original result, while a different fingerprint conflicts.",
+        "idempotency_fingerprint is not unique by itself: separate idempotency keys may create separate gifts for the same sender, plan and creator."
       ],
       "indexes": [
         "UNIQUE(order_id)",
         "UNIQUE(claim_token_digest) WHERE claim_token_digest IS NOT NULL",
         "(sender_subject_id,created_at DESC,gift_id)",
         "(finance_reconciliation_status,updated_at,gift_id)",
-        "UNIQUE(sender_subject_id,idempotency_fingerprint)",
         "UNIQUE(grant_id) WHERE grant_id IS NOT NULL",
-        "INDEX(state,claim_expires_at,gift_id) WHERE state='ISSUED'"
+        "INDEX(state,claim_expires_at,gift_id) WHERE state='ISSUED'",
+        "UNIQUE(sender_subject_id,idempotency_key_digest)"
       ]
     },
     "membership_gift_events": {
@@ -400,16 +411,32 @@
         "created_at": {
           "type": "TIMESTAMPTZ",
           "required": true
+        },
+        "idempotency_key_digest": {
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "indexed": true,
+          "description": "One-way/keyed digest of the operation idempotency key; raw key never persisted."
+        },
+        "request_fingerprint": {
+          "type": "TEXT",
+          "required": false,
+          "nullable": true,
+          "indexed": false,
+          "description": "Canonical request fingerprint used to distinguish exact replay from conflicting idempotency-key reuse."
         }
       },
       "constraints": [
         "INSERT only; UPDATE and DELETE are rejected by database trigger/policy.",
         "UNIQUE(gift_id,gift_version) prevents duplicate lifecycle versions.",
-        "Never store raw token, full token URL or recipient private profile data."
+        "Never store raw token, full token URL or recipient private profile data.",
+        "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL; same digest and same request_fingerprint replays, conflicting fingerprint rejects."
       ],
       "indexes": [
         "UNIQUE(gift_id,gift_version)",
-        "(gift_id,created_at,event_id)"
+        "(gift_id,created_at,event_id)",
+        "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL"
       ]
     },
     "membership_gift_grant_outbox": {
