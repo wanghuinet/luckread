@@ -4254,6 +4254,29 @@
           "adminExposure": "NONE",
           "eventExposure": "NONE",
           "sourceRef": "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json"
+        },
+        {
+          "fieldId": "ENT-GIFT-MEMBERSHIP-F-FINANCE-PAYMENT-STATUS",
+          "name": "financePaymentStatus",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "allowedValues": [
+            "PENDING",
+            "PAID",
+            "FAILED",
+            "CANCELLED",
+            "EXPIRED"
+          ],
+          "lifecycle": "mirrored-from-D1-04",
+          "classification": "FINANCE_STATUS_SNAPSHOT",
+          "status": "PROPOSED",
+          "apiExposure": "SCOPED",
+          "adminExposure": "SCOPED",
+          "eventExposure": "SCOPED",
+          "sourceRef": "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json"
         }
       ],
       "evidenceRefs": [
