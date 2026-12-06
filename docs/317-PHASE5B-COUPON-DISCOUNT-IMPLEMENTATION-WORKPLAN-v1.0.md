@@ -237,3 +237,14 @@ Added regression cases cover:
 - A lost dispute records `DISPUTE_NO_RESTORE`; neither redemption nor reservation release is invoked.
 
 These are runtime orchestration regression tests with injected persistence boundaries. They do not replace the PostgreSQL transaction/helper tests or a full ordered PostgreSQL 18 rehearsal. CI execution for the exact resulting PR head remains a required verification gate; no passing result is claimed by this source update.
+
+### Order creation and idempotency regression coverage
+
+W07 order-runtime regression coverage now exercises the buyer checkout orchestration with injected coupon persistence boundaries:
+- The reservation is created before discounted pricing is resolved.
+- The discounted pricing result must preserve item identity, version, quantity, gross unit amount and currency while matching the reserved discount.
+- The immutable order-line snapshot carries the coupon ID/version, reservation ID, discount, subtotal, currency, market and `NO_RESTORE` refund policy.
+- The order is persisted before the reservation is attached to the resulting order ID.
+- An exact replay of an already attached coupon order returns the original order without re-running market admission, pricing, preview, capacity reservation or order attachment.
+
+The new tests assert runtime ordering and snapshot contents. They use injected W07 persistence boundaries and therefore do not prove Neon transaction isolation, concurrent capacity contention, or the PostgreSQL 18 migration rehearsal. Those remain separate required verification gates.
