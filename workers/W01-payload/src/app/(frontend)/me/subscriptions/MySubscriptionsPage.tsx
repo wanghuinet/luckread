@@ -315,14 +315,19 @@ export default function MySubscriptionsPage() {
           <p className="text-xs font-bold uppercase tracking-widest text-main-accent">{labels.eyebrow}</p>
           <p className="mt-2 text-sm leading-6 text-light-secondary dark:text-dark-secondary">{labels.description}</p>
         </div>
-        <button
-          className="shrink-0 rounded-full border border-light-border px-4 py-2 text-sm font-bold hover:bg-light-primary/10 disabled:opacity-50 dark:border-dark-border dark:hover:bg-dark-primary/10"
-          disabled={loading || loadingMore}
-          onClick={() => void load()}
-          type="button"
-        >
-          {loading ? labels.refreshing : labels.refresh}
-        </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <Link href="/membership-gifts" className="rounded-full bg-main-accent px-4 py-2 text-sm font-bold text-white hover:opacity-90">
+            我的赠礼
+          </Link>
+          <button
+            className="rounded-full border border-light-border px-4 py-2 text-sm font-bold hover:bg-light-primary/10 disabled:opacity-50 dark:border-dark-border dark:hover:bg-dark-primary/10"
+            disabled={loading || loadingMore}
+            onClick={() => void load()}
+            type="button"
+          >
+            {loading ? labels.refreshing : labels.refresh}
+          </button>
+        </div>
       </header>
 
       {error ? <p className="border-b border-light-border px-4 py-3 text-sm text-rose-700 dark:border-dark-border dark:text-rose-300" role="alert">{error}</p> : null}
