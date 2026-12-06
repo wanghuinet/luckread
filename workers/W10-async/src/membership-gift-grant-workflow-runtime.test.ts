@@ -4,7 +4,10 @@ const schedule={cron:'* * * * *',scheduledTime:1_797_000_000_000}
 function env(enabled='true',response:unknown={data:{delivered:3,outcome:'DRAINED'}}){
  const fetch=vi.fn(async(input:RequestInfo|URL)=>{
   const request=input instanceof Request?input:new Request(input)
-  expect([\n   'https://luckread-w07.internal/internal/membership-gifts/w10/grant-outbox',\n   'https://luckread-w07.internal/internal/membership-gifts/w10/maintenance',\n  ]).toContain(request.url)
+  expect([
+   'https://luckread-w07.internal/internal/membership-gifts/w10/grant-outbox',
+   'https://luckread-w07.internal/internal/membership-gifts/w10/maintenance',
+  ]).toContain(request.url)
   expect(request.headers.get('X-LuckRead-Caller')).toBe('W10')
   expect(request.headers.get('X-LuckRead-Transport-Version')).toBe('1.0')
   expect(await request.text()).toBe('{}')
