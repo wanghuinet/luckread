@@ -247,8 +247,7 @@ export function buildEvidenceV1MigrationPlan(registry) {
         'CONTROLLED_REMOTE_D1', 'DEPLOYED_WORKER', 'LIVE_API',
         'MULTI_COMPONENT', 'CI_ONLY', 'DOCUMENT_REVIEW', 'EXTERNAL_SERVICE',
       ]
-      if (['CI_RUN', 'DEPLOYMENT', 'OBSERVABILITY'].includes(candidateEvidenceKind) &&
-          !environmentClasses.includes(execution?.environmentClass)) {
+      if (!environmentClasses.includes(execution?.environmentClass)) {
         reasonCodes.push('V2_ENVIRONMENT_CLASS_MISSING')
       }
       if (!Array.isArray(sourceRecord.assertionEvidence) || sourceRecord.assertionEvidence.length === 0) {
