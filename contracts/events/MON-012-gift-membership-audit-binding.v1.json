@@ -14,7 +14,10 @@
     "workers/W06-governance/src/audit-event-store-postgres.ts",
     "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md",
     "contracts/schemas/common/audit-event.json",
-    "workers/W09-platform/src/audit-event-postgres-adapter.ts"
+    "workers/W09-platform/src/audit-event-postgres-adapter.ts",
+    "workers/W06-governance/src/index.ts",
+    "workers/W06-governance/src/audit-event-http-runtime.test.ts",
+    "workers/W07-subscription-commerce/src/payment-webhook-http-runtime.ts"
   ],
   "authority": {
     "publicEntry": "W01",
@@ -145,5 +148,60 @@
     "Does not authorize runtime or production audit writes"
   ],
   "mappingRule": "W06 audit action identifiers are a separate namespace from domain event names; sourceDomainEvent is the explicit mapping. Both namespaces require independent owner admission.",
-  "namespaceDecision": "sourceDomainEvent uses the canonical membership.gift.* candidate namespace; W06 audit action remains a separate namespace."
+  "namespaceDecision": "sourceDomainEvent uses the canonical membership.gift.* candidate namespace; W06 audit action remains a separate namespace.",
+  "transportProposal": {
+    "method": "POST",
+    "candidateInternalPath": "/internal/audit-events/gift-membership-operation",
+    "serviceBinding": "W06_GOVERNANCE",
+    "caller": "W07",
+    "transportVersion": "1.0",
+    "requiredHeaders": [
+      "X-LuckRead-Caller",
+      "X-LuckRead-Transport-Version",
+      "X-LuckRead-Principal-User-Id",
+      "X-LuckRead-Principal-Layer",
+      "X-LuckRead-Correlation-Id",
+      "X-LuckRead-Request-Id",
+      "Idempotency-Key"
+    ],
+    "bodyAllowedFields": [
+      "eventId",
+      "operation",
+      "giftId",
+      "state",
+      "version",
+      "issuedAt",
+      "claimExpiresAt",
+      "claimedAt",
+      "grantId",
+      "reconciliationReference",
+      "reasonCode",
+      "idempotencyKey",
+      "occurredAt"
+    ],
+    "bodyForbiddenFields": [
+      "actorId",
+      "beneficiaryId",
+      "senderSubjectId",
+      "rawClaimToken",
+      "claimTokenDigest",
+      "claimTokenKeyId",
+      "paymentCredentials",
+      "fullFinancePayload",
+      "recipientPrivateProfile"
+    ],
+    "principalRule": "W06 derives actor from the authenticated W07 internal transport context; W07 derives user actor from the verified W02 principal forwarded by W01, or uses the fixed W07_SYSTEM principal for lifecycle jobs. The body cannot override actor or target.",
+    "targetRule": "W06 fixes targetType=GiftMembership and targetId=giftId; caller cannot submit arbitrary target type.",
+    "operationAllowlist": {
+      "CREATED": "membership.gift.created",
+      "ISSUED": "membership.gift.issued",
+      "CLAIMED": "membership.gift.claimed",
+      "TOKEN_ROTATED": "membership.gift.claim_token_rotated",
+      "EXPIRED": "membership.gift.expired",
+      "REFUNDED": "membership.gift.refunded",
+      "REVOKED": "membership.gift.revoked"
+    },
+    "response": "Return eventId, action, targetType, targetId, occurredAt, correlationId and replayed; 201 new, 200 exact replay, 409 conflicting event identity, 503 persistence/lookup uncertainty.",
+    "status": "PROPOSED_ROUTE_NOT_IMPLEMENTED"
+  }
 }
