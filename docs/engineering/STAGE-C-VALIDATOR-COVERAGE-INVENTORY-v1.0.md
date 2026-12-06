@@ -149,6 +149,38 @@ The current registries do not share one evidence-reference contract. The followi
 
 Therefore, the first typed-evidence implementation must introduce a single subject resolver in the existing validators, backed by explicit canonical registries and stable IDs for each supported subject kind. Unknown subject types, missing IDs, ambiguous IDs and stale references must remain fail-closed. Do not change current Feature records or promote Mapping 0 to GREEN as part of this compatibility work.
 
+### Typed subject resolver: source-backed adapter inventory
+
+A universal resolver cannot assume every subject has a top-level `id` property. Inspection of the current canonical registries on main established these adapter shapes:
+
+| Subject type | Canonical source | Identity key | Resolution rule |
+| --- | --- | --- | --- |
+| FEATURE | `contracts/alignment/feature-inventory.v1.json` | `featureId` | Exact unique Feature record |
+| ENTITY | `contracts/entity/entity-catalog.v1.json` | `entityId` | Exact unique Entity record |
+| FIELD | `contracts/entity/entity-field-contract.v1.json` | nested `fields[].fieldId` | Exact unique Field within its owning Entity; duplicate IDs across owners are ambiguous |
+| API_OPERATION | `contracts/api/feature-api-operation-registry.v1.json` | `operationId` + `featureId` | Composite identity; operationId alone is not assumed globally unique |
+| DTO | `contracts/dto/auth-dto-records.v1.json` | `dtoId` | Exact unique DTO definition; requestDtoId/responseDtoId references are not definitions |
+| MIGRATION | `contracts/migration/AUTH-002-006-migration-manifest.v1.json` and domain-specific manifests | `migrationId` | Resolve only within an explicitly declared manifest set; do not scan arbitrary SQL filenames |
+| PERSISTENCE | `contracts/capability/feature-entity-persistence-registry.v1.json` | No independent stable persistence ID currently defined | Not supported as a first-class subject until a canonical identity contract is approved; feature/entity relationship is not a persistence identity |
+
+#### Resolver contract
+
+1. Resolver input is the exact pair `(subjectType, subjectId)`; API_OPERATION additionally requires the owning Feature context (or a canonical composite ID). Never guess by prefix.
+2. Each adapter reads only its named canonical registry and its declared schema/validator. A path existing in the repository is not sufficient to establish canonical identity.
+3. Resolution returns exactly one canonical record. Zero matches is unresolved; more than one match is ambiguous; both fail closed.
+4. FIELD resolution must preserve parent Entity identity. If the Evidence Registry v1 shape cannot carry parent context, a future version must add an explicit `subjectContext` / composite identity rather than flattening potentially colliding field IDs.
+5. DTO request/response references and inline OpenAPI schema pointers remain references, not new DTO definitions.
+6. Migration identity is manifest-scoped. A migration source file, migration manifest entry, applied migration row and post-migration schema proof are different claims and must not collapse into one subject.
+7. PERSISTENCE remains unsupported until a stable ID and canonical registry are approved. Do not mint IDs from table names, Feature IDs, Entity IDs or file paths.
+8. Existing Feature-only Mapping 0 admission remains unchanged during the compatibility phase. Typed adapters may be introduced in shadow/read-only validation first; no current record is silently reinterpreted, migrated or promoted.
+
+#### Safe rollout sequence
+
+- Phase A: add pure resolver adapters and fixtures for FEATURE / ENTITY / FIELD / API_OPERATION / DTO / MIGRATION, with duplicate, missing, ambiguous and wrong-parent negative cases.
+- Phase B: run shadow resolution against current records and emit unresolved/ambiguous counts without changing Mapping 0 admission decisions.
+- Phase C: introduce a versioned Evidence Registry schema with explicit subject context and approved PERSISTENCE identity, then migrate records in a separate reviewed change.
+- Phase D: only after parity tests, switch both existing Mapping 0 validators to the shared resolver. Preserve the current Feature GREEN coverage requirements and historical evidence semantics.
+
 ### Canonical ownership decision
 
 Do not replace every registry's `evidenceRefs[]` in one breaking migration. Keep domain registries as relationship/declaration sources, and use the existing Mapping 0 Evidence Registry as the provenance authority for executable evidence. Extend it in a backward-compatible, explicitly versioned way only after defining stable subject kinds and claim binding for FEATURE, ENTITY, FIELD, API_OPERATION, DTO, PERSISTENCE and MIGRATION. Existing generic refs remain locators until individually reconciled; they are not auto-promoted.
