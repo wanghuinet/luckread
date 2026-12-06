@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json",
+  "title": "MON-012 Gift Membership PostgreSQL 18 Verification Plan",
+  "version": "1.0.0",
+  "status": "PLAN_ONLY_NOT_EXECUTED",
+  "featureId": "MON-012",
+  "owner": "W07",
+  "database": "Existing D1-01 Neon membership database",
+  "requiredPostgresMajorVersion": 18,
+  "sourceRefs": [
+    "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md",
+    "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
+    "contracts/state-machines/gift-membership.json",
+    "contracts/events/MON-012-gift-membership-event-proposal.v1.json",
+    "workers/W07-subscription-commerce/src/order-create-store-postgres.test.ts",
+    "workers/W07-subscription-commerce/src/entitlement-grant-postgres.test.ts",
+    "workers/W07-subscription-commerce/scripts/neon/rehearse-entitlement-grants-postgres-runtime.mjs"
+  ],
+  "harness": {
+    "pattern": "Reuse W07 existing pg Pool rehearsal pattern: isolated disposable schema, bounded pool, explicit search_path, real PostgreSQL 18 server, deterministic cleanup in finally.",
+    "requiredEvidence": [
+      "server_version_num confirms PostgreSQL 18",
+      "migration applied to isolated schema only",
+      "test report includes schema/migration hash and git SHA",
+      "parallel workers use independent connections",
+      "schema dropped after rehearsal",
+      "no production Neon branch or production rows touched"
+    ],
+    "mockTestsAreSupplementalOnly": true
+  },
+  "scenarios": [
+    {
+      "id": "PG18-01",
+      "name": "migration constraints and indexes",
+      "assertions": [
+        "gift primary key",
+        "unique current token digest",
+        "unique order reference where required",
+        "unique event identity",
+        "unique grant outbox idempotency identity",
+        "FKs only inside D1-01",
+        "no cross-database FK"
+      ]
+    },
+    {
+      "id": "PG18-02",
+      "name": "parallel purchase idempotency",
+      "concurrency": 20,
+      "assertions": [
+        "same principal+key+fingerprint yields one gift and one finance-order intent",
+        "same key with different fingerprint conflicts",
+        "all callers converge on same durable result"
+      ]
+    },
+    {
+      "id": "PG18-03",
+      "name": "payment issue race",
+      "concurrency": 20,
+      "assertions": [
+        "only authoritative D1-04 paid evidence can issue",
+        "CAS permits one transition",
+        "replayed payment event is idempotent",
+        "mismatched amount/currency/order never issues"
+      ]
+    },
+    {
+      "id": "PG18-04",
+      "name": "claim single winner",
+      "concurrency": 50,
+      "assertions": [
+        "only one recipient wins",
+        "one CLAIMED transition",
+        "exactly one outbox row",
+        "all claim and outbox writes share one transaction",
+        "losers do not observe winner private profile"
+      ]
+    },
+    {
+      "id": "PG18-05",
+      "name": "same-recipient idempotent retry",
+      "concurrency": 10,
+      "assertions": [
+        "same verified recipient gets original claim result",
+        "no second outbox row",
+        "no second Grant"
+      ]
+    },
+    {
+      "id": "PG18-06",
+      "name": "different-recipient replay",
+      "concurrency": 10,
+      "assertions": [
+        "different recipient cannot replace beneficiary",
+        "uniform non-disclosing error",
+        "no additional Grant or event"
+      ]
+    },
+    {
+      "id": "PG18-07",
+      "name": "token rotation race",
+      "concurrency": 20,
+      "assertions": [
+        "one expected-version winner",
+        "old digest invalid immediately",
+        "one current digest remains",
+        "raw token returned only to winning response",
+        "no token or digest in persisted events/log-shaped payload"
+      ]
+    },
+    {
+      "id": "PG18-08",
+      "name": "expiry versus claim race",
+      "concurrency": 20,
+      "assertions": [
+        "database time is authoritative",
+        "claim and expiry CAS cannot both win",
+        "expired gift never produces beneficiary or Grant outbox"
+      ]
+    },
+    {
+      "id": "PG18-09",
+      "name": "refund before claim race",
+      "concurrency": 20,
+      "assertions": [
+        "D1-04 authoritative refund fact required",
+        "claim and refund cannot both win",
+        "refund winner prevents future claim and outbox"
+      ]
+    },
+    {
+      "id": "PG18-10",
+      "name": "refund after claim and revoke recovery",
+      "assertions": [
+        "claim remains historically recorded",
+        "exact GIFT_REDEMPTION source Grant is identified",
+        "gift not marked REVOKED until Grant revoke is durable",
+        "retry after crash completes same revoke idempotently",
+        "other independent Grants remain unaffected"
+      ]
+    },
+    {
+      "id": "PG18-11",
+      "name": "outbox crash recovery",
+      "assertions": [
+        "crash after claim commit but before Grant create leaves durable pending outbox",
+        "replay creates one Grant using stable source identity",
+        "crash after Grant create but before outbox acknowledgement reconciles existing Grant",
+        "outbox completion is idempotent"
+      ]
+    },
+    {
+      "id": "PG18-12",
+      "name": "event append-only and aggregate ordering",
+      "assertions": [
+        "one event per accepted version",
+        "unique aggregate version",
+        "no update/delete",
+        "duplicate event ID same logical action resolves",
+        "duplicate event ID conflicting target fails closed"
+      ]
+    },
+    {
+      "id": "PG18-13",
+      "name": "ownership and authorization",
+      "assertions": [
+        "sender reads only sender-owned gifts",
+        "recipient reads only beneficiary-owned gifts",
+        "W08 ALLOW does not bypass W07 ownership",
+        "client sender/recipient IDs ignored or rejected",
+        "sender cannot claim own gift"
+      ]
+    },
+    {
+      "id": "PG18-14",
+      "name": "secret redaction",
+      "assertions": [
+        "raw token absent from database",
+        "digest absent from events/audit/notification DTOs",
+        "token absent from logs/traces/error bodies",
+        "rotation returns raw token once only"
+      ]
+    },
+    {
+      "id": "PG18-15",
+      "name": "database failure and transaction rollback",
+      "assertions": [
+        "failure between claim CAS and outbox insert rolls back both",
+        "connection loss before commit yields no success response",
+        "retry after uncertain commit reconciles durable state",
+        "unique violation maps to deterministic conflict or idempotent replay"
+      ]
+    },
+    {
+      "id": "PG18-16",
+      "name": "index and query budget",
+      "assertions": [
+        "sender/recipient listing uses owner indexes",
+        "expiry scan uses partial expiry index",
+        "outbox recovery scan is bounded and indexed",
+        "EXPLAIN ANALYZE evidence captured at representative row volume"
+      ]
+    }
+  ],
+  "releaseGates": {
+    "allScenariosPass": true,
+    "realPostgres18Required": true,
+    "parallelConcurrencyRequired": true,
+    "crashRecoveryRequired": true,
+    "migrationRollbackOrForwardRepairDocumented": true,
+    "productionMigrationAuthorizedSeparately": true,
+    "currentStatus": "BLOCKED_NOT_RUN"
+  },
+  "nonGoals": [
+    "No SQL migration or runtime handler is introduced by this test plan.",
+    "No production database connection or write is authorized.",
+    "No mock-only suite can satisfy the PostgreSQL 18 admission gate."
+  ]
+}
