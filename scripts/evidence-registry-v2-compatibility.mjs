@@ -161,7 +161,7 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
     } else {
       const snapshot = provenance.sourceSnapshot
       const snapshotKinds = new Set([
-        'GIT_BLOB', 'GITHUB_ACTIONS_ARTIFACT', 'GITHUB_ACTIONS_JOB_LOG',
+        'GIT_BLOB', 'GITHUB_ACTIONS_ARTIFACT', 'GITHUB_ACTIONS_JOB_LOG', 'DURABLE_ARCHIVE_OBJECT',
         'EXTERNAL_URI', 'MANUAL_REVIEW',
       ])
       if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
@@ -272,27 +272,57 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
         }
       }
 
-      if (snapshot?.kind === 'GITHUB_ACTIONS_ARTIFACT') {
+      if (snapshot?.kind === 'GITHUB_ACTIONS_ARTIFACT' || snapshot?.kind === 'DURABLE_ARCHIVE_OBJECT') {
         const artifact = provenance.artifact
         if (!artifact || typeof artifact !== 'object' || Array.isArray(artifact)) {
-          add(`${label}: GITHUB_ACTIONS_ARTIFACT requires provenance.artifact`)
+          add(`${label}: artifact sourceSnapshot requires provenance.artifact`)
         } else {
-          if (artifact.provider !== 'GITHUB_ACTIONS') add(`${label}: artifact.provider must be GITHUB_ACTIONS`)
-          if (!/^\d+$/.test(artifact.artifactId || '')) add(`${label}: artifact.artifactId is invalid`)
+          const githubArtifact = artifact.provider === 'GITHUB_ACTIONS'
+          const durableArchive = ['CLOUDFLARE_R2', 'S3_COMPATIBLE'].includes(artifact.provider)
+          if (snapshot.kind === 'GITHUB_ACTIONS_ARTIFACT' && !githubArtifact) {
+            add(`${label}: GITHUB_ACTIONS_ARTIFACT requires artifact.provider GITHUB_ACTIONS`)
+          }
+          if (snapshot.kind === 'DURABLE_ARCHIVE_OBJECT' && !durableArchive) {
+            add(`${label}: DURABLE_ARCHIVE_OBJECT requires a durable archive provider`)
+          }
+          if (!githubArtifact && !durableArchive) add(`${label}: artifact.provider is invalid`)
+          if (typeof artifact.artifactId !== 'string' || artifact.artifactId.trim() === '') {
+            add(`${label}: artifact.artifactId is required`)
+          }
           if (typeof artifact.artifactName !== 'string' || artifact.artifactName.trim() === '') {
             add(`${label}: artifact.artifactName is required`)
           }
-          if (!/^\d+$/.test(artifact.workflowRunId || '')) add(`${label}: artifact.workflowRunId is invalid`)
           if (!/^[0-9a-f]{64}$/.test(artifact.sha256 || '')) add(`${label}: artifact.sha256 is invalid`)
-          if (!isValidDateTime(artifact.createdAt) || !isValidDateTime(artifact.expiresAt)) {
-            add(`${label}: artifact createdAt/expiresAt must be valid date-time values`)
+          if (!isValidDateTime(artifact.createdAt)) add(`${label}: artifact.createdAt must be a valid date-time`)
+          if (!['EXPIRING', 'IMMUTABLE', 'LEGAL_HOLD', 'UNSPECIFIED'].includes(artifact.retentionMode)) {
+            add(`${label}: artifact.retentionMode is invalid`)
           }
-          if (!Number.isInteger(artifact.retentionDays) || artifact.retentionDays < 1 || artifact.retentionDays > 3650) {
-            add(`${label}: artifact.retentionDays is invalid`)
-          }
-          if (isValidDateTime(artifact.createdAt) && isValidDateTime(artifact.expiresAt) &&
-              Date.parse(artifact.expiresAt) <= Date.parse(artifact.createdAt)) {
-            add(`${label}: artifact.expiresAt must be later than artifact.createdAt`)
+          if (githubArtifact) {
+            if (!/^\d+$/.test(artifact.artifactId || '')) add(`${label}: GitHub artifactId must be numeric`)
+            if (!/^\d+$/.test(artifact.workflowRunId || '')) add(`${label}: artifact.workflowRunId is invalid`)
+            if (!isValidDateTime(artifact.expiresAt)) add(`${label}: GitHub artifact expiresAt must be a valid date-time`)
+            if (!Number.isInteger(artifact.retentionDays) || artifact.retentionDays < 1 || artifact.retentionDays > 3650) {
+              add(`${label}: GitHub artifact retentionDays is invalid`)
+            }
+            if (artifact.retentionMode !== 'EXPIRING') {
+              add(`${label}: GitHub Actions artifact retentionMode must be EXPIRING`)
+            }
+            if (isValidDateTime(artifact.createdAt) && isValidDateTime(artifact.expiresAt) &&
+                Date.parse(artifact.expiresAt) <= Date.parse(artifact.createdAt)) {
+              add(`${label}: artifact.expiresAt must be later than artifact.createdAt`)
+            }
+            if (provenance.execution?.workflow?.runId &&
+                artifact.workflowRunId !== provenance.execution.workflow.runId) {
+              add(`${label}: artifact.workflowRunId must match execution.workflow.runId`)
+            }
+          } else {
+            if (typeof artifact.bucket !== 'string' || artifact.bucket.trim() === '' ||
+                typeof artifact.objectKey !== 'string' || artifact.objectKey.trim() === '') {
+              add(`${label}: durable archive requires bucket and objectKey`)
+            }
+            if (!['IMMUTABLE', 'LEGAL_HOLD'].includes(artifact.retentionMode)) {
+              add(`${label}: durable archive must use IMMUTABLE or LEGAL_HOLD retention`)
+            }
           }
           if (artifact.workflowRunHeadSha !== undefined && !shaPattern.test(artifact.workflowRunHeadSha)) {
             add(`${label}: artifact.workflowRunHeadSha is invalid`)
@@ -300,17 +330,13 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
           if (snapshot.sha256 && artifact.sha256 && snapshot.sha256 !== artifact.sha256) {
             add(`${label}: sourceSnapshot.sha256 must match artifact.sha256`)
           }
-          if (provenance.execution?.workflow?.runId &&
-              artifact.workflowRunId !== provenance.execution.workflow.runId) {
-            add(`${label}: artifact.workflowRunId must match execution.workflow.runId`)
-          }
           if (artifact.workflowRunHeadSha && provenance.execution?.workflow?.runHeadSha &&
               artifact.workflowRunHeadSha !== provenance.execution.workflow.runHeadSha) {
             add(`${label}: artifact.workflowRunHeadSha must match execution.workflow.runHeadSha`)
           }
         }
       } else if (provenance.artifact !== undefined) {
-        add(`${label}: provenance.artifact is only valid for GITHUB_ACTIONS_ARTIFACT snapshots`)
+        add(`${label}: provenance.artifact is only valid for artifact sourceSnapshot kinds`)
       }
     }
 
