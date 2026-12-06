@@ -28,7 +28,7 @@ import { handleCommerceRefundRequest } from './refund-http-runtime.js'
 import { handleCommerceBillingReadRequest } from './billing-read-http-runtime.js'
 import { handleHyperswitchWebhookRequest } from './payment-webhook-http-runtime.js'
 import { handleRevenueCatWebhookRequest } from './revenuecat-webhook-http-runtime.js'
-import { claimMembershipGift, deliverMembershipGiftGrantOutbox, GiftMembershipStoreError } from './membership-gift-store-postgres.js'
+import { claimMembershipGift, deliverMembershipGiftGrantOutbox, expireReadyMembershipGifts, listMembershipGiftsForActor, requeueDeadMembershipGiftGrantOutbox, GiftMembershipStoreError } from './membership-gift-store-postgres.js'
 import { handleSumsubBuyerJurisdictionWebhookRequest } from './sumsub-webhook-http-runtime.js'
 import { handleSumsubBuyerVerificationSessionRequest } from './sumsub-verification-session-http-runtime.js'
 import { handleRevenueCatSubscriberReconciliationRequest } from './revenuecat-subscriber-reconciliation-runtime.js'
@@ -247,6 +247,47 @@ export default {
           resolvePricing: (pricingInput) => resolveDemoRenewalPricing(runtimeEnv, pricingInput),
         })
         return json({ data: result, requestId: crypto.randomUUID() })
+      }
+
+      if (new URL(request.url).pathname === '/commerce/membership-gifts') {
+        if (runtimeEnv.MEMBERSHIP_GIFT_ENABLED !== 'true') throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+        if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })
+        await enforceRateLimit(request, runtimeEnv, 'read')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const actorId = requirePrincipal(request)
+        requireLayer(request)
+        const url = new URL(request.url)
+        const limit = parseBoundedPositiveInt(url.searchParams.get('limit'), 20, 50)
+        const cursor = url.searchParams.get('cursor')
+        const result = await listMembershipGiftsForActor(getW07MembershipPostgresPool(runtimeEnv), {
+          actorId, limit, cursor,
+        })
+        return json({ data: result, requestId: crypto.randomUUID() }, 200)
+      }
+
+      // W10 owns bounded maintenance; no additional scheduler or database connection is introduced.
+      if (new URL(request.url).pathname === '/internal/membership-gifts/w10/maintenance') {
+        if (runtimeEnv.MEMBERSHIP_GIFT_ENABLED !== 'true') throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        requireTransport(request, 'W10')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const originLimiter = runtimeEnv.SUBSCRIPTION_ORIGIN_GLOBAL_LIMITER
+        if (!originLimiter) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        await applyRateLimit(originLimiter, 'origin:membership-gift-maintenance')
+        const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input as Record<string, unknown>).length !== 0) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const pool = getW07MembershipPostgresPool(runtimeEnv)
+        const now = new Date().toISOString()
+        const expired = await expireReadyMembershipGifts(pool, now, 100)
+        const requeued = await requeueDeadMembershipGiftGrantOutbox(pool, now, 25)
+        return json({ data: { expired, requeued }, requestId: crypto.randomUUID() })
       }
 
       if (new URL(request.url).pathname === '/commerce/membership-gifts/claim') {
