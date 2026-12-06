@@ -213,6 +213,7 @@ test('quarantines GitHub artifact snapshots missing run and retention metadata',
   ]))
   assert.equal(plan.records[0].disposition, 'QUARANTINED')
   assert.ok(plan.records[0].reasonCodes.includes('V2_ARTIFACT_PROVENANCE_INCOMPLETE'))
+  assert.ok(plan.records[0].reasonCodes.includes('V2_WORKFLOW_PROVENANCE_INCOMPLETE'))
 })
 
 test('marks a record review-required only when all v2 structural prerequisites exist', () => {
