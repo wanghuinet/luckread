@@ -100,11 +100,15 @@ export function buildEvidenceV1MigrationPlan(registry) {
         MIGRATION: 'migrationManifestId',
       }
       const allowedContextFields = ['featureId', 'entityId', 'persistenceId', 'migrationManifestId']
-      if (sourceRecord.subjectContext !== undefined &&
-        (!sourceRecord.subjectContext || typeof sourceRecord.subjectContext !== 'object' ||
-          Array.isArray(sourceRecord.subjectContext) ||
-          Object.keys(sourceRecord.subjectContext).some((key) => !allowedContextFields.includes(key)))) {
-        reasonCodes.push('V2_SUBJECT_CONTEXT_INVALID')
+      if (sourceRecord.subjectContext !== undefined) {
+        const context = sourceRecord.subjectContext
+        const invalidContext = !context || typeof context !== 'object' || Array.isArray(context) ||
+          Object.keys(context).some((key) => !allowedContextFields.includes(key)) ||
+          Object.entries(context).some(([key, value]) =>
+            typeof value !== 'string' || value.length < 1 ||
+            (key === 'persistenceId' && !/^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(value))
+          )
+        if (invalidContext) reasonCodes.push('V2_SUBJECT_CONTEXT_INVALID')
       }
       const requiredContextField = contextRequirements[sourceRecord.subjectType]
       if (requiredContextField &&
@@ -118,6 +122,22 @@ export function buildEvidenceV1MigrationPlan(registry) {
     }
     if (!/^[0-9a-f]{40}$/.test(sourceRecord.commitSha || '')) reasonCodes.push('V2_COMMIT_SHA_INVALID')
     if (!isValidRfc3339DateTime(sourceRecord.timestamp)) reasonCodes.push('V2_TIMESTAMP_INVALID')
+    if (sourceRecord.validUntil !== undefined && !isValidRfc3339DateTime(sourceRecord.validUntil)) {
+      reasonCodes.push('V2_VALID_UNTIL_INVALID')
+    }
+    for (const field of ['checkId', 'workflowRef', 'environment', 'inheritanceRef']) {
+      if (sourceRecord[field] !== undefined &&
+        (typeof sourceRecord[field] !== 'string' || sourceRecord[field].length < 1)) {
+        reasonCodes.push(`V2_OPTIONAL_FIELD_${field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_INVALID`)
+      }
+    }
+    if (sourceRecord.assertions !== undefined && !hasValidAssertions(sourceRecord.assertions)) {
+      reasonCodes.push('V2_ASSERTIONS_INVALID')
+    }
+    if (sourceRecord.freshnessMode !== undefined &&
+      !['EXECUTED_AT_TESTED_COMMIT', 'INHERITED_UNCHANGED_SCOPE'].includes(sourceRecord.freshnessMode)) {
+      reasonCodes.push('V2_FRESHNESS_MODE_UNSUPPORTED')
+    }
     if (!['PASS', 'FAIL', 'BLOCKED', 'NOT_APPLICABLE'].includes(sourceRecord.result)) reasonCodes.push('V2_RESULT_UNSUPPORTED')
     if (!['CREATED', 'VERIFIED', 'ACTIVE', 'SUPERSEDED', 'EXPIRED', 'INVALIDATED'].includes(sourceRecord.status)) {
       reasonCodes.push('V2_STATUS_UNSUPPORTED')
