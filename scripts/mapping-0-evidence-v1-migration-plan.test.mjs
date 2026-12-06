@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
 import { buildEvidenceV1MigrationPlan, renderEvidenceV1MigrationPlanMarkdown } from './mapping-0-evidence-v1-migration-plan.mjs'
 
 const base = (overrides = {}) => ({
@@ -240,4 +242,23 @@ test('renders a complete record-level Markdown review queue without migration si
   assert.match(report, /not migration approval/)
   assert.equal(plan.v2RecordsCreated, 0)
   assert.equal(plan.writesPerformed, false)
+})
+
+
+test('renders the complete checked-in 91-record v1 registry through the Markdown CLI', () => {
+  const registryPath = 'contracts/evidence/mapping-0-evidence-registry.v1.json'
+  const source = JSON.parse(readFileSync(registryPath, 'utf8'))
+  const cli = spawnSync(process.execPath, [
+    'scripts/mapping-0-evidence-v1-migration-plan.mjs',
+    '--format=markdown',
+  ], { encoding: 'utf8' })
+
+  assert.equal(cli.status, 0, cli.stderr)
+  assert.equal(source.records.length, 91)
+  assert.match(cli.stdout, /Record-by-record review queue/)
+  for (const record of source.records) {
+    assert.ok(cli.stdout.includes(record.evidenceId), `Markdown report omitted ${record.evidenceId}`)
+  }
+  assert.ok(cli.stdout.includes('| v2 records created | 0 |'))
+  assert.ok(cli.stdout.includes('| Writes performed | No |'))
 })
