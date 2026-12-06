@@ -15,7 +15,11 @@
     "contracts/events/MON-012-gift-membership-event-proposal.v1.json",
     "workers/W07-subscription-commerce/src/order-create-store-postgres.test.ts",
     "workers/W07-subscription-commerce/src/entitlement-grant-postgres.test.ts",
-    "workers/W07-subscription-commerce/scripts/neon/rehearse-entitlement-grants-postgres-runtime.mjs"
+    "workers/W07-subscription-commerce/scripts/neon/rehearse-entitlement-grants-postgres-runtime.mjs",
+    "contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md",
+    "workers/W07-subscription-commerce/src/order-item-resolution.ts",
+    "workers/W07-subscription-commerce/src/paid-membership-order-fulfillment.ts",
+    "workers/W07-subscription-commerce/src/refund-source-grant-reconciliation.ts"
   ],
   "harness": {
     "pattern": "Reuse W07 existing pg Pool rehearsal pattern: isolated disposable schema, bounded pool, explicit search_path, real PostgreSQL 18 server, deterministic cleanup in finally.",
@@ -25,7 +29,8 @@
       "test report includes schema/migration hash and git SHA",
       "parallel workers use independent connections",
       "schema dropped after rehearsal",
-      "no production Neon branch or production rows touched"
+      "no production Neon branch or production rows touched",
+      "D1-04 finance and D1-01 membership are exercised as two isolated PostgreSQL 18 databases or schemas with independent transactions; no distributed transaction is assumed."
     ],
     "mockTestsAreSupplementalOnly": true
   },
@@ -212,6 +217,27 @@
         "Crash between the D1-04 order commit and D1-01 gift insert does not create a second finance order on retry.",
         "W07 reconciles by the existing D1-04 idempotency identity and creates at most one D1-01 gift via order_id uniqueness.",
         "No two-phase commit, cross-database FK, or open database transaction spanning D1-04 and D1-01 is used."
+      ]
+    },
+    {
+      "id": "PG18-17",
+      "name": "D1-04 order committed before D1-01 gift intent crash recovery",
+      "assertions": [
+        "finance order and immutable MEMBERSHIP_PLAN line with purchaseKind=GIFT_MEMBERSHIP commit once",
+        "simulated crash before D1-01 gift insert leaves no public success/token disclosure",
+        "same public idempotency retry replays the exact finance order and creates one gift intent",
+        "same key with changed plan/version conflicts",
+        "payment initiation cannot be exposed until D1-01 gift intent is durable"
+      ]
+    },
+    {
+      "id": "PG18-18",
+      "name": "gift intent committed but original HTTP response lost",
+      "assertions": [
+        "gift row and claim-token digest remain durable",
+        "same-key retry returns status/order metadata only and never re-discloses raw token",
+        "sender token rotation requires a new idempotency key and invalidates the old digest atomically",
+        "rotation replay never re-discloses replacement token"
       ]
     }
   ],
