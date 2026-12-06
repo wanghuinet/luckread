@@ -27,7 +27,7 @@ Every v2 evidence record MUST include a `provenance` object with a `sourceSnapsh
 `sourceSnapshot` identifies the exact evidence source bytes.
 
 Required:
-- `kind`: one of `GIT_BLOB`, `GITHUB_ACTIONS_ARTIFACT`, `GITHUB_ACTIONS_JOB_LOG`, `EXTERNAL_URI`, `MANUAL_REVIEW`.
+- `kind`: one of `GIT_BLOB`, `GITHUB_ACTIONS_ARTIFACT`, `GITHUB_ACTIONS_JOB_LOG`, `DURABLE_ARCHIVE_OBJECT`, `EXTERNAL_URI`, `MANUAL_REVIEW`.
 - `ref`: immutable or versioned locator for the bytes.
 - `sha256`: SHA-256 of the exact payload bytes.
 
@@ -92,6 +92,8 @@ When `sourceSnapshot.kind=GITHUB_ACTIONS_ARTIFACT`, an `artifact` object is REQU
 The artifact's `workflowRunId` must equal the referenced workflow run. If artifact metadata includes a run head SHA, record it as `workflowRunHeadSha`; do not infer it from the job checkout.
 
 A payload whose retention expired remains historical evidence only. The digest proves identity of known bytes, not that unavailable bytes can still be inspected.
+
+For a durable archive, use `sourceSnapshot.kind=DURABLE_ARCHIVE_OBJECT` and an `artifact` object with provider `CLOUDFLARE_R2` or `S3_COMPATIBLE`, plus bucket, objectKey, SHA-256, creation time and `retentionMode=IMMUTABLE` or `LEGAL_HOLD`. A durable archive is distinct from the original GitHub Actions artifact; retain both records when both copies exist.
 
 ## 3. Environment classes
 
