@@ -24,8 +24,8 @@ test('membership gifts are reachable from the membership plan screen', async () 
   assert.match(screen, /router\.push\('\/membership-gifts'/);
   assert.match(screen, /我的赠礼/);
   assert.match(screen, /offerKind === 'STANDARD'/);
-  assert.match(screen, /trialPeriodDays \\?\\? 0/);
-  assert.match(screen, /Clipboard\\.setStringAsync/);
+  assert.match(screen, /trialPeriodDays \?\? 0/);
+  assert.match(screen, /Clipboard\.setStringAsync/);
 });
 
 test('gift order API accepts only explicit gift intent and forbids coupon or flexible amount stacking', async () => {
@@ -38,7 +38,7 @@ test('gift order API accepts only explicit gift intent and forbids coupon or fle
 
 test('H5 gift page revalidates the principal and never renders claim secrets from list data', async () => {
   const screen = await readFile(h5Path, 'utf8');
-  assert.match(screen, /api\\/v1\\/auth\\/principal/);
+  assert.match(screen, /api\/v1\/auth\/principal/);
   assert.match(screen, /expectedPrincipal/);
   assert.match(screen, /检测到账号切换/);
   assert.match(screen, /claimTokenDigest/);
