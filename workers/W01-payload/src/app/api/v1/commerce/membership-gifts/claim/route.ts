@@ -67,7 +67,9 @@ export async function POST(request:Request):Promise<Response>{
    ?(value as {data?:unknown}).data:undefined
   if(!data||typeof data!=='object'||Array.isArray(data)||
     typeof (data as {giftId?:unknown}).giftId!=='string'||
-    typeof (data as {grantId?:unknown}).grantId!=='string')
+    !/^gift_[a-f0-9]{64}$/.test((data as {giftId:string}).giftId)||
+    typeof (data as {grantId?:unknown}).grantId!=='string'||
+    !/^giftgrant_[a-f0-9]{64}$/.test((data as {grantId:string}).grantId))
    return errorResponse(503,'GIFT_CLAIM_RESPONSE_INVALID','Gift claim could not be verified')
   return response
  }catch(error){
