@@ -20,7 +20,7 @@ export type CreateGiftInput=Readonly<{
 }>
 export type GiftClaimInput=Readonly<{claimToken:string;recipientId:string;grantId:string;idempotencyKey:string;correlationId:string;now:string}>
 /** Persists gift state; payment confirmation is a separate authenticated W07 transition. */
-export async function createPendingMembershipGift(pool:W07WebhookPostgresPool,i:CreateGiftInput):Promise<void>{
+export async function createPendingMembershipGift(pool:W07WebhookPostgresPool,i:CreateGiftInput):Promise<boolean>{
  if(!valid(i.giftId)||!valid(i.orderId)||!valid(i.purchaserId)||!valid(i.planId)||!Number.isSafeInteger(i.planVersion)||i.planVersion<1||
  !valid(i.ownerId)||!valid(i.entitlementKey,160)||!valid(i.resourceScopeId)||!Number.isSafeInteger(i.durationDays)||i.durationDays<1||i.durationDays>3650||
  !valid(i.claimToken,512)||!valid(i.idempotencyKey)||!valid(i.correlationId)||!iso(i.claimExpiresAt)||!iso(i.now)||Date.parse(i.claimExpiresAt)<=Date.parse(i.now))
@@ -32,10 +32,17 @@ export async function createPendingMembershipGift(pool:W07WebhookPostgresPool,i:
   const inserted=await c.query(
    "INSERT INTO membership_gifts (gift_id,order_id,purchaser_id,plan_id,plan_version,owner_type,owner_id,entitlement_key,resource_scope_type,resource_scope_id,duration_days,status,claim_token_digest,claim_expires_at,version,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'PENDING_PAYMENT',$12,$13::timestamptz,1,$14::timestamptz,$14::timestamptz) ON CONFLICT DO NOTHING RETURNING gift_id",
    [i.giftId,i.orderId,i.purchaserId,i.planId,i.planVersion,i.ownerType,i.ownerId,i.entitlementKey,i.resourceScopeType,i.resourceScopeId,i.durationDays,tokenDigest,i.claimExpiresAt,i.now])
-  if(inserted.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
+  if(inserted.rows.length!==1){
+   const existing=await c.query<{gift_id:string;order_id:string;purchaser_id:string;plan_id:string;plan_version:number|string}>(
+    'SELECT gift_id,order_id,purchaser_id,plan_id,plan_version FROM membership_gifts WHERE order_id=$1',[i.orderId])
+   const row=existing.rows[0]
+   if(!row||row.purchaser_id!==i.purchaserId||row.plan_id!==i.planId||Number(row.plan_version)!==i.planVersion)
+    throw new GiftMembershipStoreError('CONFLICT',409)
+   await c.query('COMMIT');tx=false;return false
+  }
   await c.query("INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) VALUES ($1,$2,1,'CREATED',$3,$4,$5,$6,$7::timestamptz)",
    ['gge_'+crypto.randomUUID(),i.giftId,i.purchaserId,i.idempotencyKey,fp,i.correlationId,i.now])
-  await c.query('COMMIT');tx=false
+  await c.query('COMMIT');tx=false;return true
  }catch(e){if(tx)await c.query('ROLLBACK').catch(()=>undefined);if(e instanceof GiftMembershipStoreError)throw e;throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
  finally{c.release()}
 }
