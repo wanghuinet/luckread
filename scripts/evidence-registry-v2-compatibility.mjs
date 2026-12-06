@@ -308,6 +308,7 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
           if (githubArtifact) {
             if (!/^\d+$/.test(artifact.artifactId || '')) add(`${label}: GitHub artifactId must be numeric`)
             if (!/^\d+$/.test(artifact.workflowRunId || '')) add(`${label}: artifact.workflowRunId is invalid`)
+            if (!shaPattern.test(artifact.workflowRunHeadSha || '')) add(`${label}: GitHub artifact workflowRunHeadSha is required`)
             if (!isValidDateTime(artifact.expiresAt)) add(`${label}: GitHub artifact expiresAt must be a valid date-time`)
             if (!Number.isInteger(artifact.retentionDays) || artifact.retentionDays < 1 || artifact.retentionDays > 3650) {
               add(`${label}: GitHub artifact retentionDays is invalid`)
