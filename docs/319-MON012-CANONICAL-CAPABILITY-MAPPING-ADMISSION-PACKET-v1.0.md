@@ -320,3 +320,15 @@ A cross-contract comparison found that the candidate persistence `membership_gif
 Corrected `contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json`: the lifecycle `state` column now permits only `PENDING_PAYMENT`, `ISSUED`, `CLAIMED`, `EXPIRED`, `REFUNDED` and `REVOKED`. Operational reconciliation remains represented in the dedicated `finance_reconciliation_status` and `grant_outbox_state` fields, each of which has its own `RECONCILIATION_REQUIRED` value; `reconciliation_reason` carries the bounded reason code. This avoids mixing operational delivery/finance exceptions with the business lifecycle state machine.
 
 This was a genuine cross-contract mismatch and is fixed in the candidate contract. No DDL was generated or applied. The migration candidate still requires physical PostgreSQL validation, constraints/index review and concurrency/recovery rehearsal before admission.
+
+
+## 21. Gift persistence uniqueness hardening — 2026-12-06
+
+A second review of the logical persistence candidate found that some one-to-one guarantees were described in prose but were not fully represented as unique index declarations. Hardened `contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json`:
+
+- Added `UNIQUE(sender_subject_id,idempotency_fingerprint)` so a sender cannot create duplicate gifts for the same canonical idempotent request.
+- Added a partial unique index on non-null `grant_id` to prevent one Grant identity from being attached to multiple gifts.
+- Added an explicit unique `gift_id` index on the Grant outbox, enforcing at most one fulfillment row per gift.
+- Added event indexes for `UNIQUE(gift_id,gift_version)` and ordered aggregate event reads.
+
+These constraints complement the existing unique finance `order_id`, unique non-null token digest and CAS version rules. They are still logical candidate declarations: the eventual PostgreSQL migration must express them as actual constraints/indexes and prove behavior under concurrent inserts, transaction retries and process crashes. No DDL has been generated or applied. MON-012 remains blocked and implementation authorization remains FALSE.
