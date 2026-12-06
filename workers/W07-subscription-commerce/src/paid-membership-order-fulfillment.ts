@@ -120,6 +120,7 @@ type MembershipOfferSnapshot = Readonly<{
   chargedAmountMinor: number;
   currency: string;
   benefits: string[];
+  membershipGift?: Readonly<{version:1}>;
   subscriptionChange: SubscriptionPlanUpgradeSnapshot | null;
 }>;
 
@@ -353,6 +354,8 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return failClosed();
   const value = parsed as Record<string, unknown>;
   const benefits = value.benefits;
+  const membershipGift = value.membershipGift === undefined ? undefined : value.membershipGift;
+  if (membershipGift !== undefined && (!membershipGift || typeof membershipGift !== 'object' || Array.isArray(membershipGift) || (membershipGift as Record<string,unknown>).version !== 1)) return failClosed();
   const priceMode = value.priceMode === undefined ? 'FIXED' : value.priceMode;
   const priceMinor = value.priceMinor;
   const minimumPriceMinor = value.minimumPriceMinor ?? null;
@@ -452,6 +455,7 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
     chargedAmountMinor: chargedAmountMinor as number,
     currency: value.currency,
     benefits: benefits as string[],
+    ...(membershipGift === undefined ? {} : { membershipGift: { version: 1 as const } }),
     subscriptionChange,
   };
 }
@@ -1076,7 +1080,21 @@ export async function fulfillPaidMembershipOrder(
   const line = membershipLines[0]!;
   if (!boundedId(line.order_line_id, 255) || !PLAN_ID_PATTERN.test(line.item_ref)) return failClosed();
   const snapshot = parseSnapshot(line.item_snapshot_json, line, order.order_currency);
+  if (snapshot.membershipGift) return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'GIFT_ORDER_HAS_NO_SUBSCRIPTION_GRANT' };
   await readPlanVersion(stores.membership, snapshot);
+
+  if (snapshot.membershipGift) {
+    const gift=await stores.membership.query<{
+      gift_id:string;plan_id:string;plan_version:number|string;owner_id:string;status:string
+    }>(
+      'SELECT gift_id,plan_id,plan_version,owner_id,status FROM membership_gifts WHERE order_id=$1 AND purchaser_id=$2 LIMIT 2',
+      [order.order_id,order.customer_id])
+    const row=gift.rows[0]
+    if(gift.rows.length!==1||!row||row.plan_id!==snapshot.planId||
+       Number(row.plan_version)!==snapshot.planVersion||row.owner_id!==snapshot.creatorId||
+       (row.status!=='READY'&&row.status!=='CLAIMED')) return failClosed()
+    return {outcome:'NOT_APPLICABLE',fulfilledCount:0}
+  }
 
   if (snapshot.subscriptionChange) {
     const result = await applyPaidSubscriptionPlanUpgrade(env, stores.membership, order, line, snapshot);
