@@ -544,6 +544,50 @@
                         "objectKey"
                       ]
                     }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "provider": {
+                          "const": "GITHUB_ACTIONS"
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "retentionMode": {
+                          "const": "EXPIRING"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "provider": {
+                          "enum": [
+                            "CLOUDFLARE_R2",
+                            "S3_COMPATIBLE"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "retentionMode": {
+                          "enum": [
+                            "IMMUTABLE",
+                            "LEGAL_HOLD"
+                          ]
+                        }
+                      }
+                    }
                   }
                 ]
               }
