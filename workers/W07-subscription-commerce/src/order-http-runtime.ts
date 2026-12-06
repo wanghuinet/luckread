@@ -32,6 +32,7 @@ import { createPendingMembershipGift, rotateMembershipGiftClaimToken } from './m
 
 
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & {
+  MEMBERSHIP_GIFT_ENABLED?: string
   HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string }
   W06_GOVERNANCE?: Fetcher
 };
@@ -477,6 +478,7 @@ export async function handleCommerceOrderRequest(
           ? (validatedRequest as { couponCode?: unknown }).couponCode
           : undefined
         if (giftIntent) {
+          if (env.MEMBERSHIP_GIFT_ENABLED !== 'true') throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
           if (couponCode !== undefined || priced.items.length !== 1 || priced.items[0]!.itemType !== 'MEMBERSHIP_PLAN' ||
               priced.items[0]!.quantity !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
           const item=priced.items[0]!
