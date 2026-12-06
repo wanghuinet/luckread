@@ -84,10 +84,20 @@ export async function confirmMembershipGiftPaymentForVerifiedPayment(
  if(payment.payment_status!=='succeeded'||!Number.isSafeInteger(amount)||amount<1||amount!==total||
    payment.payment_currency!==payment.order_currency||!/^[A-Z]{3}$/.test(payment.order_currency))
   throw new GiftMembershipStoreError('CONFLICT',409)
- const gifts=await membershipPool.query<{gift_id:string}>(
-  'SELECT gift_id FROM membership_gifts WHERE order_id=$1 AND purchaser_id=$2',[payment.order_id,payment.customer_id])
- if(gifts.rows.length===0)return false
- if(gifts.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
+ const orderLines=await financePool.query<{item_ref:string;item_type:string;item_snapshot_json:string}>(
+  'SELECT item_ref,item_type,item_snapshot_json FROM order_lines WHERE order_id=$1 ORDER BY order_line_id',[payment.order_id])
+ if(orderLines.rows.length!==1||orderLines.rows[0]!.item_type!=='MEMBERSHIP_PLAN')return false
+ let snapshot:unknown
+ try{snapshot=JSON.parse(orderLines.rows[0]!.item_snapshot_json) as unknown}catch{throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
+ const giftMarker=snapshot&&typeof snapshot==='object'&&!Array.isArray(snapshot)
+  ?(snapshot as Record<string,unknown>).membershipGift:undefined
+ if(giftMarker===undefined)return false
+ if(!giftMarker||typeof giftMarker!=='object'||Array.isArray(giftMarker)||(giftMarker as Record<string,unknown>).version!==1)
+  throw new GiftMembershipStoreError('CONFLICT',409)
+ const gifts=await membershipPool.query<{gift_id:string;plan_id:string;status:string}>(
+  'SELECT gift_id,plan_id,status FROM membership_gifts WHERE order_id=$1 AND purchaser_id=$2',[payment.order_id,payment.customer_id])
+ if(gifts.rows.length!==1||gifts.rows[0]!.plan_id!==orderLines.rows[0]!.item_ref)
+  throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
  await confirmMembershipGiftPayment(membershipPool,{
   giftId:gifts.rows[0]!.gift_id,idempotencyKey:'gift-payment:'+input.paymentId,
   correlationId:input.correlationId,now:input.now,
