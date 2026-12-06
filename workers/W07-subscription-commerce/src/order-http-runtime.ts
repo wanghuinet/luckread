@@ -751,7 +751,7 @@ export async function handleCommerceOrderRequest(
         const giftOrder = await pool.query<{
           item_ref:string;item_version:string|number;item_type:string;quantity:string|number;item_snapshot_json:string
         }>(
-          "SELECT l.item_ref,l.item_version,l.item_type,l.quantity::text AS quantity,l.item_snapshot_json " +
+          "SELECT l.item_ref,l.item_version,l.item_type,l.quantity::text AS quantity,l.item_snapshot_json::text AS item_snapshot_json " +
           "FROM order_lines l INNER JOIN orders o ON o.order_id=l.order_id " +
           "WHERE l.order_id=$1 AND o.customer_id=$2 ORDER BY l.order_line_id LIMIT 2",
           [result.data.orderId,customerId])
