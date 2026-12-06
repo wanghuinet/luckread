@@ -11,6 +11,7 @@ type FakeState = {
   plan: Record<string, unknown> | null;
   subscriptions: Map<string, Record<string, unknown>>;
   insertCount: number;
+  gift: Record<string, unknown> | null;
 };
 
 function fakeFinancePool(state: FakeState): W07WebhookPostgresPool {
@@ -33,6 +34,10 @@ function fakeFinancePool(state: FakeState): W07WebhookPostgresPool {
 function fakeMembershipPool(state: FakeState): W07WebhookPostgresPool {
   return {
     async query<Row extends Record<string, unknown> = Record<string, unknown>>(sql: string, values: unknown[] = []) {
+      if (sql.includes('FROM membership_gifts')) {
+        const rows = state.gift ? [{ ...state.gift }] as Row[] : [];
+        return { rows, rowCount: rows.length };
+      }
       if (sql.includes('FROM membership_plans AS p')) {
         return { rows: state.plan ? [{ ...state.plan }] as Row[] : [], rowCount: state.plan ? 1 : 0 };
       }
@@ -80,6 +85,7 @@ function fixture(overrides: {
   line?: Partial<Record<string, unknown>>;
   plan?: Partial<Record<string, unknown>> | null;
   lines?: Array<Record<string, unknown>>;
+  gift?: Record<string, unknown> | null;
 } = {}) {
   const snapshot = {
     planId,
@@ -149,6 +155,7 @@ function fixture(overrides: {
     },
     subscriptions: new Map(),
     insertCount: 0,
+    gift: overrides.gift ?? null,
   };
   const financePool = fakeFinancePool(state);
   const membershipPool = fakeMembershipPool(state);
@@ -179,6 +186,38 @@ function fixture(overrides: {
 }
 
 describe('paid membership order fulfillment', () => {
+  it('does not create a purchaser subscription for a marked gift order', async () => {
+    const f = fixture({
+      line: { item_snapshot_json: JSON.stringify({
+        planId, planVersion: 1, creatorId: 'creator_1', name: 'Supporter', tier: 'supporter',
+        billingInterval: 'MONTHLY', priceMinor: 500, priceMode: 'FIXED', minimumPriceMinor: null,
+        suggestedPriceMinor: null, maximumPriceMinor: null, selectedAmountMinor: 500,
+        offerKind: 'STANDARD', foundingCapacity: null, chargedAmountMinor: 500, currency: 'USD',
+        benefits, membershipGift: { version: 1 },
+      }) },
+      gift: { gift_id: 'gift_1', plan_id: planId, plan_version: 1, owner_id: 'creator_1', status: 'READY' },
+    });
+    await expect(fulfillPaidMembershipOrder(f.env, 'pay_' + 'b'.repeat(26), 'merchant_1', f.dependencies))
+      .resolves.toEqual({ outcome: 'NOT_APPLICABLE', fulfilledCount: 0 });
+    expect(f.state.insertCount).toBe(0);
+    expect(f.state.subscriptions.size).toBe(0);
+  });
+
+  it('fails closed instead of granting a marked gift order when gift persistence is missing', async () => {
+    const f = fixture({
+      line: { item_snapshot_json: JSON.stringify({
+        planId, planVersion: 1, creatorId: 'creator_1', name: 'Supporter', tier: 'supporter',
+        billingInterval: 'MONTHLY', priceMinor: 500, priceMode: 'FIXED', minimumPriceMinor: null,
+        suggestedPriceMinor: null, maximumPriceMinor: null, selectedAmountMinor: 500,
+        offerKind: 'STANDARD', foundingCapacity: null, chargedAmountMinor: 500, currency: 'USD',
+        benefits, membershipGift: { version: 1 },
+      }) },
+    });
+    await expect(fulfillPaidMembershipOrder(f.env, 'pay_' + 'b'.repeat(26), 'merchant_1', f.dependencies))
+      .rejects.toBeInstanceOf(PaidMembershipPurchaseFulfillmentError);
+    expect(f.state.insertCount).toBe(0);
+    expect(f.state.subscriptions.size).toBe(0);
+  });
   it('activates only the subscription tied to a confirmed, successful order and immutable plan snapshot', async () => {
     const f = fixture();
     const result = await fulfillPaidMembershipOrder(f.env, 'pay_' + 'b'.repeat(26), 'merchant_1', f.dependencies);
