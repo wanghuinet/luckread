@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/persistence/persistence-identity-registry.v1.schema.json",
+  "title": "LuckRead Canonical Persistence Identity Registry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "status", "sourceOfTruth", "records"],
+  "properties": {
+    "version": { "const": "1.0" },
+    "status": { "enum": ["NOT_GREEN", "GREEN"] },
+    "sourceOfTruth": { "const": "contracts/persistence/persistence-identity-registry.v1.schema.json" },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["persistenceId", "resourceType", "authority", "canonicalContractRef", "owner", "scope", "status"],
+        "properties": {
+          "persistenceId": { "type": "string", "pattern": "^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$" },
+          "resourceType": { "const": "PERSISTENCE" },
+          "authority": { "type": "string", "minLength": 1 },
+          "canonicalContractRef": { "type": "string", "minLength": 1 },
+          "owner": { "type": "string", "minLength": 1 },
+          "scope": { "type": "string", "minLength": 1 },
+          "status": { "enum": ["DRAFT", "APPROVED", "RETIRED"] }
+        }
+      }
+    }
+  }
+}

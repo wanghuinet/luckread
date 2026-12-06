@@ -32,6 +32,7 @@ export function buildEvidenceSubjectResolver(registries = {}) {
     ? registries.migrationManifests
     : []
   const migrations = migrationManifests.flatMap((manifest) => asRecords(manifest, ['migrations', 'records']))
+  const persistenceIdentities = asRecords(registries.persistenceIdentityRegistry)
 
   const exact = (records, key, value, predicate = () => true) => {
     if (typeof value !== 'string' || value.length === 0) return result('NOT_FOUND')
@@ -69,7 +70,10 @@ export function buildEvidenceSubjectResolver(registries = {}) {
         case 'MIGRATION':
           return exact(migrations, 'migrationId', subjectId)
         case 'PERSISTENCE':
-          return result('UNSUPPORTED', { reason: 'No canonical independent persistence identity is defined' })
+          return exact(persistenceIdentities, 'persistenceId', subjectId, (identity) =>
+            identity.status === 'APPROVED' && identity.resourceType === 'PERSISTENCE' &&
+            ['authority', 'canonicalContractRef', 'owner', 'scope'].every((field) =>
+              typeof identity[field] === 'string' && identity[field].trim().length > 0))
         default:
           return result('UNSUPPORTED', { reason: 'Unknown subject type' })
       }
