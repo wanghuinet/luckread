@@ -9,7 +9,7 @@
 
 All seven jobs checked out the implementation SHA registered by the evidence record, or (for SOCIAL-003) checked out the registered W05 source in a separate directory. The differing Actions `head_sha` values describe workflow/event commits, not necessarily the source actually tested. Preserve both dimensions.
 
-All seven referenced artifacts used 30-day retention and are now unavailable from the Actions artifact API. Job logs preserve different levels of assertion output; upload success and ZIP digest are not substitutes for the missing archives. Original registry records and statuses remain unchanged.
+All seven referenced artifacts are now unavailable from the Actions artifact API. Their retention settings were mixed: three used 14 days and four used 30 days. Job logs preserve different levels of assertion output; upload success and ZIP digest are not substitutes for the missing archives. Original registry records and statuses remain unchanged.
 
 ## 1. AUTH-001 materializer runtime
 
@@ -120,21 +120,21 @@ Registry notes record GET session-list assertions: unauthenticated denial, 50-it
 
 ## Batch outcome
 
-| Run | Records | Registered source matches tested checkout | Run head differs | Artifact available |
+| Run | Records | Registered source matches tested checkout | Run head differs | Retention | Artifact available |
 |---|---:|---|---|---|
-| 36377880967 | 1 | Yes; harness sourced separately from run head | Yes | No |
-| 36812935998 | 1 | Yes; W01/W03/W06 deployments have separate SHAs | Yes | No |
-| 36813978768 | 1 | Yes | Yes | No |
-| 36814197276 | 1 | Yes | Yes | No |
-| 37194522154 | 1 | Yes; W05 nested checkout | Yes | No |
-| 37202032741 | 1 | Yes | Yes | No |
-| 37214582415 | 2 | Yes | Yes | No |
+| 36377880967 | 1 | Yes; harness sourced separately from run head | Yes | 30 days | No |
+| 36812935998 | 1 | Yes; W01/W03/W06 deployments have separate SHAs | Yes | 14 days | No |
+| 36813978768 | 1 | Yes | Yes | 14 days | No |
+| 36814197276 | 1 | Yes | Yes | 14 days | No |
+| 37194522154 | 1 | Yes; W05 nested checkout | Yes | 30 days | No |
+| 37202032741 | 1 | Yes | Yes | 30 days | No |
+| 37214582415 | 2 | Yes | Yes | 30 days | No |
 
 1. Preserve all eight original v1 records and statuses unchanged.
 2. Keep run-level SHA mismatch as the metadata-audit result; represent job checkout and multi-component deployment SHAs separately.
 3. AUTH-001 requires separate implementation/harness SHA fields; future logs should not echo test key material.
 4. Moderation E2E requires W01/W03/W06 deployment source identities separately from the E2E test commit.
-5. Thirty-day retention caused all seven archives to expire. Future evidence should be retained for the full evidence lifecycle or mirrored to an approved immutable store with checksums and provenance. Do not treat expired payloads as available.
+5. 14-day retention caused the three SAFETY-001 archives to expire sooner; the other four archives used 30 days. All seven are now unavailable. Future evidence should be retained for the full evidence lifecycle or mirrored to an approved immutable store with checksums and provenance. Do not treat expired payloads as available.
 6. The initial audit had 20 run-head mismatches: batch 01 reconciled 3 records, batch 02 reconciled 9, and this batch accounts for the remaining 8. All 20 now have checkout-SHA reconciliation reports; the original metadata audit remains intact.
 7. This does not complete content verification: the 41 referenced external artifact payloads remain unavailable (the GitHub artifact IDs are not currently retrievable). No v2 evidence is promoted.
 
