@@ -6441,10 +6441,7 @@ paths:
       operationId: createOwnCoupon
       description: Requires coupon.create.own. The server issues a high-entropy code once; only its SHA-256 digest is stored. Exact replay does not reveal the code again.
       parameters:
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, minLength: 1, maxLength: 256 }
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
       requestBody:
         required: true
         content:
@@ -6459,6 +6456,7 @@ paths:
         '400': { $ref: '#/components/responses/ClientError' }
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '409': { $ref: '#/components/responses/InvalidState' }
+        '428': { $ref: '#/components/responses/IdempotencyKeyRequired' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /commerce/coupons/{couponId}:
     get:
@@ -6490,10 +6488,8 @@ paths:
           in: path
           required: true
           schema: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, minLength: 1, maxLength: 256 }
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+        - $ref: '#/components/parameters/IfMatchRequired'
       requestBody:
         required: true
         content:
@@ -6508,6 +6504,8 @@ paths:
         '400': { $ref: '#/components/responses/ClientError' }
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '409': { $ref: '#/components/responses/InvalidState' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /commerce/coupons/{couponId}/publish:
     post:
@@ -6520,10 +6518,8 @@ paths:
           in: path
           required: true
           schema: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, minLength: 1, maxLength: 256 }
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+        - $ref: '#/components/parameters/IfMatchRequired'
       requestBody:
         required: true
         content:
@@ -6538,6 +6534,8 @@ paths:
         '400': { $ref: '#/components/responses/ClientError' }
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '409': { $ref: '#/components/responses/InvalidState' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /commerce/coupons/{couponId}/suspend:
     post:
@@ -6550,10 +6548,8 @@ paths:
           in: path
           required: true
           schema: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, minLength: 1, maxLength: 256 }
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+        - $ref: '#/components/parameters/IfMatchRequired'
       requestBody:
         required: true
         content:
@@ -6568,6 +6564,8 @@ paths:
         '400': { $ref: '#/components/responses/ClientError' }
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '409': { $ref: '#/components/responses/InvalidState' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /commerce/coupons/{couponId}/revoke:
     post:
@@ -6580,10 +6578,8 @@ paths:
           in: path
           required: true
           schema: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
-        - name: Idempotency-Key
-          in: header
-          required: true
-          schema: { type: string, minLength: 1, maxLength: 256 }
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+        - $ref: '#/components/parameters/IfMatchRequired'
       requestBody:
         required: true
         content:
@@ -6598,6 +6594,8 @@ paths:
         '400': { $ref: '#/components/responses/ClientError' }
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '409': { $ref: '#/components/responses/InvalidState' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 components:
   securitySchemes:

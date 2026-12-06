@@ -1054,7 +1054,8 @@ describe('private W07 Neon commerce order HTTP handler', () => {
       foundingCapacity: 10,
       foundingReservationId: reservationRow.reservation_id,
     });
-  
+  });
+
   it('reserves coupon capacity before discounted pricing and attaches the immutable reservation to the created order', async () => {
     const sequence: string[] = [];
     const couponCode = 'LR' + 'A'.repeat(48);
