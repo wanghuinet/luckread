@@ -45,7 +45,12 @@ test('keeps test evidence quarantined when v2 assertions are absent', () => {
   const plan = buildEvidenceV1MigrationPlan(registry([base()]))
   assert.equal(plan.records[0].candidateEvidenceKind, 'INTEGRATION_TEST')
   assert.equal(plan.records[0].disposition, 'QUARANTINED')
-  assert.deepEqual(plan.records[0].reasonCodes, [\n    'V2_TEST_ASSERTIONS_MISSING',\n    'V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING',\n    'V2_TESTED_SOURCE_COMMIT_SHA_MISSING',\n    'V2_ASSERTION_OUTPUT_EVIDENCE_MISSING',\n  ])
+  assert.deepEqual(plan.records[0].reasonCodes, [
+    'V2_TEST_ASSERTIONS_MISSING',
+    'V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING',
+    'V2_TESTED_SOURCE_COMMIT_SHA_MISSING',
+    'V2_ASSERTION_OUTPUT_EVIDENCE_MISSING',
+  ])
   assert.equal(plan.v2RecordsCreated, 0)
 })
 
@@ -55,6 +60,10 @@ test('does not infer deployment environment or assertions', () => {
   assert.deepEqual(plan.records[0].reasonCodes, [
     'V2_RUNTIME_ENVIRONMENT_MISSING',
     'V2_RUNTIME_ASSERTIONS_MISSING',
+    'V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING',
+    'V2_TESTED_SOURCE_COMMIT_SHA_MISSING',
+    'V2_ENVIRONMENT_CLASS_MISSING',
+    'V2_ASSERTION_OUTPUT_EVIDENCE_MISSING',
   ])
 })
 
