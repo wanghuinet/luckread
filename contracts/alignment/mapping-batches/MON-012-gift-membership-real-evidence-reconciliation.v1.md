@@ -176,3 +176,27 @@ This closes the taxonomy/owner/exposure blocker. It does **not** make MON-012 GR
 ## 10. Admission status invariant
 
 The taxonomy registration is complete for this feature, but the feature remains `BLOCKED_NOT_GREEN` for runtime implementation. The capability graph top-level status remains `NOT_GREEN`; the Q batch admission state remains `BLOCKED_NOT_GREEN`; no gift runtime, DDL, payment or production activation is authorized by this mapping change. The next mapping slice must register the gift-specific entity/fields/persistence and public API/DTO contracts before security/lifecycle admission is evaluated.
+
+
+
+## 11. Gift entity, field and persistence registration — 2026-12-06
+
+The taxonomy decision is followed by a registry-only proposal for the gift lifecycle data model. The identifiers below are registered as **PROPOSED/DRAFT** entries in the canonical registries; they are not runtime evidence and do not authorize DDL or code deployment.
+
+- Entity: `ENT-GIFT-MEMBERSHIP`, catalog status `PROPOSED`, owned by W07 in D1-01.
+- Field registry: gift identity, immutable sender/creator/plan snapshot, opaque D1-04 order/payment references, claim token digest/version, one-time beneficiary binding, Grant fulfillment marker, finance reconciliation, audit references and CAS version. Every field remains `PROPOSED`.
+- Persistence identity: `PERSISTENCE-MON-012-GIFT-MEMBERSHIP-D1-01`, status `DRAFT`.
+- Candidate contract: `contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json`.
+- Feature/entity/persistence registry: MON-012 references the gift entity, existing Grant and existing Order; status remains `BLOCKED`, persistence mode `MIXED`.
+
+### Persistence boundaries
+
+- Gift lifecycle record, append-only lifecycle events and transactional Grant outbox belong to the existing D1-01 Neon membership database through W07.
+- Finance order, payment and refund facts remain exclusively in D1-04. D1-01 stores opaque references and immutable display/eligibility snapshots only; no cross-database foreign key or distributed transaction.
+- The outbox is committed with the winning claim transition. W07 later invokes the existing `createEntitlementGrant` authority using `GIFT_REDEMPTION`; retry identity is the gift record ID.
+- Raw claim tokens are never persisted. Only a unique digest, token version and optional key identifier are stored.
+- No Payload collection, new Worker, new Neon database, Queue or production migration is introduced.
+
+### Admission invariant
+
+Entity and persistence records remain `PROPOSED_NOT_VERIFIED` / `DRAFT`; the feature registry remains `BLOCKED`; capability graph and MON-012 remain non-GREEN. API/DTO, permission, state machine/event, migration rehearsal, runtime, concurrency/security tests and Evidence Registry admission remain open. `Implementation authorization = false`.
