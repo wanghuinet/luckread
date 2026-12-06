@@ -54,6 +54,20 @@ const reviewActionByReason = Object.freeze({
     'Recover the original validUntil value or document that the optional field must be omitted in a separately reviewed v2 record.',
   V2_ASSERTIONS_INVALID:
     'Recover a non-empty list of original assertions from authoritative execution artifacts.',
+  V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING:
+    'Capture an immutable source snapshot reference and SHA-256 digest; a path or run URL alone is not a payload snapshot.',
+  V2_PROVENANCE_SNAPSHOT_INVALID:
+    'Recover the exact payload reference and valid Git/SHA-256 identifiers from authoritative history.',
+  V2_TESTED_SOURCE_COMMIT_SHA_MISSING:
+    'Recover the implementation commit actually tested from the job checkout log; do not substitute workflow/event head SHA.',
+  V2_ENVIRONMENT_CLASS_MISSING:
+    'Classify the original execution environment precisely (local, remote D1, deployed Worker or live API) from contemporaneous evidence.',
+  V2_ASSERTION_OUTPUT_EVIDENCE_MISSING:
+    'Attach each assertion to contemporaneous output with a SHA-256 digest; do not reconstruct missing results.',
+  V2_WORKFLOW_PROVENANCE_INCOMPLETE:
+    'Recover workflow run head, job ID, job checkout SHA and job conclusion as separate provenance facts.',
+  V2_ARTIFACT_PROVENANCE_INCOMPLETE:
+    'Recover artifact ID, run association, ZIP digest, creation/expiry times and retention policy from GitHub metadata or a durable archive.',
   V2_FRESHNESS_MODE_UNSUPPORTED:
     'Obtain an explicitly approved v2 freshnessMode; do not infer freshness or inheritance.',
   V2_RESULT_UNSUPPORTED:
@@ -155,6 +169,66 @@ export function buildEvidenceV1MigrationPlan(registry) {
       } else if (sourceRecord.subjectType === 'PERSISTENCE' &&
         !/^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(sourceRecord.subjectContext.persistenceId)) {
         reasonCodes.push('V2_SUBJECT_CONTEXT_PERSISTENCE_ID_INVALID')
+      }
+    }
+    const provenance = sourceRecord.provenance
+    if (!provenance || typeof provenance !== 'object' || Array.isArray(provenance) ||
+        !provenance.sourceSnapshot || typeof provenance.sourceSnapshot !== 'object') {
+      reasonCodes.push('V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING')
+    } else {
+      const snapshot = provenance.sourceSnapshot
+      const snapshotKinds = ['GIT_BLOB', 'GITHUB_ACTIONS_ARTIFACT', 'GITHUB_ACTIONS_JOB_LOG', 'EXTERNAL_URI', 'MANUAL_REVIEW']
+      if (!snapshotKinds.includes(snapshot.kind) ||
+          typeof snapshot.ref !== 'string' || snapshot.ref.trim() === '' ||
+          !/^[0-9a-f]{64}$/.test(snapshot.sha256 || '')) {
+        reasonCodes.push('V2_PROVENANCE_SNAPSHOT_INVALID')
+      }
+      if (snapshot.kind === 'GIT_BLOB' &&
+          (!/^[0-9a-f]{40}$/.test(snapshot.commitSha || '') ||
+           !/^[0-9a-f]{40}$/.test(snapshot.gitBlobSha1 || ''))) {
+        reasonCodes.push('V2_PROVENANCE_SNAPSHOT_INVALID')
+      }
+      if (snapshot.kind === 'GITHUB_ACTIONS_ARTIFACT') {
+        const artifact = provenance.artifact
+        if (!artifact || artifact.provider !== 'GITHUB_ACTIONS' ||
+            !/^\\d+$/.test(artifact.artifactId || '') ||
+            !/^\\d+$/.test(artifact.workflowRunId || '') ||
+            !/^[0-9a-f]{64}$/.test(artifact.sha256 || '') ||
+            !isValidRfc3339DateTime(artifact.createdAt) ||
+            !isValidRfc3339DateTime(artifact.expiresAt) ||
+            !Number.isInteger(artifact.retentionDays) || artifact.retentionDays < 1) {
+          reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+        }
+      }
+    }
+    if (candidateEvidenceKind && v2ExecutableKinds.has(candidateEvidenceKind)) {
+      const execution = provenance?.execution
+      if (!execution || typeof execution !== 'object' ||
+          !/^[0-9a-f]{40}$/.test(execution.testedSourceCommitSha || '')) {
+        reasonCodes.push('V2_TESTED_SOURCE_COMMIT_SHA_MISSING')
+      }
+      const environmentClasses = [
+        'LOCAL_UNIT', 'LOCAL_WORKER_LOCAL_D1', 'LOCAL_WORKER_REMOTE_D1',
+        'CONTROLLED_REMOTE_D1', 'DEPLOYED_WORKER', 'LIVE_API',
+        'MULTI_COMPONENT', 'CI_ONLY', 'DOCUMENT_REVIEW', 'EXTERNAL_SERVICE',
+      ]
+      if (['CI_RUN', 'DEPLOYMENT', 'OBSERVABILITY'].includes(candidateEvidenceKind) &&
+          !environmentClasses.includes(execution?.environmentClass)) {
+        reasonCodes.push('V2_ENVIRONMENT_CLASS_MISSING')
+      }
+      if (!Array.isArray(sourceRecord.assertionEvidence) || sourceRecord.assertionEvidence.length === 0) {
+        reasonCodes.push('V2_ASSERTION_OUTPUT_EVIDENCE_MISSING')
+      }
+      if (execution?.workflow) {
+        const workflow = execution.workflow
+        if (!/^\\d+$/.test(workflow.runId || '') ||
+            !/^[0-9a-f]{40}$/.test(workflow.runHeadSha || '') ||
+            !/^\\d+$/.test(workflow.jobId || '') ||
+            typeof workflow.jobName !== 'string' || workflow.jobName.trim() === '' ||
+            !/^[0-9a-f]{40}$/.test(workflow.jobCheckoutSha || '') ||
+            !['success', 'failure', 'cancelled', 'skipped', 'timed_out', 'action_required', 'neutral'].includes(workflow.jobConclusion)) {
+          reasonCodes.push('V2_WORKFLOW_PROVENANCE_INCOMPLETE')
+        }
       }
     }
     if (!/^[0-9a-f]{40}$/.test(sourceRecord.commitSha || '')) reasonCodes.push('V2_COMMIT_SHA_INVALID')
