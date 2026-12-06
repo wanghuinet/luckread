@@ -35,6 +35,18 @@ export async function runMembershipGiftGrantWorkflow(
      (envelope.data.outcome!=='DRAINED'&&envelope.data.outcome!=='RETRY_REQUIRED'))
     throw new Error('W07_GIFT_GRANT_RESPONSE_INVALID')
    if(envelope.data.outcome!=='DRAINED')throw new Error('W07_GIFT_GRANT_RETRY_REQUIRED')
+   const maintenance=await env.W07_COMMERCE.fetch(new Request('https://luckread-w07.internal/internal/membership-gifts/w10/maintenance',{
+    method:'POST',
+    headers:{'content-type':'application/json','X-LuckRead-Caller':'W10','X-LuckRead-Transport-Version':'1.0','X-LuckRead-Correlation-Id':correlationId},
+    body:'{}',
+   }))
+   if(!maintenance.ok)throw new Error('W07_GIFT_MAINTENANCE_TRANSPORT_HTTP_'+String(maintenance.status))
+   let maintenanceEnvelope:unknown
+   try{maintenanceEnvelope=await maintenance.json()}catch{throw new Error('W07_GIFT_MAINTENANCE_RESPONSE_INVALID')}
+   if(!isRecord(maintenanceEnvelope)||!isRecord(maintenanceEnvelope.data)||
+    !Number.isSafeInteger(maintenanceEnvelope.data.expired)||Number(maintenanceEnvelope.data.expired)<0||
+    !Number.isSafeInteger(maintenanceEnvelope.data.requeued)||Number(maintenanceEnvelope.data.requeued)<0)
+    throw new Error('W07_GIFT_MAINTENANCE_RESPONSE_INVALID')
    return {delivered:Number(envelope.data.delivered),outcome:'DRAINED' as const}
   })
  return {status:'COMPLETED',delivered:result.delivered}
