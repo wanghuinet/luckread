@@ -19,10 +19,20 @@ describe('W07 membership gift PostgreSQL store',()=>{
   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
  })
  it('replays an existing gift order without replacing its claim-token digest',async()=>{
-  const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[]:sql.includes('SELECT gift_id,order_id,purchaser_id,plan_id,plan_version')?[{gift_id:'gift_1',order_id:'order_1',purchaser_id:'buyer_1',plan_id:'plan_1',plan_version:1}]:[])
+  const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[]:sql.includes('SELECT gift_id,order_id,purchaser_id,plan_id,plan_version')?[{gift_id:'gift_1',order_id:'order_1',purchaser_id:'buyer_1',plan_id:'plan_1',plan_version:1,owner_type:'CREATOR',owner_id:'creator_1',entitlement_key:'creator.membership',resource_scope_type:'CREATOR',resource_scope_id:'creator_1',duration_days:30}]:[])
   await expect(createPendingMembershipGift(f.pool,base)).resolves.toBe(false)
   expect(f.calls.some(x=>x.sql.includes('INSERT INTO membership_gift_events'))).toBe(false)
   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+ it('rejects an idempotent order replay when immutable gift terms differ',async()=>{
+  const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[]:
+   sql.includes('SELECT gift_id,order_id,purchaser_id,plan_id,plan_version')?[{
+    gift_id:'gift_1',order_id:'order_1',purchaser_id:'buyer_1',plan_id:'plan_1',plan_version:1,
+    owner_type:'CREATOR',owner_id:'different_creator',entitlement_key:'creator.membership',
+    resource_scope_type:'CREATOR',resource_scope_id:'creator_1',duration_days:30,
+   }]:[])
+  await expect(createPendingMembershipGift(f.pool,base)).rejects.toMatchObject({code:'CONFLICT',status:409})
+  expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
  })
  it('rejects a conflicting order replay owned by another purchaser',async()=>{
   const f=fixture(sql=>sql.includes('INSERT INTO membership_gifts')?[]:sql.includes('SELECT gift_id,order_id,purchaser_id,plan_id,plan_version')?[{gift_id:'gift_1',order_id:'order_1',purchaser_id:'other_buyer',plan_id:'plan_1',plan_version:1}]:[])
