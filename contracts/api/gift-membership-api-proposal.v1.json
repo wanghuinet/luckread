@@ -47,7 +47,12 @@
       "success": {
         "status": 201,
         "idempotent": true,
-        "rawClaimTokenReturnedOnce": true
+        "rawClaimTokenReturnedOnce": true,
+        "idempotencyReplay": {
+          "rawClaimToken": "OMITTED",
+          "result": "status_only"
+        },
+        "oneTimeSecretDisclosure": "Only the original successful response contains the raw token. A same-key replay never returns the raw token again."
       },
       "errors": [
         "AUTH_REQUIRED",
@@ -146,7 +151,12 @@
       "success": {
         "status": 200,
         "idempotent": true,
-        "rawClaimTokenReturnedOnce": true
+        "rawClaimTokenReturnedOnce": true,
+        "idempotencyReplay": {
+          "rawClaimToken": "OMITTED",
+          "result": "status_only"
+        },
+        "oneTimeSecretDisclosure": "Only the original successful response contains the raw token. A same-key replay never returns the raw token again."
       },
       "errors": [
         "AUTH_REQUIRED",
@@ -260,7 +270,8 @@
     "Gift claim and Grant outbox are committed in the same D1-01 transaction; Grant issuance uses existing W07 createEntitlementGrant authority.",
     "Order, payment and refund facts remain owned by existing D1-04; no cross-database transaction or foreign key.",
     "Protected mutations require W06 audit acknowledgement; W10 notification is best-effort and cannot roll back lifecycle state.",
-    "No public endpoint exposes internal W07 reconciliation, expiry, refund or revoke commands."
+    "No public endpoint exposes internal W07 reconciliation, expiry, refund or revoke commands.",
+    "Same-key idempotency replay for purchase or token rotation returns status-only and never re-discloses the raw claim token; if the one-time response was lost, sender must use the explicit audited token-rotation operation with a new idempotency key."
   ],
   "greenEvidence": {
     "openapi": "required",
