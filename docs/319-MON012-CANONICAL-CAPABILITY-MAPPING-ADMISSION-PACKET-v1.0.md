@@ -118,7 +118,7 @@ No operation IDs, paths, DTO IDs or schema names were invented. The gift-specifi
 **Disposition remains unchanged:** MON-012 `BLOCKED_NOT_GREEN`; implementation authorization `FALSE`; no runtime implementation or production operation is authorized.
 
 
-## 9. W01 API and DTO proposal — 2026-12-06
+## 10. W01 API and DTO proposal — 2026-12-06
 
 The next mapping slice records a proposed public API and wire DTO boundary. It is deliberately **not** a canonical OpenAPI binding and does not authorize runtime routes:
 
@@ -132,7 +132,7 @@ The next mapping slice records a proposed public API and wire DTO boundary. It i
 - Implementation authorization remains `false`; MON-012 remains `BLOCKED_NOT_GREEN`.
 
 
-## 10. API proposal admission-gate correction — 2026-12-06
+## 11. API proposal admission-gate correction — 2026-12-06
 
 The first CI run exposed two real registration defects; they are not suppressed:
 
@@ -142,7 +142,7 @@ The first CI run exposed two real registration defects; they are not suppressed:
 The evidence gate remains `BLOCKED_ON_CANONICAL_OPENAPI_ALIGNMENT`; all evidence is PENDING. No endpoint has been inserted into canonical OpenAPI or API inventory, no route/runtime is claimed, and implementation authorization remains false. This correction restores correct classification; it does not assert the inventory reconciliation is green.
 
 
-## 11. DTO registry integrity correction — 2026-12-06
+## 12. DTO registry integrity correction — 2026-12-06
 
 The first DTO registry integrity run correctly rejected six candidate gift operation IDs because they do not exist in canonical OpenAPI. The underlying issue was validator classification: it scanned every JSON file under `contracts/dto` as a canonical binding, including a DTO contract explicitly marked `PROPOSED_NOT_OPENAPI_BOUND`.
 
@@ -155,7 +155,7 @@ Validation after the correction:
 
 This is a validator classification fix, not an API admission. No gift operation was added to OpenAPI or API inventory, and implementation authorization remains FALSE.
 
-## 12. Permission and anti-abuse evidence reconciliation — 2026-12-06
+## 13. Permission and anti-abuse evidence reconciliation — 2026-12-06
 
 Inspected the canonical `contracts/authz/permissions.json`, `contracts/authz/feature-action-permission-registry.v1.json` and `docs/170-RATE-LIMIT-QUOTA-TRAFFIC-SHAPING-CONTRACT-v1.0.md`.
 
@@ -171,7 +171,7 @@ Admission disposition:
 No permission catalog or feature-action registry mutation was made in this slice because canonical IDs and exact scope semantics have not been admitted. MON-012 remains BLOCKED_NOT_GREEN and implementation authorization remains FALSE.
 
 
-## 13. Gift lifecycle state machine and event proposal — 2026-12-06
+## 14. Gift lifecycle state machine and event proposal — 2026-12-06
 
 Added two explicit candidate artifacts after reviewing the existing D1-04 Order/Payment state machines and the shared domain-completion event envelope:
 
@@ -199,7 +199,7 @@ Added two explicit candidate artifacts after reviewing the existing D1-04 Order/
 These artifacts are proposals only. They do not register canonical event IDs, authorize state transitions in production, create a queue, or authorize DDL/runtime. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
 
 
-## 14. W01/W02/W07/W06 boundary evidence reconciliation — 2026-12-06
+## 15. W01/W02/W07/W06 boundary evidence reconciliation — 2026-12-06
 
 Inspected the current implementation rather than designing a parallel transport:
 
@@ -224,7 +224,7 @@ W01 is the only public route adapter; W02's existing verified session resolution
 This section records source evidence and required reuse. It does not assert the missing gift routes, permission IDs, audit actions or transport guards already exist. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
 
 
-## 15. W07 internal transport guard confirmed — 2026-12-06
+## 16. W07 internal transport guard confirmed — 2026-12-06
 
 Follow-up inspection of `workers/W07-subscription-commerce/src/index.ts` confirms the existing generic internal guard used by W07 routes:
 
@@ -238,7 +238,7 @@ Therefore the W01→W07 trust boundary already has a reusable transport guard. A
 The generic guard does not replace W08 permission checks, sender/recipient ownership checks, W06 audit receipts or idempotency/CAS. No new transport implementation or runtime route is added in this mapping slice.
 
 
-## 16. W06 audit and W10 notification boundary proposals — 2026-12-06
+## 17. W06 audit and W10 notification boundary proposals — 2026-12-06
 
 Added two explicit boundary artifacts after inspecting the actual W06 AuditEvent store and W10 source:
 
@@ -264,7 +264,7 @@ The inspected `workers/W10-async/src/index.ts` exports the membership renewal wo
 These files are proposals only. No canonical W06 action or W10 event route was registered; no runtime code, queue, schema migration or deployment is authorized. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
 
 
-## 17. Audit authority correction after canonical schema inspection — 2026-12-06
+## 18. Audit authority correction after canonical schema inspection — 2026-12-06
 
 A deeper inspection of `contracts/schemas/common/audit-event.json` revealed an important ownership distinction that must be preserved:
 
@@ -278,7 +278,7 @@ The earlier wording in Sections 14 and 16 that could be read as assigning canoni
 Before runtime, verify the exact W06 endpoint, the selected D1-03 persistence adapter for the deployed environment, W09 canonical writer topology and same-commit durable receipt semantics. Gift audit must reuse that existing governed path; it must not add an audit table or bypass W09 ownership. MON-012 remains blocked and implementation authorization remains FALSE.
 
 
-## 18. Gift anti-abuse policy candidate — 2026-12-06
+## 19. Gift anti-abuse policy candidate — 2026-12-06
 
 Added `contracts/security/MON-012-gift-membership-anti-abuse.v1.json` after inspecting the actual W01 and W07 limiter implementations.
 
@@ -300,7 +300,7 @@ The inspected source confirms the limiter dimensions and binding names, but does
 Before runtime admission, read back the deployed binding values, approve burst and sustained limits for each operation/resource, prove retry-after behavior, and test limiter outage fail-closed behavior. The candidate adds no Worker, Queue, Durable Object, Neon database or limiter binding. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
 
 
-## 19. W08 permission mapping proposal — 2026-12-06
+## 20. W08 permission mapping proposal — 2026-12-06
 
 Added `contracts/authz/MON-012-gift-membership-permission-proposal.v1.json` to resolve the permission semantics without prematurely mutating the canonical permission catalog.
 
@@ -313,7 +313,7 @@ The claim token is a bearer capability only; it does not establish recipient ide
 No canonical permission IDs or feature-action records were added, and W08 runtime was not changed. Remaining gates: permission catalog owner approval, canonical IDs, feature-action registry binding, W08 decision tests and W07 independent ownership tests. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
 
 
-## 20. Persistence/state-machine consistency correction — 2026-12-06
+## 21. Persistence/state-machine consistency correction — 2026-12-06
 
 A cross-contract comparison found that the candidate persistence `membership_gifts.state` allowed `RECONCILIATION_REQUIRED`, while the candidate lifecycle state machine intentionally defines only the six gift lifecycle states. This would have created a state that could be written to the authoritative state column but had no admitted transition graph.
 
@@ -322,7 +322,7 @@ Corrected `contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json`: the
 This was a genuine cross-contract mismatch and is fixed in the candidate contract. No DDL was generated or applied. The migration candidate still requires physical PostgreSQL validation, constraints/index review and concurrency/recovery rehearsal before admission.
 
 
-## 21. Gift persistence uniqueness hardening — 2026-12-06
+## 22. Gift persistence uniqueness hardening — 2026-12-06
 
 A second review of the logical persistence candidate found that some one-to-one guarantees were described in prose but were not fully represented as unique index declarations. Hardened `contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json`:
 
@@ -334,7 +334,7 @@ A second review of the logical persistence candidate found that some one-to-one 
 These constraints complement the existing unique finance `order_id`, unique non-null token digest and CAS version rules. They are still logical candidate declarations: the eventual PostgreSQL migration must express them as actual constraints/indexes and prove behavior under concurrent inserts, transaction retries and process crashes. No DDL has been generated or applied. MON-012 remains blocked and implementation authorization remains FALSE.
 
 
-## 20. PostgreSQL 18 concurrency and recovery verification plan — 2026-12-06
+## 23. PostgreSQL 18 concurrency and recovery verification plan — 2026-12-06
 
 Added `contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json`. This is a concrete verification plan, not a claim that tests have run.
 
@@ -344,7 +344,7 @@ The new plan defines 16 real-Postgres scenarios, including 20-way purchase and p
 
 The plan remains `PLAN_ONLY_NOT_EXECUTED`; the required status is `BLOCKED_NOT_RUN`. Runtime implementation must include a matching rehearsal script and run it against a disposable PostgreSQL 18 database before MON-012 can be admitted. Production migration authorization remains a separate gate.
 
-## 21. Mapping-stage closure criteria
+## 24. Mapping-stage closure criteria
 
 This mapping stage is considered complete only when all canonical owners have accepted the candidate bindings and the evidence gates are green. At this point, the following remain unresolved and therefore prevent closure:
 
@@ -359,7 +359,7 @@ This mapping stage is considered complete only when all canonical owners have ac
 Until these are accepted, status remains `BLOCKED_NOT_GREEN`; no public gift runtime, DDL deployment, production write or PR merge is authorized. This preserves the agreed rule that Phase 5C runtime begins only after canonical mapping admission, rather than coding around missing contracts.
 
 
-## 22. Canonical API and audit-event namespace reconciliation — 2026-12-06
+## 25. Canonical API and audit-event namespace reconciliation — 2026-12-06
 
 The canonical OpenAPI file is `contracts/openapi/v1/openapi.yaml`; the operation policy is `contracts/openapi/v1/operation-policy.json`. The six gift operations remain only in the separate proposal and are not yet bound to either canonical source. The current gate correctly remains `BLOCKED_ON_CANONICAL_OPENAPI_ALIGNMENT`.
 
@@ -370,7 +370,7 @@ The W06 audit action names and MON-012 domain event names are distinct namespace
 The API evidence gate now carries traceable source/artifact references for all ten checks. Every check deliberately remains `PENDING`; source references are not approvals, and candidate documents are not executable proof. This avoids treating a documented design as a green gate.
 
 
-## 22. One-time claim-token disclosure and idempotency correction — 2026-12-06
+## 26. One-time claim-token disclosure and idempotency correction — 2026-12-06
 
 Cross-checking the API proposal, DTO proposal and docs/318 found a wire-contract ambiguity: docs/318 requires the raw claim token to be disclosed once in the initial successful purchase response when the gift intent is created, while the DTO text incorrectly said the token appears only after the gift is confirmed `ISSUED`. The gift intent may still be `PENDING_PAYMENT` when that initial response is returned; the token exists but cannot be redeemed until the authoritative payment transition reaches `ISSUED`.
 
@@ -385,7 +385,7 @@ Corrected both candidate API/DTO artifacts:
 This aligns the proposed wire contract with the contracted purchase-intent/token lifecycle and closes a potential secret replay leak. It remains a candidate DTO/API correction, not an OpenAPI admission or runtime implementation. MON-012 remains blocked and implementation authorization remains FALSE.
 
 
-## 23. PostgreSQL 18 rehearsal plan split-database correction — 2026-12-06
+## 27. PostgreSQL 18 rehearsal plan split-database correction — 2026-12-06
 
 Reviewed the newly added `contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json` against the D1-04/D1-01 boundary. Its first parallel-purchase scenario could be read as requiring one finance-order intent and one gift to be atomically created across both databases, which would contradict the explicit no-distributed-transaction architecture.
 
@@ -401,7 +401,7 @@ Also aligned the candidate expiry index with the test plan: `INDEX(state,claim_e
 This corrects the rehearsal assumptions while preserving D1-04 and D1-01 as independent authorities. PostgreSQL 18 execution remains `BLOCKED_NOT_RUN` and implementation authorization remains FALSE.
 
 
-## 23. Membership event namespace and OpenAPI state-machine extension proposal — 2026-12-06
+## 28. Membership event namespace and OpenAPI state-machine extension proposal — 2026-12-06
 
 ### Event namespace correction
 
@@ -418,7 +418,7 @@ This proposal deliberately does not edit canonical OpenAPI or operation-policy f
 The membership namespace and operation-policy schema mismatch are now explicitly resolved at the proposal level, with traceable artifacts. They are not yet owner-approved or runtime verified. Do not start the public W01 routes or W07 gift handlers until the canonical operation policy, API inventory, event registry and W08 permission catalog admit these bindings.
 
 
-## 24. Existing payment/refund fulfillment integration mapping — 2026-12-06
+## 29. Existing payment/refund fulfillment integration mapping — 2026-12-06
 
 Added `contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md` after tracing the actual W07 webhook path, paid membership fulfiller, and refund/dispute Grant reconciler.
 
@@ -433,7 +433,7 @@ The audit route also needs precision: the W07 webhook's existing `/internal/audi
 This source mapping closes an important architecture question but does not change runtime authorization. The gift order item type, payment fulfilment branch, refund branch and W06 audit action route are still not implemented or admitted. MON-012 remains `BLOCKED_NOT_GREEN`.
 
 
-## 24. W07 payment, issue and refund source-path reconciliation — 2026-12-06
+## 30. W07 payment, issue and refund source-path reconciliation — 2026-12-06
 
 Added `contracts/alignment/mapping-batches/MON-012-w07-payment-lifecycle-reuse.v1.md` after inspecting the actual W07 signed webhook dispatch, paid-order fulfillment and refund/chargeback source reconciliation code.
 
