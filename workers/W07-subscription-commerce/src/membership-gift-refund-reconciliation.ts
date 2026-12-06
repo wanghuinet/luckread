@@ -68,7 +68,22 @@ export async function reconcileSucceededMembershipGiftRefund(
  }catch(e){if(tx)await c.query('ROLLBACK').catch(()=>undefined);throw e}
  finally{c.release()}
  if(!gift)return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_ROW_MISSING'}
+ let giftGrantOutboxCancelled=false
  if(gift.status==='CLAIMED'||gift.status==='REFUND_PENDING'){
+  const outbox=await membership.query<{state:string}&Record<string,unknown>>(
+   'SELECT state FROM membership_gift_grant_outbox WHERE gift_id=$1 LIMIT 2',[gift.gift_id])
+  if(outbox.rows.length!==1)return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_OUTBOX_NOT_UNIQUE'}
+  if(outbox.rows[0]!.state==='PENDING'){
+   const cancelled=await membership.query(
+    "UPDATE membership_gift_grant_outbox SET state='DEAD',locked_at=NULL,last_error_code='GIFT_REFUNDED',updated_at=$1::timestamptz WHERE gift_id=$2 AND state='PENDING' RETURNING outbox_id",[now,gift.gift_id])
+   giftGrantOutboxCancelled=cancelled.rows.length===1
+  }else if(outbox.rows[0]!.state==='DEAD'){
+   giftGrantOutboxCancelled=true
+  }else if(outbox.rows[0]!.state==='PROCESSING'){
+   return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_GRANT_DELIVERY_IN_FLIGHT'}
+  }
+ }
+ if((gift.status==='CLAIMED'||gift.status==='REFUND_PENDING')&&!giftGrantOutboxCancelled){
   if(!gift.grant_id||!gift.recipient_id)return {outcome:'RECONCILIATION_REQUIRED',giftId:gift.gift_id,grantRevoked:false,reasonCode:'GIFT_REFUND_CLAIM_IDENTITY_MISSING'}
   const grants=await membership.query<{grant_id:string;status:string;version:string|number;source_type:string;source_id:string;beneficiary_id:string;owner_id:string}>(
    'SELECT grant_id,status,version::text AS version,source_type,source_id,beneficiary_id,owner_id FROM membership_entitlement_grants WHERE grant_id=$1 LIMIT 2',[gift.grant_id])
