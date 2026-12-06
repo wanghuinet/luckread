@@ -6,6 +6,7 @@ const API_ROOT = 'https://api.github.com'
 
 function parseExternalReference(sourceRef, repository) {
   if (typeof sourceRef !== 'string') return { kind: 'INVALID' }
+  if (!/^https?:\\/\\//i.test(sourceRef)) return { kind: 'NOT_EXTERNAL' }
   let url
   try { url = new URL(sourceRef) } catch { return { kind: 'INVALID' } }
   if (url.hostname !== 'github.com') return { kind: 'UNSUPPORTED_EXTERNAL_REF' }
@@ -82,7 +83,7 @@ export async function buildExternalEvidenceProvenanceAudit(registry, {
   const refs = registry.records.map((record) => ({
     record,
     parsed: parseExternalReference(record.sourceRef, repository),
-  }))
+  })).filter(({ parsed }) => parsed.kind !== 'NOT_EXTERNAL')
   const runIds = [...new Set(refs.filter(x => x.parsed.kind === 'ACTIONS_RUN').map(x => x.parsed.runId))]
   const artifactIds = [...new Set(refs.filter(x => x.parsed.kind === 'ACTIONS_RUN' && x.parsed.artifactId).map(x => x.parsed.artifactId))]
   const commitShas = [...new Set(refs.filter(x => x.parsed.kind === 'COMMIT').map(x => x.parsed.referencedSha))]
