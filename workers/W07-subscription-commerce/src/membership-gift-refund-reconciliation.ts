@@ -22,7 +22,7 @@ export async function reconcileSucceededMembershipGiftRefund(
  const facts=await finance.query<GiftFinanceRow & Record<string,unknown>>(
   'SELECT r.refund_id,r.payment_id,r.order_id,r.customer_id,r.status AS refund_status,r.amount_minor::text AS refund_amount,r.currency AS refund_currency,'+
   'p.status AS payment_status,p.amount_minor::text AS payment_amount,p.currency AS payment_currency,o.total_minor::text AS order_total,o.currency AS order_currency,p.merchant_id '+
-  'FROM refunds r JOIN payments p ON p.payment_id=r.payment_id AND p.provider=r.provider AND p.merchant_id=r.merchant_id '+
+  'FROM refunds r JOIN payments p ON p.payment_id=r.payment_id AND p.order_id=r.order_id AND p.customer_id=r.customer_id AND p.provider=r.provider AND p.merchant_id=r.merchant_id '+
   'JOIN orders o ON o.order_id=r.order_id AND o.customer_id=r.customer_id '+
   'WHERE r.refund_id=$1 AND r.provider=$2 AND r.merchant_id=$3 LIMIT 2',[refundId,'hyperswitch',merchantId])
  if(facts.rows.length!==1)return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_REFUND_FACT_NOT_UNIQUE'}
