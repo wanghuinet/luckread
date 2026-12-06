@@ -1,6 +1,6 @@
 # Phase 5B — Coupon & Discount Implementation Workplan v1.0
 
-**Status:** IMPLEMENTATION-IN-PROGRESS / PRODUCTION-ADMISSION-BLOCKED  
+**Status:** SERVER-VERTICAL-SLICE-IMPLEMENTED / REVIEW-READY / PRODUCTION-ADMISSION-BLOCKED  
 **Parent contract:** `docs/316-PHASE5-RETENTION-PROMOTION-CONTRACT-v1.0.md`  
 **Implementation branch:** `feat/phase5b-coupon-discounts`  
 **Owners:** W07 commercial authority; W01 public API; existing W06 audit; existing W10 event delivery.
@@ -257,3 +257,42 @@ The six creator coupon operations are now represented consistently in the canoni
 ### Coupon reservation behavior on pre-persistence pricing failure
 
 If discounted tax pricing fails after a coupon hold has been reserved but before order persistence, the hold is intentionally retained for the bounded reservation TTL and then released by the existing expiry reconciler. The order-create idempotency lookup and reservation acquisition are not one cross-database atomic claim: an exact concurrent retry can share the same buyer-scoped reservation while its sibling request is still pricing. Eagerly releasing the hold from one failed request could therefore invalidate the sibling request before it persists the order. Do not add eager compensation unless the order idempotency claim is made durable before pricing and the release path is proven safe under concurrent retries.
+
+
+## 20. Phase 5B server implementation closeout — 2026-12-06
+
+This section is the authoritative final implementation checkpoint for this workplan. Where earlier sections describe a prior checkpoint as OPEN, PENDING, or not yet implemented, this section supersedes that historical checkpoint only when the exact evidence below exists. It does not supersede any production-admission restriction.
+
+### Implemented and verified on the exact PR head
+
+- **W01 buyer checkout boundary:** `POST /api/v1/commerce/orders` accepts only the optional generated `couponCode` extension alongside the existing order DTO and forwards it over the authenticated W01→W07 binding. The canonical OpenAPI schema and API inventory include the admitted order field and six creator coupon management operations.
+- **W07 order lifecycle:** read-only coupon preflight; W06 RESERVED audit receipt before capacity mutation; locked/revalidated D1-01 reservation; integer discount calculation; discounted demo/sandbox tax pricing; immutable D1-04 order-line snapshot; finance-owned order attachment; idempotent replay and bounded expiry reconciliation.
+- **Payment lifecycle:** payment-intent creation is protected by the coupon reservation lock and rechecks the reservation before provider I/O. Signed, durably applied payment success commits redemption. Signed terminal-unpaid outcomes release only through the D1-04 all-payment-attempts-terminal check. Unknown/nonterminal states remain held. Successful refunds and lost disputes record NO_RESTORE evidence and do not restore capacity.
+- **Creator controls and governance:** W01 creator create/read/revise/publish/suspend/revoke routes, W07 management handlers, W08 owner-scoped permissions and W06 append-only operation audit are implemented.
+- **Tests:** order-runtime tests cover reservation-before-discounted-pricing, immutable snapshot fields, persistence-before-attachment, pricing failure retention and exact replay. Webhook tests cover redemption, terminal-unpaid release, successful refund NO_RESTORE and lost-dispute NO_RESTORE. Coupon store tests and PostgreSQL rehearsal cover concurrency, capacity, idempotency and finance-gated transitions.
+- **APP contract helper:** `createMembershipOrder` accepts the bounded generated coupon code and forwards it in the same order request; APP API tests and W01 adapter tests are included.
+
+### Exact-head verification evidence
+
+- PR: [#2475](https://github.com/wanghuinet/luckread/pull/2475)
+- Verified commit before this closeout document update: `55ce8725b9c71928afdc526c6fb802d82b17255f`.
+- Exact-head pull-request workflow runs: **37/37 success**, zero failed, zero pending.
+- Full local PostgreSQL 18 D1-01 rehearsal: run `47596757878`, successful; 24 manifest entries, 56 tables, 28 foreign keys, zero cross-owner foreign keys, zero imported business rows. Remote Neon and production D1 were not contacted.
+- W07 subscription runtime CI: run `47596757711`, successful.
+- W08 creator schema verifier now registers all six W07 coupon tables; the previous six-table allowlist failure is corrected without weakening fail-closed ownership checks.
+- PR review threads and submitted reviews were empty at this checkpoint. CI success is not a substitute for independent human review.
+
+### Explicitly not admitted / follow-up boundaries
+
+- **Production tax:** no admitted live production tax authority is configured for the discounted taxable basis. The implemented tax adapter path is demo/sandbox only. Therefore coupon checkout must remain disabled in production; do not enable it by feature flag, environment shortcut, or deployment.
+- **Production operations:** no remote DDL, production D1/Neon mutation, real payment/refund, deployment, market activation, or production cutover is authorized. The migration manifest remains `remoteApplyReady: false` and `productionCutoverAuthorized: false`.
+- **Client surfaces:** the shared order contract and APP helper are present. This PR does not claim complete H5/PC UI integration or cross-client end-to-end acceptance. Those surfaces must use the same `couponCode` order DTO and remain unavailable until their own contract/UI tests pass.
+- **Buyer validation semantics:** buyer application is performed atomically as part of order creation; the internal read-only preflight is not a public coupon-validation promise and does not reserve capacity by itself. No standalone public validation endpoint is admitted in this version.
+- **Review and merge:** this PR is ready for independent review after the exact-head checks pass. It is not merged by this closeout entry.
+
+### Final disposition
+
+**Phase 5B W01→W07→W06/W08→D1-01/D1-04 server implementation: CLOSED FOR REVIEW.**  
+**Production coupon checkout and client-surface release: BLOCKED pending admitted live tax authority and H5/PC acceptance.**
+
+This is a deliberate fail-closed release boundary, not an unfinished server implementation. No new Worker, Neon database, Queue, provider, Payload core change, or Better Auth core change was introduced.
