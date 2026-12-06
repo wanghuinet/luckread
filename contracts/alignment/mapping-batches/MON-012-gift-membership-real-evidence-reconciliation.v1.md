@@ -172,3 +172,7 @@ The product owner instructed the implementation to continue and resolve the MON-
 The hierarchy is a current product taxonomy decision. Historical recovery artifacts remain non-authoritative and are not promoted. The capability graph now contains the MON-012 record and the Q batch is marked `MAPPING_IN_PROGRESS`.
 
 This closes the taxonomy/owner/exposure blocker. It does **not** make MON-012 GREEN or authorize runtime code. API/DTO, gift lifecycle entity/fields/persistence, permissions, state machine/events, test and Evidence Registry mappings remain required. `Implementation authorization` remains `false` until those gates pass.
+
+## 10. Admission status invariant
+
+The taxonomy registration is complete for this feature, but the feature remains `BLOCKED_NOT_GREEN` for runtime implementation. The capability graph top-level status remains `NOT_GREEN`; the Q batch admission state remains `BLOCKED_NOT_GREEN`; no gift runtime, DDL, payment or production activation is authorized by this mapping change. The next mapping slice must register the gift-specific entity/fields/persistence and public API/DTO contracts before security/lifecycle admission is evaluated.
