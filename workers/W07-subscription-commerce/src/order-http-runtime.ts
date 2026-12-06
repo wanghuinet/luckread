@@ -470,10 +470,30 @@ export async function handleCommerceOrderRequest(
         }
         const initialPriced = await dependencies.resolvePricing(validatedRequest, marketAdmission)
         let priced = attachMarketAdmissionSnapshot(initialPriced, marketAdmission)
+        const giftIntent = validatedRequest && typeof validatedRequest === 'object' &&
+          !Array.isArray(validatedRequest) && (validatedRequest as { gift?: unknown }).gift === true
         const couponCode = validatedRequest && typeof validatedRequest === 'object' &&
           !Array.isArray(validatedRequest)
           ? (validatedRequest as { couponCode?: unknown }).couponCode
           : undefined
+        if (giftIntent) {
+          if (couponCode !== undefined || priced.items.length !== 1 || priced.items[0]!.itemType !== 'MEMBERSHIP_PLAN' ||
+              priced.items[0]!.quantity !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+          const item=priced.items[0]!
+          let snapshot:unknown
+          try { snapshot=JSON.parse(item.itemSnapshotJson) as unknown } catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500) }
+          if (!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)) throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500)
+          const offer=snapshot as Record<string,unknown>
+          if (offer.offerKind!=='STANDARD'||offer.trialPeriodDays!==0||
+              (offer.billingInterval!=='MONTHLY'&&offer.billingInterval!=='YEARLY')||
+              offer.planId!==item.itemRef||offer.planVersion!==Number(item.itemVersion)||
+              typeof offer.creatorId!=='string'||offer.sellerRole!=='CREATOR'||offer.sellerId!==offer.creatorId) {
+            throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+          }
+          const itemSnapshotJson=JSON.stringify({...offer,membershipGift:{version:1}})
+          if(new TextEncoder().encode(itemSnapshotJson).byteLength>65_536) throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500)
+          priced={...priced,items:priced.items.map(value=>value===item?{...value,itemSnapshotJson}:value)}
+        }
         if (couponCode !== undefined) {
           if (typeof couponCode !== 'string' || priced.items.length !== 1 ||
               !['MEMBERSHIP_PLAN', 'SINGLE_ARTICLE'].includes(priced.items[0]!.itemType) ||
