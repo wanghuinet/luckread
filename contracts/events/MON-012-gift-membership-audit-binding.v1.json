@@ -12,17 +12,23 @@
     "workers/W06-governance/src/audit-event.ts",
     "workers/W06-governance/src/audit-event-store.ts",
     "workers/W06-governance/src/audit-event-store-postgres.ts",
-    "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md"
+    "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md",
+    "contracts/schemas/common/audit-event.json",
+    "workers/W09-platform/src/audit-event-postgres-adapter.ts"
   ],
   "authority": {
     "publicEntry": "W01",
     "principalAuthority": "W02 verified session",
     "lifecycleAuthority": "W07",
     "auditAuthority": {
-      "worker": "W06",
-      "entity": "AuditEvent",
+      "worker": "W09",
       "database": "D1-03",
-      "writer": "W06"
+      "entity": "AuditEvent",
+      "writer": "W09 canonical Neon schema writer"
+    },
+    "auditAdapter": {
+      "worker": "W06",
+      "role": "existing audit API/facade and legacy Cloudflare D1 compatibility adapter; not the canonical Neon schema writer"
     }
   },
   "actions": [
@@ -107,10 +113,11 @@
     ],
     "duplicateEventIdMustResolveToSameLogicalActionAndTarget": true,
     "auditFailureBehavior": "FAIL_CLOSED",
-    "noSuccessResponseBeforeReceipt": true
+    "noSuccessResponseBeforeReceipt": true,
+    "note": "W01 calls the existing W06 audit facade and validates the durable receipt. The canonical AuditEvent Neon schema writer is W09; W06 Postgres adapter is a retained compatibility path. Exact live route and persistence topology must be verified before runtime."
   },
   "delivery": {
-    "mode": "EXISTING_W06_AUDIT_EVENT_STORE_ONLY",
+    "mode": "EXISTING_W06_AUDIT_FACADE_TO_W09_CANONICAL_AUDIT_WRITER",
     "newQueueAllowed": false,
     "newAuditTableAllowed": false,
     "appendOnly": true
