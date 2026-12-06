@@ -13,6 +13,12 @@ import { useAuthStore } from '~/store/auth-store';
 const PRIMARY = '#1d9bf0';
 const PAGE_SIZE = 20;
 
+function getCurrentViewerId(): string | null {
+  const user: unknown = useAuthStore.getState().user;
+  if (!user || typeof user !== 'object' || !('id' in user) || typeof user.id !== 'string') return null;
+  return user.id;
+}
+
 function isGift(value: unknown): value is MembershipGiftSummary {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const gift = value as Record<string, unknown>;
@@ -85,7 +91,7 @@ export default function MembershipGiftsScreen() {
       const result = await fetchMyMembershipGifts({
         limit: PAGE_SIZE, cursor: next, signal: controller.signal, expectedAccountId: viewerId,
       });
-      if (controller.signal.aborted || useAuthStore.getState().user?.id !== viewerId) return;
+      if (controller.signal.aborted || getCurrentViewerId() !== viewerId) return;
       if (!result.response.ok) throw new Error(result.error?.message || getApiErrorMessage(result.data, '赠礼列表读取失败。', result.response.status));
       const payload = unwrapApiData<unknown>(result.data);
       if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
@@ -124,7 +130,7 @@ export default function MembershipGiftsScreen() {
     setBusy(true); setError(''); setMessage('');
     try {
       const result = await claimMembershipGift(token, createIdempotencyKey(), { expectedAccountId: viewerId });
-      if (useAuthStore.getState().user?.id !== viewerId) return;
+      if (getCurrentViewerId() !== viewerId) return;
       if (!result.response.ok) throw new Error(result.error?.message || getApiErrorMessage(result.data, '领取失败，请检查领取码或稍后重试。', result.response.status));
       const payload = unwrapApiData<unknown>(result.data);
       if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
@@ -138,9 +144,9 @@ export default function MembershipGiftsScreen() {
       setMessage('领取成功。权益正在由服务端发放，请稍后刷新会员状态。');
       await load();
     } catch (cause) {
-      if (useAuthStore.getState().user?.id === viewerId) setError(cause instanceof Error ? cause.message : '领取失败。');
+      if (getCurrentViewerId() === viewerId) setError(cause instanceof Error ? cause.message : '领取失败。');
     } finally {
-      if (useAuthStore.getState().user?.id === viewerId) setBusy(false);
+      if (getCurrentViewerId() === viewerId) setBusy(false);
     }
   }, [authStatus, busy, claimToken, load, router, viewerId]);
 
@@ -177,6 +183,6 @@ export default function MembershipGiftsScreen() {
       <Text className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">有效期：{item.durationDays} 天</Text>
       {item.claimExpiresAt ? <Text className="mt-1 text-xs text-neutral-500">领取截止：{new Date(item.claimExpiresAt).toLocaleString()}</Text> : null}
       {item.claimedAt ? <Text className="mt-1 text-xs text-neutral-500">领取时间：{new Date(item.claimedAt).toLocaleString()}</Text> : null}
-    </View>} ListEmptyComponent={<View className="items-center py-8"><Text className="text-sm text-neutral-500">{error ? '暂时无法显示赠礼' : '还没有赠礼记录'}</Text></View>} ListFooterComponent={hasMore && cursor ? <Pressable disabled={busy} onPress={() => void load(cursor, true)} className="items-center py-4"><Text className="font-bold text-sky-600">加载更多</Text></Pressable> : null} />
+    </View>} ListEmptyComponent={() => <View className="items-center py-8"><Text className="text-sm text-neutral-500">{error ? '暂时无法显示赠礼' : '还没有赠礼记录'}</Text></View>} ListFooterComponent={hasMore && cursor ? <Pressable disabled={busy} onPress={() => void load(cursor, true)} className="items-center py-4"><Text className="font-bold text-sky-600">加载更多</Text></Pressable> : null} />
   </View>;
 }
