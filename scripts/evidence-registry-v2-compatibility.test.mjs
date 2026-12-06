@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isExecutableEvidenceKind, validateEvidenceRegistryV2 } from './evidence-registry-v2-compatibility.mjs'
+import { isExecutableEvidenceKind, validateEvidenceRegistryV2, validatePersistenceIdentityRegistry } from './evidence-registry-v2-compatibility.mjs'
 
 const baseRecord = (overrides = {}) => ({
   evidenceId: 'EVD-V2-001',
@@ -94,4 +94,47 @@ test('rejects duplicate evidence IDs and malformed commit hashes', () => {
   assert.equal(result.valid, false)
   assert.ok(result.errors.some((error) => error.includes('duplicate evidenceId')))
   assert.ok(result.errors.some((error) => error.includes('commitSha')))
+})
+
+test('empty persistence identity registry remains explicitly NOT_GREEN', () => {
+  assert.deepEqual(validatePersistenceIdentityRegistry({
+    version: '1.0',
+    status: 'NOT_GREEN',
+    sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',
+    records: [],
+  }), { valid: true, errors: [] })
+  assert.equal(validatePersistenceIdentityRegistry({
+    version: '1.0',
+    status: 'GREEN',
+    sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',
+    records: [],
+  }).valid, false)
+})
+
+test('persistence identity registry rejects duplicate IDs and incomplete approved records', () => {
+  const identity = {
+    persistenceId: 'PERSISTENCE-TEST-ONLY-001',
+    resourceType: 'PERSISTENCE',
+    authority: 'test-fixture-only',
+    canonicalContractRef: 'test-fixtures/persistence-contract.json',
+    owner: 'test',
+    scope: 'unit-test',
+    status: 'APPROVED',
+  }
+  const result = validatePersistenceIdentityRegistry({
+    version: '1.0',
+    status: 'NOT_GREEN',
+    sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',
+    records: [identity, { ...identity }],
+  })
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('duplicate persistenceId')))
+  const incomplete = validatePersistenceIdentityRegistry({
+    version: '1.0',
+    status: 'NOT_GREEN',
+    sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',
+    records: [{ ...identity, authority: '' }],
+  })
+  assert.equal(incomplete.valid, false)
+  assert.ok(incomplete.errors.some((error) => error.includes('authority is required')))
 })
