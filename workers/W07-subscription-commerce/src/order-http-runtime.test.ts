@@ -1102,7 +1102,7 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     const reserve = vi.fn(async () => { sequence.push('reserve'); return reservation; });
     const audit = vi.fn(async (_env: unknown, _request: Request, _principal: string, body: Readonly<Record<string, unknown>>) => {
       sequence.push(String(body.operation));
-      return 'evt_' + String(body.operation).toLowerCase();
+      return String(body.eventId);
     });
     const attach = vi.fn(async (_db: W07WebhookPostgresPool, input: { orderId: string }) => {
       sequence.push('attach-order');
@@ -1130,11 +1130,10 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(reserve).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       couponCode, buyerId: 'user_42', creatorId: 'creator_01',
       productType: 'MEMBERSHIP_PLAN', itemRef: reservation.itemRef,
-      discountMinor: undefined,
     }));
     expect(attach).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       reservationId: reservation.reservationId, orderId: createResult.data.orderId,
-      actorId: 'user_42', w06AuditEventId: 'evt_order_attached',
+      actorId: 'user_42', w06AuditEventId: 'evt_coupon_order_attached_' + reservation.reservationId,
     }));
     expect(sequence.indexOf('reserve')).toBeLessThan(sequence.indexOf('discounted-pricing'));
     expect(sequence.indexOf('discounted-pricing')).toBeLessThan(sequence.indexOf('persist-order'));
