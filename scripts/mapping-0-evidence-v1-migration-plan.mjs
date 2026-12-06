@@ -236,11 +236,73 @@ export function buildEvidenceV1MigrationPlan(registry) {
   }
 }
 
+function markdownCell(value) {
+  return String(value ?? '').replace(/\\|/g, '\\\\|').replace(/[\\r\\n]+/g, ' ')
+}
+
+/** Render a human-readable review queue; this remains a read-only view of the plan. */
+export function renderEvidenceV1MigrationPlanMarkdown(plan) {
+  const lines = [
+    '# Evidence Registry v1 to v2 Read-only Review Report',
+    '',
+    '> Generated assessment only. This report does not create v2 evidence, change v1 records, or approve migration.',
+    '',
+    '## Summary',
+    '',
+    '| Metric | Count |',
+    '|---|---:|',
+    '| Source records | ' + plan.totalSourceRecords + ' |',
+    '| Quarantined / human review required | ' + plan.humanReviewRequiredCount + ' |',
+    '| Review required (structurally eligible, not approved) | ' + (plan.countsByDisposition.REVIEW_REQUIRED || 0) + ' |',
+    '| v2 records created | 0 |',
+    '| Writes performed | No |',
+    '| Automatic promotion | No |',
+    '',
+    '## Counts by legacy type',
+    '',
+    '| Legacy type | Count |',
+    '|---|---:|',
+    ...Object.entries(plan.countsByLegacyType).sort(([a], [b]) => a.localeCompare(b))
+      .map(([type, count]) => '| ' + markdownCell(type) + ' | ' + count + ' |'),
+    '',
+    '## Counts by quarantine reason',
+    '',
+    '| Reason code | Records | Required action |',
+    '|---|---:|---|',
+    ...Object.entries(plan.countsByReasonCode).sort(([a], [b]) => a.localeCompare(b))
+      .map(([reason, count]) => '| ' + markdownCell(reason) + ' | ' + count + ' | ' +
+        markdownCell(plan.reviewActionsByReasonCode[reason]) + ' |'),
+    '',
+    '## Record-by-record review queue',
+    '',
+    '| Evidence ID | Legacy type | Disposition | Reason codes | Human review actions |',
+    '|---|---|---|---|---|',
+    ...plan.records.map((record) => '| ' + [
+      record.evidenceId, record.legacyType, record.disposition,
+      record.reasonCodes.join('; ') || 'None - manual approval still required',
+      record.humanReviewActions.map((item) => item.reasonCode + ': ' + item.action).join('; ') || 'Review v2 evidence provenance and approve explicitly',
+    ].map(markdownCell).join(' | ') + ' |'),
+    '',
+    '## Acceptance safeguards',
+    '',
+    '- Every v1 record is retained as an immutable source snapshot with a SHA-256 fingerprint.',
+    '- Missing historical assertions, deployment environments, and mappings are not inferred.',
+    '- REVIEW_REQUIRED means structurally eligible for human review only; it is not migration approval.',
+    '- Any future v2 record must be created through a separately approved process.',
+    '',
+  ]
+  return lines.join('\\n')
+}
+
 async function main() {
-  const inputPath = process.argv[2] || sourceRegistryPath
+  const args = process.argv.slice(2)
+  const format = args.includes('--format=markdown') ? 'markdown' : 'json'
+  const inputPath = args.find((arg) => !arg.startsWith('--')) || sourceRegistryPath
   const registry = JSON.parse(await readFile(inputPath, 'utf8'))
   const plan = buildEvidenceV1MigrationPlan(registry)
-  process.stdout.write(JSON.stringify(plan, null, 2) + '\n')
+  process.stdout.write(format === 'markdown'
+    ? renderEvidenceV1MigrationPlanMarkdown(plan) + '\\n'
+    : JSON.stringify(plan, null, 2) + '\\n')
   if (!plan.acceptance.sourceRecordCountPreserved || !plan.acceptance.everySourceRecordSnapshotted) {
     process.exitCode = 1
   }
