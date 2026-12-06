@@ -57,6 +57,7 @@ interface Env {
   HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string }
   W06_GOVERNANCE?: Fetcher
   MEMBERSHIP_RENEWAL_ENABLED?: string
+  MEMBERSHIP_GIFT_ENABLED?: string
   HYPERSWITCH_ENVIRONMENT?: string
   COMMERCE_PRICING_MODE?: string
   HYPERSWITCH_API_KEY?: string
@@ -249,6 +250,7 @@ export default {
       }
 
       if (new URL(request.url).pathname === '/commerce/membership-gifts/claim') {
+        if (runtimeEnv.MEMBERSHIP_GIFT_ENABLED !== 'true') throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
         await enforceRateLimit(request, runtimeEnv, 'write')
         requireTransport(request, 'W01')
@@ -290,6 +292,7 @@ export default {
 
       // W10 invokes this bounded endpoint from its existing scheduled workflow.
       if (new URL(request.url).pathname === '/internal/membership-gifts/w10/grant-outbox') {
+        if (runtimeEnv.MEMBERSHIP_GIFT_ENABLED !== 'true') throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
         requireTransport(request, 'W10')
         if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
