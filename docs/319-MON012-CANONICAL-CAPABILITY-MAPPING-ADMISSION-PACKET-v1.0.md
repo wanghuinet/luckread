@@ -416,3 +416,18 @@ This proposal deliberately does not edit canonical OpenAPI or operation-policy f
 ### Current mapping decision
 
 The membership namespace and operation-policy schema mismatch are now explicitly resolved at the proposal level, with traceable artifacts. They are not yet owner-approved or runtime verified. Do not start the public W01 routes or W07 gift handlers until the canonical operation policy, API inventory, event registry and W08 permission catalog admit these bindings.
+
+
+## 24. Existing payment/refund fulfillment integration mapping — 2026-12-06
+
+Added `contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md` after tracing the actual W07 webhook path, paid membership fulfiller, and refund/dispute Grant reconciler.
+
+A key implementation boundary is now explicit: `fulfillPaidMembershipOrder` currently recognizes only `SINGLE_ARTICLE` and `MEMBERSHIP_PLAN`. The latter creates a Subscription and `SUBSCRIPTION` Grant. A gift cannot be encoded as an ordinary membership plan line without accidentally creating a sender subscription/Grant. The commerce item taxonomy must admit a distinct immutable gift discriminator (candidate: `MEMBERSHIP_GIFT`) across W01 DTO, W07 item resolver, D1-04 order-line schema, payment fulfilment and refund mapping.
+
+Likewise, the current refund/dispute reconciler resolves membership-plan purchases through Subscription lineage and transitions `SUBSCRIPTION` Grants. It must gain a separate gift-specific source branch: verify exact gift order line and D1-04 finance facts, prevent pre-claim redemption, and after claim transition only the exact `GIFT_REDEMPTION` Grant whose source ID is the gift ID. Do not route gifts through Subscription reconciliation.
+
+The current webhook already provides a safe retry opportunity: after a verified signed payment receipt it invokes the paid-order fulfiller; duplicate signed events can resume interrupted fulfilment, and reconciliation work is surfaced as 202. MON-012 should reuse this bounded W07 path, plus the existing D1-01 Grant outbox for claim recovery, without adding a Queue or distributed transaction.
+
+The audit route also needs precision: the W07 webhook's existing `/internal/audit-events/coupon-operation` route is coupon-specific and must not be reused for gift actions. The candidate W06 audit binding remains pending an admitted gift action/target route, while W09 retains canonical AuditEvent schema ownership.
+
+This source mapping closes an important architecture question but does not change runtime authorization. The gift order item type, payment fulfilment branch, refund branch and W06 audit action route are still not implemented or admitted. MON-012 remains `BLOCKED_NOT_GREEN`.
