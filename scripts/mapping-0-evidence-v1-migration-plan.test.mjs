@@ -123,6 +123,29 @@ test('accepts valid leap days and valid timezone offsets', () => {
   assert.ok(plan.records.every((record) => record.disposition === 'REVIEW_REQUIRED'))
 })
 
+test('enforces v2 assertion item and subject-context schema constraints', () => {
+  const invalidAssertions = base({ assertions: [''] })
+  const invalidPersistence = base({
+    evidenceId: 'EVD-PERSISTENCE-INVALID',
+    assertions: ['assertion exists'],
+    subjectType: 'PERSISTENCE',
+    subjectContext: { persistenceId: 'not-a-canonical-id' },
+  })
+  const unexpectedContext = base({
+    evidenceId: 'EVD-CONTEXT-EXTRA',
+    assertions: ['assertion exists'],
+    subjectType: 'FIELD',
+    subjectContext: { entityId: 'USER', extra: 'not-allowed' },
+  })
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    invalidAssertions, invalidPersistence, unexpectedContext,
+  ]))
+  assert.ok(plan.records[0].reasonCodes.includes('V2_TEST_ASSERTIONS_MISSING'))
+  assert.ok(plan.records[1].reasonCodes.includes('V2_SUBJECT_CONTEXT_PERSISTENCE_ID_INVALID'))
+  assert.ok(plan.records[2].reasonCodes.includes('V2_SUBJECT_CONTEXT_INVALID'))
+  assert.ok(plan.records.every((record) => record.disposition === 'QUARANTINED'))
+})
+
 test('rejects duplicate IDs and malformed registries', () => {
   assert.throws(() => buildEvidenceV1MigrationPlan(registry([base(), base()])), /duplicate evidenceId/)
   assert.throws(() => buildEvidenceV1MigrationPlan({ version: '2.0', records: [] }), /version/)
