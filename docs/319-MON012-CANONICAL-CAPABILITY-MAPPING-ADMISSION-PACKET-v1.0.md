@@ -130,3 +130,13 @@ The next mapping slice records a proposed public API and wire DTO boundary. It i
 - Raw claim tokens are returned only once on issue/rotation, never in read DTOs or telemetry. Claim response never reveals sender identity; sender views never reveal beneficiary identity.
 - The proposal does not yet update OpenAPI, API inventory or feature API operation registry. Paths and operation IDs require canonical review before those bindings are made.
 - Implementation authorization remains `false`; MON-012 remains `BLOCKED_NOT_GREEN`.
+
+
+## 10. API proposal admission-gate correction — 2026-12-06
+
+The first CI run exposed two real registration defects; they are not suppressed:
+
+1. API Contract CI requires every API proposal with operations to be referenced by an evidence gate. Added `contracts/evidence/mon-012-gift-membership-api-proposal-gate.v1.json` with ten explicit pending evidence items.
+2. API Inventory Reconciliation classifies files named `*-operation-policy.v1.json` as active detailed domain policies and therefore requires the full authorization/resource/cache/retry/event/queue/anti-abuse/idempotency/security/evidence matrix. This proposal is not yet a canonical detailed policy. Renamed it to `contracts/api/gift-membership-api-proposal.v1.json` and updated the DTO source reference, preventing a proposal from being misclassified as admitted detailed policy.
+
+The evidence gate remains `BLOCKED_ON_CANONICAL_OPENAPI_ALIGNMENT`; all evidence is PENDING. No endpoint has been inserted into canonical OpenAPI or API inventory, no route/runtime is claimed, and implementation authorization remains false. This correction restores correct classification; it does not assert the inventory reconciliation is green.
