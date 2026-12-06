@@ -35,19 +35,21 @@
     "semanticCiChange": {
       "file": "scripts/contract-semantic-ci.mjs",
       "currentRule": "state-machine mode currently accepts only account or content; non-state-machine modes require stateMachine=none.",
-      "requiredRule": "state-machine mode accepts account, content or gift; gift operations must reference contracts/state-machines/gift-membership.json. Read-only permission operations remain stateMachine=none. This preserves the distinction between authorization mode and lifecycle classification.",
+      "requiredRule": "Treat authorization mode and lifecycle binding as separate dimensions. Existing state-machine mode continues to require account or content. Permit permission-mode operations to bind stateMachine=gift only when their canonical permissions are registered and the operation is explicitly mapped to contracts/state-machines/gift-membership.json. Non-state-machine operations with no lifecycle binding continue to require stateMachine=none. Gift lifecycle binding never substitutes for W08 permission evaluation.",
       "tests": [
-        "gift state-machine mode accepted only when gift state machine contract exists",
+        "existing account and content state-machine operations remain valid and retain their current behavior",
+        "permission-mode gift lifecycle operation is accepted only when canonical permissions exist and gift state machine contract exists",
+        "gift lifecycle binding never bypasses W08 permission validation",
         "unknown state machine remains rejected",
         "read-only permission operation with stateMachine=none remains valid",
-        "gift create/claim/token rotation require canonical permission and idempotency/CAS/audit bindings as declared"
+        "gift create, claim and token rotation require canonical permission, idempotency, audit and required concurrency bindings"
       ]
     }
   },
   "operationBindings": [
     {
       "operationId": "createGiftMembership",
-      "authMode": "state-machine",
+      "authMode": "permission",
       "permissionCandidates": [
         "gift.create",
         "order.create"
@@ -84,7 +86,7 @@
     },
     {
       "operationId": "rotateOwnGiftClaimToken",
-      "authMode": "state-machine",
+      "authMode": "permission",
       "permissionCandidates": [
         "gift.token.rotate"
       ],
@@ -96,7 +98,7 @@
     },
     {
       "operationId": "claimGiftMembership",
-      "authMode": "state-machine",
+      "authMode": "permission",
       "permissionCandidates": [
         "gift.claim"
       ],
@@ -146,5 +148,20 @@
     "API inventory owner",
     "contract semantic CI owner",
     "W08 permission catalog owner"
-  ]
+  ],
+  "designDecision": {
+    "authorizationAndLifecycleAreOrthogonal": true,
+    "rationale": "W08 must authorize every sender/recipient action, while W07 independently enforces gift lifecycle invariants. Using auth.mode=state-machine for gift writes would conflate lifecycle classification with authorization and risks bypassing canonical W08 permission checks.",
+    "giftWriteOperations": [
+      "createGiftMembership",
+      "rotateOwnGiftClaimToken",
+      "claimGiftMembership"
+    ],
+    "expectedAuthorizationMode": "permission",
+    "expectedLifecycleBinding": "gift",
+    "readOperations": {
+      "expectedAuthorizationMode": "permission",
+      "expectedLifecycleBinding": "none"
+    }
+  }
 }
