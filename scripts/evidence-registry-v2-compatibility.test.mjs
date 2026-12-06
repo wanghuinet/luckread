@@ -18,8 +18,13 @@ const baseRecord = (overrides = {}) => ({
   assertions: ['session create/read/delete behavior'],
   ...overrides,
 })
-
-const persistenceRegistry = (records) => ({\n  version: '1.0',\n  status: 'NOT_GREEN',\n  sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',\n  records,\n})\n\nconst registry = (records) => ({
+const persistenceRegistry = (records) => ({
+  version: '1.0',
+  status: 'NOT_GREEN',
+  sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',
+  records,
+})
+const registry = (records) => ({
   version: '2.0',
   status: 'NOT_GREEN',
   sourceOfTruth: 'docs/176-EVIDENCE-REGISTRY-ACCEPTANCE-TRACEABILITY-CONTRACT-v1.0.md',
@@ -29,7 +34,6 @@ const persistenceRegistry = (records) => ({\n  version: '1.0',\n  status: 'NOT_G
 test('accepts typed test evidence with explicit assertions', () => {
   assert.deepEqual(validateEvidenceRegistryV2(registry([baseRecord()])), { valid: true, errors: [] })
 })
-
 test('source and contract locators cannot satisfy active PASS evidence', () => {
   const result = validateEvidenceRegistryV2(registry([
     baseRecord({ evidenceKind: 'IMPLEMENTATION_SOURCE', assertions: undefined }),
@@ -39,7 +43,6 @@ test('source and contract locators cannot satisfy active PASS evidence', () => {
   assert.equal(isExecutableEvidenceKind('IMPLEMENTATION_SOURCE'), false)
   assert.equal(isExecutableEvidenceKind('UNIT_TEST'), true)
 })
-
 test('FIELD, API_OPERATION and MIGRATION require explicit parent context', () => {
   const records = [
     baseRecord({ evidenceId: 'EVD-FIELD', subjectType: 'FIELD', subjectId: 'FIELD-1' }),
@@ -52,31 +55,44 @@ test('FIELD, API_OPERATION and MIGRATION require explicit parent context', () =>
   assert.ok(result.errors.some((error) => error.includes('API_OPERATION requires')))
   assert.ok(result.errors.some((error) => error.includes('MIGRATION requires')))
 })
-
 test('PERSISTENCE requires a separately approved canonical identity', () => {
   const record = baseRecord({
     subjectType: 'PERSISTENCE',
-    subjectId: 'PERSISTENCE-AUTH-SESSION',
-    subjectContext: { persistenceId: 'PERSISTENCE-AUTH-SESSION' },
+    subjectId: 'PERSISTENCE-TEST-ONLY-001',
+    subjectContext: { persistenceId: 'PERSISTENCE-TEST-ONLY-001' },
   })
   assert.equal(validateEvidenceRegistryV2(registry([record])).valid, false)
-  const identities = { records: [{ persistenceId: 'PERSISTENCE-AUTH-SESSION', status: 'APPROVED' }] }
+  const identities = persistenceRegistry([{
+    persistenceId: 'PERSISTENCE-TEST-ONLY-001',
+    resourceType: 'PERSISTENCE',
+    authority: 'test-fixture-only',
+    canonicalContractRef: 'test-fixtures/persistence-contract.json',
+    owner: 'test',
+    scope: 'unit-test',
+    status: 'APPROVED',
+  }])
   assert.deepEqual(validateEvidenceRegistryV2(registry([record]), identities), { valid: true, errors: [] })
 })
-
 test('PERSISTENCE rejects mismatched and unapproved identities', () => {
   const record = baseRecord({
     subjectType: 'PERSISTENCE',
-    subjectId: 'PERSISTENCE-OTHER',
-    subjectContext: { persistenceId: 'PERSISTENCE-AUTH-SESSION' },
+    subjectId: 'PERSISTENCE-TEST-ONLY-OTHER',
+    subjectContext: { persistenceId: 'PERSISTENCE-TEST-ONLY-001' },
   })
-  const identities = persistenceRegistry([{ persistenceId: 'PERSISTENCE-TEST-ONLY-001', resourceType: 'PERSISTENCE', authority: 'test-fixture-only', canonicalContractRef: 'test-fixtures/persistence-contract.json', owner: 'test', scope: 'unit-test', status: 'DRAFT' }])
+  const identities = persistenceRegistry([{
+    persistenceId: 'PERSISTENCE-TEST-ONLY-001',
+    resourceType: 'PERSISTENCE',
+    authority: 'test-fixture-only',
+    canonicalContractRef: 'test-fixtures/persistence-contract.json',
+    owner: 'test',
+    scope: 'unit-test',
+    status: 'DRAFT',
+  }])
   const result = validateEvidenceRegistryV2(registry([record]), identities)
   assert.equal(result.valid, false)
   assert.ok(result.errors.some((error) => error.includes('subjectId must equal')))
   assert.ok(result.errors.some((error) => error.includes('not canonically APPROVED')))
 })
-
 test('runtime evidence requires environment and assertions', () => {
   const result = validateEvidenceRegistryV2(registry([
     baseRecord({ evidenceKind: 'CI_RUN', assertions: undefined }),
@@ -85,7 +101,6 @@ test('runtime evidence requires environment and assertions', () => {
   assert.ok(result.errors.some((error) => error.includes('requires environment')))
   assert.ok(result.errors.some((error) => error.includes('requires explicit assertions')))
 })
-
 test('rejects duplicate evidence IDs and malformed commit hashes', () => {
   const result = validateEvidenceRegistryV2(registry([
     baseRecord(),
@@ -95,23 +110,11 @@ test('rejects duplicate evidence IDs and malformed commit hashes', () => {
   assert.ok(result.errors.some((error) => error.includes('duplicate evidenceId')))
   assert.ok(result.errors.some((error) => error.includes('commitSha')))
 })
-
 test('empty persistence identity registry remains explicitly NOT_GREEN', () => {
-  assert.deepEqual(validatePersistenceIdentityRegistry({
-    version: '1.0',
-    status: 'NOT_GREEN',
-    sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',
-    records: [],
-  }), { valid: true, errors: [] })
-  assert.equal(validatePersistenceIdentityRegistry({
-    version: '1.0',
-    status: 'GREEN',
-    sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',
-    records: [],
-  }).valid, false)
+  assert.deepEqual(validatePersistenceIdentityRegistry(persistenceRegistry([])), { valid: true, errors: [] })
+  assert.equal(validatePersistenceIdentityRegistry({ ...persistenceRegistry([]), status: 'GREEN' }).valid, false)
 })
-
-test('persistence identity registry rejects duplicate IDs and incomplete approved records', () => {
+test('persistence identity registry rejects duplicate IDs and incomplete records', () => {
   const identity = {
     persistenceId: 'PERSISTENCE-TEST-ONLY-001',
     resourceType: 'PERSISTENCE',
@@ -121,20 +124,10 @@ test('persistence identity registry rejects duplicate IDs and incomplete approve
     scope: 'unit-test',
     status: 'APPROVED',
   }
-  const result = validatePersistenceIdentityRegistry({
-    version: '1.0',
-    status: 'NOT_GREEN',
-    sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',
-    records: [identity, { ...identity }],
-  })
+  const result = validatePersistenceIdentityRegistry(persistenceRegistry([identity, { ...identity }]))
   assert.equal(result.valid, false)
   assert.ok(result.errors.some((error) => error.includes('duplicate persistenceId')))
-  const incomplete = validatePersistenceIdentityRegistry({
-    version: '1.0',
-    status: 'NOT_GREEN',
-    sourceOfTruth: 'contracts/persistence/persistence-identity-registry.v1.schema.json',
-    records: [{ ...identity, authority: '' }],
-  })
+  const incomplete = validatePersistenceIdentityRegistry(persistenceRegistry([{ ...identity, authority: '' }]))
   assert.equal(incomplete.valid, false)
   assert.ok(incomplete.errors.some((error) => error.includes('authority is required')))
 })
