@@ -131,6 +131,20 @@ test('accepts a complete immutable durable-archive provenance envelope for revie
   assert.deepEqual(plan.records[0].reasonCodes, [])
 })
 
+test('quarantines mismatched tested-source and legacy commit SHAs', () => {
+  const provenance = validProvenance()
+  provenance.execution.testedSourceCommitSha = 'f'.repeat(40)
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['test source assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance,
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+  assert.ok(plan.records[0].reasonCodes.includes('V2_TESTED_SOURCE_COMMIT_SHA_MISMATCH'))
+})
+
 test('requires separate test-harness and multi-component deployment provenance', () => {
   const provenance = validProvenance()
   provenance.execution.environmentClass = 'MULTI_COMPONENT'
