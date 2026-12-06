@@ -33,6 +33,43 @@ function hasValidAssertions(value) {
     value.every((assertion) => typeof assertion === 'string' && assertion.length > 0)
 }
 
+const reviewActionByReason = Object.freeze({
+  LEGACY_TYPE_HAS_NO_DETERMINISTIC_V2_MAPPING:
+    'Human contract review: define and approve an explicit v2 evidenceKind mapping, or retain this record in quarantine.',
+  V2_TEST_ASSERTIONS_MISSING:
+    'Recover the original test assertions and immutable test output tied to this commit; do not reconstruct or invent assertions.',
+  V2_RUNTIME_ENVIRONMENT_MISSING:
+    'Recover the original deployment/runtime environment from contemporaneous artifacts; do not infer it.',
+  V2_RUNTIME_ASSERTIONS_MISSING:
+    'Recover the original runtime assertions and execution output tied to this commit; do not recreate historical results.',
+  V2_SUBJECT_TYPE_UNSUPPORTED:
+    'Review the original subject and approve a supported v2 subjectType mapping without changing the historical subject.',
+  V2_SUBJECT_CONTEXT_INVALID:
+    'Recover valid subject context from authoritative contemporaneous records; remove no historical source data.',
+  V2_COMMIT_SHA_INVALID:
+    'Locate and verify the exact 40-character source commit SHA from immutable repository history.',
+  V2_TIMESTAMP_INVALID:
+    'Recover a valid RFC 3339 timestamp from the original evidence source; do not substitute the review date.',
+  V2_VALID_UNTIL_INVALID:
+    'Recover the original validUntil value or document that the optional field must be omitted in a separately reviewed v2 record.',
+  V2_ASSERTIONS_INVALID:
+    'Recover a non-empty list of original assertions from authoritative execution artifacts.',
+  V2_FRESHNESS_MODE_UNSUPPORTED:
+    'Obtain an explicitly approved v2 freshnessMode; do not infer freshness or inheritance.',
+  V2_RESULT_UNSUPPORTED:
+    'Map the original result only through an explicitly approved v2 enum mapping; preserve the v1 value.',
+  V2_STATUS_UNSUPPORTED:
+    'Map lifecycle state only through an explicitly approved v2 enum mapping; preserve the v1 status.',
+})
+
+function buildHumanReviewActions(reasonCodes) {
+  return reasonCodes.map((code) => ({
+    reasonCode: code,
+    action: reviewActionByReason[code] ??
+      'Review the v2 schema constraint and recover authoritative source evidence; do not infer or mutate historical data.',
+  }))
+}
+
 function isValidRfc3339DateTime(value) {
   if (typeof value !== 'string') return false
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/.exec(value)
@@ -150,6 +187,7 @@ export function buildEvidenceV1MigrationPlan(registry) {
       candidateEvidenceKind,
       disposition: reasonCodes.length === 0 ? 'REVIEW_REQUIRED' : 'QUARANTINED',
       reasonCodes,
+      humanReviewActions: buildHumanReviewActions(reasonCodes),
       sourceRecordSha256: sha256(sourceRecord),
       sourceRecordKeySet: Object.keys(sourceRecord).sort(),
       sourceRecord: snapshot,
