@@ -100,6 +100,29 @@ test('requires an RFC 3339 date-time rather than any Date.parse-compatible strin
   assert.equal(plan.records[0].disposition, 'QUARANTINED')
 })
 
+test('rejects impossible calendar dates and out-of-range time components', () => {
+  const invalidTimestamps = [
+    '2026-02-29T00:00:00.000Z', '2024-02-30T00:00:00.000Z',
+    '2026-13-01T00:00:00.000Z', '2026-12-01T24:00:00.000Z',
+    '2026-12-01T12:60:00.000Z', '2026-12-01T12:00:60.000Z',
+    '2026-12-01T12:00:00+24:00', '2026-12-01T12:00:00+01:60',
+  ]
+  const plan = buildEvidenceV1MigrationPlan(registry(invalidTimestamps.map((timestamp, index) =>
+    base({ evidenceId: `EVD-INVALID-DATE-${index}`, assertions: ['assertion exists'], timestamp })
+  )))
+  assert.ok(plan.records.every((record) =>
+    record.reasonCodes.includes('V2_TIMESTAMP_INVALID') && record.disposition === 'QUARANTINED'
+  ))
+})
+
+test('accepts valid leap days and valid timezone offsets', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({ assertions: ['assertion exists'], timestamp: '2024-02-29T23:59:59.999Z' }),
+    base({ evidenceId: 'EVD-TZ-VALID', assertions: ['assertion exists'], timestamp: '2026-12-06T12:30:00+05:30' }),
+  ]))
+  assert.ok(plan.records.every((record) => record.disposition === 'REVIEW_REQUIRED'))
+})
+
 test('rejects duplicate IDs and malformed registries', () => {
   assert.throws(() => buildEvidenceV1MigrationPlan(registry([base(), base()])), /duplicate evidenceId/)
   assert.throws(() => buildEvidenceV1MigrationPlan({ version: '2.0', records: [] }), /version/)
