@@ -136,6 +136,6 @@ Registry notes record GET session-list assertions: unauthenticated denial, 50-it
 4. Moderation E2E requires W01/W03/W06 deployment source identities separately from the E2E test commit.
 5. Thirty-day retention caused all seven archives to expire. Future evidence should be retained for the full evidence lifecycle or mirrored to an approved immutable store with checksums and provenance. Do not treat expired payloads as available.
 6. The initial audit had 20 run-head mismatches: batch 01 reconciled 3 records, batch 02 reconciled 9, and this batch accounts for the remaining 8. All 20 now have checkout-SHA reconciliation reports; the original metadata audit remains intact.
-7. This does not complete content verification: the 41 missing remote references remain separate unresolved cases. No v2 evidence is promoted.
+7. This does not complete content verification: the 41 referenced external artifact payloads remain unavailable (the GitHub artifact IDs are not currently retrievable). No v2 evidence is promoted.
 
 This is historical checkout/job-log reconciliation, not a signed provenance attestation or a new test execution.
