@@ -17,6 +17,7 @@ function membership(status='READY'){
  const handler=async(sql:string)=>{
   calls.push(sql)
   if(sql.includes('SELECT gift_id,status,version::text'))return {rows:[{gift_id:'gift_1',status,version:4,purchaser_id:'buyer_1',recipient_id:null,grant_id:null}]}
+  if(sql.includes('SELECT event_id FROM membership_gift_events'))return {rows:status==='REFUND_PENDING'?[{event_id:'event_1'}]:[]}
   if(sql.includes("SET status='REFUND_PENDING'"))return {rows:[{gift_id:'gift_1'}]}
   if(sql.includes("SET status='REFUNDED'"))return {rows:[{gift_id:'gift_1'}]}
   return {rows:[]}
@@ -75,6 +76,13 @@ describe('W07 gift refund reconciliation',()=>{
   const delivered=claimedMembership('DELIVERED',false)
   await expect(reconcileSucceededMembershipGiftRefund(finance({membershipGift:{version:1}}),delivered.pool,'ref_12345678901234567890123456','merchant_1',NOW))
    .resolves.toMatchObject({outcome:'RECONCILIATION_REQUIRED',reasonCode:'GIFT_REFUND_GRANT_MISSING'})
+ })
+ it('resumes REFUND_PENDING for an unclaimed gift without requiring grant identity',async()=>{
+  const m=membership('REFUND_PENDING')
+  const result=await reconcileSucceededMembershipGiftRefund(finance({membershipGift:{version:1}}),m.pool,'ref_12345678901234567890123456','merchant_1',NOW)
+  expect(result).toMatchObject({outcome:'APPLIED',giftId:'gift_1',grantRevoked:false})
+  expect(m.calls.some(sql=>sql.includes('FROM membership_gift_grant_outbox'))).toBe(false)
+  expect(m.calls.some(sql=>sql.includes('FROM membership_entitlement_grants'))).toBe(false)
  })
  it('does not proceed when the refund does not cover the complete order',async()=>{
   const f=finance({membershipGift:{version:1}})
