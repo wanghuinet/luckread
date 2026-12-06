@@ -33,7 +33,7 @@ export async function reconcileSucceededMembershipGiftRefund(
   f.refund_currency!==f.payment_currency||f.payment_currency!==f.order_currency||!/^([A-Z]{3})$/.test(f.refund_currency))
   return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_REFUND_NOT_FULL_SETTLED_ORDER'}
  const lines=await finance.query<GiftLine & Record<string,unknown>>(
-  'SELECT order_line_id,item_type,item_ref,item_version,quantity::text AS quantity,line_total_minor::text AS line_total_minor,item_snapshot_json '+
+  'SELECT order_line_id,item_type,item_ref,item_version,quantity::text AS quantity,line_total_minor::text AS line_total_minor,item_snapshot_json::text AS item_snapshot_json '+
   'FROM order_lines WHERE order_id=$1 ORDER BY order_line_id LIMIT 2',[f.order_id])
  if(lines.rows.length!==1)return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_REFUND_ORDER_LINE_NOT_UNIQUE'}
  const line=lines.rows[0];let snapshot:unknown
