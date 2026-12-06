@@ -275,13 +275,26 @@ export function renderEvidenceV1MigrationPlanMarkdown(plan) {
     '',
     '## Record-by-record review queue',
     '',
-    '| Evidence ID | Legacy type | Disposition | Reason codes | Human review actions |',
-    '|---|---|---|---|---|',
-    ...plan.records.map((record) => '| ' + [
-      record.evidenceId, record.legacyType, record.disposition,
-      record.reasonCodes.join('; ') || 'None - manual approval still required',
-      record.humanReviewActions.map((item) => item.reasonCode + ': ' + item.action).join('; ') || 'Review v2 evidence provenance and approve explicitly',
-    ].map(markdownCell).join(' | ') + ' |'),
+    '| Evidence ID | Legacy type | Subject | Source | Source ref | Commit SHA | Timestamp | Producer | Result / status | Source SHA-256 | Disposition | Reason codes | Human review actions |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    ...plan.records.map((record) => {
+      const source = record.sourceRecord
+      return '| ' + [
+        record.evidenceId,
+        record.legacyType,
+        `${source.subjectType ?? ''}:${source.subjectId ?? ''}`,
+        source.source,
+        source.sourceRef,
+        source.commitSha,
+        source.timestamp,
+        source.producer,
+        `${source.result ?? ''} / ${source.status ?? ''}`,
+        record.sourceRecordSha256,
+        record.disposition,
+        record.reasonCodes.join('; ') || 'None - manual approval still required',
+        record.humanReviewActions.map((item) => item.reasonCode + ': ' + item.action).join('; ') || 'Review v2 evidence provenance and approve explicitly',
+      ].map(markdownCell).join(' | ') + ' |'
+    }),
     '',
     '## Acceptance safeguards',
     '',
