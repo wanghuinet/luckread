@@ -361,6 +361,8 @@ test('connects supported plan changes and keeps unverified subscription lifecycl
     'fetchActiveSingleArticleOffer',
     'fetchMySubscription',
     'fetchMySubscriptionsPage',
+    'fetchMyMembershipGifts',
+    'claimMembershipGift',
     'fetchSavedPaymentMethods',
     'fetchSubscriptionPlanChangePreview',
     'publishSingleArticleOffer',
