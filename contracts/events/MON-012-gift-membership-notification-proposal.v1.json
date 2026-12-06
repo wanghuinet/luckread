@@ -22,32 +22,32 @@
   },
   "notificationCandidates": [
     {
-      "event": "gift.membership.issued",
+      "event": "membership.gift.issued",
       "recipient": "sender",
       "purpose": "Gift purchase issued; show safe gift status, never the claim token."
     },
     {
-      "event": "gift.membership.claimed",
+      "event": "membership.gift.claimed",
       "recipient": "sender",
       "purpose": "Recipient claimed the gift; do not disclose recipient private profile details."
     },
     {
-      "event": "gift.membership.claimed",
+      "event": "membership.gift.claimed",
       "recipient": "recipient",
       "purpose": "Gift membership is active; link to authenticated membership view."
     },
     {
-      "event": "gift.membership.expired",
+      "event": "membership.gift.expired",
       "recipient": "sender",
       "purpose": "Unclaimed gift expired; show status and permitted next step."
     },
     {
-      "event": "gift.membership.refunded",
+      "event": "membership.gift.refunded",
       "recipient": "sender",
       "purpose": "Gift purchase refunded before claim."
     },
     {
-      "event": "gift.membership.revoked",
+      "event": "membership.gift.revoked",
       "recipient": "recipient",
       "purpose": "Gift entitlement was revoked following authoritative finance/policy reconciliation."
     }
@@ -79,5 +79,6 @@
     "No notification delivery is treated as proof of payment, claim or Grant fulfillment",
     "No new Queue, Worker, database or service binding is proposed",
     "No runtime notification path is authorized"
-  ]
+  ],
+  "namespaceDecision": "Notification candidates consume membership.gift.* events; W10 delivery remains unbound and pending owner approval."
 }
