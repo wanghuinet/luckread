@@ -28,6 +28,7 @@ import { previewCouponReservation, reserveCouponCapacity, attachCouponReservatio
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js';
 import type { ResolvedCommerceOrderItems } from './order-item-resolution.js';
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
+import { createPendingMembershipGift } from './membership-gift-store-postgres.js';
 
 
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & {
@@ -719,12 +720,57 @@ export async function handleCommerceOrderRequest(
           throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
         }
       }
+      let giftResponse: Readonly<{giftId:string;status:'PENDING_PAYMENT';claimToken:string|null}> | undefined
+      if (requestValidation.value.gift === true) {
+        if (requestValidation.value.couponCode !== undefined || result.data.items.length !== 1 || result.data.totalMinor < 1) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const giftOrder = await pool.query<{
+          item_ref:string;item_version:string|number;item_type:string;quantity:string|number;item_snapshot_json:string
+        }>(
+          "SELECT l.item_ref,l.item_version,l.item_type,l.quantity::text AS quantity,l.item_snapshot_json " +
+          "FROM order_lines l INNER JOIN orders o ON o.order_id=l.order_id " +
+          "WHERE l.order_id=$1 AND o.customer_id=$2 ORDER BY l.order_line_id LIMIT 2",
+          [result.data.orderId,customerId])
+        if (giftOrder.rows.length !== 1) throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500)
+        const line=giftOrder.rows[0]!
+        let snapshot:unknown
+        try { snapshot=JSON.parse(line.item_snapshot_json) as unknown } catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500) }
+        if (line.item_type!=='MEMBERSHIP_PLAN'||line.quantity!=='1'||
+            !snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+        }
+        const offer=snapshot as Record<string,unknown>
+        const planVersion=Number(line.item_version)
+        if (offer.planId!==line.item_ref||!Number.isSafeInteger(planVersion)||planVersion<1||
+            offer.planVersion!==planVersion||typeof offer.creatorId!=='string'||offer.sellerRole!=='CREATOR'||
+            offer.sellerId!==offer.creatorId||offer.offerKind!=='STANDARD'||offer.trialPeriodDays!==0||
+            (offer.billingInterval!=='MONTHLY'&&offer.billingInterval!=='YEARLY')||
+            typeof offer.currency!=='string'||offer.currency!==result.data.currency||
+            !Number.isSafeInteger(offer.priceMinor)&&offer.priceMode!=='FLEXIBLE') {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+        }
+        const now=new Date().toISOString()
+        const tokenBytes=crypto.getRandomValues(new Uint8Array(32))
+        const claimToken=Array.from(tokenBytes,b=>b.toString(16).padStart(2,'0')).join('')
+        const giftDigest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('luckread:membership-gift:v1:'+result.data.orderId))
+        const giftId='gift_'+Array.from(new Uint8Array(giftDigest),b=>b.toString(16).padStart(2,'0')).join('')
+        const created=await createPendingMembershipGift(getMembershipPool(),{
+          giftId,orderId:result.data.orderId,purchaserId:customerId,
+          planId:line.item_ref,planVersion,ownerType:'CREATOR',ownerId:offer.creatorId,
+          entitlementKey:'creator.membership',resourceScopeType:'CREATOR',resourceScopeId:offer.creatorId,
+          durationDays:offer.billingInterval==='MONTHLY'?30:365,claimToken,
+          claimExpiresAt:new Date(Date.parse(now)+90*86400000).toISOString(),
+          idempotencyKey:reservationKey,correlationId:request.headers.get('X-LuckRead-Correlation-Id')?.trim()||'gift:'+result.data.orderId,now,
+        })
+        giftResponse={giftId,status:'PENDING_PAYMENT',claimToken:created?claimToken:null}
+      }
       // Invoice issuance is replay-safe on (INVOICE, order_id) and runs in the
       // same Neon D1-04 finance domain as the Order, never through a D1 facade.
       const issueInvoice = dependencies.issueInvoice ?? issueInvoiceForOrderPostgres;
       await issueInvoice(pool, customerId, result.data.orderId);
       return Response.json(
-        { data: result.data, requestId: 'req_' + crypto.randomUUID() },
+        { data: giftResponse ? { ...result.data, gift: giftResponse } : result.data, requestId: 'req_' + crypto.randomUUID() },
         { status: result.status, headers: { 'cache-control': 'no-store' } },
       );
     }
