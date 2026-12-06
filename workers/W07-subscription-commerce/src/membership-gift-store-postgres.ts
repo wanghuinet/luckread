@@ -219,3 +219,99 @@ export async function deliverMembershipGiftGrantOutbox(pool:W07WebhookPostgresPo
   throw e instanceof GiftMembershipStoreError?e:new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
  }
 }
+
+
+export type MembershipGiftSummary=Readonly<{
+ giftId:string;orderId:string;status:string;planId:string;durationDays:number
+ purchaserId:string;recipientId:string|null;claimExpiresAt:string|null;claimedAt:string|null
+ grantId:string|null;createdAt:string;updatedAt:string
+}>
+
+/** Returns only the caller's own gifts; claim-token digests and outbox payloads never leave W07. */
+export async function listMembershipGiftsForActor(
+ pool:W07WebhookPostgresPool,
+ input:{actorId:string;limit:number;cursor?:string|null},
+):Promise<Readonly<{items:MembershipGiftSummary[];nextCursor:string|null}>>{
+ if(!valid(input.actorId)||!Number.isSafeInteger(input.limit)||input.limit<1||input.limit>50||
+   (input.cursor!==undefined&&input.cursor!==null&&!valid(input.cursor,256)))
+  throw new GiftMembershipStoreError('VALIDATION_FAILED',400)
+ try{
+  const result=await pool.query<{
+   gift_id:string;order_id:string;status:string;plan_id:string;duration_days:number
+   purchaser_id:string;recipient_id:string|null;claim_expires_at:string|null;claimed_at:string|null
+   grant_id:string|null;created_at:string;updated_at:string
+  }>(
+   "SELECT gift_id,order_id,status,plan_id,duration_days,purchaser_id,recipient_id,"+
+   "CASE WHEN claim_expires_at IS NULL THEN NULL ELSE to_char(claim_expires_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') END AS claim_expires_at,"+
+   "CASE WHEN claimed_at IS NULL THEN NULL ELSE to_char(claimed_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') END AS claimed_at,"+
+   "grant_id,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') AS created_at,"+
+   "to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') AS updated_at "+
+   "FROM membership_gifts WHERE (purchaser_id=$1 OR recipient_id=$1) AND ($2::text IS NULL OR gift_id<$2) "+
+   "ORDER BY created_at DESC,gift_id DESC LIMIT $3",
+   [input.actorId,input.cursor??null,input.limit+1])
+  const hasMore=result.rows.length>input.limit
+  const rows=result.rows.slice(0,input.limit)
+  return {items:rows.map(r=>({giftId:r.gift_id,orderId:r.order_id,status:r.status,planId:r.plan_id,
+   durationDays:Number(r.duration_days),purchaserId:r.purchaser_id,recipientId:r.recipient_id,
+   claimExpiresAt:r.claim_expires_at,claimedAt:r.claimed_at,grantId:r.grant_id,
+   createdAt:r.created_at,updatedAt:r.updated_at})),nextCursor:hasMore?(rows.at(-1)?.gift_id??null):null}
+ }catch{throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
+}
+
+/** Bounded expiry sweep. Each READY -> EXPIRED transition and immutable event commit atomically. */
+export async function expireReadyMembershipGifts(
+ pool:W07WebhookPostgresPool,now:string,limit=100,
+):Promise<number>{
+ if(!iso(now)||!Number.isSafeInteger(limit)||limit<1||limit>500)
+  throw new GiftMembershipStoreError('VALIDATION_FAILED',400)
+ const c=await pool.connect();let tx=false
+ try{
+  await c.query('BEGIN');tx=true
+  const due=await c.query<{gift_id:string;version:number|string}>(
+   "SELECT gift_id,version FROM membership_gifts WHERE status='READY' AND claim_expires_at<=$1::timestamptz "+
+   "ORDER BY claim_expires_at,gift_id LIMIT $2 FOR UPDATE SKIP LOCKED",[now,limit])
+  for(const gift of due.rows){
+   const version=Number(gift.version)
+   if(!Number.isSafeInteger(version)||version<1)throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
+   const next=await c.query(
+    "UPDATE membership_gifts SET status='EXPIRED',claim_token_digest=NULL,version=version+1,updated_at=$1::timestamptz "+
+    "WHERE gift_id=$2 AND status='READY' AND version=$3 RETURNING gift_id",[now,gift.gift_id,version])
+   if(next.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
+   const fp=await fingerprint([gift.gift_id,'EXPIRED',version+1])
+   await c.query(
+    "INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) "+
+    "VALUES ($1,$2,$3,'EXPIRED',NULL,$4,$5,$6,$7::timestamptz)",
+    ['gge_'+crypto.randomUUID(),gift.gift_id,version+1,'gift-expire:'+gift.gift_id+':'+String(version+1),fp,'gift-expiry-sweep',now])
+  }
+  await c.query('COMMIT');tx=false;return due.rows.length
+ }catch(e){
+  if(tx)await c.query('ROLLBACK').catch(()=>undefined)
+  if(e instanceof GiftMembershipStoreError)throw e
+  throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
+ }finally{c.release()}
+}
+
+/** Operator-triggered bounded recovery of DEAD grant deliveries; stable grant idempotency prevents duplicates. */
+export async function requeueDeadMembershipGiftGrantOutbox(
+ pool:W07WebhookPostgresPool,now:string,limit=25,
+):Promise<number>{
+ if(!iso(now)||!Number.isSafeInteger(limit)||limit<1||limit>100)
+  throw new GiftMembershipStoreError('VALIDATION_FAILED',400)
+ const c=await pool.connect();let tx=false
+ try{
+  await c.query('BEGIN');tx=true
+  const picked=await c.query<{outbox_id:string}>(
+   "SELECT outbox_id FROM membership_gift_grant_outbox WHERE state='DEAD' "+
+   "ORDER BY updated_at,outbox_id LIMIT $1 FOR UPDATE SKIP LOCKED",[limit])
+  for(const item of picked.rows){
+   await c.query(
+    "UPDATE membership_gift_grant_outbox SET state='PENDING',attempts=0,available_at=$1::timestamptz,"+
+    "locked_at=NULL,last_error_code=NULL,updated_at=$1::timestamptz WHERE outbox_id=$2 AND state='DEAD'",
+    [now,item.outbox_id])
+  }
+  await c.query('COMMIT');tx=false;return picked.rows.length
+ }catch(e){
+  if(tx)await c.query('ROLLBACK').catch(()=>undefined)
+  throw e instanceof GiftMembershipStoreError?e:new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
+ }finally{c.release()}
+}
