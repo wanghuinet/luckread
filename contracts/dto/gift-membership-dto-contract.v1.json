@@ -75,12 +75,16 @@
         "giftId": "opaque gift identifier",
         "state": "PENDING_PAYMENT or ISSUED according to confirmed payment result",
         "orderId": "opaque finance order reference",
-        "claimToken": "high-entropy one-time secret; present only when gift is confirmed issued",
+        "claimToken": "high-entropy one-time secret; present in the initial successful purchase-intent response even while PENDING_PAYMENT; token is redeemable only after state becomes ISSUED",
         "claimExpiresAt": "date-time or null before confirmed payment",
         "createdAt": "date-time",
         "requestId": "request identifier"
       },
-      "sensitiveData": "claimToken is returned once over TLS with no-store; never include it in list/detail DTOs, analytics, logs or audit payloads"
+      "sensitiveData": "claimToken is disclosed only in the original successful response over TLS with no-store; idempotency replays return status/order/gift identifiers but omit claimToken; never include it in list/detail DTOs, analytics, logs or audit payloads",
+      "idempotencyReplay": {
+        "claimToken": "OMITTED",
+        "result": "status_only"
+      }
     },
     "DTO-GIFT-SENDER-LIST-QUERY": {
       "status": "PROPOSED",
@@ -139,7 +143,11 @@
         "version": "new optimistic concurrency version",
         "requestId": "request identifier"
       },
-      "sensitiveData": "old token is invalidated atomically; raw token is never retrievable again"
+      "sensitiveData": "new raw token is disclosed only in the original successful response; same-key idempotency replay omits raw token; old token is invalidated atomically and raw token is never retrievable again",
+      "idempotencyReplay": {
+        "claimToken": "OMITTED",
+        "result": "status_only; sender must use a new idempotency key to rotate again if the one-time response was lost"
+      }
     },
     "DTO-GIFT-CLAIM-REQUEST": {
       "status": "PROPOSED",
