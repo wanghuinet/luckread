@@ -112,7 +112,7 @@ export async function confirmMembershipGiftPaymentForVerifiedPayment(
 export async function rotateMembershipGiftClaimToken(
  pool:W07WebhookPostgresPool,
  input:{giftId:string;purchaserId:string;claimToken:string;claimExpiresAt:string;idempotencyKey:string;correlationId:string;now:string},
-):Promise<void>{
+):Promise<{status:string;rotated:boolean}>{
  if(!valid(input.giftId)||!valid(input.purchaserId)||!valid(input.claimToken,512)||
    !valid(input.idempotencyKey)||!valid(input.correlationId)||!iso(input.claimExpiresAt)||!iso(input.now)||
    Date.parse(input.claimExpiresAt)<=Date.parse(input.now))
@@ -125,7 +125,9 @@ export async function rotateMembershipGiftClaimToken(
   const g=r.rows[0];if(!g||g.purchaser_id!==input.purchaserId)throw new GiftMembershipStoreError('NOT_FOUND',404)
   const currentVersion=Number(g.version)
   if(!Number.isSafeInteger(currentVersion)||currentVersion<1)throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
-  if(g.status!=='PENDING_PAYMENT'&&g.status!=='READY')throw new GiftMembershipStoreError('CONFLICT',409)
+  if(g.status!=='PENDING_PAYMENT'&&g.status!=='READY'){
+   await c.query('COMMIT');tx=false;return {status:g.status,rotated:false}
+  }
   const tokenDigest=await digest(input.claimToken)
   const fp=await fingerprint([input.giftId,input.purchaserId,tokenDigest,input.claimExpiresAt])
   const replay=await c.query<{request_fingerprint:string}>(
@@ -133,7 +135,7 @@ export async function rotateMembershipGiftClaimToken(
    [input.giftId,input.idempotencyKey])
   if(replay.rows[0]){
    if(replay.rows[0].request_fingerprint!==fp)throw new GiftMembershipStoreError('CONFLICT',409)
-   await c.query('COMMIT');tx=false;return
+   await c.query('COMMIT');tx=false;return {status:g.status,rotated:true}
   }
   const changed=await c.query(
    "UPDATE membership_gifts SET claim_token_digest=$1,claim_expires_at=$2::timestamptz,version=version+1,updated_at=$3::timestamptz WHERE gift_id=$4 AND purchaser_id=$5 AND version=$6 AND status IN ('PENDING_PAYMENT','READY') RETURNING gift_id",
@@ -142,7 +144,7 @@ export async function rotateMembershipGiftClaimToken(
   await c.query(
    "INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) VALUES ($1,$2,$3,'TOKEN_ROTATED',$4,$5,$6,$7,$8::timestamptz)",
    ['gge_'+crypto.randomUUID(),input.giftId,currentVersion+1,input.purchaserId,input.idempotencyKey,fp,input.correlationId,input.now])
-  await c.query('COMMIT');tx=false
+  await c.query('COMMIT');tx=false;return {status:g.status,rotated:true}
  }catch(e){if(tx)await c.query('ROLLBACK').catch(()=>undefined);if(e instanceof GiftMembershipStoreError)throw e;throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
  finally{c.release()}
 }
