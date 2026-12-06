@@ -31,12 +31,23 @@
       "OpenAPI contract owner",
       "state-machine contract owner",
       "API inventory owner"
-    ]
+    ],
+    "semanticCiChange": {
+      "file": "scripts/contract-semantic-ci.mjs",
+      "currentRule": "state-machine mode currently accepts only account or content; non-state-machine modes require stateMachine=none.",
+      "requiredRule": "state-machine mode accepts account, content or gift; gift operations must reference contracts/state-machines/gift-membership.json. Read-only permission operations remain stateMachine=none. This preserves the distinction between authorization mode and lifecycle classification.",
+      "tests": [
+        "gift state-machine mode accepted only when gift state machine contract exists",
+        "unknown state machine remains rejected",
+        "read-only permission operation with stateMachine=none remains valid",
+        "gift create/claim/token rotation require canonical permission and idempotency/CAS/audit bindings as declared"
+      ]
+    }
   },
   "operationBindings": [
     {
       "operationId": "createGiftMembership",
-      "authMode": "permission",
+      "authMode": "state-machine",
       "permissionCandidates": [
         "gift.create",
         "order.create"
@@ -56,7 +67,7 @@
       "auditRequired": false,
       "optimisticLockRequired": false,
       "idempotencyRequired": false,
-      "stateMachine": "gift",
+      "stateMachine": "none",
       "status": "PROPOSED"
     },
     {
@@ -68,12 +79,12 @@
       "auditRequired": false,
       "optimisticLockRequired": false,
       "idempotencyRequired": false,
-      "stateMachine": "gift",
+      "stateMachine": "none",
       "status": "PROPOSED"
     },
     {
       "operationId": "rotateOwnGiftClaimToken",
-      "authMode": "permission",
+      "authMode": "state-machine",
       "permissionCandidates": [
         "gift.token.rotate"
       ],
@@ -104,7 +115,7 @@
       "auditRequired": false,
       "optimisticLockRequired": false,
       "idempotencyRequired": false,
-      "stateMachine": "gift",
+      "stateMachine": "none",
       "status": "PROPOSED"
     }
   ],
@@ -128,5 +139,12 @@
     "Does not edit canonical operation-policy.json or its schema.",
     "Does not register operationIds in canonical OpenAPI/API inventory.",
     "Does not authorize implementation, deployment or production writes."
+  ],
+  "ownerApprovalRequired": [
+    "OpenAPI contract owner",
+    "state-machine contract owner",
+    "API inventory owner",
+    "contract semantic CI owner",
+    "W08 permission catalog owner"
   ]
 }
