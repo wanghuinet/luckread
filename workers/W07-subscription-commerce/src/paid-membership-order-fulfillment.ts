@@ -1197,6 +1197,7 @@ export async function reconcilePaidSubscriptionEntitlementGrant(
   }
 
   const snapshot = parseSnapshot(line.item_snapshot_json, line, order.order_currency);
+  if (snapshot.membershipGift) return { outcome: 'RECONCILIATION_REQUIRED', reasonCode: 'GIFT_ORDER_HAS_NO_SUBSCRIPTION_GRANT' };
   await readPlanVersion(stores.membership, snapshot);
   const expectedSubscriptionId = await subscriptionIdForPaidOrderLine(
     order.order_id, line.order_line_id, order.customer_id,
