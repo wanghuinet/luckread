@@ -16,7 +16,7 @@ function membership(status='READY'){
  const calls:string[]=[]
  const handler=async(sql:string)=>{
   calls.push(sql)
-  if(sql.includes('SELECT gift_id,status,version::text'))return {rows:[{gift_id:'gift_1',status,version:4,purchaser_id:'buyer_1',recipient_id:null,grant_id:null}]}
+  if(sql.includes('SELECT gift_id,status,version::text'))return {rows:[{gift_id:'gift_1',status,version:4,purchaser_id:'buyer_1',recipient_id:null,grant_id:null,plan_id:'plan_1',plan_version:1,owner_id:'creator_1'}]}
   if(sql.includes('SELECT event_id FROM membership_gift_events'))return {rows:status==='REFUND_PENDING'?[{event_id:'event_1'}]:[]}
   if(sql.includes("SET status='REFUND_PENDING'"))return {rows:[{gift_id:'gift_1'}]}
   if(sql.includes("SET status='REFUNDED'"))return {rows:[{gift_id:'gift_1'}]}
@@ -29,7 +29,7 @@ function claimedMembership(outboxState:'PENDING'|'DEAD'|'DELIVERED',grantExists:
  const calls:string[]=[]
  const handler=async(sql:string)=>{
   calls.push(sql)
-  if(sql.includes('SELECT gift_id,status,version::text'))return {rows:[{gift_id:'gift_1',status:'CLAIMED',version:4,purchaser_id:'buyer_1',recipient_id:'recipient_1',grant_id:'grant_1'}]}
+  if(sql.includes('SELECT gift_id,status,version::text'))return {rows:[{gift_id:'gift_1',status:'CLAIMED',version:4,purchaser_id:'buyer_1',recipient_id:'recipient_1',grant_id:'grant_1',plan_id:'plan_1',plan_version:1,owner_id:'creator_1'}]}
   if(sql.includes('SELECT state FROM membership_gift_grant_outbox'))return {rows:[{state:outboxState}]}
   if(sql.includes('SELECT grant_id,status,version::text'))return {rows:grantExists?[{grant_id:'grant_1',status:'ACTIVE',version:2,source_type:'GIFT_REDEMPTION',source_id:'gift_1',beneficiary_id:'recipient_1',owner_id:'creator_1'}]:[]}
   if(sql.includes("SET status='REFUND_PENDING'"))return {rows:[{gift_id:'gift_1'}]}
@@ -48,6 +48,14 @@ describe('W07 gift refund reconciliation',()=>{
    expect.stringContaining('p.order_id=r.order_id AND p.customer_id=r.customer_id'),
    expect.any(Array),
   )
+ })
+ it('fails closed when the immutable gift snapshot does not match the persisted plan',async()=>{
+  const m=membership()
+  const result=await reconcileSucceededMembershipGiftRefund(
+   finance({membershipGift:{version:1},planId:'different_plan',planVersion:1,creatorId:'creator_1',sellerRole:'CREATOR',sellerId:'creator_1'}),
+   m.pool,'ref_12345678901234567890123456','merchant_1',NOW)
+  expect(result).toMatchObject({outcome:'RECONCILIATION_REQUIRED',reasonCode:'GIFT_REFUND_SNAPSHOT_MISMATCH'})
+  expect(m.calls).toHaveLength(0)
  })
  it('does not change gift state for an ordinary membership refund',async()=>{
   const result=await reconcileSucceededMembershipGiftRefund(finance({planId:'plan_1'}),membership().pool,'ref_12345678901234567890123456','merchant_1',NOW)
