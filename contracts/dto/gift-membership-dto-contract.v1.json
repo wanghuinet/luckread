@@ -96,7 +96,7 @@
     "DTO-GIFT-SENDER-LIST-RESPONSE": {
       "status": "PROPOSED",
       "shape": {
-        "items": "bounded sender-owned gift summaries; no raw token",
+        "items": "bounded sender-owned gift summaries including normalized financePaymentStatus; no raw token",
         "nextCursor": "opaque cursor or null",
         "hasMore": "boolean",
         "requestId": "request identifier"
@@ -121,9 +121,10 @@
         "version": "optimistic concurrency version",
         "createdAt": "date-time",
         "updatedAt": "date-time",
-        "requestId": "request identifier"
+        "requestId": "request identifier",
+        "financePaymentStatus": "normalized D1-04 payment/order status: PENDING, PAID, FAILED, CANCELLED or EXPIRED; informational mirror only, D1-04 remains authoritative"
       },
-      "sensitiveData": "never returns token digest, token key ID, beneficiary identity, payment credentials or internal reconciliation details"
+      "sensitiveData": "never returns token digest, token key ID, beneficiary identity, payment credentials or internal reconciliation details; financePaymentStatus is safe to expose to the authenticated sender, but provider references, payment credentials and raw finance payload remain hidden"
     },
     "DTO-GIFT-TOKEN-ROTATE-PATH": {
       "status": "PROPOSED",
