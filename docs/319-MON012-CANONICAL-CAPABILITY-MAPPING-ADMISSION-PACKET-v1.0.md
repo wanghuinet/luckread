@@ -236,3 +236,29 @@ Follow-up inspection of `workers/W07-subscription-commerce/src/index.ts` confirm
 Therefore the W01→W07 trust boundary already has a reusable transport guard. Any future gift handler must invoke the W01-specific guard, reject browser credentials at the internal boundary, validate the W02-derived principal, enforce layer and gift-specific ownership/permission checks, and apply existing W07 rate limiting. Merely forwarding `X-LuckRead-Caller` from an untrusted public request is prohibited; W01 must construct the internal request as the existing client does.
 
 The generic guard does not replace W08 permission checks, sender/recipient ownership checks, W06 audit receipts or idempotency/CAS. No new transport implementation or runtime route is added in this mapping slice.
+
+
+## 16. W06 audit and W10 notification boundary proposals — 2026-12-06
+
+Added two explicit boundary artifacts after inspecting the actual W06 AuditEvent store and W10 source:
+
+- `contracts/events/MON-012-gift-membership-audit-binding.v1.json`: seven proposed W06 action bindings (create, issue, claim, token rotation, expiry, refund and revoke). It uses the existing append-only AuditEvent entity/store, requires server-derived actor/target and a durable receipt matching event ID, action, target type and target ID before protected public mutation success. Audit failure is fail-closed. It is not yet bound to an admitted W06 action allowlist.
+- `contracts/events/MON-012-gift-membership-notification-proposal.v1.json`: six safe notification use cases and privacy/failure policy. W10 source currently exposes the scheduled membership renewal workflow and an Expo push client; no generic gift-event consumer or gift notification outbox was found in the inspected source. Therefore this proposal does not pretend a gift delivery path already exists.
+
+### W06 evidence
+
+The inspected W06 code defines an append-only `AuditEventStore` with `findByEventId` and `append`, and a Postgres adapter that inserts into the existing `audit_events` table and validates the statement through the W09 audit SQL guard. The candidate binding reuses this store and table; it does not create a second audit system. Exact action allowlist admission, duplicate-event content reconciliation and W01 receipt gating remain proof obligations.
+
+### W10 evidence and decision
+
+The inspected `workers/W10-async/src/index.ts` exports the membership renewal workflow and has no public fetch API; `expo-push-service.ts` provides Expo push send/receipt primitives. No generic MON-012 event consumer or gift notification outbox was found in the inspected paths. Notification is strictly best-effort: it cannot authorize a claim, prove a payment, delay Grant fulfillment or roll back a lifecycle transition. Raw claim tokens, token digests, payment credentials and recipient private profile data are forbidden from all notifications.
+
+### Remaining admission work
+
+1. Bind the seven candidate W06 actions to the canonical W06 action/target allowlist and prove exact receipt matching on the same commit.
+2. Verify duplicate W06 event IDs: same action/target resolves idempotently; conflicting action/target fails closed.
+3. Select and prove a compatible existing W10 workflow/outbox route for safe gift notifications, or explicitly defer notifications from Phase 5C runtime if no existing durable mechanism fits. Do not add a queue or Worker to solve this.
+4. Bind recipient notification preferences/consent, localization and delivery evidence.
+5. Keep W10 delivery failure independent of payment, claim and Grant fulfillment correctness.
+
+These files are proposals only. No canonical W06 action or W10 event route was registered; no runtime code, queue, schema migration or deployment is authorized. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
