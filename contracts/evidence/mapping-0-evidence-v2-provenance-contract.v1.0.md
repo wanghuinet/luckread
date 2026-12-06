@@ -55,6 +55,8 @@ When the execution was run by GitHub Actions, include a `workflow` object:
 
 The workflow/event SHA MUST NOT be copied into `testedSourceCommitSha` unless the job checkout proves they are the same. A nested checkout or a separately deployed component is represented independently.
 
+For executable evidence, the legacy top-level `commitSha` MUST equal `execution.testedSourceCommitSha`. It must not be silently repurposed as the workflow/event SHA, harness SHA, evidence-payload commit or deployed component SHA.
+
 ### 2.3 testHarness
 
 When test harness code is sourced separately from the implementation under test, include `testHarness`:
