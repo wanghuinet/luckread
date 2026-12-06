@@ -28,9 +28,11 @@ import { previewCouponReservation, reserveCouponCapacity, attachCouponReservatio
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js';
 import type { ResolvedCommerceOrderItems } from './order-item-resolution.js';
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
+import { createPendingMembershipGift, rotateMembershipGiftClaimToken } from './membership-gift-store-postgres.js';
 
 
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & {
+  MEMBERSHIP_GIFT_ENABLED?: string
   HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string }
   W06_GOVERNANCE?: Fetcher
 };
@@ -469,10 +471,31 @@ export async function handleCommerceOrderRequest(
         }
         const initialPriced = await dependencies.resolvePricing(validatedRequest, marketAdmission)
         let priced = attachMarketAdmissionSnapshot(initialPriced, marketAdmission)
+        const giftIntent = validatedRequest && typeof validatedRequest === 'object' &&
+          !Array.isArray(validatedRequest) && (validatedRequest as { gift?: unknown }).gift === true
         const couponCode = validatedRequest && typeof validatedRequest === 'object' &&
           !Array.isArray(validatedRequest)
           ? (validatedRequest as { couponCode?: unknown }).couponCode
           : undefined
+        if (giftIntent) {
+          if (env.MEMBERSHIP_GIFT_ENABLED !== 'true') throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+          if (couponCode !== undefined || priced.items.length !== 1 || priced.items[0]!.itemType !== 'MEMBERSHIP_PLAN' ||
+              priced.items[0]!.quantity !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+          const item=priced.items[0]!
+          let snapshot:unknown
+          try { snapshot=JSON.parse(item.itemSnapshotJson) as unknown } catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500) }
+          if (!snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)) throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500)
+          const offer=snapshot as Record<string,unknown>
+          if (offer.offerKind!=='STANDARD'||offer.trialPeriodDays!==0||
+              (offer.billingInterval!=='MONTHLY'&&offer.billingInterval!=='YEARLY')||
+              offer.planId!==item.itemRef||offer.planVersion!==Number(item.itemVersion)||
+              typeof offer.creatorId!=='string'||offer.sellerRole!=='CREATOR'||offer.sellerId!==offer.creatorId) {
+            throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+          }
+          const itemSnapshotJson=JSON.stringify({...offer,membershipGift:{version:1}})
+          if(new TextEncoder().encode(itemSnapshotJson).byteLength>65_536) throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500)
+          priced={...priced,items:priced.items.map(value=>value===item?{...value,itemSnapshotJson}:value)}
+        }
         if (couponCode !== undefined) {
           if (typeof couponCode !== 'string' || priced.items.length !== 1 ||
               !['MEMBERSHIP_PLAN', 'SINGLE_ARTICLE'].includes(priced.items[0]!.itemType) ||
@@ -719,12 +742,75 @@ export async function handleCommerceOrderRequest(
           throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
         }
       }
+      let giftResponse: Readonly<{giftId:string;status:'PENDING_PAYMENT'|'READY'|'CLAIMED'|'EXPIRED'|'REVOKED'|'REFUND_PENDING'|'REFUNDED';claimToken:string|null}> | undefined
+      if (requestValidation.value.gift === true) {
+        if (env.MEMBERSHIP_GIFT_ENABLED !== 'true') throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
+        if (requestValidation.value.couponCode !== undefined || result.data.items.length !== 1 || result.data.totalMinor < 1) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const giftOrder = await pool.query<{
+          item_ref:string;item_version:string|number;item_type:string;quantity:string|number;item_snapshot_json:string
+        }>(
+          "SELECT l.item_ref,l.item_version,l.item_type,l.quantity::text AS quantity,l.item_snapshot_json::text AS item_snapshot_json " +
+          "FROM order_lines l INNER JOIN orders o ON o.order_id=l.order_id " +
+          "WHERE l.order_id=$1 AND o.customer_id=$2 ORDER BY l.order_line_id LIMIT 2",
+          [result.data.orderId,customerId])
+        if (giftOrder.rows.length !== 1) throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500)
+        const line=giftOrder.rows[0]!
+        let snapshot:unknown
+        try { snapshot=JSON.parse(line.item_snapshot_json) as unknown } catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500) }
+        if (line.item_type!=='MEMBERSHIP_PLAN'||line.quantity!=='1'||
+            !snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+        }
+        const offer=snapshot as Record<string,unknown>
+        const planVersion=Number(line.item_version)
+        if (offer.membershipGift===undefined||!offer.membershipGift||typeof offer.membershipGift!=='object'||
+            (offer.membershipGift as Record<string,unknown>).version!==1||
+            offer.planId!==line.item_ref||!Number.isSafeInteger(planVersion)||planVersion<1||
+            offer.planVersion!==planVersion||typeof offer.creatorId!=='string'||offer.sellerRole!=='CREATOR'||
+            offer.sellerId!==offer.creatorId||offer.offerKind!=='STANDARD'||offer.trialPeriodDays!==0||
+            (offer.billingInterval!=='MONTHLY'&&offer.billingInterval!=='YEARLY')||
+            typeof offer.currency!=='string'||offer.currency!==result.data.currency||
+            !Number.isSafeInteger(offer.priceMinor)&&offer.priceMode!=='FLEXIBLE') {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED',400)
+        }
+        const now=new Date().toISOString()
+        const tokenBytes=crypto.getRandomValues(new Uint8Array(32))
+        const claimToken=Array.from(tokenBytes,b=>b.toString(16).padStart(2,'0')).join('')
+        const giftDigest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('luckread:membership-gift:v1:'+result.data.orderId))
+        const giftId='gift_'+Array.from(new Uint8Array(giftDigest),b=>b.toString(16).padStart(2,'0')).join('')
+        const created=await createPendingMembershipGift(getMembershipPool(),{
+          giftId,orderId:result.data.orderId,purchaserId:customerId,
+          planId:line.item_ref,planVersion,ownerType:'CREATOR',ownerId:offer.creatorId,
+          entitlementKey:'creator.membership',resourceScopeType:'CREATOR',resourceScopeId:offer.creatorId,
+          durationDays:offer.billingInterval==='MONTHLY'?30:365,claimToken,
+          claimExpiresAt:new Date(Date.parse(now)+90*86400000).toISOString(),
+          idempotencyKey:reservationKey,correlationId:request.headers.get('X-LuckRead-Correlation-Id')?.trim()||'gift:'+result.data.orderId,now,
+        })
+        let giftStatus:'PENDING_PAYMENT'|'READY'|'CLAIMED'|'EXPIRED'|'REVOKED'|'REFUND_PENDING'|'REFUNDED'='PENDING_PAYMENT'
+        let tokenAvailable=created
+        if(!created){
+          const rotated=await rotateMembershipGiftClaimToken(getMembershipPool(),{
+            giftId,purchaserId:customerId,claimToken,
+            claimExpiresAt:new Date(Date.parse(now)+90*86400000).toISOString(),
+            idempotencyKey:'gift-token-rotation:'+crypto.randomUUID(),
+            correlationId:request.headers.get('X-LuckRead-Correlation-Id')?.trim()||'gift:'+result.data.orderId,
+            now,
+          })
+          if(!['PENDING_PAYMENT','READY','CLAIMED','EXPIRED','REVOKED','REFUND_PENDING','REFUNDED'].includes(rotated.status))
+            throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION',500)
+          giftStatus=rotated.status as typeof giftStatus
+          tokenAvailable=rotated.rotated
+        }
+        giftResponse={giftId,status:giftStatus,claimToken:tokenAvailable?claimToken:null}
+      }
       // Invoice issuance is replay-safe on (INVOICE, order_id) and runs in the
       // same Neon D1-04 finance domain as the Order, never through a D1 facade.
       const issueInvoice = dependencies.issueInvoice ?? issueInvoiceForOrderPostgres;
       await issueInvoice(pool, customerId, result.data.orderId);
       return Response.json(
-        { data: result.data, requestId: 'req_' + crypto.randomUUID() },
+        { data: giftResponse ? { ...result.data, gift: giftResponse } : result.data, requestId: 'req_' + crypto.randomUUID() },
         { status: result.status, headers: { 'cache-control': 'no-store' } },
       );
     }

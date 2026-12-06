@@ -173,6 +173,22 @@ export async function reconcileSucceededRefundSourceGrants(
       quantity !== 1 || lineAmount === null || lineAmount !== refundAmount) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_NOT_EXACT_MEMBERSHIP_LINE' }
   }
+  // Gift entitlements are not subscription grants. Their dedicated gift saga owns
+  // revocation; do not report a missing subscription as a failed refund.
+  if (line.item_snapshot_json) {
+    try {
+      const snapshot: unknown = JSON.parse(line.item_snapshot_json)
+      if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)) {
+        const marker = (snapshot as Record<string, unknown>).membershipGift
+        if (marker && typeof marker === 'object' && !Array.isArray(marker) &&
+            (marker as Record<string, unknown>).version === 1) {
+          return { outcome: 'ALREADY_APPLIED', grantCount: 0, reasonCode: 'GIFT_ORDER_OWNED_BY_GIFT_RECONCILER' }
+        }
+      }
+    } catch {
+      return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_MEMBERSHIP_SNAPSHOT_INVALID' }
+    }
+  }
 
   const snapshotRef = 'commerce-order:' + refund.order_id + ':line:' + line.order_line_id
   const subscriptions = await membershipPool.query<SubscriptionRow & Record<string, unknown>>(

@@ -32,6 +32,8 @@ import { getCouponReservationForVerifiedPayment, commitCouponRedemption, release
 import { issueReceiptForPaidPaymentPostgres } from './billing-document-postgres-persistence.js';
 import { expirePendingSubscriptionPlanUpgradeForPaymentPostgres } from './subscription-plan-upgrade-expiry-postgres.js';
 import { commitFoundingReservationForVerifiedPayment, releaseFoundingReservationForUnpaidPayment } from './founding-offer-reservations-postgres.js';
+import { confirmMembershipGiftPaymentForVerifiedPayment } from './membership-gift-store-postgres.js';
+import { reconcileSucceededMembershipGiftRefund, type GiftRefundResult } from './membership-gift-refund-reconciliation.js';
 
 type HyperswitchWebhookRuntimeEnv =
   Pick<W07PaymentMethodReadRuntimeEnv, 'W07_DATABASE_DRIVER' | 'HYPERDRIVE_FINANCE_DB'> &
@@ -54,6 +56,7 @@ type HyperswitchWebhookRuntimeDependencies = Readonly<{
   getMembershipPostgresPool?: (env: HyperswitchWebhookRuntimeEnv) => W07WebhookPostgresPool | undefined;
   receiveRefundWebhookPostgres?: typeof receiveHyperswitchRefundWebhookPostgres;
   reconcileRefundSourceGrants?: typeof reconcileSucceededRefundSourceGrants;
+  reconcileGiftRefund?: typeof reconcileSucceededMembershipGiftRefund;
   reconcileDisputeSourceGrants?: typeof reconcileLostDisputeSourceGrants;
   receivePaymentWebhookPostgres?: typeof receiveHyperswitchPaymentWebhookPostgres;
   receiveMandateWebhookPostgres?: typeof receiveHyperswitchMandateWebhookPostgres;
@@ -387,6 +390,7 @@ export async function handleHyperswitchWebhookRequest(
     let pendingRecovery: RenewalPendingRecoveryResult | undefined;
     let purchaseFulfillment: PaidMembershipPurchaseFulfillmentResult | undefined;
     let refundGrantReconciliation: RefundSourceGrantReconciliationResult | undefined;
+    let giftRefundReconciliation: GiftRefundResult | undefined;
     let disputeGrantReconciliation: RefundSourceGrantReconciliationResult | undefined;
     const refundId = nativeRefund ? refundIdFromSignedPayload(rawBody) : null;
     if (refundId) {
@@ -397,6 +401,12 @@ export async function handleHyperswitchWebhookRequest(
         membershipPool,
         refundId,
       );
+      giftRefundReconciliation = await (dependencies.reconcileGiftRefund ?? reconcileSucceededMembershipGiftRefund)(
+        postgresPool, membershipPool, refundId, env.HYPERSWITCH_MERCHANT_ID!, new Date().toISOString(),
+      );
+      if (giftRefundReconciliation.outcome === 'RECONCILIATION_REQUIRED') {
+        throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
+      }
     }
     const disputedPayment = nativeDispute ? disputeLostPaymentFromSignedPayload(rawBody) : null;
     if (disputedPayment) {
@@ -477,6 +487,14 @@ export async function handleHyperswitchWebhookRequest(
     }
     if (paymentId) {
       if (isSignedPaymentSucceededEvent(rawBody)) {
+        await confirmMembershipGiftPaymentForVerifiedPayment(
+          () => (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env),
+          postgresPool, {
+          paymentId,
+          merchantId: env.HYPERSWITCH_MERCHANT_ID!,
+          correlationId: request.headers.get('X-LuckRead-Correlation-Id')!,
+          now: new Date().toISOString(),
+        });
         // A receipt is created only after the native PostgreSQL Store has verified
         // the raw HMAC signature and durably committed the successful Payment state.
         // Duplicate signed events safely retry a previously interrupted receipt.
@@ -543,7 +561,7 @@ export async function handleHyperswitchWebhookRequest(
       }
     }
     const response = receiptResponse(result, subscriptionSync, pendingRecovery, purchaseFulfillment);
-    if (!refundGrantReconciliation && !disputeGrantReconciliation) return response;
+    if (!refundGrantReconciliation && !giftRefundReconciliation && !disputeGrantReconciliation) return response;
     const body = await response.json() as Record<string, unknown>;
     const data = typeof body.data === 'object' && body.data !== null ? body.data as Record<string, unknown> : {};
     return Response.json({
@@ -551,6 +569,7 @@ export async function handleHyperswitchWebhookRequest(
       data: {
         ...data,
         ...(refundGrantReconciliation ? { refundGrantReconciliation } : {}),
+        ...(giftRefundReconciliation && giftRefundReconciliation.outcome !== 'NOT_GIFT' ? { giftRefundReconciliation } : {}),
         ...(disputeGrantReconciliation ? { disputeGrantReconciliation } : {}),
       },
     }, { status: response.status, headers: { 'cache-control': 'no-store' } });

@@ -135,6 +135,7 @@ describe('PAY-002 native PostgreSQL membership offer resolution', () => {
       sellerId: 'creator_01',
       name: 'Supporter',
       tier: 'supporter',
+      trialPeriodDays: 7,
       billingInterval: 'YEARLY',
       priceMinor: 4900,
       priceMode: 'FIXED',

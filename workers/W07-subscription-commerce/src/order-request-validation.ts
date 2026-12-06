@@ -8,6 +8,7 @@ export type CreateCommerceOrderItem = Readonly<{
 export type CreateCommerceOrderRequest = Readonly<{
   items: readonly CreateCommerceOrderItem[]
   couponCode?: string
+  gift?: true
 }>
 
 export type OrderRequestValidationErrorCode = 'VALIDATION_FAILED' | 'PRECONDITION_REQUIRED'
@@ -56,8 +57,9 @@ const hasOnlyKeys = (value: Record<string, unknown>, allowed: readonly string[])
 export function validateCreateCommerceOrderRequest(
   input: unknown,
 ): OrderRequestValidationResult<CreateCommerceOrderRequest> {
-  if (!isRecord(input) || !hasOnlyKeys(input, ['items', 'couponCode'])) return invalid('body')
+  if (!isRecord(input) || !hasOnlyKeys(input, ['items', 'couponCode', 'gift'])) return invalid('body')
   const couponCode = input.couponCode
+  if (input.gift !== undefined && input.gift !== true) return invalid('gift')
   if (couponCode !== undefined && (typeof couponCode !== 'string' ||
       !/^LR[A-F0-9]{48}$/.test(couponCode))) return invalid('couponCode')
   if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > MAX_ORDER_ITEMS) {
@@ -106,7 +108,7 @@ export function validateCreateCommerceOrderRequest(
     })
   }
 
-  return { ok: true, value: { items, ...(couponCode === undefined ? {} : { couponCode }) } }
+  return { ok: true, value: { items, ...(couponCode === undefined ? {} : { couponCode }), ...(input.gift === true ? { gift: true as const } : {}) } }
 }
 
 /**

@@ -198,6 +198,7 @@ const MAX_ORDER_CANONICAL_REQUEST_BYTES = MAX_ORDER_ITEMS * (MAX_ORDER_ITEM_REF_
 
 const canonicalRequestPayload = (request: CreateCommerceOrderRequest) => ({
   ...(request.couponCode === undefined ? {} : { couponCode: request.couponCode }),
+  ...(request.gift === undefined ? {} : { gift: request.gift }),
   // Item order has no business meaning in this API; sort the closed DTO
   // deterministically so retries for the same basket share one fingerprint.
   items: request.items
