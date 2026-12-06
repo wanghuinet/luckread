@@ -218,7 +218,7 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
                 add(`${label}: workflow.jobName is required`)
               }
               if (!shaPattern.test(workflow.jobCheckoutSha || '')) add(`${label}: workflow.jobCheckoutSha is invalid`)
-              if (!['success', 'failure', 'cancelled', 'skipped', 'timed_out', 'action_required', 'neutral'].includes(workflow.jobConclusion)) {
+              if (!['success', 'failure', 'cancelled', 'skipped', 'timed_out', 'action_required', 'neutral', 'stale', 'startup_failure'].includes(workflow.jobConclusion)) {
                 add(`${label}: workflow.jobConclusion is invalid`)
               }
             }
