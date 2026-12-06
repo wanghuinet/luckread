@@ -52,7 +52,10 @@
       "status": "PENDING",
       "evidenceRefs": [
         "contracts/state-machines/gift-membership.json",
-        "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json"
+        "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json",
+        "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
+        "contracts/entity/entity-field-contract.v1.json",
+        "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json"
       ]
     },
     {
@@ -106,7 +109,8 @@
       "evidenceRefs": [
         "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json",
         "workers/W07-subscription-commerce/scripts/neon/rehearse-entitlement-grants-postgres-runtime.mjs",
-        "contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md"
+        "contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md",
+        "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json"
       ]
     }
   ],
