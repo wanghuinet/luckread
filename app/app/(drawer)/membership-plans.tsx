@@ -327,6 +327,7 @@ export default function MembershipPlansScreen() {
   const [trialConsent, setTrialConsent] = useState(false);
   const trialAcceptanceKeysRef = useRef(new Map<string, string>());
   const [buyerMarketCode, setBuyerMarketCode] = useState('');
+  const [couponCode, setCouponCode] = useState('');
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const previousViewerIdRef = useRef<string | null>(viewerId);
@@ -337,6 +338,7 @@ export default function MembershipPlansScreen() {
       setBusyPlanId(null);
       setPurchaseMessage('');
       setBuyerMarketCode('');
+      setCouponCode('');
       setTrialTerms(null);
       setTrialPlanName('');
       setTrialConsent(false);
@@ -446,6 +448,11 @@ export default function MembershipPlansScreen() {
       return;
     }
     const purchaseBuyerMarketCode = buyerMarketCode;
+    const purchaseCouponCode = couponCode.trim().toUpperCase()
+    if (purchaseCouponCode && !/^LR[A-F0-9]{48}$/.test(purchaseCouponCode)) {
+      setPurchaseMessage('优惠码格式无效，请检查后重试。')
+      return
+    }
 
     const purchaseViewerId = useAuthStore.getState().user?.id;
     if (!purchaseViewerId) {
@@ -489,6 +496,7 @@ export default function MembershipPlansScreen() {
       const orderResult = await createMembershipOrder(item.planId, {
         buyerMarketCode: purchaseBuyerMarketCode,
         ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
+        ...(purchaseCouponCode ? { couponCode: purchaseCouponCode } : {}),
         expectedAccountId: purchaseViewerId,
       });
       if (!isPurchaseViewerCurrent()) return;
@@ -570,7 +578,7 @@ export default function MembershipPlansScreen() {
     } finally {
       if (isPurchaseViewerCurrent()) setBusyPlanId(null);
     }
-  }, [authStatus, buyerMarketCode, busyPlanId, loadPage, openLogin]);
+  }, [authStatus, buyerMarketCode, busyPlanId, couponCode, loadPage, openLogin]);
 
   const handleStartTrial = useCallback(async (item: ActiveMembershipPlan) => {
     if (authStatus !== 'authenticated') {
@@ -749,6 +757,21 @@ export default function MembershipPlansScreen() {
         {buyerMarketCode.length > 0 && !isValidBuyerMarketCode(buyerMarketCode) ? (
           <Text className="mt-1 text-xs text-red-600 dark:text-red-400">请输入有效的 ISO 国家代码，可附加地区代码。</Text>
         ) : null}
+        <Text className="mb-1 mt-3 text-sm font-semibold text-neutral-800 dark:text-neutral-200">优惠码（可选）</Text>
+        <TextInput
+          accessibilityLabel="优惠码"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          maxLength={50}
+          value={couponCode}
+          onChangeText={(value) => setCouponCode(value.toUpperCase())}
+          editable={busyPlanId === null}
+          placeholder="输入 LuckRead 优惠码"
+          className="min-h-11 rounded-xl border border-neutral-300 px-3 text-base text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+        />
+        <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+          优惠资格、折扣金额和税费均由服务器核验并计算；输入优惠码不会直接改变客户端价格。
+        </Text>
       </View>
 
       {purchaseMessage ? (
