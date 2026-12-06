@@ -1,6 +1,7 @@
 import {
   createCouponDefinition,
   getCouponDefinition,
+  listCreatorCouponDefinitions,
   publishCouponDefinition,
   reviseCouponDefinition,
   revokeCouponDefinition,
@@ -91,6 +92,18 @@ export async function handleCouponManagementRequest(
 
   const requestId = request.headers.get('X-LuckRead-Request-Id')?.trim() ||
     ('req_' + crypto.randomUUID().replaceAll('-', ''))
+
+  if (pathname === '/commerce/coupons' && request.method === 'GET') {
+    const rawLimit = url.searchParams.get('limit') ?? '20'
+    if (!/^(?:[1-9]|[1-4][0-9]|50)$/.test(rawLimit)) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+    const cursor = url.searchParams.get('cursor')
+    if ([...url.searchParams.keys()].some((key) => key !== 'limit' && key !== 'cursor')) {
+      throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+    }
+    const pool = getW07MembershipPostgresPool(env)
+    const result = await listCreatorCouponDefinitions(pool, creatorId, Number(rawLimit), cursor)
+    return json({ data: result, requestId })
+  }
 
   if (pathname === '/commerce/coupons' && request.method === 'POST') {
     const body = await readBody(request)
