@@ -184,3 +184,21 @@ test('validates all supplied subject-context values, not only the required key',
   assert.ok(plan.records[0].reasonCodes.includes('V2_SUBJECT_CONTEXT_INVALID'))
   assert.equal(plan.records[0].disposition, 'QUARANTINED')
 })
+
+
+test('provides a concrete non-inventive human review action for every quarantine reason', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({ type: 'SECURITY' }),
+    base({ evidenceId: 'EVD-TEST-NO-ASSERTIONS' }),
+    base({ evidenceId: 'EVD-BAD-TIME', timestamp: 'not-a-date' }),
+  ]))
+  for (const record of plan.records) {
+    assert.equal(record.disposition, 'QUARANTINED')
+    assert.equal(record.humanReviewActions.length, record.reasonCodes.length)
+    assert.ok(record.humanReviewActions.every((item) =>
+      typeof item.action === 'string' && item.action.length > 20
+    ))
+  }
+  assert.match(plan.records[0].humanReviewActions[0].action, /explicit v2 evidenceKind mapping/)
+  assert.match(plan.records[1].humanReviewActions[0].action, /do not reconstruct or invent/)
+})
