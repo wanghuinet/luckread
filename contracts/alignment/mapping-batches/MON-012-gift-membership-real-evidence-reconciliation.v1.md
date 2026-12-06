@@ -74,3 +74,39 @@ MON-012 must close:
 `MON-012 = BLOCKED_NOT_GREEN`
 
 No gift-membership runtime or Worker implementation is authorized by this batch. Membership contract/design evidence exists, but gift-specific semantics and executable evidence are absent. Mapping 0 fail-closed rule remains in force.
+
+## 7. Post-contract evidence reconciliation — 2026-12-06
+
+The Phase 5 parent contract `docs/316-PHASE5-RETENTION-PROMOTION-CONTRACT-v1.0.md` now specifies the gift V1 product boundary and lifecycle in Section 3.5C. That closes the product-semantics/design gap, but does not itself create runtime or implementation authorization.
+
+### Reconciled existing evidence
+- `ENT-ENTITLEMENT-GRANT` is the existing canonical Grant entity. Its source vocabulary includes `GIFT_REDEMPTION`.
+- `contracts/persistence/ENTITLEMENT-GRANT-D1-01-persistence.v1.json` maps the existing Grant tables to D1-01 / W07 / the existing Neon membership database.
+- `workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts` implements generic Grant create/transition persistence.
+- `workers/W07-subscription-commerce/src/entitlement-grant-access-postgres.ts` evaluates existing Grant access.
+- These are reusable primitives only. They do not prove gift purchase, token issuance, recipient claim, gift expiry, or gift-scoped refund/revocation.
+
+### Current closure matrix
+
+| Chain element | Evidence state | Remaining work |
+|---|---|---|
+| Feature | FOUND | MON-012 exists in the canonical Blueprint and feature inventory |
+| Capability | MISSING | No MON-012 capability record is registered in the capability graph |
+| API | MISSING | No gift purchase/issue/claim/status operations are present in the public API inventory or W01 routes |
+| DTO | MISSING | No canonical sender/recipient gift DTOs or schemas are registered |
+| Entity | PARTIAL | Existing `ENT-ENTITLEMENT-GRANT` is reusable; no gift lifecycle entity is registered |
+| Field / Persistence | PARTIAL | Existing Grant tables are present; no authoritative gift record, token digest, claim, expiry or refund-link persistence is present |
+| Payload | NOT_APPLICABLE for gift authority | Gift lifecycle state belongs to W07 / D1-01; do not create a Payload CMS collection or make Payload a second commerce authority. W01 remains the public adapter |
+| Code / Worker | PARTIAL | Generic Grant helpers exist; no gift-specific W07 lifecycle or W01 route implementation exists |
+| Security | MISSING | No gift-token entropy/digest, claim throttling, self-gift, recipient binding, replay or enumeration controls are implemented |
+| Lifecycle | MISSING | No gift state machine, atomic one-time claim, expiry, refund-before-claim or source-scoped revocation runtime exists |
+| Test | MISSING | No gift-specific positive, negative, concurrency, webhook, refund or security tests exist |
+| Evidence Registry | MISSING | No current MON-012 runtime/test evidence records exist |
+
+### Admission decision
+
+- `MON-012 = BLOCKED_NOT_GREEN`.
+- `Implementation authorization = false`.
+- Do not treat the presence of `GIFT_REDEMPTION` in Grant enums as a gift implementation.
+- Do not invent API/DTO/entity/field/persistence/security/lifecycle/test IDs to force the mapping green. Register IDs only through the repository's canonical registries and their validation workflow.
+- The next authorized activity is canonical mapping/registry reconciliation. Gift runtime code must wait until the mapping gate explicitly admits it.
