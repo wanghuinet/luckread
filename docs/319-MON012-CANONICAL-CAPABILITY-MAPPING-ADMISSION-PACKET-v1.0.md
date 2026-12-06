@@ -517,3 +517,8 @@ Corrected the entity and persistence candidates:
 - append-only lifecycle events now carry optional idempotency-key digest and request fingerprint so token-rotation/claim retries can be reconciled without persisting raw keys.
 
 Added PostgreSQL 18 scenario PG18-19 to prove that intentional repeat gifts remain possible while exact retries remain idempotent. This correction prevents a subtle but severe false duplicate rejection before runtime implementation.
+
+
+## 32. Lifecycle state enum reconciliation — 2026-12-06
+
+Cross-checking the entity-field registry against the persistence and state-machine contracts found that `ENT-GIFT-MEMBERSHIP.state` incorrectly listed `RECONCILIATION_REQUIRED` as a lifecycle state. The persistence contract already correctly states that reconciliation-required is carried by `financeReconciliationStatus` and `grantOutboxState`, not by the gift lifecycle state. The entity-field registry is now aligned to the six canonical lifecycle states: `PENDING_PAYMENT`, `ISSUED`, `CLAIMED`, `EXPIRED`, `REFUNDED`, `REVOKED`. This prevents runtime code from inventing a seventh terminal/side state outside the state machine.
