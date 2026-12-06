@@ -28,7 +28,7 @@ describe('Phase 5B coupon API and cross-worker contract', () => {
     expect(createRoute).toContain("export async function GET(request: Request)")
     expect(createRoute).toContain("'coupon.read.own'")
     expect(createRoute).toContain("pathname: '/commerce/coupons?limit=50'")
-    expect(createRoute).toContain("coupon.code === null")
+    expect(createRoute).toContain("coupon.code !== null")
     expect(w07Http).toContain("request.method === 'GET'")
     expect(w07Http).toContain('listOwnCouponDefinitions(pool, creatorId, limit)')
     expect(w07Management).toContain("d.issuer_type='CREATOR' AND d.issuer_id=$1")
