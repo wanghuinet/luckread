@@ -399,3 +399,20 @@ Corrected the verification plan:
 Also aligned the candidate expiry index with the test plan: `INDEX(state,claim_expires_at,gift_id) WHERE state='ISSUED'`, so expiry scans are bounded to issued gifts. No DDL has been applied; the actual migration must implement and EXPLAIN-verify the index.
 
 This corrects the rehearsal assumptions while preserving D1-04 and D1-01 as independent authorities. PostgreSQL 18 execution remains `BLOCKED_NOT_RUN` and implementation authorization remains FALSE.
+
+
+## 23. Membership event namespace and OpenAPI state-machine extension proposal — 2026-12-06
+
+### Event namespace correction
+
+Cross-checking `docs/112-MEMBERSHIP-EVENT-CONTRACT-v1.0.md` found that the established membership event namespace is `membership.plan.*`, `membership.subscription.*` and `membership.entitlement.*`. The original MON-012 candidate `gift.membership.*` did not follow that namespace. The proposal, audit source-event mapping and W10 notification proposal have now been aligned to `membership.gift.*` (for example `membership.gift.issued` and `membership.gift.claimed`). This is still proposed and requires membership event-owner admission; no canonical event registry was silently modified.
+
+### Operation-policy schema gap and governed extension
+
+The canonical `contracts/openapi/v1/operation-policy.json` has `additionalProperties: false` and currently allows only `account`, `content`, `creator` and `none` for `stateMachine`. A gift purchase/claim/token-rotation operation cannot honestly be bound as `none`, and an unapproved `gift` enum value would fail the current schema. Added `contracts/openapi/MON-012-gift-operation-policy-extension-proposal.v1.json` as a separate owner-review artifact. It proposes an additive `gift` state-machine classification tied to `contracts/state-machines/gift-membership.json`, with all six proposed operation bindings and their auth/audit/CAS/idempotency requirements.
+
+This proposal deliberately does not edit canonical OpenAPI or operation-policy files. It requires approval from OpenAPI, state-machine and API inventory owners, plus canonical permission IDs from W08. The six operations remain unregistered and the API evidence gate remains pending.
+
+### Current mapping decision
+
+The membership namespace and operation-policy schema mismatch are now explicitly resolved at the proposal level, with traceable artifacts. They are not yet owner-approved or runtime verified. Do not start the public W01 routes or W07 gift handlers until the canonical operation policy, API inventory, event registry and W08 permission catalog admit these bindings.
