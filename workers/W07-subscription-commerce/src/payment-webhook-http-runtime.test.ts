@@ -1047,4 +1047,62 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     expect(release).toHaveBeenCalledWith(f.membershipPostgresPool, f.postgresPool, expect.objectContaining({ reservationId: reservation.reservationId, orderId: reservation.orderId, actorId: 'W07_SYSTEM', w06AuditEventId: 'w06_evt_coupon_released' }));
     expect(commit).not.toHaveBeenCalled();
   });
+
+  it('records a successful refund as NO_RESTORE without changing redeemed coupon capacity', async () => {
+    const f = fixture({ result: receipt('APPLIED') });
+    const refundId = 'ref_' + 'm'.repeat(26);
+    const paymentId = 'pay_' + 'n'.repeat(26);
+    const reservation = { reservationId: 'cpr_' + 'e'.repeat(32), orderId: 'ord_' + 'f'.repeat(26) } as CouponReservation;
+    const lookup = vi.fn(async () => reservation);
+    const audit = vi.fn(async () => 'w06_evt_coupon_refund');
+    const commit = vi.fn();
+    const release = vi.fn();
+    Object.assign(f.dependencies, {
+      getCouponReservation: lookup,
+      writeCouponAudit: audit,
+      commitCouponRedemption: commit,
+      releaseCouponReservation: release,
+      resolveSucceededRefundPaymentId: vi.fn(async () => paymentId),
+    });
+    const body = JSON.stringify({
+      event_id: 'evt_coupon_refund',
+      event_type: 'refund_succeeded',
+      merchant_id: MERCHANT,
+      content: { type: 'refund_details', object: { refund_id: refundId, payment_id: paymentId, amount: 200, currency: 'USD', status: 'succeeded' } },
+    });
+    const response = await handleHyperswitchWebhookRequest(request({ body, signature: 'signed-provider-event' }), f.env, f.dependencies);
+    expect(response?.status).toBe(200);
+    expect(lookup).toHaveBeenCalledWith(f.postgresPool, f.membershipPostgresPool, paymentId, MERCHANT, ['succeeded']);
+    expect(audit).toHaveBeenCalledWith(f.env, reservation, 'REFUND_NO_RESTORE', refundId);
+    expect(commit).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
+  });
+
+  it('records a lost dispute as NO_RESTORE without changing redeemed coupon capacity', async () => {
+    const f = fixture({ nativeDisputeResult: receipt('APPLIED') });
+    const paymentId = 'pay_' + 'q'.repeat(26);
+    const reservation = { reservationId: 'cpr_' + 'g'.repeat(32), orderId: 'ord_' + 'h'.repeat(26) } as CouponReservation;
+    const lookup = vi.fn(async () => reservation);
+    const audit = vi.fn(async () => 'w06_evt_coupon_dispute');
+    const commit = vi.fn();
+    const release = vi.fn();
+    Object.assign(f.dependencies, {
+      getCouponReservation: lookup,
+      writeCouponAudit: audit,
+      commitCouponRedemption: commit,
+      releaseCouponReservation: release,
+    });
+    const body = JSON.stringify({
+      event_id: 'evt_coupon_dispute',
+      event_type: 'dispute_lost',
+      merchant_id: MERCHANT,
+      content: { type: 'dispute_details', object: { payment_id: paymentId, amount: 200, currency: 'USD', dispute_id: 'dp_test' } },
+    });
+    const response = await handleHyperswitchWebhookRequest(request({ body, signature: 'signed-provider-event' }), f.env, f.dependencies);
+    expect(response?.status).toBe(200);
+    expect(lookup).toHaveBeenCalledWith(f.postgresPool, f.membershipPostgresPool, paymentId, MERCHANT, ['succeeded', 'disputed'], { amountMinor: 200, currency: 'USD' });
+    expect(audit).toHaveBeenCalledWith(f.env, reservation, 'DISPUTE_NO_RESTORE', paymentId);
+    expect(commit).not.toHaveBeenCalled();
+    expect(release).not.toHaveBeenCalled();
+  });
 });
