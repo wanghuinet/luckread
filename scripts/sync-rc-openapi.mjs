@@ -703,7 +703,23 @@ for (const operationId of requiredCommerceOperationIds) {
 }
 
 writeJson(inventoryPath, inventory);
-writeJson(consolidatedPolicyPath, { ...existingPolicy, version: existingPolicy.version ?? '1.0.0', operations: consolidatedOperations });
+const nextConsolidatedPolicy = {
+  ...existingPolicy,
+  version: existingPolicy.version ?? '1.0.0',
+  operations: consolidatedOperations,
+};
+// Operation order is not part of the policy contract. Avoid rewriting a
+// semantically identical 249-operation policy just because the source order
+// differs; this keeps main-branch drift checks stable and prevents no-op CI PRs.
+const policySemanticFingerprint = (value) => JSON.stringify({
+  ...value,
+  operations: [...(value.operations ?? [])].sort((left, right) =>
+    String(left.operationId).localeCompare(String(right.operationId))
+  ),
+});
+if (policySemanticFingerprint(existingPolicy) !== policySemanticFingerprint(nextConsolidatedPolicy)) {
+  writeJson(consolidatedPolicyPath, nextConsolidatedPolicy);
+}
 
 console.log(JSON.stringify({
   status: 'SYNCHRONIZED_DRAFT',
