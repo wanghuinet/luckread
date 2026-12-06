@@ -1139,6 +1139,51 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(sequence.indexOf('discounted-pricing')).toBeLessThan(sequence.indexOf('persist-order'));
     expect(sequence.indexOf('persist-order')).toBeLessThan(sequence.indexOf('attach-order'));
   });
+
+  it('replays an already attached coupon order without repricing or reserving capacity again', async () => {
+    const couponCode = 'LR' + 'B'.repeat(48);
+    const reservation: CouponReservation = {
+      reservationId: 'cpr_' + 'j'.repeat(32), couponId: 'cpn_' + 'k'.repeat(26),
+      couponVersion: 2, issuerType: 'CREATOR', issuerId: 'creator_01',
+      discountMethod: 'FIXED_AMOUNT', discountValue: 100, refundPolicy: 'NO_RESTORE',
+      buyerId: 'user_42', productType: 'MEMBERSHIP_PLAN',
+      itemRef: 'plan_' + 'a'.repeat(64), itemVersion: '1', marketCode: 'US-CA',
+      currency: 'USD', subtotalMinor: 1200, discountMinor: 100,
+      state: 'ORDER_ATTACHED', orderId: createResult.data.orderId,
+      expiresAt: '2026-12-06T07:00:00.000Z', replayed: true,
+    };
+    const resolveMarketAdmission = vi.fn(async () => explicitMarketAdmission);
+    const resolvePricing = vi.fn(async () => explicitTestPricing);
+    const preview = vi.fn();
+    const reserve = vi.fn();
+    const attach = vi.fn();
+    const getByIdempotency = vi.fn(async () => reservation);
+    const replay = { ...createResult, status: 200 as const, replayed: true };
+    const createOrder = vi.fn(async () => replay) as unknown as typeof createCommerceOrder;
+    const response = await handleCommerceOrderRequest(
+      postRequest({ couponCode, items: [{ itemRef: reservation.itemRef, quantity: 1 }] }, {
+        'Idempotency-Key': 'coupon_checkout_replay_01',
+      }),
+      'user_42', env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getMembershipPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder, resolveMarketAdmission, resolvePricing,
+        previewCoupon: preview as unknown as typeof import('./coupon-reservations-postgres.js').previewCouponReservation,
+        reserveCoupon: reserve as unknown as typeof import('./coupon-reservations-postgres.js').reserveCouponCapacity,
+        attachCouponOrder: attach as unknown as typeof import('./coupon-reservations-postgres.js').attachCouponReservationOrder,
+        getCouponByIdempotency: getByIdempotency,
+      },
+    );
+    expect(response?.status).toBe(200);
+    expect(resolveMarketAdmission).not.toHaveBeenCalled();
+    expect(resolvePricing).not.toHaveBeenCalled();
+    expect(preview).not.toHaveBeenCalled();
+    expect(reserve).not.toHaveBeenCalled();
+    expect(attach).not.toHaveBeenCalled();
+    expect(getByIdempotency).toHaveBeenCalledWith(expect.anything(), 'user_42', 'coupon_checkout_replay_01');
+  });
 });
 
   it('fails closed if either Neon store or finance pool is unavailable before writing an Order', async () => {
