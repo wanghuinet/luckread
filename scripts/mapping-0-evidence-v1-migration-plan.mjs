@@ -50,6 +50,8 @@ const reviewActionByReason = Object.freeze({
     'Locate and verify the exact 40-character source commit SHA from immutable repository history.',
   V2_TIMESTAMP_INVALID:
     'Recover a valid RFC 3339 timestamp from the original evidence source; do not substitute the review date.',
+  V2_VALID_UNTIL_EXPIRED:
+    'Mark the historical evidence STALE or EXPIRED; an elapsed validity window cannot satisfy current admission.',
   V2_VALID_UNTIL_INVALID:
     'Recover the original validUntil value or document that the optional field must be omitted in a separately reviewed v2 record.',
   V2_ASSERTIONS_INVALID:
@@ -108,13 +110,15 @@ function isValidRfc3339DateTime(value) {
 }
 
 /** Read-only migration assessment; it never creates v2 evidence records. */
-export function buildEvidenceV1MigrationPlan(registry) {
+export function buildEvidenceV1MigrationPlan(registry, options = {}) {
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
     throw new TypeError('v1 evidence registry must be an object')
   }
   if (registry.version !== '1.0') throw new Error('v1 evidence registry version must be 1.0')
   if (!Array.isArray(registry.records)) throw new Error('v1 evidence registry records must be an array')
 
+  const nowValue = options.now instanceof Date ? options.now.getTime() : Date.parse(options.now ?? new Date().toISOString())
+  const nowMs = Number.isFinite(nowValue) ? nowValue : Date.now()
   const seenIds = new Set()
   const records = registry.records.map((sourceRecord, index) => {
     if (!sourceRecord || typeof sourceRecord !== 'object' || Array.isArray(sourceRecord)) {
@@ -317,6 +321,12 @@ export function buildEvidenceV1MigrationPlan(registry) {
     if (!isValidRfc3339DateTime(sourceRecord.timestamp)) reasonCodes.push('V2_TIMESTAMP_INVALID')
     if (sourceRecord.validUntil !== undefined && !isValidRfc3339DateTime(sourceRecord.validUntil)) {
       reasonCodes.push('V2_VALID_UNTIL_INVALID')
+    }
+    if (sourceRecord.validUntil !== undefined &&
+        isValidRfc3339DateTime(sourceRecord.validUntil) &&
+        Date.parse(sourceRecord.validUntil) <= nowMs &&
+        !['SUPERSEDED', 'EXPIRED', 'INVALIDATED'].includes(sourceRecord.status)) {
+      reasonCodes.push('V2_VALID_UNTIL_EXPIRED')
     }
     for (const field of ['checkId', 'workflowRef', 'environment', 'inheritanceRef']) {
       if (sourceRecord[field] !== undefined &&
