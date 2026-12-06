@@ -253,3 +253,7 @@ The new tests assert runtime ordering and snapshot contents. They use injected W
 ### Canonical API inventory reconciliation for creator coupons
 
 The six creator coupon operations are now represented consistently in the canonical OpenAPI operation policy and the public API inventory: create, read, revise, publish, suspend, and revoke. The generated API alignment inventory also contains the corresponding six records with the existing `DISCOVERED` classification; this records contract discovery and does not imply production admission. The exact-head API inventory reconciliation must pass before this contract work is considered verified.
+
+### Coupon reservation behavior on pre-persistence pricing failure
+
+If discounted tax pricing fails after a coupon hold has been reserved but before order persistence, the hold is intentionally retained for the bounded reservation TTL and then released by the existing expiry reconciler. The order-create idempotency lookup and reservation acquisition are not one cross-database atomic claim: an exact concurrent retry can share the same buyer-scoped reservation while its sibling request is still pricing. Eagerly releasing the hold from one failed request could therefore invalidate the sibling request before it persists the order. Do not add eager compensation unless the order idempotency claim is made durable before pricing and the release path is proven safe under concurrent retries.

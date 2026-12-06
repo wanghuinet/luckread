@@ -1140,6 +1140,60 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(sequence.indexOf('persist-order')).toBeLessThan(sequence.indexOf('attach-order'));
   });
 
+  it('retains the coupon hold when discounted pricing fails before order persistence', async () => {
+    const couponCode = 'LR' + 'C'.repeat(48);
+    const reservation: CouponReservation = {
+      reservationId: 'cpr_' + 'm'.repeat(32), couponId: 'cpn_' + 'n'.repeat(26),
+      couponVersion: 1, issuerType: 'CREATOR', issuerId: 'creator_01',
+      discountMethod: 'PERCENT_BPS', discountValue: 1500, refundPolicy: 'NO_RESTORE',
+      buyerId: 'user_42', productType: 'MEMBERSHIP_PLAN',
+      itemRef: 'plan_' + 'a'.repeat(64), itemVersion: '1', marketCode: 'US-CA',
+      currency: 'USD', subtotalMinor: 1200, discountMinor: 180,
+      state: 'RESERVED', orderId: null, expiresAt: '2026-12-06T07:00:00.000Z', replayed: false,
+    };
+    const quote: CouponReservationQuote = {
+      couponId: reservation.couponId, couponVersion: 1, issuerType: 'CREATOR',
+      issuerId: 'creator_01', productType: 'MEMBERSHIP_PLAN', itemRef: reservation.itemRef,
+      currency: 'USD', discountMethod: 'PERCENT_BPS', discountValue: 1500,
+      subtotalMinor: 1200, discountMinor: 180, marketCode: 'US-CA',
+    };
+    const resolvePricing = vi.fn()
+      .mockResolvedValueOnce(explicitTestPricing)
+      .mockRejectedValueOnce(new Error('discount tax authority unavailable'));
+    const reserve = vi.fn(async () => reservation);
+    const attach = vi.fn();
+    let persistenceReached = false;
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      await args[4](args[3]);
+      persistenceReached = true;
+      return createResult;
+    }) as typeof createCommerceOrder;
+    const response = await handleCommerceOrderRequest(
+      postRequest({ couponCode, items: [{ itemRef: reservation.itemRef, quantity: 1 }] }, {
+        'Idempotency-Key': 'coupon_checkout_discount_failure_01',
+      }),
+      'user_42', env,
+      {
+        getPostgresPool: () => ({} as W07WebhookPostgresPool),
+        getMembershipPool: () => ({} as W07WebhookPostgresPool),
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        resolveMarketAdmission: async () => explicitMarketAdmission,
+        resolvePricing,
+        previewCoupon: vi.fn(async () => quote),
+        reserveCoupon: reserve,
+        attachCouponOrder: attach,
+        reconcileCouponHolds: vi.fn(async () => undefined),
+        writeCouponLifecycleAudit: vi.fn(async (_env: unknown, _request: Request, _principal: string, body: Readonly<Record<string, unknown>>) => String(body.eventId)),
+      },
+    );
+    expect(response?.status).toBe(503);
+    expect(reserve).toHaveBeenCalledOnce();
+    expect(resolvePricing).toHaveBeenCalledTimes(2);
+    expect(attach).not.toHaveBeenCalled();
+    expect(persistenceReached).toBe(false);
+  });
+
   it('replays an already attached coupon order without repricing or reserving capacity again', async () => {
     const couponCode = 'LR' + 'B'.repeat(48);
     const reservation: CouponReservation = {
@@ -1438,4 +1492,4 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(JSON.stringify(envelope)).not.toContain('relation orders')
     expect(JSON.stringify(envelope)).not.toContain('sensitive SQL')
   })
-})
+})\n})\n

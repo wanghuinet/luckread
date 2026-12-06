@@ -661,7 +661,7 @@
         "coupon.create.own"
       ],
       "auditRequired": true,
-      "optimisticLockRequired": true,
+      "optimisticLockRequired": false,
       "idempotencyRequired": true,
       "stateMachine": "none",
       "x-luckread-contract-status": "CONTRACTED_PARTIAL",
