@@ -1,5 +1,7 @@
 import {describe,it,expect,vi} from 'vitest'
 import type {W07WebhookPostgresPool} from './payment-webhook-database-postgres.js'
+vi.mock('./entitlement-grant-postgres.js',()=>({transitionEntitlementGrant:vi.fn(async()=>({outcome:'APPLIED'}))}))
+import {transitionEntitlementGrant} from './entitlement-grant-postgres.js'
 import {reconcileSucceededMembershipGiftRefund} from './membership-gift-refund-reconciliation.js'
 const NOW='2026-12-06T12:00:00.000Z'
 function finance(snapshot:unknown){
@@ -22,6 +24,21 @@ function membership(status='READY'){
  const client={query:vi.fn(handler),release:vi.fn()}
  return {pool:{connect:vi.fn(async()=>client),query:vi.fn(handler)} as unknown as W07WebhookPostgresPool,calls,client}
 }
+function claimedMembership(outboxState:'PENDING'|'DEAD'|'DELIVERED',grantExists:boolean){
+ const calls:string[]=[]
+ const handler=async(sql:string)=>{
+  calls.push(sql)
+  if(sql.includes('SELECT gift_id,status,version::text'))return {rows:[{gift_id:'gift_1',status:'CLAIMED',version:4,purchaser_id:'buyer_1',recipient_id:'recipient_1',grant_id:'grant_1'}]}
+  if(sql.includes('SELECT state FROM membership_gift_grant_outbox'))return {rows:[{state:outboxState}]}
+  if(sql.includes('SELECT grant_id,status,version::text'))return {rows:grantExists?[{grant_id:'grant_1',status:'ACTIVE',version:2,source_type:'GIFT_REDEMPTION',source_id:'gift_1',beneficiary_id:'recipient_1',owner_id:'creator_1'}]:[]}
+  if(sql.includes("SET status='REFUND_PENDING'"))return {rows:[{gift_id:'gift_1'}]}
+  if(sql.includes("SET status='REFUNDED'"))return {rows:[{gift_id:'gift_1'}]}
+  if(sql.includes("SET state='DEAD'"))return {rows:[{outbox_id:'outbox_1'}]}
+  return {rows:[]}
+ }
+ const client={query:vi.fn(handler),release:vi.fn()}
+ return {pool:{connect:vi.fn(async()=>client),query:vi.fn(handler)} as unknown as W07WebhookPostgresPool,calls}
+}
 describe('W07 gift refund reconciliation',()=>{
  it('does not change gift state for an ordinary membership refund',async()=>{
   const result=await reconcileSucceededMembershipGiftRefund(finance({planId:'plan_1'}),membership().pool,'ref_12345678901234567890123456','merchant_1',NOW)
@@ -34,6 +51,22 @@ describe('W07 gift refund reconciliation',()=>{
   expect(m.calls.some(sql=>sql.includes("SET status='REFUND_PENDING'"))).toBe(true)
   expect(m.calls.some(sql=>sql.includes("SET status='REFUNDED'"))).toBe(true)
   expect(m.calls.filter(sql=>sql==='COMMIT')).toHaveLength(2)
+ })
+ it('revokes a grant even when a DEAD outbox hides a prior successful grant insert',async()=>{
+  vi.mocked(transitionEntitlementGrant).mockClear()
+  const m=claimedMembership('DEAD',true)
+  const result=await reconcileSucceededMembershipGiftRefund(finance({membershipGift:{version:1}}),m.pool,'ref_12345678901234567890123456','merchant_1',NOW)
+  expect(result).toMatchObject({outcome:'APPLIED',giftId:'gift_1',grantRevoked:true})
+  expect(m.calls.some(sql=>sql.includes('FROM membership_entitlement_grants'))).toBe(true)
+  expect(transitionEntitlementGrant).toHaveBeenCalledWith(m.pool,expect.objectContaining({grantId:'grant_1',status:'REFUNDED'}))
+ })
+ it('allows a cancelled outbox without a grant row, but fails closed for a delivered outbox missing its grant',async()=>{
+  const cancelled=claimedMembership('PENDING',false)
+  await expect(reconcileSucceededMembershipGiftRefund(finance({membershipGift:{version:1}}),cancelled.pool,'ref_12345678901234567890123456','merchant_1',NOW))
+   .resolves.toMatchObject({outcome:'APPLIED',grantRevoked:true})
+  const delivered=claimedMembership('DELIVERED',false)
+  await expect(reconcileSucceededMembershipGiftRefund(finance({membershipGift:{version:1}}),delivered.pool,'ref_12345678901234567890123456','merchant_1',NOW))
+   .resolves.toMatchObject({outcome:'RECONCILIATION_REQUIRED',reasonCode:'GIFT_REFUND_GRANT_MISSING'})
  })
  it('does not proceed when the refund does not cover the complete order',async()=>{
   const f=finance({membershipGift:{version:1}})
