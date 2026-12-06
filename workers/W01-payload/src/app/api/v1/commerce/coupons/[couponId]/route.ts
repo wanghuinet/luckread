@@ -224,8 +224,9 @@ export async function GET(request: Request, context: { params: Promise<{ couponI
     if (creatorId instanceof Response) return creatorId
     const current = await getCurrentCoupon(request, principal, creatorId, couponId)
     if (current instanceof Response) return current
+    const etag = '"coupon-definition-v' + String(current.definitionVersion) + '"'
     return Response.json({ data: current, requestId: 'req_' + crypto.randomUUID().replaceAll('-', '') }, {
-      headers: { 'cache-control': 'no-store' },
+      headers: { 'cache-control': 'no-store', ETag: etag },
     })
   } catch (error) {
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
@@ -284,6 +285,11 @@ async function mutateCoupon(
       return errorResponse(400, 'VALIDATION_FAILED', 'Coupon definition version is invalid')
     }
     const expectedVersionNumber = expectedVersion as number
+    const ifMatch = request.headers.get('If-Match')?.trim() ?? ''
+    if (!ifMatch) return errorResponse(428, 'PRECONDITION_REQUIRED', 'If-Match is required to change a coupon')
+    if (ifMatch !== '"coupon-definition-v' + String(expectedVersionNumber) + '"') {
+      return errorResponse(412, 'PRECONDITION_FAILED', 'Coupon definition version does not match If-Match')
+    }
     const isExactReplay = expectedVersionNumber + 1 === current.definitionVersion
     if (expectedVersionNumber !== current.definitionVersion && !isExactReplay) {
       return errorResponse(409, 'CONFLICT', 'Coupon definition version changed')
@@ -388,7 +394,13 @@ async function mutateCoupon(
         (operation === 'REVISED' && data.version !== (isExactReplay ? current.version : (current.version as number) + 1))) {
       return errorResponse(503, 'COUPON_RESPONSE_INVALID', 'Coupon lifecycle result could not be verified')
     }
-    return w07Response
+    const responseHeaders = new Headers(w07Response.headers)
+    responseHeaders.set('ETag', '"coupon-definition-v' + String(data.definitionVersion) + '"')
+    return new Response(w07Response.body, {
+      status: w07Response.status,
+      statusText: w07Response.statusText,
+      headers: responseHeaders,
+    })
   } catch (error) {
     if (error instanceof W07SubscriptionClientError) return errorResponse(error.status, error.code, error.message)
     if (error instanceof W08CreatorClientError) return errorResponse(error.status, 'CREATOR_SERVICE_UNAVAILABLE', 'Creator authorization service unavailable')

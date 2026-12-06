@@ -46,7 +46,12 @@ describe('Phase 5B coupon API and cross-worker contract', () => {
       'coupon.suspend.own', 'coupon.revoke.own',
     ]) expect(lifecycleRoute).toContain(action)
     expect(lifecycleRoute).toContain("request.headers.get('Idempotency-Key')")
+    expect(lifecycleRoute).toContain("request.headers.get('If-Match')")
+    expect(lifecycleRoute).toContain("'coupon-definition-v'")
+    expect(lifecycleRoute).toContain("errorResponse(428, 'PRECONDITION_REQUIRED'")
+    expect(lifecycleRoute).toContain("errorResponse(412, 'PRECONDITION_FAILED'")
     expect(lifecycleRoute).toContain('expectedVersionNumber + 1 === current.definitionVersion')
+    expect(lifecycleRoute).toContain("headers: { 'cache-control': 'no-store', ETag: etag }")
     expect(lifecycleRoute).toContain('callW06CouponOperationAudit')
     expect(lifecycleRoute.indexOf('callW06CouponOperationAudit')).toBeLessThan(
       lifecycleRoute.indexOf('const w07Response = await callW07Subscription'),
