@@ -202,3 +202,21 @@ test('provides a concrete non-inventive human review action for every quarantine
   assert.match(plan.records[0].humanReviewActions[0].action, /explicit v2 evidenceKind mapping/)
   assert.match(plan.records[1].humanReviewActions[0].action, /do not reconstruct or invent/)
 })
+
+
+test('aggregates exact per-reason review workload without changing source records', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({ evidenceId: 'EVD-A' }),
+    base({ evidenceId: 'EVD-B' }),
+    base({ evidenceId: 'EVD-C', type: 'SECURITY' }),
+    base({ evidenceId: 'EVD-D', type: 'DEPLOYMENT' }),
+  ]))
+  assert.equal(plan.humanReviewRequiredCount, 4)
+  assert.equal(plan.countsByReasonCode.V2_TEST_ASSERTIONS_MISSING, 2)
+  assert.equal(plan.countsByReasonCode.LEGACY_TYPE_HAS_NO_DETERMINISTIC_V2_MAPPING, 1)
+  assert.equal(plan.countsByReasonCode.V2_RUNTIME_ENVIRONMENT_MISSING, 1)
+  assert.equal(plan.countsByReasonCode.V2_RUNTIME_ASSERTIONS_MISSING, 1)
+  assert.ok(plan.reviewActionsByReasonCode.V2_TEST_ASSERTIONS_MISSING.includes('do not reconstruct'))
+  assert.equal(plan.v2RecordsCreated, 0)
+  assert.equal(plan.writesPerformed, false)
+})
