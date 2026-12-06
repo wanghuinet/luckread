@@ -6,7 +6,7 @@ type GiftLine={order_line_id:string;item_type:string;item_ref:string;item_versio
 type GiftRow={gift_id:string;status:string;version:string|number;purchaser_id:string;recipient_id:string|null;grant_id:string|null}
 const id=(v:unknown)=>typeof v==='string'&&v.length>0&&v.length<=256&&v.trim()===v&&!/[\u0000-\u001f\u007f]/.test(v)
 const integer=(v:unknown)=>{const n=typeof v==='number'?v:typeof v==='string'?Number(v):NaN;return Number.isSafeInteger(n)&&n>=0?n:null}
-export type GiftRefundResult=Readonly<{outcome:'APPLIED'|'ALREADY_APPLIED'|'RECONCILIATION_REQUIRED';giftId?:string;grantRevoked:boolean;reasonCode?:string}>
+export type GiftRefundResult=Readonly<{outcome:'APPLIED'|'ALREADY_APPLIED'|'NOT_GIFT'|'RECONCILIATION_REQUIRED';giftId?:string;grantRevoked:boolean;reasonCode?:string}>
 
 /**
  * Finance is the refund authority. Only a succeeded refund covering the complete
@@ -41,7 +41,7 @@ export async function reconcileSucceededMembershipGiftRefund(
  if(line.item_type!=='MEMBERSHIP_PLAN'||integer(line.quantity)!==1||integer(line.line_total_minor)!==amount||
   !snapshot||typeof snapshot!=='object'||Array.isArray(snapshot)||
   (snapshot as Record<string,unknown>).membershipGift===undefined)
-  return {outcome:'RECONCILIATION_REQUIRED',grantRevoked:false,reasonCode:'GIFT_REFUND_NOT_EXACT_GIFT_ORDER'}
+  return {outcome:'NOT_GIFT',grantRevoked:false}
  const c=await membership.connect();let tx=false;let gift:GiftRow|undefined
  try{
   await c.query('BEGIN');tx=true
