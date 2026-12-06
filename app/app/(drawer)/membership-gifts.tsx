@@ -5,8 +5,8 @@ import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 
-import { claimMembershipGift, createIdempotencyKey, fetchMyMembershipGifts, type MembershipGiftSummary } from '~/lib/subscriptions-api';
-import { getApiErrorMessage } from '~/lib/api-client';
+import { claimMembershipGift, fetchMyMembershipGifts, type MembershipGiftSummary } from '~/lib/subscriptions-api';
+import { createIdempotencyKey, getApiErrorMessage } from '~/lib/api-client';
 import { unwrapApiData } from '~/lib/content-adapter';
 import { useAuthStore } from '~/store/auth-store';
 
