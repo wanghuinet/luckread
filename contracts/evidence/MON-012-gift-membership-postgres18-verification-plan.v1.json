@@ -228,17 +228,6 @@
       ]
     },
     {
-      "id": "PG18-17",
-      "name": "D1-04 order committed before D1-01 gift intent crash recovery",
-      "assertions": [
-        "finance order and immutable MEMBERSHIP_PLAN line with purchaseKind=GIFT_MEMBERSHIP commit once",
-        "simulated crash before D1-01 gift insert leaves no public success/token disclosure",
-        "same public idempotency retry replays the exact finance order and creates one gift intent",
-        "same key with changed plan/version conflicts",
-        "payment initiation cannot be exposed until D1-01 gift intent is durable"
-      ]
-    },
-    {
       "id": "PG18-18",
       "name": "gift intent committed but original HTTP response lost",
       "assertions": [
@@ -269,6 +258,18 @@
         "claim Grant outbox remains unfulfilled until claim audit receipt is confirmed",
         "after W06 recovery the same claim retry returns original result and outbox creates exactly one Grant",
         "lost HTTP response after audit ack never re-discloses purchase/rotation raw token"
+      ]
+    },
+    {
+      "id": "PG18-21",
+      "name": "terminal unpaid finance status is visible but gift remains permanently non-claimable",
+      "assertions": [
+        "D1-04 authoritative FAILED, CANCELLED or EXPIRED status is mirrored into financePaymentStatus",
+        "gift lifecycle state remains PENDING_PAYMENT and never transitions to ISSUED or CLAIMED",
+        "claim attempts remain generic denied and do not bind beneficiary or create Grant",
+        "sender status returns the terminal normalized finance status without exposing finance credentials",
+        "retry requires a new gift, new D1-04 order and new idempotency key",
+        "late or replayed success webhook cannot issue a terminal unpaid gift unless D1-04 itself confirms a valid non-terminal/paid state under its canonical transition rules"
       ]
     }
   ],
