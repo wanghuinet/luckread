@@ -97,7 +97,7 @@ export async function deliverMembershipGiftGrantOutbox(pool:W07WebhookPostgresPo
  try{
   await c.query('BEGIN');tx=true
   const r=await c.query<{outbox_id:string;gift_id:string;grant_id:string;payload_json:CreateGrantInput}>(
-   "SELECT outbox_id,gift_id,grant_id,payload_json FROM membership_gift_grant_outbox WHERE (state='PENDING' AND available_at<=$1::timestamptz) OR (state='PROCESSING' AND locked_at<=$1::timestamptz - INTERVAL '5 minutes') ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",[now])
+   "SELECT outbox_id,gift_id,grant_id,payload_json FROM membership_gift_grant_outbox WHERE (state='PENDING' AND available_at<=$1::timestamptz) OR (state='PROCESSING' AND locked_at<=$1::timestamptz - INTERVAL '5 minutes') ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED",[now])
   item=r.rows[0]
   if(!item){await c.query('COMMIT');tx=false;return false}
   await c.query("UPDATE membership_gift_grant_outbox SET state='PROCESSING',attempts=attempts+1,locked_at=$1::timestamptz,updated_at=$1::timestamptz WHERE outbox_id=$2",[now,item.outbox_id])
