@@ -63,7 +63,7 @@ describe('W07 gift refund reconciliation',()=>{
  it('allows a cancelled outbox without a grant row, but fails closed for a delivered outbox missing its grant',async()=>{
   const cancelled=claimedMembership('PENDING',false)
   await expect(reconcileSucceededMembershipGiftRefund(finance({membershipGift:{version:1}}),cancelled.pool,'ref_12345678901234567890123456','merchant_1',NOW))
-   .resolves.toMatchObject({outcome:'APPLIED',grantRevoked:true})
+   .resolves.toMatchObject({outcome:'APPLIED',grantRevoked:false})
   const delivered=claimedMembership('DELIVERED',false)
   await expect(reconcileSucceededMembershipGiftRefund(finance({membershipGift:{version:1}}),delivered.pool,'ref_12345678901234567890123456','merchant_1',NOW))
    .resolves.toMatchObject({outcome:'RECONCILIATION_REQUIRED',reasonCode:'GIFT_REFUND_GRANT_MISSING'})
