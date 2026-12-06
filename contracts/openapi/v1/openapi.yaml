@@ -6457,8 +6457,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
         '400': { $ref: '#/components/responses/ClientError' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/InvalidState' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /commerce/coupons/{couponId}:
     get:
@@ -6477,7 +6477,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
         '404': { $ref: '#/components/responses/NotFound' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
     patch:
@@ -6506,8 +6506,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
         '400': { $ref: '#/components/responses/ClientError' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/InvalidState' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /commerce/coupons/{couponId}/publish:
     post:
@@ -6536,8 +6536,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
         '400': { $ref: '#/components/responses/ClientError' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/InvalidState' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /commerce/coupons/{couponId}/suspend:
     post:
@@ -6566,8 +6566,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
         '400': { $ref: '#/components/responses/ClientError' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/InvalidState' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /commerce/coupons/{couponId}/revoke:
     post:
@@ -6596,8 +6596,8 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
         '400': { $ref: '#/components/responses/ClientError' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '409': { $ref: '#/components/responses/InvalidState' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 components:
   securitySchemes:
