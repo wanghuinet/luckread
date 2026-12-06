@@ -472,7 +472,7 @@ The route and feature-action registry agree with the semantic operation; the tra
 This is a pre-existing contract drift, not a gift runtime code change. Add it to the admission checklist because gift purchase must not inherit a contradictory authorization contract.
 
 
-## 27. Gift order-line taxonomy optimization — 2026-12-06
+## 33. Gift order-line taxonomy optimization — 2026-12-06
 
 The first payment integration note suggested a distinct `MEMBERSHIP_GIFT` OrderLine item type. A deeper schema review showed that this would require a new D1-04 item_type constraint migration and updates across the OrderLine entity/persistence/schema lineage. The existing `DIGITAL_GOOD` enum is not a ready shortcut: W07's resolver does not resolve it and paid-order fulfillment currently treats it as not applicable.
 
@@ -481,7 +481,7 @@ The preferred candidate is now to retain `item_type = MEMBERSHIP_PLAN` and add a
 This is a lower-migration candidate, not an approved schema change. The order snapshot parser, order-item resolver/DTO path, paid fulfilment, refund/dispute reconciliation and PostgreSQL 18 integration tests must all be updated together after W07/commerce owner approval. The detailed correction is in `contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md` §8.
 
 
-## 28. Purchase-intent saga and expanded PostgreSQL 18 recovery evidence — 2026-12-06
+## 34. Purchase-intent saga and expanded PostgreSQL 18 recovery evidence — 2026-12-06
 
 The purchase flow spans two independent authorities and cannot be implemented as a cross-database transaction. The integration contract now defines a recoverable sequence: W07 creates/replays one finance Order/OrderLine in D1-04 using a deterministic child idempotency identity, then creates/replays the D1-01 GiftMembership record bound to that exact order, and returns success plus the one-time raw token only after both durable writes are confirmed. A crash between databases resumes from the same public idempotency key; an HTTP response lost after gift persistence never causes the raw token to be re-disclosed. Token rotation is the recovery mechanism for a lost initial secret.
 
@@ -490,21 +490,21 @@ The preferred order representation remains `MEMBERSHIP_PLAN` with an immutable `
 The PostgreSQL 18 verification plan has been expanded from 16 to 18 scenarios. PG18-17 covers finance-order-first crash recovery and exact replay across the D1-04/D1-01 boundary; PG18-18 covers a persisted gift intent with a lost HTTP response, token non-redisclosure and safe rotation. Both require independent transactions and isolated real PostgreSQL 18 databases/schemas. These scenarios remain `BLOCKED_NOT_RUN` until an executable rehearsal is implemented and run.
 
 
-## 29. Operation-policy semantic gate alignment — 2026-12-06
+## 35. Operation-policy semantic gate alignment — 2026-12-06
 
 A further review of `scripts/contract-semantic-ci.mjs` found that the existing semantic rule currently permits `auth.mode = state-machine` only with `stateMachine = account | content`, while every other auth mode requires `stateMachine = none`. The first extension proposal did not spell out the required semantic-CI change and assigned `stateMachine = gift` to permission-mode operations, which would fail the existing semantic gate even after the JSON Schema enum were extended.
 
 Corrected the proposal: gift create, claim and token rotation are state-machine operations (`auth.mode = state-machine`, `stateMachine = gift`); sender/recipient list and detail reads are permission operations with `stateMachine = none`. The extension now explicitly requires a governed semantic-CI change to admit `gift` as a state-machine classification while keeping read-only operations on `none`. Canonical permission IDs remain pending. This avoids pushing an internally inconsistent operation policy into OpenAPI.
 
 
-## 30. Lifecycle audit completeness and unpaid-payment terminal gap — 2026-12-06
+## 36. Lifecycle audit completeness and unpaid-payment terminal gap — 2026-12-06
 
 A state-machine review found that the first candidate preconditions required W06 acknowledgement for issue, claim and token rotation, but omitted explicit audit acknowledgements for expiry, pre-claim refund and post-claim revoke. The state machine now requires a matching durable W06 receipt for gift creation, issue, claim, expiry, refund, revoke and token rotation. For post-claim revoke, the exact source-scoped Grant revocation must be durably confirmed as well; neither audit nor Grant failure may be reported as a successful terminal gift state.
 
 The same review found that the workplan/state machine does not yet define the gift lifecycle disposition when the finance order's payment reaches a terminal unpaid state (failed, cancelled or expired) while the gift remains `PENDING_PAYMENT`. It must never become claimable, but whether the gift record remains pending for a retry, becomes a new terminal `CANCELLED`/`PAYMENT_FAILED` state, or is retained with a separate finance terminal status needs an explicit W07/product owner decision. This must be resolved before runtime so the sender list does not show indefinitely pending gifts and idempotency/payment retry behavior is deterministic.
 
 
-## 31. Gift purchase idempotency scope correction — 2026-12-06
+## 37. Gift purchase idempotency scope correction — 2026-12-06
 
 A review of the candidate persistence constraints found a product-breaking uniqueness mistake: `UNIQUE(sender_subject_id,idempotency_fingerprint)` would prevent a sender from intentionally buying the same creator/plan gift more than once, even when using a new idempotency key. The product contract does not prohibit repeat gifts.
 
@@ -519,12 +519,12 @@ Corrected the entity and persistence candidates:
 Added PostgreSQL 18 scenario PG18-19 to prove that intentional repeat gifts remain possible while exact retries remain idempotent. This correction prevents a subtle but severe false duplicate rejection before runtime implementation.
 
 
-## 32. Lifecycle state enum reconciliation — 2026-12-06
+## 38. Lifecycle state enum reconciliation — 2026-12-06
 
 Cross-checking the entity-field registry against the persistence and state-machine contracts found that `ENT-GIFT-MEMBERSHIP.state` incorrectly listed `RECONCILIATION_REQUIRED` as a lifecycle state. The persistence contract already correctly states that reconciliation-required is carried by `financeReconciliationStatus` and `grantOutboxState`, not by the gift lifecycle state. The entity-field registry is now aligned to the six canonical lifecycle states: `PENDING_PAYMENT`, `ISSUED`, `CLAIMED`, `EXPIRED`, `REFUNDED`, `REVOKED`. This prevents runtime code from inventing a seventh terminal/side state outside the state machine.
 
 
-## 33. W06 audit ordering and crash-safe acknowledgement semantics — 2026-12-06
+## 39. W06 audit ordering and crash-safe acknowledgement semantics — 2026-12-06
 
 A deeper transaction-order review corrected an important ambiguity. W06 audit acknowledgement must gate public success and one-time secret disclosure, but the authoritative W07 mutation must not be falsely described as audited before its CAS winner is known. The adopted candidate ordering is:
 
@@ -539,17 +539,17 @@ If W06 is temporarily unavailable after the W07 transaction commits, the state i
 The state machine and W06 audit binding now state this ordering explicitly. This is still a proposed contract and must be verified by same-commit W07/W06 integration tests, including crashes after D1-01 commit and before W06 acknowledgement, and crashes after W06 acknowledgement but before HTTP response.
 
 
-## 34. PostgreSQL 18 verification plan now covers 20 scenarios — 2026-12-06
+## 40. PostgreSQL 18 verification plan now covers 21 scenarios — 2026-12-06
 
 Added PG18-20 for the W07-commit/W06-audit-outage window: gift CAS/event commits with deterministic audit event ID, no public success or raw token disclosure while W06 is unavailable, same-ID audit replay, claim outbox blocked until the receipt is confirmed, and exactly one Grant after recovery. The verification plan now contains 20 scenarios (PG18-01 through PG18-20); it remains `PLAN_ONLY_NOT_EXECUTED` / `BLOCKED_NOT_RUN` until the disposable PostgreSQL 18 rehearsal is implemented and executed.
 
 
-## 35. Append-only event payload persistence completeness — 2026-12-06
+## 41. Append-only event payload persistence completeness — 2026-12-06
 
 The initial `membership_gift_events` persistence proposal stored event identity, type, state/version, actor, audit reference and timestamp, but omitted the event-specific payload fields declared by the domain event proposal (for example opaque finance references, token version, Grant outbox reference and reconciliation reason). The persistence contract now includes immutable `schema_version` and bounded `payload_json` columns, with event-specific schema validation and explicit secret/privacy exclusions. No GIN index is added; event history is queried by gift ID/version, not arbitrary JSON search. This keeps the event stream genuinely replayable and auditable without expanding database query cost.
 
 
-## 36. Event ordering versus aggregate version correction — 2026-12-06
+## 42. Event ordering versus aggregate version correction — 2026-12-06
 
 The original event persistence constraint used `UNIQUE(gift_id,gift_version)`. That is too restrictive because the domain event proposal includes operational events such as `grant_fulfilled` and `reconciliation_required`, which may occur without a lifecycle transition. The persistence model now separates:
 
@@ -557,3 +557,10 @@ The original event persistence constraint used `UNIQUE(gift_id,gift_version)`. T
 - `event_sequence`: a strictly increasing per-gift append sequence for every event, including operational signals.
 
 The event table now enforces `UNIQUE(gift_id,event_sequence)` and indexes `(gift_id,gift_version,event_sequence)`. `grant_fulfilled` is explicitly modeled as a CLAIMED same-state mutation that marks the outbox DELIVERED and increments aggregate version once. `reconciliation_required` can append at the current aggregate version while still receiving a new event sequence. PG18-12 now verifies this distinction under concurrency.
+
+
+## 43. Terminal unpaid payment finality and sender visibility — 2026-12-06
+
+Resolved the open terminal-unpaid gap without expanding the gift lifecycle enum. Added `financePaymentStatus` as a normalized, read-only mirror of D1-04 (`PENDING`, `PAID`, `FAILED`, `CANCELLED`, `EXPIRED`). If D1-04 reaches FAILED/CANCELLED/EXPIRED, the gift remains in `PENDING_PAYMENT` for immutable audit/idempotency history but is permanently non-claimable; it cannot transition to ISSUED. Sender list/detail may display this normalized status. Retry requires a new order, gift ID and idempotency key; the old intent is never reopened. D1-04 remains the sole finance authority and late webhooks cannot override its canonical finality.
+
+The entity contract, field registry, D1-01 persistence candidate, state-machine invariants and sender DTO proposal are aligned. Added PG18-21 to verify terminal unpaid behavior. The PostgreSQL 18 plan had an accidental duplicate `PG18-17`; removed the duplicate, leaving 21 unique scenarios. The plan remains unexecuted.
