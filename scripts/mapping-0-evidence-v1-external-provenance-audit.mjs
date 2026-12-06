@@ -6,7 +6,7 @@ const API_ROOT = 'https://api.github.com'
 
 function parseExternalReference(sourceRef, repository) {
   if (typeof sourceRef !== 'string') return { kind: 'INVALID' }
-  if (!/^https?:\\/\\//i.test(sourceRef)) return { kind: 'NOT_EXTERNAL' }
+  if (!sourceRef.startsWith('http://') && !sourceRef.startsWith('https://')) return { kind: 'NOT_EXTERNAL' }
   let url
   try { url = new URL(sourceRef) } catch { return { kind: 'INVALID' } }
   if (url.hostname !== 'github.com') return { kind: 'UNSUPPORTED_EXTERNAL_REF' }
