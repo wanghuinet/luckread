@@ -1,3 +1,46 @@
+const persistenceRegistrySource = 'contracts/persistence/persistence-identity-registry.v1.schema.json'
+
+export function validatePersistenceIdentityRegistry(registry) {
+  const errors = []
+  if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
+    return { valid: false, errors: ['persistence identity registry must be an object'] }
+  }
+  if (registry.version !== '1.0') errors.push('persistence identity registry version must be 1.0')
+  if (!['NOT_GREEN', 'GREEN'].includes(registry.status)) errors.push('persistence identity registry status is invalid')
+  if (registry.sourceOfTruth !== persistenceRegistrySource) errors.push('persistence identity registry sourceOfTruth mismatch')
+  if (!Array.isArray(registry.records)) {
+    errors.push('persistence identity registry records must be an array')
+    return { valid: false, errors }
+  }
+  if (registry.records.length === 0 && registry.status === 'GREEN') {
+    errors.push('empty persistence identity registry cannot be GREEN')
+  }
+  const ids = new Set()
+  for (const [index, record] of registry.records.entries()) {
+    const label = record?.persistenceId || `records[${index}]`
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      errors.push(`${label}: record must be an object`)
+      continue
+    }
+    if (typeof record.persistenceId !== 'string' || !/^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(record.persistenceId)) {
+      errors.push(`${label}: persistenceId is invalid`)
+    } else {
+      if (ids.has(record.persistenceId)) errors.push(`${label}: duplicate persistenceId`)
+      ids.add(record.persistenceId)
+    }
+    if (record.resourceType !== 'PERSISTENCE') errors.push(`${label}: resourceType must be PERSISTENCE`)
+    for (const field of ['authority', 'canonicalContractRef', 'owner', 'scope']) {
+      if (typeof record[field] !== 'string' || record[field].trim().length === 0) {
+        errors.push(`${label}: ${field} is required`)
+      }
+    }
+    if (!['DRAFT', 'APPROVED', 'RETIRED'].includes(record.status)) {
+      errors.push(`${label}: status is invalid`)
+    }
+  }
+  return { valid: errors.length === 0, errors }
+}
+
 const requiredRecordFields = [
   'evidenceId', 'evidenceKind', 'claimId', 'subjectType', 'subjectId',
   'source', 'sourceRef', 'commitSha', 'timestamp', 'producer', 'result', 'status'
