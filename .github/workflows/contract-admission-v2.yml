@@ -149,6 +149,18 @@ jobs:
       - run: node --test scripts/evidence-registry-v2-compatibility.test.mjs
       - run: node --test scripts/mapping-0-evidence-v1-migration-plan.test.mjs
       - run: node scripts/mapping-0-evidence-v1-migration-plan.mjs > /dev/null
+      - name: Generate human-readable v1 evidence migration review report
+        run: |
+          mkdir -p artifacts/mapping-0
+          node scripts/mapping-0-evidence-v1-migration-plan.mjs --format=markdown > artifacts/mapping-0/evidence-v1-migration-review.md
+          test -s artifacts/mapping-0/evidence-v1-migration-review.md
+      - name: Upload v1 evidence migration review report
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapping-0-evidence-v1-migration-review-${{ github.run_id }}
+          path: artifacts/mapping-0/evidence-v1-migration-review.md
+          if-no-files-found: error
+          retention-days: 30
       - run: node scripts/mapping-0-evidence-subject-shadow-report.mjs
       - run: node scripts/entity-field-contract-check.mjs
       - run: node scripts/entity-field-schema-contract-check.mjs
