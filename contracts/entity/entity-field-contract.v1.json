@@ -3911,8 +3911,7 @@
             "CLAIMED",
             "EXPIRED",
             "REFUNDED",
-            "REVOKED",
-            "RECONCILIATION_REQUIRED"
+            "REVOKED"
           ],
           "lifecycle": "stateful",
           "classification": "LIFECYCLE_STATE",
