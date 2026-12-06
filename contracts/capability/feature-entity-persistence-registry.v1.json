@@ -136,6 +136,25 @@
         "workers/W07-subscription-commerce/migrations-d1-04/0002_payment_provider_events.sql",
         "docs/change-control/CC-PAY-001-PAYMENT-ENTITY-MODEL-2026-10-28.md"
       ]
+    },
+    {
+      "featureId": "MON-012",
+      "domainId": "D1-01",
+      "entityIds": [
+        "ENT-GIFT-MEMBERSHIP",
+        "ENT-ENTITLEMENT-GRANT",
+        "ENT-ORDER"
+      ],
+      "persistenceMode": "MIXED",
+      "owner": "W07",
+      "status": "BLOCKED",
+      "evidenceRefs": [
+        "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
+        "contracts/persistence/ENTITLEMENT-GRANT-D1-01-persistence.v1.json",
+        "contracts/persistence/ORDER-D1-04-persistence.v1.json",
+        "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md"
+      ]
     }
   ]
 }
