@@ -39,7 +39,7 @@ export async function POST(request: Request): Promise<Response> {
     if (parsed.ok === false) return parsed.response
     if (!parsed.value || typeof parsed.value !== 'object' || Array.isArray(parsed.value)) return orderAdapterError(400, 'VALIDATION_FAILED', 'Buyer market and order items are required')
     const checkoutInput = parsed.value as Record<string, unknown>
-    if (Object.keys(checkoutInput).some((key) => !['buyerMarketCode', 'items', 'couponCode', 'gift'].includes(key))) return orderAdapterError(400, 'VALIDATION_FAILED', 'Order request contains unsupported fields')
+    if (Object.keys(checkoutInput).some((key) => !['buyerMarketCode', 'items', 'couponCode'].includes(key))) return orderAdapterError(400, 'VALIDATION_FAILED', 'Order request contains unsupported fields')
     if (checkoutInput.couponCode !== undefined && (typeof checkoutInput.couponCode !== 'string' || !/^LR[A-F0-9]{48}$/.test(checkoutInput.couponCode))) return orderAdapterError(400, 'VALIDATION_FAILED', 'Coupon code is invalid')
     const buyerMarketCode = validateBuyerMarketCode(checkoutInput.buyerMarketCode)
     if (!buyerMarketCode || !Array.isArray(checkoutInput.items)) {
@@ -68,7 +68,7 @@ export async function POST(request: Request): Promise<Response> {
       method: 'POST',
       principal,
       resolvedBuyerMarketCode,
-      body: { items: checkoutInput.items, ...(typeof checkoutInput.couponCode === 'string' ? { couponCode: checkoutInput.couponCode } : {}), ...(checkoutInput.gift === true ? { gift: true } : {}) },
+      body: { items: checkoutInput.items, ...(typeof checkoutInput.couponCode === 'string' ? { couponCode: checkoutInput.couponCode } : {}) },
     })
     if (!w07Response.ok) return w07Response
     if (w07Response.status !== 200 && w07Response.status !== 201) {
