@@ -275,7 +275,7 @@ export function checkMembershipMarketEligibility(
 /** Create a customer-owned order for one immutable membership plan version. Price and tax remain server-resolved. */
 export function createMembershipOrder(
   planId: string,
-  options: { buyerMarketCode: string; selectedAmountMinor?: number; couponCode?: string; expectedAccountId?: string },
+  options: { buyerMarketCode: string; selectedAmountMinor?: number; couponCode?: string; gift?: boolean; expectedAccountId?: string },
 ) {
   if (typeof planId !== 'string' || !/^plan_[a-f0-9]{64}$/.test(planId)) {
     throw new TypeError('A valid published membership plan ID is required.');
@@ -286,6 +286,10 @@ export function createMembershipOrder(
     throw new TypeError('A valid buyer billing country/region is required.');
   }
   const couponCode = options.couponCode;
+  if (options.gift === true && (couponCode !== undefined || options.selectedAmountMinor !== undefined)) {
+    throw new TypeError('Gift orders cannot use coupons or flexible amounts.');
+  }
+  if (options.gift !== undefined && options.gift !== true) throw new TypeError('Gift intent must be explicitly true.');
   if (couponCode !== undefined && (typeof couponCode !== 'string' || !COUPON_CODE_PATTERN.test(couponCode))) {
     throw new TypeError('A valid generated coupon code is required.');
   }
@@ -301,6 +305,7 @@ export function createMembershipOrder(
     body: JSON.stringify({
       buyerMarketCode,
       ...(couponCode === undefined ? {} : { couponCode }),
+      ...(options.gift === true ? { gift: true } : {}),
       items: [{
         itemRef: planId,
         quantity: 1,
@@ -683,4 +688,55 @@ export function scheduleSubscriptionBillingIntervalChange(
       expectedAccountId: options.expectedAccountId,
     },
   );
+}
+
+
+export type MembershipGiftSummary = {
+  giftId: string;
+  orderId: string;
+  status: 'PENDING_PAYMENT' | 'READY' | 'CLAIMED' | 'EXPIRED' | 'REFUND_PENDING' | 'REFUNDED';
+  planId: string;
+  durationDays: number;
+  purchaserId: string;
+  recipientId: string | null;
+  claimExpiresAt: string | null;
+  claimedAt: string | null;
+  grantId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** List only gifts belonging to the signed-in purchaser or recipient. */
+export function fetchMyMembershipGifts(options: {
+  limit?: number; cursor?: string | null; signal?: AbortSignal; expectedAccountId?: string;
+} = {}) {
+  const limit = options.limit ?? 20;
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+    throw new RangeError('Membership gift page size must be between 1 and 50.');
+  }
+  if (options.cursor !== undefined && options.cursor !== null &&
+      (typeof options.cursor !== 'string' || options.cursor.length < 1 || options.cursor.length > 256)) {
+    throw new TypeError('Membership gift cursor is invalid.');
+  }
+  const query = new URLSearchParams({ limit: String(limit) });
+  if (options.cursor) query.set('cursor', options.cursor);
+  return apiRequest<unknown>('/commerce/membership-gifts?' + query.toString(), {
+    method: 'GET', signal: options.signal, expectedAccountId: options.expectedAccountId,
+  });
+}
+
+/** Claim a one-time gift token; W07 binds the recipient and creates the grant atomically. */
+export function claimMembershipGift(
+  claimToken: string,
+  idempotencyKey: string,
+  options: { expectedAccountId?: string } = {},
+) {
+  if (typeof claimToken !== 'string' || !/^[a-f0-9]{64}$/.test(claimToken) ||
+      typeof idempotencyKey !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(idempotencyKey)) {
+    throw new TypeError('A valid membership gift token and idempotency key are required.');
+  }
+  return apiRequest<unknown>('/commerce/membership-gifts/claim', {
+    method: 'POST', idempotencyKey, body: JSON.stringify({ claimToken }),
+    expectedAccountId: options.expectedAccountId,
+  });
 }
