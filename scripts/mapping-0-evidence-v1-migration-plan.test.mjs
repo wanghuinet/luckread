@@ -81,6 +81,7 @@ test('marks a record review-required only when all v2 structural prerequisites e
 test('quarantines records missing required v2 fields or subject context', () => {
   const missingFields = base({ assertions: ['assertion exists'], subjectId: '' })
   const missingContext = base({
+    evidenceId: 'EVD-TEST-002',
     assertions: ['assertion exists'],
     subjectType: 'FIELD',
     subjectContext: {},
