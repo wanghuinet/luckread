@@ -383,3 +383,19 @@ Corrected both candidate API/DTO artifacts:
 - List/detail/status DTOs never return the raw token or token digest.
 
 This aligns the proposed wire contract with the contracted purchase-intent/token lifecycle and closes a potential secret replay leak. It remains a candidate DTO/API correction, not an OpenAPI admission or runtime implementation. MON-012 remains blocked and implementation authorization remains FALSE.
+
+
+## 23. PostgreSQL 18 rehearsal plan split-database correction — 2026-12-06
+
+Reviewed the newly added `contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json` against the D1-04/D1-01 boundary. Its first parallel-purchase scenario could be read as requiring one finance-order intent and one gift to be atomically created across both databases, which would contradict the explicit no-distributed-transaction architecture.
+
+Corrected the verification plan:
+
+- D1-04 finance order creation is independently idempotent under its existing order authority.
+- D1-01 gift creation is independently idempotent through unique `order_id` and unique `(sender_subject_id,idempotency_fingerprint)` constraints.
+- A crash after D1-04 commits but before D1-01 gift insertion must recover by retry/reconciliation against the same durable D1-04 order identity; it must not create a second finance order or gift.
+- Added a dedicated PG18-17 scenario proving this recovery without two-phase commit, cross-database FK or a transaction spanning both databases.
+
+Also aligned the candidate expiry index with the test plan: `INDEX(state,claim_expires_at,gift_id) WHERE state='ISSUED'`, so expiry scans are bounded to issued gifts. No DDL has been applied; the actual migration must implement and EXPLAIN-verify the index.
+
+This corrects the rehearsal assumptions while preserving D1-04 and D1-01 as independent authorities. PostgreSQL 18 execution remains `BLOCKED_NOT_RUN` and implementation authorization remains FALSE.
