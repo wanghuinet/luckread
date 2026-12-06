@@ -69,6 +69,7 @@ type HyperswitchWebhookRuntimeDependencies = Readonly<{
   commitCouponRedemption?: typeof commitCouponRedemption;
   releaseCouponReservation?: typeof releaseCouponReservationAfterFinanceTerminal;
   writeCouponAudit?: typeof writeCouponWebhookAudit;
+  resolveSucceededRefundPaymentId?: typeof paymentIdForSucceededRefund;
 }>;
 
 const WEBHOOK_PATH = '/internal/webhooks/hyperswitch';
@@ -416,7 +417,7 @@ export async function handleHyperswitchWebhookRequest(
       const couponMembershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env)
       if (!couponMembershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503)
       if (refundId && isSignedRefundSucceededEvent(rawBody)) {
-        const refundPaymentId = await paymentIdForSucceededRefund(postgresPool, refundId, env.HYPERSWITCH_MERCHANT_ID!)
+        const refundPaymentId = await (dependencies.resolveSucceededRefundPaymentId ?? paymentIdForSucceededRefund)(postgresPool, refundId, env.HYPERSWITCH_MERCHANT_ID!)
         if (refundPaymentId) {
           const reservation = await (dependencies.getCouponReservation ?? getCouponReservationForVerifiedPayment)(
             postgresPool, couponMembershipPool, refundPaymentId, env.HYPERSWITCH_MERCHANT_ID!, ['succeeded'],
