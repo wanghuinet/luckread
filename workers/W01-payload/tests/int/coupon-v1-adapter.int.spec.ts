@@ -31,7 +31,7 @@ describe('Phase 5B coupon API and cross-worker contract', () => {
     expect(createRoute).toContain("coupon.code !== null")
     expect(w07Http).toContain("request.method === 'GET'")
     expect(w07Http).toContain('listOwnCouponDefinitions(pool, creatorId, limit)')
-    expect(w07Management).toContain("d.issuer_type=\'CREATOR\' AND d.issuer_id=$1")
+    expect(w07Management).toContain("d.issuer_type=\\'CREATOR\\' AND d.issuer_id=$1")
     expect(w07Management).toContain('codeAvailableOnce: code !== null')
   })
 
