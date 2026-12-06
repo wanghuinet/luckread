@@ -77,8 +77,28 @@ export async function POST(request: Request): Promise<Response> {
       return orderAdapterError(503, 'ORDER_RESPONSE_INVALID', 'Order result could not be verified')
     }
 
-    const order = validateCreatedCommerceOrderEnvelope(await w07Response.clone().json().catch((): null => null))
+    const w07Envelope: unknown = await w07Response.clone().json().catch((): null => null)
+    const order = validateCreatedCommerceOrderEnvelope(w07Envelope)
     if (!order) return orderAdapterError(503, 'ORDER_RESPONSE_INVALID', 'Order result could not be verified')
+    if (checkoutInput.gift === true) {
+      const data = w07Envelope && typeof w07Envelope === 'object' && !Array.isArray(w07Envelope)
+        ? (w07Envelope as { data?: unknown }).data : null
+      const gift = data && typeof data === 'object' && !Array.isArray(data)
+        ? (data as { gift?: unknown }).gift : null
+      if (!gift || typeof gift !== 'object' || Array.isArray(gift)) {
+        return orderAdapterError(503, 'GIFT_ORDER_RESPONSE_INVALID', 'Gift order result could not be verified')
+      }
+      const giftValue = gift as Record<string, unknown>
+      const validStatus = ['PENDING_PAYMENT', 'READY', 'CLAIMED', 'EXPIRED', 'REVOKED', 'REFUND_PENDING', 'REFUNDED'].includes(String(giftValue.status))
+      const validToken = giftValue.claimToken === null ||
+        (typeof giftValue.claimToken === 'string' && /^[a-f0-9]{64}$/.test(giftValue.claimToken))
+      const tokenRequired = giftValue.status === 'PENDING_PAYMENT' || giftValue.status === 'READY'
+      if (typeof giftValue.giftId !== 'string' || !/^gift_[a-f0-9]{64}$/.test(giftValue.giftId) ||
+          !validStatus || !Object.hasOwn(giftValue, 'claimToken') || !validToken ||
+          (tokenRequired && typeof giftValue.claimToken !== 'string')) {
+        return orderAdapterError(503, 'GIFT_ORDER_RESPONSE_INVALID', 'Gift order result could not be verified')
+      }
+    }
 
     const auditResponse = await callW06CommerceOrderAudit({ request, principal, body: order })
     const auditResult: unknown = await auditResponse.json().catch((): null => null)
