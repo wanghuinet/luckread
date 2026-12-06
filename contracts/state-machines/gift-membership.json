@@ -40,7 +40,7 @@
       "from": "PENDING_PAYMENT",
       "to": "REFUNDED",
       "actor": "system|W07",
-      "precondition": "D1-04 provides authoritative refund/chargeback evidence for the exact order/payment; no gift claim or Grant exists; expected-version CAS succeeds."
+      "precondition": "D1-04 provides authoritative refund/chargeback evidence for the exact order/payment; no gift claim or Grant exists; expected-version CAS succeeds.; W06 refund-audit acknowledgement is durable."
     },
     {
       "from": "ISSUED",
@@ -52,19 +52,19 @@
       "from": "ISSUED",
       "to": "EXPIRED",
       "actor": "system|W07",
-      "precondition": "Database time is at or after claimExpiresAt; no beneficiary or Grant exists; expected-version CAS succeeds."
+      "precondition": "Database time is at or after claimExpiresAt; no beneficiary or Grant exists; expected-version CAS succeeds.; W06 expiry-audit acknowledgement is durable."
     },
     {
       "from": "ISSUED",
       "to": "REFUNDED",
       "actor": "system|W07",
-      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; no claim winner exists; expected-version CAS succeeds."
+      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; no claim winner exists; expected-version CAS succeeds.; W06 refund-audit acknowledgement is durable."
     },
     {
       "from": "CLAIMED",
       "to": "REVOKED",
       "actor": "system|W07",
-      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; W07 revokes only the exact source-scoped GIFT_REDEMPTION Grant; revocation is durably confirmed; expected-version CAS succeeds."
+      "precondition": "D1-04 authoritative refund/chargeback evidence matches the exact order/payment; W07 revokes only the exact source-scoped GIFT_REDEMPTION Grant; revocation is durably confirmed; expected-version CAS succeeds.; W06 revoke-audit acknowledgement is durable before the gift terminal transition (the exact Grant revocation must also be durable)."
     }
   ],
   "x-same-state-mutations": [
@@ -122,7 +122,9 @@
     "Raw claim tokens never persist or enter logs, traces, events, audit payloads or read DTOs.",
     "Token rotation is permitted only while ISSUED and invalidates the previous digest atomically.",
     "Every accepted lifecycle or token-rotation mutation increments version exactly once.",
-    "Refund after claim cannot mark the gift REVOKED until the exact Grant revocation is durably confirmed."
+    "Refund after claim cannot mark the gift REVOKED until the exact Grant revocation is durably confirmed.",
+    "Every accepted protected lifecycle mutation (issue, claim, expiry, refund, revoke) and token rotation requires a matching durable W06 audit receipt; audit failure cannot be reported as success.",
+    "A terminal unpaid finance order must not issue or claim a gift; the exact gift state/retention treatment for failed/cancelled/expired payment attempts remains an explicit product/state-machine owner decision before runtime."
   ],
   "reconciliation": {
     "sourceRefs": [
