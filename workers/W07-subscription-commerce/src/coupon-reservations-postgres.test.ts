@@ -3,6 +3,8 @@ import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres
 import {
   CouponReservationError,
   previewCouponReservation,
+  reserveCouponCapacity,
+  attachCouponReservationOrder,
   expireUnattachedCouponReservation,
   releaseCouponReservationAfterFinanceTerminal,
   withActiveCouponReservationLock,
@@ -29,6 +31,30 @@ const reservationRow = (overrides: Record<string, unknown> = {}) => ({
   order_id: 'ord_rehearsal',
   expires_at: '2026-12-06T00:15:00.000Z',
   version: 1,
+  ...overrides,
+})
+
+const publishedCouponRow = (overrides: Record<string, unknown> = {}) => ({
+  coupon_id: 'cpc_' + 'a'.repeat(32),
+  issuer_type: 'CREATOR' as const,
+  issuer_id: 'creator_rehearsal',
+  current_version: 2,
+  status: 'PUBLISHED',
+  coupon_version: 2,
+  creator_id: 'creator_rehearsal',
+  product_type: 'MEMBERSHIP_PLAN' as const,
+  scope_ref: 'plan_rehearsal',
+  currency: 'USD',
+  discount_method: 'FIXED_AMOUNT' as const,
+  fixed_amount_minor: 200,
+  percentage_basis_points: null,
+  minimum_subtotal_minor: 500,
+  maximum_redemptions: 10,
+  per_buyer_limit: 2,
+  eligible_buyer_rules_json: {},
+  refund_policy: 'NO_RESTORE' as const,
+  starts_at: '2026-12-01T00:00:00.000Z',
+  ends_at: '2027-01-01T00:00:00.000Z',
   ...overrides,
 })
 
@@ -133,6 +159,150 @@ describe('Phase 5B coupon reservation transaction safety', () => {
       now: new Date('2026-12-06T00:00:00.000Z'),
     })).rejects.toMatchObject({ code: 'COUPON_NOT_AVAILABLE' })
     expect(db.calls.some((call) => /INSERT INTO|UPDATE /.test(call.sql))).toBe(false)
+  })
+
+  it('creates one capacity reservation and returns the same reservation on exact buyer-scoped idempotent replay', async () => {
+    let insertedReservation: Record<string, unknown> | null = null
+    let requestFingerprint = ''
+    const db = makePool(async (sql, values = []) => {
+      if (sql.includes('FROM coupon_reservations WHERE buyer_id = $1')) {
+        return { rows: insertedReservation ? [insertedReservation] : [] }
+      }
+      if (sql.includes('SELECT request_fingerprint FROM coupon_reservations')) {
+        return { rows: [{ request_fingerprint: requestFingerprint }] }
+      }
+      if (sql.includes('FROM coupon_versions v INNER JOIN coupon_definitions d')) {
+        return { rows: [publishedCouponRow()] }
+      }
+      if (sql.includes('FROM coupon_capacity_counters')) {
+        return { rows: [{ reserved_count: 0, redeemed_count: 0, version: 1 }] }
+      }
+      if (sql.includes('FROM coupon_buyer_counters')) {
+        return { rows: [{ reserved_count: 0, redeemed_count: 0, version: 1 }] }
+      }
+      if (sql.includes('INSERT INTO coupon_reservations')) {
+        requestFingerprint = String(values[10])
+        insertedReservation = reservationRow({
+          reservation_id: String(values[0]),
+          coupon_id: String(values[1]),
+          coupon_version: Number(values[2]),
+          issuer_type: values[3],
+          issuer_id: values[4],
+          discount_method: values[5],
+          discount_value: values[6],
+          refund_policy: values[7],
+          buyer_id: values[8],
+          product_type: values[11],
+          item_ref: values[12],
+          item_version: values[13],
+          market_code: values[14],
+          currency: values[15],
+          subtotal_minor: values[16],
+          discount_minor: values[17],
+          state: 'RESERVED',
+          order_id: null,
+          expires_at: values[18],
+          version: 1,
+        })
+        return { rows: [insertedReservation], rowCount: 1 }
+      }
+      return { rows: [], rowCount: 1 }
+    })
+    const input = {
+      couponCode: 'LR' + 'A'.repeat(48),
+      reservationId: 'cpr_exact_replay_01',
+      buyerId: 'buyer_rehearsal',
+      creatorId: 'creator_rehearsal',
+      productType: 'MEMBERSHIP_PLAN' as const,
+      itemRef: 'plan_rehearsal',
+      itemVersion: '1',
+      marketCode: 'US-CA',
+      currency: 'USD',
+      subtotalMinor: 2000,
+      idempotencyKey: 'coupon_reservation_exact_replay_01',
+      requestId: 'req_coupon_reservation_01',
+      correlationId: 'corr_coupon_reservation_01',
+      w06AuditEventId: 'evt_coupon_reserved_replay_01',
+      now: new Date('2026-12-06T00:00:00.000Z'),
+    }
+    const first = await reserveCouponCapacity(db.pool, input)
+    const replay = await reserveCouponCapacity(db.pool, input)
+
+    expect(first).toMatchObject({
+      reservationId: 'cpr_exact_replay_01',
+      couponId: 'cpc_' + 'a'.repeat(32),
+      couponVersion: 2,
+      discountMinor: 200,
+      state: 'RESERVED',
+      replayed: false,
+    })
+    expect(replay).toMatchObject({ reservationId: first.reservationId, state: 'RESERVED', replayed: true })
+    expect(db.calls.filter((call) => call.sql.includes('INSERT INTO coupon_reservations'))).toHaveLength(1)
+    expect(db.calls.filter((call) => call.sql.includes('UPDATE coupon_capacity_counters'))).toHaveLength(1)
+    expect(db.calls.filter((call) => call.sql === 'BEGIN')).toHaveLength(2)
+    expect(db.calls.filter((call) => call.sql === 'COMMIT')).toHaveLength(2)
+  })
+
+  it('rejects a fully reserved coupon before incrementing capacity or creating a reservation', async () => {
+    const db = makePool(async (sql) => {
+      if (sql.includes('FROM coupon_reservations WHERE buyer_id = $1')) return { rows: [] }
+      if (sql.includes('FROM coupon_versions v INNER JOIN coupon_definitions d')) {
+        return { rows: [publishedCouponRow({ maximum_redemptions: 1 })] }
+      }
+      if (sql.includes('FROM coupon_capacity_counters')) {
+        return { rows: [{ reserved_count: 1, redeemed_count: 0, version: 2 }] }
+      }
+      if (sql.includes('FROM coupon_buyer_counters')) {
+        return { rows: [{ reserved_count: 0, redeemed_count: 0, version: 1 }] }
+      }
+      return { rows: [], rowCount: 1 }
+    })
+    await expect(reserveCouponCapacity(db.pool, {
+      couponCode: 'LR' + 'B'.repeat(48),
+      buyerId: 'buyer_rehearsal',
+      creatorId: 'creator_rehearsal',
+      productType: 'MEMBERSHIP_PLAN',
+      itemRef: 'plan_rehearsal',
+      itemVersion: '1',
+      marketCode: 'US-CA',
+      currency: 'USD',
+      subtotalMinor: 2000,
+      idempotencyKey: 'coupon_capacity_limit_01',
+      requestId: 'req_coupon_capacity_01',
+      correlationId: 'corr_coupon_capacity_01',
+      w06AuditEventId: 'evt_coupon_capacity_01',
+      now: new Date('2026-12-06T00:00:00.000Z'),
+    })).rejects.toMatchObject({ code: 'COUPON_NOT_AVAILABLE', status: 404 })
+    expect(db.calls.some((call) => call.sql.includes('UPDATE coupon_capacity_counters'))).toBe(false)
+    expect(db.calls.some((call) => call.sql.includes('INSERT INTO coupon_reservations'))).toBe(false)
+    expect(db.calls.at(-1)?.sql).toBe('ROLLBACK')
+  })
+
+  it('attaches a reservation to one finance order and treats the same order attachment as an exact replay', async () => {
+    let current = reservationRow({ state: 'RESERVED', order_id: null })
+    const db = makePool(async (sql) => {
+      if (sql.includes('FROM coupon_reservations WHERE reservation_id')) return { rows: [current] }
+      if (sql.includes('UPDATE coupon_reservations SET state')) {
+        current = reservationRow({ state: 'ORDER_ATTACHED', order_id: 'ord_coupon_attach_01', version: 2 })
+        return { rows: [current], rowCount: 1 }
+      }
+      return { rows: [], rowCount: 1 }
+    })
+    const input = {
+      reservationId: 'cpr_rehearsal',
+      orderId: 'ord_coupon_attach_01',
+      actorId: 'buyer_rehearsal',
+      requestId: 'req_coupon_attach_01',
+      correlationId: 'corr_coupon_attach_01',
+      w06AuditEventId: 'evt_coupon_attach_01',
+      now: new Date('2026-12-06T00:00:00.000Z'),
+    }
+    const attached = await attachCouponReservationOrder(db.pool, input)
+    const replay = await attachCouponReservationOrder(db.pool, input)
+
+    expect(attached).toMatchObject({ state: 'ORDER_ATTACHED', orderId: 'ord_coupon_attach_01', replayed: false })
+    expect(replay).toMatchObject({ state: 'ORDER_ATTACHED', orderId: 'ord_coupon_attach_01', replayed: true })
+    expect(db.calls.filter((call) => call.sql.includes('UPDATE coupon_reservations SET state'))).toHaveLength(1)
   })
 
   it('holds the D1-01 reservation lock across payment-attempt creation', async () => {

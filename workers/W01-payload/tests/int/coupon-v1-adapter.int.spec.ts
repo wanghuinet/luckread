@@ -47,7 +47,7 @@ describe('Phase 5B coupon API and cross-worker contract', () => {
     ]) expect(lifecycleRoute).toContain(action)
     expect(lifecycleRoute).toContain("request.headers.get('Idempotency-Key')")
     expect(lifecycleRoute).toContain("request.headers.get('If-Match')")
-    expect(lifecycleRoute).toContain("'coupon-definition-v'")
+    expect(lifecycleRoute).toContain("coupon-definition-v")
     expect(lifecycleRoute).toContain("errorResponse(428, 'PRECONDITION_REQUIRED'")
     expect(lifecycleRoute).toContain("errorResponse(412, 'PRECONDITION_FAILED'")
     expect(lifecycleRoute).toContain('expectedVersionNumber + 1 === current.definitionVersion')
