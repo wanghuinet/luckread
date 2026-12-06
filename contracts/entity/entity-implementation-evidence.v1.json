@@ -23,33 +23,33 @@
     {
       "entityId": "ENT-CREDENTIAL",
       "catalogStatus": "PROPOSED",
-      "implementationStatus": "IMPLEMENTED",
-      "implementationRefs": [
-        "workers/W02-identity/src/credentials/credential-add.ts",
-        "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
-        "workers/W02-identity/src/credentials/credential-list.ts",
-        "workers/W02-identity/src/credentials/credential-lifecycle.ts"
-      ],
-      "schemaEvidenceRefs": [
-        "https://github.com/wanghuinet/luckread/actions/runs/36298629648"
-      ],
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [],
+      "schemaEvidenceRefs": [],
       "migrationEvidenceRefs": [
         "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
         "https://github.com/wanghuinet/luckread/actions/runs/36296831559"
       ],
       "payloadNativeEvidenceRefs": [],
-      "extensionEvidenceRefs": [
-        "workers/W02-identity/src/credentials/credential-add.ts",
-        "https://github.com/wanghuinet/luckread/actions/runs/36299334577",
-        "https://github.com/wanghuinet/luckread/actions/runs/36307891924",
-        "https://github.com/wanghuinet/luckread/actions/runs/36308120758"
-      ],
+      "extensionEvidenceRefs": [],
       "blockers": [
         "ENT-CREDENTIAL runtime/persistence evidence is complete for the admitted AUTH-003 List/Add/Replace/Remove slice.",
         "Canonical catalog promotion remains blocked because ENT-IDENTITY is still PROPOSED and final Mapping 0 / Five-Way reconciliation is NOT_GREEN.",
-        "No promotion is inferred from the credential entity's dependency on auth_identities."
+        "No promotion is inferred from the credential entity's dependency on auth_identities.",
+        "The standalone W02-content credential runtime was intentionally retired by commit 55d4aa31d8d86366356bb82de269c8fa0407847e; historical SHA-bound probes do not prove current-main route parity. Better Auth credential ownership and current user-facing/API parity require a separate source-backed reconciliation."
       ],
-      "status": "BLOCKED"
+      "status": "BLOCKED",
+      "historicalImplementationRefs": [
+        "workers/W02-identity/src/credentials/credential-add.ts",
+        "workers/W02-identity/src/credentials/credential-list.ts",
+        "workers/W02-identity/src/credentials/credential-lifecycle.ts"
+      ],
+      "historicalEvidenceRefs": [
+        "https://github.com/wanghuinet/luckread/actions/runs/36298629648",
+        "https://github.com/wanghuinet/luckread/actions/runs/36299334577",
+        "https://github.com/wanghuinet/luckread/actions/runs/36307891924",
+        "https://github.com/wanghuinet/luckread/actions/runs/36308120758"
+      ]
     },
     {
       "entityId": "ENT-DEVICE-RECORD",
@@ -91,31 +91,34 @@
     {
       "entityId": "ENT-IDENTITY",
       "catalogStatus": "PROPOSED",
-      "implementationStatus": "IMPLEMENTED",
-      "implementationRefs": [
-        "workers/W02-identity/src/account/registration-materializer.ts"
-      ],
-      "schemaEvidenceRefs": [
-        "https://github.com/wanghuinet/luckread/actions/runs/36298629648"
-      ],
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [],
+      "schemaEvidenceRefs": [],
       "migrationEvidenceRefs": [
         "workers/W02-identity/migrations/0004_auth_003_credentials.sql",
         "https://github.com/wanghuinet/luckread/actions/runs/36296831559"
       ],
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [
-        "workers/W02-identity/src/credentials/credential-add.ts",
-        "https://github.com/wanghuinet/luckread/actions/runs/36299334577",
-        "https://github.com/wanghuinet/luckread/actions/runs/36307891924",
-        "https://github.com/wanghuinet/luckread/actions/runs/36308120758",
-        "https://github.com/wanghuinet/luckread/actions/runs/36377880967",
         "docs/change-control/CC-MAPPING-0-AUTH-003-IDENTITY-MATERIALIZATION-EVIDENCE-ADMISSION-2026-09-28.md"
       ],
       "blockers": [
         "AUTH-001 W02 scheduled registration materializer now provides exact-SHA executable identity materialization evidence; no independent public identity CRUD lifecycle is claimed by this admission.",
-        "Canonical entity catalog promotion remains blocked because ENT-IDENTITY is still PROPOSED and global Mapping 0 / Five-Way remains NOT_GREEN."
+        "Canonical entity catalog promotion remains blocked because ENT-IDENTITY is still PROPOSED and global Mapping 0 / Five-Way remains NOT_GREEN.",
+        "The standalone registration identity materializer was intentionally retired by commit 55d4aa31d8d86366356bb82de269c8fa0407847e; current Better Auth/W02 registration ownership must be reconciled before this entity can claim a current runtime implementation."
       ],
-      "status": "BLOCKED"
+      "status": "BLOCKED",
+      "historicalImplementationRefs": [
+        "workers/W02-identity/src/account/registration-materializer.ts",
+        "workers/W02-identity/src/credentials/credential-add.ts"
+      ],
+      "historicalEvidenceRefs": [
+        "https://github.com/wanghuinet/luckread/actions/runs/36298629648",
+        "https://github.com/wanghuinet/luckread/actions/runs/36299334577",
+        "https://github.com/wanghuinet/luckread/actions/runs/36307891924",
+        "https://github.com/wanghuinet/luckread/actions/runs/36308120758",
+        "https://github.com/wanghuinet/luckread/actions/runs/36377880967"
+      ]
     },
     {
       "entityId": "ENT-MFA-FACTOR",
@@ -282,9 +285,8 @@
     {
       "entityId": "ENT-SESSION",
       "catalogStatus": "PROPOSED",
-      "implementationStatus": "IMPLEMENTED",
+      "implementationStatus": "BLOCKED",
       "implementationRefs": [
-        "workers/W02-identity/src/session/session-runtime.ts",
         "workers/W02-identity/src/index.ts",
         "workers/W01-payload/src/app/auth/login/route.ts",
         "workers/W01-payload/src/app/auth/refresh/route.ts",
@@ -307,15 +309,19 @@
         "https://github.com/wanghuinet/luckread/actions/runs/36219132123"
       ],
       "extensionEvidenceRefs": [
-        "workers/W02-identity/src/session/session-runtime.ts",
-        "workers/W02-identity/src/session/session-runtime.test.ts",
         "https://github.com/wanghuinet/luckread/actions/runs/36219132123"
       ],
       "blockers": [
         "Gate-1 schema, native session runtime, security-negative, concurrency and extension-correlation evidence are now VERIFIED at the exact tested source 5c3b7830b146f8bd998a0fab52bb1fb6ddeb0f55.",
-        "ENT-SESSION catalog promotion remains blocked pending final Mapping 0 / Five-Way admission."
+        "ENT-SESSION catalog promotion remains blocked pending final Mapping 0 / Five-Way admission.",
+        "The former standalone session-runtime module is absent from current main; Better Auth now owns native session lifecycle and W02 exposes scoped session list/revoke/logout adapters. Current end-to-end parity and exact entity/persistence mapping are not established by the retired module's historical evidence."
       ],
-      "status": "BLOCKED"
+      "status": "BLOCKED",
+      "historicalImplementationRefs": [
+        "workers/W02-identity/src/session/session-runtime.ts",
+        "workers/W02-identity/src/session/session-runtime.ts",
+        "workers/W02-identity/src/session/session-runtime.test.ts"
+      ]
     },
     {
       "entityId": "ENT-SUBSCRIPTION",
