@@ -46,6 +46,43 @@ Before adding another cross-system validator, inventory the checks already prese
 - Code evidence inventory generation has heuristic classifications and must remain non-authoritative.
 - Cross-path semantic duplicate implementation detection is not currently established by these validators. Exact path overlap in the admission preflight remains advisory only.
 
+
+## Cross-registry evidence semantics confirmed on main
+
+The current registries do not share one evidence-reference contract. The following distinctions are grounded in their current schemas and generator/validator code:
+
+| Registry | Current evidence representation | Current limitation |
+|---|---|---|
+| `contracts/entity/entity-implementation-evidence.v1.json` | Separate `implementationRefs`, `schemaEvidenceRefs`, `migrationEvidenceRefs`, `payloadNativeEvidenceRefs`, `extensionEvidenceRefs`; historical refs are retained separately where needed | Typed by field name, but the schema does not encode a common evidence object with provenance, claim, commit and result. The validator added in #2484 resolves only the applicable repository-local references. |
+| `contracts/capability/feature-entity-persistence-registry.v1.json` | Generic `evidenceRefs[]` | References can mix contracts, source files, migration files, docs and CI URLs; current R4 checker checks presence, not reference type or existence. |
+| `contracts/api/feature-api-operation-registry.v1.json` | Generic `evidenceRefs[]` | A single array mixes OpenAPI, inventory docs, route handlers, store modules and test files. The schema cannot tell implementation from test/runtime proof. |
+| `contracts/state/feature-state-registry.v1.json` | Generic `evidenceRefs[]` | State machine definitions, enums, policy docs, source and tests share one untyped array. |
+| `contracts/alignment/code-evidence-inventory.v1.json` | Separate `implementationRefs[]`, `testRefs[]`, `schemaEvidenceRefs[]`, `sourceRefs[]` | This is the closest discovery shape to typed code evidence, but its generator derives classifications heuristically and is not authoritative. |
+| `contracts/evidence/mapping-0-evidence-registry.v1.json` | Typed `type`, `claimId`, `subjectType`, `subjectId`, `sourceRef`, `commitSha`, `result`, `status`, freshness and inheritance fields | This is the strongest existing provenance model, but its current validator binds `subjectId` to canonical Feature IDs. It is not yet a universal entity/field/API/DTO/migration evidence model. |
+| DTO JSON registries under `contracts/dto/` | DTO definitions and references; OpenAPI pointer fields | DTO integrity checker verifies declared IDs and some file references, not field-level equivalence or behavioral proof. |
+| Migration contracts/manifests | Per-feature contracts, migration files, manifests and separate evidence records | No single universal migration evidence object currently unifies source migration, applied/read-back proof and exact-commit runtime evidence. |
+
+### Concrete classification defects to fix before cross-registry enforcement
+
+1. `scripts/build-code-evidence-inventory.mjs` attempts to identify entity test files inside `extensionEvidenceRefs` using the regex literal `/\\\\.(test|spec)\\\\./`. This matches a backslash-prefixed pattern rather than ordinary filenames such as `module.test.ts`; normal test refs can therefore be omitted from generated `testRefs`. The API-operation branch uses the correct `/\\.(test|spec)\\./` form, so the two branches are inconsistent.
+2. The same generator promotes a field `sourceRef` into both `implementationRefs` and `schemaEvidenceRefs`. The field registry's `sourceRef` is not itself proof of a schema artifact; this duplicates one untyped locator into two evidence categories.
+3. Payload collection/field source refs are likewise copied into both implementation and schema evidence arrays. These refs are useful source locators, but the generator must not silently imply independent schema evidence.
+4. The API, state and feature/entity/persistence registries' generic `evidenceRefs[]` cannot be safely auto-converted by filename heuristics alone. Existing refs must first be classified with explicit provenance and claim context; ambiguous refs stay unresolved.
+
+### Canonical ownership decision
+
+Do not replace every registry's `evidenceRefs[]` in one breaking migration. Keep domain registries as relationship/declaration sources, and use the existing Mapping 0 Evidence Registry as the provenance authority for executable evidence. Extend it in a backward-compatible, explicitly versioned way only after defining stable subject kinds and claim binding for FEATURE, ENTITY, FIELD, API_OPERATION, DTO, PERSISTENCE and MIGRATION. Existing generic refs remain locators until individually reconciled; they are not auto-promoted.
+
+The canonical evidence object must distinguish at least:
+- `DOCUMENT` / `CONTRACT`: design or normative declaration, never executable proof.
+- `CODE`: implementation source locator, not proof of behavior.
+- `SCHEMA` / `MIGRATION`: schema definition or migration source, not proof it was applied.
+- `UNIT_TEST` / `INTEGRATION_TEST` / `SMOKE`: executable test evidence with a passing result and exact tested commit.
+- `CI` / `DEPLOYMENT` / `OBSERVABILITY`: workflow, deployment or production observation, each bound to a specific claim, environment and commit/release.
+- `EXTERNAL_REVIEW`: external evidence with source, reviewer/producer and timestamp; it cannot satisfy executable test requirements.
+
+A source file must never satisfy a test-evidence requirement. A migration file must never imply remote schema application. A CI run is admissible only for the assertions and commit it actually exercised. Inherited evidence requires an explicit unchanged-scope basis and must not outlive a changed dependency.
+
 ## Reconciled implementation already present on main
 
 The entity evidence resolver and four focused Node tests were delivered by PR #2484 and are wired into the existing Contract Admission capability-graph job. The validator checks repository-relative references for implementation-claiming records and preserves fail-closed status for retired credential/identity/session runtime claims. The existing workflow is reused; no new workflow or Worker was introduced.
