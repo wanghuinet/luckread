@@ -302,7 +302,7 @@ async function main() {
   const plan = buildEvidenceV1MigrationPlan(registry)
   process.stdout.write(format === 'markdown'
     ? renderEvidenceV1MigrationPlanMarkdown(plan) + '\n'
-    : JSON.stringify(plan, null, 2) + '\\n')
+    : JSON.stringify(plan, null, 2) + '\n')
   if (!plan.acceptance.sourceRecordCountPreserved || !plan.acceptance.everySourceRecordSnapshotted) {
     process.exitCode = 1
   }
