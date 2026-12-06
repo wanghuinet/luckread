@@ -170,7 +170,10 @@
         "unique aggregate version",
         "no update/delete",
         "duplicate event ID same logical action resolves",
-        "duplicate event ID conflicting target fails closed"
+        "duplicate event ID conflicting target fails closed",
+        "eventSequence is strictly increasing and unique per gift across both lifecycle and operational events",
+        "aggregateVersion is non-decreasing but may repeat for operational reconciliation events",
+        "CLAIMED grant_fulfilled same-state mutation increments aggregate version exactly once and appends one event"
       ]
     },
     {
