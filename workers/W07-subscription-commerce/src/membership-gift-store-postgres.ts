@@ -33,10 +33,16 @@ export async function createPendingMembershipGift(pool:W07WebhookPostgresPool,i:
    "INSERT INTO membership_gifts (gift_id,order_id,purchaser_id,plan_id,plan_version,owner_type,owner_id,entitlement_key,resource_scope_type,resource_scope_id,duration_days,status,claim_token_digest,claim_expires_at,version,created_at,updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'PENDING_PAYMENT',$12,$13::timestamptz,1,$14::timestamptz,$14::timestamptz) ON CONFLICT DO NOTHING RETURNING gift_id",
    [i.giftId,i.orderId,i.purchaserId,i.planId,i.planVersion,i.ownerType,i.ownerId,i.entitlementKey,i.resourceScopeType,i.resourceScopeId,i.durationDays,tokenDigest,i.claimExpiresAt,i.now])
   if(inserted.rows.length!==1){
-   const existing=await c.query<{gift_id:string;order_id:string;purchaser_id:string;plan_id:string;plan_version:number|string}>(
-    'SELECT gift_id,order_id,purchaser_id,plan_id,plan_version FROM membership_gifts WHERE order_id=$1',[i.orderId])
+   const existing=await c.query<{
+    gift_id:string;order_id:string;purchaser_id:string;plan_id:string;plan_version:number|string
+    owner_type:string;owner_id:string;entitlement_key:string;resource_scope_type:string;resource_scope_id:string;duration_days:number|string
+   }>(
+    'SELECT gift_id,order_id,purchaser_id,plan_id,plan_version,owner_type,owner_id,entitlement_key,resource_scope_type,resource_scope_id,duration_days FROM membership_gifts WHERE order_id=$1',[i.orderId])
    const row=existing.rows[0]
-   if(!row||row.gift_id!==i.giftId||row.purchaser_id!==i.purchaserId||row.plan_id!==i.planId||Number(row.plan_version)!==i.planVersion)
+   if(!row||row.gift_id!==i.giftId||row.purchaser_id!==i.purchaserId||row.plan_id!==i.planId||
+    Number(row.plan_version)!==i.planVersion||row.owner_type!==i.ownerType||row.owner_id!==i.ownerId||
+    row.entitlement_key!==i.entitlementKey||row.resource_scope_type!==i.resourceScopeType||
+    row.resource_scope_id!==i.resourceScopeId||Number(row.duration_days)!==i.durationDays)
     throw new GiftMembershipStoreError('CONFLICT',409)
    await c.query('COMMIT');tx=false;return false
   }
