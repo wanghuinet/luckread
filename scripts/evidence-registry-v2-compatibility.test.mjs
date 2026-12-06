@@ -212,6 +212,7 @@ test('requires structured artifact metadata and matching workflow run identity',
     createdAt: '2026-12-06T00:00:00.000Z',
     expiresAt: '2027-01-05T00:00:00.000Z',
     retentionDays: 30,
+    retentionMode: 'EXPIRING',
   }
   const valid = baseRecord({
     provenance: {
@@ -294,6 +295,34 @@ test('preserves multi-worker component commits and a separately sourced test har
   })
   const result = validateEvidenceRegistryV2(registry([record]))
   assert.deepEqual(result, { valid: true, errors: [] })
+})
+
+
+test('accepts immutable Cloudflare R2 evidence archives with matching payload digest', () => {
+  const record = baseRecord({
+    provenance: {
+      sourceSnapshot: {
+        kind: 'DURABLE_ARCHIVE_OBJECT',
+        ref: 'r2://luckread-evidence/2026/12/evidence.zip',
+        sha256: 'c'.repeat(64),
+      },
+      execution: {
+        testedSourceCommitSha: sha,
+        environmentClass: 'CONTROLLED_REMOTE_D1',
+      },
+      artifact: {
+        provider: 'CLOUDFLARE_R2',
+        artifactId: '2026/12/evidence.zip',
+        artifactName: 'evidence.zip',
+        bucket: 'luckread-evidence',
+        objectKey: '2026/12/evidence.zip',
+        sha256: 'c'.repeat(64),
+        createdAt: '2026-12-06T00:00:00.000Z',
+        retentionMode: 'IMMUTABLE',
+      },
+    },
+  })
+  assert.deepEqual(validateEvidenceRegistryV2(registry([record])), { valid: true, errors: [] })
 })
 
 test('rejects malformed artifact hashes, expiry, retention and assertion output digest', () => {
