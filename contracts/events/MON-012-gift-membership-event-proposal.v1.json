@@ -157,6 +157,21 @@
         "correlationId",
         "eventSequence"
       ]
+    },
+    {
+      "name": "membership.gift.finance_status_changed",
+      "trigger": "W07 mirrors an authoritative D1-04 payment/order status change into financePaymentStatus; this is a non-lifecycle operational event and cannot issue, claim, refund or revoke a gift by itself.",
+      "aggregate": "GiftMembership",
+      "state": "PENDING_PAYMENT",
+      "actor": "system|W07",
+      "payload": [
+        "giftId",
+        "financePaymentStatus",
+        "opaqueOrderReference",
+        "correlationId",
+        "aggregateVersion",
+        "eventSequence"
+      ]
     }
   ],
   "delivery": {
@@ -168,7 +183,7 @@
     "noNewQueue": true,
     "useExistingW07EventAndOutboxConventions": true,
     "retrySemantics": "W07 writes/replays W06 audit by deterministic event ID after the authoritative D1-01 state/event transaction. Public success and raw-token disclosure wait for durable W06 receipt. Claim Grant outbox must confirm/replay the same claim audit receipt before Grant creation. Audit outage never rolls back gift state and never permits public success.",
-    "financeStatusUpdates": "D1-04 payment/order status changes are mirrored to financePaymentStatus and emitted as a versioned gift finance-status update using the existing allowed event family or a separately admitted event name. Terminal unpaid statuses never issue or enable claim; no new queue is introduced."
+    "financeStatusUpdates": "The finance_status_changed event is emitted only after the normalized D1-04 status mirror commits in D1-01; it contains no provider payload/credentials and does not imply a gift lifecycle transition. Terminal unpaid statuses remain non-claimable; D1-04 remains authoritative."
   },
   "admission": {
     "canonicalEventCatalogBinding": "PENDING",
