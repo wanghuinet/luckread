@@ -80,7 +80,10 @@
       "status": "PENDING",
       "evidenceRefs": [
         "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
-        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts"
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
+        "contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md",
+        "contracts/database/neon-d1-04-w07-order-payment-schema.v1.json",
+        "contracts/entity/ORDER-LINE-ENTITY-CONTRACT.v1.json"
       ]
     },
     {
@@ -102,7 +105,8 @@
       "status": "PENDING",
       "evidenceRefs": [
         "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json",
-        "workers/W07-subscription-commerce/scripts/neon/rehearse-entitlement-grants-postgres-runtime.mjs"
+        "workers/W07-subscription-commerce/scripts/neon/rehearse-entitlement-grants-postgres-runtime.mjs",
+        "contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md"
       ]
     }
   ],
