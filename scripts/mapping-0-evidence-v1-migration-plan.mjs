@@ -1,0 +1,329 @@
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+
+const sourceRegistryPath = 'contracts/evidence/mapping-0-evidence-registry.v1.json'
+const v2ExecutableKinds = new Set([
+  'UNIT_TEST', 'INTEGRATION_TEST', 'SMOKE_TEST',
+  'CI_RUN', 'DEPLOYMENT', 'OBSERVABILITY',
+])
+
+const explicitTypeMappings = Object.freeze({
+  INTEGRATION_TEST: 'INTEGRATION_TEST',
+  UNIT_TEST: 'UNIT_TEST',
+  DEPLOYMENT: 'DEPLOYMENT',
+})
+
+function stableJson(value) {
+  if (Array.isArray(value)) return '[' + value.map(stableJson).join(',') + ']'
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort().map((key) =>
+      JSON.stringify(key) + ':' + stableJson(value[key])
+    ).join(',') + '}'
+  }
+  return JSON.stringify(value)
+}
+
+function sha256(value) {
+  return createHash('sha256').update(stableJson(value)).digest('hex')
+}
+
+function hasValidAssertions(value) {
+  return Array.isArray(value) && value.length > 0 &&
+    value.every((assertion) => typeof assertion === 'string' && assertion.length > 0)
+}
+
+const reviewActionByReason = Object.freeze({
+  LEGACY_TYPE_HAS_NO_DETERMINISTIC_V2_MAPPING:
+    'Human contract review: define and approve an explicit v2 evidenceKind mapping, or retain this record in quarantine.',
+  V2_TEST_ASSERTIONS_MISSING:
+    'Recover the original test assertions and immutable test output tied to this commit; do not reconstruct or invent assertions.',
+  V2_RUNTIME_ENVIRONMENT_MISSING:
+    'Recover the original deployment/runtime environment from contemporaneous artifacts; do not infer it.',
+  V2_RUNTIME_ASSERTIONS_MISSING:
+    'Recover the original runtime assertions and execution output tied to this commit; do not recreate historical results.',
+  V2_SUBJECT_TYPE_UNSUPPORTED:
+    'Review the original subject and approve a supported v2 subjectType mapping without changing the historical subject.',
+  V2_SUBJECT_CONTEXT_INVALID:
+    'Recover valid subject context from authoritative contemporaneous records; remove no historical source data.',
+  V2_COMMIT_SHA_INVALID:
+    'Locate and verify the exact 40-character source commit SHA from immutable repository history.',
+  V2_TIMESTAMP_INVALID:
+    'Recover a valid RFC 3339 timestamp from the original evidence source; do not substitute the review date.',
+  V2_VALID_UNTIL_INVALID:
+    'Recover the original validUntil value or document that the optional field must be omitted in a separately reviewed v2 record.',
+  V2_ASSERTIONS_INVALID:
+    'Recover a non-empty list of original assertions from authoritative execution artifacts.',
+  V2_FRESHNESS_MODE_UNSUPPORTED:
+    'Obtain an explicitly approved v2 freshnessMode; do not infer freshness or inheritance.',
+  V2_RESULT_UNSUPPORTED:
+    'Map the original result only through an explicitly approved v2 enum mapping; preserve the v1 value.',
+  V2_STATUS_UNSUPPORTED:
+    'Map lifecycle state only through an explicitly approved v2 enum mapping; preserve the v1 status.',
+})
+
+function buildHumanReviewActions(reasonCodes) {
+  return reasonCodes.map((code) => ({
+    reasonCode: code,
+    action: reviewActionByReason[code] ??
+      'Review the v2 schema constraint and recover authoritative source evidence; do not infer or mutate historical data.',
+  }))
+}
+
+function isValidRfc3339DateTime(value) {
+  if (typeof value !== 'string') return false
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/.exec(value)
+  if (!match) return false
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, zone, , offsetHourText, offsetMinuteText] = match
+  const year = Number(yearText), month = Number(monthText), day = Number(dayText)
+  const hour = Number(hourText), minute = Number(minuteText), second = Number(secondText)
+  const leapYear = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const daysInMonth = [31, leapYear ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth[month - 1]) return false
+  if (hour > 23 || minute > 59 || second > 59) return false
+  if (zone !== 'Z' && (Number(offsetHourText) > 23 || Number(offsetMinuteText) > 59)) return false
+  return true
+}
+
+/** Read-only migration assessment; it never creates v2 evidence records. */
+export function buildEvidenceV1MigrationPlan(registry) {
+  if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
+    throw new TypeError('v1 evidence registry must be an object')
+  }
+  if (registry.version !== '1.0') throw new Error('v1 evidence registry version must be 1.0')
+  if (!Array.isArray(registry.records)) throw new Error('v1 evidence registry records must be an array')
+
+  const seenIds = new Set()
+  const records = registry.records.map((sourceRecord, index) => {
+    if (!sourceRecord || typeof sourceRecord !== 'object' || Array.isArray(sourceRecord)) {
+      throw new Error(`records[${index}] must be an object`)
+    }
+    const evidenceId = sourceRecord.evidenceId
+    if (typeof evidenceId !== 'string' || evidenceId.length === 0) {
+      throw new Error(`records[${index}] has no evidenceId`)
+    }
+    if (seenIds.has(evidenceId)) throw new Error(`duplicate evidenceId: ${evidenceId}`)
+    seenIds.add(evidenceId)
+
+    const candidateEvidenceKind = explicitTypeMappings[sourceRecord.type] ?? null
+    const reasonCodes = []
+    for (const field of ['claimId', 'subjectId', 'source', 'sourceRef', 'producer']) {
+      if (typeof sourceRecord[field] !== 'string' || sourceRecord[field].trim() === '') {
+        reasonCodes.push(`V2_REQUIRED_FIELD_${field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_MISSING`)
+      }
+    }
+    if (!candidateEvidenceKind) {
+      reasonCodes.push('LEGACY_TYPE_HAS_NO_DETERMINISTIC_V2_MAPPING')
+    } else if (['UNIT_TEST', 'INTEGRATION_TEST', 'SMOKE_TEST'].includes(candidateEvidenceKind) &&
+      !hasValidAssertions(sourceRecord.assertions)) {
+      reasonCodes.push('V2_TEST_ASSERTIONS_MISSING')
+    }
+    if (candidateEvidenceKind && ['CI_RUN', 'DEPLOYMENT', 'OBSERVABILITY'].includes(candidateEvidenceKind)) {
+      if (typeof sourceRecord.environment !== 'string' || sourceRecord.environment.trim() === '') {
+        reasonCodes.push('V2_RUNTIME_ENVIRONMENT_MISSING')
+      }
+      if (!hasValidAssertions(sourceRecord.assertions)) {
+        reasonCodes.push('V2_RUNTIME_ASSERTIONS_MISSING')
+      }
+    }
+    const supportedSubjectTypes = ['FEATURE', 'ENTITY', 'FIELD', 'API_OPERATION', 'DTO', 'PERSISTENCE', 'MIGRATION']
+    if (!supportedSubjectTypes.includes(sourceRecord.subjectType)) {
+      reasonCodes.push('V2_SUBJECT_TYPE_UNSUPPORTED')
+    } else {
+      const contextRequirements = {
+        FIELD: 'entityId',
+        API_OPERATION: 'featureId',
+        PERSISTENCE: 'persistenceId',
+        MIGRATION: 'migrationManifestId',
+      }
+      const allowedContextFields = ['featureId', 'entityId', 'persistenceId', 'migrationManifestId']
+      if (sourceRecord.subjectContext !== undefined) {
+        const context = sourceRecord.subjectContext
+        const invalidContext = !context || typeof context !== 'object' || Array.isArray(context) ||
+          Object.keys(context).some((key) => !allowedContextFields.includes(key)) ||
+          Object.entries(context).some(([key, value]) =>
+            typeof value !== 'string' || value.length < 1 ||
+            (key === 'persistenceId' && !/^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(value))
+          )
+        if (invalidContext) reasonCodes.push('V2_SUBJECT_CONTEXT_INVALID')
+      }
+      const requiredContextField = contextRequirements[sourceRecord.subjectType]
+      if (requiredContextField &&
+        (typeof sourceRecord.subjectContext?.[requiredContextField] !== 'string' ||
+          sourceRecord.subjectContext[requiredContextField].trim() === '')) {
+        reasonCodes.push(`V2_SUBJECT_CONTEXT_${requiredContextField.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_MISSING`)
+      } else if (sourceRecord.subjectType === 'PERSISTENCE' &&
+        !/^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$/.test(sourceRecord.subjectContext.persistenceId)) {
+        reasonCodes.push('V2_SUBJECT_CONTEXT_PERSISTENCE_ID_INVALID')
+      }
+    }
+    if (!/^[0-9a-f]{40}$/.test(sourceRecord.commitSha || '')) reasonCodes.push('V2_COMMIT_SHA_INVALID')
+    if (!isValidRfc3339DateTime(sourceRecord.timestamp)) reasonCodes.push('V2_TIMESTAMP_INVALID')
+    if (sourceRecord.validUntil !== undefined && !isValidRfc3339DateTime(sourceRecord.validUntil)) {
+      reasonCodes.push('V2_VALID_UNTIL_INVALID')
+    }
+    for (const field of ['checkId', 'workflowRef', 'environment', 'inheritanceRef']) {
+      if (sourceRecord[field] !== undefined &&
+        (typeof sourceRecord[field] !== 'string' || sourceRecord[field].length < 1)) {
+        reasonCodes.push(`V2_OPTIONAL_FIELD_${field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_INVALID`)
+      }
+    }
+    if (sourceRecord.assertions !== undefined && !hasValidAssertions(sourceRecord.assertions)) {
+      reasonCodes.push('V2_ASSERTIONS_INVALID')
+    }
+    if (sourceRecord.freshnessMode !== undefined &&
+      !['EXECUTED_AT_TESTED_COMMIT', 'INHERITED_UNCHANGED_SCOPE'].includes(sourceRecord.freshnessMode)) {
+      reasonCodes.push('V2_FRESHNESS_MODE_UNSUPPORTED')
+    }
+    if (!['PASS', 'FAIL', 'BLOCKED', 'NOT_APPLICABLE'].includes(sourceRecord.result)) reasonCodes.push('V2_RESULT_UNSUPPORTED')
+    if (!['CREATED', 'VERIFIED', 'ACTIVE', 'SUPERSEDED', 'EXPIRED', 'INVALIDATED'].includes(sourceRecord.status)) {
+      reasonCodes.push('V2_STATUS_UNSUPPORTED')
+    }
+
+    const snapshot = JSON.parse(JSON.stringify(sourceRecord))
+    return {
+      evidenceId,
+      legacyType: sourceRecord.type,
+      candidateEvidenceKind,
+      disposition: reasonCodes.length === 0 ? 'REVIEW_REQUIRED' : 'QUARANTINED',
+      reasonCodes,
+      humanReviewActions: buildHumanReviewActions(reasonCodes),
+      sourceRecordSha256: sha256(sourceRecord),
+      sourceRecordKeySet: Object.keys(sourceRecord).sort(),
+      sourceRecord: snapshot,
+    }
+  })
+
+  const countsByLegacyType = {}
+  const countsByDisposition = {}
+  const countsByReasonCode = {}
+  const reviewActionsByReasonCode = {}
+  for (const record of records) {
+    countsByLegacyType[record.legacyType] = (countsByLegacyType[record.legacyType] || 0) + 1
+    countsByDisposition[record.disposition] = (countsByDisposition[record.disposition] || 0) + 1
+    for (const action of record.humanReviewActions) {
+      countsByReasonCode[action.reasonCode] = (countsByReasonCode[action.reasonCode] || 0) + 1
+      reviewActionsByReasonCode[action.reasonCode] = action.action
+    }
+  }
+
+  return {
+    planVersion: '1.0',
+    mode: 'READ_ONLY',
+    sourceRegistryVersion: registry.version,
+    sourceRegistryStatus: registry.status,
+    sourceOfTruth: sourceRegistryPath,
+    totalSourceRecords: registry.records.length,
+    countsByLegacyType,
+    countsByDisposition,
+    countsByReasonCode,
+    reviewActionsByReasonCode,
+    humanReviewRequiredCount: records.filter((record) => record.disposition === 'QUARANTINED').length,
+    v2RecordsCreated: 0,
+    writesPerformed: false,
+    automaticPromotionPerformed: false,
+    executableEvidenceKinds: [...v2ExecutableKinds].sort(),
+    records,
+    acceptance: {
+      sourceRecordCountPreserved: records.length === registry.records.length,
+      everySourceRecordSnapshotted: records.every((item, index) =>
+        item.sourceRecordSha256 === sha256(registry.records[index]) &&
+        stableJson(item.sourceRecord) === stableJson(registry.records[index])
+      ),
+      eligibleForAutomaticMigration: 0,
+      reason: 'Historical evidence requires explicit human review; missing assertions and runtime environment are never inferred.',
+    },
+  }
+}
+
+function markdownCell(value) {
+  return String(value ?? '').split('|').join('\\|').replaceAll('\n', ' ').replaceAll('\r', ' ')
+}
+
+/** Render a human-readable review queue; this remains a read-only view of the plan. */
+export function renderEvidenceV1MigrationPlanMarkdown(plan) {
+  const lines = [
+    '# Evidence Registry v1 to v2 Read-only Review Report',
+    '',
+    '> Generated assessment only. This report does not create v2 evidence, change v1 records, or approve migration.',
+    '',
+    '## Summary',
+    '',
+    '| Metric | Count |',
+    '|---|---:|',
+    '| Source records | ' + plan.totalSourceRecords + ' |',
+    '| Quarantined / human review required | ' + plan.humanReviewRequiredCount + ' |',
+    '| Review required (structurally eligible, not approved) | ' + (plan.countsByDisposition.REVIEW_REQUIRED || 0) + ' |',
+    '| v2 records created | 0 |',
+    '| Writes performed | No |',
+    '| Automatic promotion | No |',
+    '',
+    '## Counts by legacy type',
+    '',
+    '| Legacy type | Count |',
+    '|---|---:|',
+    ...Object.entries(plan.countsByLegacyType).sort(([a], [b]) => a.localeCompare(b))
+      .map(([type, count]) => '| ' + markdownCell(type) + ' | ' + count + ' |'),
+    '',
+    '## Counts by quarantine reason',
+    '',
+    '| Reason code | Records | Required action |',
+    '|---|---:|---|',
+    ...Object.entries(plan.countsByReasonCode).sort(([a], [b]) => a.localeCompare(b))
+      .map(([reason, count]) => '| ' + markdownCell(reason) + ' | ' + count + ' | ' +
+        markdownCell(plan.reviewActionsByReasonCode[reason]) + ' |'),
+    '',
+    '## Record-by-record review queue',
+    '',
+    '| Evidence ID | Legacy type | Subject | Source | Source ref | Commit SHA | Timestamp | Producer | Result / status | Source SHA-256 | Disposition | Reason codes | Human review actions |',
+    '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
+    ...plan.records.map((record) => {
+      const source = record.sourceRecord
+      return '| ' + [
+        record.evidenceId,
+        record.legacyType,
+        `${source.subjectType ?? ''}:${source.subjectId ?? ''}`,
+        source.source,
+        source.sourceRef,
+        source.commitSha,
+        source.timestamp,
+        source.producer,
+        `${source.result ?? ''} / ${source.status ?? ''}`,
+        record.sourceRecordSha256,
+        record.disposition,
+        record.reasonCodes.join('; ') || 'None - manual approval still required',
+        record.humanReviewActions.map((item) => item.reasonCode + ': ' + item.action).join('; ') || 'Review v2 evidence provenance and approve explicitly',
+      ].map(markdownCell).join(' | ') + ' |'
+    }),
+    '',
+    '## Acceptance safeguards',
+    '',
+    '- Every v1 record is retained as an immutable source snapshot with a SHA-256 fingerprint.',
+    '- Missing historical assertions, deployment environments, and mappings are not inferred.',
+    '- REVIEW_REQUIRED means structurally eligible for human review only; it is not migration approval.',
+    '- Any future v2 record must be created through a separately approved process.',
+    '',
+  ]
+  return lines.join('\n')
+}
+
+async function main() {
+  const args = process.argv.slice(2)
+  const format = args.includes('--format=markdown') ? 'markdown' : 'json'
+  const inputPath = args.find((arg) => !arg.startsWith('--')) || sourceRegistryPath
+  const registry = JSON.parse(await readFile(inputPath, 'utf8'))
+  const plan = buildEvidenceV1MigrationPlan(registry)
+  process.stdout.write(format === 'markdown'
+    ? renderEvidenceV1MigrationPlanMarkdown(plan) + '\n'
+    : JSON.stringify(plan, null, 2) + '\n')
+  if (!plan.acceptance.sourceRecordCountPreserved || !plan.acceptance.everySourceRecordSnapshotted) {
+    process.exitCode = 1
+  }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main().catch((error) => {
+    process.stderr.write(`${error.stack || error}\n`)
+    process.exitCode = 1
+  })
+}
