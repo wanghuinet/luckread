@@ -762,7 +762,9 @@ export async function handleCommerceOrderRequest(
         }
         const offer=snapshot as Record<string,unknown>
         const planVersion=Number(line.item_version)
-        if (offer.planId!==line.item_ref||!Number.isSafeInteger(planVersion)||planVersion<1||
+        if (offer.membershipGift===undefined||!offer.membershipGift||typeof offer.membershipGift!=='object'||
+            (offer.membershipGift as Record<string,unknown>).version!==1||
+            offer.planId!==line.item_ref||!Number.isSafeInteger(planVersion)||planVersion<1||
             offer.planVersion!==planVersion||typeof offer.creatorId!=='string'||offer.sellerRole!=='CREATOR'||
             offer.sellerId!==offer.creatorId||offer.offerKind!=='STANDARD'||offer.trialPeriodDays!==0||
             (offer.billingInterval!=='MONTHLY'&&offer.billingInterval!=='YEARLY')||
