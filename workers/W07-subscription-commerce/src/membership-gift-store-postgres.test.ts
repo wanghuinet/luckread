@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from 'vitest'
 import type {W07WebhookPostgresPool} from './payment-webhook-database-postgres.js'
-import {createPendingMembershipGift,confirmMembershipGiftPayment,confirmMembershipGiftPaymentForVerifiedPayment,claimMembershipGift,rotateMembershipGiftClaimToken,listMembershipGiftsForActor,expireReadyMembershipGifts,requeueDeadMembershipGiftGrantOutbox,GiftMembershipStoreError} from './membership-gift-store-postgres.js'
+import {createPendingMembershipGift,confirmMembershipGiftPayment,confirmMembershipGiftPaymentForVerifiedPayment,claimMembershipGift,rotateMembershipGiftClaimToken,listMembershipGiftsForActor,expireReadyMembershipGifts,requeueDeadMembershipGiftGrantOutbox,deliverMembershipGiftGrantOutbox,GiftMembershipStoreError} from './membership-gift-store-postgres.js'
 const NOW='2026-12-06T12:00:00.000Z'
 function fixture(handler:(sql:string,values:unknown[])=>Record<string,unknown>[]){
  const calls:Array<{sql:string;values:unknown[]}>=[]
@@ -139,6 +139,14 @@ describe('W07 membership gift PostgreSQL store',()=>{
   await expect(expireReadyMembershipGifts(f.pool,NOW,10)).resolves.toBe(1)
   expect(f.calls.some(x=>x.sql.includes("SET status='EXPIRED'")&&x.sql.includes('claim_token_digest=NULL'))).toBe(true)
   expect(f.calls.some(x=>x.sql.includes("'EXPIRED'"))).toBe(true)
+  expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+ })
+ it('locks only CLAIMED gifts while selecting grant outbox work',async()=>{
+  const f=fixture(()=>[])
+  await expect(deliverMembershipGiftGrantOutbox(f.pool,NOW)).resolves.toBe(false)
+  const pick=f.calls.find(x=>x.sql.includes('FROM membership_gift_grant_outbox'))!
+  expect(pick.sql).toContain("JOIN membership_gifts g ON g.gift_id=o.gift_id AND g.status='CLAIMED'")
+  expect(pick.sql).toContain('FOR UPDATE OF o,g SKIP LOCKED')
   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
  })
  it('requeues only bounded DEAD grant outbox rows and resets retry budget',async()=>{
