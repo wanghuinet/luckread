@@ -775,6 +775,43 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "properties": {
+                        "kind": {
+                          "const": "GIT_BLOB"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "required": [
+                        "commitSha",
+                        "gitBlobSha1"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       }
