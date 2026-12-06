@@ -247,7 +247,7 @@ export async function listMembershipGiftsForActor(
    "grant_id,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') AS created_at,"+
    "to_char(updated_at AT TIME ZONE 'UTC','YYYY-MM-DD\\"T\\"HH24:MI:SS.MS\\"Z\\"') AS updated_at "+
    "FROM membership_gifts WHERE (purchaser_id=$1 OR recipient_id=$1) AND ($2::text IS NULL OR gift_id<$2) "+
-   "ORDER BY created_at DESC,gift_id DESC LIMIT $3",
+   "ORDER BY gift_id DESC LIMIT $3",
    [input.actorId,input.cursor??null,input.limit+1])
   const hasMore=result.rows.length>input.limit
   const rows=result.rows.slice(0,input.limit)
