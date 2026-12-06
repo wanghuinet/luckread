@@ -63,6 +63,16 @@ describe('W07 membership gift PostgreSQL store',()=>{
   expect(f.calls.some(x=>x.sql.includes("status='READY'")||x.sql.includes("status='READY'"))).toBe(true)
   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
  })
+ it('does not resurrect a gift when the payment-success webhook arrives after refund',async()=>{
+  for(const status of ['REFUND_PENDING','REFUNDED']){
+   const f=fixture(sql=>sql.includes('FROM membership_gifts')
+    ?[{gift_id:'gift_1',version:4,status}]
+    :[])
+   await expect(confirmMembershipGiftPayment(f.pool,{giftId:'gift_1',idempotencyKey:'late-paid-1',correlationId:'corr-1',now:NOW})).resolves.toBeUndefined()
+   expect(f.calls.some(x=>x.sql.includes("status='READY'"))).toBe(false)
+   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+  }
+ })
  it('confirms only a paid gift whose finance order snapshot matches the persisted gift',async()=>{
   const financeCalls:string[]=[]
   const financePool={
