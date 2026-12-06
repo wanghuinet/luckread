@@ -14,9 +14,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["persistenceId", "canonicalContractRef", "owner", "scope", "status"],
+        "required": ["persistenceId", "resourceType", "authority", "canonicalContractRef", "owner", "scope", "status"],
         "properties": {
           "persistenceId": { "type": "string", "pattern": "^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$" },
+          "resourceType": { "const": "PERSISTENCE" },
+          "authority": { "type": "string", "minLength": 1 },
           "canonicalContractRef": { "type": "string", "minLength": 1 },
           "owner": { "type": "string", "minLength": 1 },
           "scope": { "type": "string", "minLength": 1 },
