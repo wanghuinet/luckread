@@ -50,6 +50,11 @@ export function buildEvidenceV1MigrationPlan(registry) {
 
     const candidateEvidenceKind = explicitTypeMappings[sourceRecord.type] ?? null
     const reasonCodes = []
+    for (const field of ['claimId', 'subjectId', 'source', 'sourceRef', 'producer']) {
+      if (typeof sourceRecord[field] !== 'string' || sourceRecord[field].trim() === '') {
+        reasonCodes.push(`V2_REQUIRED_FIELD_${field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_MISSING`)
+      }
+    }
     if (!candidateEvidenceKind) {
       reasonCodes.push('LEGACY_TYPE_HAS_NO_DETERMINISTIC_V2_MAPPING')
     } else if (['UNIT_TEST', 'INTEGRATION_TEST', 'SMOKE_TEST'].includes(candidateEvidenceKind) &&
@@ -64,11 +69,28 @@ export function buildEvidenceV1MigrationPlan(registry) {
         reasonCodes.push('V2_RUNTIME_ASSERTIONS_MISSING')
       }
     }
-    if (!['FEATURE', 'ENTITY', 'FIELD', 'API_OPERATION', 'DTO', 'PERSISTENCE', 'MIGRATION'].includes(sourceRecord.subjectType)) {
+    const supportedSubjectTypes = ['FEATURE', 'ENTITY', 'FIELD', 'API_OPERATION', 'DTO', 'PERSISTENCE', 'MIGRATION']
+    if (!supportedSubjectTypes.includes(sourceRecord.subjectType)) {
       reasonCodes.push('V2_SUBJECT_TYPE_UNSUPPORTED')
+    } else {
+      const contextRequirements = {
+        FIELD: 'entityId',
+        API_OPERATION: 'featureId',
+        PERSISTENCE: 'persistenceId',
+        MIGRATION: 'migrationManifestId',
+      }
+      const requiredContextField = contextRequirements[sourceRecord.subjectType]
+      if (requiredContextField &&
+        (typeof sourceRecord.subjectContext?.[requiredContextField] !== 'string' ||
+          sourceRecord.subjectContext[requiredContextField].trim() === '')) {
+        reasonCodes.push(`V2_SUBJECT_CONTEXT_${requiredContextField.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase()}_MISSING`)
+      }
     }
     if (!/^[0-9a-f]{40}$/.test(sourceRecord.commitSha || '')) reasonCodes.push('V2_COMMIT_SHA_INVALID')
-    if (Number.isNaN(Date.parse(sourceRecord.timestamp || ''))) reasonCodes.push('V2_TIMESTAMP_INVALID')
+    const timestamp = sourceRecord.timestamp
+    if (typeof timestamp !== 'string' ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/.test(timestamp) ||
+      Number.isNaN(Date.parse(timestamp))) reasonCodes.push('V2_TIMESTAMP_INVALID')
     if (!['PASS', 'FAIL', 'BLOCKED', 'NOT_APPLICABLE'].includes(sourceRecord.result)) reasonCodes.push('V2_RESULT_UNSUPPORTED')
     if (!['CREATED', 'VERIFIED', 'ACTIVE', 'SUPERSEDED', 'EXPIRED', 'INVALIDATED'].includes(sourceRecord.status)) {
       reasonCodes.push('V2_STATUS_UNSUPPORTED')
