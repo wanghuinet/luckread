@@ -144,6 +144,7 @@ jobs:
       - run: node scripts/entity-implementation-evidence-check.mjs
       - run: node --test scripts/entity-implementation-evidence-check.test.mjs
       - run: node --test scripts/code-evidence-classification.test.mjs
+      - run: node --test scripts/evidence-subject-resolver.test.mjs
       - run: node scripts/entity-field-contract-check.mjs
       - run: node scripts/entity-field-schema-contract-check.mjs
 
