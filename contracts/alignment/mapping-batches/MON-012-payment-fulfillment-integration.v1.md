@@ -60,3 +60,10 @@ The existing W07 webhook code has a specific W07→W06 audit endpoint for coupon
 6. Add real PostgreSQL 18 integration/rehearsal covering the entire finance→gift issue→claim→Grant→refund/revoke path, including crash windows and concurrent retries.
 
 **STOP:** Do not implement by reusing `MEMBERSHIP_PLAN` fulfillment or subscription refund reconciliation. Do not add a second finance authority, new Worker, Queue, database, or cross-database transaction.
+
+
+## 7. Exact order resolver evidence
+
+The current `workers/W07-subscription-commerce/src/order-item-resolution.ts` defines `ResolvedCommerceOrderItem.itemType` as only `MEMBERSHIP_PLAN | SINGLE_ARTICLE`. It resolves a plan reference through the current active/public plan query and snapshots plan identity/version, creator, billing interval, price mode, amount, currency and benefits. It deliberately rejects multi-line carts. There is no gift item type, gift product discriminator or gift-specific order request shape today. The candidate `MEMBERSHIP_GIFT` therefore requires coordinated W01 request allowlisting, W07 resolver branch, D1-04 OrderLine item-type constraints and downstream payment/refund dispatch; adding only a new W07 fulfiller branch is insufficient.
+
+The existing order resolver is read-only against D1-01 membership data and the D1-04 finance pool is not used for catalog reads. Preserve this boundary: resolve the plan and gift eligibility in D1-01, then persist only the immutable item snapshot and order/payment facts in D1-04. Do not create a second catalog or copy the entire membership plan table into finance.
