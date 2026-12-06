@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/openapi/MON-012-gift-operation-policy-extension-proposal.v1.json",
+  "title": "MON-012 Gift Operation Policy Extension Proposal",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_CANONICAL_OPERATION_POLICY_BOUND",
+  "sourceRefs": [
+    "contracts/openapi/v1/operation-policy.json",
+    "contracts/api/gift-membership-api-proposal.v1.json",
+    "contracts/state-machines/gift-membership.json",
+    "contracts/authz/MON-012-gift-membership-permission-proposal.v1.json",
+    "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md"
+  ],
+  "problem": {
+    "canonicalPolicyCurrentStateMachineEnum": [
+      "account",
+      "content",
+      "creator",
+      "none"
+    ],
+    "canonicalPolicyAdditionalProperties": false,
+    "finding": "Gift lifecycle operations cannot be represented accurately in the current operation-policy schema without a governed extension. Using stateMachine=none would erase the required lifecycle binding; adding an unrecognized value would fail schema validation."
+  },
+  "proposedSchemaChange": {
+    "changeType": "ADDITIVE_ENUM_EXTENSION",
+    "property": "operations[].stateMachine",
+    "addValue": "gift",
+    "definition": "The operation is governed by contracts/state-machines/gift-membership.json and must enforce the declared transition, expected-version/CAS and lifecycle invariants.",
+    "backwardCompatibility": "Existing enum values remain unchanged; existing operations retain their current stateMachine values.",
+    "ownerApprovalRequired": [
+      "OpenAPI contract owner",
+      "state-machine contract owner",
+      "API inventory owner"
+    ]
+  },
+  "operationBindings": [
+    {
+      "operationId": "createGiftMembership",
+      "authMode": "permission",
+      "permissionCandidates": [
+        "gift.create",
+        "order.create"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": true,
+      "stateMachine": "gift",
+      "status": "PROPOSED"
+    },
+    {
+      "operationId": "listOwnGiftMemberships",
+      "authMode": "permission",
+      "permissionCandidates": [
+        "gift.read"
+      ],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "gift",
+      "status": "PROPOSED"
+    },
+    {
+      "operationId": "getOwnGiftMembership",
+      "authMode": "permission",
+      "permissionCandidates": [
+        "gift.read"
+      ],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "gift",
+      "status": "PROPOSED"
+    },
+    {
+      "operationId": "rotateOwnGiftClaimToken",
+      "authMode": "permission",
+      "permissionCandidates": [
+        "gift.token.rotate"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": true,
+      "stateMachine": "gift",
+      "status": "PROPOSED"
+    },
+    {
+      "operationId": "claimGiftMembership",
+      "authMode": "state-machine",
+      "permissionCandidates": [
+        "gift.claim"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": true,
+      "stateMachine": "gift",
+      "status": "PROPOSED"
+    },
+    {
+      "operationId": "listOwnClaimedGiftMemberships",
+      "authMode": "permission",
+      "permissionCandidates": [
+        "gift.read"
+      ],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "gift",
+      "status": "PROPOSED"
+    }
+  ],
+  "securityRules": [
+    "Candidate permission IDs are not canonical until the W08 permission catalog owner approves them.",
+    "W02 verified session is the only sender/recipient principal source.",
+    "W07 enforces sender/recipient ownership and lifecycle state independently of W08 authorization.",
+    "Claim token proves possession only; recipient identity comes from W02.",
+    "Public purchase and token rotation return raw token only on the first successful response; idempotent replay never re-discloses it.",
+    "List/read operations remain ownership scoped and do not disclose other-party identity."
+  ],
+  "admission": {
+    "openapiPathsAndSchemas": "PENDING",
+    "operationPolicySchemaExtension": "PENDING",
+    "canonicalPermissionIds": "PENDING",
+    "featureActionRegistry": "PENDING",
+    "apiInventory": "PENDING",
+    "runtimeEvidence": "PENDING"
+  },
+  "nonGoals": [
+    "Does not edit canonical operation-policy.json or its schema.",
+    "Does not register operationIds in canonical OpenAPI/API inventory.",
+    "Does not authorize implementation, deployment or production writes."
+  ]
+}
