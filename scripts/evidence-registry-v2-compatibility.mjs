@@ -67,7 +67,12 @@ export function isExecutableEvidenceKind(kind) {
  * mutate or reinterpret v1 records and does not claim that a source locator
  * proves runtime behavior.
  */
-export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry = {\n  version: '1.0',\n  status: 'NOT_GREEN',\n  sourceOfTruth: persistenceRegistrySource,\n  records: [],\n}) {
+export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry = {
+  version: '1.0',
+  status: 'NOT_GREEN',
+  sourceOfTruth: persistenceRegistrySource,
+  records: [],
+}) {
   const errors = []
   const add = (message) => errors.push(message)
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
@@ -84,9 +89,13 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
   }
 
   const ids = new Set()
+  const persistenceValidation = validatePersistenceIdentityRegistry(persistenceIdentityRegistry)
+  for (const error of persistenceValidation.errors) add(`persistence identity registry: ${error}`)
   const approvedPersistenceIds = new Set(
     (Array.isArray(persistenceIdentityRegistry?.records) ? persistenceIdentityRegistry.records : [])
-      .filter((item) => item?.status === 'APPROVED')
+      .filter((item) => item?.status === 'APPROVED' && item?.resourceType === 'PERSISTENCE' &&
+        ['authority', 'canonicalContractRef', 'owner', 'scope'].every((field) =>
+          typeof item[field] === 'string' && item[field].trim().length > 0))
       .map((item) => item.persistenceId)
       .filter((id) => typeof id === 'string')
   )
