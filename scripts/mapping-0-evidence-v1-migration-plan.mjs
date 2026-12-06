@@ -238,7 +238,7 @@ export function buildEvidenceV1MigrationPlan(registry) {
             !/^\d+$/.test(workflow.jobId || '') ||
             typeof workflow.jobName !== 'string' || workflow.jobName.trim() === '' ||
             !/^[0-9a-f]{40}$/.test(workflow.jobCheckoutSha || '') ||
-            !['success', 'failure', 'cancelled', 'skipped', 'timed_out', 'action_required', 'neutral'].includes(workflow.jobConclusion)) {
+            !['success', 'failure', 'cancelled', 'skipped', 'timed_out', 'action_required', 'neutral', 'stale', 'startup_failure'].includes(workflow.jobConclusion)) {
           reasonCodes.push('V2_WORKFLOW_PROVENANCE_INCOMPLETE')
         }
       }
