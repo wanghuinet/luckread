@@ -19,13 +19,33 @@ const base = (overrides = {}) => ({
   status: 'CREATED',
   ...overrides,
 })
+const validProvenance = () => ({
+  sourceSnapshot: {
+    kind: 'GIT_BLOB',
+    ref: 'scripts/example.test.mjs',
+    commitSha: 'a'.repeat(40),
+    gitBlobSha1: 'b'.repeat(40),
+    sha256: 'c'.repeat(64),
+  },
+  execution: {
+    testedSourceCommitSha: 'a'.repeat(40),
+    environmentClass: 'LOCAL_UNIT',
+  },
+})
+const validAssertionEvidence = () => [{
+  assertionId: 'ASSERT-TEST-001',
+  description: 'example assertion output',
+  outcome: 'PASS',
+  outputRef: 'artifacts/test-output/example.json',
+  outputSha256: 'd'.repeat(64),
+}]
 const registry = (records) => ({ version: '1.0', status: 'NOT_GREEN', records })
 
 test('keeps test evidence quarantined when v2 assertions are absent', () => {
   const plan = buildEvidenceV1MigrationPlan(registry([base()]))
   assert.equal(plan.records[0].candidateEvidenceKind, 'INTEGRATION_TEST')
   assert.equal(plan.records[0].disposition, 'QUARANTINED')
-  assert.deepEqual(plan.records[0].reasonCodes, ['V2_TEST_ASSERTIONS_MISSING'])
+  assert.deepEqual(plan.records[0].reasonCodes, [\n    'V2_TEST_ASSERTIONS_MISSING',\n    'V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING',\n    'V2_TESTED_SOURCE_COMMIT_SHA_MISSING',\n    'V2_ASSERTION_OUTPUT_EVIDENCE_MISSING',\n  ])
   assert.equal(plan.v2RecordsCreated, 0)
 })
 
@@ -71,7 +91,7 @@ test('preserves every source field, value, and historical lifecycle state', () =
 
 test('marks a record review-required only when all v2 structural prerequisites exist', () => {
   const plan = buildEvidenceV1MigrationPlan(registry([
-    base({ assertions: ['assertion exists'] }),
+    base({ assertions: ['assertion exists'], assertionEvidence: validAssertionEvidence(), provenance: validProvenance() }),
   ]))
   assert.equal(plan.records[0].disposition, 'REVIEW_REQUIRED')
   assert.deepEqual(plan.records[0].reasonCodes, [])
@@ -119,8 +139,8 @@ test('rejects impossible calendar dates and out-of-range time components', () =>
 
 test('accepts valid leap days and valid timezone offsets', () => {
   const plan = buildEvidenceV1MigrationPlan(registry([
-    base({ assertions: ['assertion exists'], timestamp: '2024-02-29T23:59:59.999Z' }),
-    base({ evidenceId: 'EVD-TZ-VALID', assertions: ['assertion exists'], timestamp: '2026-12-06T12:30:00+05:30' }),
+    base({ assertions: ['assertion exists'], assertionEvidence: validAssertionEvidence(), provenance: validProvenance(), timestamp: '2024-02-29T23:59:59.999Z' }),
+    base({ evidenceId: 'EVD-TZ-VALID', assertions: ['assertion exists'], assertionEvidence: validAssertionEvidence(), provenance: validProvenance(), timestamp: '2026-12-06T12:30:00+05:30' }),
   ]))
   assert.ok(plan.records.every((record) => record.disposition === 'REVIEW_REQUIRED'))
 })
