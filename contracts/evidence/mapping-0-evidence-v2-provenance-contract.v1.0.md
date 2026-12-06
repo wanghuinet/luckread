@@ -85,7 +85,7 @@ The test-source commit, workflow head, job checkout and each deployed component 
 When `sourceSnapshot.kind=GITHUB_ACTIONS_ARTIFACT`, an `artifact` object is REQUIRED:
 - `provider=GITHUB_ACTIONS`;
 - `artifactId` and `artifactName`;
-- `workflowRunId`;
+- `workflowRunId` and `workflowRunHeadSha` from the artifact's workflow_run metadata;
 - `sha256` of the downloaded ZIP;
 - `createdAt`;
 - `expiresAt`;
