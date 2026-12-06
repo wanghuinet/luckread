@@ -119,7 +119,8 @@
       "eventId",
       "action",
       "targetType",
-      "targetId"
+      "targetId",
+      "idempotencyKeyDigest"
     ],
     "duplicateEventIdMustResolveToSameLogicalActionAndTarget": true,
     "auditFailureBehavior": "NO_PUBLIC_SUCCESS_OR_SECRET_DISCLOSURE; retain the committed gift event and deterministic audit event ID for retry. Do not fabricate a success receipt.",
@@ -179,8 +180,8 @@
       "grantId",
       "reconciliationReference",
       "reasonCode",
-      "idempotencyKey",
-      "occurredAt"
+      "occurredAt",
+      "idempotencyKeyDigest"
     ],
     "bodyForbiddenFields": [
       "actorId",
@@ -191,9 +192,10 @@
       "claimTokenKeyId",
       "paymentCredentials",
       "fullFinancePayload",
-      "recipientPrivateProfile"
+      "recipientPrivateProfile",
+      "idempotencyKey"
     ],
-    "principalRule": "W06 derives actor from the authenticated W07 internal transport context; W07 derives user actor from the verified W02 principal forwarded by W01, or uses the fixed W07_SYSTEM principal for lifecycle jobs. The body cannot override actor or target.",
+    "principalRule": "W06 derives actor from the authenticated W07 internal transport context; W07 derives user actor from the verified W02 principal forwarded by W01, or uses the fixed W07_SYSTEM principal for lifecycle jobs. The body cannot override actor or target. Raw idempotency keys are transport-only and must never be persisted in AuditEvent payloads; W07 supplies only a one-way digest for correlation/deduplication.",
     "targetRule": "W06 fixes targetType=GiftMembership and targetId=giftId; caller cannot submit arbitrary target type.",
     "operationAllowlist": {
       "CREATED": "membership.gift.created",
