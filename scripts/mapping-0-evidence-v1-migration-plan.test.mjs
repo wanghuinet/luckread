@@ -151,3 +151,36 @@ test('rejects duplicate IDs and malformed registries', () => {
   assert.throws(() => buildEvidenceV1MigrationPlan({ version: '2.0', records: [] }), /version/)
   assert.throws(() => buildEvidenceV1MigrationPlan({ version: '1.0', records: null }), /records/)
 })
+
+
+test('validates optional v2 schema fields when legacy records provide them', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['valid assertion'],
+      validUntil: '2026-02-30T00:00:00Z',
+      checkId: '',
+      workflowRef: 42,
+      freshnessMode: 'INFERRED',
+      inheritanceRef: '',
+    }),
+  ]))
+  const reasons = plan.records[0].reasonCodes
+  assert.ok(reasons.includes('V2_VALID_UNTIL_INVALID'))
+  assert.ok(reasons.includes('V2_OPTIONAL_FIELD_CHECK_ID_INVALID'))
+  assert.ok(reasons.includes('V2_OPTIONAL_FIELD_WORKFLOW_REF_INVALID'))
+  assert.ok(reasons.includes('V2_FRESHNESS_MODE_UNSUPPORTED'))
+  assert.ok(reasons.includes('V2_OPTIONAL_FIELD_INHERITANCE_REF_INVALID'))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+})
+
+test('validates all supplied subject-context values, not only the required key', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['valid assertion'],
+      subjectType: 'FIELD',
+      subjectContext: { entityId: 'USER', featureId: 7 },
+    }),
+  ]))
+  assert.ok(plan.records[0].reasonCodes.includes('V2_SUBJECT_CONTEXT_INVALID'))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+})
