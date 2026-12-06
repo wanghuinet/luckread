@@ -1,0 +1,62 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { buildEvidenceSubjectResolver } from './evidence-subject-resolver.mjs'
+
+const registries = () => ({
+  featureInventory: { features: [{ featureId: 'AUTH-001' }] },
+  entityCatalog: { records: [{ entityId: 'ENT-USER' }] },
+  entityFieldContract: { records: [
+    { entityId: 'ENT-USER', fields: [{ fieldId: 'FIELD-ID' }] },
+    { entityId: 'ENT-SESSION', fields: [{ fieldId: 'FIELD-ID' }] }
+  ] },
+  apiOperationRegistry: { records: [
+    { featureId: 'AUTH-001', operationId: 'login' },
+    { featureId: 'AUTH-002', operationId: 'login' }
+  ] },
+  dtoRegistry: { records: [{ dtoId: 'DTO-LOGIN-REQUEST' }] },
+  migrationManifests: [
+    { migrations: [{ migrationId: 'MIG-AUTH-001-V1' }] },
+    { migrations: [{ migrationId: 'MIG-AUTH-002-V1' }] }
+  ]
+})
+
+test('resolves canonical Feature, Entity, DTO and manifest-scoped Migration IDs', () => {
+  const resolver = buildEvidenceSubjectResolver(registries())
+  for (const [type, id] of [
+    ['FEATURE', 'AUTH-001'],
+    ['ENTITY', 'ENT-USER'],
+    ['DTO', 'DTO-LOGIN-REQUEST'],
+    ['MIGRATION', 'MIG-AUTH-002-V1']
+  ]) assert.equal(resolver.resolve(type, id).status, 'RESOLVED')
+})
+
+test('requires parent Entity context for Field and rejects a wrong parent', () => {
+  const resolver = buildEvidenceSubjectResolver(registries())
+  assert.equal(resolver.resolve('FIELD', 'FIELD-ID').status, 'CONTEXT_REQUIRED')
+  assert.equal(resolver.resolve('FIELD', 'FIELD-ID', { entityId: 'ENT-USER' }).status, 'RESOLVED')
+  assert.equal(resolver.resolve('FIELD', 'FIELD-ID', { entityId: 'ENT-MISSING' }).status, 'NOT_FOUND')
+})
+
+test('requires Feature context for API operation and resolves composite identity', () => {
+  const resolver = buildEvidenceSubjectResolver(registries())
+  assert.equal(resolver.resolve('API_OPERATION', 'login').status, 'CONTEXT_REQUIRED')
+  assert.equal(resolver.resolve('API_OPERATION', 'login', { featureId: 'AUTH-001' }).status, 'RESOLVED')
+  assert.equal(resolver.resolve('API_OPERATION', 'login', { featureId: 'AUTH-999' }).status, 'NOT_FOUND')
+})
+
+test('fails closed for missing, duplicate and unsupported subjects', () => {
+  const data = registries()
+  data.entityCatalog.records.push({ entityId: 'ENT-USER' })
+  const resolver = buildEvidenceSubjectResolver(data)
+  assert.equal(resolver.resolve('ENTITY', 'ENT-USER').status, 'AMBIGUOUS')
+  assert.equal(resolver.resolve('ENTITY', 'ENT-MISSING').status, 'NOT_FOUND')
+  assert.equal(resolver.resolve('PERSISTENCE', 'anything').status, 'UNSUPPORTED')
+  assert.equal(resolver.resolve('UNKNOWN', 'anything').status, 'UNSUPPORTED')
+})
+
+test('does not promote request/response references to DTO definitions', () => {
+  const resolver = buildEvidenceSubjectResolver({
+    dtoRegistry: { records: [{ requestDtoId: 'DTO-LOGIN-REQUEST', responseDtoId: 'DTO-LOGIN-RESPONSE' }] }
+  })
+  assert.equal(resolver.resolve('DTO', 'DTO-LOGIN-REQUEST').status, 'NOT_FOUND')
+})
