@@ -2,6 +2,7 @@ name: API Contract CI
 
 on:
   push:
+    branches: [main]
     paths:
       - 'contracts/api/**'
       - 'contracts/evidence/**'
