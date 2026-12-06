@@ -4,7 +4,7 @@ const serverReadyUrl = 'http://localhost:3000/twitter-clone/fonts/chirp-regular-
 
 export default defineConfig({
   testDir: './tests/e2e',
-  testMatch: /creator-(membership-plans|coupons)\\.spec\\.ts/,
+  testMatch: /creator-(membership-plans|coupons)\.spec\.ts/,
   forbidOnly: true,
   fullyParallel: false,
   workers: 1,
