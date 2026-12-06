@@ -60,3 +60,19 @@ test('does not promote request/response references to DTO definitions', () => {
   })
   assert.equal(resolver.resolve('DTO', 'DTO-LOGIN-REQUEST').status, 'NOT_FOUND')
 })
+
+test('does not expose mutable references to canonical registry records', () => {
+  const data = registries()
+  const resolver = buildEvidenceSubjectResolver(data)
+  const resolved = resolver.resolve('ENTITY', 'ENT-USER')
+  assert.equal(resolved.status, 'RESOLVED')
+  assert.equal(Object.isFrozen(resolved.record), true)
+  assert.throws(() => { resolved.record.entityId = 'ENT-CHANGED' }, TypeError)
+  assert.equal(data.entityCatalog.records[0].entityId, 'ENT-USER')
+})
+
+test('normalizes null context without throwing and remains fail-closed', () => {
+  const resolver = buildEvidenceSubjectResolver(registries())
+  assert.equal(resolver.resolve('FIELD', 'FIELD-ID', null).status, 'CONTEXT_REQUIRED')
+  assert.equal(resolver.resolve('API_OPERATION', 'login', null).status, 'CONTEXT_REQUIRED')
+})
