@@ -230,10 +230,17 @@
       "nullable": false,
       "classification": "CONCURRENCY_METADATA",
       "lifecycle": "monotonic_cas"
+    },
+    "idempotencyKeyDigest": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-IDEMPOTENCY-KEY-DIGEST",
+      "type": "text",
+      "nullable": false,
+      "classification": "IDEMPOTENCY_SECRET_DERIVED_MATERIAL",
+      "lifecycle": "immutable"
     }
   },
   "invariants": [
-    "One finance order maps to at most one gift record; gift issuance is idempotent against the order reference.",
+    "One finance order maps to at most one gift record; gift issuance is idempotent against the order reference. A sender may buy multiple gifts for the same plan using distinct idempotency keys.",
     "The sender subject is derived from the authenticated W02 principal and immutable.",
     "The order and payment references are opaque cross-domain references; D1-01 owns no finance facts and has no cross-database foreign key.",
     "The raw claim token is returned once and is never persisted; only a one-way/keyed digest and token version/key identifier are stored.",
@@ -242,7 +249,8 @@
     "Claim and Grant fulfillment are recoverable through a durable same-D1-01 outbox/reconciliation record; retries cannot create a second Grant.",
     "The claim deadline is 30 days after verified payment; membership effective time is claim time and expiry is exactly one MONTHLY or YEARLY interval later.",
     "Refund and chargeback facts are sourced from D1-04; reconciliation may affect only the exact gift and its exact Grant.",
-    "Lifecycle events are append-only; every accepted mutable transition increments version exactly once."
+    "Lifecycle events are append-only; every accepted mutable transition increments version exactly once.",
+    "Creation idempotency is keyed by sender plus a one-way digest of the idempotency key; idempotencyFingerprint stores canonical request content and is compared on replay but is not unique by itself."
   ],
   "lifecycle": {
     "create": "Create one PENDING_PAYMENT gift intent in D1-01 linked by opaque orderId to the D1-04 order; never create a sender Grant.",
