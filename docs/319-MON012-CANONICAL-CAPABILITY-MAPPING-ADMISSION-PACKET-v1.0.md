@@ -488,3 +488,10 @@ The purchase flow spans two independent authorities and cannot be implemented as
 The preferred order representation remains `MEMBERSHIP_PLAN` with an immutable `purchaseKind = GIFT_MEMBERSHIP` snapshot discriminator and gift policy version. This avoids a new D1-04 enum migration while requiring strict W07 parser/fulfillment/refund branching; ordinary membership purchases continue through the existing Subscription path.
 
 The PostgreSQL 18 verification plan has been expanded from 16 to 18 scenarios. PG18-17 covers finance-order-first crash recovery and exact replay across the D1-04/D1-01 boundary; PG18-18 covers a persisted gift intent with a lost HTTP response, token non-redisclosure and safe rotation. Both require independent transactions and isolated real PostgreSQL 18 databases/schemas. These scenarios remain `BLOCKED_NOT_RUN` until an executable rehearsal is implemented and run.
+
+
+## 29. Operation-policy semantic gate alignment — 2026-12-06
+
+A further review of `scripts/contract-semantic-ci.mjs` found that the existing semantic rule currently permits `auth.mode = state-machine` only with `stateMachine = account | content`, while every other auth mode requires `stateMachine = none`. The first extension proposal did not spell out the required semantic-CI change and assigned `stateMachine = gift` to permission-mode operations, which would fail the existing semantic gate even after the JSON Schema enum were extended.
+
+Corrected the proposal: gift create, claim and token rotation are state-machine operations (`auth.mode = state-machine`, `stateMachine = gift`); sender/recipient list and detail reads are permission operations with `stateMachine = none`. The extension now explicitly requires a governed semantic-CI change to admit `gift` as a state-machine classification while keeping read-only operations on `none`. Canonical permission IDs remain pending. This avoids pushing an internally inconsistent operation policy into OpenAPI.
