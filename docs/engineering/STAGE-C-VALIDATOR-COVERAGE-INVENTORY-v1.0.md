@@ -1,8 +1,8 @@
 # Stage C Validator Coverage Inventory v1.0
 
-Status: BASELINE INVENTORY (read-only; not a claim of end-to-end verification)
+Status: RECONCILED BASELINE (2026-12-06; read-only; not a claim of end-to-end verification)
 
-Branch: `docs/development-admission-dedup-governance`
+Branch: `main` at `f75aafbcf4680f10fc3b36deecd1eb7baf728234`
 Scope: existing repository validators and their declared evidence boundaries.
 
 ## Purpose
@@ -40,30 +40,40 @@ Before adding another cross-system validator, inventory the checks already prese
 
 - No single authoritative validator currently proves the complete chain:
   `Feature → governing contract → API operation → DTO/schema → entity/field → persistence → runtime handler → test → fresh evidence`.
-- Entity evidence validation checks reference presence and status consistency but does not validate every referenced file path or establish that a test assertion covers the entity behavior.
+- Entity evidence validation now resolves repository-relative implementation/schema/migration/Payload/extension references for records claiming `IMPLEMENTED` or `VERIFIED`; it rejects missing files, unsupported URI schemes and path traversal. HTTPS refs remain external locators and are not independently verified.
 - Feature/entity/persistence registry validation checks evidence-ref presence but does not resolve those refs or prove persistence behavior.
 - API/OpenAPI closure does not perform full YAML parsing or field-level DTO/entity schema comparison.
 - Code evidence inventory generation has heuristic classifications and must remain non-authoritative.
 - Cross-path semantic duplicate implementation detection is not currently established by these validators. Exact path overlap in the admission preflight remains advisory only.
 
+## Reconciled implementation already present on main
+
+The entity evidence resolver and four focused Node tests were delivered by PR #2484 and are wired into the existing Contract Admission capability-graph job. The validator checks repository-relative references for implementation-claiming records and preserves fail-closed status for retired credential/identity/session runtime claims. The existing workflow is reused; no new workflow or Worker was introduced.
+
+The resolver deliberately does not prove that a referenced file implements the claimed behavior, that a test asserts the behavior, or that an external HTTPS evidence item is current. File existence is only a prerequisite for evidence review, not behavioral verification.
+
 ## Safe next implementation boundary
 
-Do not add a new global validator yet. First, in a follow-up change:
+Do not add another global validator yet. The next Stage C increment should be a typed evidence-contract reconciliation, scoped to the existing registries and owning workflows:
 
-1. Add a small, deterministic evidence-reference resolver to the existing entity evidence gate (or extend an existing shared helper) to verify that repository-relative implementation, test and schema refs exist.
-2. Keep evidence types explicit; do not treat arbitrary source refs as tests.
-3. Fail closed only for records claiming `IMPLEMENTED` or `VERIFIED`; preserve legitimate `PROPOSED` / unresolved states.
-4. Do not claim behavioral coverage from file existence. Runtime proof remains a separately identified passing test/workflow artifact.
-5. Add focused fixture tests for valid refs, missing refs, archived refs, path traversal and status transitions.
-6. Wire the focused check only into the existing relevant contract/evidence workflow using path filters; do not trigger app/worker full CI or remote migration workflows.
+1. Inventory the actual evidence-reference fields and semantics in entity, feature/entity/persistence, API/evidence, DTO and migration registries before changing any schema.
+2. Define explicit evidence kinds (implementation source, test, schema, migration artifact, runtime CI run/artifact, external review) without reclassifying existing arbitrary source refs as tests.
+3. Identify one canonical owner for cross-registry evidence typing; extend existing validators rather than adding parallel validators.
+4. Keep file existence, test execution and runtime behavioral proof as separate states. A source path must never satisfy a test-evidence requirement.
+5. Preserve `BLOCKED` for retired/unproven credential, identity and session parity; do not promote status based on path similarity.
+6. Wire only into the existing owning contract workflow after proving path filters and dependencies; do not trigger app/worker full CI or remote migration workflows.
 
 ## Acceptance criteria for Stage C closure
 
-- The coverage map is reconciled against current `main` and its workflow path filters.
-- Every validator has a named owner, canonical inputs, exact scope and explicit non-claims.
-- Evidence references for records claiming implementation are resolvable and typed.
-- At least one focused fixture test proves the resolver's fail-closed behavior.
-- A current-head PR run passes the targeted check.
-- The remaining semantic-duplicate detection limitation is recorded rather than hidden or falsely marked complete.
+- [x] Coverage map reconciled against `main` and the current owning workflow definitions.
+- [x] Entity implementation evidence refs for `IMPLEMENTED` / `VERIFIED` records are checked for repository-local path resolution.
+- [x] Focused fixture tests cover valid references, missing references, path traversal and non-implementation states.
+- [x] The entity resolver is wired into the existing Contract Admission workflow without adding a new workflow.
+- [ ] Evidence references across feature/entity/persistence, API/DTO and migration registries have explicit, consistent evidence kinds.
+- [ ] A source reference cannot be mistaken for test or runtime evidence across all registries.
+- [ ] Runtime evidence points to a fresh, exact-commit passing workflow/test artifact where required.
+- [ ] The remaining semantic-duplicate detection limitation is recorded rather than hidden or falsely marked complete.
+
+Stage C is therefore **partially complete**, not closed. The first entity-reference-resolution slice is complete; cross-registry evidence typing and end-to-end behavioral proof remain open.
 
 No production resources, DDL, deployment, payment, entitlement or account mutations are authorized by this inventory.
