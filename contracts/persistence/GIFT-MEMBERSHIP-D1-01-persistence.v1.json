@@ -339,14 +339,17 @@
         "claim_expires_at equals verified payment time plus exactly 30 days.",
         "grant_id is unique when present and references the existing W07 Grant identity opaquely.",
         "No client may write state, amount, currency, payment reference, beneficiary or Grant fields.",
-        "RECONCILIATION_REQUIRED is not a lifecycle state; finance_reconciliation_status and grant_outbox_state carry their own reconciliation-required values, while reconciliation_reason records the bounded reason."
+        "RECONCILIATION_REQUIRED is not a lifecycle state; finance_reconciliation_status and grant_outbox_state carry their own reconciliation-required values, while reconciliation_reason records the bounded reason.",
+        "UNIQUE(sender_subject_id,idempotency_fingerprint) prevents duplicate gift creation for the same sender and canonical request fingerprint."
       ],
       "indexes": [
         "UNIQUE(order_id)",
         "UNIQUE(claim_token_digest) WHERE claim_token_digest IS NOT NULL",
         "(sender_subject_id,created_at DESC,gift_id)",
         "(state,claim_expires_at,gift_id)",
-        "(finance_reconciliation_status,updated_at,gift_id)"
+        "(finance_reconciliation_status,updated_at,gift_id)",
+        "UNIQUE(sender_subject_id,idempotency_fingerprint)",
+        "UNIQUE(grant_id) WHERE grant_id IS NOT NULL"
       ]
     },
     "membership_gift_events": {
@@ -403,6 +406,10 @@
         "INSERT only; UPDATE and DELETE are rejected by database trigger/policy.",
         "UNIQUE(gift_id,gift_version) prevents duplicate lifecycle versions.",
         "Never store raw token, full token URL or recipient private profile data."
+      ],
+      "indexes": [
+        "UNIQUE(gift_id,gift_version)",
+        "(gift_id,created_at,event_id)"
       ]
     },
     "membership_gift_grant_outbox": {
@@ -456,7 +463,12 @@
         "Outbox row is inserted in the same D1-01 transaction as the winning CLAIMED transition.",
         "W07 retries use stable gift source identity and existing createEntitlementGrant idempotency.",
         "No remote call is made while holding a D1-01 database transaction.",
-        "One outbox row per gift; terminal reconciliation does not create a second gift or Grant."
+        "One outbox row per gift; terminal reconciliation does not create a second gift or Grant.",
+        "UNIQUE(gift_id) guarantees at most one Grant fulfillment outbox row per gift."
+      ],
+      "indexes": [
+        "UNIQUE(gift_id)",
+        "(state,updated_at,outbox_id)"
       ]
     }
   },
