@@ -296,3 +296,30 @@ This section is the authoritative final implementation checkpoint for this workp
 **Production coupon checkout and client-surface release: BLOCKED pending admitted live tax authority and H5/PC acceptance.**
 
 This is a deliberate fail-closed release boundary, not an unfinished server implementation. No new Worker, Neon database, Queue, provider, Payload core change, or Better Auth core change was introduced.
+
+
+## 21. Post-merge reconciliation — 2026-12-06
+
+This section supersedes the earlier pre-merge wording in Sections 20 and the prior PR disposition, but does not widen production admission.
+
+### Merge fact
+- PR #2475 was merged into `main` at `aa881d0a40383d2e0266469d49b0b9d7b8d15fb4`.
+- The PR head before merge was `88b82d252555f8c32e8a48578033e3ba4ac94377`; the recorded exact-head PR workflow result was 37/37 successful.
+- The merge fact does not create independent review evidence: the PR had no submitted review or inline review threads at the last pre-merge check.
+
+### Corrected disposition
+- **W01/W07/W06/W08 coupon server lifecycle:** MERGED.
+- **APP order helper:** MERGED.
+- **H5/PC buyer coupon UI:** NOT IMPLEMENTED in PR #2475.
+- **APP/H5/PC cross-client E2E:** NOT ACCEPTED.
+- **Production tax authority:** NOT ADMITTED; production coupon checkout remains disabled.
+- **Production DDL, real payment/refund, deployment, market activation and cutover:** NOT AUTHORIZED.
+
+### Main-branch CI follow-up
+- The first post-merge Canonical OpenAPI RC Sync run (#499, run ID `47600911087`) synchronized the 249-operation surface in the checkout but failed when attempting a direct push to protected `main` (`GH006: Changes must be made through a pull request`).
+- PR #2477 attempted a PR-based automation path but the repository setting disallowed GitHub Actions from creating pull requests. That PR is merged; it is not considered the final workflow correction.
+- PR #2478 changes the workflow to a read-only drift check and changes the synchronizer to avoid rewriting a semantically identical operation-policy array merely because operation order differs. PR #2478 must pass workflow-definition validation and be merged before the workflow issue is considered closed.
+- The generated operation policy was compared by operation ID: 249 operations existed on both sides, with no added, removed or semantically changed operation definitions; the 1,114-line churn was ordering/serialization, not a new API surface.
+
+### Final 5B status
+**Server implementation is merged. Phase 5B is not fully closed for client release or production admission.** H5/PC UI, cross-client E2E, live tax authority and release admission remain explicit blockers. Do not enable production coupon checkout through a flag or environment shortcut.
