@@ -22,7 +22,7 @@ describe('v1 membership gift claim adapter',()=>{
  it('keeps one-time claim ownership and grant creation inside W07',()=>{
   expect(w07Index).toContain("'/commerce/membership-gifts/claim'")
   expect(w07Index).toContain('claimMembershipGift(getW07MembershipPostgresPool(runtimeEnv)')
-  expect(giftStore).toContain('status=\\'CLAIMED\\'')
+  expect(giftStore).toContain("status=\\'CLAIMED\\'")
   expect(giftStore).toContain("SET status=")
   expect(giftStore).toContain("INSERT INTO membership_gift_grant_outbox")
   expect(giftStore).toContain("sourceType:'GIFT_REDEMPTION'")
