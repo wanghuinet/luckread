@@ -191,8 +191,8 @@ export function buildEvidenceV1MigrationPlan(registry) {
       if (snapshot.kind === 'GITHUB_ACTIONS_ARTIFACT') {
         const artifact = provenance.artifact
         if (!artifact || artifact.provider !== 'GITHUB_ACTIONS' ||
-            !/^\\d+$/.test(artifact.artifactId || '') ||
-            !/^\\d+$/.test(artifact.workflowRunId || '') ||
+            !/^\d+$/.test(artifact.artifactId || '') ||
+            !/^\d+$/.test(artifact.workflowRunId || '') ||
             !/^[0-9a-f]{64}$/.test(artifact.sha256 || '') ||
             !isValidRfc3339DateTime(artifact.createdAt) ||
             !isValidRfc3339DateTime(artifact.expiresAt) ||
@@ -221,9 +221,9 @@ export function buildEvidenceV1MigrationPlan(registry) {
       }
       if (execution?.workflow) {
         const workflow = execution.workflow
-        if (!/^\\d+$/.test(workflow.runId || '') ||
+        if (!/^\d+$/.test(workflow.runId || '') ||
             !/^[0-9a-f]{40}$/.test(workflow.runHeadSha || '') ||
-            !/^\\d+$/.test(workflow.jobId || '') ||
+            !/^\d+$/.test(workflow.jobId || '') ||
             typeof workflow.jobName !== 'string' || workflow.jobName.trim() === '' ||
             !/^[0-9a-f]{40}$/.test(workflow.jobCheckoutSha || '') ||
             !['success', 'failure', 'cancelled', 'skipped', 'timed_out', 'action_required', 'neutral'].includes(workflow.jobConclusion)) {
