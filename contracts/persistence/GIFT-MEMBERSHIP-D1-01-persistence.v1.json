@@ -425,18 +425,32 @@
           "nullable": true,
           "indexed": false,
           "description": "Canonical request fingerprint used to distinguish exact replay from conflicting idempotency-key reuse."
+        },
+        "schema_version": {
+          "type": "TEXT",
+          "required": true,
+          "nullable": false,
+          "description": "Immutable event schema version, currently 1.0.0."
+        },
+        "payload_json": {
+          "type": "JSONB",
+          "required": true,
+          "nullable": false,
+          "description": "Bounded immutable allowlisted event payload; never includes raw token, token digest/key material, private recipient profile or payment credentials."
         }
       },
       "constraints": [
         "INSERT only; UPDATE and DELETE are rejected by database trigger/policy.",
         "UNIQUE(gift_id,gift_version) prevents duplicate lifecycle versions.",
         "Never store raw token, full token URL or recipient private profile data.",
-        "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL; same digest and same request_fingerprint replays, conflicting fingerprint rejects."
+        "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL; same digest and same request_fingerprint replays, conflicting fingerprint rejects.",
+        "payload_json is validated against the event-specific schema and contains only the allowlisted opaque references, state/version and timestamps; raw claim token, token digest, token key material, payment credentials and private profile fields are forbidden."
       ],
       "indexes": [
         "UNIQUE(gift_id,gift_version)",
         "(gift_id,created_at,event_id)",
-        "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL"
+        "UNIQUE(gift_id,event_type,actor_subject_id,idempotency_key_digest) WHERE idempotency_key_digest IS NOT NULL",
+        "GIN(payload_json) is NOT REQUIRED; event history is read by gift_id and gift_version, not ad-hoc JSON search."
       ]
     },
     "membership_gift_grant_outbox": {
