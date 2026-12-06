@@ -542,3 +542,8 @@ The state machine and W06 audit binding now state this ordering explicitly. This
 ## 34. PostgreSQL 18 verification plan now covers 20 scenarios — 2026-12-06
 
 Added PG18-20 for the W07-commit/W06-audit-outage window: gift CAS/event commits with deterministic audit event ID, no public success or raw token disclosure while W06 is unavailable, same-ID audit replay, claim outbox blocked until the receipt is confirmed, and exactly one Grant after recovery. The verification plan now contains 20 scenarios (PG18-01 through PG18-20); it remains `PLAN_ONLY_NOT_EXECUTED` / `BLOCKED_NOT_RUN` until the disposable PostgreSQL 18 rehearsal is implemented and executed.
+
+
+## 35. Append-only event payload persistence completeness — 2026-12-06
+
+The initial `membership_gift_events` persistence proposal stored event identity, type, state/version, actor, audit reference and timestamp, but omitted the event-specific payload fields declared by the domain event proposal (for example opaque finance references, token version, Grant outbox reference and reconciliation reason). The persistence contract now includes immutable `schema_version` and bounded `payload_json` columns, with event-specific schema validation and explicit secret/privacy exclusions. No GIN index is added; event history is queried by gift ID/version, not arbitrary JSON search. This keeps the event stream genuinely replayable and auditable without expanding database query cost.
