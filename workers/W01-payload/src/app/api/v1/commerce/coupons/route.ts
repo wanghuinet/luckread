@@ -15,7 +15,7 @@ const errorResponse = (status: number, code: string, message: string) =>
 async function authorizeCouponPermission(
   request: Request,
   principalUserId: string,
-  action: 'coupon.create.own',
+  action: 'coupon.create.own' | 'coupon.read.own',
 ): Promise<Response | null> {
   const headers = new Headers(request.headers)
   headers.delete('host')
@@ -176,7 +176,7 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
-    const denied = await authorizeCouponPermission(request, principal.userId, 'coupon.create.own')
+    const denied = await authorizeCouponPermission(request, principal.userId, 'coupon.read.own')
     if (denied) return denied
     const creatorId = await resolveActiveCreatorId(request)
     if (creatorId instanceof Response) return creatorId
