@@ -58,6 +58,12 @@ export async function confirmMembershipGiftPayment(pool:W07WebhookPostgresPool,i
   const fp=await fingerprint([input.giftId,'PAYMENT_CONFIRMED'])
   const replay=await c.query<{request_fingerprint:string}>('SELECT request_fingerprint FROM membership_gift_events WHERE gift_id=$1 AND idempotency_key=$2',[input.giftId,input.idempotencyKey])
   if(replay.rows[0]){if(replay.rows[0].request_fingerprint!==fp)throw new GiftMembershipStoreError('CONFLICT',409);await c.query('COMMIT');tx=false;return}
+  // A refund webhook may win the race with the payment-success webhook.
+  // Once refund reconciliation has started or completed, a late payment event
+  // must not resurrect the gift or turn an already-refunded payment into retries.
+  if(g.status==='REFUND_PENDING'||g.status==='REFUNDED'){
+   await c.query('COMMIT');tx=false;return
+  }
   if(g.status!=='PENDING_PAYMENT')throw new GiftMembershipStoreError('CONFLICT',409)
   const next=await c.query('UPDATE membership_gifts SET status=\'READY\',version=version+1,updated_at=$1::timestamptz WHERE gift_id=$2 AND version=$3 RETURNING gift_id',[input.now,input.giftId,currentVersion])
   if(next.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
