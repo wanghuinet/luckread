@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/events/MON-012-gift-membership-audit-binding.v1.json",
+  "title": "MON-012 Gift Membership W06 Audit Binding Candidate",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_W06_ACTION_CATALOG_BOUND",
+  "featureId": "MON-012",
+  "owner": "W06",
+  "sourceRefs": [
+    "contracts/events/MON-012-gift-membership-event-proposal.v1.json",
+    "contracts/schemas/common/audit-event.json",
+    "workers/W06-governance/src/audit-event.ts",
+    "workers/W06-governance/src/audit-event-store.ts",
+    "workers/W06-governance/src/audit-event-store-postgres.ts",
+    "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md"
+  ],
+  "authority": {
+    "publicEntry": "W01",
+    "principalAuthority": "W02 verified session",
+    "lifecycleAuthority": "W07",
+    "auditAuthority": {
+      "worker": "W06",
+      "entity": "AuditEvent",
+      "database": "D1-03",
+      "writer": "W06"
+    }
+  },
+  "actions": [
+    {
+      "action": "membership.gift.created",
+      "targetType": "GiftMembership",
+      "actor": "server-derived verified sender",
+      "trigger": "W07 durably creates pending gift intent; record contains no raw claim token."
+    },
+    {
+      "action": "membership.gift.issued",
+      "targetType": "GiftMembership",
+      "actor": "system",
+      "trigger": "W07 verifies D1-04 paid order/payment evidence and durably issues the gift."
+    },
+    {
+      "action": "membership.gift.claimed",
+      "targetType": "GiftMembership",
+      "actor": "server-derived verified recipient",
+      "trigger": "W07 commits the unique claim winner and Grant outbox atomically."
+    },
+    {
+      "action": "membership.gift.claim_token_rotated",
+      "targetType": "GiftMembership",
+      "actor": "server-derived verified sender",
+      "trigger": "W07 atomically invalidates the previous token digest and creates a replacement digest."
+    },
+    {
+      "action": "membership.gift.expired",
+      "targetType": "GiftMembership",
+      "actor": "system",
+      "trigger": "W07 expires an unclaimed gift using database time."
+    },
+    {
+      "action": "membership.gift.refunded",
+      "targetType": "GiftMembership",
+      "actor": "system",
+      "trigger": "W07 reconciles D1-04 authoritative refund/chargeback evidence before any claim."
+    },
+    {
+      "action": "membership.gift.revoked",
+      "targetType": "GiftMembership",
+      "actor": "system",
+      "trigger": "W07 confirms exact source-scoped Grant revocation after a post-claim refund/chargeback."
+    }
+  ],
+  "payloadPolicy": {
+    "beforeAllowedFields": [
+      "state",
+      "version",
+      "claimExpiresAt"
+    ],
+    "afterAllowedFields": [
+      "state",
+      "version",
+      "issuedAt",
+      "claimedAt",
+      "expiredAt",
+      "grantId",
+      "reconciliationReference"
+    ],
+    "forbiddenFields": [
+      "rawClaimToken",
+      "claimTokenDigest",
+      "claimTokenKeyId",
+      "paymentCredentials",
+      "fullFinancePayload",
+      "beneficiaryPrivateProfile",
+      "sessionToken",
+      "cookie"
+    ],
+    "actorAndTargetServerDerived": true,
+    "reasonCodeOnly": true
+  },
+  "receiptRequirements": {
+    "durableW06AcknowledgementRequiredBeforePublicMutationSuccess": true,
+    "matchFields": [
+      "eventId",
+      "action",
+      "targetType",
+      "targetId"
+    ],
+    "duplicateEventIdMustResolveToSameLogicalActionAndTarget": true,
+    "auditFailureBehavior": "FAIL_CLOSED",
+    "noSuccessResponseBeforeReceipt": true
+  },
+  "delivery": {
+    "mode": "EXISTING_W06_AUDIT_EVENT_STORE_ONLY",
+    "newQueueAllowed": false,
+    "newAuditTableAllowed": false,
+    "appendOnly": true
+  },
+  "verificationRequirements": [
+    "W06 action/target allowlist admission",
+    "W01 mutation response is gated on matching durable W06 receipt",
+    "actor and target cannot be spoofed by client-supplied fields",
+    "duplicate event ID with same content is idempotently reconciled",
+    "duplicate event ID with different action or target is rejected",
+    "audit storage failure never produces a successful public mutation response",
+    "secret and token redaction tests",
+    "same-commit W01/W06 integration evidence"
+  ],
+  "nonGoals": [
+    "Does not claim any action has been admitted to a canonical W06 allowlist",
+    "Does not create a new queue, table, Worker or service binding",
+    "Does not authorize runtime or production audit writes"
+  ]
+}
