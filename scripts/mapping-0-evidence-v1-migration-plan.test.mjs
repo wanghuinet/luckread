@@ -1,0 +1,84 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { buildEvidenceV1MigrationPlan } from './mapping-0-evidence-v1-migration-plan.mjs'
+
+const base = (overrides = {}) => ({
+  evidenceId: 'EVD-TEST-001',
+  type: 'INTEGRATION_TEST',
+  claimId: 'AUTH-001::TEST',
+  subjectType: 'FEATURE',
+  subjectId: 'AUTH-001',
+  source: 'Node test',
+  sourceRef: 'scripts/example.test.mjs',
+  commitSha: 'a'.repeat(40),
+  timestamp: '2026-12-06T00:00:00.000Z',
+  producer: 'node:test',
+  result: 'PASS',
+  status: 'CREATED',
+  ...overrides,
+})
+const registry = (records) => ({ version: '1.0', status: 'NOT_GREEN', records })
+
+test('keeps test evidence quarantined when v2 assertions are absent', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([base()]))
+  assert.equal(plan.records[0].candidateEvidenceKind, 'INTEGRATION_TEST')
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+  assert.deepEqual(plan.records[0].reasonCodes, ['V2_TEST_ASSERTIONS_MISSING'])
+  assert.equal(plan.v2RecordsCreated, 0)
+})
+
+test('does not infer deployment environment or assertions', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([base({ type: 'DEPLOYMENT' })]))
+  assert.equal(plan.records[0].candidateEvidenceKind, 'DEPLOYMENT')
+  assert.deepEqual(plan.records[0].reasonCodes, [
+    'V2_RUNTIME_ENVIRONMENT_MISSING',
+    'V2_RUNTIME_ASSERTIONS_MISSING',
+  ])
+})
+
+test('quarantines SECURITY and DOCUMENT instead of guessing a v2 kind', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({ evidenceId: 'EVD-SECURITY', type: 'SECURITY' }),
+    base({ evidenceId: 'EVD-DOCUMENT', type: 'DOCUMENT' }),
+  ]))
+  assert.deepEqual(plan.records.map((record) => record.candidateEvidenceKind), [null, null])
+  assert.ok(plan.records.every((record) =>
+    record.reasonCodes.includes('LEGACY_TYPE_HAS_NO_DETERMINISTIC_V2_MAPPING')
+  ))
+})
+
+test('preserves every source field, value, and historical lifecycle state', () => {
+  const source = base({
+    status: 'SUPERSEDED',
+    result: 'FAIL',
+    note: 'Historical failure retained verbatim',
+    validUntil: '2026-01-01T00:00:00.000Z',
+    checkId: 'historical-check',
+    workflowRef: 'https://example.invalid/run/1',
+  })
+  const before = JSON.stringify(source)
+  const plan = buildEvidenceV1MigrationPlan(registry([source]))
+  assert.equal(JSON.stringify(source), before)
+  assert.deepEqual(plan.records[0].sourceRecord, source)
+  assert.deepEqual(plan.records[0].sourceRecordKeySet, Object.keys(source).sort())
+  assert.equal(plan.records[0].sourceRecordSha256.length, 64)
+  assert.equal(plan.records[0].sourceRecord.status, 'SUPERSEDED')
+  assert.equal(plan.records[0].sourceRecord.result, 'FAIL')
+  assert.equal(plan.acceptance.everySourceRecordSnapshotted, true)
+})
+
+test('marks a record review-required only when all v2 structural prerequisites exist', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({ assertions: ['assertion exists'] }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'REVIEW_REQUIRED')
+  assert.deepEqual(plan.records[0].reasonCodes, [])
+  assert.equal(plan.acceptance.eligibleForAutomaticMigration, 0)
+  assert.equal(plan.automaticPromotionPerformed, false)
+})
+
+test('rejects duplicate IDs and malformed registries', () => {
+  assert.throws(() => buildEvidenceV1MigrationPlan(registry([base(), base()])), /duplicate evidenceId/)
+  assert.throws(() => buildEvidenceV1MigrationPlan({ version: '2.0', records: [] }), /version/)
+  assert.throws(() => buildEvidenceV1MigrationPlan({ version: '1.0', records: null }), /records/)
+})
