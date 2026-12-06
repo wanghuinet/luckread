@@ -448,3 +448,12 @@ Therefore Phase 5C must add explicit W07 gift issue and gift-specific refund/cha
 The mapping preserves the existing split authority: finance facts in D1-04, gift lifecycle and claim/outbox in D1-01, no cross-database transaction. Gift issue/revoke require idempotent recovery beyond merely assuming the provider will retry. PostgreSQL 18 concurrency and crash-recovery proof remains mandatory.
 
 **Disposition unchanged:** source reuse boundaries are now documented; no W07 runtime code or DDL was changed; MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains `FALSE`.
+
+
+## 25. Canonical event registry and W06 route evidence — 2026-12-06
+
+The repository's executable canonical domain-event registration input is `contracts/events/domain-completion.v1.json`, validated by `scripts/contract-ci.mjs`. It currently contains existing domain events and AUTH-007 MFA events, but no MON-012 gift events. The membership naming convention is documented in `docs/112-MEMBERSHIP-EVENT-CONTRACT-v1.0.md`. Therefore, MON-012 `membership.gift.*` names are correctly aligned candidates but remain unregistered; event catalog owner admission and an explicit domain-completion registry change are required before runtime.
+
+W06 source inspection also confirms a route-per-action-family pattern rather than a generic arbitrary-action endpoint: existing private endpoints include `membership-plan-created`, `commerce-order-created`, `coupon-operation`, `subscription-trial-*` and `admin-complimentary-grant-requested`. Each route validates its own body and fixes action/target semantics before appending to the existing AuditEvent store. The MON-012 audit binding now proposes one strict W07-only `POST /internal/audit-events/gift-membership-operation` route with a closed seven-operation allowlist, fixed target type, W07-derived actor, no client actor/beneficiary override and exact replay conflict semantics. This route is not implemented; it is the correct planned admission surface, not a claim that W06 currently accepts gift actions.
+
+The API evidence gate now references both `domain-completion.v1.json` and the operation-policy extension proposal. All evidence statuses remain pending until the canonical registry/policy owners approve the change and same-commit runtime tests verify the actual route and durable receipt.
