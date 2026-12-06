@@ -470,3 +470,12 @@ A cross-check found a pre-existing inconsistency that affects the gift purchase 
 The route and feature-action registry agree with the semantic operation; the transport contract is the outlier. The MON-012 permission proposal therefore continues to require `order.create` for the finance order leg and explicitly does not treat `order.read` as purchase authorization. This finding should be corrected in the canonical transport binding under the PAY-002/transport contract owner, with its existing contract tests updated. Do not copy the erroneous `order.read` value into the gift API policy.
 
 This is a pre-existing contract drift, not a gift runtime code change. Add it to the admission checklist because gift purchase must not inherit a contradictory authorization contract.
+
+
+## 27. Gift order-line taxonomy optimization — 2026-12-06
+
+The first payment integration note suggested a distinct `MEMBERSHIP_GIFT` OrderLine item type. A deeper schema review showed that this would require a new D1-04 item_type constraint migration and updates across the OrderLine entity/persistence/schema lineage. The existing `DIGITAL_GOOD` enum is not a ready shortcut: W07's resolver does not resolve it and paid-order fulfillment currently treats it as not applicable.
+
+The preferred candidate is now to retain `item_type = MEMBERSHIP_PLAN` and add an immutable, strictly validated `purchaseKind = GIFT_MEMBERSHIP` discriminator plus a gift policy version to the order-line snapshot. The gift-specific public API selects this semantic; W07 payment fulfilment and refund/dispute reconciliation branch on the discriminator before the ordinary subscription path. This preserves the existing plan catalog and D1-04 schema while preventing accidental sender Subscription/Grant creation. W07 must reject unknown purchaseKind values and must not infer gift mode from client-supplied fields.
+
+This is a lower-migration candidate, not an approved schema change. The order snapshot parser, order-item resolver/DTO path, paid fulfilment, refund/dispute reconciliation and PostgreSQL 18 integration tests must all be updated together after W07/commerce owner approval. The detailed correction is in `contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md` §8.
