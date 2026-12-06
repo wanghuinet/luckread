@@ -70,6 +70,7 @@ test('keeps test evidence quarantined when v2 assertions are absent', () => {
     'V2_TEST_ASSERTIONS_MISSING',
     'V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING',
     'V2_TESTED_SOURCE_COMMIT_SHA_MISSING',
+    'V2_ENVIRONMENT_CLASS_MISSING',
     'V2_ASSERTION_OUTPUT_EVIDENCE_MISSING',
   ])
   assert.equal(plan.v2RecordsCreated, 0)
