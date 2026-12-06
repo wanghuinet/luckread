@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/evidence/mon-012-gift-membership-api-proposal-gate.v1.json",
+  "title": "MON-012 Gift Membership API Contract Admission Gate",
+  "version": "1.0.0",
+  "contract": "contracts/api/gift-membership-api-proposal.v1.json",
+  "requiredEvidence": [
+    {
+      "id": "API-OPENAPI-01",
+      "requirement": "Review and bind the six proposed sender/recipient operations to canonical OpenAPI paths, operationIds, request/response schemas and error responses.",
+      "status": "PENDING"
+    },
+    {
+      "id": "API-INVENTORY-01",
+      "requirement": "Reconcile admitted public operations into the subscription_entitlement_payment API inventory domain without claiming runtime availability.",
+      "status": "PENDING"
+    },
+    {
+      "id": "AUTH-PRINCIPAL-01",
+      "requirement": "Prove W02 authenticated principal binding, sender-self and recipient-self ownership checks, and reject client-supplied subject identifiers.",
+      "status": "PENDING"
+    },
+    {
+      "id": "AUTHZ-PERMISSION-01",
+      "requirement": "Admit canonical permission identifiers and test deny-by-default behavior for create, read, rotate and claim operations.",
+      "status": "PENDING"
+    },
+    {
+      "id": "STATE-CLAIM-01",
+      "requirement": "Prove single-winner atomic claim, same-recipient idempotent replay, sender-self-claim denial and terminal-state behavior against PostgreSQL 18.",
+      "status": "PENDING"
+    },
+    {
+      "id": "TOKEN-SECURITY-01",
+      "requirement": "Prove high-entropy claim token generation, digest-only persistence, one-time return, atomic rotation and no token leakage to logs, traces, audit or notifications.",
+      "status": "PENDING"
+    },
+    {
+      "id": "ANTIABUSE-01",
+      "requirement": "Define and test account, endpoint, gift and global throttling; enumeration resistance; abuse response and recovery policy.",
+      "status": "PENDING"
+    },
+    {
+      "id": "FINANCE-BOUNDARY-01",
+      "requirement": "Prove D1-04 remains authoritative for order/payment/refund facts and D1-01 has no cross-database transaction or financial fact duplication.",
+      "status": "PENDING"
+    },
+    {
+      "id": "AUDIT-NOTIFY-01",
+      "requirement": "Prove W06 audit acknowledgement for protected mutations and W10 best-effort notification without lifecycle rollback.",
+      "status": "PENDING"
+    },
+    {
+      "id": "E2E-RECOVERY-01",
+      "requirement": "Pass concurrent purchase/claim, payment callback replay, crash recovery, outbox replay, expiry and refund/revoke reconciliation integration and security E2E tests.",
+      "status": "PENDING"
+    }
+  ],
+  "status": "BLOCKED_ON_CANONICAL_OPENAPI_ALIGNMENT"
+}
