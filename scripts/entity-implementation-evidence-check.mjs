@@ -45,7 +45,7 @@ function validateRef(entityId, field, ref) {
     errors.push(`${entityId}: ${field} contains an unsupported reference: ${ref}`);
     return;
   }
-  const normalized = path.posix.normalize(ref.replaceAll('\\\\', '/'));
+  const normalized = path.posix.normalize(ref.replaceAll('\\', '/'));
   if (normalized === '..' || normalized.startsWith('../') || normalized.startsWith('/')) {
     errors.push(`${entityId}: ${field} path escapes repository: ${ref}`);
     return;
