@@ -6434,6 +6434,171 @@ paths:
         default:
           description: Discovery-only operation; detailed response contract remains to be closed.
 
+  /commerce/coupons:
+    post:
+      tags: [Commerce]
+      summary: Create a creator-owned coupon
+      operationId: createOwnCoupon
+      description: Requires coupon.create.own. The server issues a high-entropy code once; only its SHA-256 digest is stored. Exact replay does not reveal the code again.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 256 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CouponDefinitionInput' }
+      responses:
+        '201':
+          description: Coupon created in DRAFT state; the code is returned once.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
+        '400': { $ref: '#/components/responses/ClientError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /commerce/coupons/{couponId}:
+    get:
+      tags: [Commerce]
+      summary: Read a creator-owned coupon
+      operationId: getOwnCoupon
+      description: Requires coupon.read.own. The one-time coupon code is never returned by read operations.
+      parameters:
+        - name: couponId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
+      responses:
+        '200':
+          description: Current immutable coupon definition version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+    patch:
+      tags: [Commerce]
+      summary: Revise a creator-owned coupon
+      operationId: reviseOwnCoupon
+      description: Requires coupon.update.own. Revisions append a new immutable coupon version while retaining the same code digest.
+      parameters:
+        - name: couponId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 256 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CouponRevisionRequest' }
+      responses:
+        '200':
+          description: New immutable coupon version.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
+        '400': { $ref: '#/components/responses/ClientError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /commerce/coupons/{couponId}/publish:
+    post:
+      tags: [Commerce]
+      summary: Publish a creator-owned coupon
+      operationId: publishOwnCoupon
+      description: Requires coupon.publish.own and a matching definition version.
+      parameters:
+        - name: couponId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 256 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CouponLifecycleRequest' }
+      responses:
+        '200':
+          description: Coupon published.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
+        '400': { $ref: '#/components/responses/ClientError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /commerce/coupons/{couponId}/suspend:
+    post:
+      tags: [Commerce]
+      summary: Suspend a creator-owned coupon
+      operationId: suspendOwnCoupon
+      description: Requires coupon.suspend.own and a matching definition version.
+      parameters:
+        - name: couponId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 256 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CouponLifecycleRequest' }
+      responses:
+        '200':
+          description: Coupon suspended.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
+        '400': { $ref: '#/components/responses/ClientError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /commerce/coupons/{couponId}/revoke:
+    post:
+      tags: [Commerce]
+      summary: Revoke a creator-owned coupon
+      operationId: revokeOwnCoupon
+      description: Requires coupon.revoke.own. Revocation is terminal and never restores redemptions.
+      parameters:
+        - name: couponId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 256 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CouponLifecycleRequest' }
+      responses:
+        '200':
+          description: Coupon revoked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CouponDefinitionEnvelope' }
+        '400': { $ref: '#/components/responses/ClientError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 components:
   securitySchemes:
     bearerAuth:
@@ -6568,6 +6733,82 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorResponse' }
   schemas:
+    CouponDefinitionInput:
+      type: object
+      additionalProperties: false
+      required: [productType, scopeRef, currency, discount, minimumSubtotalMinor, maximumRedemptions, perBuyerLimit, eligibleBuyerRules, refundPolicy, startsAt, endsAt]
+      properties:
+        productType: { type: string, enum: [MEMBERSHIP_PLAN, SINGLE_ARTICLE] }
+        scopeRef: { type: string, minLength: 1, maxLength: 256 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        discount:
+          oneOf:
+            - type: object
+              additionalProperties: false
+              required: [method, amountMinor]
+              properties:
+                method: { type: string, const: FIXED_AMOUNT }
+                amountMinor: { type: integer, minimum: 1, maximum: 9007199254740991 }
+            - type: object
+              additionalProperties: false
+              required: [method, basisPoints]
+              properties:
+                method: { type: string, const: PERCENT_BPS }
+                basisPoints: { type: integer, minimum: 1, maximum: 9999 }
+        minimumSubtotalMinor: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        maximumRedemptions: { type: [integer, 'null'], minimum: 1 }
+        perBuyerLimit: { type: integer, minimum: 1, maximum: 10000 }
+        eligibleBuyerRules:
+          type: object
+          additionalProperties: false
+          description: v1 supports an empty rules object only; unsupported targeting rules fail closed.
+        refundPolicy: { type: string, const: NO_RESTORE }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+    CouponRevisionRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, definition]
+      properties:
+        expectedVersion: { type: integer, minimum: 1 }
+        definition: { $ref: '#/components/schemas/CouponDefinitionInput' }
+    CouponLifecycleRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion: { type: integer, minimum: 1 }
+    CouponDefinitionEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, requestId]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [couponId, issuerType, issuerId, version, definitionVersion, status, productType, scopeRef, currency, discountMethod, discountValue, minimumSubtotalMinor, maximumRedemptions, perBuyerLimit, startsAt, endsAt, refundPolicy, code, codeAvailableOnce, replayed]
+          properties:
+            couponId: { type: string, pattern: '^cpc_[a-f0-9]{32}$' }
+            issuerType: { type: string, enum: [CREATOR, PLATFORM] }
+            issuerId: { type: string, minLength: 1, maxLength: 256 }
+            version: { type: integer, minimum: 1 }
+            definitionVersion: { type: integer, minimum: 1 }
+            status: { type: string, enum: [DRAFT, PUBLISHED, SUSPENDED, EXPIRED, REVOKED] }
+            productType: { type: string, enum: [MEMBERSHIP_PLAN, SINGLE_ARTICLE] }
+            scopeRef: { type: string, minLength: 1, maxLength: 256 }
+            currency: { type: string, pattern: '^[A-Z]{3}$' }
+            discountMethod: { type: string, enum: [FIXED_AMOUNT, PERCENT_BPS] }
+            discountValue: { type: integer, minimum: 1 }
+            minimumSubtotalMinor: { type: integer, minimum: 0 }
+            maximumRedemptions: { type: [integer, 'null'], minimum: 1 }
+            perBuyerLimit: { type: integer, minimum: 1 }
+            startsAt: { type: string, format: date-time }
+            endsAt: { type: string, format: date-time }
+            refundPolicy: { type: string, const: NO_RESTORE }
+            code: { type: [string, 'null'], pattern: '^LR[A-F0-9]{48}$', writeOnly: true }
+            codeAvailableOnce: { type: boolean }
+            replayed: { type: boolean }
+        requestId: { type: string, minLength: 1 }
     SubscriptionTrialTermsResponse:
       type: object
       additionalProperties: false
