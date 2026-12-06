@@ -457,3 +457,16 @@ The repository's executable canonical domain-event registration input is `contra
 W06 source inspection also confirms a route-per-action-family pattern rather than a generic arbitrary-action endpoint: existing private endpoints include `membership-plan-created`, `commerce-order-created`, `coupon-operation`, `subscription-trial-*` and `admin-complimentary-grant-requested`. Each route validates its own body and fixes action/target semantics before appending to the existing AuditEvent store. The MON-012 audit binding now proposes one strict W07-only `POST /internal/audit-events/gift-membership-operation` route with a closed seven-operation allowlist, fixed target type, W07-derived actor, no client actor/beneficiary override and exact replay conflict semantics. This route is not implemented; it is the correct planned admission surface, not a claim that W06 currently accepts gift actions.
 
 The API evidence gate now references both `domain-completion.v1.json` and the operation-policy extension proposal. All evidence statuses remain pending until the canonical registry/policy owners approve the change and same-commit runtime tests verify the actual route and durable receipt.
+
+
+## 26. Existing commerce-order permission contract inconsistency — 2026-12-06
+
+A cross-check found a pre-existing inconsistency that affects the gift purchase path:
+
+- `workers/W01-payload/src/app/api/v1/commerce/orders/route.ts` enforces W08 `order.create` before calling W07.
+- `contracts/authz/feature-action-permission-registry.v1.json` maps PAY-002 `createCommerceOrder` to `order.create`.
+- `contracts/transport/W01-W07-membership-commerce-http-binding.v1.json` currently declares `permission: order.read` for `createCommerceOrder`.
+
+The route and feature-action registry agree with the semantic operation; the transport contract is the outlier. The MON-012 permission proposal therefore continues to require `order.create` for the finance order leg and explicitly does not treat `order.read` as purchase authorization. This finding should be corrected in the canonical transport binding under the PAY-002/transport contract owner, with its existing contract tests updated. Do not copy the erroneous `order.read` value into the gift API policy.
+
+This is a pre-existing contract drift, not a gift runtime code change. Add it to the admission checklist because gift purchase must not inherit a contradictory authorization contract.
