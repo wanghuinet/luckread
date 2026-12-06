@@ -1,0 +1,105 @@
+name: Development Admission Preflight
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: development-admission-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  admission-preflight:
+    name: Lightweight admission and overlap check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check admission record and report overlapping work
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const current = context.payload.pull_request;
+            const prNumber = current.number;
+            const changed = await github.paginate(github.rest.pulls.listFiles, {
+              owner, repo, pull_number: prNumber, per_page: 100
+            });
+            const paths = changed.map(f => f.filename);
+            const implementationRoots = /^(app|workers|contracts|packages|server|migrations|db|src)\//;
+            const implementationFiles = paths.filter(p => implementationRoots.test(p));
+            const body = current.body || '';
+
+            core.info(`PR #${prNumber}: base=${current.base.sha} head=${current.head.sha}`);
+            core.info(`Changed paths (${paths.length}):\n${paths.map(p => '- ' + p).join('\n') || '(none)'}`);
+
+            if (implementationFiles.length) {
+              const required = [
+                'Canonical feature/capability ID:',
+                'Governing contract:',
+                'Admission outcome:',
+                'Main SHA inspected:',
+                'Existing implementation found:',
+                'Open or recently merged PRs reviewed:',
+                'Canonical implementation owner:',
+                'Exact intended source paths:',
+                'Tests and validators added/updated:'
+              ];
+              const missing = required.filter(label => {
+                const line = body.split('\n').find(x => x.trimStart().startsWith('- ' + label));
+                return !line || !line.slice(line.indexOf(label) + label.length).trim() ||
+                  /^(-|n\/a|todo|tbd|\[.*\])$/i.test(line.slice(line.indexOf(label) + label.length).trim());
+              });
+              if (missing.length) {
+                core.setFailed('Implementation PR is missing admission fields:\n' + missing.map(x => '- ' + x).join('\n'));
+                return;
+              }
+            } else {
+              core.info('Documentation/config-only change: implementation admission fields are not enforced.');
+            }
+
+            const currentSet = new Set(implementationFiles);
+            const openResponse = await github.rest.pulls.list({
+              owner, repo, state: 'open', per_page: 20, sort: 'updated', direction: 'desc'
+            });
+            const closedResponse = await github.rest.pulls.list({
+              owner, repo, state: 'closed', per_page: 20, sort: 'updated', direction: 'desc'
+            });
+            const open = openResponse.data;
+            const closed = closedResponse.data;
+            const cutoff = Date.now() - 14 * 24 * 60 * 60 * 1000;
+            const recentMerged = closed.filter(p => p.merged_at && Date.parse(p.merged_at) >= cutoff);
+            // Reserve equal slots for active and recently merged work so a busy
+            // open-PR queue cannot crowd all merged evidence out of the sample.
+            const candidates = [
+              ...open.filter(p => p.number !== prNumber).slice(0, 10),
+              ...recentMerged.slice(0, 10)
+            ];
+
+            const overlaps = [];
+            for (const other of candidates) {
+              const filesResponse = await github.rest.pulls.listFiles({
+                owner, repo, pull_number: other.number, per_page: 100
+              });
+              const shared = filesResponse.data.map(f => f.filename).filter(p => currentSet.has(p));
+              if (shared.length) overlaps.push({
+                number: other.number, title: other.title, state: other.state,
+                url: other.html_url, paths: shared
+              });
+            }
+
+            if (overlaps.length) {
+              await core.summary.addHeading('Changed-path overlap — human review required');
+              for (const item of overlaps) {
+                await core.summary.addRaw(`- PR #${item.number} (${item.state}): ${item.title}\n  ${item.url}\n  Shared paths: ${item.paths.join(', ')}\n`);
+                core.warning(`Path overlap with PR #${item.number}: ${item.paths.join(', ')}. Path overlap is advisory, not an automatic failure.`);
+              }
+            } else {
+              await core.summary.addRaw('No exact changed-path overlap found in the sampled open PRs and merged PRs from the last 14 days.\n');
+            }
+
+            await core.summary.addRaw(`\nChecked base SHA: ${current.base.sha}\nChecked head SHA: ${current.head.sha}\nChanged implementation files: ${implementationFiles.length}\nCompared PR candidates: ${candidates.length}\n`);
+            await core.summary.write();
