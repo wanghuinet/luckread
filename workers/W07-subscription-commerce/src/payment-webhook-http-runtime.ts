@@ -478,9 +478,9 @@ export async function handleHyperswitchWebhookRequest(
     }
     if (paymentId) {
       if (isSignedPaymentSucceededEvent(rawBody)) {
-        const giftMembershipPool = (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env);
-        if (!giftMembershipPool) throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
-        await confirmMembershipGiftPaymentForVerifiedPayment(giftMembershipPool, postgresPool, {
+        await confirmMembershipGiftPaymentForVerifiedPayment(
+          () => (dependencies.getMembershipPostgresPool ?? getW07MembershipPostgresPool)(env),
+          postgresPool, {
           paymentId,
           merchantId: env.HYPERSWITCH_MERCHANT_ID!,
           correlationId: request.headers.get('X-LuckRead-Correlation-Id')!,
