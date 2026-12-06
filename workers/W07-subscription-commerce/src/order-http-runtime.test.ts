@@ -1184,7 +1184,6 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(attach).not.toHaveBeenCalled();
     expect(getByIdempotency).toHaveBeenCalledWith(expect.anything(), 'user_42', 'coupon_checkout_replay_01');
   });
-});
 
   it('fails closed if either Neon store or finance pool is unavailable before writing an Order', async () => {
     let writes = 0
