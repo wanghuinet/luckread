@@ -298,3 +298,16 @@ The candidate covers gift/token enumeration, token brute force and replay, purch
 The inspected source confirms the limiter dimensions and binding names, but does not establish the deployed numeric thresholds for gift creation, claim attempts, token rotation, resource buckets or global ceilings. The policy therefore deliberately leaves numeric values `PENDING_OWNER_APPROVAL`. They must be selected against deployed Cloudflare binding configuration and realistic load/cost tests; no threshold has been invented or represented as production-configured.
 
 Before runtime admission, read back the deployed binding values, approve burst and sustained limits for each operation/resource, prove retry-after behavior, and test limiter outage fail-closed behavior. The candidate adds no Worker, Queue, Durable Object, Neon database or limiter binding. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
+
+
+## 19. W08 permission mapping proposal — 2026-12-06
+
+Added `contracts/authz/MON-012-gift-membership-permission-proposal.v1.json` to resolve the permission semantics without prematurely mutating the canonical permission catalog.
+
+The source review confirms W01 already calls W08 `/internal/authz/check-permission`, passing the server-derived principal owner scope; W08 decision handling is fail-closed (ALLOW/DENY only, unavailable or malformed response fails closed). The W01→W08 proxy already allowlists this exact permission-check path.
+
+The proposal separates six actions: create, sender list/read, token rotation, recipient claim and recipient claimed-gift read. Candidate permission IDs remain pending catalog-owner approval. The finance purchase leg also requires existing `order.create`, but that permission is not treated as authority to read or mutate a GiftMembership resource. W07 must independently enforce sender/recipient ownership and state invariants even after W08 ALLOW.
+
+The claim token is a bearer capability only; it does not establish recipient identity. The recipient is always derived from the verified W02 session. Administrative `entitlement.grant.complimentary` is explicitly excluded from paid gift redemption.
+
+No canonical permission IDs or feature-action records were added, and W08 runtime was not changed. Remaining gates: permission catalog owner approval, canonical IDs, feature-action registry binding, W08 decision tests and W07 independent ownership tests. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
