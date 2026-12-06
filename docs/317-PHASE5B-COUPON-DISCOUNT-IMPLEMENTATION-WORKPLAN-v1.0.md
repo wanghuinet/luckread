@@ -323,3 +323,46 @@ This section supersedes the earlier pre-merge wording in Sections 20 and the pri
 
 ### Final 5B status
 **Server implementation is merged. Phase 5B is not fully closed for client release or production admission.** H5/PC UI, cross-client E2E, live tax authority and release admission remain explicit blockers. Do not enable production coupon checkout through a flag or environment shortcut.
+
+
+## 19. Current mainline evidence and H5/PC UI gap — 2026-12-06
+
+Sections 13–16 above are historical checkpoints from earlier commits. They must not be read as a description of the current mainline checkout implementation. The current mainline source has advanced:
+
+### 19.1 Verified current mainline source
+
+- W01 `POST /api/v1/commerce/orders` accepts only the optional generated `couponCode` extension in addition to the buyer market and items, and forwards it through the private W01→W07 binding.
+- W07 order DTO validation accepts the bounded coupon code. The order runtime resolves the authoritative product/creator/market/price, previews and reserves the coupon in D1-01, recalculates the discounted price/tax through the configured pricing dependency, persists the immutable order snapshot in D1-04, and attaches the reservation to the finance-owned order.
+- The payment-intent path and signed W07 webhook source include coupon reservation locking, redemption commit after durable signed payment success, finance-proven terminal-unpaid release, and no-restore evidence for paid refund/lost-dispute outcomes. These paths still require exact-head integration/rehearsal evidence; source presence alone is not acceptance.
+- APP `app/app/(drawer)/membership-plans.tsx` already has a buyer coupon input and account-change reset. `app/lib/subscriptions-api.ts` forwards `couponCode` in the order DTO.
+- W01 already has creator coupon create/read/revise/publish/suspend/revoke adapters and OpenAPI paths. The original claim in Section 13 that W01 does not accept `couponCode` is stale.
+
+### 19.2 Actual web-client gap
+
+- H5/PC Creator Studio currently exposes membership-plan management, but no creator coupon management surface.
+- The existing H5/PC `/checkout` page receives an already-created `orderId` and only initializes the payment intent. It is not a buyer membership-plan discovery/order-creation page, so adding a coupon input there would be too late and would not apply a coupon to the order.
+- APP buyer coupon entry exists; H5/PC buyer-side membership-plan discovery/order creation with the same coupon DTO is still missing. This is a real cross-client parity gap, not a backend coupon API gap.
+- The W01 coupon collection originally had only POST create; W07 management supported per-ID read and lifecycle operations, but there was no owner-scoped list endpoint. A web creator UI needs a bounded owner-scoped list that never re-discloses the one-time raw code.
+
+### 19.3 Web creator management implementation in the current work branch
+
+The current work branch adds:
+- W07 owner-scoped `listOwnCouponDefinitions`, capped at 50 and returning only `code: null`;
+- W07 `GET /commerce/coupons?limit=50`;
+- W01 authenticated `GET /api/v1/commerce/coupons` requiring `coupon.read.own`, verifying creator ownership and rejecting any response that includes a non-null raw code;
+- canonical OpenAPI and API inventory registration for `listOwnCoupons`;
+- H5/PC Creator Studio coupon creation, publish/suspend/revoke and list UI, with one-time code display after creation;
+- a guarded local E2E page and Playwright coverage for create → publish → one-time code reveal.
+
+This work branch does **not** yet complete the buyer-facing H5/PC membership purchase/order creation experience. It must not be described as full cross-client 5B closure.
+
+### 19.4 Remaining Phase 5B acceptance gates
+
+- Exact-head W07/W01 tests and ordered PostgreSQL 18 D1-01/D1-04 rehearsal pass.
+- Coupon payment-intent, signed success, terminal-unpaid release and refund/lost-dispute lifecycle integration tests pass on exact HEAD.
+- H5/PC creator coupon management browser E2E passes.
+- H5/PC buyer membership-plan discovery and order creation use the same canonical `couponCode` DTO and pass browser E2E, matching APP behavior.
+- The canonical API operation/feature mapping is reconciled; no feature ID is invented for the coupon feature merely to satisfy the registry.
+- Live tax authority/market admission remains separately blocked. Sandbox/demo pricing tests do not authorize production coupon checkout.
+
+**Current disposition:** backend coupon lifecycle source is substantially integrated; APP buyer entry exists; H5/PC creator UI is being implemented in the current branch; H5/PC buyer purchase UI and exact-head integration/rehearsal evidence remain OPEN. Phase 5B and Phase 5 remain OPEN.
