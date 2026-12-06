@@ -12,7 +12,9 @@
       "evidenceRefs": [
         "contracts/api/gift-membership-api-proposal.v1.json",
         "contracts/dto/gift-membership-dto-contract.v1.json",
-        "contracts/openapi/v1/openapi.yaml"
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/MON-012-gift-operation-policy-extension-proposal.v1.json",
+        "contracts/openapi/v1/operation-policy.json"
       ]
     },
     {
@@ -88,7 +90,10 @@
       "evidenceRefs": [
         "contracts/events/MON-012-gift-membership-audit-binding.v1.json",
         "contracts/events/MON-012-gift-membership-notification-proposal.v1.json",
-        "docs/319-MON012-CANONICAL-CAPABILITY-MAPPING-ADMISSION-PACKET-v1.0.md"
+        "docs/319-MON012-CANONICAL-CAPABILITY-MAPPING-ADMISSION-PACKET-v1.0.md",
+        "contracts/events/domain-completion.v1.json",
+        "docs/112-MEMBERSHIP-EVENT-CONTRACT-v1.0.md",
+        "workers/W06-governance/src/index.ts"
       ]
     },
     {
