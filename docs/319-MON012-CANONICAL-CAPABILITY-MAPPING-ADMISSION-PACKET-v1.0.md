@@ -357,3 +357,14 @@ This mapping stage is considered complete only when all canonical owners have ac
 7. Final docs/318 implementation authorization and evidence-gate transition.
 
 Until these are accepted, status remains `BLOCKED_NOT_GREEN`; no public gift runtime, DDL deployment, production write or PR merge is authorized. This preserves the agreed rule that Phase 5C runtime begins only after canonical mapping admission, rather than coding around missing contracts.
+
+
+## 22. Canonical API and audit-event namespace reconciliation — 2026-12-06
+
+The canonical OpenAPI file is `contracts/openapi/v1/openapi.yaml`; the operation policy is `contracts/openapi/v1/operation-policy.json`. The six gift operations remain only in the separate proposal and are not yet bound to either canonical source. The current gate correctly remains `BLOCKED_ON_CANONICAL_OPENAPI_ALIGNMENT`.
+
+The operation policy requires every OpenAPI operationId to appear exactly once and requires each operation to declare auth mode, permissions, audit requirement, optimistic-lock requirement, idempotency requirement and a supported stateMachine value. The current stateMachine enum has no gift value. Therefore, simply copying six operationIds into the policy would be structurally or semantically incomplete. Before OpenAPI admission, the API contract owner must decide whether gift operations are represented using an existing supported state-machine classification or whether a governed extension to the operation-policy schema is required. Do not silently use `none` for stateful gift claim/rotation operations.
+
+The W06 audit action names and MON-012 domain event names are distinct namespaces. `contracts/events/MON-012-gift-membership-audit-binding.v1.json` now includes an explicit `sourceDomainEvent` mapping for each of the seven proposed protected lifecycle audit actions. Both the W06 action allowlist and the domain event catalog still require independent owner admission.
+
+The API evidence gate now carries traceable source/artifact references for all ten checks. Every check deliberately remains `PENDING`; source references are not approvals, and candidate documents are not executable proof. This avoids treating a documented design as a green gate.
