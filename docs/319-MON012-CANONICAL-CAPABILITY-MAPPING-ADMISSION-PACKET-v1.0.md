@@ -537,3 +537,8 @@ A deeper transaction-order review corrected an important ambiguity. W06 audit ac
 If W06 is temporarily unavailable after the W07 transaction commits, the state is not rolled back across databases. The request returns no success; retries reconcile the same event ID. If a purchase/token-rotation response was lost or audit failed, same-key replay never re-discloses the raw token; the sender uses a new audited token-rotation key. This matches the existing W01 pattern of durable domain write followed by W06 receipt verification, while preserving single-winner CAS and no cross-database transaction.
 
 The state machine and W06 audit binding now state this ordering explicitly. This is still a proposed contract and must be verified by same-commit W07/W06 integration tests, including crashes after D1-01 commit and before W06 acknowledgement, and crashes after W06 acknowledgement but before HTTP response.
+
+
+## 34. PostgreSQL 18 verification plan now covers 20 scenarios — 2026-12-06
+
+Added PG18-20 for the W07-commit/W06-audit-outage window: gift CAS/event commits with deterministic audit event ID, no public success or raw token disclosure while W06 is unavailable, same-ID audit replay, claim outbox blocked until the receipt is confirmed, and exactly one Grant after recovery. The verification plan now contains 20 scenarios (PG18-01 through PG18-20); it remains `PLAN_ONLY_NOT_EXECUTED` / `BLOCKED_NOT_RUN` until the disposable PostgreSQL 18 rehearsal is implemented and executed.
