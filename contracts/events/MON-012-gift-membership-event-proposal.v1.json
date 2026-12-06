@@ -30,7 +30,7 @@
   },
   "events": [
     {
-      "name": "gift.membership.created",
+      "name": "membership.gift.created",
       "trigger": "W07 creates the pending gift intent after the D1-04 order identity is established; no payment-success claim is implied.",
       "aggregate": "GiftMembership",
       "state": "PENDING_PAYMENT",
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "name": "gift.membership.issued",
+      "name": "membership.gift.issued",
       "trigger": "W07 verifies authoritative D1-04 payment success and durable W06 audit acknowledgement before issue.",
       "aggregate": "GiftMembership",
       "state": "ISSUED",
@@ -58,7 +58,7 @@
       ]
     },
     {
-      "name": "gift.membership.claimed",
+      "name": "membership.gift.claimed",
       "trigger": "One recipient wins claim CAS and the transactional Grant outbox row is committed.",
       "aggregate": "GiftMembership",
       "state": "CLAIMED",
@@ -71,7 +71,7 @@
       ]
     },
     {
-      "name": "gift.membership.claim_token_rotated",
+      "name": "membership.gift.claim_token_rotated",
       "trigger": "Sender rotates an unclaimed, unexpired gift token after required audit acknowledgement.",
       "aggregate": "GiftMembership",
       "state": "ISSUED",
@@ -84,7 +84,7 @@
       ]
     },
     {
-      "name": "gift.membership.expired",
+      "name": "membership.gift.expired",
       "trigger": "W07 expires an unclaimed gift after the database-time claim deadline.",
       "aggregate": "GiftMembership",
       "state": "EXPIRED",
@@ -96,7 +96,7 @@
       ]
     },
     {
-      "name": "gift.membership.refunded",
+      "name": "membership.gift.refunded",
       "trigger": "D1-04 authoritative refund evidence applies before a claim winner exists.",
       "aggregate": "GiftMembership",
       "state": "REFUNDED",
@@ -110,7 +110,7 @@
       ]
     },
     {
-      "name": "gift.membership.revoked",
+      "name": "membership.gift.revoked",
       "trigger": "After claim, W07 confirms revocation of the exact GIFT_REDEMPTION Grant in response to D1-04 authoritative refund/chargeback evidence.",
       "aggregate": "GiftMembership",
       "state": "REVOKED",
@@ -124,7 +124,7 @@
       ]
     },
     {
-      "name": "gift.membership.grant_fulfilled",
+      "name": "membership.gift.grant_fulfilled",
       "trigger": "Existing W07 Grant authority confirms the exact source-scoped Grant and W07 marks the outbox delivered.",
       "aggregate": "GiftMembership",
       "state": "CLAIMED",
@@ -137,7 +137,7 @@
       ]
     },
     {
-      "name": "gift.membership.reconciliation_required",
+      "name": "membership.gift.reconciliation_required",
       "trigger": "W07 detects a durable mismatch or exhausted bounded retry requiring operator reconciliation; this is an operational signal, not a lifecycle-state transition.",
       "aggregate": "GiftMembership",
       "state": "UNCHANGED",
@@ -165,5 +165,11 @@
     "W06AuditBinding": "PENDING",
     "W10NotificationMapping": "PENDING",
     "runtimeEvidence": "PENDING"
+  },
+  "namespaceDecision": {
+    "canonicalPrefix": "membership.gift.*",
+    "rationale": "Aligns with the existing docs/112 membership event namespace (membership.plan.*, membership.subscription.*, membership.entitlement.*).",
+    "status": "PROPOSED_PENDING_MEMBERSHIP_EVENT_OWNER_APPROVAL",
+    "previousCandidateNames": "gift.membership.* are superseded and must not be registered."
   }
 }
