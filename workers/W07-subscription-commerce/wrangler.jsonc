@@ -9,6 +9,7 @@
   "workers_dev": false,
   "vars": {
     "MEMBERSHIP_RENEWAL_ENABLED": "false",
+    "MEMBERSHIP_GIFT_ENABLED": "false",
     "W07_DATABASE_DRIVER": "neon",
     "W07_MEMBERSHIP_DATABASE_DRIVER": "neon"
   },
