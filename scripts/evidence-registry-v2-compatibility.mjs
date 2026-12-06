@@ -290,6 +290,10 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
           if (!Number.isInteger(artifact.retentionDays) || artifact.retentionDays < 1 || artifact.retentionDays > 3650) {
             add(`${label}: artifact.retentionDays is invalid`)
           }
+          if (isValidDateTime(artifact.createdAt) && isValidDateTime(artifact.expiresAt) &&
+              Date.parse(artifact.expiresAt) <= Date.parse(artifact.createdAt)) {
+            add(`${label}: artifact.expiresAt must be later than artifact.createdAt`)
+          }
           if (artifact.workflowRunHeadSha !== undefined && !shaPattern.test(artifact.workflowRunHeadSha)) {
             add(`${label}: artifact.workflowRunHeadSha is invalid`)
           }
@@ -299,6 +303,10 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
           if (provenance.execution?.workflow?.runId &&
               artifact.workflowRunId !== provenance.execution.workflow.runId) {
             add(`${label}: artifact.workflowRunId must match execution.workflow.runId`)
+          }
+          if (artifact.workflowRunHeadSha && provenance.execution?.workflow?.runHeadSha &&
+              artifact.workflowRunHeadSha !== provenance.execution.workflow.runHeadSha) {
+            add(`${label}: artifact.workflowRunHeadSha must match execution.workflow.runHeadSha`)
           }
         }
       } else if (provenance.artifact !== undefined) {
