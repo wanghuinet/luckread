@@ -28,7 +28,7 @@ import { previewCouponReservation, reserveCouponCapacity, attachCouponReservatio
 import type { ActiveCreatorMarketAdmission } from './merchant-market-admission-postgres.js';
 import type { ResolvedCommerceOrderItems } from './order-item-resolution.js';
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
-import { createPendingMembershipGift } from './membership-gift-store-postgres.js';
+import { createPendingMembershipGift, rotateMembershipGiftClaimToken } from './membership-gift-store-postgres.js';
 
 
 type OrderRuntimeEnv = W07PaymentMethodReadRuntimeEnv & {
@@ -785,7 +785,16 @@ export async function handleCommerceOrderRequest(
           claimExpiresAt:new Date(Date.parse(now)+90*86400000).toISOString(),
           idempotencyKey:reservationKey,correlationId:request.headers.get('X-LuckRead-Correlation-Id')?.trim()||'gift:'+result.data.orderId,now,
         })
-        giftResponse={giftId,status:'PENDING_PAYMENT',claimToken:created?claimToken:null}
+        if(!created){
+          await rotateMembershipGiftClaimToken(getMembershipPool(),{
+            giftId,purchaserId:customerId,claimToken,
+            claimExpiresAt:new Date(Date.parse(now)+90*86400000).toISOString(),
+            idempotencyKey:'gift-token-rotation:'+crypto.randomUUID(),
+            correlationId:request.headers.get('X-LuckRead-Correlation-Id')?.trim()||'gift:'+result.data.orderId,
+            now,
+          })
+        }
+        giftResponse={giftId,status:'PENDING_PAYMENT',claimToken}
       }
       // Invoice issuance is replay-safe on (INVOICE, order_id) and runs in the
       // same Neon D1-04 finance domain as the Order, never through a D1 facade.
