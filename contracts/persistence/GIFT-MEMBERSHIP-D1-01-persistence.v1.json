@@ -140,8 +140,7 @@
             "CLAIMED",
             "EXPIRED",
             "REFUNDED",
-            "REVOKED",
-            "RECONCILIATION_REQUIRED"
+            "REVOKED"
           ]
         },
         "issued_at": {
@@ -339,7 +338,8 @@
         "order_id/payment_reference are opaque references to D1-04; no cross-database FK.",
         "claim_expires_at equals verified payment time plus exactly 30 days.",
         "grant_id is unique when present and references the existing W07 Grant identity opaquely.",
-        "No client may write state, amount, currency, payment reference, beneficiary or Grant fields."
+        "No client may write state, amount, currency, payment reference, beneficiary or Grant fields.",
+        "RECONCILIATION_REQUIRED is not a lifecycle state; finance_reconciliation_status and grant_outbox_state carry their own reconciliation-required values, while reconciliation_reason records the bounded reason."
       ],
       "indexes": [
         "UNIQUE(order_id)",
