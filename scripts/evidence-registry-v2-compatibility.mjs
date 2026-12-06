@@ -278,6 +278,9 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
       }
 
       if (snapshot?.kind === 'GITHUB_ACTIONS_ARTIFACT' || snapshot?.kind === 'DURABLE_ARCHIVE_OBJECT') {
+        if (snapshot.kind === 'GITHUB_ACTIONS_ARTIFACT' && !provenance.execution?.workflow) {
+          add(`${label}: GITHUB_ACTIONS_ARTIFACT requires execution.workflow provenance`)
+        }
         const artifact = provenance.artifact
         if (!artifact || typeof artifact !== 'object' || Array.isArray(artifact)) {
           add(`${label}: artifact sourceSnapshot requires provenance.artifact`)
@@ -342,6 +345,9 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
         }
       } else if (provenance.artifact !== undefined) {
         add(`${label}: provenance.artifact is only valid for artifact sourceSnapshot kinds`)
+      }
+      if (snapshot?.kind === 'GITHUB_ACTIONS_JOB_LOG' && !provenance.execution?.workflow) {
+        add(`${label}: GITHUB_ACTIONS_JOB_LOG requires execution.workflow provenance`)
       }
     }
 
