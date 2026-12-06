@@ -197,3 +197,28 @@ Added two explicit candidate artifacts after reviewing the existing D1-04 Order/
 - Cross-domain refund/claim race, expiry/claim race, crash-after-CAS-before-Grant, duplicate event and retry-exhaustion tests.
 
 These artifacts are proposals only. They do not register canonical event IDs, authorize state transitions in production, create a queue, or authorize DDL/runtime. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
+
+
+## 14. W01/W02/W07/W06 boundary evidence reconciliation — 2026-12-06
+
+Inspected the current implementation rather than designing a parallel transport:
+
+- W01 principal resolution: `workers/W01-payload/src/subscription/w07-subscription-client.ts` delegates to the existing `resolveCookieContentPrincipal` path. Gift sender/recipient identity must come from this verified cookie/session principal; no client body/header identity is authoritative.
+- W01→W07 transport: the same client uses the existing `W07_SUBSCRIPTION` service binding and fixed internal origin, sends `X-LuckRead-Caller: W01`, transport version, correlation ID, verified principal user ID/layer, and forwards only supported idempotency/conditional headers. It forces `cache-control: no-store` on the response. Gift operations must reuse this transport, not create a new Worker or binding.
+- Existing W01 order flow: `workers/W01-payload/src/app/api/v1/commerce/orders/route.ts` resolves the verified principal, applies edge/account/endpoint limits, calls W08 permission check for `order.create`, validates idempotency and bounded input, calls W07, then requires a matching durable W06 audit receipt before returning success. This is the pattern to reuse for gift mutations; it does not itself implement gift-specific permission or audit actions.
+- Existing W01 membership plan flow: `workers/W01-payload/src/app/api/v1/membership/plans/route.ts` checks permissions through W08 `/internal/authz/check-permission`, derives creator identity from W08, and routes domain work to W07.
+- W06 audit store: `workers/W06-governance/src/audit-event-store.ts` exposes append-only `append` and `findByEventId`; the Postgres adapter validates allowed append-only SQL and maps persistence errors to fail-closed store errors. The public adapter's success response must be gated on the dedicated W06 receipt matching event ID, action, target type and target ID, as the existing order route does.
+- Existing Grant authority: `workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts` already exports `createEntitlementGrant` and `transitionEntitlementGrant`, supports `GIFT_REDEMPTION`, stable `sourceId`, idempotent create conflict reconciliation, and versioned Grant transitions. Gift runtime must call this authority; it must not write Grant tables directly.
+
+### Boundary decision
+
+W01 is the only public route adapter; W02's existing verified session resolution is the identity source; W08 is the existing permission decision boundary; W07 owns gift lifecycle and calls its existing Grant authority; W06 append-only audit receipt is a fail-closed prerequisite for protected mutations; W10 remains best-effort notification delivery. No new Service Binding, Worker, database, queue or parallel identity/authz/audit subsystem is proposed.
+
+### Open proof obligations
+
+1. Confirm the exact W07 internal route authentication/transport guard for any new gift route before implementing it; do not assume caller headers alone are trusted.
+2. Add the gift-specific permission semantics to the canonical permission catalog and feature-action registry only after permission IDs and ownership scopes are approved; existing `order.create` is necessary for the finance order but insufficient for gift lifecycle authorization.
+3. Add dedicated W06 audit action/target contracts and receipt validation for create/issue, claim, token rotation, refund and revoke; no generic order audit may stand in for gift lifecycle audit.
+4. Prove the W07 Grant create/revoke retry semantics under concurrent duplicate outbox delivery using the existing Grant API and database uniqueness constraints.
+
+This section records source evidence and required reuse. It does not assert the missing gift routes, permission IDs, audit actions or transport guards already exist. MON-012 remains `BLOCKED_NOT_GREEN`; implementation authorization remains FALSE.
