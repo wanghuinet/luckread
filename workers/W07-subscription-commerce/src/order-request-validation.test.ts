@@ -28,6 +28,18 @@ describe('Commerce Order candidate DTO validation', () => {
     }
   })
 
+  it('accepts only an explicit true gift intent and preserves it in the validated order DTO', () => {
+    const item = { itemRef: 'plan_' + 'a'.repeat(64), quantity: 1 }
+    expect(validateCreateCommerceOrderRequest({ items: [item], gift: true })).toEqual({
+      ok: true, value: { items: [item], gift: true },
+    })
+    for (const gift of [false, 'true', 1, null]) {
+      expect(validateCreateCommerceOrderRequest({ items: [item], gift })).toMatchObject({
+        ok: false, error: { code: 'VALIDATION_FAILED', field: 'gift' },
+      })
+    }
+  })
+
   it('accepts a bounded item-reference/quantity request and returns a defensive canonical value', () => {
     const request = { items: [{ itemRef: 'content_123', quantity: 2 }] }
     const result = validateCreateCommerceOrderRequest(request)
