@@ -332,3 +332,28 @@ A second review of the logical persistence candidate found that some one-to-one 
 - Added event indexes for `UNIQUE(gift_id,gift_version)` and ordered aggregate event reads.
 
 These constraints complement the existing unique finance `order_id`, unique non-null token digest and CAS version rules. They are still logical candidate declarations: the eventual PostgreSQL migration must express them as actual constraints/indexes and prove behavior under concurrent inserts, transaction retries and process crashes. No DDL has been generated or applied. MON-012 remains blocked and implementation authorization remains FALSE.
+
+
+## 20. PostgreSQL 18 concurrency and recovery verification plan — 2026-12-06
+
+Added `contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json`. This is a concrete verification plan, not a claim that tests have run.
+
+The repository already has a proven W07 pattern for isolated real-Postgres rehearsals: `pg.Pool`, disposable schema, explicit `search_path`, bounded connections, real parallel `Promise.all` operations and cleanup in `finally`. Existing entitlement Grant and order-create tests provide reusable behavioral patterns, but the ordinary Vitest tests use fake pools and cannot satisfy docs/318's PostgreSQL 18 requirement by themselves.
+
+The new plan defines 16 real-Postgres scenarios, including 20-way purchase and payment races, 50-way single-winner claim, same-recipient idempotent retries, token rotation races, claim-vs-expiry and claim-vs-refund races, exact Grant revocation, outbox crash recovery, append-only event ordering, ownership authorization, secret redaction, transaction rollback and indexed recovery scans. It requires explicit PostgreSQL major version 18 evidence, isolated schema cleanup, git SHA/migration hash, and no production database writes.
+
+The plan remains `PLAN_ONLY_NOT_EXECUTED`; the required status is `BLOCKED_NOT_RUN`. Runtime implementation must include a matching rehearsal script and run it against a disposable PostgreSQL 18 database before MON-012 can be admitted. Production migration authorization remains a separate gate.
+
+## 21. Mapping-stage closure criteria
+
+This mapping stage is considered complete only when all canonical owners have accepted the candidate bindings and the evidence gates are green. At this point, the following remain unresolved and therefore prevent closure:
+
+1. Canonical event catalog owner approval and W06/W09 audit route proof.
+2. Canonical W08 permission IDs and feature-action registry approval.
+3. W10 delivery route, consent/preferences, localization and retry binding—or an explicit product decision to defer notifications from initial runtime.
+4. Approved numeric anti-abuse thresholds backed by deployed limiter configuration.
+5. Canonical OpenAPI operations and inventory binding for all six public operations.
+6. Real PostgreSQL 18 migration, concurrency and crash-recovery rehearsal.
+7. Final docs/318 implementation authorization and evidence-gate transition.
+
+Until these are accepted, status remains `BLOCKED_NOT_GREEN`; no public gift runtime, DDL deployment, production write or PR merge is authorized. This preserves the agreed rule that Phase 5C runtime begins only after canonical mapping admission, rather than coding around missing contracts.
