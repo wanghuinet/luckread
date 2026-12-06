@@ -3,7 +3,7 @@ import {transitionEntitlementGrant} from './entitlement-grant-postgres.js'
 
 type GiftFinanceRow={refund_id:string;payment_id:string;order_id:string;customer_id:string;refund_status:string;refund_amount:string|number;refund_currency:string;payment_status:string;payment_amount:string|number;payment_currency:string;order_total:string|number;order_currency:string;merchant_id:string}
 type GiftLine={order_line_id:string;item_type:string;item_ref:string;item_version:string|number;quantity:string|number;line_total_minor:string|number;item_snapshot_json:string}
-type GiftRow={gift_id:string;status:string;version:string|number;purchaser_id:string;recipient_id:string|null;grant_id:string|null}
+type GiftRow={gift_id:string;status:string;version:string|number;purchaser_id:string;recipient_id:string|null;grant_id:string|null;plan_id:string;plan_version:string|number;owner_id:string}
 const id=(v:unknown)=>typeof v==='string'&&v.length>0&&v.length<=256&&v.trim()===v&&!/[\u0000-\u001f\u007f]/.test(v)
 const integer=(v:unknown)=>{const n=typeof v==='number'?v:typeof v==='string'?Number(v):NaN;return Number.isSafeInteger(n)&&n>=0?n:null}
 export type GiftRefundResult=Readonly<{outcome:'APPLIED'|'ALREADY_APPLIED'|'NOT_GIFT'|'RECONCILIATION_REQUIRED';giftId?:string;grantRevoked:boolean;reasonCode?:string}>
