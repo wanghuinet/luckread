@@ -237,7 +237,7 @@ export function buildEvidenceV1MigrationPlan(registry) {
 }
 
 function markdownCell(value) {
-  return String(value ?? '').replace(/\\|/g, '\\\\|').replace(/[\\r\\n]+/g, ' ')
+  return String(value ?? '').split('|').join('\\\\|').replaceAll('\\n', ' ').replaceAll('\\r', ' ')
 }
 
 /** Render a human-readable review queue; this remains a read-only view of the plan. */
