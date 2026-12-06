@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/security/MON-012-gift-membership-anti-abuse.v1.json",
+  "title": "MON-012 Gift Membership Anti-Abuse Policy Candidate",
+  "version": "1.0.0",
+  "status": "PROPOSED_THRESHOLDS_PENDING_OWNER_APPROVAL",
+  "featureId": "MON-012",
+  "owner": "W07",
+  "publicAdapter": "W01",
+  "principalAuthority": "W02 verified session",
+  "sourceRefs": [
+    "docs/170-RATE-LIMIT-QUOTA-TRAFFIC-SHAPING-CONTRACT-v1.0.md",
+    "workers/W01-payload/src/auth/traffic-limit.ts",
+    "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
+    "workers/W07-subscription-commerce/src/index.ts",
+    "contracts/api/gift-membership-api-proposal.v1.json",
+    "contracts/dto/gift-membership-dto-contract.v1.json"
+  ],
+  "threats": [
+    {
+      "id": "GIFT_ENUMERATION",
+      "risk": "Discover valid gift IDs, recipients, claim states or token validity through response differences.",
+      "controls": [
+        "Use opaque non-sequential gift IDs.",
+        "Use indistinguishable public errors for unknown, expired, already-claimed, revoked, ineligible and wrong-owner claim attempts where disclosure is not authorized.",
+        "Sender and recipient status reads are ownership-scoped; never return cross-owner existence.",
+        "Bound list page size and cursor length."
+      ]
+    },
+    {
+      "id": "TOKEN_BRUTE_FORCE",
+      "risk": "Guess or replay bearer claim tokens.",
+      "controls": [
+        "Generate high-entropy cryptographically random tokens; store only a keyed digest or cryptographic digest according to approved key lifecycle.",
+        "Compare digests without timing-sensitive early exit.",
+        "Use per-IP, per-principal, per-operation and per-gift attempt buckets through existing limiters.",
+        "Invalidate previous digest atomically on rotation.",
+        "Never log token, digest, or token-derived identifiers."
+      ]
+    },
+    {
+      "id": "TOKEN_REPLAY",
+      "risk": "Reuse a previously claimed, rotated, expired or revoked token.",
+      "controls": [
+        "Single-winner expected-version CAS and unique beneficiary binding.",
+        "Current token version/digest only; old token invalid immediately after rotation.",
+        "Same-recipient idempotent retry returns the original claim result without a second Grant.",
+        "Different recipient retry cannot alter the winner."
+      ]
+    },
+    {
+      "id": "PURCHASE_ABUSE",
+      "risk": "Create gifts or finance orders at scale, exploit idempotency or manipulate price/recipient fields.",
+      "controls": [
+        "Reuse existing W01 edge/IP, authenticated account and fixed-operation write limiters.",
+        "Require W08 gift-specific authorization plus existing order.create for the finance order.",
+        "Server resolves plan, price, currency, creator and eligibility; reject unknown request fields.",
+        "Require Idempotency-Key; bind fingerprint to principal and canonical request; mismatched replay returns conflict.",
+        "Use existing payment fraud/risk decisions; never infer payment success from client callback."
+      ]
+    },
+    {
+      "id": "TOKEN_ROTATION_ABUSE",
+      "risk": "Repeatedly rotate tokens to invalidate delivered tokens or spam users.",
+      "controls": [
+        "Sender ownership, ISSUED state and unexpired checks.",
+        "Dedicated per-principal, per-operation and per-gift limits.",
+        "Audit every accepted rotation; rotate atomically and reveal replacement token only once.",
+        "No rotation after claim, expiry, refund or revoke."
+      ]
+    },
+    {
+      "id": "RESOURCE_EXHAUSTION",
+      "risk": "Expensive list/read, claim checks or notification fan-out exhaust Workers, Neon or third-party delivery.",
+      "controls": [
+        "Bound body sizes, page sizes, cursor lengths and response payloads.",
+        "Reuse W01 and W07 global/actor read/write limiters; no new limiter binding in this phase.",
+        "Keep W10 notification best-effort and outside payment/claim/Grant critical path.",
+        "No synchronous cross-database joins or distributed transaction."
+      ]
+    }
+  ],
+  "rateLimitDimensions": {
+    "required": [
+      "per-IP",
+      "per-user",
+      "per-operation",
+      "per-resource",
+      "global-origin"
+    ],
+    "reuseOnly": [
+      "W01_WRITE_ORIGIN_GLOBAL_LIMITER",
+      "W01_WRITE_LIMITER",
+      "W07 SUBSCRIPTION_ORIGIN_GLOBAL_LIMITER",
+      "W07 SUBSCRIPTION_WRITE_LIMITER",
+      "W07 SUBSCRIPTION_READ_LIMITER"
+    ],
+    "keyConstruction": [
+      "stable operation identifiers only; never raw URL or token",
+      "gift resource bucket uses opaque giftId, never claim token",
+      "principal keys use W02-derived subject, never client-supplied identity"
+    ],
+    "newBindingsAllowed": false
+  },
+  "thresholds": {
+    "status": "PENDING_OWNER_APPROVAL",
+    "mustBeDefinedBeforeRuntime": [
+      "create burst and sustained ceilings per account and IP",
+      "claim burst and sustained ceilings per account, IP and gift resource",
+      "token rotation ceilings per account and gift resource",
+      "read/list ceilings and pagination maxima",
+      "global origin ceilings and emergency throttle thresholds",
+      "retry-after and reset semantics"
+    ],
+    "doNotInventFromSource": "Existing W01/W07 source confirms limiter dimensions and bindings, but not gift-specific configured numeric thresholds. Exact values must be approved against deployed Cloudflare limiter configuration and expected traffic/cost."
+  },
+  "privacy": {
+    "rawClaimTokenInLogs": false,
+    "rawClaimTokenInEvents": false,
+    "rawClaimTokenInAudit": false,
+    "rawClaimTokenInNotifications": false,
+    "claimTokenDigestInTelemetry": false,
+    "recipientPrivateProfileInSenderDto": false,
+    "senderPrivateProfileInRecipientDto": false
+  },
+  "failClosed": {
+    "authorizationUnavailable": true,
+    "requiredLimiterBindingUnavailable": true,
+    "auditReceiptUnavailable": true,
+    "paymentEvidenceUnverifiable": true
+  },
+  "verificationRequirements": [
+    "Unknown versus expired versus claimed token response enumeration test",
+    "Cross-owner sender read and recipient read denial test",
+    "Parallel token guessing and rate-limit boundary test",
+    "Old token rejected immediately after rotation",
+    "Idempotency same-key/same-request and same-key/different-request tests",
+    "Limiter outage and authorization outage fail-closed tests",
+    "Rate-limit configured values read-back from deployed bindings before release",
+    "Cost/load test proving no unbounded Neon writes or W10 fan-out"
+  ],
+  "nonGoals": [
+    "No numeric thresholds are declared green without deployment config evidence and product-owner approval.",
+    "No new Worker, Queue, Durable Object, Neon database or limiter binding.",
+    "No implementation or production activation authorization."
+  ]
+}
