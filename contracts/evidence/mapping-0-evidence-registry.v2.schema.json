@@ -201,7 +201,8 @@
                       "GITHUB_ACTIONS_ARTIFACT",
                       "GITHUB_ACTIONS_JOB_LOG",
                       "EXTERNAL_URI",
-                      "MANUAL_REVIEW"
+                      "MANUAL_REVIEW",
+                      "DURABLE_ARCHIVE_OBJECT"
                     ]
                   },
                   "ref": {
@@ -296,7 +297,9 @@
                           "skipped",
                           "timed_out",
                           "action_required",
-                          "neutral"
+                          "neutral",
+                          "stale",
+                          "startup_failure"
                         ]
                       },
                       "eventName": {
@@ -435,19 +438,21 @@
                   "provider",
                   "artifactId",
                   "artifactName",
-                  "workflowRunId",
                   "sha256",
                   "createdAt",
-                  "expiresAt",
-                  "retentionDays"
+                  "retentionMode"
                 ],
                 "properties": {
                   "provider": {
-                    "const": "GITHUB_ACTIONS"
+                    "enum": [
+                      "GITHUB_ACTIONS",
+                      "CLOUDFLARE_R2",
+                      "S3_COMPATIBLE"
+                    ]
                   },
                   "artifactId": {
                     "type": "string",
-                    "pattern": "^[0-9]+$"
+                    "minLength": 1
                   },
                   "artifactName": {
                     "type": "string",
@@ -477,8 +482,70 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 3650
+                  },
+                  "bucket": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "objectKey": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "versionId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "retentionMode": {
+                    "enum": [
+                      "EXPIRING",
+                      "IMMUTABLE",
+                      "LEGAL_HOLD",
+                      "UNSPECIFIED"
+                    ]
                   }
-                }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "provider": {
+                          "const": "GITHUB_ACTIONS"
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "workflowRunId",
+                        "expiresAt",
+                        "retentionDays"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "provider": {
+                          "enum": [
+                            "CLOUDFLARE_R2",
+                            "S3_COMPATIBLE"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "bucket",
+                        "objectKey"
+                      ]
+                    }
+                  }
+                ]
               }
             }
           },
@@ -807,6 +874,88 @@
                         "commitSha",
                         "gitBlobSha1"
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "properties": {
+                        "kind": {
+                          "const": "GITHUB_ACTIONS_ARTIFACT"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "artifact": {
+                      "properties": {
+                        "provider": {
+                          "const": "GITHUB_ACTIONS"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "properties": {
+                        "kind": {
+                          "const": "DURABLE_ARCHIVE_OBJECT"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "required": [
+                    "artifact"
+                  ],
+                  "properties": {
+                    "artifact": {
+                      "properties": {
+                        "provider": {
+                          "enum": [
+                            "CLOUDFLARE_R2",
+                            "S3_COMPATIBLE"
+                          ]
+                        }
+                      }
                     }
                   }
                 }
