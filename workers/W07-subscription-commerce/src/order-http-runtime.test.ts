@@ -1410,6 +1410,59 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(resolvePricing).not.toHaveBeenCalled()
   })
 
+  it('creates a gift from the immutable finance order snapshot and returns the one-time claim token', async () => {
+    const planSnapshot = {
+      planId: 'plan_' + 'a'.repeat(64), planVersion: 1, creatorId: 'creator_01',
+      sellerRole: 'CREATOR', sellerId: 'creator_01', name: 'Supporter', tier: 'supporter',
+      billingInterval: 'MONTHLY', trialPeriodDays: 0, priceMinor: 1200, priceMode: 'FIXED',
+      offerKind: 'STANDARD', foundingCapacity: null, currency: 'USD', benefits: [],
+    }
+    let capturedPricing: AuthoritativelyPricedOrder | undefined
+    const financePool = {
+      query: vi.fn(async () => ({ rows: [{
+        item_ref: planSnapshot.planId, item_version: '1', item_type: 'MEMBERSHIP_PLAN',
+        quantity: '1', item_snapshot_json: JSON.stringify({ ...planSnapshot, membershipGift: { version: 1 } }),
+      }] })),
+      connect: vi.fn(),
+    } as unknown as W07WebhookPostgresPool
+    const giftClient = {
+      query: vi.fn(async (sql: string) => ({ rows: sql.includes('INSERT INTO membership_gifts') ? [{ gift_id: 'gift_1' }] : [] })),
+      release: vi.fn(),
+    }
+    const membershipPool = {
+      connect: vi.fn(async () => giftClient),
+      query: vi.fn(async () => ({ rows: [] })),
+    } as unknown as W07WebhookPostgresPool
+    const createOrder = (async (...args: Parameters<typeof createCommerceOrder>) => {
+      capturedPricing = await args[4](args[3])
+      return createResult
+    }) as typeof createCommerceOrder
+    const response = await handleCommerceOrderRequest(
+      postRequest({ items: [{ itemRef: planSnapshot.planId, quantity: 1 }], gift: true }, {
+        'Idempotency-Key': 'gift_checkout_01',
+      }),
+      'user_42',
+      env,
+      {
+        getPostgresPool: () => financePool,
+        getMembershipPool: () => membershipPool,
+        getOrderCreateStore: () => orderCreateStore(),
+        createOrder,
+        issueInvoice: async () => ({} as Awaited<ReturnType<typeof issueInvoiceForOrderPostgres>>),
+        resolveMarketAdmission: async () => explicitMarketAdmission,
+        resolvePricing: async () => ({ ...explicitTestPricing, items: [{
+          ...explicitTestPricing.items[0]!, itemSnapshotJson: JSON.stringify(planSnapshot),
+        }] }),
+      },
+    )
+    expect(response?.status).toBe(201)
+    expect(JSON.parse(capturedPricing!.items[0]!.itemSnapshotJson)).toMatchObject({ membershipGift: { version: 1 } })
+    const envelope = await parseResponse(response!)
+    expect(envelope.data.gift).toMatchObject({ giftId: 'gift_1', status: 'PENDING_PAYMENT' })
+    expect(envelope.data.gift.claimToken).toMatch(/^[a-f0-9]{64}$/)
+    expect(giftClient.query).toHaveBeenCalled()
+  })
+
   it('reads an order through the owner-scoped Neon reader and emits only the admitted DTO', async () => {
     let captured: Parameters<typeof getCommerceOrderPostgres> | undefined
     const pool = {} as W07WebhookPostgresPool
