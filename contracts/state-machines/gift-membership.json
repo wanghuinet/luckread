@@ -123,7 +123,7 @@
     "Token rotation is permitted only while ISSUED and invalidates the previous digest atomically.",
     "Every accepted lifecycle or token-rotation mutation increments version exactly once.",
     "Refund after claim cannot mark the gift REVOKED until the exact Grant revocation is durably confirmed.",
-    "Every accepted protected lifecycle mutation (issue, claim, expiry, refund, revoke) and token rotation requires a matching durable W06 audit receipt; audit failure cannot be reported as success.",
+    "Gift creation, issue, claim, expiry, refund, revoke and token rotation require a matching durable W06 audit receipt before public mutation success; audit failure cannot be reported as success.",
     "A terminal unpaid finance order must not issue or claim a gift; the exact gift state/retention treatment for failed/cancelled/expired payment attempts remains an explicit product/state-machine owner decision before runtime."
   ],
   "reconciliation": {
