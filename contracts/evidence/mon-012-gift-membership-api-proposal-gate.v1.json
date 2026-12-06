@@ -55,7 +55,8 @@
         "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json",
         "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
         "contracts/entity/entity-field-contract.v1.json",
-        "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json"
+        "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
+        "contracts/events/MON-012-gift-membership-event-proposal.v1.json"
       ]
     },
     {
@@ -86,7 +87,10 @@
         "workers/W07-subscription-commerce/src/order-create-store-postgres.ts",
         "contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md",
         "contracts/database/neon-d1-04-w07-order-payment-schema.v1.json",
-        "contracts/entity/ORDER-LINE-ENTITY-CONTRACT.v1.json"
+        "contracts/entity/ORDER-LINE-ENTITY-CONTRACT.v1.json",
+        "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
+        "contracts/entity/entity-field-contract.v1.json",
+        "contracts/dto/gift-membership-dto-contract.v1.json"
       ]
     },
     {
@@ -110,7 +114,8 @@
         "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json",
         "workers/W07-subscription-commerce/scripts/neon/rehearse-entitlement-grants-postgres-runtime.mjs",
         "contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md",
-        "contracts/evidence/MON-012-gift-membership-postgres18-verification-plan.v1.json"
+        "contracts/state-machines/gift-membership.json",
+        "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json"
       ]
     }
   ],
