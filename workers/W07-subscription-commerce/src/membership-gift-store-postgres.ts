@@ -45,13 +45,14 @@ export async function confirmMembershipGiftPayment(pool:W07WebhookPostgresPool,i
  const c=await pool.connect();let tx=false
  try{
   await c.query('BEGIN');tx=true
-  const r=await c.query<{gift_id:string;version:number;status:string}>('SELECT gift_id,version,status FROM membership_gifts WHERE gift_id=$1 FOR UPDATE',[input.giftId])
+  const r=await c.query<{gift_id:string;version:number|string;status:string}>('SELECT gift_id,version,status FROM membership_gifts WHERE gift_id=$1 FOR UPDATE',[input.giftId])
   const g=r.rows[0];if(!g)throw new GiftMembershipStoreError('NOT_FOUND',404)
+  const currentVersion=Number(g.version);if(!Number.isSafeInteger(currentVersion)||currentVersion<1)throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
   const fp=await fingerprint([input.giftId,'PAYMENT_CONFIRMED'])
   const replay=await c.query<{request_fingerprint:string}>('SELECT request_fingerprint FROM membership_gift_events WHERE gift_id=$1 AND idempotency_key=$2',[input.giftId,input.idempotencyKey])
   if(replay.rows[0]){if(replay.rows[0].request_fingerprint!==fp)throw new GiftMembershipStoreError('CONFLICT',409);await c.query('COMMIT');tx=false;return}
   if(g.status!=='PENDING_PAYMENT')throw new GiftMembershipStoreError('CONFLICT',409)
-  const next=await c.query('UPDATE membership_gifts SET status=\'READY\',version=version+1,updated_at=$1::timestamptz WHERE gift_id=$2 AND version=$3 RETURNING gift_id',[input.now,input.giftId,g.version])
+  const next=await c.query('UPDATE membership_gifts SET status=\'READY\',version=version+1,updated_at=$1::timestamptz WHERE gift_id=$2 AND version=$3 RETURNING gift_id',[input.now,input.giftId,currentVersion])
   if(next.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
   await c.query("INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) VALUES ($1,$2,$3,'PAYMENT_CONFIRMED',NULL,$4,$5,$6,$7::timestamptz)",
    ['gge_'+crypto.randomUUID(),input.giftId,g.version+1,input.idempotencyKey,fp,input.correlationId,input.now])
@@ -94,9 +95,10 @@ export async function claimMembershipGift(pool:W07WebhookPostgresPool,i:GiftClai
  const tokenDigest=await digest(i.claimToken),c=await pool.connect();let tx=false
  try{
   await c.query('BEGIN');tx=true
-  const r=await c.query<{gift_id:string;version:number;status:string;claim_expires_at:string;grant_id:string|null;plan_id:string;plan_version:number;owner_type:string;owner_id:string;entitlement_key:string;resource_scope_type:string;resource_scope_id:string;duration_days:number;recipient_id:string}>(
+  const r=await c.query<{gift_id:string;version:number|string;status:string;claim_expires_at:string;grant_id:string|null;plan_id:string;plan_version:number;owner_type:string;owner_id:string;entitlement_key:string;resource_scope_type:string;resource_scope_id:string;duration_days:number;recipient_id:string}>(
    'SELECT gift_id,version,status,claim_expires_at,grant_id,plan_id,plan_version,owner_type,owner_id,entitlement_key,resource_scope_type,resource_scope_id,duration_days,recipient_id FROM membership_gifts WHERE claim_token_digest=$1 FOR UPDATE',[tokenDigest])
   const g=r.rows[0];if(!g)throw new GiftMembershipStoreError('NOT_FOUND',404)
+  const currentVersion=Number(g.version);if(!Number.isSafeInteger(currentVersion)||currentVersion<1)throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)
   const fp=await fingerprint([g.gift_id,i.recipientId,i.grantId])
   const replay=await c.query<{request_fingerprint:string}&Record<string,unknown>>('SELECT request_fingerprint FROM membership_gift_events WHERE gift_id=$1 AND idempotency_key=$2',[g.gift_id,i.idempotencyKey])
   if(replay.rows[0]){
@@ -107,12 +109,12 @@ export async function claimMembershipGift(pool:W07WebhookPostgresPool,i:GiftClai
   if(Date.parse(g.claim_expires_at)<=Date.parse(i.now))throw new GiftMembershipStoreError('EXPIRED',410)
   const expiresAt=new Date(Date.parse(i.now)+g.duration_days*86400000).toISOString()
   const grantPayload:CreateGrantInput={grantId:i.grantId,subjectId:i.recipientId,beneficiaryId:i.recipientId,ownerType:g.owner_type as CreateGrantInput['ownerType'],ownerId:g.owner_id,sourceType:'GIFT_REDEMPTION',sourceId:g.gift_id,planId:g.plan_id,offerId:null,sourceVersion:g.plan_version,entitlementKey:g.entitlement_key,resourceScopeType:g.resource_scope_type as CreateGrantInput['resourceScopeType'],resourceScopeId:g.resource_scope_id,effectiveAt:i.now,expiresAt,status:'ACTIVE',grantReason:'gift membership redemption',revokeReason:null,idempotencyKey:'gift-grant:'+g.gift_id,correlationId:i.correlationId,grantedByActorId:null,w06AuditEventId:null}
-  const changed=await c.query('UPDATE membership_gifts SET status=\'CLAIMED\',recipient_id=$1,claimed_at=$2::timestamptz,grant_id=$3,version=version+1,updated_at=$2::timestamptz WHERE gift_id=$4 AND version=$5 AND status=\'READY\' RETURNING gift_id',[i.recipientId,i.now,i.grantId,g.gift_id,g.version])
+  const changed=await c.query('UPDATE membership_gifts SET status=\'CLAIMED\',recipient_id=$1,claimed_at=$2::timestamptz,grant_id=$3,version=version+1,updated_at=$2::timestamptz WHERE gift_id=$4 AND version=$5 AND status=\'READY\' RETURNING gift_id',[i.recipientId,i.now,i.grantId,g.gift_id,currentVersion])
   if(changed.rows.length!==1)throw new GiftMembershipStoreError('CONFLICT',409)
   await c.query("INSERT INTO membership_gift_grant_outbox(outbox_id,gift_id,grant_id,payload_json,state,available_at,created_at,updated_at) VALUES ($1,$2,$3,$4::jsonb,'PENDING',$5::timestamptz,$5::timestamptz,$5::timestamptz)",
    ['ggo_'+crypto.randomUUID(),g.gift_id,i.grantId,JSON.stringify(grantPayload),i.now])
   await c.query("INSERT INTO membership_gift_events(event_id,gift_id,gift_version,event_type,actor_id,idempotency_key,request_fingerprint,correlation_id,created_at) VALUES ($1,$2,$3,'CLAIMED',$4,$5,$6,$7,$8::timestamptz)",
-   ['gge_'+crypto.randomUUID(),g.gift_id,g.version+1,i.recipientId,i.idempotencyKey,fp,i.correlationId,i.now])
+   ['gge_'+crypto.randomUUID(),g.gift_id,currentVersion+1,i.recipientId,i.idempotencyKey,fp,i.correlationId,i.now])
   await c.query('COMMIT');tx=false;return {giftId:g.gift_id,grantId:i.grantId}
  }catch(e){if(tx)await c.query('ROLLBACK').catch(()=>undefined);if(e instanceof GiftMembershipStoreError)throw e;throw new GiftMembershipStoreError('SERVICE_UNAVAILABLE',503)}
  finally{c.release()}
