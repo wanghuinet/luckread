@@ -105,3 +105,14 @@ Still open:
 8. Exact-commit Evidence Registry claims and final mapping admission.
 
 No migration is applied, no runtime code is authorized, and no production gift purchase is enabled by this registration.
+
+
+## 9. W01 API and DTO reconciliation — 2026-12-06
+
+Added `contracts/alignment/mapping-batches/MON-012-api-dto-reconciliation.v1.md` after inspecting the canonical OpenAPI, operation policy, API inventory, feature API operation registry and existing DTO contracts.
+
+The reconciliation confirms that `createCommerceOrder` and `getCommerceOrder` are reusable order primitives, not a complete gift API. In particular, the existing generic order response does not support the Phase 5C requirement to reveal a claim token exactly once in the initial gift-purchase response. Sender gift status, audited token rotation, recipient claim and recipient-owned status are also not bound to canonical operations or DTOs.
+
+No operation IDs, paths, DTO IDs or schema names were invented. The gift-specific API and DTO chain remains blocked pending canonical operation resolution and OpenAPI schema binding. Internal W07 issue/reconcile/expire/refund/revoke work remains service-only, not public OpenAPI.
+
+**Disposition remains unchanged:** MON-012 `BLOCKED_NOT_GREEN`; implementation authorization `FALSE`; no runtime implementation or production operation is authorized.
