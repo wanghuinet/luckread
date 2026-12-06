@@ -67,7 +67,7 @@ export function isExecutableEvidenceKind(kind) {
  * mutate or reinterpret v1 records and does not claim that a source locator
  * proves runtime behavior.
  */
-export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry = { records: [] }) {
+export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry = {\n  version: '1.0',\n  status: 'NOT_GREEN',\n  sourceOfTruth: persistenceRegistrySource,\n  records: [],\n}) {
   const errors = []
   const add = (message) => errors.push(message)
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
