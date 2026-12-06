@@ -13,6 +13,8 @@ describe('v1 membership gift claim adapter',()=>{
   expect(claimRoute).toContain("enforceW01WriteEndpointRateLimit('claimMembershipGift')")
   expect(claimRoute).toContain("pathname:'/commerce/membership-gifts/claim'")
   expect(claimRoute).toContain("method:'POST'")
+  expect(claimRoute).toContain('/^gift_[a-f0-9]{64}$/')
+  expect(claimRoute).toContain('/^giftgrant_[a-f0-9]{64}$/')
  })
  it('accepts only a single 256-bit hexadecimal token and requires idempotency',()=>{
   expect(claimRoute).toContain("Object.keys(body as Record<string,unknown>).length!==1")
