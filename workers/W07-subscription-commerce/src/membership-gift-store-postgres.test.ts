@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from 'vitest'
 import type {W07WebhookPostgresPool} from './payment-webhook-database-postgres.js'
-import {createPendingMembershipGift,confirmMembershipGiftPayment,confirmMembershipGiftPaymentForVerifiedPayment,claimMembershipGift,rotateMembershipGiftClaimToken,GiftMembershipStoreError} from './membership-gift-store-postgres.js'
+import {createPendingMembershipGift,confirmMembershipGiftPayment,confirmMembershipGiftPaymentForVerifiedPayment,claimMembershipGift,rotateMembershipGiftClaimToken,listMembershipGiftsForActor,expireReadyMembershipGifts,requeueDeadMembershipGiftGrantOutbox,GiftMembershipStoreError} from './membership-gift-store-postgres.js'
 const NOW='2026-12-06T12:00:00.000Z'
 function fixture(handler:(sql:string,values:unknown[])=>Record<string,unknown>[]){
  const calls:Array<{sql:string;values:unknown[]}>=[]
