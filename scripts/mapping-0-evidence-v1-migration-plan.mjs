@@ -50,10 +50,34 @@ const reviewActionByReason = Object.freeze({
     'Locate and verify the exact 40-character source commit SHA from immutable repository history.',
   V2_TIMESTAMP_INVALID:
     'Recover a valid RFC 3339 timestamp from the original evidence source; do not substitute the review date.',
+  V2_VALID_UNTIL_EXPIRED:
+    'Mark the historical evidence STALE or EXPIRED; an elapsed validity window cannot satisfy current admission.',
   V2_VALID_UNTIL_INVALID:
     'Recover the original validUntil value or document that the optional field must be omitted in a separately reviewed v2 record.',
   V2_ASSERTIONS_INVALID:
     'Recover a non-empty list of original assertions from authoritative execution artifacts.',
+  V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING:
+    'Capture an immutable source snapshot reference and SHA-256 digest; a path or run URL alone is not a payload snapshot.',
+  V2_PROVENANCE_SNAPSHOT_INVALID:
+    'Recover the exact payload reference and valid Git/SHA-256 identifiers from authoritative history.',
+  V2_TESTED_SOURCE_COMMIT_SHA_MISSING:
+    'Recover the implementation commit actually tested from the job checkout log; do not substitute workflow/event head SHA.',
+  V2_TESTED_SOURCE_COMMIT_SHA_MISMATCH:
+    'Reconcile the legacy commitSha with the exact implementation commit tested; keep workflow head, job checkout and component SHAs separate.',
+  V2_ENVIRONMENT_CLASS_MISSING:
+    'Classify the original execution environment precisely (local, remote D1, deployed Worker or live API) from contemporaneous evidence.',
+  V2_ASSERTION_OUTPUT_EVIDENCE_INVALID:
+    'Repair assertion IDs, outcomes, output references and SHA-256 digests using the original contemporaneous output.',
+  V2_ASSERTION_OUTPUT_EVIDENCE_MISSING:
+    'Attach each assertion to contemporaneous output with a SHA-256 digest; do not reconstruct missing results.',
+  V2_TEST_HARNESS_PROVENANCE_INCOMPLETE:
+    'Record the separately sourced test harness path, source commit and Git blob SHA; do not merge it with the implementation SHA.',
+  V2_COMPONENT_PROVENANCE_INCOMPLETE:
+    'Record every material Worker/database/Queue component with its own environment, source SHA, deployment run and deployed version.',
+  V2_WORKFLOW_PROVENANCE_INCOMPLETE:
+    'Recover workflow run head, job ID, job checkout SHA and job conclusion as separate provenance facts.',
+  V2_ARTIFACT_PROVENANCE_INCOMPLETE:
+    'Recover artifact ID, run association, ZIP digest, creation/expiry times and retention policy from GitHub metadata or a durable archive.',
   V2_FRESHNESS_MODE_UNSUPPORTED:
     'Obtain an explicitly approved v2 freshnessMode; do not infer freshness or inheritance.',
   V2_RESULT_UNSUPPORTED:
@@ -86,13 +110,15 @@ function isValidRfc3339DateTime(value) {
 }
 
 /** Read-only migration assessment; it never creates v2 evidence records. */
-export function buildEvidenceV1MigrationPlan(registry) {
+export function buildEvidenceV1MigrationPlan(registry, options = {}) {
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
     throw new TypeError('v1 evidence registry must be an object')
   }
   if (registry.version !== '1.0') throw new Error('v1 evidence registry version must be 1.0')
   if (!Array.isArray(registry.records)) throw new Error('v1 evidence registry records must be an array')
 
+  const nowValue = options?.now instanceof Date ? options.now.getTime() : Date.parse(options?.now ?? new Date().toISOString())
+  const nowMs = Number.isFinite(nowValue) ? nowValue : Date.now()
   const seenIds = new Set()
   const records = registry.records.map((sourceRecord, index) => {
     if (!sourceRecord || typeof sourceRecord !== 'object' || Array.isArray(sourceRecord)) {
@@ -157,10 +183,150 @@ export function buildEvidenceV1MigrationPlan(registry) {
         reasonCodes.push('V2_SUBJECT_CONTEXT_PERSISTENCE_ID_INVALID')
       }
     }
+    const provenance = sourceRecord.provenance
+    if (!provenance || typeof provenance !== 'object' || Array.isArray(provenance) ||
+        !provenance.sourceSnapshot || typeof provenance.sourceSnapshot !== 'object') {
+      reasonCodes.push('V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING')
+    } else {
+      const snapshot = provenance.sourceSnapshot
+      const snapshotKinds = ['GIT_BLOB', 'GITHUB_ACTIONS_ARTIFACT', 'GITHUB_ACTIONS_JOB_LOG', 'EXTERNAL_URI', 'MANUAL_REVIEW', 'DURABLE_ARCHIVE_OBJECT']
+      if (!snapshotKinds.includes(snapshot.kind) ||
+          typeof snapshot.ref !== 'string' || snapshot.ref.trim() === '' ||
+          !/^[0-9a-f]{64}$/.test(snapshot.sha256 || '')) {
+        reasonCodes.push('V2_PROVENANCE_SNAPSHOT_INVALID')
+      }
+      if (snapshot.kind === 'GIT_BLOB' &&
+          (!/^[0-9a-f]{40}$/.test(snapshot.commitSha || '') ||
+           !/^[0-9a-f]{40}$/.test(snapshot.gitBlobSha1 || ''))) {
+        reasonCodes.push('V2_PROVENANCE_SNAPSHOT_INVALID')
+      }
+      if (snapshot.kind === 'GITHUB_ACTIONS_ARTIFACT') {
+        const artifact = provenance.artifact
+        if (!artifact || artifact.provider !== 'GITHUB_ACTIONS' ||
+            !/^\d+$/.test(artifact.artifactId || '') ||
+            !/^\d+$/.test(artifact.workflowRunId || '') ||
+            !/^[0-9a-f]{40}$/.test(artifact.workflowRunHeadSha || '') ||
+            !/^[0-9a-f]{64}$/.test(artifact.sha256 || '') ||
+            !isValidRfc3339DateTime(artifact.createdAt) ||
+            !isValidRfc3339DateTime(artifact.expiresAt) ||
+            (isValidRfc3339DateTime(artifact.createdAt) && isValidRfc3339DateTime(artifact.expiresAt) &&
+              Date.parse(artifact.expiresAt) <= Date.parse(artifact.createdAt)) ||
+            artifact.retentionMode !== 'EXPIRING' ||
+            !Number.isInteger(artifact.retentionDays) || artifact.retentionDays < 1) {
+          reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+        }
+      }
+      if (snapshot.kind === 'DURABLE_ARCHIVE_OBJECT') {
+        const artifact = provenance.artifact
+        if (!artifact || !['CLOUDFLARE_R2', 'S3_COMPATIBLE'].includes(artifact.provider) ||
+            typeof artifact.bucket !== 'string' || artifact.bucket.trim() === '' ||
+            typeof artifact.objectKey !== 'string' || artifact.objectKey.trim() === '' ||
+            !/^[0-9a-f]{64}$/.test(artifact.sha256 || '') ||
+            !isValidRfc3339DateTime(artifact.createdAt) ||
+            !['IMMUTABLE', 'LEGAL_HOLD'].includes(artifact.retentionMode)) {
+          reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+        }
+      }
+      if (['GITHUB_ACTIONS_ARTIFACT', 'GITHUB_ACTIONS_JOB_LOG'].includes(snapshot.kind) &&
+          !provenance.execution?.workflow) {
+        reasonCodes.push('V2_WORKFLOW_PROVENANCE_INCOMPLETE')
+      }
+      const artifact = provenance.artifact
+      if (artifact && snapshot.sha256 && artifact.sha256 && snapshot.sha256 !== artifact.sha256) {
+        reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+      }
+      if (artifact?.workflowRunId && provenance.execution?.workflow?.runId &&
+          artifact.workflowRunId !== provenance.execution.workflow.runId) {
+        reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+      }
+      if (artifact?.workflowRunHeadSha && provenance.execution?.workflow?.runHeadSha &&
+          artifact.workflowRunHeadSha !== provenance.execution.workflow.runHeadSha) {
+        reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+      }
+    }
+    if (candidateEvidenceKind && v2ExecutableKinds.has(candidateEvidenceKind)) {
+      const execution = provenance?.execution
+      if (!execution || typeof execution !== 'object' ||
+          !/^[0-9a-f]{40}$/.test(execution.testedSourceCommitSha || '')) {
+        reasonCodes.push('V2_TESTED_SOURCE_COMMIT_SHA_MISSING')
+      }
+      if (execution && /^[0-9a-f]{40}$/.test(sourceRecord.commitSha || '') &&
+          /^[0-9a-f]{40}$/.test(execution.testedSourceCommitSha || '') &&
+          sourceRecord.commitSha !== execution.testedSourceCommitSha) {
+        reasonCodes.push('V2_TESTED_SOURCE_COMMIT_SHA_MISMATCH')
+      }
+      const environmentClasses = [
+        'LOCAL_UNIT', 'LOCAL_WORKER_LOCAL_D1', 'LOCAL_WORKER_REMOTE_D1',
+        'CONTROLLED_REMOTE_D1', 'DEPLOYED_WORKER', 'LIVE_API',
+        'MULTI_COMPONENT', 'CI_ONLY', 'DOCUMENT_REVIEW', 'EXTERNAL_SERVICE',
+      ]
+      if (!environmentClasses.includes(execution?.environmentClass)) {
+        reasonCodes.push('V2_ENVIRONMENT_CLASS_MISSING')
+      }
+      if (!Array.isArray(sourceRecord.assertionEvidence) || sourceRecord.assertionEvidence.length === 0) {
+        reasonCodes.push('V2_ASSERTION_OUTPUT_EVIDENCE_MISSING')
+      } else if (sourceRecord.assertionEvidence.some((assertion) =>
+        !assertion || typeof assertion !== 'object' ||
+        typeof assertion.assertionId !== 'string' || assertion.assertionId.trim() === '' ||
+        typeof assertion.description !== 'string' || assertion.description.trim() === '' ||
+        !['PASS', 'FAIL', 'SKIPPED', 'INCONCLUSIVE'].includes(assertion.outcome) ||
+        typeof assertion.outputRef !== 'string' || assertion.outputRef.trim() === '' ||
+        !/^[0-9a-f]{64}$/.test(assertion.outputSha256 || '')
+      )) {
+        reasonCodes.push('V2_ASSERTION_OUTPUT_EVIDENCE_INVALID')
+      }
+      if (execution?.workflow) {
+        const workflow = execution.workflow
+        if (!/^\d+$/.test(workflow.runId || '') ||
+            !/^[0-9a-f]{40}$/.test(workflow.runHeadSha || '') ||
+            !/^\d+$/.test(workflow.jobId || '') ||
+            typeof workflow.jobName !== 'string' || workflow.jobName.trim() === '' ||
+            !/^[0-9a-f]{40}$/.test(workflow.jobCheckoutSha || '') ||
+            !['success', 'failure', 'cancelled', 'skipped', 'timed_out', 'action_required', 'neutral', 'stale', 'startup_failure'].includes(workflow.jobConclusion)) {
+          reasonCodes.push('V2_WORKFLOW_PROVENANCE_INCOMPLETE')
+        }
+      }
+      if (execution?.testHarness) {
+        const harness = execution.testHarness
+        if (typeof harness.path !== 'string' || harness.path.trim() === '' ||
+            !/^[0-9a-f]{40}$/.test(harness.sourceCommitSha || '') ||
+            !/^[0-9a-f]{40}$/.test(harness.gitBlobSha1 || '')) {
+          reasonCodes.push('V2_TEST_HARNESS_PROVENANCE_INCOMPLETE')
+        }
+      }
+      if (execution?.environmentClass === 'MULTI_COMPONENT' &&
+          (!Array.isArray(execution.components) || execution.components.length === 0)) {
+        reasonCodes.push('V2_COMPONENT_PROVENANCE_INCOMPLETE')
+      }
+      if (execution?.components !== undefined) {
+        if (!Array.isArray(execution.components)) {
+          reasonCodes.push('V2_COMPONENT_PROVENANCE_INCOMPLETE')
+        } else {
+          for (const component of execution.components) {
+            if (!component || typeof component !== 'object' ||
+                typeof component.componentId !== 'string' || component.componentId.trim() === '' ||
+                !['WORKER', 'D1_DATABASE', 'QUEUE', 'R2_BUCKET', 'API_ORIGIN', 'TEST_HARNESS', 'OTHER'].includes(component.componentType) ||
+                !environmentClasses.includes(component.environmentClass) ||
+                (component.componentType === 'WORKER' && !/^[0-9a-f]{40}$/.test(component.sourceCommitSha || '')) ||
+                (component.deploymentRunId !== undefined &&
+                  (!/^\d+$/.test(component.deploymentRunId) || !/^[0-9a-f]{40}$/.test(component.deploymentRunHeadSha || '')))) {
+              reasonCodes.push('V2_COMPONENT_PROVENANCE_INCOMPLETE')
+              break
+            }
+          }
+        }
+      }
+    }
     if (!/^[0-9a-f]{40}$/.test(sourceRecord.commitSha || '')) reasonCodes.push('V2_COMMIT_SHA_INVALID')
     if (!isValidRfc3339DateTime(sourceRecord.timestamp)) reasonCodes.push('V2_TIMESTAMP_INVALID')
     if (sourceRecord.validUntil !== undefined && !isValidRfc3339DateTime(sourceRecord.validUntil)) {
       reasonCodes.push('V2_VALID_UNTIL_INVALID')
+    }
+    if (sourceRecord.validUntil !== undefined &&
+        isValidRfc3339DateTime(sourceRecord.validUntil) &&
+        Date.parse(sourceRecord.validUntil) <= nowMs &&
+        !['SUPERSEDED', 'EXPIRED', 'INVALIDATED'].includes(sourceRecord.status)) {
+      reasonCodes.push('V2_VALID_UNTIL_EXPIRED')
     }
     for (const field of ['checkId', 'workflowRef', 'environment', 'inheritanceRef']) {
       if (sourceRecord[field] !== undefined &&

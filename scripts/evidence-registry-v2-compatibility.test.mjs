@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { isExecutableEvidenceKind, validateEvidenceRegistryV2, validatePersistenceIdentityRegistry } from './evidence-registry-v2-compatibility.mjs'
 
+const sha = 'a'.repeat(40)
+
 const baseRecord = (overrides = {}) => ({
   evidenceId: 'EVD-V2-001',
   evidenceKind: 'UNIT_TEST',
@@ -16,6 +18,26 @@ const baseRecord = (overrides = {}) => ({
   result: 'PASS',
   status: 'VERIFIED',
   assertions: ['session create/read/delete behavior'],
+  assertionEvidence: [{
+    assertionId: 'ASSERT-SESSION-001',
+    description: 'session create/read/delete behavior',
+    outcome: 'PASS',
+    outputRef: 'artifacts/test-output/session.json',
+    outputSha256: 'd'.repeat(64),
+  }],
+  provenance: {
+    sourceSnapshot: {
+      kind: 'GIT_BLOB',
+      ref: 'scripts/example.test.mjs',
+      commitSha: sha,
+      gitBlobSha1: 'b'.repeat(40),
+      sha256: 'c'.repeat(64),
+    },
+    execution: {
+      testedSourceCommitSha: sha,
+      environmentClass: 'LOCAL_UNIT',
+    },
+  },
   ...overrides,
 })
 const persistenceRegistry = (records) => ({
@@ -131,3 +153,275 @@ test('persistence identity registry rejects duplicate IDs and incomplete records
   assert.equal(incomplete.valid, false)
   assert.ok(incomplete.errors.some((error) => error.includes('authority is required')))
 })
+
+
+test('rejects expired ACTIVE/VERIFIED evidence and accepts explicit STALE status', () => {
+  const expiredVerified = baseRecord({ validUntil: '2026-12-05T23:59:59.000Z' })
+  const rejected = validateEvidenceRegistryV2(registry([expiredVerified]), undefined, {
+    now: '2026-12-06T00:00:00.000Z',
+  })
+  assert.equal(rejected.valid, false)
+  assert.ok(rejected.errors.some((error) => error.includes('expired validUntil')))
+  const stale = baseRecord({
+    status: 'STALE',
+    validUntil: '2026-12-05T23:59:59.000Z',
+  })
+  assert.deepEqual(validateEvidenceRegistryV2(registry([stale]), undefined, {
+    now: '2026-12-06T00:00:00.000Z',
+  }), { valid: true, errors: [] })
+})
+
+test('rejects impossible RFC3339 validUntil calendar dates', () => {
+  const record = baseRecord({ validUntil: '2026-02-31T00:00:00.000Z' })
+  const result = validateEvidenceRegistryV2(registry([record]), undefined, {
+    now: '2026-02-01T00:00:00.000Z',
+  })
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('validUntil must be a valid RFC3339 date-time')))
+})
+
+test('requires an immutable source snapshot for every v2 record', () => {
+  const result = validateEvidenceRegistryV2(registry([
+    baseRecord({ provenance: undefined }),
+  ]))
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('provenance is required')))
+})
+
+test('executable evidence requires a tested source SHA and assertion output references', () => {
+  const result = validateEvidenceRegistryV2(registry([
+    baseRecord({
+      provenance: { sourceSnapshot: baseRecord().provenance.sourceSnapshot },
+      assertionEvidence: undefined,
+    }),
+  ]))
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('requires provenance.execution')))
+  assert.ok(result.errors.some((error) => error.includes('requires assertionEvidence')))
+})
+
+test('keeps workflow event SHA, job checkout SHA and tested source SHA distinct', () => {
+  const record = baseRecord({
+    provenance: {
+      sourceSnapshot: baseRecord().provenance.sourceSnapshot,
+      execution: {
+        testedSourceCommitSha: 'a'.repeat(40),
+        environmentClass: 'DEPLOYED_WORKER',
+        workflow: {
+          runId: '47630000001',
+          runHeadSha: 'b'.repeat(40),
+          jobId: '146000000001',
+          jobName: 'runtime-e2e',
+          jobCheckoutSha: 'c'.repeat(40),
+          jobConclusion: 'success',
+          eventName: 'pull_request',
+        },
+      },
+    },
+  })
+  const result = validateEvidenceRegistryV2(registry([record]))
+  assert.deepEqual(result, { valid: true, errors: [] })
+  assert.notEqual(record.provenance.execution.workflow.runHeadSha, record.provenance.execution.workflow.jobCheckoutSha)
+  assert.notEqual(record.provenance.execution.testedSourceCommitSha, record.provenance.execution.workflow.jobCheckoutSha)
+})
+
+test('requires legacy commitSha to identify the tested implementation source', () => {
+  const record = baseRecord({
+    commitSha: 'f'.repeat(40),
+    provenance: {
+      ...baseRecord().provenance,
+      execution: {
+        ...baseRecord().provenance.execution,
+        testedSourceCommitSha: 'a'.repeat(40),
+      },
+    },
+  })
+  const result = validateEvidenceRegistryV2(registry([record]))
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('commitSha must equal execution.testedSourceCommitSha')))
+})
+
+test('requires structured artifact metadata and matching workflow run identity', () => {
+  const base = baseRecord()
+  const artifact = {
+    provider: 'GITHUB_ACTIONS',
+    artifactId: '15980233590',
+    artifactName: 'evidence-proof',
+    workflowRunId: '47630000001',
+    workflowRunHeadSha: 'a'.repeat(40),
+    sha256: 'c'.repeat(64),
+    createdAt: '2026-12-06T00:00:00.000Z',
+    expiresAt: '2027-01-05T00:00:00.000Z',
+    retentionDays: 30,
+    retentionMode: 'EXPIRING',
+  }
+  const valid = baseRecord({
+    provenance: {
+      sourceSnapshot: {
+        kind: 'GITHUB_ACTIONS_ARTIFACT',
+        ref: 'https://github.com/wanghuinet/luckread/actions/runs/47630000001/artifacts/15980233590',
+        sha256: 'c'.repeat(64),
+      },
+      execution: {
+        testedSourceCommitSha: sha,
+        environmentClass: 'DEPLOYED_WORKER',
+        workflow: {
+          runId: '47630000001',
+          runHeadSha: 'a'.repeat(40),
+          jobId: '146000000001',
+          jobName: 'runtime-e2e',
+          jobCheckoutSha: sha,
+          jobConclusion: 'success',
+        },
+      },
+      artifact,
+    },
+  })
+  assert.deepEqual(validateEvidenceRegistryV2(registry([valid])), { valid: true, errors: [] })
+  const mismatch = baseRecord({
+    provenance: {
+      ...valid.provenance,
+      artifact: { ...artifact, workflowRunId: '47630000002' },
+    },
+  })
+  const mismatchResult = validateEvidenceRegistryV2(registry([mismatch]))
+  assert.equal(mismatchResult.valid, false)
+  assert.ok(mismatchResult.errors.some((error) => error.includes('artifact.workflowRunId must match')))
+  const headMismatch = baseRecord({
+    provenance: {
+      ...valid.provenance,
+      artifact: { ...artifact, workflowRunHeadSha: 'f'.repeat(40) },
+    },
+  })
+  const headMismatchResult = validateEvidenceRegistryV2(registry([headMismatch]))
+  assert.ok(headMismatchResult.errors.some((error) => error.includes('artifact.workflowRunHeadSha must match')))
+  const expiredBeforeCreated = baseRecord({
+    provenance: {
+      ...valid.provenance,
+      artifact: { ...artifact, expiresAt: '2026-12-05T00:00:00.000Z' },
+    },
+  })
+  const expiryResult = validateEvidenceRegistryV2(registry([expiredBeforeCreated]))
+  assert.ok(expiryResult.errors.some((error) => error.includes('expiresAt must be later')))
+})
+
+test('preserves multi-worker component commits and a separately sourced test harness', () => {
+  const record = baseRecord({
+    evidenceKind: 'INTEGRATION_TEST',
+    provenance: {
+      sourceSnapshot: baseRecord().provenance.sourceSnapshot,
+      execution: {
+        testedSourceCommitSha: 'a'.repeat(40),
+        environmentClass: 'MULTI_COMPONENT',
+        workflow: {
+          runId: '47630000001',
+          runHeadSha: 'b'.repeat(40),
+          jobId: '146000000001',
+          jobName: 'moderation-e2e',
+          jobCheckoutSha: 'c'.repeat(40),
+          jobConclusion: 'success',
+        },
+        testHarness: {
+          path: 'scripts/moderation-e2e-harness.mjs',
+          sourceCommitSha: 'd'.repeat(40),
+          gitBlobSha1: 'e'.repeat(40),
+        },
+        components: [
+          { componentId: 'W01', componentType: 'WORKER', environmentClass: 'DEPLOYED_WORKER', sourceCommitSha: '1'.repeat(40), deploymentRunId: '47630000002', deploymentRunHeadSha: '2'.repeat(40), deployedVersionId: 'w01-version' },
+          { componentId: 'W03', componentType: 'WORKER', environmentClass: 'DEPLOYED_WORKER', sourceCommitSha: '3'.repeat(40), deploymentRunId: '47630000003', deploymentRunHeadSha: '4'.repeat(40), deployedVersionId: 'w03-version' },
+          { componentId: 'W06', componentType: 'WORKER', environmentClass: 'DEPLOYED_WORKER', sourceCommitSha: '5'.repeat(40), deployedVersionId: 'w06-version' },
+        ],
+      },
+    },
+  })
+  const result = validateEvidenceRegistryV2(registry([record]))
+  assert.deepEqual(result, { valid: true, errors: [] })
+})
+
+
+test('requires workflow provenance for Actions job-log snapshots', () => {
+  const record = baseRecord({
+    provenance: {
+      sourceSnapshot: {
+        kind: 'GITHUB_ACTIONS_JOB_LOG',
+        ref: 'https://github.com/wanghuinet/luckread/actions/runs/123/jobs/456/logs',
+        sha256: 'c'.repeat(64),
+      },
+      execution: {
+        testedSourceCommitSha: sha,
+        environmentClass: 'CI_ONLY',
+      },
+    },
+  })
+  const result = validateEvidenceRegistryV2(registry([record]))
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('GITHUB_ACTIONS_JOB_LOG requires execution.workflow')))
+})
+
+test('accepts immutable Cloudflare R2 evidence archives with matching payload digest', () => {
+  const record = baseRecord({
+    provenance: {
+      sourceSnapshot: {
+        kind: 'DURABLE_ARCHIVE_OBJECT',
+        ref: 'r2://luckread-evidence/2026/12/evidence.zip',
+        sha256: 'c'.repeat(64),
+      },
+      execution: {
+        testedSourceCommitSha: sha,
+        environmentClass: 'CONTROLLED_REMOTE_D1',
+      },
+      artifact: {
+        provider: 'CLOUDFLARE_R2',
+        artifactId: '2026/12/evidence.zip',
+        artifactName: 'evidence.zip',
+        bucket: 'luckread-evidence',
+        objectKey: '2026/12/evidence.zip',
+        sha256: 'c'.repeat(64),
+        createdAt: '2026-12-06T00:00:00.000Z',
+        retentionMode: 'IMMUTABLE',
+      },
+    },
+  })
+  assert.deepEqual(validateEvidenceRegistryV2(registry([record])), { valid: true, errors: [] })
+})
+
+test('rejects malformed artifact hashes, expiry, retention and assertion output digest', () => {
+  const record = baseRecord({
+    provenance: {
+      sourceSnapshot: {
+        kind: 'GITHUB_ACTIONS_ARTIFACT',
+        ref: 'artifact://123',
+        sha256: 'not-a-sha256',
+      },
+      execution: {
+        testedSourceCommitSha: sha,
+        environmentClass: 'CONTROLLED_REMOTE_D1',
+      },
+      artifact: {
+        provider: 'GITHUB_ACTIONS',
+        artifactId: 'not-numeric',
+        artifactName: 'artifact',
+        workflowRunId: '123',
+        sha256: 'bad',
+        createdAt: 'not-a-date',
+        expiresAt: 'also-not-a-date',
+        retentionDays: 0,
+      },
+    },
+    assertionEvidence: [{
+      assertionId: 'ASSERT-1',
+      description: 'sample',
+      outcome: 'PASS',
+      outputRef: 'logs/run.txt',
+      outputSha256: 'bad',
+    }],
+  })
+  const result = validateEvidenceRegistryV2(registry([record]))
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('sourceSnapshot.sha256')))
+  assert.ok(result.errors.some((error) => error.includes('artifact.artifactId')))
+  assert.ok(result.errors.some((error) => error.includes('artifact.sha256')))
+  assert.ok(result.errors.some((error) => error.includes('retentionDays')))
+  assert.ok(result.errors.some((error) => error.includes('assertionEvidence[0]')))
+})
+

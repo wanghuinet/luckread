@@ -19,13 +19,60 @@ const base = (overrides = {}) => ({
   status: 'CREATED',
   ...overrides,
 })
+const validProvenance = () => ({
+  sourceSnapshot: {
+    kind: 'GIT_BLOB',
+    ref: 'scripts/example.test.mjs',
+    commitSha: 'a'.repeat(40),
+    gitBlobSha1: 'b'.repeat(40),
+    sha256: 'c'.repeat(64),
+  },
+  execution: {
+    testedSourceCommitSha: 'a'.repeat(40),
+    environmentClass: 'LOCAL_UNIT',
+  },
+})
+const validArchiveProvenance = () => ({
+  sourceSnapshot: {
+    kind: 'DURABLE_ARCHIVE_OBJECT',
+    ref: 'r2://luckread-evidence/test/evidence.zip',
+    sha256: 'c'.repeat(64),
+  },
+  execution: {
+    testedSourceCommitSha: 'a'.repeat(40),
+    environmentClass: 'CONTROLLED_REMOTE_D1',
+  },
+  artifact: {
+    provider: 'CLOUDFLARE_R2',
+    artifactId: 'test/evidence.zip',
+    artifactName: 'evidence.zip',
+    bucket: 'luckread-evidence',
+    objectKey: 'test/evidence.zip',
+    sha256: 'c'.repeat(64),
+    createdAt: '2026-12-06T00:00:00.000Z',
+    retentionMode: 'IMMUTABLE',
+  },
+})
+const validAssertionEvidence = () => [{
+  assertionId: 'ASSERT-TEST-001',
+  description: 'example assertion output',
+  outcome: 'PASS',
+  outputRef: 'artifacts/test-output/example.json',
+  outputSha256: 'd'.repeat(64),
+}]
 const registry = (records) => ({ version: '1.0', status: 'NOT_GREEN', records })
 
 test('keeps test evidence quarantined when v2 assertions are absent', () => {
   const plan = buildEvidenceV1MigrationPlan(registry([base()]))
   assert.equal(plan.records[0].candidateEvidenceKind, 'INTEGRATION_TEST')
   assert.equal(plan.records[0].disposition, 'QUARANTINED')
-  assert.deepEqual(plan.records[0].reasonCodes, ['V2_TEST_ASSERTIONS_MISSING'])
+  assert.deepEqual(plan.records[0].reasonCodes, [
+    'V2_TEST_ASSERTIONS_MISSING',
+    'V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING',
+    'V2_TESTED_SOURCE_COMMIT_SHA_MISSING',
+    'V2_ENVIRONMENT_CLASS_MISSING',
+    'V2_ASSERTION_OUTPUT_EVIDENCE_MISSING',
+  ])
   assert.equal(plan.v2RecordsCreated, 0)
 })
 
@@ -35,6 +82,10 @@ test('does not infer deployment environment or assertions', () => {
   assert.deepEqual(plan.records[0].reasonCodes, [
     'V2_RUNTIME_ENVIRONMENT_MISSING',
     'V2_RUNTIME_ASSERTIONS_MISSING',
+    'V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING',
+    'V2_TESTED_SOURCE_COMMIT_SHA_MISSING',
+    'V2_ENVIRONMENT_CLASS_MISSING',
+    'V2_ASSERTION_OUTPUT_EVIDENCE_MISSING',
   ])
 })
 
@@ -69,9 +120,105 @@ test('preserves every source field, value, and historical lifecycle state', () =
   assert.equal(plan.acceptance.everySourceRecordSnapshotted, true)
 })
 
+test('accepts a complete immutable durable-archive provenance envelope for review', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['remote D1 schema query completed'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance: validArchiveProvenance(),
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'REVIEW_REQUIRED')
+  assert.deepEqual(plan.records[0].reasonCodes, [])
+})
+
+test('quarantines mismatched tested-source and legacy commit SHAs', () => {
+  const provenance = validProvenance()
+  provenance.execution.testedSourceCommitSha = 'f'.repeat(40)
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['test source assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance,
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+  assert.ok(plan.records[0].reasonCodes.includes('V2_TESTED_SOURCE_COMMIT_SHA_MISMATCH'))
+})
+
+test('quarantines assertion evidence without a valid immutable output digest', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['assertion output is available'],
+      provenance: validProvenance(),
+      assertionEvidence: [{
+        assertionId: 'ASSERT-BAD',
+        description: 'bad output digest',
+        outcome: 'PASS',
+        outputRef: 'logs/result.json',
+        outputSha256: 'not-a-sha256',
+      }],
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+  assert.ok(plan.records[0].reasonCodes.includes('V2_ASSERTION_OUTPUT_EVIDENCE_INVALID'))
+})
+
+test('requires separate test-harness and multi-component deployment provenance', () => {
+  const provenance = validProvenance()
+  provenance.execution.environmentClass = 'MULTI_COMPONENT'
+  provenance.execution.testHarness = {
+    path: 'scripts/harness.mjs',
+    sourceCommitSha: 'bad-sha',
+    gitBlobSha1: 'also-bad',
+  }
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['multi-worker assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance,
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+  assert.ok(plan.records[0].reasonCodes.includes('V2_TEST_HARNESS_PROVENANCE_INCOMPLETE'))
+  assert.ok(plan.records[0].reasonCodes.includes('V2_COMPONENT_PROVENANCE_INCOMPLETE'))
+})
+
+test('quarantines GitHub artifact snapshots missing run and retention metadata', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      assertions: ['remote runtime assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance: {
+        sourceSnapshot: {
+          kind: 'GITHUB_ACTIONS_ARTIFACT',
+          ref: 'https://github.com/wanghuinet/luckread/actions/runs/123/artifacts/456',
+          sha256: 'c'.repeat(64),
+        },
+        execution: {
+          testedSourceCommitSha: 'a'.repeat(40),
+          environmentClass: 'DEPLOYED_WORKER',
+        },
+        artifact: {
+          provider: 'GITHUB_ACTIONS',
+          artifactId: '456',
+          artifactName: 'evidence.zip',
+          workflowRunId: '123',
+          sha256: 'c'.repeat(64),
+          createdAt: '2026-12-06T00:00:00.000Z',
+          retentionMode: 'EXPIRING',
+        },
+      },
+    }),
+  ]))
+  assert.equal(plan.records[0].disposition, 'QUARANTINED')
+  assert.ok(plan.records[0].reasonCodes.includes('V2_ARTIFACT_PROVENANCE_INCOMPLETE'))
+  assert.ok(plan.records[0].reasonCodes.includes('V2_WORKFLOW_PROVENANCE_INCOMPLETE'))
+})
+
 test('marks a record review-required only when all v2 structural prerequisites exist', () => {
   const plan = buildEvidenceV1MigrationPlan(registry([
-    base({ assertions: ['assertion exists'] }),
+    base({ assertions: ['assertion exists'], assertionEvidence: validAssertionEvidence(), provenance: validProvenance() }),
   ]))
   assert.equal(plan.records[0].disposition, 'REVIEW_REQUIRED')
   assert.deepEqual(plan.records[0].reasonCodes, [])
@@ -117,10 +264,38 @@ test('rejects impossible calendar dates and out-of-range time components', () =>
   ))
 })
 
+test('quarantines elapsed validUntil on non-superseded evidence', () => {
+  const plan = buildEvidenceV1MigrationPlan(registry([
+    base({
+      status: 'VERIFIED',
+      validUntil: '2026-12-05T23:59:59.000Z',
+      assertions: ['historical assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance: validProvenance(),
+    }),
+    base({
+      evidenceId: 'EVD-FUTURE-VALIDITY',
+      status: 'VERIFIED',
+      validUntil: '2026-12-07T00:00:00.000Z',
+      assertions: ['future assertion'],
+      assertionEvidence: validAssertionEvidence(),
+      provenance: validProvenance(),
+    }),
+    base({
+      evidenceId: 'EVD-SUPERSEDED-VALIDITY',
+      status: 'SUPERSEDED',
+      validUntil: '2026-12-05T23:59:59.000Z',
+    }),
+  ]), { now: '2026-12-06T00:00:00.000Z' })
+  assert.ok(plan.records[0].reasonCodes.includes('V2_VALID_UNTIL_EXPIRED'))
+  assert.ok(!plan.records[1].reasonCodes.includes('V2_VALID_UNTIL_EXPIRED'))
+  assert.ok(!plan.records[2].reasonCodes.includes('V2_VALID_UNTIL_EXPIRED'))
+})
+
 test('accepts valid leap days and valid timezone offsets', () => {
   const plan = buildEvidenceV1MigrationPlan(registry([
-    base({ assertions: ['assertion exists'], timestamp: '2024-02-29T23:59:59.999Z' }),
-    base({ evidenceId: 'EVD-TZ-VALID', assertions: ['assertion exists'], timestamp: '2026-12-06T12:30:00+05:30' }),
+    base({ assertions: ['assertion exists'], assertionEvidence: validAssertionEvidence(), provenance: validProvenance(), timestamp: '2024-02-29T23:59:59.999Z' }),
+    base({ evidenceId: 'EVD-TZ-VALID', assertions: ['assertion exists'], assertionEvidence: validAssertionEvidence(), provenance: validProvenance(), timestamp: '2026-12-06T12:30:00+05:30' }),
   ]))
   assert.ok(plan.records.every((record) => record.disposition === 'REVIEW_REQUIRED'))
 })

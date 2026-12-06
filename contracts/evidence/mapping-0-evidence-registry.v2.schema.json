@@ -4,75 +4,1088 @@
   "title": "LuckRead Mapping 0 Canonical Evidence Registry v2",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "status", "sourceOfTruth", "records"],
+  "required": [
+    "version",
+    "status",
+    "sourceOfTruth",
+    "records"
+  ],
   "properties": {
-    "version": { "const": "2.0" },
-    "status": { "enum": ["NOT_GREEN", "GREEN"] },
-    "sourceOfTruth": { "const": "docs/176-EVIDENCE-REGISTRY-ACCEPTANCE-TRACEABILITY-CONTRACT-v1.0.md" },
-    "testedCommitSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "version": {
+      "const": "2.0"
+    },
+    "status": {
+      "enum": [
+        "NOT_GREEN",
+        "GREEN"
+      ]
+    },
+    "sourceOfTruth": {
+      "const": "docs/176-EVIDENCE-REGISTRY-ACCEPTANCE-TRACEABILITY-CONTRACT-v1.0.md"
+    },
+    "testedCommitSha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
     "records": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["evidenceId", "evidenceKind", "claimId", "subjectType", "subjectId", "source", "sourceRef", "commitSha", "timestamp", "producer", "result", "status"],
+        "required": [
+          "evidenceId",
+          "evidenceKind",
+          "claimId",
+          "subjectType",
+          "subjectId",
+          "source",
+          "sourceRef",
+          "commitSha",
+          "timestamp",
+          "producer",
+          "result",
+          "status",
+          "provenance"
+        ],
         "properties": {
-          "evidenceId": { "type": "string", "minLength": 1 },
-          "evidenceKind": {
-            "enum": ["CONTRACT", "IMPLEMENTATION_SOURCE", "SCHEMA_DEFINITION", "MIGRATION_SOURCE", "UNIT_TEST", "INTEGRATION_TEST", "SMOKE_TEST", "CI_RUN", "DEPLOYMENT", "OBSERVABILITY", "EXTERNAL_REVIEW"]
+          "evidenceId": {
+            "type": "string",
+            "minLength": 1
           },
-          "claimId": { "type": "string", "minLength": 1 },
-          "subjectType": { "enum": ["FEATURE", "ENTITY", "FIELD", "API_OPERATION", "DTO", "PERSISTENCE", "MIGRATION"] },
-          "subjectId": { "type": "string", "minLength": 1 },
+          "evidenceKind": {
+            "enum": [
+              "CONTRACT",
+              "IMPLEMENTATION_SOURCE",
+              "SCHEMA_DEFINITION",
+              "MIGRATION_SOURCE",
+              "UNIT_TEST",
+              "INTEGRATION_TEST",
+              "SMOKE_TEST",
+              "CI_RUN",
+              "DEPLOYMENT",
+              "OBSERVABILITY",
+              "EXTERNAL_REVIEW"
+            ]
+          },
+          "claimId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "subjectType": {
+            "enum": [
+              "FEATURE",
+              "ENTITY",
+              "FIELD",
+              "API_OPERATION",
+              "DTO",
+              "PERSISTENCE",
+              "MIGRATION"
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "minLength": 1
+          },
           "subjectContext": {
             "type": "object",
             "additionalProperties": false,
             "properties": {
-              "featureId": { "type": "string", "minLength": 1 },
-              "entityId": { "type": "string", "minLength": 1 },
-              "persistenceId": { "type": "string", "pattern": "^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$" },
-              "migrationManifestId": { "type": "string", "minLength": 1 }
+              "featureId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "entityId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "persistenceId": {
+                "type": "string",
+                "pattern": "^PERSISTENCE-[A-Z0-9]+(?:-[A-Z0-9]+)*$"
+              },
+              "migrationManifestId": {
+                "type": "string",
+                "minLength": 1
+              }
             }
           },
-          "source": { "type": "string", "minLength": 1 },
-          "sourceRef": { "type": "string", "minLength": 1 },
-          "commitSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
-          "timestamp": { "type": "string", "format": "date-time" },
-          "producer": { "type": "string", "minLength": 1 },
-          "result": { "enum": ["PASS", "FAIL", "BLOCKED", "NOT_APPLICABLE"] },
-          "status": { "enum": ["CREATED", "VERIFIED", "ACTIVE", "SUPERSEDED", "EXPIRED", "INVALIDATED"] },
-          "validUntil": { "type": "string", "format": "date-time" },
-          "checkId": { "type": "string", "minLength": 1 },
-          "workflowRef": { "type": "string", "minLength": 1 },
-          "environment": { "type": "string", "minLength": 1 },
-          "assertions": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-          "freshnessMode": { "enum": ["EXECUTED_AT_TESTED_COMMIT", "INHERITED_UNCHANGED_SCOPE"] },
-          "inheritanceRef": { "type": "string", "minLength": 1 }
+          "source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sourceRef": {
+            "type": "string",
+            "minLength": 1
+          },
+          "commitSha": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{40}$"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "producer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "result": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "BLOCKED",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "status": {
+            "enum": [
+              "CREATED",
+              "VERIFIED",
+              "ACTIVE",
+              "SUPERSEDED",
+              "EXPIRED",
+              "INVALIDATED",
+              "STALE"
+            ]
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "checkId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "workflowRef": {
+            "type": "string",
+            "minLength": 1
+          },
+          "environment": {
+            "type": "string",
+            "minLength": 1
+          },
+          "assertions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "freshnessMode": {
+            "enum": [
+              "EXECUTED_AT_TESTED_COMMIT",
+              "INHERITED_UNCHANGED_SCOPE"
+            ]
+          },
+          "inheritanceRef": {
+            "type": "string",
+            "minLength": 1
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sourceSnapshot"
+            ],
+            "properties": {
+              "sourceSnapshot": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "ref",
+                  "sha256"
+                ],
+                "properties": {
+                  "kind": {
+                    "enum": [
+                      "GIT_BLOB",
+                      "GITHUB_ACTIONS_ARTIFACT",
+                      "GITHUB_ACTIONS_JOB_LOG",
+                      "EXTERNAL_URI",
+                      "MANUAL_REVIEW",
+                      "DURABLE_ARCHIVE_OBJECT"
+                    ]
+                  },
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "commitSha": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "gitBlobSha1": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "path": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                }
+              },
+              "execution": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "testedSourceCommitSha",
+                  "environmentClass"
+                ],
+                "properties": {
+                  "testedSourceCommitSha": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "environmentClass": {
+                    "enum": [
+                      "LOCAL_UNIT",
+                      "LOCAL_WORKER_LOCAL_D1",
+                      "LOCAL_WORKER_REMOTE_D1",
+                      "CONTROLLED_REMOTE_D1",
+                      "DEPLOYED_WORKER",
+                      "LIVE_API",
+                      "MULTI_COMPONENT",
+                      "CI_ONLY",
+                      "DOCUMENT_REVIEW",
+                      "EXTERNAL_SERVICE"
+                    ]
+                  },
+                  "workflow": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "runId",
+                      "runHeadSha",
+                      "jobId",
+                      "jobName",
+                      "jobCheckoutSha",
+                      "jobConclusion"
+                    ],
+                    "properties": {
+                      "runId": {
+                        "type": "string",
+                        "pattern": "^[0-9]+$"
+                      },
+                      "runHeadSha": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{40}$"
+                      },
+                      "jobId": {
+                        "type": "string",
+                        "pattern": "^[0-9]+$"
+                      },
+                      "jobName": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "jobCheckoutSha": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{40}$"
+                      },
+                      "jobConclusion": {
+                        "enum": [
+                          "success",
+                          "failure",
+                          "cancelled",
+                          "skipped",
+                          "timed_out",
+                          "action_required",
+                          "neutral",
+                          "stale",
+                          "startup_failure"
+                        ]
+                      },
+                      "eventName": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "testHarness": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "path",
+                      "sourceCommitSha",
+                      "gitBlobSha1"
+                    ],
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "sourceCommitSha": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{40}$"
+                      },
+                      "gitBlobSha1": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{40}$"
+                      }
+                    }
+                  },
+                  "components": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "componentId",
+                        "componentType",
+                        "environmentClass"
+                      ],
+                      "properties": {
+                        "componentId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "componentType": {
+                          "enum": [
+                            "WORKER",
+                            "D1_DATABASE",
+                            "QUEUE",
+                            "R2_BUCKET",
+                            "API_ORIGIN",
+                            "TEST_HARNESS",
+                            "OTHER"
+                          ]
+                        },
+                        "environmentClass": {
+                          "enum": [
+                            "LOCAL_UNIT",
+                            "LOCAL_WORKER_LOCAL_D1",
+                            "LOCAL_WORKER_REMOTE_D1",
+                            "CONTROLLED_REMOTE_D1",
+                            "DEPLOYED_WORKER",
+                            "LIVE_API",
+                            "MULTI_COMPONENT",
+                            "CI_ONLY",
+                            "DOCUMENT_REVIEW",
+                            "EXTERNAL_SERVICE"
+                          ]
+                        },
+                        "sourceCommitSha": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{40}$"
+                        },
+                        "deploymentRunId": {
+                          "type": "string",
+                          "pattern": "^[0-9]+$"
+                        },
+                        "deploymentRunHeadSha": {
+                          "type": "string",
+                          "pattern": "^[0-9a-f]{40}$"
+                        },
+                        "deployedVersionId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "resourceId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "bindingName": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "componentType": {
+                                "const": "WORKER"
+                              }
+                            },
+                            "required": [
+                              "componentType"
+                            ]
+                          },
+                          "then": {
+                            "required": [
+                              "sourceCommitSha"
+                            ]
+                          }
+                        },
+                        {
+                          "if": {
+                            "required": [
+                              "deploymentRunId"
+                            ]
+                          },
+                          "then": {
+                            "required": [
+                              "deploymentRunHeadSha"
+                            ]
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              "artifact": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "provider",
+                  "artifactId",
+                  "artifactName",
+                  "sha256",
+                  "createdAt",
+                  "retentionMode"
+                ],
+                "properties": {
+                  "provider": {
+                    "enum": [
+                      "GITHUB_ACTIONS",
+                      "CLOUDFLARE_R2",
+                      "S3_COMPATIBLE"
+                    ]
+                  },
+                  "artifactId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "artifactName": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "workflowRunId": {
+                    "type": "string",
+                    "pattern": "^[0-9]+$"
+                  },
+                  "workflowRunHeadSha": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{40}$"
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "retentionDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3650
+                  },
+                  "bucket": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "objectKey": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "versionId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "retentionMode": {
+                    "enum": [
+                      "EXPIRING",
+                      "IMMUTABLE",
+                      "LEGAL_HOLD",
+                      "UNSPECIFIED"
+                    ]
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "provider": {
+                          "const": "GITHUB_ACTIONS"
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "workflowRunId",
+                        "expiresAt",
+                        "retentionDays",
+                        "workflowRunHeadSha"
+                      ],
+                      "properties": {
+                        "artifactId": {
+                          "pattern": "^[0-9]+$"
+                        },
+                        "workflowRunId": {
+                          "pattern": "^[0-9]+$"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "provider": {
+                          "enum": [
+                            "CLOUDFLARE_R2",
+                            "S3_COMPATIBLE"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ]
+                    },
+                    "then": {
+                      "required": [
+                        "bucket",
+                        "objectKey"
+                      ]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "provider": {
+                          "const": "GITHUB_ACTIONS"
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "retentionMode": {
+                          "const": "EXPIRING"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "provider": {
+                          "enum": [
+                            "CLOUDFLARE_R2",
+                            "S3_COMPATIBLE"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ]
+                    },
+                    "then": {
+                      "properties": {
+                        "retentionMode": {
+                          "enum": [
+                            "IMMUTABLE",
+                            "LEGAL_HOLD"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "assertionEvidence": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "assertionId",
+                "description",
+                "outcome",
+                "outputRef",
+                "outputSha256"
+              ],
+              "properties": {
+                "assertionId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "outcome": {
+                  "enum": [
+                    "PASS",
+                    "FAIL",
+                    "SKIPPED",
+                    "INCONCLUSIVE"
+                  ]
+                },
+                "outputRef": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "outputSha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
         },
         "allOf": [
           {
-            "if": { "properties": { "subjectType": { "const": "FIELD" } }, "required": ["subjectType"] },
-            "then": { "required": ["subjectContext"], "properties": { "subjectContext": { "required": ["entityId"] } } }
+            "if": {
+              "properties": {
+                "subjectType": {
+                  "const": "FIELD"
+                }
+              },
+              "required": [
+                "subjectType"
+              ]
+            },
+            "then": {
+              "required": [
+                "subjectContext"
+              ],
+              "properties": {
+                "subjectContext": {
+                  "required": [
+                    "entityId"
+                  ]
+                }
+              }
+            }
           },
           {
-            "if": { "properties": { "subjectType": { "const": "API_OPERATION" } }, "required": ["subjectType"] },
-            "then": { "required": ["subjectContext"], "properties": { "subjectContext": { "required": ["featureId"] } } }
+            "if": {
+              "properties": {
+                "subjectType": {
+                  "const": "API_OPERATION"
+                }
+              },
+              "required": [
+                "subjectType"
+              ]
+            },
+            "then": {
+              "required": [
+                "subjectContext"
+              ],
+              "properties": {
+                "subjectContext": {
+                  "required": [
+                    "featureId"
+                  ]
+                }
+              }
+            }
           },
           {
-            "if": { "properties": { "subjectType": { "const": "PERSISTENCE" } }, "required": ["subjectType"] },
-            "then": { "required": ["subjectContext"], "properties": { "subjectContext": { "required": ["persistenceId"] } } }
+            "if": {
+              "properties": {
+                "subjectType": {
+                  "const": "PERSISTENCE"
+                }
+              },
+              "required": [
+                "subjectType"
+              ]
+            },
+            "then": {
+              "required": [
+                "subjectContext"
+              ],
+              "properties": {
+                "subjectContext": {
+                  "required": [
+                    "persistenceId"
+                  ]
+                }
+              }
+            }
           },
           {
-            "if": { "properties": { "subjectType": { "const": "MIGRATION" } }, "required": ["subjectType"] },
-            "then": { "required": ["subjectContext"], "properties": { "subjectContext": { "required": ["migrationManifestId"] } } }
+            "if": {
+              "properties": {
+                "subjectType": {
+                  "const": "MIGRATION"
+                }
+              },
+              "required": [
+                "subjectType"
+              ]
+            },
+            "then": {
+              "required": [
+                "subjectContext"
+              ],
+              "properties": {
+                "subjectContext": {
+                  "required": [
+                    "migrationManifestId"
+                  ]
+                }
+              }
+            }
           },
           {
-            "if": { "properties": { "evidenceKind": { "enum": ["CI_RUN", "DEPLOYMENT", "OBSERVABILITY"] } }, "required": ["evidenceKind"] },
-            "then": { "required": ["environment", "assertions"] }
+            "if": {
+              "properties": {
+                "evidenceKind": {
+                  "enum": [
+                    "CI_RUN",
+                    "DEPLOYMENT",
+                    "OBSERVABILITY"
+                  ]
+                }
+              },
+              "required": [
+                "evidenceKind"
+              ]
+            },
+            "then": {
+              "required": [
+                "environment",
+                "assertions"
+              ]
+            }
           },
           {
-            "if": { "properties": { "evidenceKind": { "enum": ["UNIT_TEST", "INTEGRATION_TEST", "SMOKE_TEST"] } }, "required": ["evidenceKind"] },
-            "then": { "required": ["assertions"] }
+            "if": {
+              "properties": {
+                "evidenceKind": {
+                  "enum": [
+                    "UNIT_TEST",
+                    "INTEGRATION_TEST",
+                    "SMOKE_TEST"
+                  ]
+                }
+              },
+              "required": [
+                "evidenceKind"
+              ]
+            },
+            "then": {
+              "required": [
+                "assertions"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "evidenceKind": {
+                  "enum": [
+                    "UNIT_TEST",
+                    "INTEGRATION_TEST",
+                    "SMOKE_TEST",
+                    "CI_RUN",
+                    "DEPLOYMENT",
+                    "OBSERVABILITY"
+                  ]
+                }
+              },
+              "required": [
+                "evidenceKind"
+              ]
+            },
+            "then": {
+              "required": [
+                "assertionEvidence",
+                "provenance"
+              ],
+              "properties": {
+                "provenance": {
+                  "required": [
+                    "execution"
+                  ],
+                  "properties": {
+                    "execution": {
+                      "required": [
+                        "testedSourceCommitSha",
+                        "environmentClass"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "properties": {
+                        "kind": {
+                          "const": "GITHUB_ACTIONS_ARTIFACT"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "required": [
+                    "artifact",
+                    "execution"
+                  ],
+                  "properties": {
+                    "execution": {
+                      "required": [
+                        "workflow"
+                      ],
+                      "properties": {
+                        "workflow": {
+                          "required": [
+                            "runId",
+                            "runHeadSha",
+                            "jobId",
+                            "jobName",
+                            "jobCheckoutSha",
+                            "jobConclusion"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "execution": {
+                      "required": [
+                        "workflow"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "execution": {
+                      "properties": {
+                        "workflow": {
+                          "required": [
+                            "runId",
+                            "runHeadSha",
+                            "jobId",
+                            "jobName",
+                            "jobCheckoutSha",
+                            "jobConclusion"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "properties": {
+                        "kind": {
+                          "const": "GIT_BLOB"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "required": [
+                        "commitSha",
+                        "gitBlobSha1"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "properties": {
+                        "kind": {
+                          "const": "GITHUB_ACTIONS_ARTIFACT"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "artifact": {
+                      "properties": {
+                        "provider": {
+                          "const": "GITHUB_ACTIONS"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "properties": {
+                        "kind": {
+                          "const": "DURABLE_ARCHIVE_OBJECT"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "required": [
+                    "artifact"
+                  ],
+                  "properties": {
+                    "artifact": {
+                      "properties": {
+                        "provider": {
+                          "enum": [
+                            "CLOUDFLARE_R2",
+                            "S3_COMPATIBLE"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "provenance": {
+                  "properties": {
+                    "sourceSnapshot": {
+                      "properties": {
+                        "kind": {
+                          "const": "GITHUB_ACTIONS_JOB_LOG"
+                        }
+                      },
+                      "required": [
+                        "kind"
+                      ]
+                    }
+                  }
+                }
+              },
+              "required": [
+                "provenance"
+              ]
+            },
+            "then": {
+              "properties": {
+                "provenance": {
+                  "required": [
+                    "execution"
+                  ],
+                  "properties": {
+                    "execution": {
+                      "required": [
+                        "workflow"
+                      ],
+                      "properties": {
+                        "workflow": {
+                          "required": [
+                            "runId",
+                            "runHeadSha",
+                            "jobId",
+                            "jobName",
+                            "jobCheckoutSha",
+                            "jobConclusion"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         ]
       }
