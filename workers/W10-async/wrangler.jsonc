@@ -20,12 +20,6 @@
       "binding": "MEMBERSHIP_RENEWAL_WORKFLOW",
       "class_name": "MembershipRenewalWorkflow",
       "schedules": ["* * * * *"]
-    },
-    {
-      "name": "luckread-membership-gift-grant",
-      "binding": "MEMBERSHIP_GIFT_GRANT_WORKFLOW",
-      "class_name": "MembershipGiftGrantWorkflow",
-      "schedules": ["* * * * *"]
     }
   ]
 }
