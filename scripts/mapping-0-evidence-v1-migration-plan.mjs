@@ -60,6 +60,8 @@ const reviewActionByReason = Object.freeze({
     'Recover the exact payload reference and valid Git/SHA-256 identifiers from authoritative history.',
   V2_TESTED_SOURCE_COMMIT_SHA_MISSING:
     'Recover the implementation commit actually tested from the job checkout log; do not substitute workflow/event head SHA.',
+  V2_TESTED_SOURCE_COMMIT_SHA_MISMATCH:
+    'Reconcile the legacy commitSha with the exact implementation commit tested; keep workflow head, job checkout and component SHAs separate.',
   V2_ENVIRONMENT_CLASS_MISSING:
     'Classify the original execution environment precisely (local, remote D1, deployed Worker or live API) from contemporaneous evidence.',
   V2_ASSERTION_OUTPUT_EVIDENCE_MISSING:
@@ -234,6 +236,11 @@ export function buildEvidenceV1MigrationPlan(registry) {
       if (!execution || typeof execution !== 'object' ||
           !/^[0-9a-f]{40}$/.test(execution.testedSourceCommitSha || '')) {
         reasonCodes.push('V2_TESTED_SOURCE_COMMIT_SHA_MISSING')
+      }
+      if (execution && /^[0-9a-f]{40}$/.test(sourceRecord.commitSha || '') &&
+          /^[0-9a-f]{40}$/.test(execution.testedSourceCommitSha || '') &&
+          sourceRecord.commitSha !== execution.testedSourceCommitSha) {
+        reasonCodes.push('V2_TESTED_SOURCE_COMMIT_SHA_MISMATCH')
       }
       const environmentClasses = [
         'LOCAL_UNIT', 'LOCAL_WORKER_LOCAL_D1', 'LOCAL_WORKER_REMOTE_D1',
