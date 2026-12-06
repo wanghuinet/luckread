@@ -15,6 +15,7 @@ import {
 } from './paid-membership-order-fulfillment.js';
 import type { BillingDocumentDto } from './billing-contracts.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
+import type { CouponReservation } from './coupon-reservations-postgres.js';
 import { createW03ContentWorker } from '../../W03-content/src/index.js';
 import { enforceCurrentSingleArticleRightsForAccess } from './single-article-rights-access.js';
 import { verifyHyperswitchWebhookSignature } from './hyperswitch-webhook-signature.js';
@@ -1011,5 +1012,39 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     );
     expect(streamedResponse?.status).toBe(413);
     expect(streamed.dependencies.getWebhookPostgresPool).not.toHaveBeenCalled();
+  });
+
+  it('redeems a coupon only after a signed payment success is durably accepted', async () => {
+    const f = fixture({ result: receipt('APPLIED') });
+    const paymentId = 'pay_' + 'j'.repeat(26);
+    const reservation = { reservationId: 'cpr_' + 'a'.repeat(32), orderId: 'ord_' + 'b'.repeat(26) } as CouponReservation;
+    const lookup = vi.fn(async () => reservation);
+    const audit = vi.fn(async () => 'w06_evt_coupon_redeemed');
+    const commit = vi.fn(async () => ({ state: 'REDEEMED' }));
+    const release = vi.fn();
+    Object.assign(f.dependencies, { getCouponReservation: lookup, writeCouponAudit: audit, commitCouponRedemption: commit, releaseCouponReservation: release });
+    const response = await handleHyperswitchWebhookRequest(request({ body: paymentEvent(paymentId), signature: 'signed-provider-event' }), f.env, f.dependencies);
+    expect(response?.status).toBe(200);
+    expect(lookup).toHaveBeenCalledWith(f.postgresPool, f.membershipPostgresPool, paymentId, MERCHANT, ['succeeded']);
+    expect(audit).toHaveBeenCalledWith(f.env, reservation, 'REDEEMED');
+    expect(commit).toHaveBeenCalledWith(f.membershipPostgresPool, expect.objectContaining({ reservationId: reservation.reservationId, orderId: reservation.orderId, actorId: 'W07_SYSTEM', w06AuditEventId: 'w06_evt_coupon_redeemed' }));
+    expect(release).not.toHaveBeenCalled();
+  });
+
+  it('releases a coupon hold only for a signed terminal unpaid payment outcome', async () => {
+    const f = fixture({ result: receipt('APPLIED') });
+    const paymentId = 'pay_' + 'k'.repeat(26);
+    const reservation = { reservationId: 'cpr_' + 'c'.repeat(32), orderId: 'ord_' + 'd'.repeat(26) } as CouponReservation;
+    const lookup = vi.fn(async () => reservation);
+    const audit = vi.fn(async () => 'w06_evt_coupon_released');
+    const commit = vi.fn();
+    const release = vi.fn(async () => ({ state: 'RELEASED' }));
+    Object.assign(f.dependencies, { getCouponReservation: lookup, writeCouponAudit: audit, commitCouponRedemption: commit, releaseCouponReservation: release });
+    const response = await handleHyperswitchWebhookRequest(request({ body: paymentEvent(paymentId, 'payment_failed'), signature: 'signed-provider-event' }), f.env, f.dependencies);
+    expect(response?.status).toBe(200);
+    expect(lookup).toHaveBeenCalledWith(f.postgresPool, f.membershipPostgresPool, paymentId, MERCHANT, ['failed', 'cancelled', 'expired']);
+    expect(audit).toHaveBeenCalledWith(f.env, reservation, 'RELEASED');
+    expect(release).toHaveBeenCalledWith(f.membershipPostgresPool, f.postgresPool, expect.objectContaining({ reservationId: reservation.reservationId, orderId: reservation.orderId, actorId: 'W07_SYSTEM', w06AuditEventId: 'w06_evt_coupon_released' }));
+    expect(commit).not.toHaveBeenCalled();
   });
 });
