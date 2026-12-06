@@ -1493,4 +1493,3 @@ describe('private W07 Neon commerce order HTTP handler', () => {
     expect(JSON.stringify(envelope)).not.toContain('sensitive SQL')
   })
 })
-})
