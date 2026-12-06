@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_VERIFIED",
+  "entityId": "ENT-GIFT-MEMBERSHIP",
+  "entityName": "GiftMembership",
+  "authority": {
+    "domainId": "D1-01",
+    "database": "existing Neon PostgreSQL membership database",
+    "primaryWorker": "W07",
+    "publicApiAdapter": "W01",
+    "identityAuthority": "W02",
+    "financeAuthority": "D1-04"
+  },
+  "fields": {
+    "giftId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-GIFT-ID",
+      "type": "text",
+      "nullable": false,
+      "classification": "INTERNAL_IDENTIFIER",
+      "lifecycle": "immutable"
+    },
+    "senderSubjectId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-SENDER-SUBJECT-ID",
+      "type": "text",
+      "nullable": false,
+      "classification": "PRIVACY_SENSITIVE_IDENTIFIER",
+      "lifecycle": "immutable"
+    },
+    "creatorId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CREATOR-ID",
+      "type": "text",
+      "nullable": false,
+      "classification": "INTERNAL_RELATION",
+      "lifecycle": "immutable"
+    },
+    "planId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-PLAN-ID",
+      "type": "text",
+      "nullable": false,
+      "classification": "INTERNAL_RELATION",
+      "lifecycle": "immutable"
+    },
+    "planVersion": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-PLAN-VERSION",
+      "type": "integer",
+      "nullable": false,
+      "classification": "SOURCE_VERSION",
+      "lifecycle": "immutable"
+    },
+    "billingInterval": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-BILLING-INTERVAL",
+      "type": "enum",
+      "nullable": false,
+      "classification": "PRODUCT_SNAPSHOT",
+      "lifecycle": "immutable"
+    },
+    "currency": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CURRENCY",
+      "type": "text",
+      "nullable": false,
+      "classification": "FINANCIAL_SNAPSHOT",
+      "lifecycle": "immutable"
+    },
+    "amountMinor": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-AMOUNT-MINOR",
+      "type": "integer",
+      "nullable": false,
+      "classification": "FINANCIAL_SNAPSHOT",
+      "lifecycle": "immutable"
+    },
+    "orderId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-ORDER-ID",
+      "type": "text",
+      "nullable": false,
+      "classification": "CROSS_DOMAIN_REFERENCE",
+      "lifecycle": "immutable"
+    },
+    "paymentReference": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-PAYMENT-REFERENCE",
+      "type": "text",
+      "nullable": true,
+      "classification": "CROSS_DOMAIN_REFERENCE",
+      "lifecycle": "set-on-payment-confirmation"
+    },
+    "policyVersion": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-POLICY-VERSION",
+      "type": "text",
+      "nullable": false,
+      "classification": "POLICY_VERSION",
+      "lifecycle": "immutable"
+    },
+    "state": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-STATE",
+      "type": "enum",
+      "nullable": false,
+      "classification": "LIFECYCLE_STATE",
+      "lifecycle": "stateful"
+    },
+    "issuedAt": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-ISSUED-AT",
+      "type": "datetime",
+      "nullable": true,
+      "classification": "LIFECYCLE_METADATA",
+      "lifecycle": "set-on-issue"
+    },
+    "claimExpiresAt": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-EXPIRES-AT",
+      "type": "datetime",
+      "nullable": true,
+      "classification": "LIFECYCLE_METADATA",
+      "lifecycle": "set-on-issue"
+    },
+    "claimTokenDigest": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-TOKEN-DIGEST",
+      "type": "text",
+      "nullable": true,
+      "classification": "SECRET_DERIVED_MATERIAL",
+      "lifecycle": "rotatable-secret-digest"
+    },
+    "claimTokenVersion": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-TOKEN-VERSION",
+      "type": "integer",
+      "nullable": false,
+      "classification": "SECURITY_METADATA",
+      "lifecycle": "monotonic"
+    },
+    "claimTokenKeyId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-TOKEN-KEY-ID",
+      "type": "text",
+      "nullable": true,
+      "classification": "SECURITY_METADATA",
+      "lifecycle": "rotatable"
+    },
+    "beneficiaryId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-BENEFICIARY-ID",
+      "type": "text",
+      "nullable": true,
+      "classification": "PRIVACY_SENSITIVE_IDENTIFIER",
+      "lifecycle": "write-once-on-claim"
+    },
+    "claimedAt": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIMED-AT",
+      "type": "datetime",
+      "nullable": true,
+      "classification": "LIFECYCLE_METADATA",
+      "lifecycle": "write-once-on-claim"
+    },
+    "grantId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-GRANT-ID",
+      "type": "text",
+      "nullable": true,
+      "classification": "INTERNAL_RELATION",
+      "lifecycle": "set-on-fulfillment"
+    },
+    "grantOutboxState": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-GRANT-OUTBOX-STATE",
+      "type": "enum",
+      "nullable": false,
+      "classification": "INTERNAL_OPERATIONAL_STATE",
+      "lifecycle": "stateful"
+    },
+    "financeReconciliationStatus": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-FINANCE-RECONCILIATION-STATUS",
+      "type": "enum",
+      "nullable": false,
+      "classification": "FINANCIAL_RECONCILIATION_STATE",
+      "lifecycle": "stateful"
+    },
+    "financeReference": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-FINANCE-REFERENCE",
+      "type": "text",
+      "nullable": true,
+      "classification": "CROSS_DOMAIN_REFERENCE",
+      "lifecycle": "set-on-finance-reconciliation"
+    },
+    "reconciliationReason": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-RECONCILIATION-REASON",
+      "type": "text",
+      "nullable": true,
+      "classification": "STABLE_ERROR_CODE",
+      "lifecycle": "set-on-reconciliation"
+    },
+    "idempotencyFingerprint": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-IDEMPOTENCY-FINGERPRINT",
+      "type": "text",
+      "nullable": false,
+      "classification": "IDEMPOTENCY_MATERIAL",
+      "lifecycle": "immutable"
+    },
+    "correlationId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CORRELATION-ID",
+      "type": "text",
+      "nullable": false,
+      "classification": "TRACE_IDENTIFIER",
+      "lifecycle": "immutable"
+    },
+    "issueAuditEventId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-ISSUE-AUDIT-EVENT-ID",
+      "type": "text",
+      "nullable": true,
+      "classification": "AUDIT_REFERENCE",
+      "lifecycle": "set-on-issue"
+    },
+    "claimAuditEventId": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CLAIM-AUDIT-EVENT-ID",
+      "type": "text",
+      "nullable": true,
+      "classification": "AUDIT_REFERENCE",
+      "lifecycle": "set-on-claim"
+    },
+    "createdAt": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-CREATED-AT",
+      "type": "datetime",
+      "nullable": false,
+      "classification": "AUDIT_METADATA",
+      "lifecycle": "immutable"
+    },
+    "updatedAt": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-UPDATED-AT",
+      "type": "datetime",
+      "nullable": false,
+      "classification": "AUDIT_METADATA",
+      "lifecycle": "mutable_audit"
+    },
+    "version": {
+      "fieldId": "ENT-GIFT-MEMBERSHIP-F-VERSION",
+      "type": "integer",
+      "nullable": false,
+      "classification": "CONCURRENCY_METADATA",
+      "lifecycle": "monotonic_cas"
+    }
+  },
+  "invariants": [
+    "One finance order maps to at most one gift record; gift issuance is idempotent against the order reference.",
+    "The sender subject is derived from the authenticated W02 principal and immutable.",
+    "The order and payment references are opaque cross-domain references; D1-01 owns no finance facts and has no cross-database foreign key.",
+    "The raw claim token is returned once and is never persisted; only a one-way/keyed digest and token version/key identifier are stored.",
+    "A gift has at most one immutable beneficiary; sender and beneficiary must differ.",
+    "A successful claim has one CAS winner and creates exactly one source-scoped GIFT_REDEMPTION Grant through the existing W07 Grant authority.",
+    "Claim and Grant fulfillment are recoverable through a durable same-D1-01 outbox/reconciliation record; retries cannot create a second Grant.",
+    "The claim deadline is 30 days after verified payment; membership effective time is claim time and expiry is exactly one MONTHLY or YEARLY interval later.",
+    "Refund and chargeback facts are sourced from D1-04; reconciliation may affect only the exact gift and its exact Grant.",
+    "Lifecycle events are append-only; every accepted mutable transition increments version exactly once."
+  ],
+  "lifecycle": {
+    "create": "Create one PENDING_PAYMENT gift intent in D1-01 linked by opaque orderId to the D1-04 order; never create a sender Grant.",
+    "issue": "After W07 verifies durable signed payment-success evidence from D1-04 and W06 audit acknowledgement, transition to ISSUED and set issuedAt and claimExpiresAt.",
+    "claim": "Resolve token digest, validate eligibility, bind authenticated recipient using expected-version CAS, then enqueue one transactional Grant fulfillment outbox item.",
+    "fulfill": "Use existing createEntitlementGrant with sourceType GIFT_REDEMPTION and sourceId giftId; persist resulting grantId and mark outbox delivered idempotently.",
+    "expire": "CAS ISSUED to EXPIRED after claimExpiresAt; expiry does not mutate a claimed Grant.",
+    "refund": "Consume finance-authoritative refund/chargeback evidence and block unclaimed gifts; after claim, transition only the exact gift Grant through existing W07 authority.",
+    "rotateToken": "Only before claim and expiry; invalidate old digest, increment token version and reveal replacement once."
+  },
+  "security": {
+    "rawTokenPersisted": false,
+    "rawTokenLogged": false,
+    "tokenEntropyBitsMinimum": 256,
+    "tokenDigestUnique": true,
+    "recipientDerivedFromAuthenticatedW02Principal": true,
+    "senderRecipientMustDiffer": true,
+    "senderCannotReadRecipientPrivateData": true,
+    "constantShapeClaimErrors": true,
+    "claimAttemptsUseExistingRateControls": true
+  },
+  "nonGoals": [
+    "No Payload collection or Payload CMS gift authority.",
+    "No new Worker, Neon database, Queue, Redis, Durable Object, Service Binding or payment provider.",
+    "No cross-database foreign key or distributed transaction.",
+    "No client-authoritative price, currency, recipient, payment or entitlement state.",
+    "No API/DTO/security/state-machine admission implied by this entity contract alone."
+  ],
+  "verificationRequirements": [
+    "canonical API/DTO/permission admission",
+    "D1-01 schema and migration review/readback",
+    "unique order and token digest constraints",
+    "claim CAS and concurrent winner tests",
+    "Grant outbox crash/retry and exactly-once source identity tests",
+    "refund/claim race and source-scoped revocation tests",
+    "token non-disclosure and enumeration/throttle tests",
+    "exact-commit Evidence Registry provenance"
+  ],
+  "persistenceContract": "contracts/persistence/GIFT-MEMBERSHIP-D1-01-persistence.v1.json",
+  "relatedEntityIds": [
+    "ENT-ENTITLEMENT-GRANT",
+    "ENT-ORDER"
+  ],
+  "promotionRule": "Keep entity catalog and field records PROPOSED and persistence identity DRAFT until physical migration, runtime, security, concurrency, recovery and Evidence Registry evidence pass."
+}
