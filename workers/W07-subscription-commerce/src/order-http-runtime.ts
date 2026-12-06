@@ -179,6 +179,12 @@ type OrderRuntimeDependencies = Readonly<{
   resolvePricing?: (request: unknown, marketAdmission: CommerceOrderMarketAdmission, lineDiscountsMinor?: readonly number[]) => Promise<AuthoritativelyPricedOrder>;
   /** Must resolve the latest active W07 Creator/market admission before any price or order write. */
   resolveMarketAdmission?: (request: unknown) => Promise<CommerceOrderMarketAdmission>;
+  previewCoupon?: typeof previewCouponReservation;
+  reserveCoupon?: typeof reserveCouponCapacity;
+  attachCouponOrder?: typeof attachCouponReservationOrder;
+  getCouponByIdempotency?: typeof getCouponReservationByIdempotency;
+  reconcileCouponHolds?: typeof reconcileExpiredCouponHolds;
+  writeCouponLifecycleAudit?: typeof couponLifecycleAudit;
 }>;
 
 type OrderRoute =
@@ -480,8 +486,8 @@ export async function handleCommerceOrderRequest(
               couponItem.currency !== priced.currency) {
             throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
           }
-          await reconcileExpiredCouponHolds(env, request, getMembershipPool(), pool)
-          const quote = await previewCouponReservation(getMembershipPool(), {
+          await (dependencies.reconcileCouponHolds ?? reconcileExpiredCouponHolds)(env, request, getMembershipPool(), pool)
+          const quote = await (dependencies.previewCoupon ?? previewCouponReservation)(getMembershipPool(), {
             couponCode,
             buyerId: customerId,
             creatorId: marketAdmission.creatorId,
@@ -494,7 +500,7 @@ export async function handleCommerceOrderRequest(
           const reservationId = await deterministicCouponReservationId(customerId, reservationKey)
           const eventId = 'evt_coupon_reserved_' + reservationId
           const occurredAt = new Date().toISOString()
-          const w06AuditEventId = await couponLifecycleAudit(env, request, customerId, {
+          const w06AuditEventId = await (dependencies.writeCouponLifecycleAudit ?? couponLifecycleAudit)(env, request, customerId, {
             eventId,
             targetType: 'CouponReservation',
             targetId: reservationId,
@@ -515,7 +521,7 @@ export async function handleCommerceOrderRequest(
           })
           const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() || 'corr_' + reservationId
           const requestId = 'req_' + reservationId
-          couponReservation = await reserveCouponCapacity(getMembershipPool(), {
+          couponReservation = await (dependencies.reserveCoupon ?? reserveCouponCapacity)(getMembershipPool(), {
             couponCode,
             reservationId,
             expectedQuote: quote,
@@ -676,7 +682,7 @@ export async function handleCommerceOrderRequest(
       }
       const orderBody = body as { couponCode?: unknown }
       if (typeof orderBody.couponCode === 'string') {
-        couponReservation ??= await getCouponReservationByIdempotency(getMembershipPool(), customerId, reservationKey)
+        couponReservation ??= await (dependencies.getCouponByIdempotency ?? getCouponReservationByIdempotency)(getMembershipPool(), customerId, reservationKey)
         if (!couponReservation) throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
         if (couponReservation.state === 'RESERVED') {
           const eventId = 'evt_coupon_order_attached_' + couponReservation.reservationId
@@ -700,7 +706,7 @@ export async function handleCommerceOrderRequest(
             orderId: result.data.orderId,
             occurredAt,
           })
-          couponReservation = await attachCouponReservationOrder(getMembershipPool(), {
+          couponReservation = await (dependencies.attachCouponOrder ?? attachCouponReservationOrder)(getMembershipPool(), {
             reservationId: couponReservation.reservationId,
             orderId: result.data.orderId,
             actorId: customerId,
