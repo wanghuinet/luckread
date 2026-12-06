@@ -177,7 +177,7 @@ export function buildEvidenceV1MigrationPlan(registry) {
       reasonCodes.push('V2_PROVENANCE_SOURCE_SNAPSHOT_MISSING')
     } else {
       const snapshot = provenance.sourceSnapshot
-      const snapshotKinds = ['GIT_BLOB', 'GITHUB_ACTIONS_ARTIFACT', 'GITHUB_ACTIONS_JOB_LOG', 'EXTERNAL_URI', 'MANUAL_REVIEW']
+      const snapshotKinds = ['GIT_BLOB', 'GITHUB_ACTIONS_ARTIFACT', 'GITHUB_ACTIONS_JOB_LOG', 'EXTERNAL_URI', 'MANUAL_REVIEW', 'DURABLE_ARCHIVE_OBJECT']
       if (!snapshotKinds.includes(snapshot.kind) ||
           typeof snapshot.ref !== 'string' || snapshot.ref.trim() === '' ||
           !/^[0-9a-f]{64}$/.test(snapshot.sha256 || '')) {
@@ -196,7 +196,19 @@ export function buildEvidenceV1MigrationPlan(registry) {
             !/^[0-9a-f]{64}$/.test(artifact.sha256 || '') ||
             !isValidRfc3339DateTime(artifact.createdAt) ||
             !isValidRfc3339DateTime(artifact.expiresAt) ||
+            artifact.retentionMode !== 'EXPIRING' ||
             !Number.isInteger(artifact.retentionDays) || artifact.retentionDays < 1) {
+          reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
+        }
+      }
+      if (snapshot.kind === 'DURABLE_ARCHIVE_OBJECT') {
+        const artifact = provenance.artifact
+        if (!artifact || !['CLOUDFLARE_R2', 'S3_COMPATIBLE'].includes(artifact.provider) ||
+            typeof artifact.bucket !== 'string' || artifact.bucket.trim() === '' ||
+            typeof artifact.objectKey !== 'string' || artifact.objectKey.trim() === '' ||
+            !/^[0-9a-f]{64}$/.test(artifact.sha256 || '') ||
+            !isValidRfc3339DateTime(artifact.createdAt) ||
+            !['IMMUTABLE', 'LEGAL_HOLD'].includes(artifact.retentionMode)) {
           reasonCodes.push('V2_ARTIFACT_PROVENANCE_INCOMPLETE')
         }
       }
