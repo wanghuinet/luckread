@@ -19,7 +19,9 @@
     "contracts/alignment/mapping-batches/MON-012-payment-fulfillment-integration.v1.md",
     "workers/W07-subscription-commerce/src/order-item-resolution.ts",
     "workers/W07-subscription-commerce/src/paid-membership-order-fulfillment.ts",
-    "workers/W07-subscription-commerce/src/refund-source-grant-reconciliation.ts"
+    "workers/W07-subscription-commerce/src/refund-source-grant-reconciliation.ts",
+    "contracts/entity/GIFT-MEMBERSHIP-ENTITY-CONTRACT.v1.json",
+    "contracts/entity/entity-field-contract.v1.json"
   ],
   "harness": {
     "pattern": "Reuse W07 existing pg Pool rehearsal pattern: isolated disposable schema, bounded pool, explicit search_path, real PostgreSQL 18 server, deterministic cleanup in finally.",
@@ -238,6 +240,17 @@
         "same-key retry returns status/order metadata only and never re-discloses raw token",
         "sender token rotation requires a new idempotency key and invalidates the old digest atomically",
         "rotation replay never re-discloses replacement token"
+      ]
+    },
+    {
+      "id": "PG18-19",
+      "name": "gift purchase idempotency does not suppress intentional repeat gifts",
+      "assertions": [
+        "same sender plus same idempotency-key digest plus same request fingerprint returns one original gift",
+        "same sender plus same idempotency-key digest plus different request fingerprint conflicts",
+        "same sender plus a different idempotency key and identical plan/request creates a separate gift and finance order",
+        "idempotency key is stored only as one-way/keyed digest; raw key is never persisted",
+        "request fingerprint is compared on replay but is not a uniqueness key by itself"
       ]
     }
   ],
