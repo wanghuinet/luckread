@@ -84,7 +84,13 @@
   "importantConflict": {
     "finding": "The canonical permission catalog contains both org.* and organization.* families. mcn_admin currently receives both org.create and organization member/role permissions; mcn_editor receives organization.member.read. This is not a safe default for arbitrary GROUP_WORKSPACE Owners/Admins.",
     "resolutionProposal": "Use organization.* as the API-facing permission namespace because the existing organization-members API contract already references it; retain org.* only for existing legacy/enterprise flows until a separately reviewed deprecation. Do not grant mcn_admin globally to workspace creators. W08 must derive the local role from the current OrgMembership row and bind all checks to the exact organizationId, with CASL/authorization policy integration and default deny.",
-    "status": "PENDING_CANONICAL_REVIEW"
+    "status": "USER_APPROVED_PENDING_CANONICAL_REVIEW",
+    "userDecision": {
+      "date": "2026-12-07",
+      "decision": "APPROVED",
+      "scope": "W08 OrgMembership owns organization-local Owner/Admin/Member roles; W08 authorization/CASL evaluates a trusted server-loaded membership role bound to the exact organizationId; ordinary GROUP_WORKSPACE owners receive no global mcn_admin or platform Admin role.",
+      "implementationBoundary": "This is product/authority approval only. CASL code integration, canonical permission registration, entity/API/persistence mapping, validators and governance admission remain pending."
+    }
   },
   "globalInvariants": [
     "An OrgMembership role is an organization-local role, not a global platform role.",
@@ -94,5 +100,5 @@
     "No permission is inferred from L4 layer alone; explicit permission plus current membership, account state, resource scope and business-state checks are required.",
     "All unknown roles, unknown permissions, missing membership, stale version and cross-organization requests fail closed."
   ],
-  "note": "Candidate policy only. No new permission ID or role grant is canonical until approved and registered."
+  "note": "User-approved authority boundary; proposal remains non-canonical until registry/governance admission. No global mcn_admin grant is permitted for ordinary GROUP_WORKSPACE owners."
 }
