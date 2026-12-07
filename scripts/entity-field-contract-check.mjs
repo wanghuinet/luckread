@@ -39,6 +39,20 @@ for (const r of contract.records ?? []) {
       for (const k of verifiedKeys) if (f[k] === undefined) failures.push(`${r.entityId}.${f.name || f.fieldId || 'unknown'} verified field missing ${k}`);
     }
 
+    if (f.allowedValues !== undefined) {
+      if (f.type !== 'enum') failures.push(`${r.entityId}.${f.name}: allowedValues requires type 'enum'`);
+      if (!Array.isArray(f.allowedValues) || f.allowedValues.length === 0) {
+        failures.push(`${r.entityId}.${f.name}: allowedValues must be a non-empty array`);
+      } else {
+        if (f.allowedValues.some((value) => typeof value !== 'string' || value.length === 0)) {
+          failures.push(`${r.entityId}.${f.name}: allowedValues entries must be non-empty strings`);
+        }
+        if (new Set(f.allowedValues).size !== f.allowedValues.length) {
+          failures.push(`${r.entityId}.${f.name}: allowedValues must not contain duplicates`);
+        }
+      }
+    }
+
     if (fieldIds.has(f.fieldId)) failures.push(`duplicate fieldId: ${r.entityId}.${f.fieldId}`);
     fieldIds.add(f.fieldId);
     if (fieldNames.has(f.name)) failures.push(`duplicate field name: ${r.entityId}.${f.name}`);
