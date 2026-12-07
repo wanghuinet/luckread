@@ -83,7 +83,6 @@ export function extractRepositoryCheckoutEvidence(log, repository) {
     if (line.includes('##[group]Checking out the ref')) {
       currentCheckout = {
         repository: syncingRepository,
-        checkoutCommand: null,
         checkoutSha: null,
         checkoutShaSource: null,
         logLine: index + 1,
@@ -93,7 +92,6 @@ export function extractRepositoryCheckoutEvidence(log, repository) {
     }
 
     if (!currentCheckout) continue
-    if (line.includes('/git checkout ')) currentCheckout.checkoutCommand = line.slice(0, 1000)
 
     if (line.includes('/git log -1 --format=%H')) {
       for (let next = index + 1; next < Math.min(lines.length, index + 5); next += 1) {
@@ -120,7 +118,6 @@ export function extractRepositoryCheckoutEvidence(log, repository) {
     checkouts: repositoryCheckouts.map(item => ({
       checkoutSha: item.checkoutSha,
       checkoutShaSource: item.checkoutShaSource,
-      checkoutCommand: item.checkoutCommand,
       logLine: item.logLine,
     })),
   }
@@ -161,9 +158,9 @@ export async function buildEvidenceV1JobLogRecoveryAudit(registry, {
     try {
       run = await jsonRequest(`${API_ROOT}/repos/${repository}/actions/runs/${group.runId}`, token)
     } catch (error) {
-      return { ...group, status: 'RUN_LOOKUP_FAILED', error: String(error?.message ?? error).slice(0, 300), jobs: [] }
+      return { ...group, status: 'RUN_LOOKUP_FAILED', error: String(error?.message ?? error).slice(0, 300), jobs: [], records: group.records.map(record => ({ ...record, auditStatus: 'RUN_LOOKUP_FAILED', workflowHeadSha: null, workflowHeadMatchesRegisteredCommit: false, matchingSuccessfulJobs: [] })) }
     }
-    if (!run) return { ...group, status: 'RUN_NOT_FOUND', jobs: [] }
+    if (!run) return { ...group, status: 'RUN_NOT_FOUND', jobs: [], records: group.records.map(record => ({ ...record, auditStatus: 'RUN_NOT_FOUND', workflowHeadSha: null, workflowHeadMatchesRegisteredCommit: false, matchingSuccessfulJobs: [] })) }
 
     let jobsResponse
     try {
@@ -176,6 +173,7 @@ export async function buildEvidenceV1JobLogRecoveryAudit(registry, {
         runConclusion: run.conclusion ?? null,
         error: String(error?.message ?? error).slice(0, 300),
         jobs: [],
+        records: group.records.map(record => ({ ...record, auditStatus: 'JOB_LIST_LOOKUP_FAILED', workflowHeadSha: run.head_sha?.toLowerCase?.() ?? null, workflowHeadMatchesRegisteredCommit: Boolean(run.head_sha && run.head_sha.toLowerCase() === record.registeredCommitSha), matchingSuccessfulJobs: [] })),
       }
     }
 
