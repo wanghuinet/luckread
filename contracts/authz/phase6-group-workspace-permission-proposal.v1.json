@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/authz/phase6-group-workspace-permission-proposal.v1.json",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_CANONICAL",
+  "implementationAuthorization": false,
+  "authority": "W08 organization membership policy evaluated through the existing W08 authorization boundary",
+  "identityAuthority": "W02 verified session and global RoleAssignment facts",
+  "organizationRoleAuthority": "W08 OrgMembership.role, scoped to one organizationId; not a W02 global role assignment",
+  "existingPermissionCandidates": [
+    "organization.member.read",
+    "organization.member.manage",
+    "organization.role.manage"
+  ],
+  "proposedPermissionIds": [
+    {
+      "id": "organization.invitation.accept.self",
+      "status": "PROPOSED",
+      "reason": "Invitee accepts only an invitation bound to their authenticated W02 subject."
+    },
+    {
+      "id": "organization.invitation.revoke",
+      "status": "PROPOSED",
+      "reason": "Owner/Admin revokes a pending invitation in the current organization."
+    },
+    {
+      "id": "organization.member.leave.self",
+      "status": "PROPOSED",
+      "reason": "Current member leaves only their own membership; last active Owner is denied."
+    }
+  ],
+  "roleMatrix": [
+    {
+      "role": "owner",
+      "existingPermissions": [
+        "organization.member.read",
+        "organization.member.manage",
+        "organization.role.manage"
+      ],
+      "proposedPermissions": [
+        "organization.invitation.revoke"
+      ],
+      "constraints": [
+        "Cannot remove or demote the final active Owner.",
+        "Ownership transfer is outside this minimum slice until a separate governed transfer flow is admitted."
+      ]
+    },
+    {
+      "role": "admin",
+      "existingPermissions": [
+        "organization.member.read",
+        "organization.member.manage"
+      ],
+      "proposedPermissions": [
+        "organization.invitation.revoke"
+      ],
+      "constraints": [
+        "Cannot assign or remove Owner role.",
+        "Cannot change another Admin role unless Owner-authorized policy explicitly permits it.",
+        "Cannot access platform-level permissions or another organization."
+      ]
+    },
+    {
+      "role": "member",
+      "existingPermissions": [
+        "organization.member.read"
+      ],
+      "proposedPermissions": [
+        "organization.member.leave.self"
+      ],
+      "constraints": [
+        "May not invite, remove, revoke invitations, change roles or manage seats."
+      ]
+    }
+  ],
+  "inviteePolicy": {
+    "permission": "organization.invitation.accept.self",
+    "scope": "invitation-bound-subject",
+    "constraints": [
+      "W02 authenticated subject must equal invitation inviteeSubjectId.",
+      "Token digest lookup, one-time CAS, expiry and replay protection required."
+    ]
+  },
+  "importantConflict": {
+    "finding": "The canonical permission catalog contains both org.* and organization.* families. mcn_admin currently receives both org.create and organization member/role permissions; mcn_editor receives organization.member.read. This is not a safe default for arbitrary GROUP_WORKSPACE Owners/Admins.",
+    "resolutionProposal": "Use organization.* as the API-facing permission namespace because the existing organization-members API contract already references it; retain org.* only for existing legacy/enterprise flows until a separately reviewed deprecation. Do not grant mcn_admin globally to workspace creators. W08 must derive the local role from the current OrgMembership row and bind all checks to the exact organizationId, with CASL/authorization policy integration and default deny.",
+    "status": "PENDING_CANONICAL_REVIEW"
+  },
+  "globalInvariants": [
+    "An OrgMembership role is an organization-local role, not a global platform role.",
+    "Creating a workspace must not create a global mcn_admin or admin RoleAssignment.",
+    "W02 remains identity and global RoleAssignment authority; W08 remains organization membership and local role authority.",
+    "The W08 authorization evaluator must consume a trusted, server-loaded membership role and exact organizationId; client role claims are rejected.",
+    "No permission is inferred from L4 layer alone; explicit permission plus current membership, account state, resource scope and business-state checks are required.",
+    "All unknown roles, unknown permissions, missing membership, stale version and cross-organization requests fail closed."
+  ],
+  "note": "Candidate policy only. No new permission ID or role grant is canonical until approved and registered."
+}
