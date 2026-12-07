@@ -17,8 +17,8 @@
     },
     {
       "id": "ENTITY-FIELD-01",
-      "requirement": "The delegated approver has approved the ten-field additive Phase 6 contract for existing ENT-ORG-MEMBERSHIP, preserving the full shared legacy role vocabulary and membership states. Entity/field statuses remain PROPOSED pending runtime evidence. Organization and OrgInvitation canonical IDs remain unassigned; complete Organization/OrgInvitation field models, exact legacy Organization type/schema compatibility and persistence-owner admission remain required before migration.",
-      "status": "FIELD_PROPOSAL_APPROVED_CANONICAL_IDS_AND_LEGACY_ORG_MODEL_PENDING",
+      "requirement": "The delegated approver has approved the ten-field additive Phase 6 contract for existing ENT-ORG-MEMBERSHIP, preserving the full shared legacy role vocabulary and membership states. Entity/field statuses remain PROPOSED pending runtime evidence. Organization and OrgInvitation canonical IDs remain unassigned; complete Organization/OrgInvitation field models, exact legacy Organization type/schema compatibility and persistence-owner admission remain required before migration. The candidate/persistence proposals now preserve the full seven-value shared OrgMembership role vocabulary, with GROUP_WORKSPACE limited to the owner/admin/member subset at the type-specific service boundary. Authoritative Organization physical schema and exact serialized legacy type literals were not found; Organization canonical ID remains unassigned. OrgInvitation identity-channel and token/privacy lifecycle are incomplete; its ID remains unassigned.",
+      "status": "ORG_MEMBERSHIP_ROLE_COMPATIBILITY_RECORDED_ORGANIZATION_LEGACY_MODEL_AND_INVITATION_MODEL_BLOCKED",
       "evidenceRefs": [
         "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
         "contracts/entity/entity-catalog.v1.json",
@@ -28,7 +28,9 @@
         "contracts/entity/entity-field-contract.v1.schema.json",
         "scripts/entity-field-contract-check.mjs",
         "scripts/entity-field-schema-contract-check.mjs",
-        "docs/change-control/CC-PHASE6-REGISTRY-APPROVAL-DELEGATION-2026-12-08.md"
+        "docs/change-control/CC-PHASE6-REGISTRY-APPROVAL-DELEGATION-2026-12-08.md",
+        "contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json",
+        "docs/change-control/CC-PHASE6-SHARED-ORG-MODEL-RECONCILIATION-2026-12-08.md"
       ]
     },
     {
@@ -150,8 +152,8 @@
     },
     {
       "id": "W08-NEON-ORG-STORE-01",
-      "requirement": "W08 owns Organization/OrgMembership/OrgInvitation runtime facts through existing Neon D1-01 and Hyperdrive. OrgMembership's ten fields are registered as PROPOSED only; Organization and OrgInvitation IDs remain unassigned. The current creator-only W08 migration does not create org tables. A persistence shape is proposed but its source migration identity/path and owner-manifest admission are still missing. No runtime store/lookup or production DDL. The persistence proposal intentionally leaves migration identity/path unassigned until the W08 D1-01 owner inventory and migration manifest are admitted; legacy Organization enum/column reconciliation is required.",
-      "status": "BLOCKED_CANONICAL_IDS_AND_MIGRATION_ADMISSION",
+      "requirement": "W08 owns Organization/OrgMembership/OrgInvitation runtime facts through existing Neon D1-01 and Hyperdrive. OrgMembership's ten fields are registered as PROPOSED only; Organization and OrgInvitation IDs remain unassigned. The current creator-only W08 migration does not create org tables. A persistence shape is proposed but its source migration identity/path and owner-manifest admission are still missing. No runtime store/lookup or production DDL. The persistence proposal intentionally leaves migration identity/path unassigned until the W08 D1-01 owner inventory and migration manifest are admitted; legacy Organization enum/column reconciliation is required. Reconciliation confirms no authoritative source in the inspected repository establishes the complete legacy Organization fields or exact serialized type literals. Do not infer or mint Organization/OrgInvitation IDs; W08 physical schema/migration admission remains blocked.",
+      "status": "BLOCKED_AUTHORITATIVE_LEGACY_ORG_SCHEMA_AND_CANONICAL_MODELS",
       "evidenceRefs": [
         "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "workers/W08-creator/scripts/neon/generate-d1-01-creator-postgres-migration.mjs",
@@ -164,7 +166,8 @@
         "contracts/database/neon-d1-01-migration-manifest.v1.json",
         "contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json",
         "contracts/enums/organization-member-state.json",
-        "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md"
+        "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
+        "docs/change-control/CC-PHASE6-SHARED-ORG-MODEL-RECONCILIATION-2026-12-08.md"
       ]
     },
     {
@@ -205,7 +208,7 @@
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. The delegated approval authority, OrgMembership ten-field contract proposal, W08 permission-source design and canonical Phase 6 permission entries are recorded. Runtime W08 OrgMembership loading/CASL integration, Organization/OrgInvitation canonical models and IDs, persistence migration admission, API/transport, W06/W09 audit route, autonomous retry, and W07/W03 BOTH-scope seat access remain unresolved. No production DDL or deployment is authorized.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Canonical Phase 6 permission entries are registered and shared OrgMembership role vocabulary is reconciled, but Organization's complete legacy schema/type literals and OrgInvitation identity/security model remain unproven; canonical IDs remain unassigned. No persistence migration or runtime implementation admitted; no production DDL/deployment.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
