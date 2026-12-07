@@ -122,7 +122,8 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
     return { valid: false, errors: ['registry must be an object'] }
   }
-  validateNoAdditionalProperties(registry, evidenceRegistrySchema, 'registry', errors)\n  if (registry.version !== '2.0') add('version must be 2.0')
+  validateNoAdditionalProperties(registry, evidenceRegistrySchema, 'registry', errors)
+  if (registry.version !== '2.0') add('version must be 2.0')
   if (!['NOT_GREEN', 'GREEN'].includes(registry.status)) add('status is invalid')
   if (registry.sourceOfTruth !== 'docs/176-EVIDENCE-REGISTRY-ACCEPTANCE-TRACEABILITY-CONTRACT-v1.0.md') {
     add('sourceOfTruth mismatch')
