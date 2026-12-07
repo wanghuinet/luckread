@@ -80,19 +80,31 @@
           "operationId": "createGroupWorkspace",
           "method": "POST",
           "internalPath": "/internal/organizations",
-          "publicPath": "POST /v1/organizations"
+          "publicPath": "POST /v1/organizations",
+          "requestDiscriminator": {
+            "field": "type",
+            "value": "GROUP_WORKSPACE"
+          },
+          "authorization": {
+            "permission": "organization.group_workspace.create",
+            "principal": "W02 verified session",
+            "organizationMembershipRequired": false
+          },
+          "legacyIsolation": "Non-GROUP_WORKSPACE variants retain existing createOrganization/org.create path and enterprise verification; W01/W08 must not broaden legacy behavior."
         },
         {
           "operationId": "listOrganizationMembers",
           "method": "GET",
           "internalPath": "/internal/organizations/{organizationId}/members",
-          "publicPath": "GET /v1/organizations/{organizationId}/members"
+          "publicPath": "GET /v1/organizations/{organizationId}/members",
+          "reuse": "Existing OpenAPI operation listOrganizationMembers"
         },
         {
           "operationId": "inviteOrganizationMember",
           "method": "POST",
           "internalPath": "/internal/organizations/{organizationId}/members/invitations",
-          "publicPath": "POST /v1/organizations/{organizationId}/members/invitations"
+          "publicPath": "POST /v1/organizations/{organizationId}/members/invitations",
+          "reuse": "Existing OpenAPI operation inviteOrganizationMember"
         },
         {
           "operationId": "acceptOrganizationInvitation",
