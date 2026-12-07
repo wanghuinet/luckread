@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 const DEFAULT_REGISTRY = 'contracts/evidence/mapping-0-evidence-registry.v1.json'
 const API_ROOT = 'https://api.github.com'
 
-function parseExternalReference(sourceRef, repository) {
+export function parseExternalReference(sourceRef, repository) {
   if (typeof sourceRef !== 'string') return { kind: 'INVALID' }
   if (!sourceRef.startsWith('http://') && !sourceRef.startsWith('https://')) return { kind: 'NOT_EXTERNAL' }
   let url
