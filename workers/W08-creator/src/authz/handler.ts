@@ -165,7 +165,7 @@ export async function handlePermissionCheck(
   const subjectId = actor?.userId ?? null
 
   try {
-    let ability
+    let ability: ReturnType<typeof createW08AbilityForRoles>
     let layer: string
     if (subjectId === null) {
       layer = 'L0'
