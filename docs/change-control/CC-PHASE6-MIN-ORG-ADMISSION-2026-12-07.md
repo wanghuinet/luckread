@@ -203,3 +203,19 @@ A scoped authorization proposal has been added at `contracts/authz/phase6-group-
 - Ordinary workspace creation must not grant global `mcn_admin` or platform Admin roles.
 
 This is a genuine authorization admission gate. No role grants or permission catalog entries have been changed. Technical implementation authorization remains FALSE until canonical review, registry reconciliation and exact-SHA validators pass.
+
+
+## 14. Latest admission checkpoint
+
+The minimum-scope technical proposal set is now recorded on this branch:
+- `contracts/entity/phase6-group-workspace-entity-proposal.v1.json`
+- `contracts/api/phase6-group-workspace-api-proposal.v1.json`
+- `contracts/authz/phase6-group-workspace-permission-proposal.v1.json`
+- `contracts/evidence/phase6-group-workspace-admission-gate.v1.json`
+- `docs/change-control/CC-PHASE6-GROUP-WORKSPACE-CANONICAL-ADMISSION-2026-12-07.md`
+
+The four JSON proposals parse successfully at this checkpoint. This is syntax validation only, not the repository's contract/API/Mapping 0 CI validation.
+
+**Remaining blocking authority decision:** confirm the proposed local-role model: W08 OrgMembership.role is the organization-local Owner/Admin/Member authority, W08 evaluates it through the existing authorization/CASL boundary using the exact organizationId, and ordinary workspace owners are never assigned global `mcn_admin` or platform Admin roles. This preserves W02 global RoleAssignment authority and avoids granting broad MCN privileges. The candidate permission namespace is `organization.*`; no permission catalog entries or grants have been changed.
+
+Until this local-role authority decision and canonical entity-ID/permission registry review are accepted, the branch remains admission-only. No runtime code, migration, PR, merge, deployment or production DDL has been created or authorized.
