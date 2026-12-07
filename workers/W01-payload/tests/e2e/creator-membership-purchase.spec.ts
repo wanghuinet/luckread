@@ -14,9 +14,9 @@ const activePlan = {
   billingInterval: 'MONTHLY',
   priceMode: 'FIXED',
   priceMinor: 1200,
-  minimumPriceMinor: null,
-  suggestedPriceMinor: null,
-  maximumPriceMinor: null,
+  minimumPriceMinor: null as number | null,
+  suggestedPriceMinor: null as number | null,
+  maximumPriceMinor: null as number | null,
   currency: 'USD',
   benefits: ['Member-only posts'],
 }
