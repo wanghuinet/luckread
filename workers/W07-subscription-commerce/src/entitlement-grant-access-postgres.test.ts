@@ -37,7 +37,7 @@ describe('W07 Grant-backed entitlement access', () => {
     })
     expect(pool.query).toHaveBeenCalledWith(
       expect.stringContaining('FROM membership_entitlement_grants'),
-      ['user_reader', 'creator.membership', 'CREATOR', 'creator_one', null],
+      ['user_reader', 'creator.membership', 'CREATOR', 'creator_one', 'CREATOR', 'creator_one'],
     )
   })
 
@@ -99,7 +99,7 @@ describe('W07 Grant-backed entitlement access', () => {
     })).resolves.toEqual({ allowed: true, reason: 'GRANT_ACTIVE' })
     expect(pool.query).toHaveBeenCalledWith(
       expect.stringContaining('FROM membership_entitlement_grants'),
-      ['user_reader', 'content.purchase', 'CONTENT', 'content_article_123', 'creator_seller'],
+      ['user_reader', 'content.purchase', 'CONTENT', 'content_article_123', 'CREATOR', 'creator_seller'],
     )
   })
 
