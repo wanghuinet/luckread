@@ -290,6 +290,54 @@ async function checkAuthz() {
       }
       if (!p.scope) fail(`authz/permissions.json: permission '${p.name}' missing scope`)
     }
+    // Phase 6 uses explicit, non-interchangeable authorization sources.
+    const byName = new Map(list.map((permission) => [permission.name, permission]))
+    const requireGrant = (permissionName, source, predicate, description) => {
+      const permission = byName.get(permissionName)
+      if (!permission) {
+        fail(`authz/permissions.json: Phase 6 permission '${permissionName}' is missing`)
+        return
+      }
+      const grants = permission.grantSources ?? []
+      if (!grants.some((grant) => grant.source === source && predicate(grant))) {
+        fail(`authz/permissions.json: ${permissionName} missing valid ${source} grant (${description})`)
+      }
+    }
+    const exactOrgGrant = (roles) => (grant) =>
+      grant.organizationType === 'GROUP_WORKSPACE' &&
+      grant.membershipStatus === 'ACTIVE' &&
+      grant.scopeBinding === 'EXACT_RESOURCE_ORGANIZATION_ID' &&
+      JSON.stringify(grant.roles) === JSON.stringify(roles)
+    for (const name of ['organization.member.read', 'organization.member.manage', 'organization.role.manage']) {
+      const permission = byName.get(name)
+      if (permission?.minLayer !== 'L4') fail(`authz/permissions.json: ${name} must retain legacy W02 minLayer L4`)
+      requireGrant(name, 'W02_ROLE_ASSIGNMENT', (grant) => grant.enforceMinLayer === true, 'unchanged W02 layer enforcement')
+    }
+    requireGrant('organization.member.read', 'W08_ORG_MEMBERSHIP', exactOrgGrant(['owner','admin','member']), 'active exact-org Owner/Admin/Member')
+    requireGrant('organization.member.manage', 'W08_ORG_MEMBERSHIP', exactOrgGrant(['owner','admin']), 'active exact-org Owner/Admin')
+    requireGrant('organization.role.manage', 'W08_ORG_MEMBERSHIP', exactOrgGrant(['owner']), 'active exact-org Owner only')
+    requireGrant('organization.invitation.revoke', 'W08_ORG_MEMBERSHIP', exactOrgGrant(['owner','admin']), 'active exact-org Owner/Admin')
+    requireGrant('organization.member.leave.self', 'W08_ORG_MEMBERSHIP', exactOrgGrant(['owner','admin','member']), 'active exact-org membership plus self-target service check')
+    requireGrant('organization.group_workspace.create', 'W02_AUTHENTICATED_SESSION', (grant) =>
+      grant.requiresVerifiedSession === true && grant.subjectBinding === 'AUTHENTICATED_SUBJECT',
+      'verified W02 session')
+    requireGrant('organization.invitation.accept.self', 'W02_AUTHENTICATED_SESSION', (grant) =>
+      grant.requiresVerifiedSession === true && grant.subjectBinding === 'INVITATION_INVITEE_SUBJECT',
+      'verified session bound to invitation invitee')
+    for (const permission of list.filter((item) => item.grantSources !== undefined)) {
+      if (!Array.isArray(permission.grantSources) || permission.grantSources.length === 0) {
+        fail(`authz/permissions.json: ${permission.name} grantSources must be a non-empty array`)
+      }
+      const sourceNames = (permission.grantSources ?? []).map((grant) => grant.source)
+      if (new Set(sourceNames).size !== sourceNames.length) {
+        fail(`authz/permissions.json: ${permission.name} has duplicate grant sources`)
+      }
+    }
+    const allLayerRoles = (layers?.['x-layers'] ?? []).flatMap((layer) => layer.roles ?? [])
+    for (const localRole of ['owner','admin','member']) {
+      if (allLayerRoles.includes(localRole)) fail(`authz/layers.json: Phase 6 local role '${localRole}' must not become a W02 global layer role`)
+    }
+
   }
 }
 
