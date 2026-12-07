@@ -245,7 +245,7 @@
   "candidateTransport": {
     "method": "POST",
     "internalPath": "/internal/audit-events/org-membership-operation",
-    "caller": "W01 only through existing W01_MODERATION/W06_MODERATION Service Binding",
+    "caller": "W01 only through existing W01 W06_MODERATION Service Binding",
     "callee": "W06",
     "binding": "W06_MODERATION",
     "publicExposure": false,
