@@ -13,7 +13,6 @@
   ],
   "entities": [
     {
-      "entityId": "ENT-ORGANIZATION",
       "name": "Organization",
       "classification": "AUTHORITATIVE",
       "scope": "GROUP_WORKSPACE only in this proposal; does not model enterprise/MCN legal entity workflows",
@@ -109,7 +108,9 @@
         "The creator is provisionally recorded as the initial Owner through a same-transaction OrgMembership row.",
         "DISSOLVED is terminal.",
         "No cross-database FK to W02 User/Identity."
-      ]
+      ],
+      "candidateEntityName": "Organization",
+      "canonicalEntityId": null
     },
     {
       "entityId": "ENT-ORG-MEMBERSHIP",
@@ -210,10 +211,10 @@
         "A workspace must retain at least one active Owner; concurrent changes require transactional protection.",
         "Membership role is organization-scoped and cannot create a W02 global RoleAssignment.",
         "Membership does not imply paid seat entitlement."
-      ]
+      ],
+      "canonicalEntityId": "ENT-ORG-MEMBERSHIP"
     },
     {
-      "entityId": "ENT-ORG-INVITATION",
       "name": "OrgInvitation",
       "classification": "AUTHORITATIVE",
       "fields": [
@@ -334,7 +335,9 @@
         "Acceptance is atomic single-use and the authenticated subject must match inviteeSubjectId.",
         "Invitation expiration and revocation are terminal.",
         "No cross-database FK to W02 User/Identity."
-      ]
+      ],
+      "candidateEntityName": "OrgInvitation",
+      "canonicalEntityId": null
     }
   ],
   "openQuestions": [
@@ -343,5 +346,5 @@
     "Confirm local permission roles and the W02 global RoleAssignment bridge; this proposal does not grant global roles.",
     "Confirm whether invite-by-existing-user is the required v1 product flow; email invitations are intentionally excluded from this proposal."
   ],
-  "note": "Candidate field proposal only. These IDs/fields are not yet inserted into canonical registries and must not be used as runtime implementation evidence."
+  "note": "Candidate field proposal only. Existing canonical ID ENT-ORG-MEMBERSHIP is reused. Organization and OrgInvitation canonical entity IDs are intentionally unassigned pending registry-owner approval; no IDs are invented. Fields are not yet inserted into canonical registries and must not be used as runtime implementation evidence."
 }
