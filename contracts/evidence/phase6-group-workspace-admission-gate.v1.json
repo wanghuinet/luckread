@@ -17,12 +17,14 @@
     },
     {
       "id": "ENTITY-FIELD-01",
-      "requirement": "Review and admit Organization, OrgMembership and OrgInvitation entity/field contracts; verify IDs and enum compatibility.",
-      "status": "PENDING",
+      "requirement": "The existing ENT-ORG-MEMBERSHIP has a 10-field registry entry, but its record and fields remain PROPOSED. Organization and OrgInvitation have no canonical IDs; do not invent IDs. Preserve shared Organization variants and lifecycle; align membership status with organization-member-state.json. Admission requires registry-owner assignment and canonical field contracts for all required entities.",
+      "status": "PARTIAL_PROPOSAL_CAPTURED_IDS_PENDING",
       "evidenceRefs": [
         "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
         "contracts/entity/entity-catalog.v1.json",
-        "contracts/entity/entity-field-contract.v1.json"
+        "contracts/entity/entity-field-contract.v1.json",
+        "contracts/enums/organization-member-state.json",
+        "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md"
       ]
     },
     {
@@ -48,12 +50,13 @@
     },
     {
       "id": "PERSISTENCE-01",
-      "requirement": "Approve W08 D1-01 Neon persistence schema/migration candidate and tenant constraints; no production apply.",
-      "status": "PENDING",
+      "requirement": "A W08 Neon D1-01 persistence proposal now records organizations, organization_memberships, organization_invitations and a subject-wide organization_version support table. It is proposal-only, migration identity/path remains unassigned, and no schema/runtime/production DDL is authorized.",
+      "status": "PROPOSAL_RECORDED_NOT_ADMITTED",
       "evidenceRefs": [
+        "contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json",
+        "contracts/alignment/database-entity-persistence-inventory.v1.json",
         "workers/W08-creator/src/neon/runtime.ts",
-        "workers/W08-creator/src/creator-store.ts",
-        "contracts/alignment/database-entity-persistence-inventory.v1.json"
+        "contracts/database/neon-d1-01-migration-manifest.v1.json"
       ]
     },
     {
@@ -115,8 +118,8 @@
     },
     {
       "id": "W08-NEON-ORG-STORE-01",
-      "requirement": "W08 owns Organization/OrgMembership/OrgInvitation runtime facts, using the existing Neon D1-01 database and Hyperdrive. Current generated migration 0001_w08_d1_01_creator_authorization.sql contains only creator_applications, creators, creator_authorization_audit and explicitly excludes membership tables. Before OrgMembership lookup can be implemented, canonical entity/field/persistence contracts and source migration for Organization, OrgMembership and OrgInvitation must be admitted; no guessed IDs/fields or production DDL.",
-      "status": "BLOCKED_ORG_SCHEMA_NOT_MATERIALIZED",
+      "requirement": "W08 owns Organization/OrgMembership/OrgInvitation runtime facts through existing Neon D1-01 and Hyperdrive. OrgMembership's ten fields are registered as PROPOSED only; Organization and OrgInvitation IDs remain unassigned. The current creator-only W08 migration does not create org tables. A persistence shape is proposed but its source migration identity/path and owner-manifest admission are still missing. No runtime store/lookup or production DDL.",
+      "status": "BLOCKED_CANONICAL_IDS_AND_MIGRATION_ADMISSION",
       "evidenceRefs": [
         "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "workers/W08-creator/scripts/neon/generate-d1-01-creator-postgres-migration.mjs",
@@ -126,14 +129,17 @@
         "contracts/entity/entity-field-contract.v1.json",
         "contracts/entity/entity-implementation-evidence.v1.json",
         "contracts/alignment/database-entity-persistence-inventory.v1.json",
-        "contracts/database/neon-d1-01-migration-manifest.v1.json"
+        "contracts/database/neon-d1-01-migration-manifest.v1.json",
+        "contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json",
+        "contracts/enums/organization-member-state.json",
+        "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md"
       ]
     }
   ],
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Product-owner decisions B and W08-local-role authority are recorded. The W07 GROUP_SEAT discriminator exists, but it does not implement organization seat inventory or both approved authorization scopes. Platform GLOBAL scope is explicitly rejected by the current access evaluator. Technical admission remains blocked.",
+  "note": "Phase 6 remains admission-only. The existing OrgMembership field registry now has a proposal-only field set; Organization/OrgInvitation canonical IDs, permission registry mapping, OpenAPI/DTO closure, W09 audit handoff and migration owner admission remain outstanding. implementationAuthorization and productionDdlAuthorization remain false.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
