@@ -81,7 +81,7 @@ function extractCheckRunId(checkRunUrl) {
   if (typeof checkRunUrl !== 'string') return null
   try {
     const pathname = new URL(checkRunUrl).pathname
-    return pathname.match(/\\/check-runs\\/(\\d+)$/)?.[1] ?? null
+    return pathname.match(/\/check-runs\/(\d+)$/)?.[1] ?? null
   } catch {
     return null
   }
