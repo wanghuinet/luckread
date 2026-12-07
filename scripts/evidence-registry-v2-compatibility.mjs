@@ -469,9 +469,28 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
       }
     }
 
-    if (activeStatuses.has(record.status) && record.result === 'PASS' &&
-        !isExecutableEvidenceKind(record.evidenceKind)) {
+    const executable = isExecutableEvidenceKind(record.evidenceKind)
+    const assertionOutcomes = Array.isArray(record.assertionEvidence)
+      ? record.assertionEvidence.map((assertion) => assertion?.outcome)
+      : []
+    if (activeStatuses.has(record.status) && record.result !== 'PASS') {
+      add(`${label}: ACTIVE or VERIFIED evidence must have result PASS`)
+    }
+    if (activeStatuses.has(record.status) && !executable) {
       add(`${label}: non-executable evidence cannot satisfy active PASS admission`)
+    }
+    if (executable && record.result === 'PASS' &&
+        assertionOutcomes.some((outcome) => outcome !== 'PASS')) {
+      add(`${label}: PASS evidence requires every assertion outcome to be PASS`)
+    }
+    if (executable && record.result === 'FAIL' &&
+        !assertionOutcomes.includes('FAIL')) {
+      add(`${label}: FAIL evidence requires at least one failed assertion`)
+    }
+    const workflowConclusion = record.provenance?.execution?.workflow?.jobConclusion
+    if (executable && record.result === 'PASS' && workflowConclusion !== undefined &&
+        workflowConclusion !== 'success') {
+      add(`${label}: PASS evidence requires a successful workflow job conclusion`)
     }
   }
   return { valid: errors.length === 0, errors }
