@@ -17,14 +17,17 @@
     },
     {
       "id": "ENTITY-FIELD-01",
-      "requirement": "The existing ENT-ORG-MEMBERSHIP has a 10-field registry entry, but its record and fields remain PROPOSED. Organization and OrgInvitation have no canonical IDs; do not invent IDs. Preserve shared Organization variants and lifecycle; align membership status with organization-member-state.json. Admission requires registry-owner assignment and canonical field contracts for all required entities. Exact serialized legacy Organization type literals and complete existing Organization field set must be recovered from authoritative source/schema before migration; human-readable labels are not enum proof. The existing canonical ENT-ORG-MEMBERSHIP now has ten PROPOSED field identities in entity-field-contract.v1.json; Organization and OrgInvitation still have no canonical entity IDs and are not added to the canonical catalog. Shared legacy OrgMembership role vocabulary is preserved; GROUP_WORKSPACE applies the narrower owner/admin/member subset.",
+      "requirement": "The existing ENT-ORG-MEMBERSHIP has a 10-field registry entry, but its record and fields remain PROPOSED. Organization and OrgInvitation have no canonical IDs; do not invent IDs. Preserve shared Organization variants and lifecycle; align membership status with organization-member-state.json. Admission requires registry-owner assignment and canonical field contracts for all required entities. Exact serialized legacy Organization type literals and complete existing Organization field set must be recovered from authoritative source/schema before migration; human-readable labels are not enum proof. The existing canonical ENT-ORG-MEMBERSHIP now has ten PROPOSED field identities in entity-field-contract.v1.json; Organization and OrgInvitation still have no canonical entity IDs and are not added to the canonical catalog. Shared legacy OrgMembership role vocabulary is preserved; GROUP_WORKSPACE applies the narrower owner/admin/member subset. The field-contract JSON Schema now supports allowedValues, and both existing entity-field validators reject malformed, duplicate, non-string, or non-enum allowedValues arrays. This remains a PROPOSED registry declaration until the contract validators are run on the exact branch SHA and entity registry owner approves it.",
       "status": "PARTIAL_PROPOSAL_CAPTURED_IDS_PENDING",
       "evidenceRefs": [
         "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
         "contracts/entity/entity-catalog.v1.json",
         "contracts/entity/entity-field-contract.v1.json",
         "contracts/enums/organization-member-state.json",
-        "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md"
+        "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
+        "contracts/entity/entity-field-contract.v1.schema.json",
+        "scripts/entity-field-contract-check.mjs",
+        "scripts/entity-field-schema-contract-check.mjs"
       ]
     },
     {
@@ -164,7 +167,7 @@
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity, persistence, audit-event and W01/W08/W06 transport artifacts are proposals only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission registry admission, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized. GROUP_WORKSPACE creation now explicitly reuses the existing createOrganization OpenAPI operation with a proposed type-discriminated organization.group_workspace.create permission; legacy types preserve org.create and verification rules. This remains proposal-only pending permission/API owner admission. A further verified blocker exists: current createW08AbilityForRoles only consumes W02 RoleAssignment rows and applies minLayer L4 to existing scoped organization permissions. It does not accept W08-local Owner/Admin/Member; a separate trusted OrgMembership input and canonical permission grant-source decision are required before runtime.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity, persistence, audit-event and W01/W08/W06 transport artifacts are proposals only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission registry admission, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized. GROUP_WORKSPACE creation now explicitly reuses the existing createOrganization OpenAPI operation with a proposed type-discriminated organization.group_workspace.create permission; legacy types preserve org.create and verification rules. This remains proposal-only pending permission/API owner admission. A further verified blocker exists: current createW08AbilityForRoles only consumes W02 RoleAssignment rows and applies minLayer L4 to existing scoped organization permissions. It does not accept W08-local Owner/Admin/Member; a separate trusted OrgMembership input and canonical permission grant-source decision are required before runtime. The canonical OrgMembership field contract now contains ten PROPOSED fields and the existing validators enforce optional enum value sets; no validator run/CI result has yet been obtained for the current branch head. Organization and OrgInvitation still lack owner-assigned canonical Entity IDs.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
