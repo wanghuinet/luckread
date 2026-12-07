@@ -547,3 +547,12 @@ The entity catalog checker is a structural validator, not a governance-approval 
 - Runtime implementation authorization: **FALSE**
 - Production DDL/deployment: **NOT AUTHORIZED**
 - No canonical IDs, permission IDs, entity statuses, or Mapping-0 statuses were promoted.
+
+
+### 25.5 Related canonical gates checked
+
+The R4 Feature→Domain→Entity/Persistence gate in `docs/42-P0-R4-FEATURE-ENTITY-PERSISTENCE-OWNERSHIP-GATE-v1.0.md` requires each persistent entity to have exactly one authoritative owner and each admitted mapping to be VERIFIED with evidence. It also prohibits deriving ownership from table names, Payload collections, API names or feature-name similarity. This supports keeping the Phase 6 entity proposal blocked until the ownership/authority edge is explicit.
+
+`docs/174-CANONICAL-ID-ENTITY-REFERENCE-UNIQUENESS-CONTRACT-v1.0.md` governs stable resource IDs, namespaces, uniqueness, non-reuse and references. It does not define a procedure for minting the separate `ENT-*` entity-catalog identifiers; it cannot be used as an implied Entity Registry approval.
+
+The prior AUTH-001 and AUTH-002/003 Change Controls demonstrate that entity ownership can be reconciled by a feature-scoped decision without promoting the entity catalog or Mapping 0 globally. They do not name a standing registry approver or define a universal entity-ID issuance workflow.
