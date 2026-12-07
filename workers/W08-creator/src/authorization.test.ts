@@ -685,6 +685,7 @@ describe('W08 GROUP_WORKSPACE local membership authorization', () => {
     roleAssignments: [
       { roleId: 'user', scopeType: 'global', scopeId: null },
       { roleId: 'verified_user', scopeType: 'global', scopeId: null },
+      { roleId: 'creator', scopeType: 'global', scopeId: null },
     ],
     orgMemberships: [{
       organizationId: 'workspace-1',
@@ -732,6 +733,10 @@ describe('W08 GROUP_WORKSPACE local membership authorization', () => {
   it('does not treat a local workspace role as a W02 global or scoped role', () => {
     const ability = createW08AbilityForRoles(workspaceContext('owner', {
       layer: 'L2',
+      roleAssignments: [
+        { roleId: 'user', scopeType: 'global', scopeId: null },
+        { roleId: 'verified_user', scopeType: 'global', scopeId: null },
+      ],
     }))
 
     expect(ability.can('member_manage', resource('organization', { id: 'workspace-1' }))).toBe(true)
