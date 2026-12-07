@@ -145,13 +145,18 @@
       "domainId": "D1-01",
       "entityStatus": "PROPOSED",
       "implementationRef": "",
-      "persistenceStatus": "NOT_APPLICABLE",
-      "adapter": "",
+      "persistenceStatus": "NOT_VERIFIED",
+      "adapter": "W08-owned Neon PostgreSQL through existing HYPERDRIVE binding (proposal only; organization tables and migration are not admitted)",
       "migrationRefs": [],
       "fieldContractRef": "contracts/entity/entity-field-contract.v1.json",
       "evidenceRefs": [
-        "contracts/entity/entity-catalog.v1.json"
-      ]
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
+        "contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json",
+        "workers/W08-creator/src/neon/runtime.ts",
+        "workers/W08-creator/scripts/neon/generate-d1-01-creator-postgres-migration.mjs"
+      ],
+      "persistenceContractRef": "contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json"
     },
     {
       "entityId": "ENT-ROLE-ASSIGNMENT",
