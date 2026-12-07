@@ -372,3 +372,45 @@ The existing permission catalog already defines canonical `organization.member.r
 - No runtime code, SQL migration, DDL, production apply, or Worker deployment was performed in this pass.
 
 This prevents a false start: the next admissible implementation work is registry/schema admission for the W08 organization entities, not writing speculative SQL or wiring an authorization lookup against a nonexistent table.
+
+
+## 20. Entity, lifecycle and persistence proposal reconciliation
+
+The candidate model was reconciled against the existing Organization contract, enum registry and authorization-cache contract before any runtime implementation.
+
+### 20.1 Preserve the shared Organization aggregate
+
+The earlier candidate narrowed the shared Organization `type` enum to only `GROUP_WORKSPACE` and omitted `PENDING_VERIFICATION`. That would conflict with `docs/304` and could break existing MCN/enterprise/team/institution flows. The candidate now preserves `MCN`, `ENTERPRISE`, `TEAM`, `INSTITUTION`, and `GROUP_WORKSPACE`, and preserves `PENDING_VERIFICATION` in the shared lifecycle. Phase 6 operations still target only GROUP_WORKSPACE; Enterprise Organization verification and `enterprise_verified` semantics remain unchanged.
+
+### 20.2 Align OrgMembership lifecycle with the canonical enum
+
+The canonical `contracts/enums/organization-member-state.json` defines:
+
+`INVITED → JOINED → ACTIVE → SUSPENDED → (ACTIVE | LEFT | REMOVED)`
+
+The Phase 6 proposal now uses that exact enum, including `INVITED`. `joinedAt` is nullable until invite acceptance, and `createdAt` records when the membership row was created. Role values remain the approved local `owner`, `admin`, and `member` set for GROUP_WORKSPACE. Open membership uniqueness covers INVITED/JOINED/ACTIVE/SUSPENDED; LEFT/REMOVED history may remain while allowing a later invitation. The last ACTIVE Owner invariant is transactional and cannot rely on a row-level CHECK.
+
+### 20.3 Preserve the subject-wide organization_version
+
+`docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md` defines `organization_version` as a principal-wide security dimension that changes on organization membership join, leave, removal or role change. It is not interchangeable with one OrgMembership row's concurrency `version`.
+
+A proposed W08 auxiliary table, `organization_subject_authorization_versions`, therefore holds one monotonically increasing version per W02 subject across all organization memberships. Membership mutations increment it in the same transaction. Organization restriction/suspension/dissolution must also invalidate affected members before cached access can be reused. This is proposal-only metadata; it does not become a W02 identity or RoleAssignment store.
+
+### 20.4 Machine-readable registry changes
+
+- `contracts/entity/entity-field-contract.v1.json`: added 10 `ENT-ORG-MEMBERSHIP` field records; the record and every field remain **PROPOSED**.
+- `contracts/entity/entity-catalog.v1.json`: linked the existing `ENT-ORG-MEMBERSHIP` record to the governing contracts, lifecycle enum and candidate.
+- `contracts/alignment/database-entity-persistence-inventory.v1.json`: changed the OrgMembership persistence declaration from the misleading `NOT_APPLICABLE` to **NOT_VERIFIED**, and linked the candidate persistence proposal. No migration ref or implementation ref is asserted.
+- `contracts/entity/entity-implementation-evidence.v1.json`: explicitly retains `CONTRACT_ONLY / BLOCKED`; there are still no implementation, physical schema, migration, test or runtime evidence refs.
+- New `contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json` proposes the three W08 business tables and the subject authorization-version support table, with same-domain FK rules, opaque W02 subject IDs, uniqueness/index candidates and transaction boundaries. It does not assign a migration ID/path or authorize application.
+
+### 20.5 Remaining admission boundary
+
+- Organization and OrgInvitation canonical IDs: **BLOCKED — registry-owner assignment required**.
+- OrgMembership 10-field candidate: **RECORDED / PROPOSED only**, not approved schema.
+- Organization and invitation field contracts: **NOT ADMITTED** until canonical IDs are assigned and registry records are reconciled.
+- W08 persistence shape: **PROPOSED_NOT_APPLIED**; migration identity/path is intentionally unassigned pending owner inventory and change control.
+- Local permission mapping: still pending permission-registry admission.
+- Runtime implementation, production DDL, remote migration, deployment and production data import: **NOT AUTHORIZED**.
+
+This pass closes the field-definition gap for the already-identified OrgMembership candidate without fabricating entity IDs or treating a candidate contract as production authority.
