@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'package.json'\n      - 'package-lock.json'
+      - 'package.json'
+      - 'package-lock.json'
       - 'docs/1.1-MATURE-CREATOR-PLATFORM-SCOPE-v1.0.md'
       - 'docs/change-control/**'
       - 'contracts/**'
