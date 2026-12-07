@@ -39,8 +39,13 @@
         "The exact serialized legacy type values and existing Organization columns must be read from authoritative source/schema before migration; no enum values or full-field inventory may be inferred from prose labels.",
         "GROUP_WORKSPACE may become ACTIVE directly after authenticated creation and initial Owner membership creation.",
         "ENTERPRISE retains PENDING_VERIFICATION and enterprise_verified validation; this candidate does not relax enterprise checks.",
-        "DISSOLVED is terminal and is allowed only after active seats, grants, open orders and unresolved entitlements are reconciled."
-      ]
+        "DISSOLVED is terminal and is allowed only after active seats, grants, open orders and unresolved entitlements are reconciled.",
+        "Organization status must use the exact six-value contracts/enums/organization-state.json lifecycle; DISSOLVED is terminal.",
+        "GROUP_WORKSPACE may use the admitted DRAFT-to-ACTIVE path only; enterprise variants retain PENDING_VERIFICATION and privileged verification.",
+        "Enterprise account identity requires W02 User.account_type=enterprise plus an ACTIVE OrgMembership and Organization.enterprise_verified=true; do not infer verification from local role or membership.",
+        "The candidate enterprise_verified column is a logical contract reference only. Its exact legacy physical storage location and complete Organization schema remain NOT VERIFIED; no additive DDL may be selected until authoritative schema discovery."
+      ],
+      "canonicalStateEnum": "contracts/enums/organization-state.json"
     },
     {
       "name": "organization_memberships",
@@ -318,7 +323,8 @@
     "Disposable Neon PostgreSQL migration rehearsal, schema assertions, concurrency tests and exact-SHA CI pass.",
     "Read existing Organization source and physical schema to capture exact type literals and legacy fields, including enterprise_verified, before proposing additive SQL.",
     "Approve retention/TTL and sensitive-field policy for organization_mutation_idempotency_receipts under the existing idempotency contract, and test exact replay after W06 outage/interruption.",
-    "Reconcile the shared OrgMembership role vocabulary (seven canonical docs/304 values) with GROUP_WORKSPACE's three-role subset; persistence must preserve all seven values."
+    "Reconcile the shared OrgMembership role vocabulary (seven canonical docs/304 values) with GROUP_WORKSPACE's three-role subset; persistence must preserve all seven values.",
+    "Bind Organization lifecycle to contracts/enums/organization-state.json and prove the existing enterprise_verified physical storage and User.account_type relationship before additive DDL."
   ],
   "boundaries": [
     "No new Worker, database, Queue or Service Binding.",
