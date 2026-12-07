@@ -32,7 +32,11 @@
           "required": true,
           "nullable": false,
           "lifecycle": "immutable",
-          "classification": "ORGANIZATION_TYPE"
+          "classification": "ORGANIZATION_TYPE",
+          "proposedAdditiveValues": [
+            "GROUP_WORKSPACE"
+          ],
+          "legacyValueRule": "The complete existing Organization.type vocabulary is not reconstructed in this Phase 6 proposal. GROUP_WORKSPACE is an additive candidate only; all legacy MCN/ENTERPRISE/TEAM/INSTITUTION values and their validation remain unchanged."
         },
         {
           "name": "name",
@@ -116,7 +120,8 @@
         "The creator is recorded as the initial Owner in the same transaction as Organization creation.",
         "DISSOLVED is terminal and requires open orders, purchased seats and entitlements to be resolved before transition.",
         "Existing Organization variants, enterprise_verified semantics and verification lifecycle are preserved; this proposal does not narrow legacy enum values or replace enterprise fields.",
-        "No cross-database FK to W02 User/Identity."
+        "No cross-database FK to W02 User/Identity.",
+        "Only the GROUP_WORKSPACE type discriminator uses organization.group_workspace.create; all legacy Organization type values retain their existing authorization and verification behavior."
       ],
       "candidateEntityName": "Organization",
       "canonicalEntityId": null
