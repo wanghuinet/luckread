@@ -458,3 +458,18 @@ Disposition:
 - OrgMembership event payload taxonomy: **PARTIAL — names exist; detailed event contract remains missing**.
 - Cross-DB retry semantics: **PROPOSED — no distributed atomicity claim; autonomous recovery unresolved**.
 - Runtime, production migration, deployment and production DDL: **NOT AUTHORIZED**.
+
+
+### 21.5 W06 must validate local-scope ALLOW without global-layer escalation
+
+A final check of W06's current `requireModerationPermission` showed that it enforces moderation-specific global L6/L7 floors and a fixed moderation permission map. It cannot be reused unchanged for organization-local Owner/Admin/Member operations: the user's W02 global layer is not the source of the local workspace role.
+
+The proposed organization audit route therefore requires a distinct fixed-operation validator in W06:
+
+- W01 first obtains the operation ALLOW from W08's admitted local-membership-aware CASL path.
+- W01 forwards the W08 decision, permission ID, resource type, policy version and subject ID through the existing private W01→W06 transport.
+- W06 verifies the subject matches its trusted W01 principal, the permission matches the fixed audit-operation map, and resource scope equals the exact event `organizationId`.
+- W06 records the W02 global layer as actor metadata only. It must not impose an unrelated global L4/L6/L7 threshold or treat Owner/Admin as W02 global roles.
+- Unapproved permission IDs, absent ALLOW context, subject mismatch, policy mismatch, or organization-scope mismatch fail closed.
+
+The candidate permission mapping is still subject to registry-owner admission: group workspace create and member join/leave require explicit canonical permissions; existing `organization.member.manage` and `organization.role.manage` can be reused only after the local-role mapping is approved. Existing W02 `mcn_admin/mcn_editor` RoleAssignment grants remain untouched.
