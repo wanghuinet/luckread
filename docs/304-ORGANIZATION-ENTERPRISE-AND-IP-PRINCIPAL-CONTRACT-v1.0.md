@@ -276,3 +276,22 @@ DRAFT → ACTIVE → RESTRICTED / SUSPENDED → ACTIVE → DISSOLVED
 - All membership mutations remain organization-scoped, audited through the canonical W09 append-only AuditEvent path, and subject to last-active-Owner protection.
 
 This amendment is a product-scope exception for lightweight group-seat administration only. It does not relax enterprise verification for any Enterprise Organization.
+
+
+## 23. Existing canonical OrgMembership entity — field proposal captured without minting entity IDs
+
+The existing canonical entity catalog already assigns `ENT-ORG-MEMBERSHIP` to `OrgMembership` in D1-01. Its canonical field-contract record existed but had an empty `fields[]`. This pass now records the ten fields already present in the Phase 6 entity proposal as **PROPOSED** fields under that existing entity identity:
+
+- membershipId, organizationId, subjectId
+- role, status, version
+- joinedAt, updatedAt, endedAt, createdAt
+
+Stable field IDs follow the existing entity-owned `ENT-ORG-MEMBERSHIP-F-*` pattern and remain `PROPOSED`; this does not create canonical Organization or OrgInvitation IDs. No schema/migration is claimed or created.
+
+The shared OrgMembership entity has a broader legacy organization role vocabulary in docs/304 §2.4 (`owner/admin/manager/editor/analyst/billing/member`). The Phase 6 `GROUP_WORKSPACE` product slice is deliberately narrower: `owner/admin/member` only. This is a type-scoped validation rule, not a global narrowing of all legacy organizations.
+
+### 23.1 Clarification to prevent local-role/global-layer conflation
+
+For legacy verified enterprise/MCN organization types, preserve the existing docs/304 role and verification semantics. For `GROUP_WORKSPACE`, the three local roles are membership attributes scoped to one exact organization. They do not create or imply W02 `RoleAssignment`, global L4/L6/L7, `mcn_admin`, platform Admin, enterprise verification, or legal-entity capabilities. This type-specific rule implements the user-approved Product Decision B and Owner/Admin/Member boundary without rewriting legacy organization behavior.
+
+The entity field contract cannot currently express enum allowed-values as a structured field property (its current schema lacks `allowedValues`, despite some existing records already using it). Therefore the closed role/status value sets remain in the Phase 6 entity proposal and source contract until the schema owner resolves that schema/registry mismatch; do not pretend this field-contract update alone proves enum validation.
