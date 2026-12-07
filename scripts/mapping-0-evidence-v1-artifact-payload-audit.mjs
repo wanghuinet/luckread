@@ -94,7 +94,7 @@ async function requestJson(url, token) {
 
 async function requestBinary(url, token) {
   const response = await fetch(url, {
-    headers: { accept: 'application/octet-stream', authorization: `Bearer ${token}` },
+    headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}`, 'x-github-api-version': '2022-11-28' },
     redirect: 'follow',
   })
   if (!response.ok) throw new Error(`GitHub artifact download failed (${response.status})`)
