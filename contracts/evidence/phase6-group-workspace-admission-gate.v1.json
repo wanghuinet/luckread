@@ -162,12 +162,36 @@
         "contracts/enums/organization-member-state.json",
         "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md"
       ]
+    },
+    {
+      "id": "ENTITY-AUTHORITY-01",
+      "requirement": "The canonical entity catalog rules require noInference, proposedEntitiesCannotDefineCanonicalModel and entityRequiresExplicitAuthority. The current entity catalog schema/checker records no authority owner, approval reference, approval identity or approval status; the checker validates only IDs/status/evidence/duplicates. The reviewed repository sources do not identify a canonical Entity Registry approver or ID-assignment workflow. Do not mint Organization/OrgInvitation IDs or promote ENT-ORG-MEMBERSHIP until the registry authority and explicit approval path are named and evidenced.",
+      "status": "BLOCKED_REGISTRY_AUTHORITY_UNIDENTIFIED",
+      "evidenceRefs": [
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/entity-catalog.v1.schema.json",
+        "scripts/entity-catalog-check.mjs",
+        "docs/07-D1-04-CANDIDATE-ENTITY-DIFF-v1.0.md",
+        "docs/05-D1-TOPOLOGY-CHANGE-CONTROL-AUDIT-v1.0.md",
+        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md"
+      ]
+    },
+    {
+      "id": "PERMISSION-OWNER-01",
+      "requirement": "The MON-012 permission proposal explicitly requires permission catalog owner approval before canonical permission IDs are added, but does not identify the approving person/team or a reusable registry approval workflow. W08 is the runtime authorization decision authority; this alone does not establish that W08 is the permission-catalog change approver. Keep candidate local-role mappings and new permission IDs out of canonical permissions.json until the catalog owner and approval record are explicit.",
+      "status": "BLOCKED_PERMISSION_REGISTRY_OWNER_UNIDENTIFIED",
+      "evidenceRefs": [
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "contracts/authz/MON-012-gift-membership-permission-proposal.v1.json",
+        "docs/319-MON012-CANONICAL-CAPABILITY-MAPPING-ADMISSION-PACKET-v1.0.md"
+      ]
     }
   ],
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity, persistence, audit-event and W01/W08/W06 transport artifacts are proposals only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission registry admission, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized. GROUP_WORKSPACE creation now explicitly reuses the existing createOrganization OpenAPI operation with a proposed type-discriminated organization.group_workspace.create permission; legacy types preserve org.create and verification rules. This remains proposal-only pending permission/API owner admission. A further verified blocker exists: current createW08AbilityForRoles only consumes W02 RoleAssignment rows and applies minLayer L4 to existing scoped organization permissions. It does not accept W08-local Owner/Admin/Member; a separate trusted OrgMembership input and canonical permission grant-source decision are required before runtime. The canonical OrgMembership field contract now contains ten PROPOSED fields and the existing validators enforce optional enum value sets; no validator run/CI result has yet been obtained for the current branch head. Organization and OrgInvitation still lack owner-assigned canonical Entity IDs.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity, persistence, audit-event and W01/W08/W06 transport artifacts are proposals only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission registry admission, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized. GROUP_WORKSPACE creation now explicitly reuses the existing createOrganization OpenAPI operation with a proposed type-discriminated organization.group_workspace.create permission; legacy types preserve org.create and verification rules. This remains proposal-only pending permission/API owner admission. A further verified blocker exists: current createW08AbilityForRoles only consumes W02 RoleAssignment rows and applies minLayer L4 to existing scoped organization permissions. It does not accept W08-local Owner/Admin/Member; a separate trusted OrgMembership input and canonical permission grant-source decision are required before runtime. The canonical OrgMembership field contract now contains ten PROPOSED fields and the existing validators enforce optional enum value sets; no validator run/CI result has yet been obtained for the current branch head. Organization and OrgInvitation still lack owner-assigned canonical Entity IDs. Additional governance blocker confirmed on current main: entity-catalog.v1.json declares explicit-authority/no-inference rules, but its schema and entity-catalog-check.mjs do not record or verify the approving registry owner or approval reference. Repository search found no canonical Entity Registry approver/ID allocation workflow. MON-012 is a direct precedent that permission catalog owner approval is required and remains PENDING, but it does not identify the owner or approval workflow. W08 runtime decision authority is not proof of permission catalog approval authority. Both registry authority paths remain blocked; do not mint IDs or promote candidate permissions.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
