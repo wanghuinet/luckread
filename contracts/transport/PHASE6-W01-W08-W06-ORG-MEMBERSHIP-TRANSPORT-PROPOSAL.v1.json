@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/transport/phase6-w01-w08-w06-org-membership-transport-proposal.v1.json",
+  "title": "Phase 6 W01-W08-W06 Organization Membership Transport Proposal",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_ADMITTED",
+  "implementationAuthorization": false,
+  "publicIngressOwner": "W01",
+  "identityAuthority": "W02 via existing session validation",
+  "organizationLifecycleOwner": "W08",
+  "authorizationEvaluator": "W08 canonical createW08AbilityForRoles path, after approved integration",
+  "auditFacade": "W06",
+  "canonicalAuditSchemaOwner": "W09",
+  "existingBindings": {
+    "W01_TO_W08": {
+      "binding": "W08_CREATOR",
+      "targetWorker": "luckread-w08-creator",
+      "status": "EXISTS"
+    },
+    "W01_TO_W06": {
+      "binding": "W06_MODERATION",
+      "targetWorker": "luckread-w06",
+      "status": "EXISTS"
+    },
+    "W08_TO_W02": {
+      "binding": "W02_AUTH",
+      "targetWorker": "luckread-w02",
+      "status": "EXISTS"
+    }
+  },
+  "topologyDelta": {
+    "workers": 0,
+    "databases": 0,
+    "queues": 0,
+    "serviceBindings": 0
+  },
+  "operationFlow": [
+    {
+      "operation": "authorizeOrganizationOperation",
+      "caller": "W01",
+      "callee": "W08",
+      "method": "POST",
+      "internalPath": "/internal/authz/check-permission",
+      "status": "EXISTING_PATH_REQUIRES_LOCAL_MEMBERSHIP_EXTENSION",
+      "requestBodyAllowlist": [
+        "action",
+        "resourceType",
+        "resourceAttributes"
+      ],
+      "trustedFacts": "W08 independently resolves W02 session, global account/layer facts and exact server-trusted organization membership; caller cannot submit role, member status or ownership claims."
+    },
+    {
+      "operation": "executeOrganizationMutation",
+      "caller": "W01",
+      "callee": "W08",
+      "method": "POST",
+      "internalPath": "PROPOSED_FIXED_OPERATION_PATHS_UNDER_/internal/organizations/{organizationId}/...",
+      "status": "PROPOSED",
+      "mutationCommands": [
+        "create-group-workspace",
+        "invite-member",
+        "accept-invitation",
+        "revoke-invitation",
+        "remove-member",
+        "leave-organization",
+        "change-member-role",
+        "suspend-member",
+        "reinstate-member"
+      ],
+      "requirements": [
+        "W08 independently revalidates the W02 session.",
+        "W08 derives actor and subject from W02; client actor/subject/role claims are rejected.",
+        "Each mutation is organization-scoped and uses an expected-version CAS and Idempotency-Key.",
+        "W08 commits state and immutable audit/idempotency receipt in one W08 Neon transaction.",
+        "W08 returns a bounded immutable result snapshot for W01 audit orchestration."
+      ]
+    },
+    {
+      "operation": "appendOrganizationAuditEvent",
+      "caller": "W01",
+      "callee": "W06",
+      "method": "POST",
+      "internalPath": "/internal/audit-events/org-membership-operation",
+      "binding": "W06_MODERATION",
+      "status": "PROPOSED_FIXED_AUDIT_ROUTE",
+      "principal": "Derived by W01 from the canonical W02-authenticated request; W06 reconstructs the actor from trusted W01 transport headers.",
+      "eventContract": "contracts/events/PHASE6-GROUP-WORKSPACE-AUDIT-EVENT-PROPOSAL.v1.json",
+      "successRule": "W01 returns successful mutation response only after exact W06 200/201 response eventId/action/targetType/targetId matches the W08 immutable operation receipt."
+    }
+  ],
+  "idempotencyAndFailure": {
+    "W08MutationReceipt": "Persists request hash, operation key, stable eventId, target, before/after snapshots and response snapshot in the same transaction as the W08 state change. Exact same-key/same-payload requests replay this immutable result; same key with changed payload returns 409.",
+    "W06Event": "W06 uses its existing immutable event storage path and stable eventId; exact replay returns 200, conflicting immutable payload returns 409, persistence unavailable returns 503.",
+    "W01Response": "W01 returns success only after W06 durable confirmation; otherwise returns 503 and client retry with the same idempotency key resumes from the W08 stored receipt.",
+    "DistributedAtomicity": "No cross-database transaction is claimed. Interruption/fault-injection coverage is mandatory.",
+    "AutonomousRecovery": "NOT_ESTABLISHED. W01/W06/W08 existing bindings do not themselves prove a background retry mechanism. Do not add Queue/Service Binding; resolve whether retry-on-client-replay suffices or admit an existing W10 path."
+  },
+  "securityRequirements": [
+    "Browser/app clients call only W01 public API; no client-to-W08 internal or W06 audit route.",
+    "W01 must not trust body actorId, subjectId, role, membership status, organization scope, eventId, before/after snapshot or occurredAt.",
+    "W08 loads current membership from its own Neon store for exact organizationId and independently checks membership status/role.",
+    "W02 global RoleAssignment facts remain separate; W08 local Owner/Admin/Member never map to global mcn_admin/platform Admin.",
+    "W06 accepts only fixed W01 caller transport and fixed action/target mappings; actor identity is taken from server-derived headers, not body.",
+    "W09 retains canonical AuditEvent schema ownership and append-only semantics.",
+    "All organization responses are NO_STORE and cross-organization IDs fail closed."
+  ],
+  "contractChangesPending": [
+    "Bind existing Organization OpenAPI paths to exact request/response DTOs and add accepted invitation/revoke/leave routes only after API owner admission.",
+    "Extend existing W01-W08 transport contract with exact fixed mutation operations; do not make callW08Creator accept arbitrary paths.",
+    "Extend existing W01-W06 moderation transport contract with the fixed org membership audit operation and exact allowlisted DTO.",
+    "Update W06 runtime/client/tests only after W06 and W09 owners admit event semantics.",
+    "Add W08 receipt and OrgMembership schema only after entity and persistence owner admission."
+  ],
+  "note": "Proposal only. It reuses existing W01 W08_CREATOR, W01 W06_MODERATION and W08 W02_AUTH Service Bindings. It creates no new topology, runtime route, permission or AuditEvent writer."
+}
