@@ -11,7 +11,7 @@ const API_ROOT = 'https://api.github.com'
 const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
 
 const PYTHON_SAFE_EXTRACTOR = String.raw`
-import os, pathlib, shutil, stat, sys, zipfile
+import pathlib, shutil, stat, sys, zipfile
 archive, destination = sys.argv[1], pathlib.Path(sys.argv[2])
 destination.mkdir(parents=True, exist_ok=False)
 seen, total = set(), 0
@@ -21,8 +21,8 @@ with zipfile.ZipFile(archive) as bundle:
         raise ValueError("artifact has too many ZIP entries")
     for item in entries:
         name = item.filename
-        pure = pathlib.PurePosixPath(name)
-        if not name or "\\\\" in name or pure.is_absolute() or any(part in ("", ".", "..") for part in pure.parts) or (pure.parts and ":" in pure.parts[0]):
+        raw_parts = name.rstrip("/").split("/")
+        if not name or "\\" in name or name.startswith("/") or any(part in ("", ".", "..") for part in raw_parts) or (raw_parts and ":" in raw_parts[0]):
             raise ValueError("unsafe ZIP entry path")
         if name in seen:
             raise ValueError("duplicate ZIP entry path")
@@ -35,7 +35,7 @@ with zipfile.ZipFile(archive) as bundle:
         if total > 50 * 1024 * 1024:
             raise ValueError("artifact expands beyond the 50 MiB safety limit")
     for item in entries:
-        target = destination.joinpath(*pathlib.PurePosixPath(item.filename).parts)
+        target = destination.joinpath(*item.filename.rstrip("/").split("/"))
         if item.is_dir():
             target.mkdir(parents=True, exist_ok=True)
             continue
@@ -50,7 +50,7 @@ function parseArtifactReference(sourceRef, repository) {
   try { url = new URL(sourceRef) } catch { return null }
   if (url.hostname !== 'github.com') return null
   const parts = url.pathname.split('/').filter(Boolean)
-  if (parts.length < 6 || `${parts[0]}/${parts[1]}`.toLowerCase() !== repository.toLowerCase()) return null
+  if (parts.length < 5 || `${parts[0]}/${parts[1]}`.toLowerCase() !== repository.toLowerCase()) return null
   if (parts[2] !== 'actions' || parts[3] !== 'runs' || !/^\d+$/.test(parts[4])) return null
   let artifactId = parts[5] === 'artifacts' && /^\d+$/.test(parts[6] || '') ? parts[6] : null
   if (!artifactId) artifactId = url.hash.match(/^#artifact-(\d+)$/)?.[1] ?? null
