@@ -414,3 +414,47 @@ A proposed W08 auxiliary table, `organization_subject_authorization_versions`, t
 - Runtime implementation, production DDL, remote migration, deployment and production data import: **NOT AUTHORIZED**.
 
 This pass closes the field-definition gap for the already-identified OrgMembership candidate without fabricating entity IDs or treating a candidate contract as production authority.
+
+
+## 21. W01 / W08 / W06 / W09 organization audit path admission
+
+### 21.1 Current source evidence
+
+- W01 already has the existing `W08_CREATOR` and `W06_MODERATION` Service Bindings in `workers/W01-payload/wrangler.neon.jsonc`. W08 already has `W02_AUTH` and the existing Neon `HYPERDRIVE` binding. No new binding is required for the proposed orchestration.
+- `workers/W01-payload/src/auth/w08-creator-client.ts` currently allowlists only existing creator and permission paths; organization mutation paths are not admitted. It forwards session credentials to W08, and W08 independently resolves the W02 session.
+- `workers/W01-payload/src/moderation/w06-moderation-client.ts` already constructs trusted W01 transport headers and calls W06 through `W06_MODERATION`. Its fixed audit helpers include the commerce-order audit path.
+- The W01 commerce-order route is an existing source precedent: it calls W07, validates the returned order DTO, then calls W06, verifies the exact event identity/action/target, and returns success only after durable W06 confirmation. On audit failure it returns 503 rather than reporting success.
+- W06's current `requireW01Transport` and `persistImmutableAuditEvent` are fixed-operation patterns. No `/internal/audit-events/org-membership-operation` route exists in current main.
+- `workers/W09-platform/README.md` and `contracts/schemas/common/audit-event.json` establish W09 as the canonical immutable AuditEvent schema owner; W06 is the existing facade/compatibility boundary and applies W09's append-only SQL guard. W08 must not create another AuditEvent writer.
+- `docs/308` §5 expressly lists `org.member.added`, `org.member.removed` and `org.member.role_changed` as requiring a dedicated event contract. The existing `contracts/events/domain-completion.v1.json` lists those event names but does not define their detailed payload, actor, target, idempotency or replay semantics.
+
+### 21.2 Proposed bounded flow — no topology changes
+
+The proposed orchestration is W01 → W08 mutation → W06 audit, using the already-existing bindings. W08 remains the only writer for Organization/OrgMembership/OrgInvitation state; W09 remains the canonical AuditEvent schema/persistence owner; W06 exposes the fixed audit facade.
+
+1. W01 authenticates the request through the existing W02 session path and obtains the W08 decision for the fixed organization operation and exact organization resource.
+2. W01 submits a fixed mutation command to W08. W08 independently revalidates the W02 session, reads the active local membership from its own Neon database, checks the local role and organization boundary, and enforces last-Owner and expected-version rules.
+3. The W08 state mutation and immutable idempotency/audit receipt commit in one W08 database transaction. W08 generates the stable event ID and saves the exact sanitized before/after/response snapshot; the client cannot supply event IDs, actor IDs or audit facts.
+4. W01 submits the saved receipt to a proposed fixed W06 audit operation over the existing `W06_MODERATION` binding. W06 derives the actor from private W01 transport headers and writes through the W09-owned append-only AuditEvent store.
+5. W01 returns mutation success only after the exact W06 event ID, action, target type and target ID are confirmed with 200 replay or 201 new persistence.
+
+This does **not** claim a distributed transaction across W08 D1-01 and W09 D1-03. If the W06 call fails after the W08 commit, W01 returns 503; an exact retry with the same Idempotency-Key replays the stored W08 receipt and retries the same W06 event. Same-key/different-payload is a conflict. The persistence proposal now includes `organization_mutation_idempotency_receipts` to preserve this immutable result.
+
+### 21.3 Explicit reliability limitation
+
+The inspected W01/W08/W06 bindings do not prove an autonomous background audit-retry path for W08 organization mutations. W08 has no W06 binding and W10's current service binding is for W07; this proposal deliberately adds no Queue, Worker or Service Binding. Client exact-retry can recover an interrupted request, but autonomous drain when no client retries remains **NOT ESTABLISHED**. Before runtime admission, the owners must decide whether synchronous exact-retry is sufficient for v1 or identify an already-approved W10 execution path without changing topology. Do not hide this limitation or claim cross-database atomicity.
+
+### 21.4 New proposal artifacts and disposition
+
+- `contracts/events/PHASE6-GROUP-WORKSPACE-AUDIT-EVENT-PROPOSAL.v1.json`: proposed fixed action/target mapping, safe audit fields, W01 caller identity, W06 fixed route and W09 canonical owner. It is not a canonical event contract.
+- `contracts/transport/PHASE6-W01-W08-W06-ORG-MEMBERSHIP-TRANSPORT-PROPOSAL.v1.json`: proposed fixed W01/W08 mutation + W01/W06 audit orchestration, explicitly reusing the three existing binding paths and adding zero topology.
+- `contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json`: includes the W08 mutation receipt required for exact idempotent audit replay; it remains proposal-only.
+
+Disposition:
+- W01 existing W08/W06 bindings: **VERIFIED — SOURCE CONFIG EXISTS**.
+- W01 W08 mutation routes: **MISSING — not in proxy allowlist or transport contract**.
+- W06 OrgMembership audit route/event DTO: **MISSING — proposed only**.
+- W09 canonical owner boundary: **VERIFIED — existing source/contract**.
+- OrgMembership event payload taxonomy: **PARTIAL — names exist; detailed event contract remains missing**.
+- Cross-DB retry semantics: **PROPOSED — no distributed atomicity claim; autonomous recovery unresolved**.
+- Runtime, production migration, deployment and production DDL: **NOT AUTHORIZED**.
