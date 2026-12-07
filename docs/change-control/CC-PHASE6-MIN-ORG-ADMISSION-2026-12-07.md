@@ -243,3 +243,39 @@ This resolves the product-owner authorization decision. It does **not** mean the
 - Production DDL / deployment: **NOT AUTHORIZED**.
 
 The next step is a focused technical reconciliation of W08's existing CASL input/context and persistence boundaries, then exact-SHA contract validation. Do not reopen the product decision or grant global roles as a workaround.
+
+
+## 16. W08 local-role and Neon persistence technical reconciliation
+
+Rechecked against current `main@7abfc476aa6f39528b01be1e92b1388d0341457d`. This is source inspection only; no runtime implementation or migration was written.
+
+### 16.1 Authorization path findings
+
+- `workers/W08-creator/src/authz/handler.ts` authenticates the principal through W02, reads account state and calls `resolvePermissionContextPostgres`; it does not query OrgMembership.
+- `workers/W08-creator/src/authz/role-layer.ts` currently recognizes W02 scoped `mcn_admin` / `mcn_editor` organization assignments and `ip_principal` assignments. It has no W08 local Owner/Admin/Member membership resolver.
+- `workers/W08-creator/src/authz/casl-policy.ts` turns those scoped assignments into legacy `org.*` rules. It does not currently derive `organization.member.read`, `organization.member.manage` or `organization.role.manage` from OrgMembership local roles.
+- `workers/W08-creator/src/authorization.ts` is a second authorization implementation surface. Its `createW08AbilityForRoles` path consumes W02 RoleAssignment tuples and role-derived organization scope; it is not evidence that the internal `authz/handler.ts` path already uses local membership.
+- The canonical permission catalog defines `organization.member.read`, `organization.member.manage` and `organization.role.manage` with minimum layer L4. Its current explicit grants assign these to scoped `mcn_admin` (and read to `mcn_editor`). Those grants are not a safe substitute for ordinary workspace-local Owner/Admin/Member roles.
+
+**Required design resolution:** choose and consolidate one production authorization path before coding. That path must resolve the caller's active OrgMembership from W08-owned Neon data for the exact organizationId, map local roles to registered organization-scoped permissions, preserve global L0-L8/account-state checks, and deny on missing/stale/suspended membership, unknown role/action, or cross-organization resource attributes. Do not add local roles to W02 global layers or RoleAssignment, do not grant mcn_admin, and do not create a parallel evaluator.
+
+### 16.2 Neon persistence findings
+
+- W08 already uses the existing Hyperdrive-backed Neon PostgreSQL pool and `createPostgresW08CreatorStore`.
+- Existing W08 Store methods and PostgreSQL migration cover CreatorApplication, Creator identity and creator-authorization audit only. They do not provide Organization, OrgMembership or OrgInvitation persistence.
+- `ENT-ORG-MEMBERSHIP` is the only existing catalog record; it remains PROPOSED and its canonical field contract has an empty `fields[]`. Organization and OrgInvitation have no canonical entity IDs in the current catalog.
+- The proposed Organization and OrgInvitation IDs remain intentionally unassigned. The existing `ENT-ORG-MEMBERSHIP` ID is reused, but its field contract still requires canonical review.
+
+### 16.3 Updated admission state
+
+- Product boundary B / GROUP_WORKSPACE: **VERIFIED — USER APPROVED AND RECORDED**.
+- W08 local-role authority / no global mcn_admin: **VERIFIED — USER APPROVED AND RECORDED**.
+- W08 membership-backed CASL integration: **MISSING — NOT IMPLEMENTED**.
+- Canonical authorization-path consolidation: **BLOCKED — DESIGN REQUIRED**.
+- Organization/OrgInvitation canonical entity IDs and OrgMembership fields: **PENDING REGISTRY OWNER**.
+- W08 Neon organization persistence: **MISSING — NOT IMPLEMENTED**.
+- Mapping 0 / Evidence Registry / contract validators: **NOT VERIFIED**.
+- Runtime implementation authorization: **FALSE / NOT GRANTED**.
+- Production DDL / deployment: **NOT AUTHORIZED**.
+
+The next engineering task is a single focused authorization design decision within the already-approved boundary: make the W08 internal permission-check path consume trusted membership facts without accepting organizationId or role as caller authorization claims, and remove divergence between the two existing W08 CASL surfaces. Runtime coding remains gated by canonical registry admission and validation.
