@@ -45,7 +45,7 @@ test('downloads each unique referenced artifact once and preserves quarantine', 
 })
 
 test('reports missing and expired artifacts without attempting downloads', async () => {
-  let downloads = 0
+  let downloads = 0, extractions = 0
   const records = [
     { evidenceId: 'EVD-MISSING', commitSha: 'b'.repeat(40), sourceRef: 'https://github.com/wanghuinet/luckread/actions/runs/8002/artifacts/9002' },
     { evidenceId: 'EVD-EXPIRED', commitSha: 'c'.repeat(40), sourceRef: 'https://github.com/wanghuinet/luckread/actions/runs/8003/artifacts/9003' },
@@ -68,13 +68,15 @@ test('quarantines archive digest mismatches and records source SHA mismatches', 
     jsonRequest: async () => metadata,
     binaryRequest: async () => Buffer.from('tampered'),
     extractor: async (_archive, destination) => {
+      extractions += 1
       await mkdir(destination)
       await writeFile(path.join(destination, 'output.log'), 'untrusted output')
     },
   })
   assert.equal(audit.statusCounts.ARCHIVE_DIGEST_MISMATCH, 1)
   assert.equal(audit.artifacts[0].commitMatches[0].matches, false)
-  assert.equal(audit.artifacts[0].manifest.assessment.migrationDisposition, 'QUARANTINED')
+  assert.equal(audit.artifacts[0].manifest, undefined)
+  assert.equal(extractions, 0)
 })
 
 test('rejects invalid registry and artifact references without external calls', async () => {
