@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { buildArtifactPayloadRecoveryManifest } from './mapping-0-evidence-artifact-recovery.mjs'
@@ -32,7 +32,8 @@ async function fixture(t) {
 
 test('verifies archive digest and inventories extracted payload without promotion', async (t) => {
   const input = await fixture(t)
-  const manifest = await buildArtifactPayloadRecoveryManifest(input, {
+  const manifest = await buildArtifactPayloadRecoveryManifest({
+    ...input,
     expectedArtifactId: '123456',
     expectedRunId: '654321',
   })
@@ -56,11 +57,11 @@ test('rejects archive bytes that do not match GitHub artifact digest', async (t)
 test('rejects artifact/run identity mismatches', async (t) => {
   const input = await fixture(t)
   await assert.rejects(
-    buildArtifactPayloadRecoveryManifest(input, { expectedArtifactId: '999' }),
+    buildArtifactPayloadRecoveryManifest({ ...input, expectedArtifactId: '999' }),
     /artifact ID does not match/,
   )
   await assert.rejects(
-    buildArtifactPayloadRecoveryManifest(input, { expectedRunId: '999' }),
+    buildArtifactPayloadRecoveryManifest({ ...input, expectedRunId: '999' }),
     /artifact run ID does not match/,
   )
 })
