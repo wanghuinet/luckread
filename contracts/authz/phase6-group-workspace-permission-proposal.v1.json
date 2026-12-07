@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/authz/phase6-group-workspace-permission-proposal.v1.json",
   "version": "1.0.0",
-  "status": "PROPOSED_NOT_CANONICAL",
+  "status": "CANONICAL_CATALOG_REGISTERED_RUNTIME_PENDING",
   "implementationAuthorization": false,
   "authority": "W08 organization membership policy evaluated through the existing W08 authorization boundary",
   "identityAuthority": "W02 verified session and global RoleAssignment facts",
@@ -139,5 +139,31 @@
     ],
     "implementationStatus": "DESIGN_ONLY_NOT_IMPLEMENTED"
   },
-  "roleMatrixSource": "Proposed local role map is not a W02 role-to-permission grant. It must be admitted as a distinct W08 OrgMembership authorization source in the canonical permission contract."
+  "roleMatrixSource": "Proposed local role map is not a W02 role-to-permission grant. It must be admitted as a distinct W08 OrgMembership authorization source in the canonical permission contract.",
+  "canonicalRegistration": {
+    "status": "REGISTERED_IN_CONTRACTS_AUTHZ_PERMISSIONS_JSON",
+    "registeredPermissionIds": [
+      "organization.group_workspace.create",
+      "organization.invitation.accept.self",
+      "organization.invitation.revoke",
+      "organization.member.leave.self"
+    ],
+    "grantSourceModel": [
+      "W02_ROLE_ASSIGNMENT",
+      "W08_ORG_MEMBERSHIP",
+      "W02_AUTHENTICATED_SESSION"
+    ],
+    "runtimeStatus": "NOT_IMPLEMENTED",
+    "invariants": [
+      "Existing organization.member.read/manage and organization.role.manage retain minLayer L4 and W02_ROLE_ASSIGNMENT enforcement.",
+      "W08 OrgMembership grants are additive, limited to active GROUP_WORKSPACE membership and exact resource organization ID.",
+      "Owner/Admin/Member are not W02 global layer roles.",
+      "Authenticated-session grants do not bypass invitation subject binding, expiry, one-time acceptance or create-variant checks."
+    ],
+    "evidenceRefs": [
+      "contracts/authz/permissions.json",
+      "scripts/contract-ci.mjs",
+      "docs/change-control/CC-PHASE6-W08-LOCAL-PERMISSION-SOURCE-DECISION-2026-12-08.md"
+    ]
+  }
 }
