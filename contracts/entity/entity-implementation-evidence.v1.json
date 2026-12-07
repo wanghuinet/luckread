@@ -230,7 +230,10 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "No concrete implementation evidence recorded."
+        "The canonical OrgMembership field registry now contains a proposal-only 10-field definition; it is not approved or verified physical schema.",
+        "No Organization/OrgInvitation canonical entity IDs have been assigned; no production/runtime lookup is admitted.",
+        "No W08 Organization/OrgMembership/OrgInvitation source migration, generated PostgreSQL migration, schema rehearsal or runtime store exists.",
+        "No membership implementation, security tests, concurrency tests or exact-SHA runtime evidence has been admitted."
       ],
       "status": "BLOCKED"
     },
