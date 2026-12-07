@@ -17,8 +17,8 @@
     },
     {
       "id": "ENTITY-FIELD-01",
-      "requirement": "The existing ENT-ORG-MEMBERSHIP has a 10-field registry entry, but its record and fields remain PROPOSED. Organization and OrgInvitation have no canonical IDs; do not invent IDs. Preserve shared Organization variants and lifecycle; align membership status with organization-member-state.json. Admission requires registry-owner assignment and canonical field contracts for all required entities. Exact serialized legacy Organization type literals and complete existing Organization field set must be recovered from authoritative source/schema before migration; human-readable labels are not enum proof. The existing canonical ENT-ORG-MEMBERSHIP now has ten PROPOSED field identities in entity-field-contract.v1.json; Organization and OrgInvitation still have no canonical entity IDs and are not added to the canonical catalog. Shared legacy OrgMembership role vocabulary is preserved; GROUP_WORKSPACE applies the narrower owner/admin/member subset. The field-contract JSON Schema now supports allowedValues, and both existing entity-field validators reject malformed, duplicate, non-string, or non-enum allowedValues arrays. This remains a PROPOSED registry declaration until the contract validators are run on the exact branch SHA and entity registry owner approves it.",
-      "status": "PARTIAL_PROPOSAL_CAPTURED_IDS_PENDING",
+      "requirement": "The delegated approver has approved the ten-field additive Phase 6 contract for existing ENT-ORG-MEMBERSHIP, preserving the full shared legacy role vocabulary and membership states. Entity/field statuses remain PROPOSED pending runtime evidence. Organization and OrgInvitation canonical IDs remain unassigned; complete Organization/OrgInvitation field models, exact legacy Organization type/schema compatibility and persistence-owner admission remain required before migration.",
+      "status": "FIELD_PROPOSAL_APPROVED_CANONICAL_IDS_AND_LEGACY_ORG_MODEL_PENDING",
       "evidenceRefs": [
         "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
         "contracts/entity/entity-catalog.v1.json",
@@ -27,7 +27,8 @@
         "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
         "contracts/entity/entity-field-contract.v1.schema.json",
         "scripts/entity-field-contract-check.mjs",
-        "scripts/entity-field-schema-contract-check.mjs"
+        "scripts/entity-field-schema-contract-check.mjs",
+        "docs/change-control/CC-PHASE6-REGISTRY-APPROVAL-DELEGATION-2026-12-08.md"
       ]
     },
     {
