@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { apiFetch, getApiErrorMessage } from '../../../lib/client-api.js'
 
@@ -71,6 +71,7 @@ export default function MembershipPurchaseClient({ creatorId }: { creatorId: str
   const [flexibleAmounts, setFlexibleAmounts] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const idempotencyAttempt = useRef<{ payload: string; key: string } | null>(null)
 
   const loadPlans = useCallback(async (signal?: AbortSignal) => {
     if (!validCreatorId(creatorId)) {
@@ -136,17 +137,15 @@ export default function MembershipPurchaseClient({ creatorId }: { creatorId: str
       planId: plan.planId, planVersion: plan.planVersion, buyerMarketCode,
       couponCode: normalizedCoupon || null, selectedAmountMinor: selectedAmountMinor ?? null,
     })
-    const storageKey = 'luckread.membership-order.' + encodeURIComponent(creatorId) + '.' +
-      encodeURIComponent(plan.planId) + '.' + encodeURIComponent(buyerMarketCode) + '.' +
-      encodeURIComponent(normalizedCoupon || 'no-coupon') + '.' + String(selectedAmountMinor ?? 'default')
     try {
+      // Keep the exact-payload retry key in memory only. Coupon codes must never enter
+      // browser storage, URLs, analytics, logs or telemetry.
       let idempotencyKey: string
-      try {
-        const stored = window.sessionStorage.getItem(storageKey)
-        idempotencyKey = stored && /^[A-Za-z0-9_-]{1,128}$/.test(stored) ? stored : window.crypto.randomUUID()
-        window.sessionStorage.setItem(storageKey, idempotencyKey)
-      } catch {
-        throw new Error('浏览器无法安全保存订单重试标识，请启用会话存储后重试。')
+      if (idempotencyAttempt.current?.payload === semanticPayload) {
+        idempotencyKey = idempotencyAttempt.current.key
+      } else {
+        idempotencyKey = window.crypto.randomUUID()
+        idempotencyAttempt.current = { payload: semanticPayload, key: idempotencyKey }
       }
 
       const eligibilityResponse = await apiFetch('/api/v1/commerce/market-eligibility?' +
@@ -180,7 +179,7 @@ export default function MembershipPurchaseClient({ creatorId }: { creatorId: str
         throw new Error(getApiErrorMessage(orderResult, '订单创建失败，暂未进入支付。'))
       }
       // Never calculate a discount or payable amount in the browser; checkout reads the immutable server order.
-      window.sessionStorage.removeItem(storageKey)
+      idempotencyAttempt.current = null
       router.push('/checkout?orderId=' + encodeURIComponent(orderId))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '暂时无法创建订单。')
