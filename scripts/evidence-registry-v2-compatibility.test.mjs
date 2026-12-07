@@ -546,3 +546,35 @@ test('enforces consistency between evidence result, assertion outcomes and workf
   })
   assert.deepEqual(validateEvidenceRegistryV2(registry([passing])), { valid: true, errors: [] })
 })
+
+test('requires unique assertion IDs and complete one-to-one coverage of declared assertions', () => {
+  const missingEvidence = baseRecord({
+    assertions: ['session create/read/delete behavior', 'session isolation behavior'],
+  })
+  const missingResult = validateEvidenceRegistryV2(registry([missingEvidence]))
+  assert.equal(missingResult.valid, false)
+  assert.ok(missingResult.errors.some((error) => error.includes('exactly cover declared assertions')))
+
+  const extraEvidence = baseRecord({
+    assertionEvidence: [
+      ...baseRecord().assertionEvidence,
+      { assertionId: 'ASSERT-SESSION-002', description: 'unlisted extra assertion', outcome: 'PASS',
+        outputRef: 'artifacts/test-output/extra.json', outputSha256: 'e'.repeat(64) },
+    ],
+  })
+  const extraResult = validateEvidenceRegistryV2(registry([extraEvidence]))
+  assert.equal(extraResult.valid, false)
+  assert.ok(extraResult.errors.some((error) => error.includes('exactly cover declared assertions')))
+
+  const duplicateId = baseRecord({
+    assertions: ['session create/read/delete behavior', 'session create/read/delete behavior'],
+    assertionEvidence: [
+      ...baseRecord().assertionEvidence,
+      { ...baseRecord().assertionEvidence[0], description: 'session create/read/delete behavior' },
+    ],
+  })
+  duplicateId.assertionEvidence[1].assertionId = duplicateId.assertionEvidence[0].assertionId
+  const duplicateResult = validateEvidenceRegistryV2(registry([duplicateId]))
+  assert.equal(duplicateResult.valid, false)
+  assert.ok(duplicateResult.errors.some((error) => error.includes('duplicates assertionId')))
+})
