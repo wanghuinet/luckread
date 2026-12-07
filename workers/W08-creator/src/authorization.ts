@@ -754,6 +754,18 @@ export function createW08AbilityForRoles(context: W08RoleAuthorizationContext): 
   }, false, scopedGrants)
 }
 
+export type W08PermissionDescriptor = {
+  resource: string
+  action: string
+}
+
+/** Resolve a public permission ID to its canonical CASL resource/action pair. */
+export function getW08PermissionDescriptor(permissionName: string): W08PermissionDescriptor | null {
+  if (typeof permissionName !== 'string' || permissionName.length === 0 || permissionName.length > 128) return null
+  const permission = PERMISSION_BY_NAME.get(permissionName)
+  return permission ? { resource: permission.resource, action: permission.action } : null
+}
+
 /**
  * Entry point for callers that already possess a trusted, canonical
  * effective-permission set. Prefer createW08AbilityForRoles when W02 role IDs
