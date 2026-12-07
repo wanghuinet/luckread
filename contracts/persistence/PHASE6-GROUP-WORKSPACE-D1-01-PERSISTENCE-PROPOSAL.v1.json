@@ -100,12 +100,31 @@
         }
       ],
       "invariants": [
+        "The persisted role field retains the complete shared OrgMembership vocabulary: owner, admin, manager, editor, analyst, billing, member.",
+        "GROUP_WORKSPACE service/API validation accepts only owner, admin and member; this is a type-scoped subset and must not narrow legacy Organization membership behavior.",
         "One current/non-terminal membership per organization and subject; LEFT and REMOVED rows preserve history and do not block a later reinvitation.",
-        "An organization must retain at least one ACTIVE Owner; all remove/demote/suspend/leave transitions lock the organization aggregate and check this invariant in the same transaction.",
+        "An organization must retain at least one ACTIVE Owner; all remove/demote/suspend/leave transitions lock the Organization aggregate and check this invariant in the same transaction.",
         "The initial creator Owner row is created atomically with the Organization row.",
         "Owner/Admin/Member are local roles only and never create W02 RoleAssignment facts.",
         "Membership is not a paid seat and is not itself a GROUP_SEAT Grant."
-      ]
+      ],
+      "roleVocabulary": {
+        "sharedEntityAllowedValues": [
+          "owner",
+          "admin",
+          "manager",
+          "editor",
+          "analyst",
+          "billing",
+          "member"
+        ],
+        "groupWorkspaceAllowedValues": [
+          "owner",
+          "admin",
+          "member"
+        ],
+        "enforcement": "W08 type-scoped service validation; do not narrow shared entity enum"
+      }
     },
     {
       "name": "organization_invitations",
@@ -298,7 +317,8 @@
     "W08 local role permissions are admitted without creating W02 global RoleAssignment grants.",
     "Disposable Neon PostgreSQL migration rehearsal, schema assertions, concurrency tests and exact-SHA CI pass.",
     "Read existing Organization source and physical schema to capture exact type literals and legacy fields, including enterprise_verified, before proposing additive SQL.",
-    "Approve retention/TTL and sensitive-field policy for organization_mutation_idempotency_receipts under the existing idempotency contract, and test exact replay after W06 outage/interruption."
+    "Approve retention/TTL and sensitive-field policy for organization_mutation_idempotency_receipts under the existing idempotency contract, and test exact replay after W06 outage/interruption.",
+    "Reconcile the shared OrgMembership role vocabulary (seven canonical docs/304 values) with GROUP_WORKSPACE's three-role subset; persistence must preserve all seven values."
   ],
   "boundaries": [
     "No new Worker, database, Queue or Service Binding.",
