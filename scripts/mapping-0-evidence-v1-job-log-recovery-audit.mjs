@@ -1,5 +1,9 @@
 import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { parseExternalReference } from './mapping-0-evidence-v1-external-provenance-audit.mjs'
 
@@ -7,6 +11,8 @@ const DEFAULT_REGISTRY = 'contracts/evidence/mapping-0-evidence-registry.v1.json
 const API_ROOT = 'https://api.github.com'
 const MAX_JOB_LOG_BYTES = 25 * 1024 * 1024
 const SHA_RE = /^[a-f0-9]{40}$/
+const execFileAsync = promisify(execFile)
+const PYTHON_LOG_ARCHIVE_READER = "import stat, sys, zipfile\narchive = sys.argv[1]\nwith zipfile.ZipFile(archive) as bundle:\n    entries = [item for item in bundle.infolist() if not item.is_dir()]\n    if len(entries) > 100:\n        raise ValueError('job log archive contains too many files')\n    text_entries = [item for item in entries if item.filename.lower().endswith('.txt')]\n    selected = text_entries or entries\n    total = 0\n    output = []\n    for item in selected:\n        mode = item.external_attr >> 16\n        if stat.S_ISLNK(mode) or (stat.S_IFMT(mode) not in (0, stat.S_IFREG)):\n            raise ValueError('job log archive contains a non-regular entry')\n        total += item.file_size\n        if total > 25 * 1024 * 1024:\n            raise ValueError('expanded job logs exceed the 25 MiB safety limit')\n        with bundle.open(item, 'r') as source:\n            data = source.read(25 * 1024 * 1024 + 1)\n        if len(data) != item.file_size or len(data) > 25 * 1024 * 1024:\n            raise ValueError('job log entry size is invalid')\n        output.append(data)\n    sys.stdout.buffer.write(b'\\n'.join(output))"
 
 function createLimiter(limit) {
   let active = 0
@@ -53,6 +59,21 @@ async function defaultLogRequest(url, token) {
   if (declaredBytes > MAX_JOB_LOG_BYTES) throw new Error('job log exceeds the 25 MiB safety limit')
   const bytes = new Uint8Array(await response.arrayBuffer())
   if (bytes.byteLength > MAX_JOB_LOG_BYTES) throw new Error('job log exceeds the 25 MiB safety limit')
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    const directory = await mkdtemp(path.join(tmpdir(), 'luckread-job-log-'))
+    const archivePath = path.join(directory, 'job-logs.zip')
+    try {
+      await writeFile(archivePath, bytes, { flag: 'wx' })
+      const { stdout } = await execFileAsync('python3', ['-c', PYTHON_LOG_ARCHIVE_READER, archivePath], {
+        encoding: 'buffer',
+        maxBuffer: MAX_JOB_LOG_BYTES + 1,
+      })
+      if (stdout.byteLength > MAX_JOB_LOG_BYTES) throw new Error('expanded job logs exceed the 25 MiB safety limit')
+      return stdout.toString('utf8')
+    } finally {
+      await rm(directory, { recursive: true, force: true })
+    }
+  }
   return new TextDecoder().decode(bytes)
 }
 
