@@ -51,7 +51,7 @@ test('fails closed for an invalid coupon before market or order requests', async
   await page.getByLabel('优惠码（可选）').fill('NOT-A-COUPON')
   await page.getByRole('button', { name: '选择此方案' }).click()
 
-  await expect(page.getByRole('alert')).toContainText('优惠码格式无效')
+  await expect(page.locator('p[role="alert"]')).toContainText('优惠码格式无效')
   expect(eligibilityCalls).toBe(0)
   expect(orderCalls).toBe(0)
 })
@@ -74,7 +74,7 @@ test('blocks order creation when the server rejects the buyer market', async ({ 
   await page.getByLabel('账单国家/地区代码').fill('SG')
   await page.getByRole('button', { name: '选择此方案' }).click()
 
-  await expect(page.getByRole('alert')).toContainText('Market is not eligible')
+  await expect(page.locator('p[role="alert"]')).toContainText('Market is not eligible')
   expect(orderCalls).toBe(0)
 })
 
@@ -114,7 +114,7 @@ test('creates a server-priced coupon order and reuses the exact idempotency key 
   await page.getByLabel('账单国家/地区代码').fill('SG')
   await page.getByLabel('优惠码（可选）').fill(couponCode)
   await page.getByRole('button', { name: '选择此方案' }).click()
-  await expect(page.getByRole('alert')).toContainText('Retry safely')
+  await expect(page.locator('p[role="alert"]')).toContainText('Retry safely')
   await page.getByRole('button', { name: '选择此方案' }).click()
 
   await expect(page).toHaveURL('/checkout?orderId=' + orderId)
