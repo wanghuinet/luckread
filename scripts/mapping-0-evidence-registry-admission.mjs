@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { validateEvidenceRegistryV2, validatePersistenceIdentityRegistry } from './evidence-registry-v2-compatibility.mjs'
 
@@ -31,7 +31,7 @@ export function validateEvidenceRegistries({ v1, v2, persistence }) {
   return { valid: errors.length === 0, errors }
 }
 
-export function runEvidenceRegistryAdmission() {
+export function runEvidenceRegistryAdmission({ includeLegacy = !process.argv.includes('--v2-only') } = {}) {
   let v1, v2, persistence
   try {
     v1 = readJson(paths.v1)
@@ -48,6 +48,10 @@ export function runEvidenceRegistryAdmission() {
     return 1
   }
   console.log(`MAPPING_0_EVIDENCE_V2_VALID: v1Records=${v1.records.length}; v2Records=${v2.records.length}; persistenceIdentities=${persistence.records.length}`)
+  if (!includeLegacy) {
+    console.log('MAPPING_0_EVIDENCE_V2_ADMISSION_GREEN: v1 compatibility shape and v2 validation passed; strict v1 evidence admission remains a separate gate')
+    return 0
+  }
   const legacy = spawnSync(process.execPath, ['scripts/mapping-0-evidence-registry-check.mjs'], { stdio: 'inherit' })
   if (legacy.error || legacy.status !== 0) {
     console.error('MAPPING_0_LEGACY_EVIDENCE_ADMISSION_RED')
