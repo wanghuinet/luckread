@@ -2477,20 +2477,12 @@
           "indexed": true,
           "lifecycle": "immutable",
           "classification": "INTERNAL_IDENTIFIER",
-          "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
           "apiExposure": "NONE",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
+          "status": "PROPOSED",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
           ]
         },
         {
@@ -2503,20 +2495,12 @@
           "indexed": true,
           "lifecycle": "immutable",
           "classification": "INTERNAL_RELATION",
+          "apiExposure": "NONE",
           "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
-          "apiExposure": "SCOPED_IDENTIFIER",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
           ]
         },
         {
@@ -2529,20 +2513,12 @@
           "indexed": true,
           "lifecycle": "immutable",
           "classification": "PRIVACY_SENSITIVE_IDENTIFIER",
+          "apiExposure": "NONE",
           "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
-          "apiExposure": "SCOPED",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
           ]
         },
         {
@@ -2555,20 +2531,12 @@
           "indexed": true,
           "lifecycle": "versioned",
           "classification": "ORGANIZATION_ROLE",
+          "apiExposure": "NONE",
           "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
-          "apiExposure": "SCOPED",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
           ]
         },
         {
@@ -2581,20 +2549,12 @@
           "indexed": true,
           "lifecycle": "state_machine",
           "classification": "MEMBERSHIP_LIFECYCLE",
+          "apiExposure": "NONE",
           "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
-          "apiExposure": "SCOPED",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
           ]
         },
         {
@@ -2607,46 +2567,12 @@
           "indexed": true,
           "lifecycle": "monotonic",
           "classification": "CONCURRENCY_CONTROL",
-          "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
           "apiExposure": "NONE",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
+          "status": "PROPOSED",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
-          ]
-        },
-        {
-          "fieldId": "ENT-ORG-MEMBERSHIP-F-CREATED-AT",
-          "name": "createdAt",
-          "type": "datetime",
-          "nullable": false,
-          "required": true,
-          "unique": false,
-          "indexed": true,
-          "lifecycle": "immutable",
-          "classification": "INTERNAL_METADATA",
-          "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
-          "apiExposure": "NONE",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
-          "evidenceRefs": [
-            "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
           ]
         },
         {
@@ -2657,22 +2583,14 @@
           "required": false,
           "unique": false,
           "indexed": true,
-          "lifecycle": "set-on-acceptance",
+          "lifecycle": "immutable",
           "classification": "INTERNAL_METADATA",
+          "apiExposure": "NONE",
           "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
-          "apiExposure": "SCOPED",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
           ]
         },
         {
@@ -2685,20 +2603,12 @@
           "indexed": true,
           "lifecycle": "mutable",
           "classification": "INTERNAL_METADATA",
-          "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
           "apiExposure": "NONE",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
+          "status": "PROPOSED",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
           ]
         },
         {
@@ -2709,22 +2619,32 @@
           "required": false,
           "unique": false,
           "indexed": true,
-          "lifecycle": "set-on-terminal-transition",
+          "lifecycle": "terminal_transition",
           "classification": "INTERNAL_METADATA",
-          "status": "PROPOSED",
-          "payloadNative": false,
-          "sourceRef": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-          "payloadConfigRef": "contracts/entity/non-payload-d1-authority",
           "apiExposure": "NONE",
-          "adminExposure": "SCOPED",
-          "eventExposure": "SCOPED",
-          "migrationVersion": "PENDING_EVIDENCE",
-          "postgresqlPortability": "PORTABLE",
+          "status": "PROPOSED",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-            "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
-            "contracts/enums/organization-member-state.json"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
+          ]
+        },
+        {
+          "fieldId": "ENT-ORG-MEMBERSHIP-F-CREATED-AT",
+          "name": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
+          "evidenceRefs": [
+            "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
           ]
         }
       ],
