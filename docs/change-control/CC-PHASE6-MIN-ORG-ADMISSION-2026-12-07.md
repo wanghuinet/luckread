@@ -380,7 +380,7 @@ The candidate model was reconciled against the existing Organization contract, e
 
 ### 20.1 Preserve the shared Organization aggregate
 
-The earlier candidate narrowed the shared Organization `type` enum to only `GROUP_WORKSPACE` and omitted `PENDING_VERIFICATION`. That would conflict with `docs/304` and could break existing MCN/enterprise/team/institution flows. The candidate now preserves `MCN`, `ENTERPRISE`, `TEAM`, `INSTITUTION`, and `GROUP_WORKSPACE`, and preserves `PENDING_VERIFICATION` in the shared lifecycle. Phase 6 operations still target only GROUP_WORKSPACE; Enterprise Organization verification and `enterprise_verified` semantics remain unchanged.
+The earlier candidate narrowed the shared Organization `type` enum to only `GROUP_WORKSPACE` and omitted `PENDING_VERIFICATION`. That would conflict with `docs/304` and could break existing MCN/enterprise/team/institution flows. The candidate now explicitly requires the existing variants to remain representable, adds GROUP_WORKSPACE without narrowing legacy values, and preserves `PENDING_VERIFICATION` plus `enterprise_verified`. Exact serialized legacy type literals and the full existing field set must be read from authoritative source/schema before migration; human-readable labels are not treated as enum evidence. Phase 6 operations still target only GROUP_WORKSPACE; enterprise verification semantics remain unchanged.
 
 ### 20.2 Align OrgMembership lifecycle with the canonical enum
 
