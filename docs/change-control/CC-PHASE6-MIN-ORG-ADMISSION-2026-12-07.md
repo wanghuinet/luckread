@@ -489,3 +489,10 @@ Required design admission before implementation:
 4. Add tests proving a normal GROUP_WORKSPACE Owner can manage only its own organization, cannot obtain another organization's access, and does not receive any W02/global role or platform permission.
 
 Disposition: **BLOCKED — current CASL builder does not support W08-local OrgMembership as an authorization source.** The proposal records the required extension but no runtime code or canonical permission registry has been changed.
+
+
+### 23.2 Enum schema mismatch resolved in the proposal branch
+
+The canonical field schema previously omitted `allowedValues`, although existing field-contract records already used it. The schema now explicitly permits a non-empty unique string array for enum fields. The OrgMembership `role` and `status` fields record the full legacy vocabulary/state set from docs/304; the narrower GROUP_WORKSPACE subset remains enforced by the Phase 6 product contract and must be implemented conditionally by organization type.
+
+This is a backwards-compatible schema clarification on the Phase 6 proposal branch. It does not promote any entity/field to VERIFIED and does not claim runtime validation.
