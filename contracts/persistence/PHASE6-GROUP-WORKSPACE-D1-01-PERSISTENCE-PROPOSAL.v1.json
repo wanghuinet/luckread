@@ -204,13 +204,84 @@
         "Organization restriction, suspension or dissolution invalidates every affected member; version changes or an equally strong fail-closed authoritative revalidation must occur before cached access is reused.",
         "This table is authorization-version metadata only; it does not become a W02 identity, account or RoleAssignment store."
       ]
+    },
+    {
+      "name": "organization_mutation_idempotency_receipts",
+      "entityName": "W08 organization command replay/audit receipt support",
+      "canonicalEntityId": null,
+      "primaryKey": "receipt_id",
+      "candidateColumns": [
+        "receipt_id",
+        "actor_subject_id",
+        "organization_id",
+        "operation",
+        "idempotency_key_hash",
+        "request_hash",
+        "event_id",
+        "target_type",
+        "target_id",
+        "before_snapshot_json",
+        "after_snapshot_json",
+        "response_snapshot_json",
+        "occurred_at",
+        "created_at"
+      ],
+      "sameDomainForeignKeys": [],
+      "opaqueReferences": [
+        {
+          "column": "actor_subject_id",
+          "authority": "W02 authenticated subject",
+          "foreignKey": false
+        },
+        {
+          "column": "organization_id",
+          "authority": "W08 Organization aggregate where applicable",
+          "foreignKey": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "organization_mutation_receipt_key_uq",
+          "type": "UNIQUE",
+          "columns": [
+            "actor_subject_id",
+            "operation",
+            "idempotency_key_hash"
+          ]
+        },
+        {
+          "name": "organization_mutation_receipt_event_id_uq",
+          "type": "UNIQUE",
+          "columns": [
+            "event_id"
+          ]
+        },
+        {
+          "name": "organization_mutation_receipt_org_created_idx",
+          "type": "BTREE",
+          "columns": [
+            "organization_id",
+            "created_at"
+          ]
+        }
+      ],
+      "purpose": "Persist the exact immutable W08 mutation outcome and stable eventId in the same database transaction as each organization mutation, allowing W01 to replay W06 AuditEvent delivery without re-executing a state transition.",
+      "invariants": [
+        "W08 generates eventId; caller cannot supply or overwrite it.",
+        "The receipt request hash binds operation, target, expected version, and canonical allowlisted payload; same key/different hash conflicts.",
+        "The before/after/response snapshots contain only approved non-secret fields and exclude invitation raw token, token digest, credentials, session data and payment data.",
+        "Receipt creation and organization/membership/invitation state mutation commit or roll back together.",
+        "On exact retry W08 returns the exact stored receipt response; W01 re-submits the same event to W06 and verifies durable exact replay.",
+        "No W08 code writes AuditEvent directly; receipt is a retry fact, not an audit log or competing AuditEvent table."
+      ]
     }
   ],
   "transactionBoundaries": [
     "Create Organization + initial Owner OrgMembership + initial organization_version + canonical audit handoff atomically.",
     "Accept invitation: validate token digest, expiry, single-use state and authenticated target; transition invitation and create/activate membership; increment subject organization_version; durably hand off W09 AuditEvent in the same admitted transaction/outbox boundary.",
     "Change role/remove/suspend/reinstate/leave: compare expected membership version, lock Organization, enforce final active Owner invariant, update membership, increment organization_version and emit W09 audit handoff before reporting success.",
-    "The W08 organization tables may reference one another within the same D1-01 database, but may not add foreign keys to W02 User/Identity/RoleAssignment or W07 commerce records."
+    "The W08 organization tables may reference one another within the same D1-01 database, but may not add foreign keys to W02 User/Identity/RoleAssignment or W07 commerce records.",
+    "For each organization mutation, write an immutable idempotency/audit receipt in the same W08 transaction as the state mutation. W01 uses that receipt to replay W06 audit delivery after interruption; do not claim a distributed transaction."
   ],
   "migrationCandidate": {
     "migrationId": null,
@@ -226,7 +297,8 @@
     "W09 confirms the canonical AuditEvent handoff contract and W06 confirms policy requirements.",
     "W08 local role permissions are admitted without creating W02 global RoleAssignment grants.",
     "Disposable Neon PostgreSQL migration rehearsal, schema assertions, concurrency tests and exact-SHA CI pass.",
-    "Read existing Organization source and physical schema to capture exact type literals and legacy fields, including enterprise_verified, before proposing additive SQL."
+    "Read existing Organization source and physical schema to capture exact type literals and legacy fields, including enterprise_verified, before proposing additive SQL.",
+    "Approve retention/TTL and sensitive-field policy for organization_mutation_idempotency_receipts under the existing idempotency contract, and test exact replay after W06 outage/interruption."
   ],
   "boundaries": [
     "No new Worker, database, Queue or Service Binding.",
