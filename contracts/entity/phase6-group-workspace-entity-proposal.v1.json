@@ -15,7 +15,7 @@
     {
       "name": "Organization",
       "classification": "AUTHORITATIVE",
-      "scope": "GROUP_WORKSPACE only in this proposal; does not model enterprise/MCN legal entity workflows",
+      "scope": "Phase 6 adds GROUP_WORKSPACE operations only. Organization remains a shared aggregate and this proposal must preserve all existing MCN, ENTERPRISE, TEAM and INSTITUTION variants and their verification rules.",
       "fields": [
         {
           "name": "organizationId",
@@ -32,6 +32,10 @@
           "required": true,
           "nullable": false,
           "allowedValues": [
+            "MCN",
+            "ENTERPRISE",
+            "TEAM",
+            "INSTITUTION",
             "GROUP_WORKSPACE"
           ],
           "lifecycle": "immutable",
@@ -53,6 +57,7 @@
           "nullable": false,
           "allowedValues": [
             "DRAFT",
+            "PENDING_VERIFICATION",
             "ACTIVE",
             "RESTRICTED",
             "SUSPENDED",
@@ -105,8 +110,10 @@
       ],
       "invariants": [
         "GROUP_WORKSPACE is not a legal entity and cannot establish enterprise account type or enterprise billing/IP/payout rights.",
-        "The creator is provisionally recorded as the initial Owner through a same-transaction OrgMembership row.",
-        "DISSOLVED is terminal.",
+        "GROUP_WORKSPACE creation may transition DRAFT directly to ACTIVE; enterprise variants retain DRAFT → PENDING_VERIFICATION → ACTIVE and mandatory enterprise verification.",
+        "The creator is recorded as the initial Owner in the same transaction as Organization creation.",
+        "DISSOLVED is terminal and requires open orders, purchased seats and entitlements to be resolved before transition.",
+        "Existing Organization variants and enterprise_verified semantics are preserved; this Phase 6 proposal does not replace their lifecycle.",
         "No cross-database FK to W02 User/Identity."
       ],
       "candidateEntityName": "Organization",
@@ -163,11 +170,12 @@
           "required": true,
           "nullable": false,
           "allowedValues": [
+            "INVITED",
             "JOINED",
             "ACTIVE",
             "SUSPENDED",
-            "REMOVED",
-            "LEFT"
+            "LEFT",
+            "REMOVED"
           ],
           "lifecycle": "state_machine",
           "classification": "MEMBERSHIP_LIFECYCLE"
@@ -184,8 +192,8 @@
         {
           "name": "joinedAt",
           "type": "datetime",
-          "required": true,
-          "nullable": false,
+          "required": false,
+          "nullable": true,
           "lifecycle": "immutable",
           "classification": "INTERNAL_METADATA"
         },
@@ -204,13 +212,23 @@
           "nullable": true,
           "lifecycle": "terminal_transition",
           "classification": "INTERNAL_METADATA"
+        },
+        {
+          "name": "createdAt",
+          "type": "datetime",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_METADATA"
         }
       ],
       "invariants": [
-        "Organization/subject membership uniqueness must prevent duplicate active membership.",
-        "A workspace must retain at least one active Owner; concurrent changes require transactional protection.",
+        "One non-terminal membership row per organizationId/subjectId is enforced for INVITED, JOINED, ACTIVE and SUSPENDED; LEFT/REMOVED rows remain as history and a later reinvitation creates a new membership row.",
+        "A workspace must retain at least one ACTIVE Owner; last-Owner leave, removal, suspension or demotion is rejected transactionally.",
+        "The initial creator Owner is inserted in the same transaction as Organization creation; v1 invitation flow cannot invite an Owner or silently transfer ownership.",
         "Membership role is organization-scoped and cannot create a W02 global RoleAssignment.",
-        "Membership does not imply paid seat entitlement."
+        "Membership does not imply paid seat entitlement; group seat purchase/allocation remains a separate W07 aggregate.",
+        "Member lifecycle values exactly follow contracts/enums/organization-member-state.json."
       ],
       "canonicalEntityId": "ENT-ORG-MEMBERSHIP"
     },
@@ -328,12 +346,21 @@
           "nullable": false,
           "lifecycle": "immutable",
           "classification": "INTERNAL_METADATA"
+        },
+        {
+          "name": "revokedAt",
+          "type": "datetime",
+          "required": false,
+          "nullable": true,
+          "lifecycle": "set-on-revocation",
+          "classification": "INTERNAL_METADATA"
         }
       ],
       "invariants": [
         "Only the token digest is persisted; raw token is returned once and never logged.",
-        "Acceptance is atomic single-use and the authenticated subject must match inviteeSubjectId.",
-        "Invitation expiration and revocation are terminal.",
+        "Acceptance is atomic single-use and the authenticated W02 subject must match inviteeSubjectId.",
+        "INVITED -> ACCEPTED/REVOKED/EXPIRED are terminal; invitation token replay never creates a second membership.",
+        "An open invitation is unique per organizationId/inviteeSubjectId; expired invitations must be transitioned before a replacement is accepted.",
         "No cross-database FK to W02 User/Identity."
       ],
       "candidateEntityName": "OrgInvitation",
@@ -341,10 +368,92 @@
     }
   ],
   "openQuestions": [
-    "Confirm whether existing Organization type enum is extensible without changing enterprise/MCN compatibility.",
-    "Confirm organizationVersion invalidation storage and cache semantics against docs/302 before finalizing field ownership.",
-    "Confirm local permission roles and the W02 global RoleAssignment bridge; this proposal does not grant global roles.",
-    "Confirm whether invite-by-existing-user is the required v1 product flow; email invitations are intentionally excluded from this proposal."
+    "Organization and OrgInvitation canonical entity IDs still require explicit entity-registry owner assignment; no IDs are inferred or invented.",
+    "Permission-registry owner must approve mapping the existing organization.* permissions to W08-local Owner/Admin/Member; W02 mcn_admin/mcn_editor grants remain unchanged.",
+    "Confirm whether Phase 6 v1 invitations target existing W02 subjects only; email-based invitations remain excluded until a separate credential/privacy/notification flow is admitted.",
+    "Confirm final OpenAPI request/response DTOs for invitation creation and acceptance before binding the existing operations."
   ],
-  "note": "Candidate field proposal only. Existing canonical ID ENT-ORG-MEMBERSHIP is reused. Organization and OrgInvitation canonical entity IDs are intentionally unassigned pending registry-owner approval; no IDs are invented. Fields are not yet inserted into canonical registries and must not be used as runtime implementation evidence."
+  "note": "Proposal only. The existing canonical ID ENT-ORG-MEMBERSHIP is reused; Organization and OrgInvitation IDs remain null pending registry-owner assignment. Shared Organization type/status enums preserve legacy enterprise/MCN semantics. Membership fields and persistence rules remain PROPOSED and cannot be treated as approved schema or implementation evidence.",
+  "persistenceProposal": {
+    "status": "PROPOSED_NOT_APPLIED",
+    "database": "existing Neon PostgreSQL luckread / D1-01 via existing W08 Hyperdrive",
+    "tables": [
+      {
+        "entity": "Organization",
+        "canonicalEntityId": null,
+        "table": "organizations",
+        "primaryKey": "organization_id",
+        "sameDomainForeignKeyTargets": [],
+        "notes": [
+          "Shared Organization aggregate; all existing type/status variants remain representable.",
+          "GROUP_WORKSPACE is directly activatable without enterprise verification; enterprise variants preserve PENDING_VERIFICATION and enterprise_verified requirements."
+        ]
+      },
+      {
+        "entity": "OrgMembership",
+        "canonicalEntityId": "ENT-ORG-MEMBERSHIP",
+        "table": "organization_memberships",
+        "primaryKey": "membership_id",
+        "sameDomainForeignKeyTargets": [
+          "organizations.organization_id"
+        ],
+        "subjectReference": "subject_id is opaque W02 subject ID; no W02 foreign key.",
+        "constraints": [
+          "Partial unique (organization_id, subject_id) WHERE status IN ('INVITED','JOINED','ACTIVE','SUSPENDED').",
+          "Indexes for subject_id and (organization_id,status).",
+          "Owner invariant enforced by organization-row lock plus transactional check; it is not safely expressible as a simple row CHECK."
+        ]
+      },
+      {
+        "entity": "OrgInvitation",
+        "canonicalEntityId": null,
+        "table": "organization_invitations",
+        "primaryKey": "invitation_id",
+        "sameDomainForeignKeyTargets": [
+          "organizations.organization_id"
+        ],
+        "subjectReferences": "invitee_subject_id and inviter_subject_id are opaque W02 subject IDs; no W02 foreign keys.",
+        "constraints": [
+          "Unique token_digest.",
+          "Partial unique (organization_id, invitee_subject_id) WHERE status='INVITED'.",
+          "Idempotency key uniqueness scoped to organization and inviter."
+        ]
+      }
+    ],
+    "auxiliaryTables": [
+      {
+        "table": "organization_subject_authorization_versions",
+        "purpose": "Persist the subject-wide organization_version required by docs/302 across all of a subject's organization memberships; this is an authorization-cache epoch, not a W02 identity or RoleAssignment store.",
+        "primaryKey": "subject_id",
+        "columns": [
+          "subject_id TEXT PRIMARY KEY",
+          "organization_version BIGINT NOT NULL CHECK (organization_version > 0)",
+          "updated_at TIMESTAMPTZ NOT NULL"
+        ],
+        "foreignKeys": [],
+        "writeRule": "Increment atomically in the same W08 transaction for membership join/leave/remove/suspend/reinstate/role changes; increment for each affected subject on organization restriction/suspension/dissolution."
+      }
+    ],
+    "transactionRules": [
+      "Organization creation and its initial Owner membership plus initial subject organization_version are one transaction.",
+      "Invite acceptance verifies W02-authenticated subject equals the invitation target, performs single-use invitation CAS, creates/activates one membership and bumps that subject's organization_version in one transaction.",
+      "Member status/role changes use expected version CAS, lock the Organization row, preserve at least one ACTIVE Owner, and bump the affected subject's organization_version before commit.",
+      "The same transaction must enqueue or durably hand off the canonical W09 AuditEvent; W08 must not create a second canonical audit writer or local audit ledger.",
+      "All organizationId and member references are resolved from server-owned rows; request-provided role, actor, subject or organization scope is never trusted."
+    ],
+    "migration": {
+      "migrationId": null,
+      "sourceMigrationPath": null,
+      "generatedPostgresPath": null,
+      "state": "NOT_ASSIGNED_PENDING_OWNER_MANIFEST_AND_CHANGE_CONTROL",
+      "remoteApplyAuthorized": false,
+      "productionDdlAuthorized": false
+    },
+    "boundaries": [
+      "No new Worker, database, Queue or Service Binding.",
+      "No D1 runtime or D1-Fabric; use existing W08 Hyperdrive to Neon.",
+      "No FK to W02 User/Identity/RoleAssignment or W07 commercial tables.",
+      "No production DDL, remote migration, Worker deployment or business-data import is authorized."
+    ]
+  }
 }
