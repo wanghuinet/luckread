@@ -64,23 +64,17 @@ function isPlan(value: unknown, creatorId: string): value is Plan {
 export default function MembershipPurchaseClient({ creatorId }: { creatorId: string }) {
   const router = useRouter()
   const [plans, setPlans] = useState<Plan[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => validCreatorId(creatorId))
   const [busyPlanId, setBusyPlanId] = useState<string | null>(null)
   const [market, setMarket] = useState('')
   const [coupon, setCoupon] = useState('')
   const [flexibleAmounts, setFlexibleAmounts] = useState<Record<string, string>>({})
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => validCreatorId(creatorId) ? '' : '创作者编号无效。')
   const [notice, setNotice] = useState('')
   const idempotencyAttempt = useRef<{ payload: string; key: string } | null>(null)
 
   const loadPlans = useCallback(async (signal?: AbortSignal) => {
-    if (!validCreatorId(creatorId)) {
-      setError('创作者编号无效。')
-      setLoading(false)
-      return
-    }
-    setLoading(true)
-    setError('')
+    if (!validCreatorId(creatorId)) return
     try {
       const response = await apiFetch('/api/v1/plans?creatorId=' + encodeURIComponent(creatorId), {
         method: 'GET', credentials: 'include', cache: 'no-store', signal,
@@ -103,7 +97,7 @@ export default function MembershipPurchaseClient({ creatorId }: { creatorId: str
 
   useEffect(() => {
     const controller = new AbortController()
-    void loadPlans(controller.signal)
+    if (validCreatorId(creatorId)) void loadPlans(controller.signal)
     return () => controller.abort()
   }, [loadPlans])
 
