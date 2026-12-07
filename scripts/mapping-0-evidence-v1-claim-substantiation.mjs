@@ -31,7 +31,13 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
     const runId = parsed.kind === 'ACTIONS_RUN' ? String(parsed.runId) : null
     const run = runId ? runsById.get(runId) : null
     const checkId = typeof record.checkId === 'string' && /^\d+$/.test(record.checkId) ? record.checkId : null
-    const job = run && checkId ? (run.jobs ?? []).find(item => String(item.jobId) === checkId) : null
+    const checkIdIsRunId = Boolean(runId && checkId && checkId === runId)
+    const job = run && checkId && !checkIdIsRunId
+      ? (run.jobs ?? []).find(item => String(item.jobId) === checkId || (item.checkRunId && String(item.checkRunId) === checkId))
+      : null
+    const matchedBy = job && checkId
+      ? (String(job.jobId) === checkId ? 'JOB_ID' : 'CHECK_RUN_ID')
+      : null
     const registeredSha = normalizeSha(record.commitSha)
     const checkoutSha = normalizeSha(job?.checkoutEvidence?.finalCheckoutSha)
 
@@ -39,7 +45,8 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
     if (!runId) provenanceStatus = 'SOURCE_REF_NOT_ACTIONS_RUN'
     else if (!run) provenanceStatus = 'RUN_NOT_RECOVERED'
     else if (!checkId) provenanceStatus = 'CHECK_ID_MISSING_OR_INVALID'
-    else if (!job) provenanceStatus = 'CHECK_ID_JOB_NOT_FOUND_IN_RUN'
+    else if (checkIdIsRunId) provenanceStatus = 'CHECK_ID_IS_WORKFLOW_RUN_ID'
+    else if (!job) provenanceStatus = 'CHECK_ID_JOB_OR_CHECK_RUN_NOT_FOUND_IN_RUN'
     else if (job.logStatus !== 'LOG_RECOVERED') provenanceStatus = 'JOB_LOG_UNAVAILABLE'
     else if (job.conclusion !== 'success') provenanceStatus = 'JOB_NOT_SUCCESSFUL'
     else if (!checkoutSha) provenanceStatus = 'CHECKOUT_SHA_NOT_OBSERVED'
@@ -51,9 +58,12 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
       claimId: record.claimId ?? null,
       sourceRunId: runId,
       registeredCheckId: checkId,
+      registeredCheckIdKind: !checkId ? 'MISSING_OR_INVALID' : checkIdIsRunId ? 'WORKFLOW_RUN_ID' : job ? matchedBy : 'UNMATCHED_JOB_OR_CHECK_RUN_ID',
       registeredCommitSha: registeredSha,
       matchedJob: job ? {
         jobId: String(job.jobId),
+        checkRunId: job.checkRunId ?? null,
+        matchedBy,
         jobName: job.jobName ?? null,
         conclusion: job.conclusion ?? null,
         logSha256: job.logSha256 ?? null,
@@ -82,6 +92,8 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
     records,
     safeguards: {
       exactCheckIdBoundToSourceRun: true,
+      workflowRunIdRejectedAsJobIdentity: true,
+      checkRunIdsMatchedOnlyWithinSourceRun: true,
       successfulJobRequired: true,
       exactCheckoutShaRequired: true,
       assertionMeaningInferred: false,
