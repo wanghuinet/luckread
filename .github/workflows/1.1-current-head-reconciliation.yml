@@ -141,6 +141,26 @@ jobs:
       - name: Correlate evidence records to exact successful jobs
         run: |
           node scripts/mapping-0-evidence-v1-claim-substantiation.mjs > artifacts/current-head/1.1/evidence-claim-substantiation-precheck.json
+      - name: Build non-binding v1 recovery review queue
+        run: |
+          node scripts/mapping-0-evidence-v1-recovery-review-queue.mjs \
+            contracts/evidence/mapping-0-evidence-registry.v1.json \
+            artifacts/current-head/1.1/evidence-artifact-payload-audit.json \
+            artifacts/current-head/1.1/evidence-job-log-recovery-audit.json \
+            artifacts/current-head/1.1/evidence-claim-substantiation-precheck.json \
+            > artifacts/current-head/1.1/evidence-v1-recovery-review-queue.json
+          test -s artifacts/current-head/1.1/evidence-v1-recovery-review-queue.json
+      - name: Summarize non-binding evidence recovery queue
+        run: |
+          node --input-type=module <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          import { readFileSync } from 'node:fs'
+          const queue = JSON.parse(readFileSync('artifacts/current-head/1.1/evidence-v1-recovery-review-queue.json', 'utf8'))
+          console.log('### Evidence v1 recovery review queue')
+          console.log('- Records: ' + queue.sourceRecordCount)
+          console.log('- Recovery status: ' + JSON.stringify(queue.countsByRecoveryStatus))
+          console.log('- v2 records created: ' + queue.safeguards.v2EvidenceRecordsCreated)
+          console.log('- Automatic promotion permitted: ' + queue.safeguards.promotionPermitted)
+          NODE
       - name: Assert evidence recovery remains read-only
         run: |
           git diff --exit-code HEAD -- contracts/evidence/mapping-0-evidence-registry.v1.json contracts/evidence/mapping-0-evidence-registry.v2.json contracts/persistence/persistence-identity-registry.v1.json
