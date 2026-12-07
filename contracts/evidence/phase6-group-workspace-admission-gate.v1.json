@@ -100,14 +100,17 @@
     },
     {
       "id": "W08-CASL-LOCAL-ROLE-01",
-      "requirement": "Resolve and test one canonical W08 authorization path that loads the active OrgMembership role server-side for the exact organizationId; reject caller-supplied role/org context and fail closed on missing, stale, suspended or cross-organization membership.",
-      "status": "BLOCKED_TECHNICAL_DESIGN",
+      "requirement": "Use the contract-preferred W08 authorization.ts createW08AbilityForRoles as the canonical ability builder. Extend its trusted server-side input with W08-loaded active OrgMembership facts bound one-to-one to exact organization IDs, keeping W02 RoleAssignment as the sole global identity/layer authority. Refactor the internal permission endpoint to delegate to this canonical ability; legacy authz/casl-policy.ts must not remain a divergent authorization engine. Test positive and negative membership scope cases.",
+      "status": "DESIGN_DECISION_RECORDED_IMPLEMENTATION_PENDING",
       "evidenceRefs": [
         "workers/W08-creator/src/authz/handler.ts",
         "workers/W08-creator/src/authz/role-layer.ts",
         "workers/W08-creator/src/authz/casl-policy.ts",
         "workers/W08-creator/src/authorization.ts",
-        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md"
+        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md",
+        "docs/change-control/CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md",
+        "workers/W08-creator/README.md",
+        "workers/W08-creator/src/index.ts"
       ]
     },
     {
