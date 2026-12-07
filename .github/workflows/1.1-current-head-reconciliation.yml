@@ -23,6 +23,12 @@ on:
       - 'scripts/mapping-0-evidence-v1-artifact-payload-audit.test.mjs'
       - 'scripts/mapping-0-evidence-v1-job-log-recovery-audit.mjs'
       - 'scripts/mapping-0-evidence-v1-job-log-recovery-audit.test.mjs'
+      - 'scripts/mapping-0-*.mjs'
+      - 'scripts/mapping-0-*.test.mjs'
+      - 'scripts/evidence-registry-v2-*.mjs'
+      - 'scripts/evidence-registry-v2-*.test.mjs'
+      - 'scripts/evidence-subject-resolver.*'
+      - 'scripts/mapping-0-evidence-subject-shadow-report.*'
       - 'contracts/evidence/mapping-0-evidence-registry.v2.json'
       - 'contracts/persistence/persistence-identity-registry.v1.json'
       - 'scripts/contract-ci.mjs'
@@ -34,6 +40,24 @@ on:
       - 'workers/W01-payload/src/app/api/v1/contents/**'
       - '.github/workflows/1.1-current-head-reconciliation.yml'
       - '.github/workflows/1.1-p0-cache-hardening-ci.yml'
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'contracts/evidence/**'
+      - 'contracts/persistence/persistence-identity-registry.v1.json'
+      - 'docs/176-EVIDENCE-REGISTRY-ACCEPTANCE-TRACEABILITY-CONTRACT-v1.0.md'
+      - 'artifacts/mapping-0/**'
+      - 'scripts/mapping-0-*.mjs'
+      - 'scripts/mapping-0-*.test.mjs'
+      - 'scripts/evidence-registry-v2-*.mjs'
+      - 'scripts/evidence-registry-v2-*.test.mjs'
+      - 'scripts/evidence-subject-resolver.*'
+      - 'scripts/mapping-0-evidence-subject-shadow-report.*'
+      - 'workers/W01-payload/src/lib/public-response-cache.*'
+      - 'workers/W01-payload/src/lib/content-list-cache-guard.*'
+      - 'workers/W01-payload/src/app/api/v1/contents/**'
+      - '.github/workflows/1.1-current-head-reconciliation.yml'
   workflow_dispatch:
 
 permissions:
