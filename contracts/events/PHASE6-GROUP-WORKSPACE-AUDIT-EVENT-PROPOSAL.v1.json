@@ -269,7 +269,25 @@
       201
     ],
     "replayConflictStatus": 409,
-    "unavailableStatus": 503
+    "unavailableStatus": 503,
+    "authorizationContext": {
+      "required": true,
+      "source": "W01 obtains an ALLOW from W08 for the fixed organization operation and forwards the corresponding server-derived permission context over the private W01→W06 binding.",
+      "fixedOperationPermissionMap": {
+        "GROUP_WORKSPACE_CREATED": "PENDING_REGISTRY_APPROVAL: organization.group_workspace.create",
+        "MEMBER_INVITED": "organization.member.manage (local-role mapping pending registry owner approval)",
+        "MEMBER_ADDED": "PENDING_REGISTRY_APPROVAL: organization.invitation.accept",
+        "MEMBER_REMOVED": "organization.member.manage (local-role mapping pending registry owner approval)",
+        "MEMBER_LEFT": "PENDING_REGISTRY_APPROVAL: organization.member.leave",
+        "MEMBER_ROLE_CHANGED": "organization.role.manage (local-role mapping pending registry owner approval)",
+        "MEMBER_SUSPENDED": "organization.member.manage (local-role mapping pending registry owner approval)",
+        "MEMBER_REINSTATED": "organization.member.manage (local-role mapping pending registry owner approval)",
+        "INVITATION_REVOKED": "organization.member.manage (local-role mapping pending registry owner approval)"
+      },
+      "validation": "W06 must validate decision=ALLOW, the fixed action→permission and resource mapping, subjectId equals its trusted W01 principal userId, policyVersion is the admitted W08 policy version, and resourceScope equals the event organization's exact organizationId.",
+      "globalLayer": "W06 records the global W02 layer as actor metadata only. It must not impose a global L4/L6/L7 minimum on W08-local Owner/Admin/Member authority; local membership grants are distinct from global W02 RoleAssignment.",
+      "failClosed": "Missing, mismatched, unapproved or non-ALLOW context rejects the audit ingestion."
+    }
   },
   "crossDatabaseRetryProtocol": {
     "stateAuthority": "W08 owns the organization/membership mutation and persists a durable immutable idempotency/audit receipt in the same transaction as state change.",
@@ -298,7 +316,8 @@
     "W09 owner must confirm the canonical AuditEvent payload shape/retention handling and any event taxonomy requirements.",
     "W01/W08 owners must approve the W08 mutation receipt and exact retry behavior.",
     "The existing domain-completion event names org.member.added/removed/role_changed must be reconciled with the newly proposed audit action names; domain completion events are not silently redefined by this proposal.",
-    "Determine whether user-visible success may be returned after W06 is durably confirmed while autonomous recovery is absent; otherwise identify a pre-existing W10 retry path without adding topology."
+    "Determine whether user-visible success may be returned after W06 is durably confirmed while autonomous recovery is absent; otherwise identify a pre-existing W10 retry path without adding topology.",
+    "W06's existing requireModerationPermission enforces moderation-specific global layer floors and fixed permission names; it cannot be reused unchanged for organization-local roles. W06 needs a distinct, fixed organization-audit operation map that validates W01's W08 ALLOW context and exact organizationId without turning the local role into a global L0-L8 grant."
   ],
   "note": "Proposal only. No canonical event contract or W06 route is added to production. docs/308 currently identifies organization member events as requiring a dedicated event contract."
 }
