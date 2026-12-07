@@ -120,3 +120,14 @@ test('uses the final repository checkout when a job checks out the repository mo
   assert.equal(audit.runs[0].jobs[0].checkoutEvidence.finalCheckoutSha, shaB)
   assert.equal(audit.runs[0].records[0].auditStatus, 'JOB_CHECKOUT_SHA_MISMATCH')
 })
+
+test('retains the GitHub check-run id separately from the workflow job id', async () => {
+  const jsonRequest = async (url) => url.endsWith('/actions/runs/101')
+    ? { id: 101, status: 'completed', conclusion: 'success', head_sha: shaA }
+    : { jobs: [{ id: 501, name: 'runtime-evidence', conclusion: 'success', check_run_url: 'https://api.github.com/repos/wanghuinet/luckread/check-runs/901' }] }
+  const audit = await buildEvidenceV1JobLogRecoveryAudit(makeRegistry([
+    makeRecord('EVD-CHECK-RUN-ID'),
+  ]), { repository, token: 'test-token', jsonRequest, logRequest: async () => checkoutLog(shaA) })
+  assert.equal(audit.runs[0].jobs[0].jobId, '501')
+  assert.equal(audit.runs[0].jobs[0].checkRunId, '901')
+})
