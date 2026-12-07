@@ -114,6 +114,23 @@ test('joins exact job provenance and verified artifact bytes without promoting t
   assert.equal(result.safeguards.writesPerformed, false)
 })
 
+test('surfaces digest-verified artifact file references without interpreting assertion meaning', () => {
+  const result = buildEvidenceV1RecoveryReviewQueue(fixture())
+  const record = result.records.find(item => item.evidenceId === 'EVD-EXACT')
+  assert.deepEqual(record.artifactPayloadFileCandidates, [{
+    artifactId: '900',
+    runId: '100',
+    path: 'test-results.json',
+    sizeBytes: 12,
+    sha256: digest,
+    reviewOnly: true,
+    assertionMeaning: 'NOT_ASSESSED',
+    assertionEvidenceCreated: false,
+  }])
+  assert.equal(record.reviewDisposition, 'QUARANTINED')
+  assert.equal(record.promotionPermitted, false)
+})
+
 test('keeps a unique checkout candidate non-binding and requires explicit SECURITY mapping approval', () => {
   const result = buildEvidenceV1RecoveryReviewQueue(fixture())
   const record = result.records.find(item => item.evidenceId === 'EVD-UNIQUE')
