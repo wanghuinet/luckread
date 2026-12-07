@@ -45,7 +45,7 @@ test('downloads each unique referenced artifact once and preserves quarantine', 
 })
 
 test('reports missing and expired artifacts without attempting downloads', async () => {
-  let downloads = 0, extractions = 0
+  let downloads = 0
   const records = [
     { evidenceId: 'EVD-MISSING', commitSha: 'b'.repeat(40), sourceRef: 'https://github.com/wanghuinet/luckread/actions/runs/8002/artifacts/9002' },
     { evidenceId: 'EVD-EXPIRED', commitSha: 'c'.repeat(40), sourceRef: 'https://github.com/wanghuinet/luckread/actions/runs/8003/artifacts/9003' },
@@ -61,6 +61,7 @@ test('reports missing and expired artifacts without attempting downloads', async
 })
 
 test('quarantines archive digest mismatches and records source SHA mismatches', async () => {
+  let extractions = 0
   const audit = await buildEvidenceArtifactPayloadAudit(registry([
     { evidenceId: 'EVD-SHA', commitSha: 'f'.repeat(40), sourceRef: 'https://github.com/wanghuinet/luckread/actions/runs/8001/artifacts/9001' },
   ]), {
