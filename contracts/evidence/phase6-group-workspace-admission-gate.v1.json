@@ -49,8 +49,8 @@
     },
     {
       "id": "PERMISSION-01",
-      "requirement": "Canonical organization.member.read/manage and organization.role.manage identifiers already exist in permissions.json, but their current role grants are assigned to W02 scoped mcn_admin/mcn_editor RoleAssignment tuples. They are not yet approved/mapped to W08-local Owner/Admin/Member. Do not add duplicate aliases or global RoleAssignments; require permission-registry owner admission for the local role mapping. The audit facade must not impose global moderation layer floors on the W08-local Owner/Admin/Member decision; W06 validates the exact W08 ALLOW permission and organization scope forwarded by W01. The existing createOrganization operation currently uses org.create; ordinary GROUP_WORKSPACE creation needs a proposed organization.group_workspace.create branch so it does not require mcn_admin. Legacy organization types must retain the existing org.create policy.",
-      "status": "PENDING_REGISTRY_APPROVAL",
+      "requirement": "Canonical organization.member.read/manage and organization.role.manage identifiers already exist in permissions.json, but their current role grants are assigned to W02 scoped mcn_admin/mcn_editor RoleAssignment tuples. They are not yet approved/mapped to W08-local Owner/Admin/Member. Do not add duplicate aliases or global RoleAssignments; require permission-registry owner admission for the local role mapping. The audit facade must not impose global moderation layer floors on the W08-local Owner/Admin/Member decision; W06 validates the exact W08 ALLOW permission and organization scope forwarded by W01. The existing createOrganization operation currently uses org.create; ordinary GROUP_WORKSPACE creation needs a proposed organization.group_workspace.create branch so it does not require mcn_admin. Legacy organization types must retain the existing org.create policy. The four Phase 6 permission IDs are now registered in the canonical permissions catalog with explicit W02_ROLE_ASSIGNMENT, W08_ORG_MEMBERSHIP and W02_AUTHENTICATED_SESSION grant-source metadata. Contract CI has a Phase 6 semantic check. W08 runtime consumption, membership lookup, API operation policy and end-to-end tests remain pending.",
+      "status": "CANONICAL_PERMISSION_ENTRIES_REGISTERED_RUNTIME_AND_INTEGRATION_PENDING",
       "evidenceRefs": [
         "contracts/authz/permissions.json",
         "contracts/authz/layers.json",
@@ -60,7 +60,9 @@
         "contracts/transport/PHASE6-W01-W08-W06-ORG-MEMBERSHIP-TRANSPORT-PROPOSAL.v1.json",
         "contracts/authz/phase6-group-workspace-permission-proposal.v1.json",
         "contracts/api/phase6-group-workspace-api-proposal.v1.json",
-        "contracts/openapi/v1/operation-policy.json"
+        "contracts/openapi/v1/operation-policy.json",
+        "scripts/contract-ci.mjs",
+        "docs/change-control/CC-PHASE6-W08-LOCAL-PERMISSION-SOURCE-DECISION-2026-12-08.md"
       ]
     },
     {
@@ -185,7 +187,7 @@
     {
       "id": "PERMISSION-OWNER-01",
       "requirement": "The project owner explicitly delegated Phase 6 permission-catalog approval authority to the assistant for this bounded scope. This resolves approver identification only. Canonical permission entries/role mappings remain pending until W08-local OrgMembership grant-source semantics are specified without altering W02 global RoleAssignment/minLayer behavior and the permission proposal is reconciled. The source-separation design and exact local role matrix are recorded; canonical permission entries and grant-source schema remain pending until validator/checker updates can enforce the model.",
-      "status": "APPROVER_AUTHORITY_RESOLVED_PERMISSION_SOURCE_DECISION_RECORDED_CATALOG_SCHEMA_VALIDATION_PENDING",
+      "status": "APPROVER_AUTHORITY_RESOLVED_PERMISSION_SOURCE_DECISION_RECORDED_CANONICAL_CATALOG_REGISTERED",
       "evidenceRefs": [
         "contracts/authz/permissions.json",
         "contracts/authz/feature-action-permission-registry.v1.json",
@@ -195,14 +197,15 @@
         "docs/change-control/CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md",
         "docs/change-control/CC-PHASE6-REGISTRY-APPROVAL-DELEGATION-2026-12-08.md",
         "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md",
-        "docs/change-control/CC-PHASE6-W08-LOCAL-PERMISSION-SOURCE-DECISION-2026-12-08.md"
+        "docs/change-control/CC-PHASE6-W08-LOCAL-PERMISSION-SOURCE-DECISION-2026-12-08.md",
+        "scripts/contract-ci.mjs"
       ]
     }
   ],
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Bounded registry approval authority is established and the OrgMembership ten-field contract proposal is approved. W02 global RoleAssignment, W08 local OrgMembership and authenticated-session permission sources are now explicitly separated in a design decision; canonical catalog/schema/checker admission and runtime integration remain pending. Organization/OrgInvitation canonical IDs, legacy Organization schema, persistence migration admission, API/transport, W06/W09 audit route, autonomous retry and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. The delegated approval authority, OrgMembership ten-field contract proposal, W08 permission-source design and canonical Phase 6 permission entries are recorded. Runtime W08 OrgMembership loading/CASL integration, Organization/OrgInvitation canonical models and IDs, persistence migration admission, API/transport, W06/W09 audit route, autonomous retry, and W07/W03 BOTH-scope seat access remain unresolved. No production DDL or deployment is authorized.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
