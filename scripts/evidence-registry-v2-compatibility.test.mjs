@@ -441,3 +441,25 @@ test('rejects malformed artifact hashes, expiry, retention and assertion output 
   assert.ok(result.errors.some((error) => error.includes('assertionEvidence[0]')))
 })
 
+test('rejects fields outside the canonical v2 JSON Schema at every object level', () => {
+  const extraRoot = validateEvidenceRegistryV2({ ...registry([baseRecord()]), unexpected: true })
+  assert.equal(extraRoot.valid, false)
+  assert.ok(extraRoot.errors.some((error) => error.includes('registry: unsupported field unexpected')))
+
+  const extraExecution = baseRecord({
+    provenance: {
+      ...baseRecord().provenance,
+      execution: { ...baseRecord().provenance.execution, unrecognized: 'value' },
+    },
+  })
+  const nested = validateEvidenceRegistryV2(registry([extraExecution]))
+  assert.equal(nested.valid, false)
+  assert.ok(nested.errors.some((error) => error.includes('provenance.execution: unsupported field unrecognized')))
+
+  const extraAssertion = baseRecord({
+    assertionEvidence: [{ ...baseRecord().assertionEvidence[0], debugOnly: true }],
+  })
+  const assertion = validateEvidenceRegistryV2(registry([extraAssertion]))
+  assert.equal(assertion.valid, false)
+  assert.ok(assertion.errors.some((error) => error.includes('assertionEvidence[0]: unsupported field debugOnly')))
+})
