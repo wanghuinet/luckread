@@ -71,3 +71,40 @@ Until then, status remains `ADMISSION_IN_PROGRESS — IMPLEMENTATION_NOT_AUTHORI
 ## 7. Delivery rule after admission
 
 Once the canonical gate is PASS, implement one complete Phase 6 organization foundation vertical slice on a dedicated branch/PR, including real Neon runtime, authorization, idempotency/concurrency, audit, negative/security tests and exact CI evidence. Then continue Phase 6 group-seat purchase, allocation, transfer/reclaim and revocation by reusing existing W07 commerce and Grant authorities. Do not merge without explicit user instruction.
+
+
+## 8. Evidence reconciliation update — 2026-12-07
+
+The following are exact current-main observations; they are not implementation claims.
+
+### 8.1 Entity and persistence authority
+
+- `contracts/entity/entity-catalog.v1.json` contains `ENT-ORG-MEMBERSHIP` / `OrgMembership` with status `PROPOSED`; no `Organization` or `OrgInvitation` entity record was found in the catalog.
+- `contracts/entity/entity-field-contract.v1.json` records `ENT-ORG-MEMBERSHIP` as `PROPOSED` with an empty `fields[]`.
+- `contracts/entity/entity-implementation-evidence.v1.json` records `ENT-ORG-MEMBERSHIP` as `CONTRACT_ONLY`, with no implementation, schema or migration evidence.
+- `contracts/alignment/database-entity-persistence-inventory.v1.json` records the membership persistence as `NOT_APPLICABLE`, with no implementation or migration reference.
+- Therefore this admission must first define the canonical Organization, OrgMembership and OrgInvitation entity/field/persistence contracts. It must not add tables or migrations before those contracts and their governance gates are approved.
+
+### 8.2 API and permission evidence
+
+- Existing `contracts/api/organization-members.v1.json` defines only list members, invite member, remove member and change member role.
+- It does not define organization creation, invitation acceptance, invitation revocation/expiry or member self-leave operations. The required minimum slice must resolve these API/DTO/OpenAPI operation gaps rather than claim the current four operations cover the lifecycle.
+- `contracts/authz/permissions.json` already contains `organization.member.read`, `organization.member.manage`, `organization.role.manage`, and legacy `org.*` entries including `org.create`. Existing permission names do not by themselves prove W08 route enforcement or role-to-permission grants for this feature.
+- `workers/W08-creator/README.md` states W08 hosts a bounded CASL evaluator but is not yet production-integrated through an admitted public route/transport. Its current `W08CreatorStore` contract is creator-application focused, not organization persistence.
+
+### 8.3 Audit authority correction
+
+- `contracts/schemas/common/audit-event.json` assigns canonical AuditEvent authority to D1-03 / W09 as append-only schema writer; W06 is a legacy compatibility writer until its separate adapter slice.
+- W06 currently has `audit-event-store-postgres.ts`, whose SQL is guarded by W09's `assertW09AuditEventStatement`, and its Neon runtime exposes an AuditEventStore. This is reusable plumbing, not proof that the required organization action allowlist, durable receipt and W01 mutation gating are admitted.
+- Do not describe W06 as the canonical AuditEvent schema owner. Admission must preserve W09's append-only authority and bind W06 governance action policy to the existing store/API boundary.
+
+### 8.4 Canonical gate and operational constraints
+
+- The ORG/CREATOR reconciliation remains `BLOCKED_NOT_GREEN` with `Implementation authorization: false`.
+- The B01-B03 bridge and canonical cross-system mapping remain `NOT_GREEN`; ORG-001..ORG-007 remain unresolved. Only the exact Phase 6 minimum capability may be reconciled; unrelated ORG/CREATOR features must remain unresolved.
+- Repository Issues are disabled (GitHub API returned HTTP 410), so this admission is tracked in this dedicated change-control branch rather than by an issue.
+- The applicable local validation entrypoints on the repository package manifest include `npm run mapping:0:verify`, `npm run mapping:0:evidence:verify`, `npm run contract:ci` and the entity-catalog checker invoked by unified preflight. These must be run from a checked-out candidate commit; no CI result is claimed here.
+
+### 8.5 Current decision
+
+**Admission remains BLOCKED / IMPLEMENTATION_NOT_AUTHORIZED.** Product-owner approval has been recorded, but the repository's canonical entity, API, permission, persistence and Mapping-0 governance records have not yet passed their required admission checks. No runtime code, schema migration, PR or production operation is authorized by this update.
