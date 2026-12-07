@@ -556,3 +556,17 @@ The R4 Feature→Domain→Entity/Persistence gate in `docs/42-P0-R4-FEATURE-ENTI
 `docs/174-CANONICAL-ID-ENTITY-REFERENCE-UNIQUENESS-CONTRACT-v1.0.md` governs stable resource IDs, namespaces, uniqueness, non-reuse and references. It does not define a procedure for minting the separate `ENT-*` entity-catalog identifiers; it cannot be used as an implied Entity Registry approval.
 
 The prior AUTH-001 and AUTH-002/003 Change Controls demonstrate that entity ownership can be reconciled by a feature-scoped decision without promoting the entity catalog or Mapping 0 globally. They do not name a standing registry approver or define a universal entity-ID issuance workflow.
+
+
+## 26. Delegated registry approval authority — 2026-12-08
+
+The product owner explicitly replied **"授权"** to the request to delegate Phase 6 entity-registry and permission-catalog approval authority to the assistant acting on the owner's behalf. The exact scope, exclusions and identity limitation are recorded in `docs/change-control/CC-PHASE6-REGISTRY-APPROVAL-DELEGATION-2026-12-08.md`.
+
+This resolves the previously unidentified *approver assignment* for the bounded Phase 6 work only. It does not mean that all proposed entities, fields or permissions are automatically approved, and it does not bypass evidence, schema, ID uniqueness, permission-source semantics, API/persistence mapping or validators.
+
+Decision for this checkpoint:
+- The existing `ENT-ORG-MEMBERSHIP` identifier may be used; its Phase 6 additive field proposal can proceed to explicit review under the delegated authority. Its status remains non-VERIFIED until implementation evidence exists.
+- Organization and OrgInvitation IDs remain unassigned until their complete canonical field models and legacy Organization compatibility are reconciled.
+- The Phase 6 permission proposal may proceed to canonical permission-source review. Do not add permission entries or role grants until the W08-local OrgMembership grant source is represented without changing W02 global RoleAssignment/minLayer semantics.
+- The delegated authority is not a GitHub account signature or review approval.
+- Runtime implementation authorization remains FALSE; production DDL/deployment/payment/tax/payout remain unauthorized.
