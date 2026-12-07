@@ -8,11 +8,12 @@
   "requiredEvidence": [
     {
       "id": "PRODUCT-BOUNDARY-01",
-      "requirement": "Decision B and docs/304 amendment preserve enterprise verification while defining GROUP_WORKSPACE as non-legal-entity scope.",
+      "requirement": "Decision B and docs/304 amendment preserve enterprise verification while defining GROUP_WORKSPACE as non-legal-entity scope. Organization lifecycle and enterprise identity semantics are explicitly reconciled to docs/304 §1–2.2 and contracts/enums/organization-state.json; GROUP_WORKSPACE cannot set enterprise_verified or bypass enterprise verification for legacy enterprise types.",
       "status": "RECORDED",
       "evidenceRefs": [
         "docs/change-control/CC-PHASE6-GROUP-WORKSPACE-PRODUCT-DECISION-2026-12-07.md",
-        "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md"
+        "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
+        "contracts/enums/organization-state.json"
       ]
     },
     {
@@ -35,8 +36,8 @@
     },
     {
       "id": "API-OPENAPI-01",
-      "requirement": "Review missing invitation accept/revoke and member self-leave operations; reuse existing OpenAPI organization operations without duplication. W01 can reuse current W08_CREATOR and W06_MODERATION bindings, but the W01 W08 proxy allowlist and W01 W08 transport contract do not yet include organization mutations; new fixed paths must be admitted rather than widening a generic proxy. Reuse existing createOrganization/listOrganizationMembers/inviteOrganizationMember OpenAPI operations. GROUP_WORKSPACE creation is a type-discriminated branch of createOrganization using proposed organization.group_workspace.create; legacy organization types retain existing org.create and enterprise verification.",
-      "status": "PENDING",
+      "requirement": "Review missing invitation accept/revoke and member self-leave operations; reuse existing OpenAPI organization operations without duplication. W01 can reuse current W08_CREATOR and W06_MODERATION bindings, but the W01 W08 proxy allowlist and W01 W08 transport contract do not yet include organization mutations; new fixed paths must be admitted rather than widening a generic proxy. Reuse existing createOrganization/listOrganizationMembers/inviteOrganizationMember OpenAPI operations. GROUP_WORKSPACE creation is a type-discriminated branch of createOrganization using proposed organization.group_workspace.create; legacy organization types retain existing org.create and enterprise verification. Additional verified mismatch: canonical OpenAPI POST /organizations currently requires only name and has no type discriminator; operation-policy.json currently binds createOrganization only to org.create. The proposal's client-selected GROUP_WORKSPACE discriminator and organization.group_workspace.create branch are not bound to canonical API contracts. Resolve the request DTO and backward-compatible permission branch before API admission.",
+      "status": "BLOCKED_CREATE_ORGANIZATION_TYPE_DISCRIMINATOR_AND_POLICY_BRANCH_NOT_CANONICAL",
       "evidenceRefs": [
         "contracts/api/phase6-group-workspace-api-proposal.v1.json",
         "contracts/openapi/v1/openapi.yaml",
@@ -46,7 +47,8 @@
         "workers/W01-payload/wrangler.neon.jsonc",
         "contracts/authz/phase6-group-workspace-permission-proposal.v1.json",
         "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-        "contracts/openapi/v1/operation-policy.json"
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/alignment/code-evidence-inventory.v1.json"
       ]
     },
     {
