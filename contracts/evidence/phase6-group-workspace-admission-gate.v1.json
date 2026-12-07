@@ -124,7 +124,7 @@
     },
     {
       "id": "W08-CASL-LOCAL-ROLE-01",
-      "requirement": "Use the contract-preferred W08 authorization.ts createW08AbilityForRoles as the canonical ability builder. Extend its trusted server-side input with W08-loaded active OrgMembership facts bound one-to-one to exact organization IDs, keeping W02 RoleAssignment as the sole global identity/layer authority. Refactor the internal permission endpoint to delegate to this canonical ability; legacy authz/casl-policy.ts must not remain a divergent authorization engine. Test positive and negative membership scope cases.",
+      "requirement": "Use the contract-preferred W08 authorization.ts createW08AbilityForRoles as the canonical ability builder. Extend its trusted server-side input with W08-loaded active OrgMembership facts bound one-to-one to exact organization IDs, keeping W02 RoleAssignment as the sole global identity/layer authority. Refactor the internal permission endpoint to delegate to this canonical ability; legacy authz/casl-policy.ts must not remain a divergent authorization engine. Test positive and negative membership scope cases. Current createW08AbilityForRoles only consumes W02 RoleAssignment rows from layers.json, and scoped grants are filtered by W02 assignment layer versus permission minLayer. Runtime must add a separate trusted W08 OrgMembership input and explicit canonical permission-source semantics; never fabricate W02 RoleAssignment rows or silently bypass L4.",
       "status": "DESIGN_DECISION_RECORDED_IMPLEMENTATION_PENDING",
       "evidenceRefs": [
         "workers/W08-creator/src/authz/handler.ts",
@@ -134,7 +134,11 @@
         "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md",
         "docs/change-control/CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md",
         "workers/W08-creator/README.md",
-        "workers/W08-creator/src/index.ts"
+        "workers/W08-creator/src/index.ts",
+        "contracts/authz/permissions.json",
+        "contracts/authz/layers.json",
+        "contracts/authz/role-assignment-layer-resolution.v1.json",
+        "contracts/authz/phase6-group-workspace-permission-proposal.v1.json"
       ]
     },
     {
@@ -160,7 +164,7 @@
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity, persistence, audit-event and W01/W08/W06 transport artifacts are proposals only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission registry admission, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized. GROUP_WORKSPACE creation now explicitly reuses the existing createOrganization OpenAPI operation with a proposed type-discriminated organization.group_workspace.create permission; legacy types preserve org.create and verification rules. This remains proposal-only pending permission/API owner admission.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity, persistence, audit-event and W01/W08/W06 transport artifacts are proposals only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission registry admission, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized. GROUP_WORKSPACE creation now explicitly reuses the existing createOrganization OpenAPI operation with a proposed type-discriminated organization.group_workspace.create permission; legacy types preserve org.create and verification rules. This remains proposal-only pending permission/API owner admission. A further verified blocker exists: current createW08AbilityForRoles only consumes W02 RoleAssignment rows and applies minLayer L4 to existing scoped organization permissions. It does not accept W08-local Owner/Admin/Member; a separate trusted OrgMembership input and canonical permission grant-source decision are required before runtime.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
