@@ -37,13 +37,13 @@
     },
     {
       "id": "PERMISSION-01",
-      "requirement": "Select canonical org.* vs organization.* permission family and approve scoped Owner/Admin/Member grants.",
-      "status": "PENDING",
+      "requirement": "Canonical organization.member.read/manage and organization.role.manage identifiers already exist in permissions.json, but their current role grants are assigned to W02 scoped mcn_admin/mcn_editor RoleAssignment tuples. They are not yet approved/mapped to W08-local Owner/Admin/Member. Do not add duplicate aliases or global RoleAssignments; require permission-registry owner admission for the local role mapping.",
+      "status": "PENDING_REGISTRY_APPROVAL",
       "evidenceRefs": [
         "contracts/authz/permissions.json",
-        "contracts/authz/feature-action-permission-registry.v1.json",
-        "workers/W08-creator/README.md",
-        "contracts/authz/phase6-group-workspace-permission-proposal.v1.json"
+        "contracts/authz/layers.json",
+        "workers/W08-creator/src/authorization.ts",
+        "docs/change-control/CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md"
       ]
     },
     {
@@ -115,14 +115,18 @@
     },
     {
       "id": "W08-NEON-ORG-STORE-01",
-      "requirement": "Define the canonical W08 Store port and Neon/PostgreSQL persistence for Organization, OrgMembership and OrgInvitation, including tenant keys, uniqueness, last-active-Owner concurrency, invitation single-use CAS and audit transaction boundary; keep W02 User/RoleAssignment ownership external.",
-      "status": "PENDING_CANONICAL_SCHEMA",
+      "requirement": "W08 owns Organization/OrgMembership/OrgInvitation runtime facts, using the existing Neon D1-01 database and Hyperdrive. Current generated migration 0001_w08_d1_01_creator_authorization.sql contains only creator_applications, creators, creator_authorization_audit and explicitly excludes membership tables. Before OrgMembership lookup can be implemented, canonical entity/field/persistence contracts and source migration for Organization, OrgMembership and OrgInvitation must be admitted; no guessed IDs/fields or production DDL.",
+      "status": "BLOCKED_ORG_SCHEMA_NOT_MATERIALIZED",
       "evidenceRefs": [
-        "workers/W08-creator/src/creator-store.ts",
-        "workers/W08-creator/src/neon/runtime.ts",
-        "workers/W08-creator/migrations/0001_creator_authorization.sql",
         "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
-        "contracts/entity/phase6-group-workspace-entity-proposal.v1.json"
+        "workers/W08-creator/scripts/neon/generate-d1-01-creator-postgres-migration.mjs",
+        "workers/W08-creator/scripts/neon/templates/d1-01-creator-postgres.sql",
+        "workers/W08-creator/README-neon-postgres-schema.md",
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/entity-field-contract.v1.json",
+        "contracts/entity/entity-implementation-evidence.v1.json",
+        "contracts/alignment/database-entity-persistence-inventory.v1.json",
+        "contracts/database/neon-d1-01-migration-manifest.v1.json"
       ]
     }
   ],
