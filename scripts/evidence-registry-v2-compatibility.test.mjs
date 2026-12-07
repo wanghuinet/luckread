@@ -482,3 +482,67 @@ test('enforces canonical JSON Schema types, formats and conditional requirements
   assert.equal(conditionalResult.valid, false)
   assert.ok(conditionalResult.errors.some((error) => error.includes('entityId')))
 })
+
+
+test('enforces consistency between evidence result, assertion outcomes and workflow conclusion', () => {
+  const failedAssertion = baseRecord({
+    assertionEvidence: [{
+      ...baseRecord().assertionEvidence[0],
+      outcome: 'FAIL',
+    }],
+  })
+  const failedAssertionResult = validateEvidenceRegistryV2(registry([failedAssertion]))
+  assert.equal(failedAssertionResult.valid, false)
+  assert.ok(failedAssertionResult.errors.some((error) => error.includes('every assertion outcome to be PASS')))
+
+  const activeFailure = baseRecord({ result: 'FAIL' })
+  const activeFailureResult = validateEvidenceRegistryV2(registry([activeFailure]))
+  assert.equal(activeFailureResult.valid, false)
+  assert.ok(activeFailureResult.errors.some((error) => error.includes('must have result PASS')))
+
+  const falseFailure = baseRecord({
+    result: 'FAIL',
+    status: 'CREATED',
+  })
+  const falseFailureResult = validateEvidenceRegistryV2(registry([falseFailure]))
+  assert.equal(falseFailureResult.valid, false)
+  assert.ok(falseFailureResult.errors.some((error) => error.includes('at least one failed assertion')))
+
+  const failedWorkflow = baseRecord({
+    provenance: {
+      ...baseRecord().provenance,
+      execution: {
+        ...baseRecord().provenance.execution,
+        workflow: {
+          runId: '47630000001',
+          runHeadSha: 'b'.repeat(40),
+          jobId: '146000000001',
+          jobName: 'runtime-e2e',
+          jobCheckoutSha: sha,
+          jobConclusion: 'failure',
+        },
+      },
+    },
+  })
+  const failedWorkflowResult = validateEvidenceRegistryV2(registry([failedWorkflow]))
+  assert.equal(failedWorkflowResult.valid, false)
+  assert.ok(failedWorkflowResult.errors.some((error) => error.includes('successful workflow job conclusion')))
+
+  const passing = baseRecord({
+    provenance: {
+      ...baseRecord().provenance,
+      execution: {
+        ...baseRecord().provenance.execution,
+        workflow: {
+          runId: '47630000001',
+          runHeadSha: 'b'.repeat(40),
+          jobId: '146000000001',
+          jobName: 'runtime-e2e',
+          jobCheckoutSha: sha,
+          jobConclusion: 'success',
+        },
+      },
+    },
+  })
+  assert.deepEqual(validateEvidenceRegistryV2(registry([passing])), { valid: true, errors: [] })
+})
