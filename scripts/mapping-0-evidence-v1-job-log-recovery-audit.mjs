@@ -77,6 +77,16 @@ async function defaultLogRequest(url, token) {
   return new TextDecoder().decode(bytes)
 }
 
+function extractCheckRunId(checkRunUrl) {
+  if (typeof checkRunUrl !== 'string') return null
+  try {
+    const pathname = new URL(checkRunUrl).pathname
+    return pathname.match(/\\/check-runs\\/(\\d+)$/)?.[1] ?? null
+  } catch {
+    return null
+  }
+}
+
 function stripLogPrefix(line) {
   return line.replace(/^\uFEFF?\d{4}-\d{2}-\d{2}T[^\s]+\s*/, '').replace(/\u001b\[[0-9;]*m/g, '')
 }
@@ -206,6 +216,7 @@ export async function buildEvidenceV1JobLogRecoveryAudit(registry, {
       } catch (error) {
         return {
           jobId: String(job.id),
+          checkRunId: extractCheckRunId(job.check_run_url),
           jobName: job.name ?? null,
           conclusion: job.conclusion ?? null,
           logStatus: 'LOG_LOOKUP_FAILED',
@@ -216,6 +227,7 @@ export async function buildEvidenceV1JobLogRecoveryAudit(registry, {
       if (typeof log !== 'string') {
         return {
           jobId: String(job.id),
+          checkRunId: extractCheckRunId(job.check_run_url),
           jobName: job.name ?? null,
           conclusion: job.conclusion ?? null,
           logStatus: 'LOG_NOT_FOUND',
@@ -225,6 +237,7 @@ export async function buildEvidenceV1JobLogRecoveryAudit(registry, {
       const checkoutEvidence = extractRepositoryCheckoutEvidence(log, repository)
       return {
         jobId: String(job.id),
+        checkRunId: extractCheckRunId(job.check_run_url),
         jobName: job.name ?? null,
         conclusion: job.conclusion ?? null,
         logStatus: 'LOG_RECOVERED',
