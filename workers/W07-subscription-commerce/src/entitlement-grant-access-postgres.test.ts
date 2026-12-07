@@ -133,6 +133,77 @@ describe('W07 Grant-backed entitlement access', () => {
     })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
   })
 
+
+  it('allows a platform-level GROUP_SEAT only for the exact platform owner and GLOBAL scope', async () => {
+    const pool = poolWithRows([grant({
+      source_type: 'GROUP_SEAT',
+      source_id: 'group_seat_platform_1',
+      owner_type: 'PLATFORM',
+      owner_id: 'luckread-platform',
+      entitlement_key: 'platform.membership',
+      resource_scope_type: 'GLOBAL',
+      resource_scope_id: 'all-platform-content',
+    })])
+    await expect(decideEntitlementGrantAccess(pool, {
+      ...input,
+      entitlementKey: 'platform.membership',
+      resourceScopeType: 'GLOBAL',
+      resourceScopeId: 'all-platform-content',
+      resourceOwnerId: 'luckread-platform',
+    })).resolves.toEqual({ allowed: true, reason: 'GRANT_ACTIVE' })
+    expect(pool.query).toHaveBeenCalledWith(
+      expect.stringContaining("owner_type = $5 AND owner_id = $6"),
+      ['user_reader', 'platform.membership', 'GLOBAL', 'all-platform-content', 'PLATFORM', 'luckread-platform'],
+    )
+  })
+
+  it('does not let a creator-owned grant satisfy platform-level GLOBAL access', async () => {
+    const pool = poolWithRows([grant({
+      source_type: 'GROUP_SEAT',
+      owner_type: 'CREATOR',
+      owner_id: 'creator_one',
+      entitlement_key: 'platform.membership',
+      resource_scope_type: 'GLOBAL',
+      resource_scope_id: 'all-platform-content',
+    })])
+    await expect(decideEntitlementGrantAccess(pool, {
+      ...input,
+      entitlementKey: 'platform.membership',
+      resourceScopeType: 'GLOBAL',
+      resourceScopeId: 'all-platform-content',
+      resourceOwnerId: 'luckread-platform',
+    })).resolves.toEqual({ allowed: false, reason: 'GRANT_REQUIRED' })
+  })
+
+  it('does not let a non-GROUP_SEAT platform grant satisfy GLOBAL group membership access', async () => {
+    const pool = poolWithRows([grant({
+      source_type: 'SUBSCRIPTION',
+      owner_type: 'PLATFORM',
+      owner_id: 'luckread-platform',
+      entitlement_key: 'platform.membership',
+      resource_scope_type: 'GLOBAL',
+      resource_scope_id: 'all-platform-content',
+    })])
+    await expect(decideEntitlementGrantAccess(pool, {
+      ...input,
+      entitlementKey: 'platform.membership',
+      resourceScopeType: 'GLOBAL',
+      resourceScopeId: 'all-platform-content',
+      resourceOwnerId: 'luckread-platform',
+    })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
+  })
+
+  it('requires the trusted platform owner for GLOBAL access', async () => {
+    const pool = poolWithRows([])
+    await expect(decideEntitlementGrantAccess(pool, {
+      ...input,
+      entitlementKey: 'platform.membership',
+      resourceScopeType: 'GLOBAL',
+      resourceScopeId: 'all-platform-content',
+    })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
+    expect(pool.query).not.toHaveBeenCalled()
+  })
+
   it('does not authorize unsupported resource scopes', async () => {
     const pool = poolWithRows([grant()])
     await expect(decideEntitlementGrantAccess(pool, {
