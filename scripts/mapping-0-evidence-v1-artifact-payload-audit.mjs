@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -151,7 +152,10 @@ export async function buildEvidenceArtifactPayloadAudit(registry, {
     if (metadata.expired === true) return { ...item, status: 'ARTIFACT_EXPIRED', actualRunId, runHeadSha, commitMatches }
 
     const archiveUrl = metadata.archive_download_url
-    if (typeof archiveUrl !== 'string' || !archiveUrl.startsWith('https://api.github.com/')) {
+    let parsedArchiveUrl
+    try { parsedArchiveUrl = new URL(archiveUrl) } catch { parsedArchiveUrl = null }
+    if (!parsedArchiveUrl || parsedArchiveUrl.origin !== API_ROOT ||
+        parsedArchiveUrl.pathname !== `/repos/${repository}/actions/artifacts/${item.artifactId}/zip`) {
       return { ...item, status: 'ARCHIVE_URL_INVALID', actualRunId, runHeadSha, commitMatches }
     }
 
@@ -162,6 +166,12 @@ export async function buildEvidenceArtifactPayloadAudit(registry, {
         throw new TypeError('artifact download must return bytes')
       }
       if (archive.byteLength > MAX_ARCHIVE_BYTES) throw new Error('artifact archive exceeds the 100 MiB download limit')
+      const expectedDigest = String(metadata.digest ?? '').replace(/^sha256:/, '').toLowerCase()
+      if (!/^[a-f0-9]{64}$/.test(expectedDigest)) throw new Error('artifact metadata digest is missing or invalid')
+      const observedDigest = createHash('sha256').update(archive).digest('hex')
+      if (observedDigest !== expectedDigest) {
+        return { ...item, status: 'ARCHIVE_DIGEST_MISMATCH', runHeadSha, commitMatches, expectedArchiveSha256: expectedDigest, observedArchiveSha256: observedDigest }
+      }
       const archivePath = path.join(workingDirectory, 'artifact.zip')
       const extractedDirectory = path.join(workingDirectory, 'extracted')
       await writeFile(archivePath, archive, { flag: 'wx' })
