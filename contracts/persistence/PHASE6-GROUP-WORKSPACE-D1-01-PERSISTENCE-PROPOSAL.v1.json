@@ -26,6 +26,7 @@
         "type",
         "name",
         "status",
+        "enterprise_verified",
         "created_by_subject_id",
         "version",
         "created_at",
@@ -34,7 +35,8 @@
       ],
       "sameDomainForeignKeys": [],
       "invariants": [
-        "One shared Organization aggregate must preserve existing MCN, ENTERPRISE, TEAM and INSTITUTION types as well as GROUP_WORKSPACE.",
+        "Shared Organization aggregate includes existing MCN, enterprise, team and institution variants plus GROUP_WORKSPACE.",
+        "The exact serialized legacy type values and existing Organization columns must be read from authoritative source/schema before migration; no enum values or full-field inventory may be inferred from prose labels.",
         "GROUP_WORKSPACE may become ACTIVE directly after authenticated creation and initial Owner membership creation.",
         "ENTERPRISE retains PENDING_VERIFICATION and enterprise_verified validation; this candidate does not relax enterprise checks.",
         "DISSOLVED is terminal and is allowed only after active seats, grants, open orders and unresolved entitlements are reconciled."
@@ -223,7 +225,8 @@
     "W08 owner inventory and D1-01 Neon migration source/manifest are updated through approved change control.",
     "W09 confirms the canonical AuditEvent handoff contract and W06 confirms policy requirements.",
     "W08 local role permissions are admitted without creating W02 global RoleAssignment grants.",
-    "Disposable Neon PostgreSQL migration rehearsal, schema assertions, concurrency tests and exact-SHA CI pass."
+    "Disposable Neon PostgreSQL migration rehearsal, schema assertions, concurrency tests and exact-SHA CI pass.",
+    "Read existing Organization source and physical schema to capture exact type literals and legacy fields, including enterprise_verified, before proposing additive SQL."
   ],
   "boundaries": [
     "No new Worker, database, Queue or Service Binding.",
