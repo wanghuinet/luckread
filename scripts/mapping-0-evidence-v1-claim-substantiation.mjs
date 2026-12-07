@@ -21,7 +21,7 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
   if (!jobAudit || jobAudit.mode !== 'READ_ONLY_V1_JOB_LOG_CHECKOUT_PROVENANCE_AUDIT' || !Array.isArray(jobAudit.runs)) {
     throw new TypeError('a v1 job-log checkout provenance audit is required')
   }
-  if (typeof repository !== 'string' || !/^[^/]+\\/[^/]+$/.test(repository)) {
+  if (typeof repository !== 'string' || repository.split('/').length !== 2 || repository.split('/').some(part => !part)) {
     throw new TypeError('repository must be owner/name')
   }
 
