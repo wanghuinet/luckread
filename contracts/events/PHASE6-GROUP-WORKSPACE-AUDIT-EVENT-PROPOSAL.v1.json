@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/events/phase6-group-workspace-audit-event-proposal.v1.json",
+  "title": "Phase 6 Group Workspace Audit Event Proposal",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_CANONICAL",
+  "implementationAuthorization": false,
+  "canonicalAuditOwner": "W09",
+  "auditFacade": "W06 existing immutable AuditEvent HTTP facade",
+  "apiOrchestrator": "W01",
+  "sourceContracts": [
+    "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
+    "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
+    "contracts/schemas/common/audit-event.json",
+    "contracts/events/domain-completion.v1.json",
+    "docs/308-COMPLETENESS-MATRIX-AND-REVERSE-COVERAGE-AUDIT-v1.0.md"
+  ],
+  "operations": [
+    {
+      "operation": "GROUP_WORKSPACE_CREATED",
+      "action": "org.group_workspace.created",
+      "targetType": "Organization",
+      "targetIdSource": "organizationId",
+      "requiredAfter": [
+        "organizationType",
+        "status",
+        "initialOwnerMembershipId",
+        "version"
+      ],
+      "sensitiveFieldsExcluded": [
+        "raw invitation token",
+        "email",
+        "credential",
+        "session",
+        "payment data"
+      ]
+    },
+    {
+      "operation": "MEMBER_INVITED",
+      "action": "org.member.invited",
+      "targetType": "OrgInvitation",
+      "targetIdSource": "invitationId",
+      "requiredAfter": [
+        "organizationId",
+        "inviteeSubjectId",
+        "inviterSubjectId",
+        "role",
+        "expiresAt",
+        "membershipVersion"
+      ],
+      "sensitiveFieldsExcluded": [
+        "raw invitation token",
+        "token digest",
+        "email",
+        "credential",
+        "session"
+      ]
+    },
+    {
+      "operation": "MEMBER_ADDED",
+      "action": "org.member.added",
+      "targetType": "OrgMembership",
+      "targetIdSource": "membershipId",
+      "requiredAfter": [
+        "organizationId",
+        "subjectId",
+        "role",
+        "status",
+        "membershipVersion",
+        "organizationVersion"
+      ],
+      "sensitiveFieldsExcluded": [
+        "raw invitation token",
+        "token digest",
+        "email",
+        "credential",
+        "session"
+      ]
+    },
+    {
+      "operation": "MEMBER_REMOVED",
+      "action": "org.member.removed",
+      "targetType": "OrgMembership",
+      "targetIdSource": "membershipId",
+      "requiredBefore": [
+        "organizationId",
+        "subjectId",
+        "role",
+        "status",
+        "membershipVersion"
+      ],
+      "requiredAfter": [
+        "status",
+        "membershipVersion",
+        "organizationVersion"
+      ],
+      "sensitiveFieldsExcluded": [
+        "raw invitation token",
+        "token digest",
+        "email",
+        "credential",
+        "session"
+      ]
+    },
+    {
+      "operation": "MEMBER_LEFT",
+      "action": "org.member.left",
+      "targetType": "OrgMembership",
+      "targetIdSource": "membershipId",
+      "requiredBefore": [
+        "organizationId",
+        "subjectId",
+        "role",
+        "status",
+        "membershipVersion"
+      ],
+      "requiredAfter": [
+        "status",
+        "membershipVersion",
+        "organizationVersion"
+      ],
+      "sensitiveFieldsExcluded": [
+        "raw invitation token",
+        "token digest",
+        "email",
+        "credential",
+        "session"
+      ]
+    },
+    {
+      "operation": "MEMBER_ROLE_CHANGED",
+      "action": "org.member.role_changed",
+      "targetType": "OrgMembership",
+      "targetIdSource": "membershipId",
+      "requiredBefore": [
+        "organizationId",
+        "subjectId",
+        "role",
+        "membershipVersion"
+      ],
+      "requiredAfter": [
+        "role",
+        "membershipVersion",
+        "organizationVersion"
+      ],
+      "sensitiveFieldsExcluded": [
+        "raw invitation token",
+        "token digest",
+        "email",
+        "credential",
+        "session"
+      ]
+    },
+    {
+      "operation": "MEMBER_SUSPENDED",
+      "action": "org.member.suspended",
+      "targetType": "OrgMembership",
+      "targetIdSource": "membershipId",
+      "requiredBefore": [
+        "organizationId",
+        "subjectId",
+        "role",
+        "status",
+        "membershipVersion"
+      ],
+      "requiredAfter": [
+        "status",
+        "membershipVersion",
+        "organizationVersion"
+      ],
+      "sensitiveFieldsExcluded": [
+        "raw invitation token",
+        "token digest",
+        "email",
+        "credential",
+        "session"
+      ]
+    },
+    {
+      "operation": "MEMBER_REINSTATED",
+      "action": "org.member.reinstated",
+      "targetType": "OrgMembership",
+      "targetIdSource": "membershipId",
+      "requiredBefore": [
+        "organizationId",
+        "subjectId",
+        "role",
+        "status",
+        "membershipVersion"
+      ],
+      "requiredAfter": [
+        "status",
+        "membershipVersion",
+        "organizationVersion"
+      ],
+      "sensitiveFieldsExcluded": [
+        "raw invitation token",
+        "token digest",
+        "email",
+        "credential",
+        "session"
+      ]
+    },
+    {
+      "operation": "INVITATION_REVOKED",
+      "action": "org.invitation.revoked",
+      "targetType": "OrgInvitation",
+      "targetIdSource": "invitationId",
+      "requiredBefore": [
+        "organizationId",
+        "inviteeSubjectId",
+        "inviterSubjectId",
+        "role",
+        "status",
+        "version"
+      ],
+      "requiredAfter": [
+        "status",
+        "version"
+      ],
+      "sensitiveFieldsExcluded": [
+        "raw invitation token",
+        "token digest",
+        "email",
+        "credential",
+        "session"
+      ]
+    }
+  ],
+  "eventEnvelope": {
+    "fields": {
+      "eventId": "Generated by W08 and persisted in an immutable operation receipt in the same W08 transaction as the mutation; never accepted from client input.",
+      "actor": "Constructed by W06 from the authenticated private W01 transport principal; never accepted from request body.",
+      "requestId": "Forwarded by W01 from its server-generated request context.",
+      "traceId": "Forwarded by W01 correlation context.",
+      "action": "One fixed action from operations[].action; not a caller-selected arbitrary string.",
+      "targetType": "Fixed for each operation.",
+      "targetId": "Read from W08-owned mutation receipt.",
+      "before": "Sanitized immutable pre-mutation snapshot from W08-owned receipt.",
+      "after": "Sanitized immutable post-mutation snapshot from W08-owned receipt.",
+      "occurredAt": "Set by W08 at successful transaction commit and persisted in the same receipt."
+    },
+    "additionalProperties": false
+  },
+  "candidateTransport": {
+    "method": "POST",
+    "internalPath": "/internal/audit-events/org-membership-operation",
+    "caller": "W01 only through existing W01_MODERATION/W06_MODERATION Service Binding",
+    "callee": "W06",
+    "binding": "W06_MODERATION",
+    "publicExposure": false,
+    "requiredTrustedHeaders": [
+      "X-LuckRead-Caller=W01",
+      "X-LuckRead-Transport-Version=1.0",
+      "X-LuckRead-Principal-User-Id",
+      "X-LuckRead-Principal-Layer",
+      "X-LuckRead-Request-Id",
+      "X-LuckRead-Correlation-Id"
+    ],
+    "response": [
+      "eventId",
+      "action",
+      "targetType",
+      "targetId",
+      "replayed"
+    ],
+    "successStatuses": [
+      200,
+      201
+    ],
+    "replayConflictStatus": 409,
+    "unavailableStatus": 503
+  },
+  "crossDatabaseRetryProtocol": {
+    "stateAuthority": "W08 owns the organization/membership mutation and persists a durable immutable idempotency/audit receipt in the same transaction as state change.",
+    "auditAuthority": "W09 owns canonical append-only AuditEvent schema; W06 exposes the existing fixed-operation audit facade and uses W09's append-only SQL policy.",
+    "sequence": [
+      "W01 resolves the W02-authenticated principal and obtains W08 authorization for the exact organization/resource operation.",
+      "W01 sends the fixed mutation command to W08; W08 revalidates the W02 session, enforces the local membership/last-Owner/version invariants, and atomically commits the mutation plus immutable receipt.",
+      "W01 submits only the W08 receipt's fixed action, target and before/after snapshot to the proposed W06 route using the existing W06_MODERATION binding.",
+      "W06 derives actor identity from trusted W01 headers, constructs the immutable AuditEvent and writes via the W09-owned append-only store.",
+      "W01 validates the exact eventId/action/target response and returns mutation success only after W06 returns 200 exact replay or 201 newly persisted.",
+      "If W06 is unavailable or the W01 request is interrupted after W08 commit, W01 returns 503; the client retries the same Idempotency-Key, W08 replays the exact persisted receipt and W06 confirms or creates the same eventId. Changed payload under the same key conflicts."
+    ],
+    "atomicity": "No distributed transaction is claimed across W08 D1-01 and W09 D1-03. The guarantee is W08 atomic state+receipt plus W01 exact-idempotent audit replay; acceptance requires fault-injection tests for every interruption window.",
+    "backgroundRecovery": "No new Queue, Worker, Service Binding or background consumer is proposed. Automatic repair without a client retry is not yet proven; if the contract requires autonomous repair, a separately admitted reuse of an existing W10 path must be identified before implementation."
+  },
+  "boundaries": [
+    "W09 remains canonical AuditEvent schema owner and append-only persistence authority.",
+    "W06 is only the existing audit facade/caller boundary; it does not become a competing canonical audit writer.",
+    "W01 orchestrates using existing W08_CREATOR and W06_MODERATION bindings; no new Service Binding.",
+    "W08 does not call W06 or W09 directly and does not write AuditEvent rows itself.",
+    "No raw invite token, token digest, email, credential, session secret, payment data or unrelated personal data in audit payloads.",
+    "No production DDL, remote migration, Worker deployment or business-data import is authorized."
+  ],
+  "openQuestions": [
+    "W06 governance owner must admit the fixed route, operation enum, event action vocabulary, DTO validation and exact replay semantics.",
+    "W09 owner must confirm the canonical AuditEvent payload shape/retention handling and any event taxonomy requirements.",
+    "W01/W08 owners must approve the W08 mutation receipt and exact retry behavior.",
+    "The existing domain-completion event names org.member.added/removed/role_changed must be reconciled with the newly proposed audit action names; domain completion events are not silently redefined by this proposal.",
+    "Determine whether user-visible success may be returned after W06 is durably confirmed while autonomous recovery is absent; otherwise identify a pre-existing W10 retry path without adding topology."
+  ],
+  "note": "Proposal only. No canonical event contract or W06 route is added to production. docs/308 currently identifies organization member events as requiring a dedicated event contract."
+}
