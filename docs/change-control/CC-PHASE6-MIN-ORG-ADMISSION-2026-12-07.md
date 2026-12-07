@@ -311,3 +311,33 @@ Creator-level group seats may be representable as a GROUP_SEAT Grant with `owner
 
 **Disposition:** GROUP_SEAT source support is **PARTIAL**; creator-scope seat runtime is **NOT VERIFIED**; platform GLOBAL access is **BLOCKED by current evaluator**; full group-seat lifecycle is **MISSING**. Do not begin production or enable payment based on the source discriminator alone.
 
+
+
+## 18. Canonical W08 authorization path — design decision recorded
+
+The ambiguity between the two W08 CASL surfaces has now been resolved by following the existing approved contract, not by creating a new evaluator.
+
+### Decision
+
+- Canonical ability builder: `workers/W08-creator/src/authorization.ts::createW08AbilityForRoles`, exported through `src/index.ts`. This is the preferred server-side entrypoint already specified by `CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md` and the W08 README.
+- Canonical production adapter to be refactored: `workers/W08-creator/src/authz/handler.ts::handlePermissionCheck`, which is the internal permission endpoint mounted by `src/worker.ts`.
+- W02 remains the only source of identity, account state, global RoleAssignment and L0-L8 facts. The handler must continue authenticating from the W02 session and resolving those authoritative global facts through the existing W02 authority.
+- W08 will additionally load active OrgMembership facts from its own Neon store, but only for the exact resource organization ID(s) required by the operation. Membership facts are a separate local authorization source; they must not be converted into W02 RoleAssignment or global role IDs.
+- The canonical ability builder will accept a distinct trusted membership-grant input (not client role claims), validate each membership's organization ID and status, and emit only registered `organization.*` scoped grants for that exact organization. Unknown role, inactive membership, mismatched organization, duplicate/conflicting membership, or absent membership fails closed.
+- Existing `authz/casl-policy.ts` and its callers must be migrated to the same canonical policy semantics or reduced to a compatibility adapter during one bounded migration. Two independent rule catalogs/evaluators must not remain as parallel authorities. Existing creator-application and scheduled-publish checks must retain their current behavior and tests through this refactor.
+
+### Evidence from current main
+
+- `src/worker.ts` mounts `handlePermissionCheck` at `POST /internal/authz/check-permission` and imports `evaluateCaslPermission` from `authz/casl-policy.ts` for other runtime checks.
+- `src/authz/handler.ts` resolves W02 identity and queries W02-owned account/RoleAssignment facts, then invokes `evaluateCaslPermission`; it currently does not load OrgMembership.
+- `src/authorization.ts` implements `createW08AbilityForRoles`, validating complete authoritative W02 RoleAssignment tuples against the canonical role/scope contract. `src/index.ts` exports this preferred entrypoint.
+- The W08 README and CC-1.1 explicitly name `createW08AbilityForRoles` as the preferred server entrypoint, while CC-1.1 says the original policy module slice alone does not declare a production integration.
+
+### Implementation boundary
+
+This is a technical design resolution only. It does not claim the runtime adapter has been refactored, does not register new canonical permission IDs or role grants, and does not authorize runtime implementation before entity/permission registry admission and exact-SHA validation. No W02 global role changes and no production DDL are allowed.
+
+- Canonical authorization path selection: **VERIFIED — CONTRACT-ALIGNED DESIGN RECORDED**.
+- Membership-backed ability input and adapter refactor: **MISSING — NOT IMPLEMENTED**.
+- Existing runtime behavior regression tests: **PENDING**.
+- Canonical `organization.*` local role grants: **PENDING REGISTRY ADMISSION**.
