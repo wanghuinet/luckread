@@ -21,6 +21,7 @@ const jobAudit = (jobOverrides = {}, runId = '101') => ({
     runId,
     jobs: [{
       jobId: '501',
+      checkRunId: '901',
       jobName: 'runtime',
       conclusion: 'success',
       logStatus: 'LOG_RECOVERED',
@@ -38,6 +39,7 @@ test('binds evidence to the exact successful job and checkout SHA in its source 
   assert.equal(record.claimSubstantiation, 'NOT_ASSESSED')
   assert.equal(record.migrationDisposition, 'QUARANTINED')
   assert.equal(record.matchedJob.jobId, '501')
+  assert.equal(record.matchedJob.matchedBy, 'JOB_ID')
 })
 
 test('rejects a checkId job that belongs to a different run', () => {
@@ -65,4 +67,18 @@ test('does not infer claim substantiation or promote records even when provenanc
 test('requires a valid registry, audit and repository', () => {
   assert.throws(() => buildEvidenceV1ClaimSubstantiationReport({}, jobAudit(), { repository }), /v1 evidence registry/)
   assert.throws(() => buildEvidenceV1ClaimSubstantiationReport(registry(), {}, { repository }), /job-log checkout provenance audit/)
+})
+
+test('matches a check-run id only to a job in the exact source run', () => {
+  const result = buildEvidenceV1ClaimSubstantiationReport(registry({ checkId: '901' }), jobAudit(), { repository })
+  assert.equal(result.records[0].provenanceStatus, 'SUCCESSFUL_CHECKOUT_PROVENANCE_MATCH')
+  assert.equal(result.records[0].registeredCheckIdKind, 'CHECK_RUN_ID')
+  assert.equal(result.records[0].matchedJob.matchedBy, 'CHECK_RUN_ID')
+})
+
+test('does not mistake the workflow run id for a job id', () => {
+  const result = buildEvidenceV1ClaimSubstantiationReport(registry({ checkId: '101' }), jobAudit(), { repository })
+  assert.equal(result.records[0].provenanceStatus, 'CHECK_ID_IS_WORKFLOW_RUN_ID')
+  assert.equal(result.records[0].registeredCheckIdKind, 'WORKFLOW_RUN_ID')
+  assert.equal(result.records[0].matchedJob, null)
 })
