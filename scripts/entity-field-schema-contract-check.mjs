@@ -16,6 +16,19 @@ for (const entity of contract.records ?? []) {
     for (const key of baseField) {
       if (field[key] === undefined) failures.push(`${entity.entityId}.${field.name ?? field.fieldId}: missing ${key}`);
     }
+    if (field.allowedValues !== undefined) {
+      if (field.type !== 'enum') failures.push(`${entity.entityId}.${field.name ?? field.fieldId}: allowedValues requires type 'enum'`);
+      if (!Array.isArray(field.allowedValues) || field.allowedValues.length === 0) {
+        failures.push(`${entity.entityId}.${field.name ?? field.fieldId}: allowedValues must be a non-empty array`);
+      } else {
+        if (field.allowedValues.some((value) => typeof value !== 'string' || value.length === 0)) {
+          failures.push(`${entity.entityId}.${field.name ?? field.fieldId}: allowedValues entries must be non-empty strings`);
+        }
+        if (new Set(field.allowedValues).size !== field.allowedValues.length) {
+          failures.push(`${entity.entityId}.${field.name ?? field.fieldId}: allowedValues must not contain duplicates`);
+        }
+      }
+    }
     if (field.status === 'VERIFIED') {
       for (const key of verifiedField) {
         if (field[key] === undefined) failures.push(`${entity.entityId}.${field.name ?? field.fieldId}: verified field missing ${key}`);
