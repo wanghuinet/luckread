@@ -6,7 +6,7 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import os from 'node:os'
 import path from 'node:path'
-import { buildEvidenceArtifactPayloadAudit, extractArtifactArchiveSafely } from './mapping-0-evidence-v1-artifact-payload-audit.mjs'
+import { buildEvidenceArtifactPayloadAudit, extractArtifactArchiveSafely, parseArtifactReferencesFromEvidenceNote } from './mapping-0-evidence-v1-artifact-payload-audit.mjs'
 
 const execFileAsync = promisify(execFile)
 
@@ -125,4 +125,68 @@ test('safe ZIP extractor rejects traversal and symbolic-link entries', async t =
     extractArtifactArchiveSafely(symlinkArchive, path.join(root, 'symlink')),
     /symlink or special ZIP entry/,
   )
+})
+
+test('recovers run-bound artifact IDs and SHA-256 hints from v1 evidence notes', async () => {
+  let downloads = 0
+  const note = `Read-only evidence. Artifact 9001 (sha256:${hash(archive)}).`
+  const audit = await buildEvidenceArtifactPayloadAudit(registry([
+    {
+      evidenceId: 'EVD-NOTE-ARTIFACT',
+      commitSha: 'a'.repeat(40),
+      sourceRef: 'https://github.com/wanghuinet/luckread/actions/runs/8001',
+      note,
+    },
+  ]), {
+    repository, token: 'test-token',
+    jsonRequest: async url => {
+      assert.ok(url.endsWith('/actions/artifacts/9001'))
+      return metadata
+    },
+    binaryRequest: async () => { downloads += 1; return archive },
+    extractor: async (_archive, destination) => {
+      await mkdir(destination)
+      await writeFile(path.join(destination, 'output.log'), 'verified output')
+    },
+  })
+  assert.equal(audit.referencedArtifactCount, 1)
+  assert.equal(audit.runOnlyReferenceCount, 0)
+  assert.equal(audit.noteArtifactReferenceCount, 1)
+  assert.equal(audit.noteDigestMismatchCount, 0)
+  assert.equal(audit.statusCounts.ARCHIVE_DIGEST_MATCH, 1)
+  assert.equal(audit.artifacts[0].evidenceRecords[0].referenceSource, 'RECORD_NOTE')
+  assert.equal(audit.artifacts[0].noteDigestMatches[0].matches, true)
+  assert.equal(downloads, 1)
+  assert.equal(audit.safeguards.v2EvidenceRecordsCreated, false)
+})
+
+test('keeps note digest conflicts visible without promoting artifact claims', async () => {
+  const wrongDigest = 'f'.repeat(64)
+  const audit = await buildEvidenceArtifactPayloadAudit(registry([
+    {
+      evidenceId: 'EVD-NOTE-DIGEST-MISMATCH',
+      commitSha: 'a'.repeat(40),
+      sourceRef: 'https://github.com/wanghuinet/luckread/actions/runs/8001',
+      note: `Artifact 9001, sha256:${wrongDigest}`,
+    },
+  ]), {
+    repository, token: 'test-token',
+    jsonRequest: async () => metadata,
+    binaryRequest: async () => archive,
+    extractor: async (_archive, destination) => {
+      await mkdir(destination)
+      await writeFile(path.join(destination, 'output.log'), 'verified output')
+    },
+  })
+  assert.equal(audit.statusCounts.ARCHIVE_DIGEST_MATCH, 1)
+  assert.equal(audit.noteDigestMismatchCount, 1)
+  assert.equal(audit.artifacts[0].noteDigestMatches[0].matches, false)
+  assert.equal(audit.artifacts[0].manifest.assessment.migrationDisposition, 'QUARANTINED')
+})
+
+test('parses only explicit numeric artifact references from evidence notes', () => {
+  assert.deepEqual(parseArtifactReferencesFromEvidenceNote(
+    'Artifact 9001 (sha256:' + 'a'.repeat(64) + '); unrelated artifact wording without an ID.',
+  ), [{ artifactId: '9001', sha256: 'a'.repeat(64) }])
+  assert.deepEqual(parseArtifactReferencesFromEvidenceNote('No artifact identifier is recorded.'), [])
 })

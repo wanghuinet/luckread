@@ -56,6 +56,19 @@ with zipfile.ZipFile(archive) as bundle:
             raise ValueError("ZIP entry size does not match its central directory")
 `
 
+export function parseArtifactReferencesFromEvidenceNote(note) {
+  if (typeof note !== 'string' || note.trim() === '') return []
+  const references = []
+  const pattern = /\bArtifact\s+(?:ID\s*)?(\d+)(?:\s*[\(\[,;]?\s*sha256\s*[:=]\s*([a-f0-9]{64})\s*[\)\]]?)?/gi
+  for (const match of note.matchAll(pattern)) {
+    references.push({
+      artifactId: match[1],
+      sha256: match[2]?.toLowerCase() ?? null,
+    })
+  }
+  return references
+}
+
 function createLimiter(limit) {
   let active = 0
   const waiting = []
@@ -115,21 +128,61 @@ export async function buildEvidenceArtifactPayloadAudit(registry, {
 
   const byArtifact = new Map()
   let runOnlyReferenceCount = 0
+  let noteArtifactReferenceCount = 0
   for (const record of registry.records) {
     const parsed = parseExternalReference(record.sourceRef, repository)
     if (parsed.kind !== 'ACTIONS_RUN') continue
-    if (!parsed.artifactId) { runOnlyReferenceCount += 1; continue }
-    const current = byArtifact.get(parsed.artifactId) ?? {
-      artifactId: parsed.artifactId,
-      runId: parsed.runId,
-      evidenceRecords: [],
+
+    const candidates = new Map()
+    if (parsed.artifactId) {
+      candidates.set(parsed.artifactId, {
+        referenceSource: 'SOURCE_REF',
+        noteSha256: null,
+      })
     }
-    if (current.runId !== parsed.runId) throw new Error(`artifact ${parsed.artifactId} is referenced by multiple workflow runs`)
-    current.evidenceRecords.push({
-      evidenceId: record.evidenceId,
-      registeredCommitSha: record.commitSha ?? null,
-    })
-    byArtifact.set(parsed.artifactId, current)
+    for (const noteReference of parseArtifactReferencesFromEvidenceNote(record.note)) {
+      const current = candidates.get(noteReference.artifactId)
+      candidates.set(noteReference.artifactId, {
+        referenceSource: current ? 'SOURCE_REF_AND_RECORD_NOTE' : 'RECORD_NOTE',
+        noteSha256: noteReference.sha256 ?? current?.noteSha256 ?? null,
+      })
+    }
+    if (candidates.size === 0) {
+      runOnlyReferenceCount += 1
+      continue
+    }
+
+    for (const [artifactId, reference] of candidates) {
+      if (reference.referenceSource.includes('RECORD_NOTE')) noteArtifactReferenceCount += 1
+      const current = byArtifact.get(artifactId) ?? {
+        artifactId,
+        runId: parsed.runId,
+        evidenceRecords: [],
+      }
+      if (current.runId !== parsed.runId) {
+        throw new Error(`artifact ${artifactId} is referenced by multiple workflow runs`)
+      }
+      const existing = current.evidenceRecords.find(item => item.evidenceId === record.evidenceId)
+      if (existing) {
+        if (reference.noteSha256 && existing.noteSha256 && reference.noteSha256 !== existing.noteSha256) {
+          existing.noteSha256Conflict = true
+        } else if (reference.noteSha256) {
+          existing.noteSha256 = reference.noteSha256
+        }
+        if (existing.referenceSource !== reference.referenceSource) {
+          existing.referenceSource = 'SOURCE_REF_AND_RECORD_NOTE'
+        }
+      } else {
+        current.evidenceRecords.push({
+          evidenceId: record.evidenceId,
+          registeredCommitSha: record.commitSha ?? null,
+          referenceSource: reference.referenceSource,
+          noteSha256: reference.noteSha256,
+          noteSha256Conflict: false,
+        })
+      }
+      byArtifact.set(artifactId, current)
+    }
   }
 
   const limit = createLimiter(concurrency)
@@ -144,17 +197,27 @@ export async function buildEvidenceArtifactPayloadAudit(registry, {
       runHeadSha,
       matches: typeof record.registeredCommitSha === 'string' && record.registeredCommitSha.toLowerCase() === runHeadSha,
     }))
+    const metadataSha256 = String(metadata.digest ?? '').replace(/^sha256:/, '').toLowerCase()
+    const noteDigestMatches = item.evidenceRecords.map(record => ({
+      evidenceId: record.evidenceId,
+      referenceSource: record.referenceSource,
+      noteSha256: record.noteSha256,
+      metadataSha256: /^[a-f0-9]{64}$/.test(metadataSha256) ? metadataSha256 : null,
+      matches: record.noteSha256Conflict ? false
+        : record.noteSha256 ? record.noteSha256 === metadataSha256
+          : null,
+    }))
     if (String(metadata.id) !== item.artifactId || actualRunId !== item.runId) {
-      return { ...item, status: 'ARTIFACT_IDENTITY_MISMATCH', actualRunId, runHeadSha, commitMatches }
+      return { ...item, status: 'ARTIFACT_IDENTITY_MISMATCH', actualRunId, runHeadSha, commitMatches, noteDigestMatches }
     }
-    if (metadata.expired === true) return { ...item, status: 'ARTIFACT_EXPIRED', actualRunId, runHeadSha, commitMatches }
+    if (metadata.expired === true) return { ...item, status: 'ARTIFACT_EXPIRED', actualRunId, runHeadSha, commitMatches, noteDigestMatches }
 
     const archiveUrl = metadata.archive_download_url
     let parsedArchiveUrl
     try { parsedArchiveUrl = new URL(archiveUrl) } catch { parsedArchiveUrl = null }
     if (!parsedArchiveUrl || parsedArchiveUrl.origin !== API_ROOT ||
         parsedArchiveUrl.pathname !== `/repos/${repository}/actions/artifacts/${item.artifactId}/zip`) {
-      return { ...item, status: 'ARCHIVE_URL_INVALID', actualRunId, runHeadSha, commitMatches }
+      return { ...item, status: 'ARCHIVE_URL_INVALID', actualRunId, runHeadSha, commitMatches, noteDigestMatches }
     }
 
     const workingDirectory = await mkdtemp(path.join(tmpdir(), 'luckread-evidence-artifact-'))
@@ -168,7 +231,7 @@ export async function buildEvidenceArtifactPayloadAudit(registry, {
       if (!/^[a-f0-9]{64}$/.test(expectedDigest)) throw new Error('artifact metadata digest is missing or invalid')
       const observedDigest = createHash('sha256').update(archive).digest('hex')
       if (observedDigest !== expectedDigest) {
-        return { ...item, status: 'ARCHIVE_DIGEST_MISMATCH', runHeadSha, commitMatches, expectedArchiveSha256: expectedDigest, observedArchiveSha256: observedDigest }
+        return { ...item, status: 'ARCHIVE_DIGEST_MISMATCH', runHeadSha, commitMatches, noteDigestMatches, expectedArchiveSha256: expectedDigest, observedArchiveSha256: observedDigest }
       }
       const archivePath = path.join(workingDirectory, 'artifact.zip')
       const extractedDirectory = path.join(workingDirectory, 'extracted')
@@ -186,10 +249,11 @@ export async function buildEvidenceArtifactPayloadAudit(registry, {
         status: manifest.artifact.archiveDigestMatches ? 'ARCHIVE_DIGEST_MATCH' : 'ARCHIVE_DIGEST_MISMATCH',
         runHeadSha,
         commitMatches,
+        noteDigestMatches,
         manifest,
       }
     } catch (error) {
-      return { ...item, status: 'RECOVERY_FAILED', runHeadSha, commitMatches, error: String(error?.message ?? error).slice(0, 500) }
+      return { ...item, status: 'RECOVERY_FAILED', runHeadSha, commitMatches, noteDigestMatches, error: String(error?.message ?? error).slice(0, 500) }
     } finally {
       await rm(workingDirectory, { recursive: true, force: true })
     }
@@ -204,10 +268,14 @@ export async function buildEvidenceArtifactPayloadAudit(registry, {
     sourceRegistryVersion: registry.version,
     referencedArtifactCount: byArtifact.size,
     runOnlyReferenceCount,
+    noteArtifactReferenceCount,
+    noteDigestMismatchCount: artifacts.reduce((count, item) => count + (item.noteDigestMatches ?? []).filter(match => match.matches === false).length, 0),
     statusCounts,
     artifacts,
     safeguards: {
       artifactPayloadsDownloaded: true,
+      artifactReferencesRecoveredFromRecordNotes: noteArtifactReferenceCount,
+      noteDigestsComparedWithGitHubMetadata: true,
       archiveDigestsVerified: artifacts.filter(item => item.status === 'ARCHIVE_DIGEST_MATCH').length,
       claimSubstantiation: 'NOT_ASSESSED',
       sourceCommitApplicability: 'NOT_ASSESSED',
