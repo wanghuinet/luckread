@@ -756,13 +756,12 @@ export default function PublicProfilePage({
               </button>
             ) : null}
             {viewerUserId !== (profile.identityId || profile.id) ? (
-              <button
+              <Link
                 className="main-tab rounded-full border border-light-border px-4 py-2 text-sm font-bold hover:bg-light-primary/10 dark:border-dark-border dark:hover:bg-dark-primary/10"
-                type="button"
-                onClick={() => setSafetyMessage('订阅入口将在会员功能接通后启用。')}
+                href={'/membership/' + encodeURIComponent(profile.identityId || profile.id)}
               >
                 订阅
-              </button>
+              </Link>
             ) : null}
             {mutualFollow ? <span className="rounded-full bg-main-sidebar-background px-3 py-2 text-xs font-bold text-light-secondary dark:text-dark-secondary">互相关注</span> : null}
           </div>
