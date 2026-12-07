@@ -116,6 +116,23 @@ function buildJobAuditIndex(jobAudit) {
   return index
 }
 
+function buildArtifactPayloadFileCandidates(artifacts) {
+  return artifacts.flatMap(artifact => {
+    if (artifact.status !== 'ARCHIVE_DIGEST_MATCH' || !artifact.manifest?.payload) return []
+    const files = Array.isArray(artifact.manifest.payload.files) ? artifact.manifest.payload.files : []
+    return files.map(file => ({
+      artifactId: artifact.artifactId,
+      runId: artifact.runId,
+      path: file.path ?? null,
+      sizeBytes: Number.isSafeInteger(file.sizeBytes) ? file.sizeBytes : null,
+      sha256: file.sha256 ?? null,
+      reviewOnly: true,
+      assertionMeaning: 'NOT_ASSESSED',
+      assertionEvidenceCreated: false,
+    }))
+  })
+}
+
 function classifyRecovery(record, claim, artifacts, jobAudits) {
   const exactJob = claim.checkoutCandidateStatus === 'EXACT_CHECK_ID_MATCH' && claim.matchedJob
   const uniqueCandidate = claim.checkoutCandidateStatus === 'UNIQUE_SUCCESSFUL_CHECKOUT_CANDIDATE'
@@ -266,6 +283,7 @@ export function buildEvidenceV1RecoveryReviewQueue({
       ambiguousJobCandidates: recovery.ambiguousJobCandidates,
       jobAudit: jobAudits,
       artifacts,
+      artifactPayloadFileCandidates: buildArtifactPayloadFileCandidates(artifacts),
       reasonCodes,
       humanReviewActions: buildHumanReviewActions(record, claim, artifacts, recovery, reasonCodes),
       reviewDisposition: 'QUARANTINED',
