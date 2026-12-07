@@ -112,7 +112,7 @@ test('uses the final repository checkout when a job checks out the repository mo
   const logRequest = async () => [
     checkoutLog(shaA),
     checkoutLog(shaB),
-  ].join('\\n')
+  ].join('\n')
   const audit = await buildEvidenceV1JobLogRecoveryAudit(makeRegistry([
     makeRecord('EVD-FINAL-CHECKOUT'),
   ]), { repository, token: 'test-token', jsonRequest, logRequest })
