@@ -200,7 +200,7 @@
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. On 2026-12-08 the project owner explicitly delegated bounded Phase 6 entity-registry and permission-catalog approval authority to the assistant; this resolves approver identification only. It does not automatically approve incomplete entity models or permission mappings. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, W08-local permission grant-source semantics, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, persistence migration admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Bounded registry approval authority is established; the OrgMembership ten-field contract proposal is approved. A separate W02 RoleAssignment / W08 OrgMembership / authenticated-session grant-source design is now recorded, but canonical permission catalog/schema/checker admission and runtime integration remain pending. Organization/OrgInvitation canonical IDs, legacy Organization schema, persistence migration admission, API/transport, W06/W09 audit route, autonomous retry, and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
