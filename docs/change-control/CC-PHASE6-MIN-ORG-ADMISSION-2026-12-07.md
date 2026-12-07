@@ -279,3 +279,35 @@ Rechecked against current `main@7abfc476aa6f39528b01be1e92b1388d0341457d`. This 
 - Production DDL / deployment: **NOT AUTHORIZED**.
 
 The next engineering task is a single focused authorization design decision within the already-approved boundary: make the W08 internal permission-check path consume trusted membership facts without accepting organizationId or role as caller authorization claims, and remove divergence between the two existing W08 CASL surfaces. Runtime coding remains gated by canonical registry admission and validation.
+
+
+## 17. W07 GROUP_SEAT and approved BOTH-scope reconciliation
+
+The product owner has approved both group membership purchase scopes: creator-level seats and platform-level seats. Rechecked W07 against current main.
+
+### 17.1 What exists
+
+- W07 `GrantSourceType` includes `GROUP_SEAT`; Grant records carry `ownerType` (`CREATOR|COMMUNITY|PLATFORM`), `ownerId`, `resourceScopeType` (`GLOBAL|CREATOR|CONTENT|COLLECTION`), `resourceScopeId`, beneficiary, source, lifecycle status, version and idempotency fields.
+- This proves the Grant persistence primitive can label a group-seat source. It does not prove a group product, seat inventory, seat allocation, occupancy uniqueness, transfer/reclaim, or organization-to-Grant lifecycle exists.
+
+### 17.2 Critical access mismatch
+
+Current `workers/W07-subscription-commerce/src/entitlement-grant-access-postgres.ts` rejects the approved platform scope in two places:
+
+- Its input type lists GLOBAL, but runtime validation accepts only CREATOR or CONTENT.
+- Returned grant rows are required to have `owner_type = 'CREATOR'`, so PLATFORM grants cannot pass the current access decision.
+
+Creator-level group seats may be representable as a GROUP_SEAT Grant with `ownerType=CREATOR`, the exact creator `ownerId`, and `resourceScopeType=CREATOR`; this still needs an actual seat allocation path and tests. Platform-level group seats require an explicit W07/W03 contract and implementation extension for `ownerType=PLATFORM` and `resourceScopeType=GLOBAL`, with exact scope validation and no creator/platform cross-use.
+
+### 17.3 Required BOTH-scope invariants before admission
+
+1. The order and immutable order-line snapshot identify `membershipScope=CREATOR|PLATFORM`; CREATOR scope records the exact creatorId.
+2. Seat inventory is bounded by purchased quantity. Allocation is transactional and concurrency-safe; a seat cannot be double-occupied.
+3. An active member occupancy is unique for a given purchased seat and organization; transfer/reclaim invalidates the previous occupancy before granting a new beneficiary.
+4. Each allocation creates/reconciles exactly one GROUP_SEAT Grant with beneficiary and scope derived from server-owned order/seat records, never client role or scope claims.
+5. CREATOR grants only satisfy the exact creator scope. PLATFORM grants only satisfy GLOBAL platform membership. Neither scope can satisfy the other.
+6. Refund, dispute, cancellation, expiry, suspension and revocation reconcile both seat occupancy and Grant state idempotently.
+7. W03 remains final access authority; W07 supplies verified Grant facts and does not independently bypass content policy.
+
+**Disposition:** GROUP_SEAT source support is **PARTIAL**; creator-scope seat runtime is **NOT VERIFIED**; platform GLOBAL access is **BLOCKED by current evaluator**; full group-seat lifecycle is **MISSING**. Do not begin production or enable payment based on the source discriminator alone.
+
