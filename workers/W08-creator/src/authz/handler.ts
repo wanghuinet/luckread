@@ -1,12 +1,20 @@
+import { subject as caslSubject } from '@casl/ability'
 import {
   AUTHZ_POLICY_VERSION,
-  evaluateCaslPermission,
   SUPPORTED_AUTHZ_SUBJECTS,
-  type CaslPermissionInput,
-  type LayerId,
-  type ScopedRoleAssignment,
 } from './casl-policy.js'
-import { resolvePermissionContextPostgres, type RoleAssignmentRow } from './role-layer.js'
+import {
+  resolveW08RoleAuthorizationFactsPostgres,
+  type RoleAssignmentRow,
+} from './role-layer.js'
+import { resolveOrgMembershipAuthorizationFactsPostgres } from './org-membership-layer.js'
+import {
+  createW08AbilityForRoles,
+  getW08PermissionDescriptor,
+  type AccountState,
+  type W08OrgMembershipAuthorizationFact,
+  type W08RoleAssignment,
+} from '../authorization.js'
 import { getW08PostgresPool, type W08RuntimeEnv } from '../neon/runtime.js'
 import type { Pool } from 'pg'
 
@@ -55,12 +63,27 @@ function deny(reasonCode: string, status = 200) {
   return json({ decision: 'DENY', reasonCode, policyVersion: AUTHZ_POLICY_VERSION }, status)
 }
 
+function accountStateForAuthorization(value: string): AccountState | null {
+  switch (value) {
+    case 'ACTIVE': return 'active'
+    case 'RESTRICTED': return 'restricted'
+    case 'FROZEN': return 'frozen'
+    case 'PENDING_VERIFICATION': return 'restricted'
+    default: return null
+  }
+}
+
+function canonicalResourceName(value: string): string {
+  return value
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .toLowerCase()
+}
+
 async function resolveSubjectFromW02Session(
   request: Request,
   env: Env,
 ): Promise<{ userId: string } | null | Response> {
-  // Browser cookies and native Bearer tokens are canonical session carriers.
-  // W08 forwards either to W02 and never interprets raw credentials itself.
   if (!request.headers.has('cookie') && !request.headers.has('authorization')) return null
   try {
     const headers = new Headers(request.headers)
@@ -87,10 +110,10 @@ async function resolveSubjectFromW02Session(
 }
 
 /**
- * Internal-only permission endpoint. Actor identity comes from a W02 session,
- * and current account/role/scope facts come from the selected Neon database in production. Callers cannot submit
- * subjectId, layer, account state, or scoped-role facts. Resource attributes
- * must be loaded server-side by the owning domain before this endpoint is used.
+ * Internal-only permission endpoint. W02 authenticates the session and owns
+ * RoleAssignment/global layer facts. W08 loads its own active local membership
+ * facts from Neon and evaluates both sources through one canonical ability.
+ * Caller-supplied subject, layer, role or membership claims are never trusted.
  */
 export async function handlePermissionCheck(
   request: Request,
@@ -118,20 +141,41 @@ export async function handlePermissionCheck(
     return deny('INVALID_AUTHORIZATION_REQUEST', 400)
   }
 
-  const action = body.action
+  const permissionName = body.action
   const resourceType = body.resourceType
-  const resourceAttributes = (body.resourceAttributes ?? {}) as Record<string, unknown>
+  const descriptor = getW08PermissionDescriptor(permissionName)
+  if (!descriptor || descriptor.resource !== canonicalResourceName(resourceType)) {
+    return deny('PERMISSION_RESOURCE_MISMATCH')
+  }
+
+  const resourceAttributes = { ...((body.resourceAttributes ?? {}) as Record<string, unknown>) }
+  if (
+    resourceAttributes.ownerId !== undefined &&
+    resourceAttributes.owner_id !== undefined &&
+    resourceAttributes.ownerId !== resourceAttributes.owner_id
+  ) {
+    return deny('AMBIGUOUS_RESOURCE_OWNERSHIP')
+  }
+  if (resourceAttributes.ownerId === undefined && typeof resourceAttributes.owner_id === 'string') {
+    resourceAttributes.ownerId = resourceAttributes.owner_id
+  }
+
   const actor = await resolveSubjectFromW02Session(request, env)
   if (actor instanceof Response) return actor
   const subjectId = actor?.userId ?? null
 
   try {
-    let context: { layer: LayerId; scopedRoleAssignments: ScopedRoleAssignment[] }
-    let accountState: string | null
-
+    let ability
+    let layer: string
     if (subjectId === null) {
-      context = { layer: 'L0', scopedRoleAssignments: [] }
-      accountState = null
+      layer = 'L0'
+      ability = createW08AbilityForRoles({
+        subjectId: null,
+        layer: 'L0',
+        accountState: 'anonymous',
+        mfaVerified: false,
+        roleAssignments: [],
+      })
     } else {
       const pool = (dependencies.getPostgresPool ?? getW08PostgresPool)(env)
       const account = (await pool.query<{ accountState: string }>(
@@ -139,31 +183,41 @@ export async function handlePermissionCheck(
         [subjectId],
       )).rows[0] ?? null
       if (!account) return deny('SUBJECT_NOT_FOUND')
+      const accountState = accountStateForAuthorization(account.accountState)
+      if (!accountState) return deny('ACCOUNT_STATE_DENY')
 
-      accountState = account.accountState
-      if (accountState === 'RESTRICTED' || accountState === 'FROZEN') {
-        context = { layer: 'L1', scopedRoleAssignments: [] }
-      } else if (accountState === 'ACTIVE' || accountState === 'PENDING_VERIFICATION') {
-        const resolved = await resolvePermissionContextPostgres(
-          async (sql, values) => (await pool.query(sql, values as never)).rows as RoleAssignmentRow[],
-          subjectId,
-        )
-        if (!resolved) return deny('LAYER_RESOLUTION_DENIED')
-        context = resolved
-      } else {
-        return deny('ACCOUNT_STATE_DENY')
-      }
+      const roleFacts = await resolveW08RoleAuthorizationFactsPostgres(
+        async (sql, values) => (await pool.query<RoleAssignmentRow>(sql, values as never)).rows,
+        subjectId,
+      )
+      if (!roleFacts) return deny('LAYER_RESOLUTION_DENIED')
+
+      const membershipFacts = await resolveOrgMembershipAuthorizationFactsPostgres(
+        async (sql, values) => (await pool.query<Record<string, unknown>>(sql, values as never)).rows,
+        subjectId,
+      )
+      if (!membershipFacts) return deny('ORG_MEMBERSHIP_RESOLUTION_DENIED', 503)
+
+      layer = roleFacts.layer
+      ability = createW08AbilityForRoles({
+        subjectId,
+        layer: roleFacts.layer,
+        accountState,
+        mfaVerified: false,
+        roleAssignments: roleFacts.roleAssignments as W08RoleAssignment[],
+        orgMemberships: membershipFacts as W08OrgMembershipAuthorizationFact[],
+      })
     }
 
-    const input: CaslPermissionInput = {
-      ...context,
-      subjectId,
-      accountState,
-      action,
+    const allowed = ability.can(descriptor.action, caslSubject(descriptor.resource, resourceAttributes))
+    return json({
+      decision: allowed ? 'ALLOW' : 'DENY',
+      reasonCode: allowed ? 'PERMISSION_GRANTED' : 'PERMISSION_DENIED',
+      policyVersion: AUTHZ_POLICY_VERSION,
+      layer,
+      action: permissionName,
       resourceType,
-      resourceAttributes,
-    }
-    return json(evaluateCaslPermission(input))
+    })
   } catch {
     return deny('AUTHORIZATION_INPUT_UNAVAILABLE', 503)
   }
