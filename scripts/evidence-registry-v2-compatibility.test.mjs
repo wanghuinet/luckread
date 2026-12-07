@@ -463,3 +463,22 @@ test('rejects fields outside the canonical v2 JSON Schema at every object level'
   assert.equal(assertion.valid, false)
   assert.ok(assertion.errors.some((error) => error.includes('assertionEvidence[0]: unsupported field debugOnly')))
 })
+
+test('enforces canonical JSON Schema types, formats and conditional requirements at runtime', () => {
+  const malformedRoot = validateEvidenceRegistryV2({
+    ...registry([baseRecord()]),
+    testedCommitSha: 'not-a-commit-sha',
+  })
+  assert.equal(malformedRoot.valid, false)
+  assert.ok(malformedRoot.errors.some((error) => error.includes('testedCommitSha')))
+
+  const malformedAssertion = baseRecord({ assertions: ['valid assertion', 42] })
+  const assertionResult = validateEvidenceRegistryV2(registry([malformedAssertion]))
+  assert.equal(assertionResult.valid, false)
+  assert.ok(assertionResult.errors.some((error) => error.includes('assertions[1]')))
+
+  const missingConditionalContext = baseRecord({ subjectType: 'FIELD', subjectContext: {} })
+  const conditionalResult = validateEvidenceRegistryV2(registry([missingConditionalContext]))
+  assert.equal(conditionalResult.valid, false)
+  assert.ok(conditionalResult.errors.some((error) => error.includes('entityId')))
+})

@@ -65,23 +65,67 @@ const evidenceRegistrySchema = JSON.parse(readFileSync(
   new URL('../contracts/evidence/mapping-0-evidence-registry.v2.schema.json', import.meta.url),
   'utf8'
 ))
-function validateNoAdditionalProperties(value, schema, label, errors) {
-  if (!schema || typeof schema !== 'object' || value === null || typeof value !== 'object') return
+function validateAgainstSchema(value, schema, label, errors) {
+  if (!schema || typeof schema !== 'object') return
+  const fail = (message) => errors.push(`${label}: ${message}`)
+  if (schema.type) {
+    const validType = schema.type === 'object'
+      ? value !== null && typeof value === 'object' && !Array.isArray(value)
+      : schema.type === 'array'
+        ? Array.isArray(value)
+        : schema.type === 'integer'
+          ? Number.isInteger(value)
+          : schema.type === 'number'
+            ? typeof value === 'number' && Number.isFinite(value)
+            : schema.type === 'string'
+              ? typeof value === 'string'
+              : schema.type === 'boolean'
+                ? typeof value === 'boolean'
+                : true
+    if (!validType) {
+      fail(`must be ${schema.type}`)
+      return
+    }
+  }
+  if (Object.hasOwn(schema, 'const') && value !== schema.const) fail(`must equal ${JSON.stringify(schema.const)}`)
+  if (Array.isArray(schema.enum) && !schema.enum.includes(value)) fail('must be an allowed enum value')
+  if (typeof value === 'string') {
+    if (schema.minLength !== undefined && value.length < schema.minLength) fail(`must contain at least ${schema.minLength} characters`)
+    if (schema.maxLength !== undefined && value.length > schema.maxLength) fail(`must contain at most ${schema.maxLength} characters`)
+    if (schema.pattern && !(new RegExp(schema.pattern)).test(value)) fail(`must match ${schema.pattern}`)
+    if (schema.format === 'date-time' && !isValidDateTime(value)) fail('must be a valid RFC3339 date-time')
+  }
+  if (typeof value === 'number') {
+    if (schema.minimum !== undefined && value < schema.minimum) fail(`must be >= ${schema.minimum}`)
+    if (schema.maximum !== undefined && value > schema.maximum) fail(`must be <= ${schema.maximum}`)
+  }
   if (Array.isArray(value)) {
+    if (schema.minItems !== undefined && value.length < schema.minItems) fail(`must contain at least ${schema.minItems} items`)
+    if (schema.maxItems !== undefined && value.length > schema.maxItems) fail(`must contain at most ${schema.maxItems} items`)
     if (schema.items) value.forEach((item, index) =>
-      validateNoAdditionalProperties(item, schema.items, `${label}[${index}]`, errors))
-    return
+      validateAgainstSchema(item, schema.items, `${label}[${index}]`, errors))
   }
-  const properties = schema.properties || {}
-  if (schema.additionalProperties === false) {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    for (const key of schema.required || []) {
+      if (!Object.hasOwn(value, key)) fail(`missing required field ${key}`)
+    }
+    const properties = schema.properties || {}
     for (const key of Object.keys(value)) {
-      if (!Object.hasOwn(properties, key)) errors.push(`${label}: unsupported field ${key}`)
+      if (Object.hasOwn(properties, key)) {
+        validateAgainstSchema(value[key], properties[key], `${label}.${key}`, errors)
+      } else if (schema.additionalProperties === false) {
+        fail(`unsupported field ${key}`)
+      } else if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
+        validateAgainstSchema(value[key], schema.additionalProperties, `${label}.${key}`, errors)
+      }
     }
   }
-  for (const [key, childSchema] of Object.entries(properties)) {
-    if (Object.hasOwn(value, key)) {
-      validateNoAdditionalProperties(value[key], childSchema, `${label}.${key}`, errors)
-    }
+  for (const child of schema.allOf || []) validateAgainstSchema(value, child, label, errors)
+  if (schema.if) {
+    const conditionErrors = []
+    validateAgainstSchema(value, schema.if, label, conditionErrors)
+    const branch = conditionErrors.length === 0 ? schema.then : schema.else
+    if (branch) validateAgainstSchema(value, branch, label, errors)
   }
 }
 function isValidDateTime(value) {
@@ -122,7 +166,7 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
     return { valid: false, errors: ['registry must be an object'] }
   }
-  validateNoAdditionalProperties(registry, evidenceRegistrySchema, 'registry', errors)
+  validateAgainstSchema(registry, evidenceRegistrySchema, 'registry', errors)
   if (registry.version !== '2.0') add('version must be 2.0')
   if (!['NOT_GREEN', 'GREEN'].includes(registry.status)) add('status is invalid')
   if (registry.sourceOfTruth !== 'docs/176-EVIDENCE-REGISTRY-ACCEPTANCE-TRACEABILITY-CONTRACT-v1.0.md') {
