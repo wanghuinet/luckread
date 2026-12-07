@@ -141,6 +141,17 @@ jobs:
       - name: Correlate evidence records to exact successful jobs
         run: |
           node scripts/mapping-0-evidence-v1-claim-substantiation.mjs > artifacts/current-head/1.1/evidence-claim-substantiation-precheck.json
+      - name: Assert evidence recovery remains read-only
+        run: |
+          git diff --exit-code HEAD -- contracts/evidence/mapping-0-evidence-registry.v1.json contracts/evidence/mapping-0-evidence-registry.v2.json contracts/persistence/persistence-identity-registry.v1.json
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs'
+          const v2 = JSON.parse(readFileSync('contracts/evidence/mapping-0-evidence-registry.v2.json', 'utf8'))
+          if (v2.status !== 'NOT_GREEN' || !Array.isArray(v2.records) || v2.records.length !== 0) {
+            throw new Error('Evidence recovery must leave the v2 registry empty and NOT_GREEN until explicit human approval.')
+          }
+          console.log('EVIDENCE_REGISTRY_READ_ONLY=PASS; v2Records=0; status=NOT_GREEN')
+          NODE
       - name: Cache boundary unit tests
         working-directory: workers/W01-payload
         run: pnpm exec vitest run --config ./vitest.cache.config.mts
