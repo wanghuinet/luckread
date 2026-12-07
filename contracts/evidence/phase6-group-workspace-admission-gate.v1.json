@@ -95,10 +95,52 @@
         "docs/change-control/CC-W02-W08-AUTHORIZATION-BOUNDARY-2026-10-12.md",
         "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md"
       ]
+    },
+    {
+      "id": "W08-CASL-LOCAL-ROLE-01",
+      "requirement": "Resolve and test one canonical W08 authorization path that loads the active OrgMembership role server-side for the exact organizationId; reject caller-supplied role/org context and fail closed on missing, stale, suspended or cross-organization membership.",
+      "status": "BLOCKED_TECHNICAL_DESIGN",
+      "evidenceRefs": [
+        "workers/W08-creator/src/authz/handler.ts",
+        "workers/W08-creator/src/authz/role-layer.ts",
+        "workers/W08-creator/src/authz/casl-policy.ts",
+        "workers/W08-creator/src/authorization.ts",
+        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md"
+      ]
+    },
+    {
+      "id": "W08-NEON-ORG-STORE-01",
+      "requirement": "Define the canonical W08 Store port and Neon/PostgreSQL persistence for Organization, OrgMembership and OrgInvitation, including tenant keys, uniqueness, last-active-Owner concurrency, invitation single-use CAS and audit transaction boundary; keep W02 User/RoleAssignment ownership external.",
+      "status": "PENDING_CANONICAL_SCHEMA",
+      "evidenceRefs": [
+        "workers/W08-creator/src/creator-store.ts",
+        "workers/W08-creator/src/neon/runtime.ts",
+        "workers/W08-creator/migrations/0001_creator_authorization.sql",
+        "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
+        "contracts/entity/phase6-group-workspace-entity-proposal.v1.json"
+      ]
     }
   ],
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "RECORDED means product decision is documented, not that technical admission is complete. No pending item may be promoted from source inspection alone."
+  "note": "Product-owner decisions B and W08-local-role authority are recorded. Technical authorization remains false: the canonical W08 CASL path, membership-backed policy, entity IDs/fields, Neon persistence, API binding, W09 audit integration, W07 seat lifecycle mapping, validators and governance review are not yet admitted.",
+  "technicalFindings": {
+    "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
+    "findings": [
+      "W08 src/authz/handler.ts resolves W02 identity and W08 account/RoleAssignment facts, but does not load OrgMembership.",
+      "W08 src/authz/role-layer.ts recognizes only W02 scoped mcn_admin/mcn_editor organization assignments and ip_principal assignments; it has no local Owner/Admin/Member membership resolver.",
+      "W08 src/authz/casl-policy.ts emits legacy org.* scoped rules for mcn_admin/mcn_editor. It does not emit organization.member.read/manage or organization.role.manage rules from local membership roles.",
+      "W08 src/authorization.ts is a second authorization implementation surface; its role-based context is built around W02 RoleAssignment tuples and aggregated organizationIds. The canonical production entrypoint must be explicitly selected and unified before local roles are integrated.",
+      "contracts/authz/permissions.json defines organization.member.read/manage and organization.role.manage at L4 and grants them to scoped mcn_admin; mcn_editor receives read only. Those global/scoped RoleAssignment grants cannot be reused as ordinary workspace membership grants.",
+      "W08 existing Neon store and migrations cover creator applications, creators and creator authorization audit only; no Organization, OrgMembership or OrgInvitation store methods/tables were found.",
+      "ENT-ORG-MEMBERSHIP is the only canonical catalog record and remains PROPOSED with an empty fields array. Organization and OrgInvitation IDs remain unassigned pending registry-owner decision."
+    ],
+    "nonGoals": [
+      "Do not add Owner/Admin/Member to W02 global layers or RoleAssignment.",
+      "Do not grant mcn_admin to a GROUP_WORKSPACE owner.",
+      "Do not create a second CASL evaluator or silently maintain divergent authorization paths.",
+      "Do not execute production DDL."
+    ]
+  }
 }
