@@ -173,7 +173,10 @@
         "scripts/entity-catalog-check.mjs",
         "docs/07-D1-04-CANDIDATE-ENTITY-DIFF-v1.0.md",
         "docs/05-D1-TOPOLOGY-CHANGE-CONTROL-AUDIT-v1.0.md",
-        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md"
+        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md",
+        "docs/42-P0-R4-FEATURE-ENTITY-PERSISTENCE-OWNERSHIP-GATE-v1.0.md",
+        "docs/174-CANONICAL-ID-ENTITY-REFERENCE-UNIQUENESS-CONTRACT-v1.0.md",
+        "docs/change-control/CC-MAPPING-0-AUTH-001-ENTITY-PERSISTENCE-REGISTRY-RECONCILIATION-2026-09-28.md"
       ]
     },
     {
@@ -184,7 +187,9 @@
         "contracts/authz/permissions.json",
         "contracts/authz/feature-action-permission-registry.v1.json",
         "contracts/authz/MON-012-gift-membership-permission-proposal.v1.json",
-        "docs/319-MON012-CANONICAL-CAPABILITY-MAPPING-ADMISSION-PACKET-v1.0.md"
+        "docs/319-MON012-CANONICAL-CAPABILITY-MAPPING-ADMISSION-PACKET-v1.0.md",
+        "docs/03-WORKER-BINDING-MAPPING-v1.0.md",
+        "docs/change-control/CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md"
       ]
     }
   ],
