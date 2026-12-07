@@ -118,5 +118,26 @@
     "No permission is inferred from L4 layer alone; explicit permission plus current membership, account state, resource scope and business-state checks are required.",
     "All unknown roles, unknown permissions, missing membership, stale version and cross-organization requests fail closed."
   ],
-  "note": "User-approved authority boundary; proposal remains non-canonical until registry/governance admission. No global mcn_admin grant is permitted for ordinary GROUP_WORKSPACE owners."
+  "note": "User-approved authority boundary; proposal remains non-canonical until registry/governance admission. No global mcn_admin grant is permitted for ordinary GROUP_WORKSPACE owners.",
+  "currentRuntimeConstraint": {
+    "canonicalAbilityBuilder": "workers/W08-creator/src/authorization.ts#createW08AbilityForRoles",
+    "verifiedCurrentBehavior": [
+      "It accepts W02 roleAssignments only; each roleId must exist in contracts/authz/layers.json and match the canonical roleAssignmentScopeMap.",
+      "Scoped organization grants are generated only from W02 organization-scoped RoleAssignment records.",
+      "It filters each scoped permission by comparing the assignment layer against permissions.json minLayer.",
+      "Owner/Admin/Member are not W02 layer roles and must not be inserted as fabricated RoleAssignment rows."
+    ],
+    "requiredPhase6Extension": "Add a separate trusted orgMemberships input to the same canonical ability builder (or a single canonical adapter immediately beneath it). W08 loads active OrgMembership records from its own D1-01 store for the exact requested organizationId; the resolver maps local role to explicitly approved organization-local permissions and exact organizationId conditions. Keep the existing W02 roleAssignments/global-layer path unchanged.",
+    "minLayerConflict": "Current organization.member.read/manage and organization.role.manage catalog entries declare minLayer L4 and are filtered against W02 scoped assignment layer. Registry owner must explicitly define how these permissions apply to W08-local membership grants; do not silently bypass minLayer or promote local roles into W02 L4.",
+    "defaultDeny": [
+      "missing or inactive membership",
+      "wrong organizationId",
+      "duplicate/conflicting local membership",
+      "unknown local role",
+      "unapproved permission mapping",
+      "stale organization version"
+    ],
+    "implementationStatus": "DESIGN_ONLY_NOT_IMPLEMENTED"
+  },
+  "roleMatrixSource": "Proposed local role map is not a W02 role-to-permission grant. It must be admitted as a distinct W08 OrgMembership authorization source in the canonical permission contract."
 }
