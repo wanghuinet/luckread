@@ -21,6 +21,8 @@ on:
       - 'scripts/mapping-0-evidence-artifact-recovery.test.mjs'
       - 'scripts/mapping-0-evidence-v1-artifact-payload-audit.mjs'
       - 'scripts/mapping-0-evidence-v1-artifact-payload-audit.test.mjs'
+      - 'scripts/mapping-0-evidence-v1-job-log-recovery-audit.mjs'
+      - 'scripts/mapping-0-evidence-v1-job-log-recovery-audit.test.mjs'
       - 'contracts/evidence/mapping-0-evidence-registry.v2.json'
       - 'contracts/persistence/persistence-identity-registry.v1.json'
       - 'scripts/contract-ci.mjs'
@@ -107,6 +109,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node scripts/mapping-0-evidence-v1-artifact-payload-audit.mjs > artifacts/current-head/1.1/evidence-artifact-payload-audit.json
+      - name: Recover historical evidence job checkout provenance
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node scripts/mapping-0-evidence-v1-job-log-recovery-audit.mjs > artifacts/current-head/1.1/evidence-job-log-recovery-audit.json
       - name: Cache boundary unit tests
         working-directory: workers/W01-payload
         run: pnpm exec vitest run --config ./vitest.cache.config.mts
