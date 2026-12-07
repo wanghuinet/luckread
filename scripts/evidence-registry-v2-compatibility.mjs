@@ -455,6 +455,8 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
       if (!Array.isArray(record.assertionEvidence) || record.assertionEvidence.length === 0) {
         add(`${label}: executable evidence requires assertionEvidence output references`)
       } else {
+        const assertionIds = new Set()
+        const evidenceDescriptions = []
         for (const [assertionIndex, assertion] of record.assertionEvidence.entries()) {
           const assertionLabel = `${label}: assertionEvidence[${assertionIndex}]`
           if (!assertion || typeof assertion !== 'object' || Array.isArray(assertion) ||
@@ -464,7 +466,29 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
               typeof assertion.outputRef !== 'string' || assertion.outputRef.trim() === '' ||
               !/^[0-9a-f]{64}$/.test(assertion.outputSha256 || '')) {
             add(`${assertionLabel} is incomplete or invalid`)
+            continue
           }
+          if (assertionIds.has(assertion.assertionId)) {
+            add(`${assertionLabel} duplicates assertionId ${assertion.assertionId}`)
+          }
+          assertionIds.add(assertion.assertionId)
+          evidenceDescriptions.push(assertion.description)
+        }
+        const declaredAssertions = Array.isArray(record.assertions) ? record.assertions : []
+        const counts = (values) => {
+          const result = new Map()
+          for (const value of values) {
+            if (typeof value !== 'string') continue
+            const key = value.trim()
+            result.set(key, (result.get(key) || 0) + 1)
+          }
+          return result
+        }
+        const declaredCounts = counts(declaredAssertions)
+        const evidenceCounts = counts(evidenceDescriptions)
+        if (declaredCounts.size !== evidenceCounts.size ||
+            [...declaredCounts].some(([key, count]) => evidenceCounts.get(key) !== count)) {
+          add(`${label}: assertionEvidence descriptions must exactly cover declared assertions`)
         }
       }
     }
