@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/evidence/phase6-group-workspace-admission-gate.v1.json",
+  "title": "Phase 6 Group Workspace Admission Gate",
+  "version": "1.0.0",
+  "entityProposal": "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
+  "apiProposal": "contracts/api/phase6-group-workspace-api-proposal.v1.json",
+  "requiredEvidence": [
+    {
+      "id": "PRODUCT-BOUNDARY-01",
+      "requirement": "Decision B and docs/304 amendment preserve enterprise verification while defining GROUP_WORKSPACE as non-legal-entity scope.",
+      "status": "RECORDED",
+      "evidenceRefs": [
+        "docs/change-control/CC-PHASE6-GROUP-WORKSPACE-PRODUCT-DECISION-2026-12-07.md",
+        "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md"
+      ]
+    },
+    {
+      "id": "ENTITY-FIELD-01",
+      "requirement": "Review and admit Organization, OrgMembership and OrgInvitation entity/field contracts; verify IDs and enum compatibility.",
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/entity-field-contract.v1.json"
+      ]
+    },
+    {
+      "id": "API-OPENAPI-01",
+      "requirement": "Review missing invitation accept/revoke and member self-leave operations; reuse existing OpenAPI organization operations without duplication.",
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/api/phase6-group-workspace-api-proposal.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/organization-members.v1.json"
+      ]
+    },
+    {
+      "id": "PERMISSION-01",
+      "requirement": "Select canonical org.* vs organization.* permission family and approve scoped Owner/Admin/Member grants.",
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "workers/W08-creator/README.md"
+      ]
+    },
+    {
+      "id": "PERSISTENCE-01",
+      "requirement": "Approve W08 D1-01 Neon persistence schema/migration candidate and tenant constraints; no production apply.",
+      "status": "PENDING",
+      "evidenceRefs": [
+        "workers/W08-creator/src/neon/runtime.ts",
+        "workers/W08-creator/src/creator-store.ts",
+        "contracts/alignment/database-entity-persistence-inventory.v1.json"
+      ]
+    },
+    {
+      "id": "AUDIT-01",
+      "requirement": "Bind organization mutations to W09 canonical append-only AuditEvent authority and W06 governance policy.",
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/schemas/common/audit-event.json",
+        "workers/W06-governance/src/audit-event-store-postgres.ts"
+      ]
+    },
+    {
+      "id": "SEAT-GRANT-01",
+      "requirement": "Verify W07 GROUP_SEAT lifecycle reuses order/Grant authority and exact creator/platform scope.",
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/entity/ENTITLEMENT-GRANT-ENTITY-CONTRACT.v1.json",
+        "workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts",
+        "workers/W07-subscription-commerce/src/entitlement-grant-access-postgres.ts"
+      ]
+    },
+    {
+      "id": "MAPPING-VALIDATION-01",
+      "requirement": "Run contract/API/Mapping 0/Evidence Registry validators on exact SHA; obtain explicit governance review before runtime authorization.",
+      "status": "PENDING",
+      "evidenceRefs": [
+        "contracts/alignment/cross-system-mapping.v1.json",
+        "contracts/capability/feature-entity-persistence-registry.v1.json",
+        "contracts/evidence/mapping-0-evidence-registry.v2.json"
+      ]
+    }
+  ],
+  "status": "BLOCKED_NOT_GREEN",
+  "implementationAuthorization": false,
+  "productionDdlAuthorization": false,
+  "note": "RECORDED means product decision is documented, not that technical admission is complete. No pending item may be promoted from source inspection alone."
+}
