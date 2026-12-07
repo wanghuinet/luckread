@@ -9,7 +9,9 @@
   "database": "existing Neon PostgreSQL D1-01 through existing W08 Hyperdrive",
   "sourceContracts": [
     "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
-    "docs/313-CREATOR-COMMERCIAL-ENTITLEMENT-PLATFORM-MASTER-EXECUTION-CONTRACT-v1.0.md"
+    "docs/313-CREATOR-COMMERCIAL-ENTITLEMENT-PLATFORM-MASTER-EXECUTION-CONTRACT-v1.0.md",
+    "contracts/enums/organization-state.json",
+    "docs/308-COMPLETENESS-MATRIX-AND-REVERSE-COVERAGE-AUDIT-v1.0.md"
   ],
   "entities": [
     {
@@ -124,7 +126,45 @@
         "Only the GROUP_WORKSPACE type discriminator uses organization.group_workspace.create; all legacy Organization type values retain their existing authorization and verification behavior."
       ],
       "candidateEntityName": "Organization",
-      "canonicalEntityId": null
+      "canonicalEntityId": null,
+      "lifecycleContract": {
+        "source": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2",
+        "canonicalStateEnum": "contracts/enums/organization-state.json",
+        "allowedStates": [
+          "DRAFT",
+          "PENDING_VERIFICATION",
+          "ACTIVE",
+          "RESTRICTED",
+          "SUSPENDED",
+          "DISSOLVED"
+        ],
+        "terminalStates": [
+          "DISSOLVED"
+        ],
+        "invariants": [
+          "DISSOLVED is terminal and irreversible.",
+          "Only GROUP_WORKSPACE may use the approved direct DRAFT-to-ACTIVE creation path; the existing shared state machine remains unchanged for all other organization types.",
+          "ENTERPRISE identity requires User.account_type=enterprise, an ACTIVE OrgMembership, and Organization.enterprise_verified=true; role names do not establish enterprise identity.",
+          "Enterprise variants retain DRAFT -> PENDING_VERIFICATION -> ACTIVE with privileged org.verify and approved enterprise evidence.",
+          "Organization restriction/suspension/reinstatement/dissolution follows the existing state machine; GROUP_WORKSPACE does not acquire legal-entity or enterprise capabilities."
+        ]
+      },
+      "enterpriseIdentityInvariant": {
+        "source": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#1",
+        "rule": "User.account_type=enterprise requires an ACTIVE OrgMembership and Organization.enterprise_verified=true.",
+        "nonInference": "Do not infer enterprise_verified from GROUP_WORKSPACE membership, Owner/Admin role, purchase, or a client-supplied flag.",
+        "persistenceNote": "The exact legacy physical column name, storage location and full Organization field inventory remain NOT VERIFIED; the proposal's camelCase field is a logical candidate, not proof of physical schema."
+      },
+      "relatedSharedAggregateEntities": {
+        "source": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.1",
+        "entities": [
+          "OrgTeam",
+          "OrgDepartment",
+          "OrgRoleAssignment",
+          "OrgBillingProfile"
+        ],
+        "phase6Boundary": "Do not recreate these entities or treat them as GROUP_WORKSPACE implementation prerequisites unless a concrete Phase 6 dependency requires them; preserve their existing shared-domain ownership and contracts."
+      }
     },
     {
       "entityId": "ENT-ORG-MEMBERSHIP",
@@ -386,7 +426,7 @@
     "Review OrgInvitation token delivery, token digest algorithm/rotation, expiry processing, replay/idempotency and privacy retention with the owning security/privacy contracts before canonical admission.",
     "Organization canonical entity ID remains unassigned until its complete shared legacy model is reconciled; OrgInvitation canonical entity ID remains unassigned until its model and identity-channel contract are complete."
   ],
-  "note": "Proposal only. The existing canonical ID ENT-ORG-MEMBERSHIP is reused; its shared role enum is the complete seven-value docs/304 vocabulary, while GROUP_WORKSPACE runtime accepts only owner/admin/member. Organization and OrgInvitation IDs remain null pending complete model and uniqueness review. Organization is a shared aggregate: GROUP_WORKSPACE adds a supported variant without narrowing existing serialized type values or changing enterprise_verified semantics. Exact legacy type literals and full pre-existing Organization fields have not been established by an authoritative schema/source and must be reconciled before migration. Fields and persistence remain PROPOSED and cannot be treated as approved schema or implementation evidence.",
+  "note": "Proposal only. The existing canonical ID ENT-ORG-MEMBERSHIP is reused; its shared role enum is the complete seven-value docs/304 vocabulary, while GROUP_WORKSPACE runtime accepts only owner/admin/member. Organization and OrgInvitation IDs remain null pending complete model and uniqueness review. Organization is a shared aggregate: GROUP_WORKSPACE adds a supported variant without narrowing existing serialized type values or changing enterprise_verified semantics. Exact legacy type literals and full pre-existing Organization fields have not been established by an authoritative schema/source and must be reconciled before migration. Fields and persistence remain PROPOSED and cannot be treated as approved schema or implementation evidence. Organization lifecycle values and enterprise identity invariant are now explicitly bound to docs/304 and contracts/enums/organization-state.json. This is logical contract reconciliation only; exact legacy Organization type literals and physical schema remain unverified.",
   "persistenceProposal": {
     "status": "PROPOSED_NOT_APPLIED",
     "database": "existing Neon PostgreSQL luckread / D1-01 via existing W08 Hyperdrive",
