@@ -138,7 +138,7 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
     if (!evidenceKinds.has(record.evidenceKind)) add(`${label}: unsupported evidenceKind`)
     if (!subjectTypes.has(record.subjectType)) add(`${label}: unsupported subjectType`)
     if (!shaPattern.test(record.commitSha || '')) add(`${label}: commitSha must be 40 lowercase hex chars`)
-    if (Number.isNaN(Date.parse(record.timestamp || ''))) add(`${label}: timestamp must be date-time`)
+    if (!isValidDateTime(record.timestamp)) add(`${label}: timestamp must be a valid RFC3339 date-time`)
     if (!results.has(record.result)) add(`${label}: result is invalid`)
     if (record.validUntil !== undefined) {
       if (!isValidDateTime(record.validUntil)) {

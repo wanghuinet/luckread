@@ -178,6 +178,15 @@ test('rejects expired ACTIVE/VERIFIED evidence and accepts explicit STALE status
   }), { valid: true, errors: [] })
 })
 
+test('rejects impossible RFC3339 evidence timestamp calendar dates', () => {
+  const record = baseRecord({ timestamp: '2026-02-31T00:00:00.000Z' })
+  const result = validateEvidenceRegistryV2(registry([record]), undefined, {
+    now: new Date('2026-12-06T00:00:00.000Z'),
+  })
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('timestamp must be a valid RFC3339 date-time')))
+})
+
 test('rejects impossible RFC3339 validUntil calendar dates', () => {
   const record = baseRecord({ validUntil: '2026-02-31T00:00:00.000Z' })
   const result = validateEvidenceRegistryV2(registry([record]), undefined, {
