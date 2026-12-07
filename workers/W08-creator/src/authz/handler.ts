@@ -193,7 +193,7 @@ export async function handlePermissionCheck(
       if (!roleFacts) return deny('LAYER_RESOLUTION_DENIED')
 
       const membershipFacts = await resolveOrgMembershipAuthorizationFactsPostgres(
-        async (sql, values) => (await pool.query<Record<string, unknown>>(sql, values as never)).rows,
+        async (sql, values) => pool.query<Record<string, unknown>>(sql, values as never),
         subjectId,
       )
       if (!membershipFacts) return deny('ORG_MEMBERSHIP_RESOLUTION_DENIED', 503)
