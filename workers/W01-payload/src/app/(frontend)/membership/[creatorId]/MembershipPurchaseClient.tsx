@@ -120,14 +120,15 @@ export default function MembershipPurchaseClient({ creatorId }: { creatorId: str
       return
     }
     const buyerMarketCode = market.trim().toUpperCase()
-    const selectedAmountMinor = plan.priceMode === 'FLEXIBLE'
-      ? parseMinor(flexibleAmounts[plan.planId] ?? '', plan.currency)
-      : undefined
-    if (plan.priceMode === 'FLEXIBLE' &&
-      (selectedAmountMinor === null || selectedAmountMinor < (plan.minimumPriceMinor ?? 1) ||
-       selectedAmountMinor > (plan.maximumPriceMinor ?? 2_147_483_647))) {
-      setError('请输入方案允许范围内的有效金额。')
-      return
+    let selectedAmountMinor: number | undefined
+    if (plan.priceMode === 'FLEXIBLE') {
+      const parsedAmount = parseMinor(flexibleAmounts[plan.planId] ?? '', plan.currency)
+      if (parsedAmount === null || parsedAmount < (plan.minimumPriceMinor ?? 1) ||
+          parsedAmount > (plan.maximumPriceMinor ?? 2_147_483_647)) {
+        setError('请输入方案允许范围内的有效金额。')
+        return
+      }
+      selectedAmountMinor = parsedAmount
     }
 
     setBusyPlanId(plan.planId)
