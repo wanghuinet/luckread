@@ -30,7 +30,7 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
     const parsed = parseExternalReference(record.sourceRef, repository)
     const runId = parsed.kind === 'ACTIONS_RUN' ? String(parsed.runId) : null
     const run = runId ? runsById.get(runId) : null
-    const checkId = typeof record.checkId === 'string' && /^\\d+$/.test(record.checkId) ? record.checkId : null
+    const checkId = typeof record.checkId === 'string' && /^\d+$/.test(record.checkId) ? record.checkId : null
     const job = run && checkId ? (run.jobs ?? []).find(item => String(item.jobId) === checkId) : null
     const registeredSha = normalizeSha(record.commitSha)
     const checkoutSha = normalizeSha(job?.checkoutEvidence?.finalCheckoutSha)
@@ -100,12 +100,12 @@ async function main() {
     readFile(registryPath, 'utf8').then(JSON.parse),
     readFile(jobAuditPath, 'utf8').then(JSON.parse),
   ])
-  process.stdout.write(JSON.stringify(buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { repository }), null, 2) + '\\n')
+  process.stdout.write(JSON.stringify(buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { repository }), null, 2) + '\n')
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main().catch(error => {
-    process.stderr.write(`${error.stack || error}\\n`)
+    process.stderr.write(`${error.stack || error}\n`)
     process.exitCode = 1
   })
 }
