@@ -87,12 +87,13 @@
     },
     {
       "id": "LOCAL-ROLE-AUTHORITY-01",
-      "requirement": "Approve W08 OrgMembership local role authority and W08 authorization/CASL integration; ensure no global mcn_admin grant is issued to ordinary workspace owners.",
-      "status": "PENDING",
+      "requirement": "User approved W08 OrgMembership local role authority and exact-organizationId W08 authorization/CASL integration; verify implementation and canonical scoped Owner/Admin/Member grants. Ordinary workspace owners must not receive global mcn_admin or platform Admin.",
+      "status": "USER_APPROVED_PENDING_TECHNICAL_VALIDATION",
       "evidenceRefs": [
         "contracts/authz/phase6-group-workspace-permission-proposal.v1.json",
         "workers/W08-creator/README.md",
-        "docs/change-control/CC-W02-W08-AUTHORIZATION-BOUNDARY-2026-10-12.md"
+        "docs/change-control/CC-W02-W08-AUTHORIZATION-BOUNDARY-2026-10-12.md",
+        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md"
       ]
     }
   ],
