@@ -85,15 +85,30 @@
       "status": "PROPOSED_FIXED_AUDIT_ROUTE",
       "principal": "Derived by W01 from the canonical W02-authenticated request; W06 reconstructs the actor from trusted W01 transport headers.",
       "eventContract": "contracts/events/PHASE6-GROUP-WORKSPACE-AUDIT-EVENT-PROPOSAL.v1.json",
-      "successRule": "W01 returns successful mutation response only after exact W06 200/201 response eventId/action/targetType/targetId matches the W08 immutable operation receipt."
+      "successRule": "W01 returns successful mutation response only after exact W06 200/201 response eventId/action/targetType/targetId matches the W08 immutable operation receipt.",
+      "permissionContext": {
+        "required": true,
+        "source": "W01 forwards only the exact ALLOW response context returned by W08 after validating the same W02-authenticated request.",
+        "mustBind": [
+          "decision=ALLOW",
+          "fixed permission for the requested organization operation",
+          "resourceType=organization",
+          "policyVersion returned by W08",
+          "subjectId equals W01's W02-derived userId",
+          "resource scope equals the exact organizationId in the W08 receipt"
+        ],
+        "noGlobalLayerEscalation": "The actor's W02 global layer is transport/audit metadata only. W06 must not infer local Owner/Admin rights from it or impose an unrelated moderation global-layer floor.",
+        "registryStatus": "Permission IDs and local-role grants remain pending canonical permission-registry admission."
+      }
     }
   ],
   "idempotencyAndFailure": {
     "W08MutationReceipt": "Persists request hash, operation key, stable eventId, target, before/after snapshots and response snapshot in the same transaction as the W08 state change. Exact same-key/same-payload requests replay this immutable result; same key with changed payload returns 409.",
-    "W06Event": "W06 uses its existing immutable event storage path and stable eventId; exact replay returns 200, conflicting immutable payload returns 409, persistence unavailable returns 503.",
+    "W06Event": "W06 uses its existing immutable event storage path and stable eventId; exact replay returns 200, conflicting immutable payload returns 409, persistence unavailable returns 503. W06 validates a distinct fixed organization-operation map using the W01-forwarded W08 ALLOW context and exact organizationId; the moderation-only global L6/L7 layer checks are not reused for local workspace roles.",
     "W01Response": "W01 returns success only after W06 durable confirmation; otherwise returns 503 and client retry with the same idempotency key resumes from the W08 stored receipt.",
     "DistributedAtomicity": "No cross-database transaction is claimed. Interruption/fault-injection coverage is mandatory.",
-    "AutonomousRecovery": "NOT_ESTABLISHED. W01/W06/W08 existing bindings do not themselves prove a background retry mechanism. Do not add Queue/Service Binding; resolve whether retry-on-client-replay suffices or admit an existing W10 path."
+    "AutonomousRecovery": "NOT_ESTABLISHED. W01/W06/W08 existing bindings do not themselves prove a background retry mechanism. Do not add Queue/Service Binding; resolve whether retry-on-client-replay suffices or admit an existing W10 path.",
+    "auditEvent": "W06 uses its existing immutable event storage path and stable eventId; exact replay returns 200, conflicting immutable payload returns 409, persistence unavailable returns 503."
   },
   "securityRequirements": [
     "Browser/app clients call only W01 public API; no client-to-W08 internal or W06 audit route.",
@@ -109,7 +124,8 @@
     "Extend existing W01-W08 transport contract with exact fixed mutation operations; do not make callW08Creator accept arbitrary paths.",
     "Extend existing W01-W06 moderation transport contract with the fixed org membership audit operation and exact allowlisted DTO.",
     "Update W06 runtime/client/tests only after W06 and W09 owners admit event semantics.",
-    "Add W08 receipt and OrgMembership schema only after entity and persistence owner admission."
+    "Add W08 receipt and OrgMembership schema only after entity and persistence owner admission.",
+    "Add a dedicated W06 fixed org-membership audit permission map that verifies W01-forwarded W08 ALLOW context and exact organizationId without applying global moderation layer floors."
   ],
   "note": "Proposal only. It reuses existing W01 W08_CREATOR, W01 W06_MODERATION and W08 W02_AUTH Service Bindings. It creates no new topology, runtime route, permission or AuditEvent writer."
 }
