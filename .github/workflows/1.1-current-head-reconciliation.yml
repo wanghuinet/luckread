@@ -17,6 +17,8 @@ on:
       - 'scripts/evidence-registry-v2-compatibility.mjs'
       - 'scripts/mapping-0-evidence-registry-admission.test.mjs'
       - 'scripts/evidence-registry-v2-compatibility.test.mjs'
+      - 'scripts/mapping-0-evidence-artifact-recovery.mjs'
+      - 'scripts/mapping-0-evidence-artifact-recovery.test.mjs'
       - 'contracts/evidence/mapping-0-evidence-registry.v2.json'
       - 'contracts/persistence/persistence-identity-registry.v1.json'
       - 'scripts/contract-ci.mjs'
