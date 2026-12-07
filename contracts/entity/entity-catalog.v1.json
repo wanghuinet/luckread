@@ -156,7 +156,11 @@
       "classification": "AUTHORIZATION",
       "status": "PROPOSED",
       "evidenceRefs": [
-        "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
+        "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md",
+        "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
+        "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
+        "contracts/enums/organization-member-state.json",
+        "contracts/entity/phase6-group-workspace-entity-proposal.v1.json"
       ]
     },
     {
