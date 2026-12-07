@@ -1,0 +1,68 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { buildEvidenceV1ClaimSubstantiationReport } from './mapping-0-evidence-v1-claim-substantiation.mjs'
+
+const sha = 'a'.repeat(40)
+const repository = 'wanghuinet/luckread'
+const registry = (overrides = {}) => ({
+  version: '1.0',
+  records: [{
+    evidenceId: 'EVD-1',
+    claimId: 'AUTH-001::RUNTIME',
+    sourceRef: 'https://github.com/wanghuinet/luckread/actions/runs/101/artifacts/201',
+    checkId: '501',
+    commitSha: sha,
+    ...overrides,
+  }],
+})
+const jobAudit = (jobOverrides = {}, runId = '101') => ({
+  mode: 'READ_ONLY_V1_JOB_LOG_CHECKOUT_PROVENANCE_AUDIT',
+  runs: [{
+    runId,
+    jobs: [{
+      jobId: '501',
+      jobName: 'runtime',
+      conclusion: 'success',
+      logStatus: 'LOG_RECOVERED',
+      logSha256: 'b'.repeat(64),
+      checkoutEvidence: { finalCheckoutSha: sha },
+      ...jobOverrides,
+    }],
+  }],
+})
+
+test('binds evidence to the exact successful job and checkout SHA in its source run', () => {
+  const result = buildEvidenceV1ClaimSubstantiationReport(registry(), jobAudit(), { repository })
+  const record = result.records[0]
+  assert.equal(record.provenanceStatus, 'SUCCESSFUL_CHECKOUT_PROVENANCE_MATCH')
+  assert.equal(record.claimSubstantiation, 'NOT_ASSESSED')
+  assert.equal(record.migrationDisposition, 'QUARANTINED')
+  assert.equal(record.matchedJob.jobId, '501')
+})
+
+test('rejects a checkId job that belongs to a different run', () => {
+  const result = buildEvidenceV1ClaimSubstantiationReport(registry(), jobAudit({}, '999'), { repository })
+  assert.equal(result.records[0].provenanceStatus, 'RUN_NOT_RECOVERED')
+})
+
+test('rejects unsuccessful jobs and checkout SHA mismatches', () => {
+  const failed = buildEvidenceV1ClaimSubstantiationReport(registry(), jobAudit({ conclusion: 'failure' }), { repository })
+  assert.equal(failed.records[0].provenanceStatus, 'JOB_NOT_SUCCESSFUL')
+  const mismatch = buildEvidenceV1ClaimSubstantiationReport(registry(), jobAudit({
+    checkoutEvidence: { finalCheckoutSha: 'c'.repeat(40) },
+  }), { repository })
+  assert.equal(mismatch.records[0].provenanceStatus, 'CHECKOUT_SHA_MISMATCH')
+})
+
+test('does not infer claim substantiation or promote records even when provenance matches', () => {
+  const result = buildEvidenceV1ClaimSubstantiationReport(registry(), jobAudit(), { repository })
+  assert.equal(result.claimSubstantiation, 'NOT_ASSESSED')
+  assert.equal(result.migrationDisposition, 'QUARANTINED')
+  assert.equal(result.safeguards.evidencePromoted, false)
+  assert.equal(result.safeguards.v2RegistryModified, false)
+})
+
+test('requires a valid registry, audit and repository', () => {
+  assert.throws(() => buildEvidenceV1ClaimSubstantiationReport({}, jobAudit(), { repository }), /v1 evidence registry/)
+  assert.throws(() => buildEvidenceV1ClaimSubstantiationReport(registry(), {}, { repository }), /job-log checkout provenance audit/)
+})
