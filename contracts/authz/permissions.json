@@ -47,6 +47,90 @@
           },
           "auditRequired": {
             "type": "boolean"
+          },
+          "grantSources": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "enforceMinLayer"
+                  ],
+                  "properties": {
+                    "source": {
+                      "const": "W02_ROLE_ASSIGNMENT"
+                    },
+                    "enforceMinLayer": {
+                      "const": true
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "organizationType",
+                    "roles",
+                    "membershipStatus",
+                    "scopeBinding"
+                  ],
+                  "properties": {
+                    "source": {
+                      "const": "W08_ORG_MEMBERSHIP"
+                    },
+                    "organizationType": {
+                      "const": "GROUP_WORKSPACE"
+                    },
+                    "roles": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "owner",
+                          "admin",
+                          "member"
+                        ]
+                      },
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    "membershipStatus": {
+                      "const": "ACTIVE"
+                    },
+                    "scopeBinding": {
+                      "const": "EXACT_RESOURCE_ORGANIZATION_ID"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "source",
+                    "requiresVerifiedSession",
+                    "subjectBinding"
+                  ],
+                  "properties": {
+                    "source": {
+                      "const": "W02_AUTHENTICATED_SESSION"
+                    },
+                    "requiresVerifiedSession": {
+                      "const": true
+                    },
+                    "subjectBinding": {
+                      "enum": [
+                        "AUTHENTICATED_SUBJECT",
+                        "INVITATION_INVITEE_SUBJECT"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            }
           }
         }
       }
@@ -787,19 +871,123 @@
       "scope": "organization"
     },
     {
+      "name": "organization.group_workspace.create",
+      "resource": "organization",
+      "action": "group_workspace_create",
+      "minLayer": "L2",
+      "scope": "own",
+      "auditRequired": true,
+      "grantSources": [
+        {
+          "source": "W02_AUTHENTICATED_SESSION",
+          "requiresVerifiedSession": true,
+          "subjectBinding": "AUTHENTICATED_SUBJECT"
+        }
+      ]
+    },
+    {
+      "name": "organization.invitation.accept.self",
+      "resource": "organization_invitation",
+      "action": "accept_self",
+      "minLayer": "L2",
+      "scope": "own",
+      "auditRequired": true,
+      "grantSources": [
+        {
+          "source": "W02_AUTHENTICATED_SESSION",
+          "requiresVerifiedSession": true,
+          "subjectBinding": "INVITATION_INVITEE_SUBJECT"
+        }
+      ]
+    },
+    {
+      "name": "organization.invitation.revoke",
+      "resource": "organization_invitation",
+      "action": "revoke",
+      "minLayer": "L2",
+      "scope": "organization",
+      "auditRequired": true,
+      "grantSources": [
+        {
+          "source": "W08_ORG_MEMBERSHIP",
+          "organizationType": "GROUP_WORKSPACE",
+          "roles": [
+            "owner",
+            "admin"
+          ],
+          "membershipStatus": "ACTIVE",
+          "scopeBinding": "EXACT_RESOURCE_ORGANIZATION_ID"
+        }
+      ]
+    },
+    {
+      "name": "organization.member.leave.self",
+      "resource": "organization_member",
+      "action": "leave_self",
+      "minLayer": "L2",
+      "scope": "own",
+      "auditRequired": true,
+      "grantSources": [
+        {
+          "source": "W08_ORG_MEMBERSHIP",
+          "organizationType": "GROUP_WORKSPACE",
+          "roles": [
+            "owner",
+            "admin",
+            "member"
+          ],
+          "membershipStatus": "ACTIVE",
+          "scopeBinding": "EXACT_RESOURCE_ORGANIZATION_ID"
+        }
+      ]
+    },
+    {
       "name": "organization.member.manage",
       "resource": "organization",
       "action": "member_manage",
       "minLayer": "L4",
       "scope": "organization",
-      "auditRequired": true
+      "auditRequired": true,
+      "grantSources": [
+        {
+          "source": "W02_ROLE_ASSIGNMENT",
+          "enforceMinLayer": true
+        },
+        {
+          "source": "W08_ORG_MEMBERSHIP",
+          "organizationType": "GROUP_WORKSPACE",
+          "roles": [
+            "owner",
+            "admin"
+          ],
+          "membershipStatus": "ACTIVE",
+          "scopeBinding": "EXACT_RESOURCE_ORGANIZATION_ID"
+        }
+      ]
     },
     {
       "name": "organization.member.read",
       "resource": "organization",
       "action": "member_read",
       "minLayer": "L4",
-      "scope": "organization"
+      "scope": "organization",
+      "grantSources": [
+        {
+          "source": "W02_ROLE_ASSIGNMENT",
+          "enforceMinLayer": true
+        },
+        {
+          "source": "W08_ORG_MEMBERSHIP",
+          "organizationType": "GROUP_WORKSPACE",
+          "roles": [
+            "owner",
+            "admin",
+            "member"
+          ],
+          "membershipStatus": "ACTIVE",
+          "scopeBinding": "EXACT_RESOURCE_ORGANIZATION_ID"
+        }
+      ]
     },
     {
       "name": "organization.role.manage",
@@ -807,7 +995,22 @@
       "action": "role_manage",
       "minLayer": "L4",
       "scope": "organization",
-      "auditRequired": true
+      "auditRequired": true,
+      "grantSources": [
+        {
+          "source": "W02_ROLE_ASSIGNMENT",
+          "enforceMinLayer": true
+        },
+        {
+          "source": "W08_ORG_MEMBERSHIP",
+          "organizationType": "GROUP_WORKSPACE",
+          "roles": [
+            "owner"
+          ],
+          "membershipStatus": "ACTIVE",
+          "scopeBinding": "EXACT_RESOURCE_ORGANIZATION_ID"
+        }
+      ]
     },
     {
       "name": "payment_method.read.self",
