@@ -233,3 +233,46 @@ ACTIVE → DISSOLVED（终态）
 - [ ] 「最后一个 owner 不可移除」约束已实现
 - [ ] 成员移除/角色变更触发 `organization_version` 递增
 - [ ] IP 转移与解散的前置校验已实现
+
+
+---
+
+## 7.1 Phase 6 amendment — Lightweight Group Workspace (2026-12-07)
+
+**Decision status:** PRODUCT-OWNER-APPROVED  
+**Scope:** Phase 6 group membership only. This amendment does not replace the enterprise identity, verification, billing, settlement, or IP ownership rules above.
+
+### 7.1.1 Organization type distinction
+
+Add `GROUP_WORKSPACE` as a distinct Organization type for the Phase 6 group-membership buyer workflow. It is a collaboration and seat-administration scope, **not a legal entity**.
+
+- An authenticated individual may create a `GROUP_WORKSPACE` and becomes its initial `owner`.
+- A `GROUP_WORKSPACE` does not require business-license, enterprise real-name, or corporate-bank verification merely to be created, become active, invite members, purchase group seats, or allocate purchased seats.
+- The workspace must still satisfy account security, abuse prevention, sanctions/legal restrictions, payment-provider checks applicable to the payer and transaction, and platform risk controls. This is not a waiver of transaction-level KYC/AML or sanctions obligations where law/payment providers require them.
+- A `GROUP_WORKSPACE` is not an Enterprise Organization and cannot be used to assert `User.account_type = enterprise`, represent a legal person, own IP/RightsHolder assets, use an organization wallet, receive creator payouts, issue invoices as a legal entity, or access enterprise-only settlement/billing features.
+- A Group Workspace may administer only the group seats and associated group entitlements purchased for it. It does not confer platform-wide or creator-wide access beyond the exact product scope purchased.
+- The seat purchaser / payer and merchant-of-record or seller-of-record remain governed by the existing commerce and payment contracts. The workspace is the seat-administration scope; it does not automatically become the legal payer or seller.
+
+### 7.1.2 Verification and lifecycle
+
+For `GROUP_WORKSPACE`, the ordinary lifecycle is:
+
+```text
+DRAFT → ACTIVE → RESTRICTED / SUSPENDED → ACTIVE → DISSOLVED
+```
+
+- Creation requires an authenticated principal and successful authorization; creator becomes initial owner.
+- No enterprise verification transition is required for ordinary activation.
+- Platform risk/compliance administrators may restrict or suspend a workspace under existing governance controls.
+- Enterprise Organization types retain the original `DRAFT → PENDING_VERIFICATION → ACTIVE` lifecycle and mandatory verification rule without change.
+- `GROUP_WORKSPACE` dissolution must follow the existing safety constraints for open orders, active seats and unresolved entitlement lifecycle. Dissolution must not silently erase purchased access; seats must be transferred, expired, revoked or otherwise resolved under the group-seat and entitlement contracts.
+
+### 7.1.3 Scope boundary and compatibility
+
+- The existing rule `User.account_type = enterprise ⇒ active OrgMembership + enterprise_verified Organization` remains unchanged.
+- A user's membership in a `GROUP_WORKSPACE` does not change their account type and does not grant global roles.
+- Phase 6 supports both creator-level and platform-level group-seat products. Each order and seat must persist its exact owner/scope type and identifier; creator-level seats cannot grant platform-wide entitlement.
+- The minimum Phase 6 slice may implement only Organization(`GROUP_WORKSPACE`), OrgMembership, OrgInvitation, Owner/Admin roles and their required lifecycle. `OrgTeam`, `OrgDepartment`, enterprise billing profiles, MCN creator binding and IP principal features remain outside this slice.
+- All membership mutations remain organization-scoped, audited through the canonical W09 append-only AuditEvent path, and subject to last-active-Owner protection.
+
+This amendment is a product-scope exception for lightweight group-seat administration only. It does not relax enterprise verification for any Enterprise Organization.
