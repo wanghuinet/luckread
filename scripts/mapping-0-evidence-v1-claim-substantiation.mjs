@@ -40,6 +40,19 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
       : null
     const registeredSha = normalizeSha(record.commitSha)
     const checkoutSha = normalizeSha(job?.checkoutEvidence?.finalCheckoutSha)
+    const checkoutCandidates = !job && run && registeredSha
+      ? (run.jobs ?? []).filter(item =>
+          item.conclusion === 'success'
+          && item.logStatus === 'LOG_RECOVERED'
+          && normalizeSha(item.checkoutEvidence?.finalCheckoutSha) === registeredSha)
+      : []
+    const checkoutCandidateStatus = job
+      ? 'EXACT_CHECK_ID_MATCH'
+      : checkoutCandidates.length === 1
+        ? 'UNIQUE_SUCCESSFUL_CHECKOUT_CANDIDATE'
+        : checkoutCandidates.length > 1
+          ? 'AMBIGUOUS_SUCCESSFUL_CHECKOUT_CANDIDATES'
+          : 'NO_SUCCESSFUL_CHECKOUT_CANDIDATE'
 
     let provenanceStatus = 'NOT_ASSESSED'
     if (!runId) provenanceStatus = 'SOURCE_REF_NOT_ACTIONS_RUN'
@@ -60,6 +73,15 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
       registeredCheckId: checkId,
       registeredCheckIdKind: !checkId ? 'MISSING_OR_INVALID' : checkIdIsRunId ? 'WORKFLOW_RUN_ID' : job ? matchedBy : 'UNMATCHED_JOB_OR_CHECK_RUN_ID',
       registeredCommitSha: registeredSha,
+      checkoutCandidateStatus,
+      checkoutCandidates: checkoutCandidates.map(candidate => ({
+        jobId: String(candidate.jobId),
+        checkRunId: candidate.checkRunId ?? null,
+        jobName: candidate.jobName ?? null,
+        conclusion: candidate.conclusion ?? null,
+        checkoutSha: normalizeSha(candidate.checkoutEvidence?.finalCheckoutSha),
+        logSha256: candidate.logSha256 ?? null,
+      })),
       matchedJob: job ? {
         jobId: String(job.jobId),
         checkRunId: job.checkRunId ?? null,
@@ -94,6 +116,7 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
       exactCheckIdBoundToSourceRun: true,
       workflowRunIdRejectedAsJobIdentity: true,
       checkRunIdsMatchedOnlyWithinSourceRun: true,
+      checkoutShaCandidateDiscoveryDoesNotBindOrPromote: true,
       successfulJobRequired: true,
       exactCheckoutShaRequired: true,
       assertionMeaningInferred: false,
