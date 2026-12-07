@@ -219,3 +219,27 @@ The four JSON proposals parse successfully at this checkpoint. This is syntax va
 **Remaining blocking authority decision:** confirm the proposed local-role model: W08 OrgMembership.role is the organization-local Owner/Admin/Member authority, W08 evaluates it through the existing authorization/CASL boundary using the exact organizationId, and ordinary workspace owners are never assigned global `mcn_admin` or platform Admin roles. This preserves W02 global RoleAssignment authority and avoids granting broad MCN privileges. The candidate permission namespace is `organization.*`; no permission catalog entries or grants have been changed.
 
 Until this local-role authority decision and canonical entity-ID/permission registry review are accepted, the branch remains admission-only. No runtime code, migration, PR, merge, deployment or production DDL has been created or authorized.
+
+
+## 15. Product-owner approval — organization-local role authority
+
+On 2026-12-07, the product owner explicitly approved the proposed authorization boundary:
+
+- W08 OrgMembership is the authority for organization-local Owner/Admin/Member roles.
+- W08 authorization/CASL must use a trusted, server-loaded membership row and bind every decision to the exact organizationId; caller-supplied role or organization context is not trusted.
+- W02 remains the authority for identity, sessions and global RoleAssignment.
+- Creating or owning a normal GROUP_WORKSPACE must never grant global mcn_admin or platform Admin.
+- Cross-organization access, missing/stale membership, unknown role/action and incomplete authorization context fail closed.
+
+This resolves the product-owner authorization decision. It does **not** mean the existing CASL implementation already supports local membership roles. Current W08 CASL context is assembled from W02 session plus existing scoped/global role-assignment resolution; the organization-local membership lookup and policy integration are still technical work. The existing candidate permission family remains `organization.*`, subject to canonical registry/governance validation; no canonical permission IDs or role grants have been written.
+
+### Updated disposition
+
+- Local-role product authority: **APPROVED / RECORDED**.
+- Technical CASL and W08 persistence integration: **PENDING**.
+- Canonical entity/API/permission/persistence/audit/seat mapping: **PENDING**.
+- Mapping 0 / Evidence Registry validators and governance review: **PENDING**.
+- Runtime implementation authorization: **FALSE / NOT GRANTED**.
+- Production DDL / deployment: **NOT AUTHORIZED**.
+
+The next step is a focused technical reconciliation of W08's existing CASL input/context and persistence boundaries, then exact-SHA contract validation. Do not reopen the product decision or grant global roles as a workaround.
