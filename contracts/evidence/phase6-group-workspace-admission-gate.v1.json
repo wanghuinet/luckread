@@ -128,8 +128,8 @@
     },
     {
       "id": "W08-CASL-LOCAL-ROLE-01",
-      "requirement": "Use the contract-preferred W08 authorization.ts createW08AbilityForRoles as the canonical ability builder. Extend its trusted server-side input with W08-loaded active OrgMembership facts bound one-to-one to exact organization IDs, keeping W02 RoleAssignment as the sole global identity/layer authority. Refactor the internal permission endpoint to delegate to this canonical ability; legacy authz/casl-policy.ts must not remain a divergent authorization engine. Test positive and negative membership scope cases. Current createW08AbilityForRoles only consumes W02 RoleAssignment rows from layers.json, and scoped grants are filtered by W02 assignment layer versus permission minLayer. Runtime must add a separate trusted W08 OrgMembership input and explicit canonical permission-source semantics; never fabricate W02 RoleAssignment rows or silently bypass L4.",
-      "status": "DESIGN_DECISION_RECORDED_IMPLEMENTATION_PENDING",
+      "requirement": "Use the contract-preferred W08 authorization.ts createW08AbilityForRoles as the canonical ability builder. Extend its trusted server-side input with W08-loaded active OrgMembership facts bound one-to-one to exact organization IDs, keeping W02 RoleAssignment as the sole global identity/layer authority. Refactor the internal permission endpoint to delegate to this canonical ability; legacy authz/casl-policy.ts must not remain a divergent authorization engine. Test positive and negative membership scope cases. Current createW08AbilityForRoles only consumes W02 RoleAssignment rows from layers.json, and scoped grants are filtered by W02 assignment layer versus permission minLayer. Runtime must add a separate trusted W08 OrgMembership input and explicit canonical permission-source semantics; never fabricate W02 RoleAssignment rows or silently bypass L4. A bounded decision now separates W02_ROLE_ASSIGNMENT (existing minLayer unchanged), W08_ORG_MEMBERSHIP (active exact-organization local roles, no synthetic layer), and W02_AUTHENTICATED_SESSION grants for create/accept-self. Canonical catalog schema/checker and runtime integration are still pending.",
+      "status": "DESIGN_DECISION_APPROVED_CATALOG_SCHEMA_AND_RUNTIME_VALIDATION_PENDING",
       "evidenceRefs": [
         "workers/W08-creator/src/authz/handler.ts",
         "workers/W08-creator/src/authz/role-layer.ts",
@@ -142,7 +142,8 @@
         "contracts/authz/permissions.json",
         "contracts/authz/layers.json",
         "contracts/authz/role-assignment-layer-resolution.v1.json",
-        "contracts/authz/phase6-group-workspace-permission-proposal.v1.json"
+        "contracts/authz/phase6-group-workspace-permission-proposal.v1.json",
+        "docs/change-control/CC-PHASE6-W08-LOCAL-PERMISSION-SOURCE-DECISION-2026-12-08.md"
       ]
     },
     {
@@ -183,8 +184,8 @@
     },
     {
       "id": "PERMISSION-OWNER-01",
-      "requirement": "The project owner explicitly delegated Phase 6 permission-catalog approval authority to the assistant for this bounded scope. This resolves approver identification only. Canonical permission entries/role mappings remain pending until W08-local OrgMembership grant-source semantics are specified without altering W02 global RoleAssignment/minLayer behavior and the permission proposal is reconciled.",
-      "status": "APPROVER_AUTHORITY_RESOLVED_PERMISSION_SOURCE_REVIEW_PENDING",
+      "requirement": "The project owner explicitly delegated Phase 6 permission-catalog approval authority to the assistant for this bounded scope. This resolves approver identification only. Canonical permission entries/role mappings remain pending until W08-local OrgMembership grant-source semantics are specified without altering W02 global RoleAssignment/minLayer behavior and the permission proposal is reconciled. The source-separation design and exact local role matrix are recorded; canonical permission entries and grant-source schema remain pending until validator/checker updates can enforce the model.",
+      "status": "APPROVER_AUTHORITY_RESOLVED_PERMISSION_SOURCE_DECISION_RECORDED_CATALOG_SCHEMA_VALIDATION_PENDING",
       "evidenceRefs": [
         "contracts/authz/permissions.json",
         "contracts/authz/feature-action-permission-registry.v1.json",
@@ -193,14 +194,15 @@
         "docs/03-WORKER-BINDING-MAPPING-v1.0.md",
         "docs/change-control/CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md",
         "docs/change-control/CC-PHASE6-REGISTRY-APPROVAL-DELEGATION-2026-12-08.md",
-        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md"
+        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md",
+        "docs/change-control/CC-PHASE6-W08-LOCAL-PERMISSION-SOURCE-DECISION-2026-12-08.md"
       ]
     }
   ],
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Bounded registry approval authority is established; the OrgMembership ten-field contract proposal is approved. A separate W02 RoleAssignment / W08 OrgMembership / authenticated-session grant-source design is now recorded, but canonical permission catalog/schema/checker admission and runtime integration remain pending. Organization/OrgInvitation canonical IDs, legacy Organization schema, persistence migration admission, API/transport, W06/W09 audit route, autonomous retry, and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Bounded registry approval authority is established and the OrgMembership ten-field contract proposal is approved. W02 global RoleAssignment, W08 local OrgMembership and authenticated-session permission sources are now explicitly separated in a design decision; canonical catalog/schema/checker admission and runtime integration remain pending. Organization/OrgInvitation canonical IDs, legacy Organization schema, persistence migration admission, API/transport, W06/W09 audit route, autonomous retry and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
