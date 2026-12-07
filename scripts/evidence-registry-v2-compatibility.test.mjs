@@ -132,6 +132,13 @@ test('rejects duplicate evidence IDs and malformed commit hashes', () => {
   assert.ok(result.errors.some((error) => error.includes('duplicate evidenceId')))
   assert.ok(result.errors.some((error) => error.includes('commitSha')))
 })
+test('empty v2 evidence registry cannot be marked GREEN', () => {
+  assert.deepEqual(validateEvidenceRegistryV2(registry([])), { valid: true, errors: [] })
+  const result = validateEvidenceRegistryV2({ ...registry([]), status: 'GREEN' })
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('empty evidence registry cannot be GREEN')))
+})
+
 test('empty persistence identity registry remains explicitly NOT_GREEN', () => {
   assert.deepEqual(validatePersistenceIdentityRegistry(persistenceRegistry([])), { valid: true, errors: [] })
   assert.equal(validatePersistenceIdentityRegistry({ ...persistenceRegistry([]), status: 'GREEN' }).valid, false)
