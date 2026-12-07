@@ -9,6 +9,12 @@ function normalizeSha(value) {
   return typeof value === 'string' && /^[a-f0-9]{40}$/i.test(value) ? value.toLowerCase() : null
 }
 
+function extractDeclaredExecutionSha(note) {
+  if (typeof note !== 'string') return null
+  const match = note.match(/Exact execution source SHA is preserved as ([a-f0-9]{40})(?:[^a-f0-9]|$)/i)
+  return normalizeSha(match?.[1])
+}
+
 /**
  * Correlates each legacy record with its explicitly registered checkId and the
  * exact workflow run/job that owns it. A successful checkout match proves
@@ -39,7 +45,22 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
       ? (String(job.jobId) === checkId ? 'JOB_ID' : 'CHECK_RUN_ID')
       : null
     const registeredSha = normalizeSha(record.commitSha)
+    const declaredExecutionSha = extractDeclaredExecutionSha(record.note)
+    const expectedCheckoutSha = declaredExecutionSha ?? registeredSha
     const checkoutSha = normalizeSha(job?.checkoutEvidence?.finalCheckoutSha)
+    const checkoutCandidates = !job && run && expectedCheckoutSha
+      ? (run.jobs ?? []).filter(item =>
+          item.conclusion === 'success'
+          && item.logStatus === 'LOG_RECOVERED'
+          && normalizeSha(item.checkoutEvidence?.finalCheckoutSha) === expectedCheckoutSha)
+      : []
+    const checkoutCandidateStatus = job
+      ? 'EXACT_CHECK_ID_MATCH'
+      : checkoutCandidates.length === 1
+        ? 'UNIQUE_SUCCESSFUL_CHECKOUT_CANDIDATE'
+        : checkoutCandidates.length > 1
+          ? 'AMBIGUOUS_SUCCESSFUL_CHECKOUT_CANDIDATES'
+          : 'NO_SUCCESSFUL_CHECKOUT_CANDIDATE'
 
     let provenanceStatus = 'NOT_ASSESSED'
     if (!runId) provenanceStatus = 'SOURCE_REF_NOT_ACTIONS_RUN'
@@ -50,7 +71,7 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
     else if (job.logStatus !== 'LOG_RECOVERED') provenanceStatus = 'JOB_LOG_UNAVAILABLE'
     else if (job.conclusion !== 'success') provenanceStatus = 'JOB_NOT_SUCCESSFUL'
     else if (!checkoutSha) provenanceStatus = 'CHECKOUT_SHA_NOT_OBSERVED'
-    else if (!registeredSha || checkoutSha !== registeredSha) provenanceStatus = 'CHECKOUT_SHA_MISMATCH'
+    else if (!expectedCheckoutSha || checkoutSha !== expectedCheckoutSha) provenanceStatus = 'CHECKOUT_SHA_MISMATCH'
     else provenanceStatus = 'SUCCESSFUL_CHECKOUT_PROVENANCE_MATCH'
 
     return {
@@ -60,6 +81,18 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
       registeredCheckId: checkId,
       registeredCheckIdKind: !checkId ? 'MISSING_OR_INVALID' : checkIdIsRunId ? 'WORKFLOW_RUN_ID' : job ? matchedBy : 'UNMATCHED_JOB_OR_CHECK_RUN_ID',
       registeredCommitSha: registeredSha,
+      declaredExecutionSha,
+      expectedCheckoutSha,
+      checkoutShaBasis: declaredExecutionSha ? 'EXPLICIT_EVIDENCE_NOTE_EXECUTION_SHA' : 'REGISTERED_COMMIT_SHA_FALLBACK',
+      checkoutCandidateStatus,
+      checkoutCandidates: checkoutCandidates.map(candidate => ({
+        jobId: String(candidate.jobId),
+        checkRunId: candidate.checkRunId ?? null,
+        jobName: candidate.jobName ?? null,
+        conclusion: candidate.conclusion ?? null,
+        checkoutSha: normalizeSha(candidate.checkoutEvidence?.finalCheckoutSha),
+        logSha256: candidate.logSha256 ?? null,
+      })),
       matchedJob: job ? {
         jobId: String(job.jobId),
         checkRunId: job.checkRunId ?? null,
@@ -94,8 +127,10 @@ export function buildEvidenceV1ClaimSubstantiationReport(registry, jobAudit, { r
       exactCheckIdBoundToSourceRun: true,
       workflowRunIdRejectedAsJobIdentity: true,
       checkRunIdsMatchedOnlyWithinSourceRun: true,
+      checkoutShaCandidateDiscoveryDoesNotBindOrPromote: true,
       successfulJobRequired: true,
       exactCheckoutShaRequired: true,
+      explicitExecutionShaInEvidenceNoteTakesPrecedenceOverWorkflowCommitSha: true,
       assertionMeaningInferred: false,
       v1RegistryModified: false,
       v2RegistryModified: false,
