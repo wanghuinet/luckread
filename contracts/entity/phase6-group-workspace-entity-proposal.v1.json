@@ -166,6 +166,10 @@
           "allowedValues": [
             "owner",
             "admin",
+            "manager",
+            "editor",
+            "analyst",
+            "billing",
             "member"
           ],
           "lifecycle": "versioned",
@@ -230,10 +234,11 @@
         }
       ],
       "invariants": [
+        "The shared OrgMembership.role vocabulary remains exactly owner, admin, manager, editor, analyst, billing, member, preserving docs/304 §2.4 and the canonical entity-field contract; GROUP_WORKSPACE operations accept only owner, admin and member at the type-specific service boundary.",
         "One non-terminal membership row per organizationId/subjectId is enforced for INVITED, JOINED, ACTIVE and SUSPENDED; LEFT/REMOVED rows remain as history and a later reinvitation creates a new membership row.",
-        "A workspace must retain at least one ACTIVE Owner; last-Owner leave, removal, suspension or demotion is rejected transactionally.",
+        "A GROUP_WORKSPACE must retain at least one ACTIVE Owner; last-Owner leave, removal, suspension or demotion is rejected transactionally.",
         "The initial creator Owner is inserted in the same transaction as Organization creation; v1 invitation flow cannot invite an Owner or silently transfer ownership.",
-        "Membership role is organization-scoped and cannot create a W02 global RoleAssignment.",
+        "Membership role is organization-scoped and cannot create a W02 global RoleAssignment. The legacy docs/304 layer descriptions do not authorize GROUP_WORKSPACE local roles to create or elevate W02 L0-L8 grants.",
         "Membership does not imply paid seat entitlement; group seat purchase/allocation remains a separate W07 aggregate.",
         "Member lifecycle values exactly follow contracts/enums/organization-member-state.json."
       ],
@@ -375,13 +380,13 @@
     }
   ],
   "openQuestions": [
-    "Organization and OrgInvitation canonical entity IDs still require explicit entity-registry owner assignment; no IDs are inferred or invented.",
-    "Permission-registry owner must approve mapping the existing organization.* permissions to W08-local Owner/Admin/Member; W02 mcn_admin/mcn_editor grants remain unchanged.",
-    "Confirm whether Phase 6 v1 invitations target existing W02 subjects only; email-based invitations remain excluded until a separate credential/privacy/notification flow is admitted.",
+    "Read the authoritative persisted Organization type enum and complete legacy Organization field set before choosing migration CHECK values; docs' human-readable type labels must not be translated into guessed serialized enum literals.",
+    "Confirm Phase 6 v1 invitations target existing W02 subjects only; email-based invitations remain excluded until a separate credential/privacy/notification flow is admitted.",
     "Confirm final OpenAPI request/response DTOs for invitation creation and acceptance before binding the existing operations.",
-    "Read the authoritative persisted Organization type enum and complete legacy Organization field set before choosing migration CHECK values; docs' human-readable type labels must not be translated into guessed serialized enum literals."
+    "Review OrgInvitation token delivery, token digest algorithm/rotation, expiry processing, replay/idempotency and privacy retention with the owning security/privacy contracts before canonical admission.",
+    "Organization canonical entity ID remains unassigned until its complete shared legacy model is reconciled; OrgInvitation canonical entity ID remains unassigned until its model and identity-channel contract are complete."
   ],
-  "note": "Proposal only. The existing canonical ID ENT-ORG-MEMBERSHIP is reused; Organization and OrgInvitation IDs remain null pending registry-owner assignment. Organization is a shared aggregate: GROUP_WORKSPACE adds a supported variant without narrowing existing serialized type values or changing enterprise_verified semantics. Exact legacy type literals and full pre-existing Organization fields require source/schema reconciliation before migration. Fields and persistence remain PROPOSED and cannot be treated as approved schema or implementation evidence.",
+  "note": "Proposal only. The existing canonical ID ENT-ORG-MEMBERSHIP is reused; its shared role enum is the complete seven-value docs/304 vocabulary, while GROUP_WORKSPACE runtime accepts only owner/admin/member. Organization and OrgInvitation IDs remain null pending complete model and uniqueness review. Organization is a shared aggregate: GROUP_WORKSPACE adds a supported variant without narrowing existing serialized type values or changing enterprise_verified semantics. Exact legacy type literals and full pre-existing Organization fields have not been established by an authoritative schema/source and must be reconciled before migration. Fields and persistence remain PROPOSED and cannot be treated as approved schema or implementation evidence.",
   "persistenceProposal": {
     "status": "PROPOSED_NOT_APPLIED",
     "database": "existing Neon PostgreSQL luckread / D1-01 via existing W08 Hyperdrive",
@@ -463,5 +468,38 @@
       "No FK to W02 User/Identity/RoleAssignment or W07 commercial tables.",
       "No production DDL, remote migration, Worker deployment or business-data import is authorized."
     ]
+  },
+  "modelCompleteness": {
+    "organization": {
+      "status": "INCOMPLETE_LEGACY_SCHEMA_NOT_FOUND",
+      "knownFromCanonicalContract": [
+        "organizationId",
+        "type",
+        "name",
+        "status",
+        "enterprise_verified",
+        "created_by_subject_id",
+        "version",
+        "created_at",
+        "updated_at",
+        "dissolved_at"
+      ],
+      "note": "These are only currently proposed fields, not a complete authoritative inventory. Existing MCN/ENTERPRISE/TEAM/INSTITUTION serialized type literals and additional legacy fields have not been located in an authoritative physical/source schema. Do not mint canonical entity ID or admit persistence until full field inventory and exact type values are proven."
+    },
+    "orgMembership": {
+      "status": "FIELD_MODEL_RECONCILED_PROPOSAL",
+      "roleVocabulary": "owner/admin/manager/editor/analyst/billing/member",
+      "groupWorkspaceRoleSubset": [
+        "owner",
+        "admin",
+        "member"
+      ],
+      "canonicalEntityId": "ENT-ORG-MEMBERSHIP",
+      "implementationStatus": "NOT_IMPLEMENTED"
+    },
+    "orgInvitation": {
+      "status": "CANDIDATE_MODEL_NOT_YET_ADMITTED",
+      "note": "Candidate field set exists, but v1 invitation target policy (existing W02 subjects only vs other identity channel), token delivery/security lifecycle, and canonical uniqueness/ownership review remain open. No canonical ID assigned."
+    }
   }
 }
