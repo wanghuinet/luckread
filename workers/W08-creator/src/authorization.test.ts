@@ -671,3 +671,107 @@ describe('canonical role-to-permission mapping', () => {
 })
 
 })
+
+
+describe('W08 GROUP_WORKSPACE local membership authorization', () => {
+  const workspaceContext = (
+    role: 'owner' | 'admin' | 'member',
+    overrides: Partial<W08RoleAuthorizationContext> = {},
+  ): W08RoleAuthorizationContext => ({
+    subjectId: 'user-1',
+    layer: 'L3',
+    accountState: 'active',
+    mfaVerified: false,
+    roleAssignments: [
+      { roleId: 'user', scopeType: 'global', scopeId: null },
+      { roleId: 'verified_user', scopeType: 'global', scopeId: null },
+    ],
+    orgMemberships: [{
+      organizationId: 'workspace-1',
+      organizationType: 'GROUP_WORKSPACE',
+      subjectId: 'user-1',
+      role,
+      status: 'ACTIVE',
+    }],
+    ...overrides,
+  })
+
+  it('grants Owner only the catalogued local workspace permissions', () => {
+    const ability = createW08AbilityForRoles(workspaceContext('owner'))
+
+    expect(ability.can('member_read', resource('organization', { id: 'workspace-1' }))).toBe(true)
+    expect(ability.can('member_manage', resource('organization', { id: 'workspace-1' }))).toBe(true)
+    expect(ability.can('role_manage', resource('organization', { id: 'workspace-1' }))).toBe(true)
+    expect(ability.can('revoke', resource('organization_invitation', { organizationId: 'workspace-1' }))).toBe(true)
+    expect(ability.can('leave_self', resource('organization_member', { ownerId: 'user-1', organizationId: 'workspace-1' }))).toBe(true)
+    expect(ability.can('member_manage', resource('organization', { id: 'workspace-2' }))).toBe(false)
+    expect(ability.can('assign', 'role')).toBe(false)
+    expect(ability.can('manage', 'secret')).toBe(false)
+  })
+
+  it('limits Admin to member management and invitation revocation, not role management', () => {
+    const ability = createW08AbilityForRoles(workspaceContext('admin'))
+
+    expect(ability.can('member_read', resource('organization', { id: 'workspace-1' }))).toBe(true)
+    expect(ability.can('member_manage', resource('organization', { id: 'workspace-1' }))).toBe(true)
+    expect(ability.can('revoke', resource('organization_invitation', { organizationId: 'workspace-1' }))).toBe(true)
+    expect(ability.can('role_manage', resource('organization', { id: 'workspace-1' }))).toBe(false)
+  })
+
+  it('limits Member to reading and self-leaving', () => {
+    const ability = createW08AbilityForRoles(workspaceContext('member'))
+
+    expect(ability.can('member_read', resource('organization', { id: 'workspace-1' }))).toBe(true)
+    expect(ability.can('leave_self', resource('organization_member', { ownerId: 'user-1', organizationId: 'workspace-1' }))).toBe(true)
+    expect(ability.can('leave_self', resource('organization_member', { ownerId: 'user-2', organizationId: 'workspace-1' }))).toBe(false)
+    expect(ability.can('member_manage', resource('organization', { id: 'workspace-1' }))).toBe(false)
+    expect(ability.can('revoke', resource('organization_invitation', { organizationId: 'workspace-1' }))).toBe(false)
+    expect(ability.can('role_manage', resource('organization', { id: 'workspace-1' }))).toBe(false)
+  })
+
+  it('does not treat a local workspace role as a W02 global or scoped role', () => {
+    const ability = createW08AbilityForRoles(workspaceContext('owner', {
+      layer: 'L2',
+    }))
+
+    expect(ability.can('member_manage', resource('organization', { id: 'workspace-1' }))).toBe(true)
+    expect(ability.can('member_manage', resource('organization', { id: 'workspace-2' }))).toBe(false)
+    expect(ability.can('assign', 'role')).toBe(false)
+    expect(ability.can('manage', 'all')).toBe(false)
+  })
+
+  it.each([
+    { label: 'wrong subject', change: { subjectId: 'user-2' } },
+    { label: 'inactive membership', change: { status: 'SUSPENDED' } },
+    { label: 'non-workspace organization', change: { organizationType: 'ENTERPRISE' } },
+    { label: 'unknown local role', change: { role: 'manager' } },
+  ])('fails closed for $label membership facts', ({ change }) => {
+    const ability = createW08AbilityForRoles(workspaceContext('owner', {
+      orgMemberships: [{
+        organizationId: 'workspace-1',
+        organizationType: 'GROUP_WORKSPACE',
+        subjectId: 'user-1',
+        role: 'owner',
+        status: 'ACTIVE',
+        ...change,
+      }] as never,
+    }))
+
+    expect(ability.can('member_manage', resource('organization', { id: 'workspace-1' }))).toBe(false)
+  })
+
+  it('fails closed when duplicate active membership facts exist for one workspace', () => {
+    const membership = {
+      organizationId: 'workspace-1',
+      organizationType: 'GROUP_WORKSPACE' as const,
+      subjectId: 'user-1',
+      role: 'owner' as const,
+      status: 'ACTIVE' as const,
+    }
+    const ability = createW08AbilityForRoles(workspaceContext('owner', {
+      orgMemberships: [membership, { ...membership, role: 'member' }],
+    }))
+
+    expect(ability.can('member_manage', resource('organization', { id: 'workspace-1' }))).toBe(false)
+  })
+})
