@@ -17,7 +17,7 @@
     },
     {
       "id": "ENTITY-FIELD-01",
-      "requirement": "The existing ENT-ORG-MEMBERSHIP has a 10-field registry entry, but its record and fields remain PROPOSED. Organization and OrgInvitation have no canonical IDs; do not invent IDs. Preserve shared Organization variants and lifecycle; align membership status with organization-member-state.json. Admission requires registry-owner assignment and canonical field contracts for all required entities.",
+      "requirement": "The existing ENT-ORG-MEMBERSHIP has a 10-field registry entry, but its record and fields remain PROPOSED. Organization and OrgInvitation have no canonical IDs; do not invent IDs. Preserve shared Organization variants and lifecycle; align membership status with organization-member-state.json. Admission requires registry-owner assignment and canonical field contracts for all required entities. Exact serialized legacy Organization type literals and complete existing Organization field set must be recovered from authoritative source/schema before migration; human-readable labels are not enum proof.",
       "status": "PARTIAL_PROPOSAL_CAPTURED_IDS_PENDING",
       "evidenceRefs": [
         "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
@@ -50,7 +50,7 @@
     },
     {
       "id": "PERSISTENCE-01",
-      "requirement": "A W08 Neon D1-01 persistence proposal now records organizations, organization_memberships, organization_invitations and a subject-wide organization_version support table. It is proposal-only, migration identity/path remains unassigned, and no schema/runtime/production DDL is authorized.",
+      "requirement": "A W08 Neon D1-01 persistence proposal now records organizations, organization_memberships, organization_invitations and a subject-wide organization_version support table. It is proposal-only, migration identity/path remains unassigned, and no schema/runtime/production DDL is authorized. Existing Organization physical/source schema, exact legacy type values and enterprise_verified storage must be reconciled before selecting additive DDL.",
       "status": "PROPOSAL_RECORDED_NOT_ADMITTED",
       "evidenceRefs": [
         "contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json",
@@ -118,7 +118,7 @@
     },
     {
       "id": "W08-NEON-ORG-STORE-01",
-      "requirement": "W08 owns Organization/OrgMembership/OrgInvitation runtime facts through existing Neon D1-01 and Hyperdrive. OrgMembership's ten fields are registered as PROPOSED only; Organization and OrgInvitation IDs remain unassigned. The current creator-only W08 migration does not create org tables. A persistence shape is proposed but its source migration identity/path and owner-manifest admission are still missing. No runtime store/lookup or production DDL.",
+      "requirement": "W08 owns Organization/OrgMembership/OrgInvitation runtime facts through existing Neon D1-01 and Hyperdrive. OrgMembership's ten fields are registered as PROPOSED only; Organization and OrgInvitation IDs remain unassigned. The current creator-only W08 migration does not create org tables. A persistence shape is proposed but its source migration identity/path and owner-manifest admission are still missing. No runtime store/lookup or production DDL. The persistence proposal intentionally leaves migration identity/path unassigned until the W08 D1-01 owner inventory and migration manifest are admitted; legacy Organization enum/column reconciliation is required.",
       "status": "BLOCKED_CANONICAL_IDS_AND_MIGRATION_ADMISSION",
       "evidenceRefs": [
         "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
@@ -139,7 +139,7 @@
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains admission-only. The existing OrgMembership field registry now has a proposal-only field set; Organization/OrgInvitation canonical IDs, permission registry mapping, OpenAPI/DTO closure, W09 audit handoff and migration owner admission remain outstanding. implementationAuthorization and productionDdlAuthorization remain false.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. OrgMembership fields and W08 persistence shape are proposal-only. Organization and OrgInvitation IDs, exact legacy Organization serialized enum/schema, local permission grants, API/DTO binding, W09 audit admission, and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation, production DDL, remote migration, deployment or data import is authorized.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
