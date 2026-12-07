@@ -29,12 +29,15 @@
     },
     {
       "id": "API-OPENAPI-01",
-      "requirement": "Review missing invitation accept/revoke and member self-leave operations; reuse existing OpenAPI organization operations without duplication.",
+      "requirement": "Review missing invitation accept/revoke and member self-leave operations; reuse existing OpenAPI organization operations without duplication. W01 can reuse current W08_CREATOR and W06_MODERATION bindings, but the W01 W08 proxy allowlist and W01 W08 transport contract do not yet include organization mutations; new fixed paths must be admitted rather than widening a generic proxy.",
       "status": "PENDING",
       "evidenceRefs": [
         "contracts/api/phase6-group-workspace-api-proposal.v1.json",
         "contracts/openapi/v1/openapi.yaml",
-        "contracts/api/organization-members.v1.json"
+        "contracts/api/organization-members.v1.json",
+        "contracts/transport/PHASE6-W01-W08-W06-ORG-MEMBERSHIP-TRANSPORT-PROPOSAL.v1.json",
+        "workers/W01-payload/src/auth/w08-creator-client.ts",
+        "workers/W01-payload/wrangler.neon.jsonc"
       ]
     },
     {
@@ -61,11 +64,21 @@
     },
     {
       "id": "AUDIT-01",
-      "requirement": "Bind organization mutations to W09 canonical append-only AuditEvent authority and W06 governance policy.",
-      "status": "PENDING",
+      "requirement": "W09 remains canonical immutable AuditEvent schema owner; W06 remains the fixed audit facade. W01 can reuse existing W08_CREATOR and W06_MODERATION bindings to orchestrate W08 mutation followed by W06 audit, but no OrgMembership audit event contract or W06 route exists. Proposals now define the fixed event DTO and exact-retry receipt strategy; W09/W06 owner admission, W01/W08 transport contract extension and autonomous recovery decision remain pending.",
+      "status": "PROPOSAL_RECORDED_NOT_ADMITTED",
       "evidenceRefs": [
         "contracts/schemas/common/audit-event.json",
-        "workers/W06-governance/src/audit-event-store-postgres.ts"
+        "workers/W09-platform/README.md",
+        "workers/W06-governance/src/audit-event-store-postgres.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W01-payload/src/moderation/w06-moderation-client.ts",
+        "workers/W01-payload/src/auth/w08-creator-client.ts",
+        "workers/W01-payload/wrangler.neon.jsonc",
+        "workers/W08-creator/wrangler.jsonc",
+        "contracts/events/PHASE6-GROUP-WORKSPACE-AUDIT-EVENT-PROPOSAL.v1.json",
+        "contracts/transport/PHASE6-W01-W08-W06-ORG-MEMBERSHIP-TRANSPORT-PROPOSAL.v1.json",
+        "contracts/persistence/PHASE6-GROUP-WORKSPACE-D1-01-PERSISTENCE-PROPOSAL.v1.json",
+        "docs/308-COMPLETENESS-MATRIX-AND-REVERSE-COVERAGE-AUDIT-v1.0.md"
       ]
     },
     {
@@ -139,7 +152,7 @@
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. OrgMembership fields and W08 persistence shape are proposal-only. Organization and OrgInvitation IDs, exact legacy Organization serialized enum/schema, local permission grants, API/DTO binding, W09 audit admission, and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation, production DDL, remote migration, deployment or data import is authorized.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity fields, persistence, event taxonomy and transport are proposal-only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission mapping, OpenAPI DTO binding, W09/W06 audit owner admission, autonomous recovery decision, and W07/W03 BOTH-scope seat access remain unresolved. Runtime implementation and production DDL remain unauthorized.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
