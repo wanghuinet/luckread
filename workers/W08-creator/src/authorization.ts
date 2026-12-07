@@ -516,7 +516,10 @@ function buildW08Ability(
       : undefined
     if (permission.minLayer === 'L8' && !privilegedApproval) continue
 
-    if (scopedGrants !== undefined && (permission.scope === 'organization' || permission.scope === 'ip')) {
+    if (scopedGrants !== undefined && (
+      permission.scope === 'organization' || permission.scope === 'ip' ||
+      scopedGrants.some((grant) => grant.permissionName === permission.name && grant.source === 'W08_ORG_MEMBERSHIP')
+    )) {
       const matchingGrants = scopedGrants.filter((grant) => grant.permissionName === permission.name)
       for (const scopedGrant of matchingGrants) {
         if (LAYER_RANK[scopedGrant.assignmentLayer] < LAYER_RANK[permission.minLayer]) continue
