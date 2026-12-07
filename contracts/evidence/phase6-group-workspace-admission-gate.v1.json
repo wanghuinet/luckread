@@ -42,13 +42,15 @@
     },
     {
       "id": "PERMISSION-01",
-      "requirement": "Canonical organization.member.read/manage and organization.role.manage identifiers already exist in permissions.json, but their current role grants are assigned to W02 scoped mcn_admin/mcn_editor RoleAssignment tuples. They are not yet approved/mapped to W08-local Owner/Admin/Member. Do not add duplicate aliases or global RoleAssignments; require permission-registry owner admission for the local role mapping.",
+      "requirement": "Canonical organization.member.read/manage and organization.role.manage identifiers already exist in permissions.json, but their current role grants are assigned to W02 scoped mcn_admin/mcn_editor RoleAssignment tuples. They are not yet approved/mapped to W08-local Owner/Admin/Member. Do not add duplicate aliases or global RoleAssignments; require permission-registry owner admission for the local role mapping. The audit facade must not impose global moderation layer floors on the W08-local Owner/Admin/Member decision; W06 validates the exact W08 ALLOW permission and organization scope forwarded by W01.",
       "status": "PENDING_REGISTRY_APPROVAL",
       "evidenceRefs": [
         "contracts/authz/permissions.json",
         "contracts/authz/layers.json",
         "workers/W08-creator/src/authorization.ts",
-        "docs/change-control/CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md"
+        "docs/change-control/CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md",
+        "contracts/events/PHASE6-GROUP-WORKSPACE-AUDIT-EVENT-PROPOSAL.v1.json",
+        "contracts/transport/PHASE6-W01-W08-W06-ORG-MEMBERSHIP-TRANSPORT-PROPOSAL.v1.json"
       ]
     },
     {
@@ -64,7 +66,7 @@
     },
     {
       "id": "AUDIT-01",
-      "requirement": "W09 remains canonical immutable AuditEvent schema owner; W06 remains the fixed audit facade. W01 can reuse existing W08_CREATOR and W06_MODERATION bindings to orchestrate W08 mutation followed by W06 audit, but no OrgMembership audit event contract or W06 route exists. Proposals now define the fixed event DTO and exact-retry receipt strategy; W09/W06 owner admission, W01/W08 transport contract extension and autonomous recovery decision remain pending.",
+      "requirement": "W09 remains canonical immutable AuditEvent schema owner; W06 remains the fixed audit facade. W01 can reuse existing W08_CREATOR and W06_MODERATION bindings to orchestrate W08 mutation followed by W06 audit, but no OrgMembership audit event contract or W06 route exists. Proposals now define the fixed event DTO and exact-retry receipt strategy; W09/W06 owner admission, W01/W08 transport contract extension and autonomous recovery decision remain pending. W06's existing moderation permission validator has L6/L7 global layer floors and cannot be reused unchanged for local workspace roles. The proposed W06 org route must validate W01-forwarded W08 ALLOW plus exact organizationId scope, recording W02 global layer only as actor metadata.",
       "status": "PROPOSAL_RECORDED_NOT_ADMITTED",
       "evidenceRefs": [
         "contracts/schemas/common/audit-event.json",
@@ -152,7 +154,7 @@
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity fields, persistence, event taxonomy and transport are proposal-only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission mapping, OpenAPI DTO binding, W09/W06 audit owner admission, autonomous recovery decision, and W07/W03 BOTH-scope seat access remain unresolved. Runtime implementation and production DDL remain unauthorized.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity, persistence, audit-event and W01/W08/W06 transport artifacts are proposals only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission registry admission, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
