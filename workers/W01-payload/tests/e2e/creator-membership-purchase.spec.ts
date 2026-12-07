@@ -131,3 +131,33 @@ test('creates a server-priced coupon order and reuses the exact idempotency key 
   const storedValues = await page.evaluate(() => Object.values(sessionStorage))
   expect(storedValues.join(' ')).not.toContain(couponCode)
 })
+
+test('uses a new idempotency key when the coupon changes after an uncertain attempt', async ({ page }) => {
+  const attempts: Array<{ key: string | undefined; body: Record<string, unknown> }> = []
+  await openPurchasePage(page)
+  await page.route('**/api/v1/commerce/market-eligibility**', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { eligible: true, marketCode: 'SG', checkedAt: '2026-12-07T00:00:00.000Z' } }) })
+  })
+  await page.route('**/api/v1/commerce/orders', async (route) => {
+    const request = route.request()
+    attempts.push({ key: request.headers()['idempotency-key'], body: request.postDataJSON() as Record<string, unknown> })
+    await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: { code: 'TEMPORARY_UNAVAILABLE', message: 'Retry safely' } }) })
+  })
+
+  await page.getByLabel('账单国家/地区代码').fill('SG')
+  await page.getByLabel('优惠码（可选）').fill(couponCode)
+  await page.getByRole('button', { name: '选择此方案' }).click()
+  await expect(page.locator('p[role="alert"]')).toContainText('Retry safely')
+
+  const changedCoupon = 'LR' + 'B'.repeat(48)
+  await page.getByLabel('优惠码（可选）').fill(changedCoupon)
+  await page.getByRole('button', { name: '选择此方案' }).click()
+  await expect(page.locator('p[role="alert"]')).toContainText('Retry safely')
+
+  expect(attempts).toHaveLength(2)
+  expect(attempts[0]?.key).toBeTruthy()
+  expect(attempts[1]?.key).toBeTruthy()
+  expect(attempts[1]?.key).not.toBe(attempts[0]?.key)
+  expect(attempts[0]?.body.couponCode).toBe(couponCode)
+  expect(attempts[1]?.body.couponCode).toBe(changedCoupon)
+})
