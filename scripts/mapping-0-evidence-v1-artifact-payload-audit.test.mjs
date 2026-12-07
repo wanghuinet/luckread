@@ -1,10 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { execFile } from 'node:child_process'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { promisify } from 'node:util'
 import os from 'node:os'
 import path from 'node:path'
-import { buildEvidenceArtifactPayloadAudit } from './mapping-0-evidence-v1-artifact-payload-audit.mjs'
+import { buildEvidenceArtifactPayloadAudit, extractArtifactArchiveSafely } from './mapping-0-evidence-v1-artifact-payload-audit.mjs'
+
+const execFileAsync = promisify(execFile)
 
 const hash = value => createHash('sha256').update(value).digest('hex')
 const repository = 'wanghuinet/luckread'
@@ -94,4 +98,31 @@ test('rejects invalid registry and artifact references without external calls', 
   })
   assert.equal(audit.referencedArtifactCount, 0)
   assert.equal(audit.runOnlyReferenceCount, 1)
+})
+
+test('safe ZIP extractor rejects traversal and symbolic-link entries', async t => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'luckread-safe-zip-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const archivePath = path.join(root, 'safe.zip')
+  const destination = path.join(root, 'safe')
+  const createZip = `import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("nested/output.txt","ok"); z.close()`
+  await execFileAsync('python3', ['-c', createZip, archivePath])
+  await extractArtifactArchiveSafely(archivePath, destination)
+  assert.equal(await readFile(path.join(destination, 'nested/output.txt'), 'utf8'), 'ok')
+
+  const traversalArchive = path.join(root, 'traversal.zip')
+  const createTraversal = `import sys,zipfile; z=zipfile.ZipFile(sys.argv[1],"w"); z.writestr("../escape.txt","bad"); z.close()`
+  await execFileAsync('python3', ['-c', createTraversal, traversalArchive])
+  await assert.rejects(
+    extractArtifactArchiveSafely(traversalArchive, path.join(root, 'traversal')),
+    /unsafe ZIP entry path/,
+  )
+
+  const symlinkArchive = path.join(root, 'symlink.zip')
+  const createSymlink = `import sys,zipfile,stat; z=zipfile.ZipFile(sys.argv[1],"w"); i=zipfile.ZipInfo("link"); i.create_system=3; i.external_attr=(stat.S_IFLNK|0o777)<<16; z.writestr(i,"../outside"); z.close()`
+  await execFileAsync('python3', ['-c', createSymlink, symlinkArchive])
+  await assert.rejects(
+    extractArtifactArchiveSafely(symlinkArchive, path.join(root, 'symlink')),
+    /symlink or special ZIP entry/,
+  )
 })
