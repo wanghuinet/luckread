@@ -104,3 +104,19 @@ test('requires a valid registry, repository, and token', async () => {
     repository, token: 'test-token',
   }), /v1 evidence registry/)
 })
+
+test('uses the final repository checkout when a job checks out the repository more than once', async () => {
+  const jsonRequest = async (url) => url.endsWith('/actions/runs/101')
+    ? { id: 101, status: 'completed', conclusion: 'success', head_sha: shaA }
+    : { jobs: [{ id: 503, name: 'runtime-evidence', conclusion: 'success' }] }
+  const logRequest = async () => [
+    checkoutLog(shaA),
+    checkoutLog(shaB),
+  ].join('\\n')
+  const audit = await buildEvidenceV1JobLogRecoveryAudit(makeRegistry([
+    makeRecord('EVD-FINAL-CHECKOUT'),
+  ]), { repository, token: 'test-token', jsonRequest, logRequest })
+  assert.equal(audit.runs[0].jobs[0].checkoutEvidence.checkoutCount, 2)
+  assert.equal(audit.runs[0].jobs[0].checkoutEvidence.finalCheckoutSha, shaB)
+  assert.equal(audit.runs[0].records[0].auditStatus, 'JOB_CHECKOUT_SHA_MISMATCH')
+})
