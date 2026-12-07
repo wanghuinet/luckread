@@ -56,6 +56,7 @@ export const SUPPORTED_AUTHZ_SUBJECTS = [
   'IPRevenue',
   'Organization',
   'OrganizationMember',
+  'OrganizationInvitation',
   'OrganizationBilling',
   'Topic',
   'Campaign',
