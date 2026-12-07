@@ -341,3 +341,34 @@ This is a technical design resolution only. It does not claim the runtime adapte
 - Membership-backed ability input and adapter refactor: **MISSING — NOT IMPLEMENTED**.
 - Existing runtime behavior regression tests: **PENDING**.
 - Canonical `organization.*` local role grants: **PENDING REGISTRY ADMISSION**.
+
+
+## 19. Exact W08 Neon schema and permission-registry evidence correction
+
+A second source-level inspection resolved the migration-path uncertainty and exposed a hard prerequisite that must not be papered over.
+
+### Existing W08 Neon schema is not an organization schema
+
+The exact canonical generated artifact is `workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql`; its generator and template are under `workers/W08-creator/scripts/neon/`. The D1-01 label is historical domain naming: the migration manifest maps W08's owner schema into the shared Neon PostgreSQL `luckread` database through the existing Hyperdrive architecture. This is not authorization to restore D1 runtime.
+
+The actual SQL creates exactly three tables: `creator_applications`, `creators`, and `creator_authorization_audit`. Its source/template comments explicitly state that membership tables are owned separately and are not created here. The existing W08 store/runtime therefore cannot perform OrgMembership reads today. Do not extend this generated migration by hand or pretend a membership table exists.
+
+The current entity registry confirms:
+
+- `ENT-ORG-MEMBERSHIP` is present but still `PROPOSED`; its field contract has an empty `fields` array.
+- `Organization` and `OrgInvitation` have no assigned canonical entity IDs in the registry. Do not invent IDs.
+- The implementation evidence record for `ENT-ORG-MEMBERSHIP` has no implementation, schema, migration, or test references and is `BLOCKED`.
+- The persistence inventory says `NOT_APPLICABLE` with no adapter or migration references; this is a registry baseline, not evidence that the entity needs no persistence.
+
+### Permission registry finding
+
+The existing permission catalog already defines canonical `organization.member.read`, `organization.member.manage`, and `organization.role.manage`. However, the role catalog currently grants them to W02 scoped `mcn_admin` and `mcn_editor` RoleAssignment roles. That does not authorize translating the same grants to W08-local `Owner/Admin/Member`. The local-role mapping needs explicit permission-registry owner approval and must remain separate from W02 RoleAssignment.
+
+### Gate correction
+
+- W08 Neon org store: **BLOCKED — canonical Organization/OrgMembership/OrgInvitation field and persistence contracts absent**.
+- Local role permission mapping: **PENDING — permission identifiers exist, but local role assignment mapping is not approved**.
+- Exact migration path: **VERIFIED**; prior uncertain path references are replaced by the exact manifest-backed artifact path above.
+- No runtime code, SQL migration, DDL, production apply, or Worker deployment was performed in this pass.
+
+This prevents a false start: the next admissible implementation work is registry/schema admission for the W08 organization entities, not writing speculative SQL or wiring an authorization lookup against a nonexistent table.
