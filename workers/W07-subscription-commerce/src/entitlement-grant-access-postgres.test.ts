@@ -172,7 +172,7 @@ describe('W07 Grant-backed entitlement access', () => {
       resourceScopeType: 'GLOBAL',
       resourceScopeId: 'all-platform-content',
       resourceOwnerId: 'luckread-platform',
-    })).resolves.toEqual({ allowed: false, reason: 'GRANT_REQUIRED' })
+    })).resolves.toEqual({ allowed: false, reason: 'RECONCILIATION_REQUIRED' })
   })
 
   it('does not let a non-GROUP_SEAT platform grant satisfy GLOBAL group membership access', async () => {
