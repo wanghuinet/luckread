@@ -29,7 +29,7 @@
     },
     {
       "id": "API-OPENAPI-01",
-      "requirement": "Review missing invitation accept/revoke and member self-leave operations; reuse existing OpenAPI organization operations without duplication. W01 can reuse current W08_CREATOR and W06_MODERATION bindings, but the W01 W08 proxy allowlist and W01 W08 transport contract do not yet include organization mutations; new fixed paths must be admitted rather than widening a generic proxy.",
+      "requirement": "Review missing invitation accept/revoke and member self-leave operations; reuse existing OpenAPI organization operations without duplication. W01 can reuse current W08_CREATOR and W06_MODERATION bindings, but the W01 W08 proxy allowlist and W01 W08 transport contract do not yet include organization mutations; new fixed paths must be admitted rather than widening a generic proxy. Reuse existing createOrganization/listOrganizationMembers/inviteOrganizationMember OpenAPI operations. GROUP_WORKSPACE creation is a type-discriminated branch of createOrganization using proposed organization.group_workspace.create; legacy organization types retain existing org.create and enterprise verification.",
       "status": "PENDING",
       "evidenceRefs": [
         "contracts/api/phase6-group-workspace-api-proposal.v1.json",
@@ -37,12 +37,15 @@
         "contracts/api/organization-members.v1.json",
         "contracts/transport/PHASE6-W01-W08-W06-ORG-MEMBERSHIP-TRANSPORT-PROPOSAL.v1.json",
         "workers/W01-payload/src/auth/w08-creator-client.ts",
-        "workers/W01-payload/wrangler.neon.jsonc"
+        "workers/W01-payload/wrangler.neon.jsonc",
+        "contracts/authz/phase6-group-workspace-permission-proposal.v1.json",
+        "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
+        "contracts/openapi/v1/operation-policy.json"
       ]
     },
     {
       "id": "PERMISSION-01",
-      "requirement": "Canonical organization.member.read/manage and organization.role.manage identifiers already exist in permissions.json, but their current role grants are assigned to W02 scoped mcn_admin/mcn_editor RoleAssignment tuples. They are not yet approved/mapped to W08-local Owner/Admin/Member. Do not add duplicate aliases or global RoleAssignments; require permission-registry owner admission for the local role mapping. The audit facade must not impose global moderation layer floors on the W08-local Owner/Admin/Member decision; W06 validates the exact W08 ALLOW permission and organization scope forwarded by W01.",
+      "requirement": "Canonical organization.member.read/manage and organization.role.manage identifiers already exist in permissions.json, but their current role grants are assigned to W02 scoped mcn_admin/mcn_editor RoleAssignment tuples. They are not yet approved/mapped to W08-local Owner/Admin/Member. Do not add duplicate aliases or global RoleAssignments; require permission-registry owner admission for the local role mapping. The audit facade must not impose global moderation layer floors on the W08-local Owner/Admin/Member decision; W06 validates the exact W08 ALLOW permission and organization scope forwarded by W01. The existing createOrganization operation currently uses org.create; ordinary GROUP_WORKSPACE creation needs a proposed organization.group_workspace.create branch so it does not require mcn_admin. Legacy organization types must retain the existing org.create policy.",
       "status": "PENDING_REGISTRY_APPROVAL",
       "evidenceRefs": [
         "contracts/authz/permissions.json",
@@ -50,7 +53,10 @@
         "workers/W08-creator/src/authorization.ts",
         "docs/change-control/CC-1.1-W08-CASL-POLICY-ENGINE-2026-10-13.md",
         "contracts/events/PHASE6-GROUP-WORKSPACE-AUDIT-EVENT-PROPOSAL.v1.json",
-        "contracts/transport/PHASE6-W01-W08-W06-ORG-MEMBERSHIP-TRANSPORT-PROPOSAL.v1.json"
+        "contracts/transport/PHASE6-W01-W08-W06-ORG-MEMBERSHIP-TRANSPORT-PROPOSAL.v1.json",
+        "contracts/authz/phase6-group-workspace-permission-proposal.v1.json",
+        "contracts/api/phase6-group-workspace-api-proposal.v1.json",
+        "contracts/openapi/v1/operation-policy.json"
       ]
     },
     {
@@ -154,7 +160,7 @@
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity, persistence, audit-event and W01/W08/W06 transport artifacts are proposals only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission registry admission, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized.",
+  "note": "Phase 6 remains BLOCKED_NOT_GREEN. Entity, persistence, audit-event and W01/W08/W06 transport artifacts are proposals only. Organization/OrgInvitation canonical IDs, exact legacy Organization schema, local permission registry admission, canonical OpenAPI DTO binding, W06/W09 route/event owner admission, autonomous retry decision and W07/W03 BOTH-scope seat access remain unresolved. No runtime implementation or production DDL/deployment is authorized. GROUP_WORKSPACE creation now explicitly reuses the existing createOrganization OpenAPI operation with a proposed type-discriminated organization.group_workspace.create permission; legacy types preserve org.create and verification rules. This remains proposal-only pending permission/API owner admission.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
