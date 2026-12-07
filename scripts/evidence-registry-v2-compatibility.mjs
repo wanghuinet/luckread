@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'\n\nconst persistenceRegistrySource = 'contracts/persistence/persistence-identity-registry.v1.schema.json'
+import { readFileSync } from 'node:fs'
+
+const persistenceRegistrySource = 'contracts/persistence/persistence-identity-registry.v1.schema.json'
 
 export function validatePersistenceIdentityRegistry(registry) {
   const errors = []
