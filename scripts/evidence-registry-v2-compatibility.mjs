@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 const persistenceRegistrySource = 'contracts/persistence/persistence-identity-registry.v1.schema.json'
 
 export function validatePersistenceIdentityRegistry(registry) {
@@ -57,6 +59,31 @@ const executableEvidenceKinds = new Set([
 const activeStatuses = new Set(['ACTIVE', 'VERIFIED'])
 const results = new Set(['PASS', 'FAIL', 'BLOCKED', 'NOT_APPLICABLE'])
 const shaPattern = /^[0-9a-f]{40}$/
+
+// Enforce the canonical schema's closed object shapes during runtime admission.
+const evidenceRegistrySchema = JSON.parse(readFileSync(
+  new URL('../contracts/evidence/mapping-0-evidence-registry.v2.schema.json', import.meta.url),
+  'utf8'
+))
+function validateNoAdditionalProperties(value, schema, label, errors) {
+  if (!schema || typeof schema !== 'object' || value === null || typeof value !== 'object') return
+  if (Array.isArray(value)) {
+    if (schema.items) value.forEach((item, index) =>
+      validateNoAdditionalProperties(item, schema.items, `${label}[${index}]`, errors))
+    return
+  }
+  const properties = schema.properties || {}
+  if (schema.additionalProperties === false) {
+    for (const key of Object.keys(value)) {
+      if (!Object.hasOwn(properties, key)) errors.push(`${label}: unsupported field ${key}`)
+    }
+  }
+  for (const [key, childSchema] of Object.entries(properties)) {
+    if (Object.hasOwn(value, key)) {
+      validateNoAdditionalProperties(value[key], childSchema, `${label}.${key}`, errors)
+    }
+  }
+}
 function isValidDateTime(value) {
   if (typeof value !== 'string') return false
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/.exec(value)
@@ -95,6 +122,7 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
   if (!registry || typeof registry !== 'object' || Array.isArray(registry)) {
     return { valid: false, errors: ['registry must be an object'] }
   }
+  validateNoAdditionalProperties(registry, evidenceRegistrySchema, 'registry', errors)
   if (registry.version !== '2.0') add('version must be 2.0')
   if (!['NOT_GREEN', 'GREEN'].includes(registry.status)) add('status is invalid')
   if (registry.sourceOfTruth !== 'docs/176-EVIDENCE-REGISTRY-ACCEPTANCE-TRACEABILITY-CONTRACT-v1.0.md') {
