@@ -44,3 +44,26 @@ This delegation does NOT authorize:
 ## 5. Current decision
 
 Delegated registry approval authority is established for the bounded Phase 6 scope. This resolves the previously unidentified approver/authority blocker only. It does not make the Phase 6 admission gate green and does not authorize runtime implementation by itself.
+
+
+## 6. Explicit Phase 6 entity-field decision — 2026-12-08
+
+Under the delegated authority above, the Phase 6 additive ten-field contract for the already-existing canonical entity `ENT-ORG-MEMBERSHIP` is **APPROVED AS A CONTRACT PROPOSAL**:
+
+- `membershipId`
+- `organizationId`
+- `subjectId`
+- `role`
+- `status`
+- `version`
+- `joinedAt`
+- `updatedAt`
+- `endedAt`
+- `createdAt`
+
+Approval conditions:
+1. Preserve the complete existing OrgMembership role vocabulary: `owner/admin/manager/editor/analyst/billing/member`. GROUP_WORKSPACE runtime may enforce the narrower `owner/admin/member` subset only when the Organization type is GROUP_WORKSPACE; do not narrow the shared entity enum.
+2. Preserve membership states `INVITED/JOINED/ACTIVE/SUSPENDED/LEFT/REMOVED` and reconcile them with the canonical organization-member-state enum/state machine.
+3. Keep the existing canonical entity ID `ENT-ORG-MEMBERSHIP`; do not create a duplicate entity.
+4. The field contract/entity catalog remain `PROPOSED` because approval of the data contract is not implementation verification. Do not set fields or entity to `VERIFIED` until persistence, runtime, migration and executable evidence exist.
+5. This decision does not approve incomplete Organization or OrgInvitation entity models/IDs and does not approve permission catalog entries whose grant-source semantics remain unresolved.
