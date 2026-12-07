@@ -72,7 +72,70 @@
         "W08 derives actor and subject from W02; client actor/subject/role claims are rejected.",
         "Each mutation is organization-scoped and uses an expected-version CAS and Idempotency-Key.",
         "W08 commits state and immutable audit/idempotency receipt in one W08 Neon transaction.",
-        "W08 returns a bounded immutable result snapshot for W01 audit orchestration."
+        "W08 returns a bounded immutable result snapshot for W01 audit orchestration.",
+        "W01 proxy/client must allowlist these exact method/path templates only; it must not become an arbitrary W08 URL proxy. Public DELETE operations may map to fixed internal POST commands."
+      ],
+      "internalOperations": [
+        {
+          "operationId": "createGroupWorkspace",
+          "method": "POST",
+          "internalPath": "/internal/organizations",
+          "publicPath": "POST /v1/organizations"
+        },
+        {
+          "operationId": "listOrganizationMembers",
+          "method": "GET",
+          "internalPath": "/internal/organizations/{organizationId}/members",
+          "publicPath": "GET /v1/organizations/{organizationId}/members"
+        },
+        {
+          "operationId": "inviteOrganizationMember",
+          "method": "POST",
+          "internalPath": "/internal/organizations/{organizationId}/members/invitations",
+          "publicPath": "POST /v1/organizations/{organizationId}/members/invitations"
+        },
+        {
+          "operationId": "acceptOrganizationInvitation",
+          "method": "POST",
+          "internalPath": "/internal/organizations/invitations/accept",
+          "publicPath": "POST /v1/organizations/invitations/accept"
+        },
+        {
+          "operationId": "revokeOrganizationInvitation",
+          "method": "POST",
+          "internalPath": "/internal/organizations/{organizationId}/members/invitations/{invitationId}/revoke",
+          "publicPath": "DELETE /v1/organizations/{organizationId}/members/invitations/{invitationId}"
+        },
+        {
+          "operationId": "removeOrganizationMember",
+          "method": "POST",
+          "internalPath": "/internal/organizations/{organizationId}/members/{membershipId}/remove",
+          "publicPath": "DELETE /v1/organizations/{organizationId}/members/{memberId}"
+        },
+        {
+          "operationId": "leaveOrganization",
+          "method": "POST",
+          "internalPath": "/internal/organizations/{organizationId}/leave",
+          "publicPath": "POST /v1/organizations/{organizationId}/leave"
+        },
+        {
+          "operationId": "changeOrganizationMemberRole",
+          "method": "POST",
+          "internalPath": "/internal/organizations/{organizationId}/members/{membershipId}/role",
+          "publicPath": "POST /v1/organizations/{organizationId}/members/{memberId}/role"
+        },
+        {
+          "operationId": "suspendOrganizationMember",
+          "method": "POST",
+          "internalPath": "/internal/organizations/{organizationId}/members/{membershipId}/suspend",
+          "publicPath": "NOT_IN_CURRENT_PUBLIC_OPENAPI"
+        },
+        {
+          "operationId": "reinstateOrganizationMember",
+          "method": "POST",
+          "internalPath": "/internal/organizations/{organizationId}/members/{membershipId}/reinstate",
+          "publicPath": "NOT_IN_CURRENT_PUBLIC_OPENAPI"
+        }
       ]
     },
     {
@@ -125,7 +188,8 @@
     "Extend existing W01-W06 moderation transport contract with the fixed org membership audit operation and exact allowlisted DTO.",
     "Update W06 runtime/client/tests only after W06 and W09 owners admit event semantics.",
     "Add W08 receipt and OrgMembership schema only after entity and persistence owner admission.",
-    "Add a dedicated W06 fixed org-membership audit permission map that verifies W01-forwarded W08 ALLOW context and exact organizationId without applying global moderation layer floors."
+    "Add a dedicated W06 fixed org-membership audit permission map that verifies W01-forwarded W08 ALLOW context and exact organizationId without applying global moderation layer floors.",
+    "Choose and admit exact fixed W08 internal route templates; W01 proxy currently only admits existing creator routes, and all new organization paths must be added as exact allowlisted operations."
   ],
   "note": "Proposal only. It reuses existing W01 W08_CREATOR, W01 W06_MODERATION and W08 W02_AUTH Service Bindings. It creates no new topology, runtime route, permission or AuditEvent writer."
 }
