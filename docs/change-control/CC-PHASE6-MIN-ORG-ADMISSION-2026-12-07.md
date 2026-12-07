@@ -473,3 +473,19 @@ The proposed organization audit route therefore requires a distinct fixed-operat
 - Unapproved permission IDs, absent ALLOW context, subject mismatch, policy mismatch, or organization-scope mismatch fail closed.
 
 The candidate permission mapping is still subject to registry-owner admission: group workspace create and member join/leave require explicit canonical permissions; existing `organization.member.manage` and `organization.role.manage` can be reused only after the local-role mapping is approved. Existing W02 `mcn_admin/mcn_editor` RoleAssignment grants remain untouched.
+
+
+## 22. W08 CASL local-role technical blocker (verified on main)
+
+The preferred canonical builder is `workers/W08-creator/src/authorization.ts#createW08AbilityForRoles`. Its current input is `roleAssignments` only. It validates every role against `contracts/authz/layers.json` and the W02 role-to-scope map, derives scoped organization grants only from W02 organization-scoped RoleAssignment rows, and filters each grant by comparing the assignment's W02 layer to the permission catalog `minLayer`.
+
+Therefore `Owner`, `Admin`, and `Member` from W08 OrgMembership cannot be passed as synthetic RoleAssignment rows. Doing so would violate the W02 global/scoped role authority boundary. Existing `organization.member.read`, `organization.member.manage`, and `organization.role.manage` permissions declare `minLayer: L4`, and current scoped grants use that W02 assignment layer comparison. The Phase 6 local-role path must not silently bypass this check or imply that a workspace Owner is a global L4 user.
+
+Required design admission before implementation:
+
+1. Extend the same canonical W08 ability builder with a separate trusted `orgMemberships` input (or one canonical adapter immediately beneath it), loaded by W08 from its own D1-01 store for the exact requested organizationId.
+2. Define an explicit canonical permission grant source such as `W08_ORG_MEMBERSHIP`, separate from `W02_ROLE_ASSIGNMENT`, and have the registry owner decide how the current `minLayer: L4` semantics apply to this local source. Do not change global W02 RoleAssignment resolution.
+3. Map only the approved local roles to explicit permissions, bind each CASL condition to the exact organizationId, and fail closed for missing/inactive/duplicate/stale memberships or unknown roles.
+4. Add tests proving a normal GROUP_WORKSPACE Owner can manage only its own organization, cannot obtain another organization's access, and does not receive any W02/global role or platform permission.
+
+Disposition: **BLOCKED — current CASL builder does not support W08-local OrgMembership as an authorization source.** The proposal records the required extension but no runtime code or canonical permission registry has been changed.
