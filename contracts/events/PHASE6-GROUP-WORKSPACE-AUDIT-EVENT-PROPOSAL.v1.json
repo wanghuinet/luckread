@@ -274,7 +274,7 @@
       "required": true,
       "source": "W01 obtains an ALLOW from W08 for the fixed organization operation and forwards the corresponding server-derived permission context over the private W01→W06 binding.",
       "fixedOperationPermissionMap": {
-        "GROUP_WORKSPACE_CREATED": "PENDING_REGISTRY_APPROVAL: organization.group_workspace.create",
+        "GROUP_WORKSPACE_CREATED": "organization.group_workspace.create (PROPOSED; only the GROUP_WORKSPACE discriminator on existing createOrganization operation)",
         "MEMBER_INVITED": "organization.member.manage (local-role mapping pending registry owner approval)",
         "MEMBER_ADDED": "PENDING_REGISTRY_APPROVAL: organization.invitation.accept",
         "MEMBER_REMOVED": "organization.member.manage (local-role mapping pending registry owner approval)",
