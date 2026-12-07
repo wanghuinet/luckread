@@ -14,6 +14,11 @@
   ],
   "proposedPermissionIds": [
     {
+      "id": "organization.group_workspace.create",
+      "status": "PROPOSED",
+      "reason": "Allows a normal authenticated user to create a non-legal-entity GROUP_WORKSPACE without granting global mcn_admin or platform Admin."
+    },
+    {
       "id": "organization.invitation.accept.self",
       "status": "PROPOSED",
       "reason": "Invitee accepts only an invitation bound to their authenticated W02 subject."
@@ -30,6 +35,19 @@
     }
   ],
   "roleMatrix": [
+    {
+      "role": "authenticated_user_without_membership",
+      "existingPermissions": [],
+      "proposedPermissions": [
+        "organization.group_workspace.create"
+      ],
+      "constraints": [
+        "May create only the GROUP_WORKSPACE variant through existing createOrganization operation.",
+        "Creation is rate-limited and anti-abuse protected.",
+        "No enterprise verification bypass for enterprise variants.",
+        "No global RoleAssignment is created."
+      ]
+    },
     {
       "role": "owner",
       "existingPermissions": [
