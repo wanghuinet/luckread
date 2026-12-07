@@ -11,7 +11,7 @@ function normalizeSha(value) {
 
 function extractDeclaredExecutionSha(note) {
   if (typeof note !== 'string') return null
-  const match = note.match(/\\bExact execution source SHA is preserved as ([a-f0-9]{40})\\b/i)
+  const match = note.match(/Exact execution source SHA is preserved as ([a-f0-9]{40})(?:[^a-f0-9]|$)/i)
   return normalizeSha(match?.[1])
 }
 
