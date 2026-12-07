@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { apiFetch, getApiErrorMessage } from '../../../lib/client-api.js'
+import { apiFetch, getApiErrorMessage } from '../../../../lib/client-api.js'
 
 type Plan = {
   planId: string
