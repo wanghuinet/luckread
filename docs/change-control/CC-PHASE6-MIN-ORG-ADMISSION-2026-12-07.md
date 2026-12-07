@@ -137,3 +137,12 @@ No code or schema work should assume either behavior. The product owner must cho
 - Production DDL / deployment: **NOT AUTHORIZED**.
 - No canonical entity status, Mapping 0 feature status, Evidence Registry status or permission grant was promoted by this work.
 - The approved admission scope and all unresolved decisions are preserved in this record. The next implementation step is gated solely on the organization buyer verification/type decision plus canonical registry reconciliation; do not restart broad repository discovery or reopen Phase 5.
+
+
+## 10. Product-owner decision B — Lightweight Group Workspace
+
+On 2026-12-07, the product owner selected **B**: a lightweight group buyer may create a `GROUP_WORKSPACE` without enterprise business-license verification. The workspace is a collaboration and seat-administration scope, not a legal entity.
+
+The canonical amendment has been added on this branch to `docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md`. It explicitly preserves mandatory enterprise verification for Enterprise Organizations and prohibits a Group Workspace from claiming enterprise account status, legal-entity rights, organization wallet, invoice issuance, IP ownership, creator payouts or enterprise settlement. Transaction-level KYC/AML, sanctions, payment-provider checks and applicable law remain in force.
+
+**The product verification/type blocker is resolved.** The remaining admission gate is now technical/governance reconciliation: canonical entity/field/persistence/API/permission/audit/evidence mappings, validators, and required Mapping 0 approval. Runtime implementation remains NOT AUTHORIZED until that gate passes.
