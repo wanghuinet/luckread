@@ -6,6 +6,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { buildArtifactPayloadRecoveryManifest } from './mapping-0-evidence-artifact-recovery.mjs'
+import { parseExternalReference } from './mapping-0-evidence-v1-external-provenance-audit.mjs'
 
 const execFileAsync = promisify(execFile)
 const API_ROOT = 'https://api.github.com'
@@ -54,19 +55,6 @@ with zipfile.ZipFile(archive) as bundle:
         if written != item.file_size:
             raise ValueError("ZIP entry size does not match its central directory")
 `
-
-function parseArtifactReference(sourceRef, repository) {
-  if (typeof sourceRef !== 'string') return null
-  let url
-  try { url = new URL(sourceRef) } catch { return null }
-  if (url.hostname !== 'github.com') return null
-  const parts = url.pathname.split('/').filter(Boolean)
-  if (parts.length < 5 || `${parts[0]}/${parts[1]}`.toLowerCase() !== repository.toLowerCase()) return null
-  if (parts[2] !== 'actions' || parts[3] !== 'runs' || !/^\d+$/.test(parts[4])) return null
-  let artifactId = parts[5] === 'artifacts' && /^\d+$/.test(parts[6] || '') ? parts[6] : null
-  if (!artifactId) artifactId = url.hash.match(/^#artifact-(\d+)$/)?.[1] ?? null
-  return { runId: parts[4], artifactId }
-}
 
 function createLimiter(limit) {
   let active = 0
@@ -128,8 +116,8 @@ export async function buildEvidenceArtifactPayloadAudit(registry, {
   const byArtifact = new Map()
   let runOnlyReferenceCount = 0
   for (const record of registry.records) {
-    const parsed = parseArtifactReference(record.sourceRef, repository)
-    if (!parsed) continue
+    const parsed = parseExternalReference(record.sourceRef, repository)
+    if (parsed.kind !== 'ACTIONS_RUN') continue
     if (!parsed.artifactId) { runOnlyReferenceCount += 1; continue }
     const current = byArtifact.get(parsed.artifactId) ?? {
       artifactId: parsed.artifactId,
