@@ -93,7 +93,7 @@ async function requestBinary(url, token) {
   return bytes
 }
 
-async function extractArchive(archivePath, destination) {
+export async function extractArtifactArchiveSafely(archivePath, destination) {
   await execFileAsync('python3', ['-c', PYTHON_SAFE_EXTRACTOR, archivePath, destination], {
     maxBuffer: 1024 * 1024,
   })
@@ -104,7 +104,7 @@ export async function buildEvidenceArtifactPayloadAudit(registry, {
   token,
   jsonRequest = requestJson,
   binaryRequest = requestBinary,
-  extractor = extractArchive,
+  extractor = extractArtifactArchiveSafely,
   concurrency = 2,
 } = {}) {
   if (!registry || registry.version !== '1.0' || !Array.isArray(registry.records)) {
