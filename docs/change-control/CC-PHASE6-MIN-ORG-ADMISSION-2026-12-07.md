@@ -108,3 +108,32 @@ The following are exact current-main observations; they are not implementation c
 ### 8.5 Current decision
 
 **Admission remains BLOCKED / IMPLEMENTATION_NOT_AUTHORIZED.** Product-owner approval has been recorded, but the repository's canonical entity, API, permission, persistence and Mapping-0 governance records have not yet passed their required admission checks. No runtime code, schema migration, PR or production operation is authorized by this update.
+
+
+## 9. Final admission reconciliation — scope conflict and closeout
+
+A further comparison against the canonical Organization contract `docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md` identifies a material product-contract dependency that the initial minimum-scope proposal did not resolve:
+
+1. The canonical Organization contract says an enterprise account must have an active OrgMembership and its Organization must be `enterprise_verified = true`; enterprise verification / business-license validation is mandatory.
+2. Organization creation is modeled as `DRAFT → PENDING_VERIFICATION → ACTIVE`; only the platform administrator may verify it. The minimum proposed slice previously excluded enterprise verification, but that exclusion cannot silently override the canonical contract.
+3. The canonical contract describes Organization as an aggregate with MCN / enterprise / team / institution types and also names OrgTeam, OrgDepartment, OrgRoleAssignment and OrgBillingProfile. The approved Phase 6 admission slice intentionally excludes hierarchy and billing; the exact allowed Organization type and the relationship between the minimum group-buyer Organization and the broader enterprise model therefore need a recorded authority decision.
+4. The current permission catalog already has organization-scoped permissions and role mappings (including `organization.member.read`, `organization.member.manage`, `organization.role.manage`, and `mcn_admin` / `mcn_editor` role grants), but this does not resolve the required verification gate or prove runtime enforcement. The legacy `org.*` permissions coexist with the newer `organization.*` permissions and require canonical selection, not duplication.
+5. The current canonical API contract covers only four member operations; the additional lifecycle operations remain unmapped.
+6. Audit correction: `contracts/schemas/common/audit-event.json` names W09 as the canonical append-only AuditEvent writer/schema owner. W06's PostgreSQL store is guarded by W09's SQL assertion. Organization audit integration must therefore use the existing W09-authorized append-only path; W06 is not a second canonical audit writer.
+
+### Required authority decision before implementation admission
+
+The product owner has approved beginning admission, but has not yet resolved the canonical Organization verification/type boundary. The existing contract requires verification for enterprise Organizations. There are two materially different product behaviors:
+
+- **Strict enterprise buyer:** every group-buying Organization must pass enterprise verification before activation / seat purchase. Implement the existing verification lifecycle as a dependency, using the existing platform review authority.
+- **Lightweight group buyer:** a non-enterprise group can buy seats without enterprise verification. This requires a formal amendment to docs/304 defining a separate group/workspace organization type and its legal/verification boundary; it cannot be inferred from the current contract.
+
+No code or schema work should assume either behavior. The product owner must choose or amend the canonical product contract before implementation authorization can become true.
+
+### Closeout result
+
+- Admission preparation: **CLOSED — BLOCKED_EXTERNAL_PRODUCT_AUTHORITY**.
+- Runtime implementation authorization: **FALSE / NOT GRANTED**.
+- Production DDL / deployment: **NOT AUTHORIZED**.
+- No canonical entity status, Mapping 0 feature status, Evidence Registry status or permission grant was promoted by this work.
+- The approved admission scope and all unresolved decisions are preserved in this record. The next implementation step is gated solely on the organization buyer verification/type decision plus canonical registry reconciliation; do not restart broad repository discovery or reopen Phase 5.
