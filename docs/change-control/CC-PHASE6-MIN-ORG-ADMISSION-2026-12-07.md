@@ -187,3 +187,19 @@ The current main OpenAPI already defines `createOrganization`, `listOrganization
 ### Current disposition
 
 **PARTIAL — product and scope reconciliation recorded; technical admission remains BLOCKED_NOT_GREEN.** Canonical entity IDs, canonical permission family/role grants, final field ownership, persistence mapping, API/DTO binding, audit event binding, validator execution and governance review remain pending. Runtime implementation is still NOT AUTHORIZED. No canonical registry status has been promoted.
+
+
+## 13. Authorization reconciliation — explicit local-role boundary
+
+The existing role catalog does not safely authorize ordinary workspace creators by assigning the global `mcn_admin` role. That role currently carries organization permissions and is a legacy/MCN-scoped role; it must not be granted to every GROUP_WORKSPACE owner.
+
+A scoped authorization proposal has been added at `contracts/authz/phase6-group-workspace-permission-proposal.v1.json`:
+
+- W02 remains identity and global RoleAssignment authority.
+- W08 OrgMembership.role is the local Owner/Admin/Member authority for one exact organization.
+- W08 must load membership role server-side and evaluate it through the admitted authorization/CASL boundary, with exact organizationId and default deny.
+- Existing `organization.*` permission names are proposed as the API-facing family because the current organization-members API contract already uses them. Legacy `org.*` permissions are not silently removed or aliased.
+- Invitation accept, invitation revoke and self-leave permission identifiers remain PROPOSED only.
+- Ordinary workspace creation must not grant global `mcn_admin` or platform Admin roles.
+
+This is a genuine authorization admission gate. No role grants or permission catalog entries have been changed. Technical implementation authorization remains FALSE until canonical review, registry reconciliation and exact-SHA validators pass.
