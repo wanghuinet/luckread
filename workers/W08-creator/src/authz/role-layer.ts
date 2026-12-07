@@ -78,3 +78,28 @@ export async function resolvePermissionContextPostgres(
   )
   return mapPermissionContext(rows)
 }
+
+export type W08RoleAuthorizationFacts = {
+  layer: LayerId
+  roleAssignments: RoleAssignmentRow[]
+}
+
+/** Returns the exact W02-owned active assignments for the canonical W08 ability builder. */
+export async function resolveW08RoleAuthorizationFactsPostgres(
+  query: (sql: string, values: unknown[]) => Promise<RoleAssignmentRow[]>,
+  subjectId: string,
+  now = new Date().toISOString(),
+): Promise<W08RoleAuthorizationFacts | null> {
+  if (!validPermissionLookup(subjectId, now)) return null
+  const rows = await query(
+    'SELECT role_id AS "roleId", scope_type AS "scopeType", scope_id AS "scopeId" ' +
+    'FROM role_assignments ' +
+    "WHERE subject_id = $1 AND status = 'ACTIVE' " +
+    'AND valid_from <= $2 AND (valid_until IS NULL OR $3 < valid_until) ' +
+    'ORDER BY role_id ASC, id ASC',
+    [subjectId, now, now],
+  )
+  const resolved = mapPermissionContext(rows)
+  if (!resolved) return null
+  return { layer: resolved.layer, roleAssignments: rows }
+}
