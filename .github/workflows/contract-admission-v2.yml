@@ -149,7 +149,7 @@ jobs:
       - run: node --test scripts/mapping-0-evidence-subject-shadow-report.test.mjs
       - run: node --test scripts/evidence-registry-v2-compatibility.test.mjs
       - name: Run canonical v1 + v2 evidence registry admission
-        run: npm run mapping:0:evidence:verify
+        run: npm run mapping:0:evidence:v2:verify
       - run: node --test scripts/mapping-0-evidence-v1-migration-plan.test.mjs
       - run: node --test scripts/mapping-0-evidence-v1-source-recovery-inventory.test.mjs
       - run: node scripts/mapping-0-evidence-v1-source-recovery-inventory.mjs > /dev/null
