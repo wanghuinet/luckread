@@ -729,7 +729,8 @@ export default {
         const input = await readJsonBody(request)
         const allowedKeys = new Set(['entitlementKey', 'resourceScopeType', 'resourceScopeId', 'resourceOwnerId'])
         if (!input || typeof input !== 'object' || Array.isArray(input) ||
-            Object.keys(input as Record<string, unknown>).length !== allowedKeys.size ||
+            Object.keys(input as Record<string, unknown>).length < 3 ||
+            Object.keys(input as Record<string, unknown>).length > allowedKeys.size ||
             Object.keys(input as Record<string, unknown>).some(key => !allowedKeys.has(key)) ||
             typeof (input as { entitlementKey?: unknown }).entitlementKey !== 'string' ||
             typeof (input as { resourceScopeType?: unknown }).resourceScopeType !== 'string' ||
