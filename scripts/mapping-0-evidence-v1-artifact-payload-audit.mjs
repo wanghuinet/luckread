@@ -12,7 +12,7 @@ const API_ROOT = 'https://api.github.com'
 const MAX_ARCHIVE_BYTES = 100 * 1024 * 1024
 
 const PYTHON_SAFE_EXTRACTOR = String.raw`
-import pathlib, shutil, stat, sys, zipfile
+import pathlib, stat, sys, zipfile
 archive, destination = sys.argv[1], pathlib.Path(sys.argv[2])
 destination.mkdir(parents=True, exist_ok=False)
 seen, total = set(), 0
@@ -41,8 +41,18 @@ with zipfile.ZipFile(archive) as bundle:
             target.mkdir(parents=True, exist_ok=True)
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
+        written = 0
         with bundle.open(item, "r") as source, open(target, "xb") as output:
-            shutil.copyfileobj(source, output)
+            while True:
+                chunk = source.read(1024 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > item.file_size or written > 50 * 1024 * 1024:
+                    raise ValueError("ZIP entry expanded beyond its declared or allowed size")
+                output.write(chunk)
+        if written != item.file_size:
+            raise ValueError("ZIP entry size does not match its central directory")
 `
 
 function parseArtifactReference(sourceRef, repository) {
