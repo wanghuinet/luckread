@@ -239,11 +239,11 @@ export async function buildEvidenceV1JobLogRecoveryAudit(registry, {
       const matchingJobs = jobs.filter(job =>
         job.logStatus === 'LOG_RECOVERED' &&
         job.conclusion === 'success' &&
-        job.checkoutEvidence?.checkoutShas.includes(record.registeredCommitSha)
+        job.checkoutEvidence?.finalCheckoutSha === record.registeredCommitSha
       )
       const successfulCheckoutShas = [...new Set(jobs
         .filter(job => job.logStatus === 'LOG_RECOVERED' && job.conclusion === 'success')
-        .flatMap(job => job.checkoutEvidence?.checkoutShas ?? []))]
+        .map(job => job.checkoutEvidence?.finalCheckoutSha).filter(Boolean))]
       const hasRecoveredLogs = jobs.some(job => job.logStatus === 'LOG_RECOVERED')
       const auditStatus = run.conclusion !== 'success' ? 'RUN_NOT_SUCCESS'
         : matchingJobs.length > 0 ? 'SUCCESSFUL_JOB_CHECKOUT_MATCH'
