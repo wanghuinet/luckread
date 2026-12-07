@@ -45,7 +45,7 @@ export const VALIDATORS = [
   { id: 'api-contract-ci', file: 'scripts/api-contract-ci.mjs', args: [] },
   { id: 'capability-graph', file: 'scripts/capability-contract-graph-check.mjs', args: [] },
   { id: 'capability-l1-l4', file: 'scripts/capability-l1-l4-reconciliation.mjs', args: [] },
-  { id: 'mapping-evidence-registry', file: 'scripts/mapping-0-evidence-registry-check.mjs', args: [] },
+  { id: 'mapping-evidence-registry', file: 'scripts/mapping-0-evidence-registry-admission.mjs', args: [] },
   { id: 'entity-catalog', file: 'scripts/entity-catalog-check.mjs', args: [] },
   { id: 'entity-fields', file: 'scripts/entity-field-contract-check.mjs', args: [] },
   { id: 'entity-field-schema', file: 'scripts/entity-field-schema-contract-check.mjs', args: [] },

@@ -11,6 +11,12 @@ on:
       - 'scripts/mapping-0-verify.mjs'
       - 'scripts/mapping-0-r4-evidence-gap-report.mjs'
       - 'scripts/mapping-0-evidence-registry-check.mjs'
+      - 'scripts/mapping-0-evidence-registry-admission.mjs'
+      - 'scripts/evidence-registry-v2-compatibility.mjs'
+      - 'scripts/mapping-0-evidence-registry-admission.test.mjs'
+      - 'scripts/evidence-registry-v2-compatibility.test.mjs'
+      - 'contracts/evidence/mapping-0-evidence-registry.v2.json'
+      - 'contracts/persistence/persistence-identity-registry.v1.json'
       - 'scripts/contract-ci.mjs'
       - 'scripts/api-contract-ci.mjs'
       - 'workers/W01-payload/src/lib/public-response-cache.ts'
@@ -85,7 +91,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          node scripts/mapping-0-evidence-registry-check.mjs > artifacts/current-head/1.1/evidence-registry-check.txt 2>&1
+          npm run mapping:0:evidence:verify > artifacts/current-head/1.1/evidence-registry-check.txt 2>&1
           code=$?
           echo "exitCode=$code" >> artifacts/current-head/1.1/evidence-registry-check.txt
           exit 0
