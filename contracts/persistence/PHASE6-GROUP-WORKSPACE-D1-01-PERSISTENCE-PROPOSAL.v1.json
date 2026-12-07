@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/persistence/phase6-group-workspace-d1-01-persistence-proposal.v1.json",
+  "title": "Phase 6 Group Workspace D1-01 Persistence Proposal",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_APPLIED",
+  "implementationAuthorization": false,
+  "productionDdlAuthorization": false,
+  "remoteApplyAuthorized": false,
+  "domainId": "D1-01",
+  "ownerWorker": "W08",
+  "database": "existing Neon PostgreSQL luckread database through existing W08 Hyperdrive binding",
+  "sourceContracts": [
+    "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
+    "docs/302-AUTHORIZATION-CACHE-SECURITY-CONTRACT-v1.0.md",
+    "contracts/entity/phase6-group-workspace-entity-proposal.v1.json"
+  ],
+  "tables": [
+    {
+      "name": "organizations",
+      "entityName": "Organization",
+      "canonicalEntityId": null,
+      "primaryKey": "organization_id",
+      "candidateColumns": [
+        "organization_id",
+        "type",
+        "name",
+        "status",
+        "created_by_subject_id",
+        "version",
+        "created_at",
+        "updated_at",
+        "dissolved_at"
+      ],
+      "sameDomainForeignKeys": [],
+      "invariants": [
+        "One shared Organization aggregate must preserve existing MCN, ENTERPRISE, TEAM and INSTITUTION types as well as GROUP_WORKSPACE.",
+        "GROUP_WORKSPACE may become ACTIVE directly after authenticated creation and initial Owner membership creation.",
+        "ENTERPRISE retains PENDING_VERIFICATION and enterprise_verified validation; this candidate does not relax enterprise checks.",
+        "DISSOLVED is terminal and is allowed only after active seats, grants, open orders and unresolved entitlements are reconciled."
+      ]
+    },
+    {
+      "name": "organization_memberships",
+      "entityName": "OrgMembership",
+      "entityId": "ENT-ORG-MEMBERSHIP",
+      "primaryKey": "membership_id",
+      "candidateColumns": [
+        "membership_id",
+        "organization_id",
+        "subject_id",
+        "role",
+        "status",
+        "version",
+        "created_at",
+        "joined_at",
+        "updated_at",
+        "ended_at"
+      ],
+      "sameDomainForeignKeys": [
+        {
+          "column": "organization_id",
+          "references": "organizations.organization_id"
+        }
+      ],
+      "opaqueReferences": [
+        {
+          "column": "subject_id",
+          "authority": "W02 authenticated subject",
+          "foreignKey": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "organization_memberships_open_subject_uq",
+          "type": "PARTIAL_UNIQUE",
+          "columns": [
+            "organization_id",
+            "subject_id"
+          ],
+          "where": "status IN ('INVITED','JOINED','ACTIVE','SUSPENDED')"
+        },
+        {
+          "name": "organization_memberships_subject_status_idx",
+          "type": "BTREE",
+          "columns": [
+            "subject_id",
+            "status"
+          ]
+        },
+        {
+          "name": "organization_memberships_org_status_idx",
+          "type": "BTREE",
+          "columns": [
+            "organization_id",
+            "status"
+          ]
+        }
+      ],
+      "invariants": [
+        "One current/non-terminal membership per organization and subject; LEFT and REMOVED rows preserve history and do not block a later reinvitation.",
+        "An organization must retain at least one ACTIVE Owner; all remove/demote/suspend/leave transitions lock the organization aggregate and check this invariant in the same transaction.",
+        "The initial creator Owner row is created atomically with the Organization row.",
+        "Owner/Admin/Member are local roles only and never create W02 RoleAssignment facts.",
+        "Membership is not a paid seat and is not itself a GROUP_SEAT Grant."
+      ]
+    },
+    {
+      "name": "organization_invitations",
+      "entityName": "OrgInvitation",
+      "canonicalEntityId": null,
+      "primaryKey": "invitation_id",
+      "candidateColumns": [
+        "invitation_id",
+        "organization_id",
+        "invitee_subject_id",
+        "inviter_subject_id",
+        "role",
+        "token_digest",
+        "status",
+        "expires_at",
+        "accepted_at",
+        "revoked_at",
+        "version",
+        "idempotency_key",
+        "created_at"
+      ],
+      "sameDomainForeignKeys": [
+        {
+          "column": "organization_id",
+          "references": "organizations.organization_id"
+        }
+      ],
+      "opaqueReferences": [
+        {
+          "column": "invitee_subject_id",
+          "authority": "W02 authenticated subject",
+          "foreignKey": false
+        },
+        {
+          "column": "inviter_subject_id",
+          "authority": "W02 authenticated actor",
+          "foreignKey": false
+        }
+      ],
+      "indexes": [
+        {
+          "name": "organization_invitations_token_digest_uq",
+          "type": "UNIQUE",
+          "columns": [
+            "token_digest"
+          ]
+        },
+        {
+          "name": "organization_invitations_open_target_uq",
+          "type": "PARTIAL_UNIQUE",
+          "columns": [
+            "organization_id",
+            "invitee_subject_id"
+          ],
+          "where": "status = 'INVITED'"
+        },
+        {
+          "name": "organization_invitations_idempotency_uq",
+          "type": "UNIQUE",
+          "columns": [
+            "organization_id",
+            "inviter_subject_id",
+            "idempotency_key"
+          ]
+        }
+      ],
+      "invariants": [
+        "Only the one-time token digest is persisted; plaintext token is returned once and is never logged.",
+        "Acceptance is single-use and atomic; authenticated W02 subject must equal invitee_subject_id.",
+        "Expired invitations are transitioned to EXPIRED before a replacement invite for the same organization/subject is created.",
+        "Invited role is limited to Admin or Member; Owner transfer is not inferred from invitation."
+      ]
+    },
+    {
+      "name": "organization_subject_authorization_versions",
+      "entityName": "W08 authorization cache epoch support",
+      "canonicalEntityId": null,
+      "primaryKey": "subject_id",
+      "candidateColumns": [
+        "subject_id",
+        "organization_version",
+        "updated_at"
+      ],
+      "sameDomainForeignKeys": [],
+      "opaqueReferences": [
+        {
+          "column": "subject_id",
+          "authority": "W02 authenticated subject",
+          "foreignKey": false
+        }
+      ],
+      "purpose": "Maintain the subject-wide monotonically increasing organization_version required by docs/302 across every organization membership, rather than incorrectly treating one membership-row version as a global principal version.",
+      "invariants": [
+        "organization_version is incremented in the same transaction as each join, leave, remove, suspend, reinstate or role change affecting the subject.",
+        "Both affected subjects are incremented for a governed ownership/role transfer.",
+        "Organization restriction, suspension or dissolution invalidates every affected member; version changes or an equally strong fail-closed authoritative revalidation must occur before cached access is reused.",
+        "This table is authorization-version metadata only; it does not become a W02 identity, account or RoleAssignment store."
+      ]
+    }
+  ],
+  "transactionBoundaries": [
+    "Create Organization + initial Owner OrgMembership + initial organization_version + canonical audit handoff atomically.",
+    "Accept invitation: validate token digest, expiry, single-use state and authenticated target; transition invitation and create/activate membership; increment subject organization_version; durably hand off W09 AuditEvent in the same admitted transaction/outbox boundary.",
+    "Change role/remove/suspend/reinstate/leave: compare expected membership version, lock Organization, enforce final active Owner invariant, update membership, increment organization_version and emit W09 audit handoff before reporting success.",
+    "The W08 organization tables may reference one another within the same D1-01 database, but may not add foreign keys to W02 User/Identity/RoleAssignment or W07 commerce records."
+  ],
+  "migrationCandidate": {
+    "migrationId": null,
+    "sourceMigrationPath": null,
+    "generatedPostgresPath": null,
+    "reason": "W08 D1-01 owner inventory and migration ordering must be updated under explicit change control before choosing an artifact path or migration identity.",
+    "state": "NOT_ASSIGNED"
+  },
+  "requiredAdmission": [
+    "Entity-registry owner assigns canonical IDs for Organization and OrgInvitation.",
+    "Canonical field and lifecycle contracts are reconciled against docs/304 and existing enum files.",
+    "W08 owner inventory and D1-01 Neon migration source/manifest are updated through approved change control.",
+    "W09 confirms the canonical AuditEvent handoff contract and W06 confirms policy requirements.",
+    "W08 local role permissions are admitted without creating W02 global RoleAssignment grants.",
+    "Disposable Neon PostgreSQL migration rehearsal, schema assertions, concurrency tests and exact-SHA CI pass."
+  ],
+  "boundaries": [
+    "No new Worker, database, Queue or Service Binding.",
+    "Use existing Neon PostgreSQL through existing W08 Hyperdrive; do not restore D1 runtime or D1-Fabric.",
+    "No W02 cross-domain foreign keys.",
+    "No production DDL, remote migration apply, production deployment, business-data import or payment activation."
+  ]
+}
