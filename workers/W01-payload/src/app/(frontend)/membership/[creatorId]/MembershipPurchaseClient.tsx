@@ -97,7 +97,7 @@ export default function MembershipPurchaseClient({ creatorId }: { creatorId: str
 
   useEffect(() => {
     const controller = new AbortController()
-    if (validCreatorId(creatorId)) void loadPlans(controller.signal)
+    if (validCreatorId(creatorId)) void Promise.resolve().then(() => loadPlans(controller.signal))
     return () => controller.abort()
   }, [loadPlans])
 
