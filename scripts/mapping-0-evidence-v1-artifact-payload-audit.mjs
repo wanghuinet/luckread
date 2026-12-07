@@ -59,7 +59,7 @@ with zipfile.ZipFile(archive) as bundle:
 export function parseArtifactReferencesFromEvidenceNote(note) {
   if (typeof note !== 'string' || note.trim() === '') return []
   const references = []
-  const pattern = /\\bArtifact\\s+(?:ID\\s*)?(\\d{6,})(?:\\s*[\\(\\[,;]?\\s*sha256\\s*[:=]\\s*([a-f0-9]{64})\\s*[\\)\\]]?)?/gi
+  const pattern = /\bArtifact\s+(?:ID\s*)?(\d{6,})(?:\s*[\(\[,;]?\s*sha256\s*[:=]\s*([a-f0-9]{64})\s*[\)\]]?)?/gi
   for (const match of note.matchAll(pattern)) {
     references.push({
       artifactId: match[1],
