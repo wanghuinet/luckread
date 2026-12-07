@@ -2536,7 +2536,17 @@
           "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md",
+            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.4"
+          ],
+          "allowedValues": [
+            "owner",
+            "admin",
+            "manager",
+            "editor",
+            "analyst",
+            "billing",
+            "member"
           ]
         },
         {
@@ -2554,7 +2564,16 @@
           "sourceRef": "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.2-2.4",
           "evidenceRefs": [
             "contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
-            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md"
+            "docs/303-IDENTITY-ROLE-ENTITLEMENT-SEPARATION-AND-ACCOUNT-LIFECYCLE-CONTRACT-v1.0.md",
+            "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md#2.3"
+          ],
+          "allowedValues": [
+            "INVITED",
+            "JOINED",
+            "ACTIVE",
+            "SUSPENDED",
+            "LEFT",
+            "REMOVED"
           ]
         },
         {
