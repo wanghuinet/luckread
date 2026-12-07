@@ -67,12 +67,14 @@
     },
     {
       "id": "SEAT-GRANT-01",
-      "requirement": "Verify W07 GROUP_SEAT lifecycle reuses order/Grant authority and exact creator/platform scope.",
-      "status": "PENDING",
+      "requirement": "Prove GROUP_SEAT creation, seat occupancy/allocation lifecycle, refund/expiry/revocation and both approved product scopes. Creator-level grants must bind the exact creator owner and creator scope; platform-level grants must bind platform owner and GLOBAL scope. W03/W07 access checks must authorize each without scope escalation.",
+      "status": "BLOCKED_SCOPE_MISMATCH",
       "evidenceRefs": [
         "contracts/entity/ENTITLEMENT-GRANT-ENTITY-CONTRACT.v1.json",
         "workers/W07-subscription-commerce/src/entitlement-grant-postgres.ts",
-        "workers/W07-subscription-commerce/src/entitlement-grant-access-postgres.ts"
+        "workers/W07-subscription-commerce/src/entitlement-grant-access-postgres.ts",
+        "workers/W07-subscription-commerce/src/entitlement-grant-access-postgres.ts",
+        "docs/change-control/CC-PHASE6-MIN-ORG-ADMISSION-2026-12-07.md"
       ]
     },
     {
@@ -124,7 +126,7 @@
   "status": "BLOCKED_NOT_GREEN",
   "implementationAuthorization": false,
   "productionDdlAuthorization": false,
-  "note": "Product-owner decisions B and W08-local-role authority are recorded. Technical authorization remains false: the canonical W08 CASL path, membership-backed policy, entity IDs/fields, Neon persistence, API binding, W09 audit integration, W07 seat lifecycle mapping, validators and governance review are not yet admitted.",
+  "note": "Product-owner decisions B and W08-local-role authority are recorded. The W07 GROUP_SEAT discriminator exists, but it does not implement organization seat inventory or both approved authorization scopes. Platform GLOBAL scope is explicitly rejected by the current access evaluator. Technical admission remains blocked.",
   "technicalFindings": {
     "sourceBaseline": "main@7abfc476aa6f39528b01be1e92b1388d0341457d",
     "findings": [
@@ -141,6 +143,18 @@
       "Do not grant mcn_admin to a GROUP_WORKSPACE owner.",
       "Do not create a second CASL evaluator or silently maintain divergent authorization paths.",
       "Do not execute production DDL."
-    ]
+    ],
+    "w07GrantScope": {
+      "creatorLevel": "Potentially representable by GROUP_SEAT + ownerType CREATOR + exact ownerId + resourceScopeType CREATOR, but there is no organization seat allocation/occupancy lifecycle shown by this primitive alone.",
+      "platformLevel": "Not currently supported by decideEntitlementGrantAccess: the input type includes GLOBAL but runtime validation accepts only CREATOR or CONTENT; result rows also require owner_type CREATOR.",
+      "consequence": "The user's approved BOTH scope cannot be marked admitted by the existing GROUP_SEAT source discriminator. W07/W03 contracts and tests must add explicit platform GLOBAL authorization without weakening creator isolation.",
+      "commonRules": [
+        "Purchase/order snapshot must persist immutable membershipScope = CREATOR or PLATFORM and the creatorId when CREATOR.",
+        "Each seat allocation must bind one organization, one beneficiary, one purchased seat, one source order/line and one exact Grant.",
+        "One active occupancy per seat and one active seat per member within the same product scope; transfer/reclaim must be transactional/idempotent.",
+        "Creator-level grants must never satisfy platform-level checks; platform-level grants must not be interpreted as a creator subscription.",
+        "Refund, dispute, cancellation, expiry and revocation must reconcile the seat and Grant lifecycle."
+      ]
+    }
   }
 }
