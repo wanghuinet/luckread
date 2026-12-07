@@ -99,3 +99,7 @@ Missing minimum lifecycle operations (proposal only): invitation acceptance, pen
 This packet does not claim Organization/OrgMembership/OrgInvitation runtime exists, OpenAPI operations are implemented, GROUP_SEAT source means group commerce exists, Mapping 0/Evidence Registry is GREEN, or runtime/production migration/deployment/payment is authorized.
 
 **Disposition:** Product decision B is resolved. Technical admission remains BLOCKED_NOT_GREEN.
+
+## 9. Authorization admission boundary
+
+The local Owner/Admin/Member role is stored as part of W08 OrgMembership and is not a W02 global RoleAssignment. Creating a GROUP_WORKSPACE must not assign global mcn_admin/admin. W08 must load current membership and exact organizationId server-side and evaluate local-role permissions through the admitted authorization/CASL boundary. Existing `organization.*` permissions are the preferred API-facing candidate family because the existing API contract uses them; legacy `org.*` identifiers are not silently removed. See `contracts/authz/phase6-group-workspace-permission-proposal.v1.json`. This proposal is pending canonical review and grants no permissions.
