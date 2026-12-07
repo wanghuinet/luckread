@@ -134,13 +134,13 @@ describe('W08 internal CASL permission endpoint on Neon', () => {
     }
   })
 
-  it('allows only L7/L8 to review applications based on authoritative PostgreSQL role facts', async () => {
+  it('fails closed for privileged L5-L8 checks without authoritative MFA evidence', async () => {
     const users = new Map<string, UserFixture>([
       ['reviewer-7', { accountState: 'ACTIVE', roles: [{ roleId: 'admin', scopeType: 'global', scopeId: null }] }],
       ['reviewer-6', { accountState: 'ACTIVE', roles: [{ roleId: 'moderator', scopeType: 'global', scopeId: null }] }],
     ])
     for (const [userId, layer, expected] of [
-      ['reviewer-7', 'L7', 'ALLOW'],
+      ['reviewer-7', 'L7', 'DENY'],
       ['reviewer-6', 'L6', 'DENY'],
     ] as const) {
       const state = setup({ userId, accountState: 'ACTIVE', layer }, users)
