@@ -104,6 +104,9 @@ export function validateEvidenceRegistryV2(registry, persistenceIdentityRegistry
     add('records must be an array')
     return { valid: false, errors }
   }
+  if (registry.records.length === 0 && registry.status === 'GREEN') {
+    add('empty evidence registry cannot be GREEN')
+  }
 
   const ids = new Set()
   const persistenceValidation = validatePersistenceIdentityRegistry(persistenceIdentityRegistry)
