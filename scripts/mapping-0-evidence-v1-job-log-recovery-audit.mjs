@@ -154,8 +154,9 @@ export async function buildEvidenceV1JobLogRecoveryAudit(registry, {
     grouped.set(parsed.runId, group)
   }
 
-  const limit = createLimiter(concurrency)
-  const runs = await Promise.all([...grouped.values()].map(group => limit(async () => {
+  const runLimit = createLimiter(Math.max(1, Math.min(concurrency, 3)))
+  const jobLimit = createLimiter(Math.max(1, Math.min(concurrency, 3)))
+  const runs = await Promise.all([...grouped.values()].map(group => runLimit(async () => {
     let run
     try {
       run = await jsonRequest(`${API_ROOT}/repos/${repository}/actions/runs/${group.runId}`, token)
@@ -179,7 +180,7 @@ export async function buildEvidenceV1JobLogRecoveryAudit(registry, {
     }
 
     const sourceJobs = Array.isArray(jobsResponse?.jobs) ? jobsResponse.jobs : []
-    const jobs = await Promise.all(sourceJobs.map(job => limit(async () => {
+    const jobs = await Promise.all(sourceJobs.map(job => jobLimit(async () => {
       let log
       try {
         log = await logRequest(`${API_ROOT}/repos/${repository}/actions/jobs/${job.id}/logs`, token)
