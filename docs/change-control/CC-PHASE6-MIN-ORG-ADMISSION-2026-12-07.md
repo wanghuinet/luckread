@@ -159,3 +159,31 @@ This section supersedes the earlier closeout wording in §9 that listed the buye
 - Production DDL / deployment: **NOT AUTHORIZED**.
 
 The remaining work is no longer to ask the product owner to choose A/B. It is to reconcile the canonical entity catalog, field contracts, persistence inventory, API operation registry, permission mapping, W09 audit evidence and Mapping 0 / Evidence Registry. No registry status may be promoted without its required review and validators. The initial broad ORG-001..007 reconciliation must remain truthful; only the exact minimum Phase 6 slice may be admitted.
+
+
+## 12. Phase 6 technical reconciliation progress
+
+Product decision B is resolved. The minimum slice has now been separated from the broad ORG domain rather than attempting to close ORG-001..ORG-007 wholesale.
+
+### Existing API surface discovered and reused
+
+The current main OpenAPI already defines `createOrganization`, `listOrganizationMembers`, `inviteOrganizationMember`, `removeOrganizationMember` and `changeOrganizationMemberRole`. These are reused; no duplicate operation has been added. The detailed `contracts/api/organization-members.v1.json` is incomplete relative to OpenAPI and does not cover invitation acceptance, invitation revocation or member self-leave.
+
+### New proposal artifacts on this branch
+
+- `docs/change-control/CC-PHASE6-GROUP-WORKSPACE-CANONICAL-ADMISSION-2026-12-07.md` — minimum slice, ownership, scope boundaries, current evidence gaps and admission order.
+- `contracts/api/phase6-group-workspace-api-proposal.v1.json` — proposes only accept invitation, revoke pending invitation and self-leave; explicitly not OpenAPI-bound.
+- `contracts/entity/phase6-group-workspace-entity-proposal.v1.json` — proposed fields for Organization, existing canonical `ENT-ORG-MEMBERSHIP`, and OrgInvitation. New Organization/OrgInvitation canonical entity IDs are deliberately unassigned; no IDs are invented.
+- `contracts/evidence/phase6-group-workspace-admission-gate.v1.json` — pending technical admission checklist; product decision evidence is recorded, not technical proof.
+
+### Verified architectural facts
+
+- W08 already has a Neon-only PostgreSQL runtime through the existing Hyperdrive binding and is the Creator/Organization domain owner.
+- Current W08 store contract is creator-application focused; it has no Organization/OrgMembership/OrgInvitation persistence methods.
+- Existing `GROUP_SEAT` is a Grant source discriminator in W07, not a complete seat inventory/assignment lifecycle.
+- The canonical permission catalog contains both `org.*` and `organization.*` families. Canonical selection and role grants are not resolved.
+- W09 remains canonical append-only AuditEvent authority; W06 must not become a second canonical writer.
+
+### Current disposition
+
+**PARTIAL — product and scope reconciliation recorded; technical admission remains BLOCKED_NOT_GREEN.** Canonical entity IDs, canonical permission family/role grants, final field ownership, persistence mapping, API/DTO binding, audit event binding, validator execution and governance review remain pending. Runtime implementation is still NOT AUTHORIZED. No canonical registry status has been promoted.
