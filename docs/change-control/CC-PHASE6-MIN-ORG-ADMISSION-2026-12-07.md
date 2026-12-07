@@ -496,3 +496,14 @@ Disposition: **BLOCKED — current CASL builder does not support W08-local OrgMe
 The canonical field schema previously omitted `allowedValues`, although existing field-contract records already used it. The schema now explicitly permits a non-empty unique string array for enum fields. The OrgMembership `role` and `status` fields record the full legacy vocabulary/state set from docs/304; the narrower GROUP_WORKSPACE subset remains enforced by the Phase 6 product contract and must be implemented conditionally by organization type.
 
 This is a backwards-compatible schema clarification on the Phase 6 proposal branch. It does not promote any entity/field to VERIFIED and does not claim runtime validation.
+
+
+## 24. Executable contract-validator support for enum fields
+
+The existing field schema and both existing validators are now aligned for optional enum value sets:
+
+- `contracts/entity/entity-field-contract.v1.schema.json` allows non-empty unique string `allowedValues` on field definitions.
+- `scripts/entity-field-contract-check.mjs` and `scripts/entity-field-schema-contract-check.mjs` reject `allowedValues` on non-enum fields, empty/non-array values, non-string/empty entries, and duplicate values.
+- Existing enum fields without explicit `allowedValues` remain valid; this avoids falsely promoting unrelated legacy records or requiring values where their authority is external (for example an enumRef).
+
+Static source inspection confirms the new checks are present. **They have not yet been executed against this branch in CI/local runtime**, so their passing result is not claimed. The field registry remains `NOT_GREEN` and the OrgMembership fields remain `PROPOSED`.
