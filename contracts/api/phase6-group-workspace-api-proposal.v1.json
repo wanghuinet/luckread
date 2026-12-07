@@ -10,7 +10,7 @@
     "MON-006",
     "PAY-002"
   ],
-  "status": "PROPOSED_NOT_OPENAPI_BOUND",
+  "status": "PROPOSED_BLOCKED_CANONICAL_CREATE_DTO_AND_POLICY_UNBOUND",
   "implementationAuthorization": false,
   "purpose": "Propose only missing minimum lifecycle operations for GROUP_WORKSPACE. Existing create/list/invite/remove/role OpenAPI operations are reused and not duplicated.",
   "operations": [
@@ -232,7 +232,9 @@
     "W08 Neon persistence and migration candidate",
     "W09 audit event binding",
     "idempotency and concurrency tests",
-    "security E2E"
+    "security E2E",
+    "Canonical createOrganization request DTO adds a backward-compatible type discriminator or an explicitly versioned equivalent; existing clients without type retain legacy semantics.",
+    "operation-policy.json admits organization.group_workspace.create only for type=GROUP_WORKSPACE and retains org.create for legacy types; negative tests prove no permission widening."
   ],
   "note": "Proposal only. Candidate operations/paths are not canonical until review. Do not add to OpenAPI/API inventory or implement runtime before admission.",
   "reusedExistingOperations": [
@@ -244,7 +246,20 @@
       "requestDiscriminator": {
         "field": "type",
         "value": "GROUP_WORKSPACE",
-        "clientMaySelect": true
+        "clientMaySelect": true,
+        "currentCanonicalOpenApi": {
+          "requestBodyRequired": [
+            "name"
+          ],
+          "typeFieldPresent": false,
+          "operationPolicyPermissions": [
+            "org.create"
+          ],
+          "sourceRefs": [
+            "contracts/openapi/v1/openapi.yaml#post:/organizations",
+            "contracts/openapi/v1/operation-policy.json#createOrganization"
+          ]
+        }
       },
       "auth": {
         "required": true,
@@ -264,7 +279,8 @@
       ],
       "creationInvariant": "W08 creates Organization(type=GROUP_WORKSPACE,status=ACTIVE) and its creator OrgMembership(role=owner,status=ACTIVE) atomically.",
       "nonEnterprise": "Do not require enterprise verification or set enterprise account, billing, wallet, IP ownership or payout capability.",
-      "legacyIsolation": "Non-GROUP_WORKSPACE types retain their existing createOrganization org.create authorization and verification lifecycle; do not broaden or silently rewrite legacy semantics."
+      "legacyIsolation": "Non-GROUP_WORKSPACE types retain their existing createOrganization org.create authorization and verification lifecycle; do not broaden or silently rewrite legacy semantics.",
+      "admissionBlocker": "The current canonical OpenAPI createOrganization request accepts only name and does not expose a type discriminator; operation-policy.json binds the operation to org.create. The proposal's clientMaySelect type=GROUP_WORKSPACE and organization.group_workspace.create branch are therefore NOT BOUND. Do not implement or claim GROUP_WORKSPACE creation until the canonical DTO and operation policy are explicitly amended with a backward-compatible type-discriminated authorization branch while preserving legacy org.create behavior."
     },
     {
       "operationId": "listOrganizationMembers",
