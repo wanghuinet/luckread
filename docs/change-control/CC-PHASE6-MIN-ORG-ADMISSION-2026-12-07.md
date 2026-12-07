@@ -146,3 +146,16 @@ On 2026-12-07, the product owner selected **B**: a lightweight group buyer may c
 The canonical amendment has been added on this branch to `docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md`. It explicitly preserves mandatory enterprise verification for Enterprise Organizations and prohibits a Group Workspace from claiming enterprise account status, legal-entity rights, organization wallet, invoice issuance, IP ownership, creator payouts or enterprise settlement. Transaction-level KYC/AML, sanctions, payment-provider checks and applicable law remain in force.
 
 **The product verification/type blocker is resolved.** The remaining admission gate is now technical/governance reconciliation: canonical entity/field/persistence/API/permission/audit/evidence mappings, validators, and required Mapping 0 approval. Runtime implementation remains NOT AUTHORIZED until that gate passes.
+
+
+## 11. Superseding status after decision B
+
+This section supersedes the earlier closeout wording in §9 that listed the buyer verification/type decision as unresolved.
+
+- Product-owner decision: **RESOLVED — B / GROUP_WORKSPACE**.
+- Canonical contract amendment: **RECORDED ON THIS BRANCH** at `docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md`.
+- Admission preparation: **PARTIAL — PRODUCT AUTHORITY RESOLVED; TECHNICAL MAPPING/GOVERNANCE OPEN**.
+- Runtime implementation authorization: **FALSE / NOT GRANTED**.
+- Production DDL / deployment: **NOT AUTHORIZED**.
+
+The remaining work is no longer to ask the product owner to choose A/B. It is to reconcile the canonical entity catalog, field contracts, persistence inventory, API operation registry, permission mapping, W09 audit evidence and Mapping 0 / Evidence Registry. No registry status may be promoted without its required review and validators. The initial broad ORG-001..007 reconciliation must remain truthful; only the exact minimum Phase 6 slice may be admitted.
