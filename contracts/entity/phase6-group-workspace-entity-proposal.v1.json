@@ -31,13 +31,6 @@
           "type": "enum",
           "required": true,
           "nullable": false,
-          "allowedValues": [
-            "MCN",
-            "ENTERPRISE",
-            "TEAM",
-            "INSTITUTION",
-            "GROUP_WORKSPACE"
-          ],
           "lifecycle": "immutable",
           "classification": "ORGANIZATION_TYPE"
         },
@@ -106,6 +99,15 @@
           "nullable": true,
           "lifecycle": "terminal_transition",
           "classification": "INTERNAL_METADATA"
+        },
+        {
+          "name": "enterpriseVerified",
+          "type": "boolean",
+          "required": true,
+          "nullable": false,
+          "defaultValue": false,
+          "lifecycle": "verification-controlled",
+          "classification": "ENTERPRISE_VERIFICATION_STATE"
         }
       ],
       "invariants": [
@@ -113,7 +115,7 @@
         "GROUP_WORKSPACE creation may transition DRAFT directly to ACTIVE; enterprise variants retain DRAFT → PENDING_VERIFICATION → ACTIVE and mandatory enterprise verification.",
         "The creator is recorded as the initial Owner in the same transaction as Organization creation.",
         "DISSOLVED is terminal and requires open orders, purchased seats and entitlements to be resolved before transition.",
-        "Existing Organization variants and enterprise_verified semantics are preserved; this Phase 6 proposal does not replace their lifecycle.",
+        "Existing Organization variants, enterprise_verified semantics and verification lifecycle are preserved; this proposal does not narrow legacy enum values or replace enterprise fields.",
         "No cross-database FK to W02 User/Identity."
       ],
       "candidateEntityName": "Organization",
@@ -371,9 +373,10 @@
     "Organization and OrgInvitation canonical entity IDs still require explicit entity-registry owner assignment; no IDs are inferred or invented.",
     "Permission-registry owner must approve mapping the existing organization.* permissions to W08-local Owner/Admin/Member; W02 mcn_admin/mcn_editor grants remain unchanged.",
     "Confirm whether Phase 6 v1 invitations target existing W02 subjects only; email-based invitations remain excluded until a separate credential/privacy/notification flow is admitted.",
-    "Confirm final OpenAPI request/response DTOs for invitation creation and acceptance before binding the existing operations."
+    "Confirm final OpenAPI request/response DTOs for invitation creation and acceptance before binding the existing operations.",
+    "Read the authoritative persisted Organization type enum and complete legacy Organization field set before choosing migration CHECK values; docs' human-readable type labels must not be translated into guessed serialized enum literals."
   ],
-  "note": "Proposal only. The existing canonical ID ENT-ORG-MEMBERSHIP is reused; Organization and OrgInvitation IDs remain null pending registry-owner assignment. Shared Organization type/status enums preserve legacy enterprise/MCN semantics. Membership fields and persistence rules remain PROPOSED and cannot be treated as approved schema or implementation evidence.",
+  "note": "Proposal only. The existing canonical ID ENT-ORG-MEMBERSHIP is reused; Organization and OrgInvitation IDs remain null pending registry-owner assignment. Organization is a shared aggregate: GROUP_WORKSPACE adds a supported variant without narrowing existing serialized type values or changing enterprise_verified semantics. Exact legacy type literals and full pre-existing Organization fields require source/schema reconciliation before migration. Fields and persistence remain PROPOSED and cannot be treated as approved schema or implementation evidence.",
   "persistenceProposal": {
     "status": "PROPOSED_NOT_APPLIED",
     "database": "existing Neon PostgreSQL luckread / D1-01 via existing W08 Hyperdrive",
