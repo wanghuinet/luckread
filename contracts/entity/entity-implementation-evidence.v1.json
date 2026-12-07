@@ -230,10 +230,10 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "The canonical OrgMembership field registry now contains a proposal-only 10-field definition; it is not approved or verified physical schema.",
-        "No Organization/OrgInvitation canonical entity IDs have been assigned; no production/runtime lookup is admitted.",
-        "No W08 Organization/OrgMembership/OrgInvitation source migration, generated PostgreSQL migration, schema rehearsal or runtime store exists.",
-        "No membership implementation, security tests, concurrency tests or exact-SHA runtime evidence has been admitted."
+        "The delegated approver approved the additive ten-field OrgMembership contract proposal for the existing ENT-ORG-MEMBERSHIP identifier; this is contract-proposal approval only, not canonical-model promotion or verified physical schema.",
+        "No Organization or OrgInvitation canonical entity IDs have been assigned; their complete models and legacy compatibility/identity-channel requirements remain unresolved.",
+        "The authoritative D1-01 Neon schema source inventory enumerates W01 Users/Media, W02 identity/RoleAssignment, W07 subscription/entitlement, and W08 creator-authorization schema only; it contains no Organization/OrgMembership/OrgInvitation source migration. The current W08 Neon migration creates creator-authorization tables only.",
+        "No Organization/OrgMembership/OrgInvitation migration, generated PostgreSQL schema, schema rehearsal, runtime store/lookup, security tests, concurrency tests, or exact-SHA runtime evidence has been admitted."
       ],
       "status": "BLOCKED"
     },
