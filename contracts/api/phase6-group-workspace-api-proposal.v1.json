@@ -24,7 +24,7 @@
         "required": true,
         "principal": "W02 verified session",
         "scope": "invitee-self",
-        "permission": "PENDING_CANONICAL_PERMISSION"
+        "permission": "organization.invitation.accept.self"
       },
       "request": {
         "required": [
@@ -76,7 +76,7 @@
         "required": true,
         "principal": "W02 verified session",
         "scope": "organization",
-        "permission": "PENDING_CANONICAL_PERMISSION"
+        "permission": "organization.invitation.revoke"
       },
       "request": {
         "headers": {
@@ -119,7 +119,7 @@
         "required": true,
         "principal": "W02 verified session",
         "scope": "member-self",
-        "permission": "PENDING_CANONICAL_PERMISSION"
+        "permission": "organization.member.leave.self"
       },
       "request": {
         "headers": {
@@ -150,6 +150,66 @@
       "invariants": [
         "The final active Owner cannot leave until ownership is transferred through an admitted flow."
       ]
+    },
+    {
+      "operationId": "removeOrganizationMember",
+      "method": "DELETE",
+      "path": "/organizations/{organizationId}/members/{memberId}",
+      "reuse": "Existing OpenAPI operation",
+      "auth": {
+        "required": true,
+        "principal": "W02 verified session",
+        "scope": "organization",
+        "permission": "organization.member.manage"
+      },
+      "request": {
+        "headers": {
+          "If-Match": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "Idempotency-Key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          }
+        }
+      },
+      "invariants": [
+        "Cannot remove the final active Owner.",
+        "Removal and version increment are atomic."
+      ]
+    },
+    {
+      "operationId": "changeOrganizationMemberRole",
+      "method": "POST",
+      "path": "/organizations/{organizationId}/members/{memberId}/role",
+      "reuse": "Existing OpenAPI operation",
+      "auth": {
+        "required": true,
+        "principal": "W02 verified session",
+        "scope": "organization",
+        "permission": "organization.role.manage"
+      },
+      "request": {
+        "headers": {
+          "If-Match": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "Idempotency-Key": {
+            "type": "string",
+            "minLength": 16,
+            "maxLength": 128
+          }
+        }
+      },
+      "invariants": [
+        "Owner/Admin/Member is resolved from W08 membership only.",
+        "Cannot remove or demote the final active Owner."
+      ]
     }
   ],
   "globalInvariants": [
@@ -174,5 +234,49 @@
     "idempotency and concurrency tests",
     "security E2E"
   ],
-  "note": "Proposal only. Candidate operations/paths are not canonical until review. Do not add to OpenAPI/API inventory or implement runtime before admission."
+  "note": "Proposal only. Candidate operations/paths are not canonical until review. Do not add to OpenAPI/API inventory or implement runtime before admission.",
+  "reusedExistingOperations": [
+    {
+      "operationId": "createOrganization",
+      "method": "POST",
+      "path": "/organizations",
+      "purpose": "Create only the GROUP_WORKSPACE variant through the existing canonical operation; do not add a duplicate createGroupWorkspace OpenAPI operation.",
+      "requestDiscriminator": {
+        "field": "type",
+        "value": "GROUP_WORKSPACE",
+        "clientMaySelect": true
+      },
+      "auth": {
+        "required": true,
+        "principal": "W02 verified session",
+        "permission": "organization.group_workspace.create",
+        "scope": "new-organization"
+      },
+      "serverOwned": [
+        "organizationId",
+        "createdBySubjectId",
+        "initialOwnerMembershipId",
+        "initialOwnerRole",
+        "status",
+        "version",
+        "createdAt",
+        "updatedAt"
+      ],
+      "creationInvariant": "W08 creates Organization(type=GROUP_WORKSPACE,status=ACTIVE) and its creator OrgMembership(role=owner,status=ACTIVE) atomically.",
+      "nonEnterprise": "Do not require enterprise verification or set enterprise account, billing, wallet, IP ownership or payout capability.",
+      "legacyIsolation": "Non-GROUP_WORKSPACE types retain their existing createOrganization org.create authorization and verification lifecycle; do not broaden or silently rewrite legacy semantics."
+    },
+    {
+      "operationId": "listOrganizationMembers",
+      "method": "GET",
+      "path": "/organizations/{organizationId}/members",
+      "purpose": "Reuse existing read operation and organization.member.read permission; W08 local role resolver binds exact organizationId."
+    },
+    {
+      "operationId": "inviteOrganizationMember",
+      "method": "POST",
+      "path": "/organizations/{organizationId}/members/invitations",
+      "purpose": "Reuse existing invite operation and organization.member.manage permission; invitee acceptance remains the separate Phase 6 proposal operation."
+    }
+  ]
 }
