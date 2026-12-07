@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/entity/phase6-group-workspace-entity-proposal.v1.json",
+  "version": "1.0.0",
+  "status": "PROPOSED_NOT_CANONICAL",
+  "implementationAuthorization": false,
+  "domainId": "D1-01",
+  "persistenceOwner": "W08",
+  "database": "existing Neon PostgreSQL D1-01 through existing W08 Hyperdrive",
+  "sourceContracts": [
+    "docs/304-ORGANIZATION-ENTERPRISE-AND-IP-PRINCIPAL-CONTRACT-v1.0.md",
+    "docs/313-CREATOR-COMMERCIAL-ENTITLEMENT-PLATFORM-MASTER-EXECUTION-CONTRACT-v1.0.md"
+  ],
+  "entities": [
+    {
+      "entityId": "ENT-ORGANIZATION",
+      "name": "Organization",
+      "classification": "AUTHORITATIVE",
+      "scope": "GROUP_WORKSPACE only in this proposal; does not model enterprise/MCN legal entity workflows",
+      "fields": [
+        {
+          "name": "organizationId",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "unique": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_IDENTIFIER"
+        },
+        {
+          "name": "type",
+          "type": "enum",
+          "required": true,
+          "nullable": false,
+          "allowedValues": [
+            "GROUP_WORKSPACE"
+          ],
+          "lifecycle": "immutable",
+          "classification": "ORGANIZATION_TYPE"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "maxLength": 256,
+          "lifecycle": "mutable",
+          "classification": "ORGANIZATION_PROFILE"
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "required": true,
+          "nullable": false,
+          "allowedValues": [
+            "DRAFT",
+            "ACTIVE",
+            "RESTRICTED",
+            "SUSPENDED",
+            "DISSOLVED"
+          ],
+          "lifecycle": "state_machine",
+          "classification": "ORGANIZATION_LIFECYCLE"
+        },
+        {
+          "name": "createdBySubjectId",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "immutable",
+          "classification": "PRIVACY_SENSITIVE_IDENTIFIER"
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "required": true,
+          "nullable": false,
+          "minimum": 1,
+          "lifecycle": "monotonic",
+          "classification": "CONCURRENCY_CONTROL"
+        },
+        {
+          "name": "createdAt",
+          "type": "datetime",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_METADATA"
+        },
+        {
+          "name": "updatedAt",
+          "type": "datetime",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "mutable",
+          "classification": "INTERNAL_METADATA"
+        },
+        {
+          "name": "dissolvedAt",
+          "type": "datetime",
+          "required": false,
+          "nullable": true,
+          "lifecycle": "terminal_transition",
+          "classification": "INTERNAL_METADATA"
+        }
+      ],
+      "invariants": [
+        "GROUP_WORKSPACE is not a legal entity and cannot establish enterprise account type or enterprise billing/IP/payout rights.",
+        "The creator is provisionally recorded as the initial Owner through a same-transaction OrgMembership row.",
+        "DISSOLVED is terminal.",
+        "No cross-database FK to W02 User/Identity."
+      ]
+    },
+    {
+      "entityId": "ENT-ORG-MEMBERSHIP",
+      "name": "OrgMembership",
+      "classification": "AUTHORIZATION",
+      "fields": [
+        {
+          "name": "membershipId",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "unique": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_IDENTIFIER"
+        },
+        {
+          "name": "organizationId",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_RELATION"
+        },
+        {
+          "name": "subjectId",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "PRIVACY_SENSITIVE_IDENTIFIER"
+        },
+        {
+          "name": "role",
+          "type": "enum",
+          "required": true,
+          "nullable": false,
+          "allowedValues": [
+            "owner",
+            "admin",
+            "member"
+          ],
+          "lifecycle": "versioned",
+          "classification": "ORGANIZATION_ROLE"
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "required": true,
+          "nullable": false,
+          "allowedValues": [
+            "JOINED",
+            "ACTIVE",
+            "SUSPENDED",
+            "REMOVED",
+            "LEFT"
+          ],
+          "lifecycle": "state_machine",
+          "classification": "MEMBERSHIP_LIFECYCLE"
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "required": true,
+          "nullable": false,
+          "minimum": 1,
+          "lifecycle": "monotonic",
+          "classification": "CONCURRENCY_CONTROL"
+        },
+        {
+          "name": "joinedAt",
+          "type": "datetime",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_METADATA"
+        },
+        {
+          "name": "updatedAt",
+          "type": "datetime",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "mutable",
+          "classification": "INTERNAL_METADATA"
+        },
+        {
+          "name": "endedAt",
+          "type": "datetime",
+          "required": false,
+          "nullable": true,
+          "lifecycle": "terminal_transition",
+          "classification": "INTERNAL_METADATA"
+        }
+      ],
+      "invariants": [
+        "Organization/subject membership uniqueness must prevent duplicate active membership.",
+        "A workspace must retain at least one active Owner; concurrent changes require transactional protection.",
+        "Membership role is organization-scoped and cannot create a W02 global RoleAssignment.",
+        "Membership does not imply paid seat entitlement."
+      ]
+    },
+    {
+      "entityId": "ENT-ORG-INVITATION",
+      "name": "OrgInvitation",
+      "classification": "AUTHORITATIVE",
+      "fields": [
+        {
+          "name": "invitationId",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "unique": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_IDENTIFIER"
+        },
+        {
+          "name": "organizationId",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_RELATION"
+        },
+        {
+          "name": "inviteeSubjectId",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "PRIVACY_SENSITIVE_IDENTIFIER"
+        },
+        {
+          "name": "inviterSubjectId",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "immutable",
+          "classification": "PRIVACY_SENSITIVE_IDENTIFIER"
+        },
+        {
+          "name": "role",
+          "type": "enum",
+          "required": true,
+          "nullable": false,
+          "allowedValues": [
+            "admin",
+            "member"
+          ],
+          "lifecycle": "immutable",
+          "classification": "ORGANIZATION_ROLE"
+        },
+        {
+          "name": "tokenDigest",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "unique": true,
+          "lifecycle": "immutable-until-rotation",
+          "classification": "SECRET_DERIVED_MATERIAL"
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "required": true,
+          "nullable": false,
+          "allowedValues": [
+            "INVITED",
+            "ACCEPTED",
+            "REVOKED",
+            "EXPIRED"
+          ],
+          "lifecycle": "state_machine",
+          "classification": "INVITATION_LIFECYCLE"
+        },
+        {
+          "name": "expiresAt",
+          "type": "datetime",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "immutable",
+          "classification": "SECURITY_EXPIRY"
+        },
+        {
+          "name": "acceptedAt",
+          "type": "datetime",
+          "required": false,
+          "nullable": true,
+          "lifecycle": "terminal_transition",
+          "classification": "INTERNAL_METADATA"
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "required": true,
+          "nullable": false,
+          "minimum": 1,
+          "lifecycle": "monotonic",
+          "classification": "CONCURRENCY_CONTROL"
+        },
+        {
+          "name": "idempotencyKey",
+          "type": "text",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_IDEMPOTENCY"
+        },
+        {
+          "name": "createdAt",
+          "type": "datetime",
+          "required": true,
+          "nullable": false,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_METADATA"
+        }
+      ],
+      "invariants": [
+        "Only the token digest is persisted; raw token is returned once and never logged.",
+        "Acceptance is atomic single-use and the authenticated subject must match inviteeSubjectId.",
+        "Invitation expiration and revocation are terminal.",
+        "No cross-database FK to W02 User/Identity."
+      ]
+    }
+  ],
+  "openQuestions": [
+    "Confirm whether existing Organization type enum is extensible without changing enterprise/MCN compatibility.",
+    "Confirm organizationVersion invalidation storage and cache semantics against docs/302 before finalizing field ownership.",
+    "Confirm local permission roles and the W02 global RoleAssignment bridge; this proposal does not grant global roles.",
+    "Confirm whether invite-by-existing-user is the required v1 product flow; email invitations are intentionally excluded from this proposal."
+  ],
+  "note": "Candidate field proposal only. These IDs/fields are not yet inserted into canonical registries and must not be used as runtime implementation evidence."
+}
