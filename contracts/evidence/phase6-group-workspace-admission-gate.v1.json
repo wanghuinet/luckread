@@ -53,7 +53,7 @@
     },
     {
       "id": "PERMISSION-01",
-      "requirement": "Canonical organization.member.read/manage and organization.role.manage identifiers already exist in permissions.json, but their current role grants are assigned to W02 scoped mcn_admin/mcn_editor RoleAssignment tuples. They are not yet approved/mapped to W08-local Owner/Admin/Member. Do not add duplicate aliases or global RoleAssignments; require permission-registry owner admission for the local role mapping. The audit facade must not impose global moderation layer floors on the W08-local Owner/Admin/Member decision; W06 validates the exact W08 ALLOW permission and organization scope forwarded by W01. The existing createOrganization operation currently uses org.create; ordinary GROUP_WORKSPACE creation needs a proposed organization.group_workspace.create branch so it does not require mcn_admin. Legacy organization types must retain the existing org.create policy. The four Phase 6 permission IDs are now registered in the canonical permissions catalog with explicit W02_ROLE_ASSIGNMENT, W08_ORG_MEMBERSHIP and W02_AUTHENTICATED_SESSION grant-source metadata. Contract CI has a Phase 6 semantic check. W08 runtime consumption, membership lookup, API operation policy and end-to-end tests remain pending.",
+      "requirement": "The delegated permission-catalog approver has resolved approval authority and registered the canonical Phase 6 permission entries with explicit W02_ROLE_ASSIGNMENT, W08_ORG_MEMBERSHIP and W02_AUTHENTICATED_SESSION grant-source semantics. Existing W02 RoleAssignment grants and L4 minLayer checks remain unchanged. Runtime consumption by the canonical W08 ability builder, trusted active OrgMembership lookup bound to exact organizationId, W01 operation-policy integration and positive/negative security tests remain pending.",
       "status": "CANONICAL_PERMISSION_ENTRIES_REGISTERED_RUNTIME_AND_INTEGRATION_PENDING",
       "evidenceRefs": [
         "contracts/authz/permissions.json",
@@ -191,7 +191,7 @@
     },
     {
       "id": "PERMISSION-OWNER-01",
-      "requirement": "The project owner explicitly delegated Phase 6 permission-catalog approval authority to the assistant for this bounded scope. This resolves approver identification only. Canonical permission entries/role mappings remain pending until W08-local OrgMembership grant-source semantics are specified without altering W02 global RoleAssignment/minLayer behavior and the permission proposal is reconciled. The source-separation design and exact local role matrix are recorded; canonical permission entries and grant-source schema remain pending until validator/checker updates can enforce the model.",
+      "requirement": "The project owner explicitly delegated Phase 6 permission-catalog approval authority to the assistant for this bounded scope; the approval record and canonical permission entries are now present. This resolves approver identification and contract-level catalog registration only. It does not authorize unrelated RBAC changes, runtime integration, production DDL or deployment. Runtime must preserve W02 global RoleAssignment/minLayer behavior and apply W08-local Owner/Admin/Member grants only from trusted active OrgMembership facts.",
       "status": "APPROVER_AUTHORITY_RESOLVED_PERMISSION_SOURCE_DECISION_RECORDED_CANONICAL_CATALOG_REGISTERED",
       "evidenceRefs": [
         "contracts/authz/permissions.json",
