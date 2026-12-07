@@ -507,3 +507,43 @@ The existing field schema and both existing validators are now aligned for optio
 - Existing enum fields without explicit `allowedValues` remain valid; this avoids falsely promoting unrelated legacy records or requiring values where their authority is external (for example an enumRef).
 
 Static source inspection confirms the new checks are present. **They have not yet been executed against this branch in CI/local runtime**, so their passing result is not claimed. The field registry remains `NOT_GREEN` and the OrgMembership fields remain `PROPOSED`.
+
+
+## 25. Canonical registry authority and approval-path audit — 2026-12-08
+
+A focused search of the current `main@7abfc476aa6f39528b01be1e92b1388d0341457d` found a governance gap that must be resolved before this branch can claim canonical admission.
+
+### 25.1 Entity registry
+
+The canonical `contracts/entity/entity-catalog.v1.json` explicitly declares:
+
+- `noInference: true`
+- `proposedEntitiesCannotDefineCanonicalModel: true`
+- `entityRequiresExplicitAuthority: true`
+- `entityRequiresEvidence: true`
+
+However, the entity catalog JSON Schema only models `version/status/sourceOfTruth/records`; record fields include entityId, name, domainId, classification, status and evidenceRefs. The current `scripts/entity-catalog-check.mjs` checks duplicate IDs, allowed statuses, evidence presence and at least one VERIFIED entity. It does **not** capture or verify an authority owner, approval reference, approving identity, or approval status.
+
+The reviewed topology/change-control sources require a Contract owner and explicit Blueprint/Data Change Control approval, but do not establish a reusable canonical Entity Registry owner or a formal entity-ID assignment workflow for this Phase 6 slice. Repository search did not locate a definitive registry-owner record. This is not permission to infer that W08, W01, or the product owner individually owns the global entity registry.
+
+**Disposition:** keep Organization and OrgInvitation canonical IDs unassigned; keep ENT-ORG-MEMBERSHIP and its ten fields PROPOSED. Obtain a named registry owner/approver and explicit approval reference through the repository's authorized governance process before canonical promotion.
+
+### 25.2 Permission registry
+
+The existing MON-012 permission proposal is a direct precedent. It identifies W08 as `decisionAuthority` for runtime authorization but separately records `permissionCatalogOwnerApproval: PENDING`, and its non-goals explicitly prohibit adding candidate permission IDs or modifying W08 without catalog-owner approval.
+
+The Phase 6 proposal follows that same separation. W08 being the runtime authorization decision authority does not prove that W08 is the permission-catalog approver. The reviewed `permissions.json` and feature-action registry do not themselves name a catalog approver or a reusable approval workflow. No named canonical permission-catalog owner was established by the inspected sources.
+
+**Disposition:** keep new candidate permission IDs and local-role mappings out of canonical `permissions.json` and the feature-action registry until the catalog owner and approval evidence are explicitly identified. Do not use the exceptional L8 genesis approval workflow as a generic registry-approval mechanism; it is narrowly scoped to one-time privileged-account bootstrap.
+
+### 25.3 Validator implication
+
+The entity catalog checker is a structural validator, not a governance-approval validator. A future hardening change may add authority/approval evidence requirements, but it must first define a backward-compatible migration for existing VERIFIED/PROPOSED records and obtain approval from the actual registry owner. Do not bolt mandatory fields onto the catalog and silently invalidate the current baseline, and do not mark a registry green based only on the current structural checker.
+
+### 25.4 Current disposition
+
+- Entity registry authority: **BLOCKED — owner/approval path unidentified**
+- Permission registry authority: **BLOCKED — catalog owner/approval path unidentified**
+- Runtime implementation authorization: **FALSE**
+- Production DDL/deployment: **NOT AUTHORIZED**
+- No canonical IDs, permission IDs, entity statuses, or Mapping-0 statuses were promoted.
