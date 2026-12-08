@@ -613,6 +613,30 @@
         "packageDirectory": "workers/W01-payload",
         "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
       }
+    },
+    {
+      "order": 630,
+      "ownerWorker": "W07",
+      "migrationId": "D1-01-W07-GROUP-SEAT-POOLS-0011",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "PROPOSED",
+      "artifactPaths": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0012_w07_group_seat_pools.sql"
+      ],
+      "sourcePaths": [
+        "workers/W07-subscription-commerce/src/group-seat-pool-postgres.ts",
+        "workers/W07-subscription-commerce/src/group-seat-pool-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0012_w07_group_seat_pools.sql"
+      ],
+      "dependsOn": [
+        "D1-01-W07-COUPON-DEFINITIONS-RESERVATIONS-0010",
+        "D1-01-W08-GROUP-WORKSPACE-0002"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W07-subscription-commerce",
+        "transactionPolicy": "RUNNER_MUST_STRIP_EXACT_OUTER_BEGIN_COMMIT_AND_OWN_TRANSACTION"
+      }
     }
   ],
   "ownerBoundaries": {
