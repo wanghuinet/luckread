@@ -135,6 +135,19 @@
       "stateMachine": "none"
     },
     {
+      "operationId": "assignPaidGroupWorkspaceSeat",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "organization.member.manage"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": false,
+      "stateMachine": "none"
+    },
+    {
       "operationId": "authCredentialAdd",
       "auth": {
         "mode": "permission"
