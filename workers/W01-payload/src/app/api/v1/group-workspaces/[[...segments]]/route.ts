@@ -253,6 +253,26 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
           body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId, beneficiaryUserId: target.subjectId },
           idempotencyKey: 'group-seat-assign:' + idempotencyKey,
         })
+        if (!assigned.ok) return assigned
+        // Close the cross-worker race with a concurrent member removal: if W08
+        // no longer confirms this exact active membership, immediately reclaim.
+        const confirmedMembers = await readWorkspaceMembers(request, organizationId!)
+        const confirmed = confirmedMembers instanceof Response ? null :
+          confirmedMembers.members.find(member => member.membershipId === target.membershipId &&
+            member.subjectId === target.subjectId && member.status === 'ACTIVE')
+        if (!confirmed) {
+          const reclaimed = await callW07SeatMutation({
+            request,
+            principal,
+            pathname: '/internal/group-seat-pools/w01/reclaim',
+            body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId },
+            idempotencyKey: 'group-seat-reclaim:' + idempotencyKey,
+          })
+          if (!reclaimed.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Paid Group Workspace seat could not be safely reclaimed')
+          return confirmedMembers instanceof Response
+            ? confirmedMembers
+            : errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'The Group Workspace membership changed before the paid seat could be assigned')
+        }
         return assigned
       }
 
@@ -277,7 +297,20 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       if (!reclaimed.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Paid Group Workspace seat could not be safely reclaimed')
     }
 
-    return await callW08Creator(request, path, method)
+    const removed = await callW08Creator(request, path, method)
+    if (operation === 'MEMBER_REMOVE' && removed.ok) {
+      // A second idempotent reclaim closes the race where an assignment began
+      // after the pre-removal reclaim but before W08 committed the removal.
+      const finalReclaim = await callW07SeatMutation({
+        request,
+        principal,
+        pathname: '/internal/group-seat-pools/w01/reclaim',
+        body: { groupWorkspaceId: organizationId!, membershipId: membershipId! },
+        idempotencyKey: 'group-seat-reclaim:' + idempotencyKey,
+      })
+      if (!finalReclaim.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Removed member paid seat requires reconciliation')
+    }
+    return removed
   } catch (error) {
     return creatorServiceUnavailable(error)
   }
