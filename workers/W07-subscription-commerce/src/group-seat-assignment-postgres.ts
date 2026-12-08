@@ -120,7 +120,7 @@ export async function assignPaidGroupSeat(
 
     const selected = await client.query<SeatRow>(
       'SELECT s.seat_id,s.pool_id,p.group_workspace_id,p.creator_id,p.plan_id,p.plan_version,' +
-      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.seat_count,' +
+      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.seat_count,s.version,' +
       's.w08_membership_id,s.beneficiary_user_id,s.entitlement_grant_id ' +
       'FROM group_seat_slots s JOIN group_seat_pools p ON p.pool_id=s.pool_id ' +
       "WHERE p.group_workspace_id=$1 AND p.state='ACTIVE' AND p.effective_at<=$2::timestamptz AND p.expires_at>$2::timestamptz AND s.state='AVAILABLE' " +
@@ -191,7 +191,7 @@ export async function reclaimPaidGroupSeat(
     await client.query('BEGIN'); tx = true
     const selected = await client.query<SeatRow>(
       'SELECT s.seat_id,s.pool_id,p.group_workspace_id,p.creator_id,p.plan_id,p.plan_version,' +
-      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.seat_count,' +
+      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.seat_count,s.version,' +
       's.w08_membership_id,s.beneficiary_user_id,s.entitlement_grant_id ' +
       'FROM group_seat_slots s JOIN group_seat_pools p ON p.pool_id=s.pool_id ' +
       "WHERE p.group_workspace_id=$1 AND s.w08_membership_id=$2 AND s.state='ASSIGNED' FOR UPDATE OF s,p",
@@ -206,7 +206,7 @@ export async function reclaimPaidGroupSeat(
     const grantResult = await client.query<GrantRow>('SELECT '+grantColumns+' FROM membership_entitlement_grants WHERE grant_id=$1 FOR UPDATE',[seat.entitlement_grant_id])
     const grant = grantResult.rows[0]
     if (!grant || grant.status !== 'ACTIVE' || grant.source_type !== 'GROUP_SEAT' ||
-        grant.source_id !== seat.seat_id || grant.beneficiary_id !== seat.beneficiary_user_id ||
+        grant.source_id !== seat.seat_id + ':' + input.membershipId || grant.beneficiary_id !== seat.beneficiary_user_id ||
         grant.owner_id !== seat.creator_id || grant.entitlement_key !== 'creator.membership' ||
         grant.resource_scope_type !== 'CREATOR' || grant.resource_scope_id !== seat.creator_id) {
       throw new GroupSeatAssignmentError('INTEGRITY_VIOLATION',503)
