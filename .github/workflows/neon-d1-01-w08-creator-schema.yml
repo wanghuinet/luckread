@@ -81,8 +81,8 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql
-          psql --host 127.0.0.1 --port 5432 --username schema_generator \\
-            --dbname luckread_schema --set ON_ERROR_STOP=1 \\
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql
 
       - name: Verify W08 constraints, indexes, authority boundaries, rollback and empty tables
@@ -101,9 +101,9 @@ jobs:
           PGPASSWORD: schema_generator_local_only
         run: |
           set -euo pipefail
-          psql -A -t -q --host 127.0.0.1 --port 5432 --username schema_generator \\
-            --dbname luckread_schema --set ON_ERROR_STOP=1 --no-psqlrc \\
-            --file workers/W08-creator/scripts/neon/verify-group-workspace-postgres-schema.sql \\
+          psql -A -t -q --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 --no-psqlrc \
+            --file workers/W08-creator/scripts/neon/verify-group-workspace-postgres-schema.sql \
             > workers/W08-creator/artifacts/neon/w08-group-workspace-postgres-schema-postflight.json
 
       - name: Install W08 PostgreSQL runtime dependencies
