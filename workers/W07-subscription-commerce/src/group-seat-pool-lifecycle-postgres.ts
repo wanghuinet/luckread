@@ -71,7 +71,7 @@ export async function expirePaidGroupSeatPools(
     let grantsExpired = 0
     for (const seatPool of due.rows) {
       const assigned = await client.query<AssignedSlot>(
-        "SELECT seat_id, beneficiary_user_id, entitlement_grant_id FROM group_seat_slots " +
+        "SELECT seat_id, w08_membership_id, beneficiary_user_id, entitlement_grant_id FROM group_seat_slots " +
         "WHERE pool_id=$1 AND state='ASSIGNED' ORDER BY slot_number ASC FOR UPDATE",
         [seatPool.pool_id],
       )
