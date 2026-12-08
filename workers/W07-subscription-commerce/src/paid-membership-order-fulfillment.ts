@@ -60,7 +60,6 @@ type MembershipPlanVersionRow = Readonly<{
   founding_capacity: number | null;
   currency: string;
   benefits_json: string;
-  trial_period_days: number;
 }>;
 
 type ExistingSubscriptionRow = Readonly<{
