@@ -66,7 +66,7 @@ export class GroupSeatAssignmentError extends Error {
   }
 }
 const validId = (v: unknown, max = 256): v is string =>
-  typeof v === 'string' && v.length > 0 && v.length <= max && v.trim() === v && !/[\\u0000-\\u001f\\u007f]/.test(v)
+  typeof v === 'string' && v.length > 0 && v.length <= max && v.trim() === v && !/[\x00-\x1f\x7f]/.test(v)
 const canonicalIso = (v: unknown): v is string =>
   typeof v === 'string' && Number.isFinite(Date.parse(v)) && new Date(v).toISOString() === v
 const digest = async (v: unknown): Promise<string> =>
