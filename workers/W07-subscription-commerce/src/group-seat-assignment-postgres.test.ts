@@ -42,7 +42,7 @@ const activeGrant = (sourceId: string) => ({
 
 describe('W07 paid group seat assignment and reclaim', () => {
   it('assigns one available paid slot and its GROUP_SEAT grant in the same transaction', async () => {
-    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1')
+    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1',2)
     const f=fixture(sql => {
       if (sql.includes('WHERE s.w08_membership_id=$1')) return []
       if (sql.includes("s.state='AVAILABLE'")) return [seat]
@@ -63,8 +63,8 @@ describe('W07 paid group seat assignment and reclaim', () => {
   })
 
   it('replays an already assigned active membership without consuming another slot', async () => {
-    const assigned={...seat,w08_membership_id:'membership_1',beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
-    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1')
+    const assigned={...seat,w08_membership_id:'membership_1',version:2,beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
+    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1',2)
     const f=fixture(sql => {
       if (sql.includes('WHERE s.w08_membership_id=$1')) return [assigned]
       if (sql.startsWith('SELECT grant_id,status,version')) return [activeGrant(sourceId)]
@@ -85,8 +85,8 @@ describe('W07 paid group seat assignment and reclaim', () => {
   })
 
   it('reclaims the assigned seat and revokes the exact source grant atomically', async () => {
-    const assigned={...seat,w08_membership_id:'membership_1',beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
-    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1')
+    const assigned={...seat,w08_membership_id:'membership_1',version:2,beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
+    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1',2)
     const f=fixture(sql => {
       if (sql.includes("s.state='ASSIGNED'")) return [assigned]
       if (sql.startsWith('SELECT grant_id,status,version')) return [activeGrant(sourceId)]
@@ -113,7 +113,7 @@ describe('W07 paid group seat assignment and reclaim', () => {
   })
 
   it('rolls back on grant/slot source mismatch', async () => {
-    const assigned={...seat,w08_membership_id:'membership_1',beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
+    const assigned={...seat,w08_membership_id:'membership_1',version:2,beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
     const f=fixture(sql => {
       if (sql.includes("s.state='ASSIGNED'")) return [assigned]
       if (sql.startsWith('SELECT grant_id,status,version')) return [{...activeGrant('wrong-source'),source_id:'another-seat'}]
