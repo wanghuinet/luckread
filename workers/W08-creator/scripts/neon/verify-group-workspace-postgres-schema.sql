@@ -14,7 +14,7 @@ BEGIN
   SELECT array_agg(column_name ORDER BY column_name) INTO actual
   FROM information_schema.columns WHERE table_schema='public' AND table_name='organizations';
   IF actual IS DISTINCT FROM ARRAY[
-    'created_at','created_by_subject_id','create_idempotency_key','name','organization_id','status','type','updated_at','version'
+    'create_idempotency_key','created_at','created_by_subject_id','name','organization_id','status','type','updated_at','version'
   ] THEN RAISE EXCEPTION 'organizations columns drifted: %', actual; END IF;
 
   SELECT array_agg(column_name ORDER BY column_name) INTO actual
