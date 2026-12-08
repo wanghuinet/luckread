@@ -25,117 +25,6 @@
   },
   "operations": [
     {
-      "operationId": "assignPaidGroupWorkspaceSeat",
-      "method": "POST",
-      "publicPath": "/api/v1/group-workspaces/{organizationId}/members/{membershipId}/seat",
-      "internalPath": "/internal/group-seat-pools/w01/assign",
-      "principalRequired": true,
-      "permission": "organization.member.manage",
-      "minimumGlobalLayer": "L2",
-      "idempotency": "W01 derives a stable Idempotency-Key from the exact organization, membership and If-Match version.",
-      "maximumBodyBytes": 4096,
-      "clientWritableFields": [],
-      "serverControlledFields": [
-        "groupWorkspaceId",
-        "membershipId",
-        "beneficiaryUserId",
-        "actorUserId",
-        "poolId",
-        "seatId",
-        "grantId",
-        "creatorId",
-        "planId",
-        "planVersion",
-        "effectiveAt",
-        "expiresAt"
-      ],
-      "successRule": "W01 requires W08 ALLOW for organization.member.manage on the exact workspace, reads the active W08 membership and version, then W07 atomically assigns one ACTIVE paid slot and creates its GROUP_SEAT grant/event. W01 re-reads W08 membership and reclaims the seat if the membership is no longer active.",
-      "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
-      "cache": "NO_STORE",
-      "trustedServerContext": {
-        "membership": "W08-authoritative active membership list; never client supplied",
-        "actor": "W02 session principal resolved by W01",
-        "workspace": "W08-authorized exact organization"
-      }
-    },
-    {
-      "operationId": "consumeJurisdictionPolicyReviewApproval",
-      "method": "POST",
-      "publicPath": "/api/v1/admin/moderation/jurisdiction-policy/approvals/consume",
-      "internalPath": "/internal/jurisdiction-policy/review-approvals/consume",
-      "principalRequired": true,
-      "permission": "jurisdiction.policy.manage",
-      "minimumGlobalLayer": "L7",
-      "idempotency": "Idempotency-Key",
-      "maximumBodyBytes": 16384,
-      "requestFields": [
-        "policyId",
-        "policyVersion",
-        "marketCode",
-        "productType",
-        "transactionType",
-        "policyHash",
-        "decisionId"
-      ],
-      "serverControlledFields": [
-        "actorUserId",
-        "requestId",
-        "correlationId",
-        "approvalReceiptId",
-        "admissionReady",
-        "providerCapabilityDecisionRefs"
-      ],
-      "workflow": "W01 applies the existing jurisdiction.policy.manage CASL permission, then calls W07 through the existing W07_SUBSCRIPTION binding. W07 verifies the exact immutable W07 policy tuple/hash and asks W06 through the existing W06_GOVERNANCE binding to verify the current, non-revoked APPROVED policy decision. W07 loads the two provider-capability evidence references from the immutable policy draft and asks W06 to reverify the exact TAX_CALCULATION and PAYMENT_PROCESSING decisions at consumption time. In one W07 Finance-domain transaction it appends an immutable jurisdiction_policy_admission_receipts row bound to policy ID/version/hash, both provider references and all three W06 decision IDs, plus the existing audit_events record. The policy version remains DRAFT and immutable; no policy UPDATE is performed.",
-      "successRule": "A successful response proves that W06 verified the exact policy decision and both current provider-capability decisions, and W07 durably recorded their immutable admission receipt (`status=ADMISSION_READY`, `admissionReady=true`). The receipt alone does not activate a creator market, authorize a payment, or admit tax calculation execution, PSP routing, seller qualification, consumer disclosures or refunds. Active creator-market admission still requires the separate W06 merchant-market approval and live revalidation of the policy and both provider decisions, plus all existing operational gates.",
-      "failurePolicy": {
-        "missingPrincipal": "401",
-        "CASLDeny": "403",
-        "missingIdempotencyKey": "428",
-        "policyOrDecisionHashMismatch": "409",
-        "revokedOrSupersededDecision": "409",
-        "W06Unavailable": "503",
-        "W07DatabaseUnavailable": "503"
-      },
-      "cache": "NO_STORE",
-      "auditRequired": true,
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false,
-        "crossD1Transactions": 0
-      },
-      "idempotencyScope": "Authenticated platform administrator + immutable policy ID/version; the same administrator, policy tuple/hash, decision ID and Idempotency-Key replays the original receipt. Reusing a different key or decision for that same policy conflicts. The append-only receipt has unique `(policy_id, policy_version)` and `(policy_id, idempotency_key)` constraints; the existing deterministic audit event remains the audit deduplication boundary. Replays compare the complete persisted policy/provider binding; conflicting decision IDs or idempotency keys fail closed."
-    },
-    {
-      "operationId": "createBuyerJurisdictionVerificationSession",
-      "method": "POST",
-      "publicPath": "/api/v1/buyer/jurisdiction/verification-session",
-      "internalPath": "/internal/buyer-jurisdiction/verification-session",
-      "principalRequired": true,
-      "authentication": "W01 resolves the W02 cookie session and forwards only the authenticated buyer principal. W07 rejects browser Authorization/Cookie headers and never accepts a buyer ID in the request body.",
-      "provider": "sumsub",
-      "requestBody": "EMPTY",
-      "responseFields": [
-        "token",
-        "expiresInSeconds"
-      ],
-      "tokenTtlSeconds": 600,
-      "cache": "NO_STORE",
-      "successRule": "W07 signs the Sumsub SDK access-token request using HMAC-SHA256, binds userId to the authenticated LuckRead principal, verifies the provider response userId matches, and returns only the short-lived token. Token issuance is not address evidence or market eligibility.",
-      "failurePolicy": {
-        "missingSumsubConfiguration": "503",
-        "providerFailure": "502",
-        "missingPrincipal": "401"
-      },
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false
-      }
-    },
-    {
       "operationId": "createCommerceOrder",
       "method": "POST",
       "publicPath": "/api/v1/commerce/orders",
@@ -283,59 +172,6 @@
       "auditRequired": true,
       "successRule": "W01 validates the W07 draft response and durably persists/confirm the stable membership.plan.created audit in W06 D1-03, including planVersion, status, visibility, name, tier, billingInterval, priceMode, priceMinor, minimumPriceMinor, suggestedPriceMinor, maximumPriceMinor, offerKind, foundingCapacity, and currency, before returning either a new 201 or idempotent replay 200 to the caller.",
       "auditTransportBinding": "W01-W06-moderation-http-binding.v1"
-    },
-    {
-      "operationId": "createOwnSingleArticleOffer",
-      "method": "POST",
-      "publicPath": "/api/v1/creator/articles/{contentId}/offers",
-      "internalPath": "/internal/article-offers",
-      "principalRequired": true,
-      "permission": "article.offer.create.own",
-      "minimumGlobalLayer": "L3",
-      "idempotency": "Idempotency-Key",
-      "maximumBodyBytes": 16384,
-      "requestFields": [
-        "contentId",
-        "priceMinor",
-        "currency",
-        "territoryCodes"
-      ],
-      "serverControlledFields": [
-        "offerId",
-        "creatorId",
-        "contentVersion",
-        "offerVersion",
-        "status",
-        "createdAt"
-      ],
-      "ownerId": "W08-resolved active creator identity; canonical content ownership/version/type/status/access mode independently resolved through W03.",
-      "cache": "NO_STORE",
-      "auditRequired": true,
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false,
-        "crossD1Transactions": 0
-      }
-    },
-    {
-      "operationId": "getActiveSingleArticleOffer",
-      "method": "GET",
-      "publicPath": "/api/v1/article-offers/{offerId}",
-      "internalPath": "/commerce/article-offers/{offerId}",
-      "principalRequired": false,
-      "responseAuthority": "W07 exposes only ACTIVE offer versions and server-authoritative price/currency/territory metadata; drafts and rights-decision identifiers are never public.",
-      "cache": "NO_STORE",
-      "readWriteClassification": "READ_ONLY",
-      "idempotency": "NOT_APPLICABLE",
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false,
-        "crossD1Transactions": 0
-      }
     },
     {
       "operationId": "getBillingDocuments",
@@ -564,33 +400,6 @@
       }
     },
     {
-      "operationId": "markArticleOfferRightsPending",
-      "method": "POST",
-      "publicPath": "INTERNAL_ONLY",
-      "internalPath": "/internal/article-offers/{offerId}/rights-submitted",
-      "principalRequired": true,
-      "permission": "article.offer.create.own",
-      "minimumGlobalLayer": "L3",
-      "requestFields": [
-        "rightsRequestId",
-        "expectedVersion"
-      ],
-      "serverControlledFields": [
-        "status",
-        "version"
-      ],
-      "successRule": "W07 records the W06-created exact rights request reference and transitions the creator-owned offer from DRAFT to RIGHTS_PENDING using version CAS; retry is safe after W06 idempotent replay.",
-      "cache": "NO_STORE",
-      "auditRequired": true,
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false,
-        "crossD1Transactions": 0
-      }
-    },
-    {
       "operationId": "postPaymentsIntents",
       "method": "POST",
       "publicPath": "/api/v1/payments/intents",
@@ -728,32 +537,6 @@
       }
     },
     {
-      "operationId": "publishOwnSingleArticleOffer",
-      "method": "POST",
-      "publicPath": "/api/v1/creator/article-offers/{offerId}/publish",
-      "internalPath": "/internal/article-offers/publish",
-      "principalRequired": true,
-      "permission": "article.offer.publish.own",
-      "minimumGlobalLayer": "L3",
-      "precondition": "If-Match",
-      "serverControlledFields": [
-        "activeOfferVersion",
-        "rightsDecisionId",
-        "rightsDecisionVersion"
-      ],
-      "successRule": "W01 refreshes canonical W03 content ownership/version; W07 independently verifies current W06 SINGLE_ARTICLE_SALE approval for every declared territory before atomically publishing an immutable offer version.",
-      "cache": "NO_STORE",
-      "auditRequired": true,
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false,
-        "crossD1Transactions": 0
-      },
-      "idempotency": "Idempotency-Key"
-    },
-    {
       "operationId": "receiveHyperswitchPaymentWebhook",
       "method": "POST",
       "publicPath": "/api/v1/webhooks/hyperswitch",
@@ -780,6 +563,36 @@
       "rawBodyPreserved": true,
       "deduplication": "W07 D1-04 unique provider + merchant + event ID; differing payload SHA-256 is recorded as a conflict.",
       "acknowledgement": "200 for applied/duplicate receipts; 202 for durably recorded reconciliation; 4xx for invalid signatures/transport; 503 when durable receipt cannot be persisted.",
+      "cache": "NO_STORE"
+    },
+    {
+      "operationId": "receiveSumsubBuyerJurisdictionWebhook",
+      "method": "POST",
+      "publicPath": "/api/v1/webhooks/sumsub/buyer-jurisdiction",
+      "internalPath": "/internal/webhooks/sumsub/buyer-jurisdiction",
+      "principalRequired": false,
+      "authentication": "W07 verifies Sumsub X-Payload-Digest over exact raw request bytes using the explicitly supplied X-Payload-Digest-Alg and SUMSUB_WEBHOOK_SECRET.",
+      "provider": "sumsub",
+      "maximumBodyBytes": 1048576,
+      "requiredHeaders": [
+        "X-Payload-Digest",
+        "X-Payload-Digest-Alg"
+      ],
+      "forwardedHeaders": [
+        "X-Payload-Digest",
+        "X-Payload-Digest-Alg",
+        "X-LuckRead-Caller",
+        "X-LuckRead-Transport-Version",
+        "X-LuckRead-Correlation-Id"
+      ],
+      "forbiddenForwarding": [
+        "cookie",
+        "authorization",
+        "arbitrary client headers",
+        "parsed or re-serialized body"
+      ],
+      "rawBodyPreserved": true,
+      "acknowledgement": "200 only after signed event receipt is durably recorded; 401 for invalid digest; 503 when configuration or persistence is unavailable. A receipt does not promote buyer evidence or authorize an order.",
       "cache": "NO_STORE"
     },
     {
@@ -825,97 +638,6 @@
       }
     },
     {
-      "operationId": "receiveSumsubBuyerJurisdictionWebhook",
-      "method": "POST",
-      "publicPath": "/api/v1/webhooks/sumsub/buyer-jurisdiction",
-      "internalPath": "/internal/webhooks/sumsub/buyer-jurisdiction",
-      "principalRequired": false,
-      "authentication": "W07 verifies Sumsub X-Payload-Digest over exact raw request bytes using the explicitly supplied X-Payload-Digest-Alg and SUMSUB_WEBHOOK_SECRET.",
-      "provider": "sumsub",
-      "maximumBodyBytes": 1048576,
-      "requiredHeaders": [
-        "X-Payload-Digest",
-        "X-Payload-Digest-Alg"
-      ],
-      "forwardedHeaders": [
-        "X-Payload-Digest",
-        "X-Payload-Digest-Alg",
-        "X-LuckRead-Caller",
-        "X-LuckRead-Transport-Version",
-        "X-LuckRead-Correlation-Id"
-      ],
-      "forbiddenForwarding": [
-        "cookie",
-        "authorization",
-        "arbitrary client headers",
-        "parsed or re-serialized body"
-      ],
-      "rawBodyPreserved": true,
-      "acknowledgement": "200 only after signed event receipt is durably recorded; 401 for invalid digest; 503 when configuration or persistence is unavailable. A receipt does not promote buyer evidence or authorize an order.",
-      "cache": "NO_STORE"
-    },
-    {
-      "operationId": "reclaimPaidGroupWorkspaceSeatBeforeMemberRemoval",
-      "method": "POST",
-      "publicPath": "DELETE /api/v1/group-workspaces/{organizationId}/members/{membershipId}",
-      "internalPath": "/internal/group-seat-pools/w01/reclaim",
-      "principalRequired": true,
-      "permission": "organization.member.manage",
-      "minimumGlobalLayer": "L2",
-      "idempotency": "W01 derives a stable Idempotency-Key from the exact organization, membership and If-Match version; reclaim is repeated after W08 removal to close cross-worker races.",
-      "maximumBodyBytes": 4096,
-      "clientWritableFields": [],
-      "serverControlledFields": [
-        "groupWorkspaceId",
-        "membershipId",
-        "actorUserId",
-        "seatId",
-        "grantId",
-        "beneficiaryUserId"
-      ],
-      "successRule": "After W08 exact-scope member.manage (and role.manage for an Owner) authorization, W01 obtains the W08 membership facts and W07 atomically revokes the exact GROUP_SEAT grant and returns the paid slot to AVAILABLE before W08 ends the membership. W01 repeats the idempotent reclaim after successful W08 removal.",
-      "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
-      "cache": "NO_STORE",
-      "trustedServerContext": {
-        "membership": "W08-authoritative membership lookup and CAS version",
-        "actor": "W02 session principal resolved by W01",
-        "workspace": "W08-authorized exact organization"
-      }
-    },
-    {
-      "operationId": "reviseOwnSingleArticleOffer",
-      "method": "PATCH",
-      "publicPath": "/api/v1/creator/article-offers/{offerId}",
-      "internalPath": "/internal/article-offers/{offerId}",
-      "principalRequired": true,
-      "permission": "article.offer.update.own",
-      "minimumGlobalLayer": "L3",
-      "idempotency": "Idempotency-Key",
-      "precondition": "If-Match",
-      "requestFields": [
-        "priceMinor",
-        "currency",
-        "territoryCodes"
-      ],
-      "serverControlledFields": [
-        "contentId",
-        "creatorId",
-        "contentVersion",
-        "offerVersion",
-        "status"
-      ],
-      "ownerId": "W08-resolved creator; W07 rechecks exact owner and version, W01 refreshes canonical W03 content version before revision.",
-      "cache": "NO_STORE",
-      "auditRequired": true,
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false,
-        "crossD1Transactions": 0
-      }
-    },
-    {
       "operationId": "revokeOwnSavedPaymentMethod",
       "method": "DELETE",
       "publicPath": "/api/v1/payment-methods/{savedPaymentMethodId}",
@@ -948,49 +670,6 @@
         "crossD1Transactions": 0
       },
       "auditTransportBinding": "W01-W06-moderation-http-binding.v1"
-    },
-    {
-      "operationId": "submitProviderCapabilityReview",
-      "method": "POST",
-      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews/submit",
-      "internalPath": "/internal/provider-capability/reviews/submit",
-      "principalRequired": true,
-      "permission": "provider.capability.review",
-      "resourceType": "ProviderCapabilityReview",
-      "minimumLayer": "L7",
-      "reviewerScope": "W01 derives W08-authorized platform scope; W07 validates and forwards the platform applicant to W06.",
-      "rateLimit": "existing W07 write limiter",
-      "auditAuthority": "W06 append-only provider capability review request store",
-      "safety": "Submission is not approval. W06 reviewer must be distinct from applicant; W07 verifies exact W06 decision before policy draft persistence and at every order admission."
-    },
-    {
-      "operationId": "suspendSingleArticleOffer",
-      "method": "POST",
-      "publicPath": "/api/v1/creator/article-offers/{offerId}/suspend",
-      "internalPath": "/internal/article-offers/suspend",
-      "principalRequired": true,
-      "permission": "article.offer.suspend.own",
-      "minimumGlobalLayer": "L3",
-      "precondition": "If-Match",
-      "idempotency": "Idempotency-Key",
-      "requestFields": [
-        "reasonCode"
-      ],
-      "serverControlledFields": [
-        "status",
-        "version",
-        "updatedAt"
-      ],
-      "successRule": "W07 atomically transitions the creator-owned ACTIVE offer to SUSPENDED, preventing new orders while preserving existing orders and Grants.",
-      "cache": "NO_STORE",
-      "auditRequired": true,
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false,
-        "crossD1Transactions": 0
-      }
     },
     {
       "operationId": "transitionOwnMembershipPlanLifecycle",
@@ -1087,6 +766,327 @@
         "crossD1Transactions": 0
       },
       "idempotency": "Idempotency-Key"
+    },
+    {
+      "operationId": "consumeJurisdictionPolicyReviewApproval",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/jurisdiction-policy/approvals/consume",
+      "internalPath": "/internal/jurisdiction-policy/review-approvals/consume",
+      "principalRequired": true,
+      "permission": "jurisdiction.policy.manage",
+      "minimumGlobalLayer": "L7",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 16384,
+      "requestFields": [
+        "policyId",
+        "policyVersion",
+        "marketCode",
+        "productType",
+        "transactionType",
+        "policyHash",
+        "decisionId"
+      ],
+      "serverControlledFields": [
+        "actorUserId",
+        "requestId",
+        "correlationId",
+        "approvalReceiptId",
+        "admissionReady",
+        "providerCapabilityDecisionRefs"
+      ],
+      "workflow": "W01 applies the existing jurisdiction.policy.manage CASL permission, then calls W07 through the existing W07_SUBSCRIPTION binding. W07 verifies the exact immutable W07 policy tuple/hash and asks W06 through the existing W06_GOVERNANCE binding to verify the current, non-revoked APPROVED policy decision. W07 loads the two provider-capability evidence references from the immutable policy draft and asks W06 to reverify the exact TAX_CALCULATION and PAYMENT_PROCESSING decisions at consumption time. In one W07 Finance-domain transaction it appends an immutable jurisdiction_policy_admission_receipts row bound to policy ID/version/hash, both provider references and all three W06 decision IDs, plus the existing audit_events record. The policy version remains DRAFT and immutable; no policy UPDATE is performed.",
+      "successRule": "A successful response proves that W06 verified the exact policy decision and both current provider-capability decisions, and W07 durably recorded their immutable admission receipt (`status=ADMISSION_READY`, `admissionReady=true`). The receipt alone does not activate a creator market, authorize a payment, or admit tax calculation execution, PSP routing, seller qualification, consumer disclosures or refunds. Active creator-market admission still requires the separate W06 merchant-market approval and live revalidation of the policy and both provider decisions, plus all existing operational gates.",
+      "failurePolicy": {
+        "missingPrincipal": "401",
+        "CASLDeny": "403",
+        "missingIdempotencyKey": "428",
+        "policyOrDecisionHashMismatch": "409",
+        "revokedOrSupersededDecision": "409",
+        "W06Unavailable": "503",
+        "W07DatabaseUnavailable": "503"
+      },
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      },
+      "idempotencyScope": "Authenticated platform administrator + immutable policy ID/version; the same administrator, policy tuple/hash, decision ID and Idempotency-Key replays the original receipt. Reusing a different key or decision for that same policy conflicts. The append-only receipt has unique `(policy_id, policy_version)` and `(policy_id, idempotency_key)` constraints; the existing deterministic audit event remains the audit deduplication boundary. Replays compare the complete persisted policy/provider binding; conflicting decision IDs or idempotency keys fail closed."
+    },
+    {
+      "operationId": "createBuyerJurisdictionVerificationSession",
+      "method": "POST",
+      "publicPath": "/api/v1/buyer/jurisdiction/verification-session",
+      "internalPath": "/internal/buyer-jurisdiction/verification-session",
+      "principalRequired": true,
+      "authentication": "W01 resolves the W02 cookie session and forwards only the authenticated buyer principal. W07 rejects browser Authorization/Cookie headers and never accepts a buyer ID in the request body.",
+      "provider": "sumsub",
+      "requestBody": "EMPTY",
+      "responseFields": [
+        "token",
+        "expiresInSeconds"
+      ],
+      "tokenTtlSeconds": 600,
+      "cache": "NO_STORE",
+      "successRule": "W07 signs the Sumsub SDK access-token request using HMAC-SHA256, binds userId to the authenticated LuckRead principal, verifies the provider response userId matches, and returns only the short-lived token. Token issuance is not address evidence or market eligibility.",
+      "failurePolicy": {
+        "missingSumsubConfiguration": "503",
+        "providerFailure": "502",
+        "missingPrincipal": "401"
+      },
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false
+      }
+    },
+    {
+      "operationId": "submitProviderCapabilityReview",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews/submit",
+      "internalPath": "/internal/provider-capability/reviews/submit",
+      "principalRequired": true,
+      "permission": "provider.capability.review",
+      "resourceType": "ProviderCapabilityReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "W01 derives W08-authorized platform scope; W07 validates and forwards the platform applicant to W06.",
+      "rateLimit": "existing W07 write limiter",
+      "auditAuthority": "W06 append-only provider capability review request store",
+      "safety": "Submission is not approval. W06 reviewer must be distinct from applicant; W07 verifies exact W06 decision before policy draft persistence and at every order admission."
+    },
+    {
+      "operationId": "getActiveSingleArticleOffer",
+      "method": "GET",
+      "publicPath": "/api/v1/article-offers/{offerId}",
+      "internalPath": "/commerce/article-offers/{offerId}",
+      "principalRequired": false,
+      "responseAuthority": "W07 exposes only ACTIVE offer versions and server-authoritative price/currency/territory metadata; drafts and rights-decision identifiers are never public.",
+      "cache": "NO_STORE",
+      "readWriteClassification": "READ_ONLY",
+      "idempotency": "NOT_APPLICABLE",
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "createOwnSingleArticleOffer",
+      "method": "POST",
+      "publicPath": "/api/v1/creator/articles/{contentId}/offers",
+      "internalPath": "/internal/article-offers",
+      "principalRequired": true,
+      "permission": "article.offer.create.own",
+      "minimumGlobalLayer": "L3",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 16384,
+      "requestFields": [
+        "contentId",
+        "priceMinor",
+        "currency",
+        "territoryCodes"
+      ],
+      "serverControlledFields": [
+        "offerId",
+        "creatorId",
+        "contentVersion",
+        "offerVersion",
+        "status",
+        "createdAt"
+      ],
+      "ownerId": "W08-resolved active creator identity; canonical content ownership/version/type/status/access mode independently resolved through W03.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "reviseOwnSingleArticleOffer",
+      "method": "PATCH",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}",
+      "internalPath": "/internal/article-offers/{offerId}",
+      "principalRequired": true,
+      "permission": "article.offer.update.own",
+      "minimumGlobalLayer": "L3",
+      "idempotency": "Idempotency-Key",
+      "precondition": "If-Match",
+      "requestFields": [
+        "priceMinor",
+        "currency",
+        "territoryCodes"
+      ],
+      "serverControlledFields": [
+        "contentId",
+        "creatorId",
+        "contentVersion",
+        "offerVersion",
+        "status"
+      ],
+      "ownerId": "W08-resolved creator; W07 rechecks exact owner and version, W01 refreshes canonical W03 content version before revision.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "publishOwnSingleArticleOffer",
+      "method": "POST",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}/publish",
+      "internalPath": "/internal/article-offers/publish",
+      "principalRequired": true,
+      "permission": "article.offer.publish.own",
+      "minimumGlobalLayer": "L3",
+      "precondition": "If-Match",
+      "serverControlledFields": [
+        "activeOfferVersion",
+        "rightsDecisionId",
+        "rightsDecisionVersion"
+      ],
+      "successRule": "W01 refreshes canonical W03 content ownership/version; W07 independently verifies current W06 SINGLE_ARTICLE_SALE approval for every declared territory before atomically publishing an immutable offer version.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      },
+      "idempotency": "Idempotency-Key"
+    },
+    {
+      "operationId": "suspendSingleArticleOffer",
+      "method": "POST",
+      "publicPath": "/api/v1/creator/article-offers/{offerId}/suspend",
+      "internalPath": "/internal/article-offers/suspend",
+      "principalRequired": true,
+      "permission": "article.offer.suspend.own",
+      "minimumGlobalLayer": "L3",
+      "precondition": "If-Match",
+      "idempotency": "Idempotency-Key",
+      "requestFields": [
+        "reasonCode"
+      ],
+      "serverControlledFields": [
+        "status",
+        "version",
+        "updatedAt"
+      ],
+      "successRule": "W07 atomically transitions the creator-owned ACTIVE offer to SUSPENDED, preventing new orders while preserving existing orders and Grants.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "markArticleOfferRightsPending",
+      "method": "POST",
+      "publicPath": "INTERNAL_ONLY",
+      "internalPath": "/internal/article-offers/{offerId}/rights-submitted",
+      "principalRequired": true,
+      "permission": "article.offer.create.own",
+      "minimumGlobalLayer": "L3",
+      "requestFields": [
+        "rightsRequestId",
+        "expectedVersion"
+      ],
+      "serverControlledFields": [
+        "status",
+        "version"
+      ],
+      "successRule": "W07 records the W06-created exact rights request reference and transitions the creator-owned offer from DRAFT to RIGHTS_PENDING using version CAS; retry is safe after W06 idempotent replay.",
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "assignPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "publicPath": "/api/v1/group-workspaces/{organizationId}/members/{membershipId}/seat",
+      "internalPath": "/internal/group-seat-pools/w01/assign",
+      "principalRequired": true,
+      "permission": "organization.member.manage",
+      "minimumGlobalLayer": "L2",
+      "idempotency": "W01 derives a stable Idempotency-Key from the exact organization, membership and If-Match version.",
+      "maximumBodyBytes": 4096,
+      "clientWritableFields": [],
+      "serverControlledFields": [
+        "groupWorkspaceId",
+        "membershipId",
+        "beneficiaryUserId",
+        "actorUserId",
+        "poolId",
+        "seatId",
+        "grantId",
+        "creatorId",
+        "planId",
+        "planVersion",
+        "effectiveAt",
+        "expiresAt"
+      ],
+      "successRule": "W01 requires W08 ALLOW for organization.member.manage on the exact workspace, reads the active W08 membership and version, then W07 atomically assigns one ACTIVE paid slot and creates its GROUP_SEAT grant/event. W01 re-reads W08 membership and reclaims the seat if the membership is no longer active.",
+      "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
+      "cache": "NO_STORE",
+      "trustedServerContext": {
+        "membership": "W08-authoritative active membership list; never client supplied",
+        "actor": "W02 session principal resolved by W01",
+        "workspace": "W08-authorized exact organization"
+      }
+    },
+    {
+      "operationId": "reclaimPaidGroupWorkspaceSeatBeforeMemberRemoval",
+      "method": "POST",
+      "publicPath": "DELETE /api/v1/group-workspaces/{organizationId}/members/{membershipId}",
+      "internalPath": "/internal/group-seat-pools/w01/reclaim",
+      "principalRequired": true,
+      "permission": "organization.member.manage",
+      "minimumGlobalLayer": "L2",
+      "idempotency": "W01 derives a stable Idempotency-Key from the exact organization, membership and If-Match version; reclaim is repeated after W08 removal to close cross-worker races.",
+      "maximumBodyBytes": 4096,
+      "clientWritableFields": [],
+      "serverControlledFields": [
+        "groupWorkspaceId",
+        "membershipId",
+        "actorUserId",
+        "seatId",
+        "grantId",
+        "beneficiaryUserId"
+      ],
+      "successRule": "After W08 exact-scope member.manage (and role.manage for an Owner) authorization, W01 obtains the W08 membership facts and W07 atomically revokes the exact GROUP_SEAT grant and returns the paid slot to AVAILABLE before W08 ends the membership. W01 repeats the idempotent reclaim after successful W08 removal.",
+      "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
+      "cache": "NO_STORE",
+      "trustedServerContext": {
+        "membership": "W08-authoritative membership lookup and CAS version",
+        "actor": "W02 session principal resolved by W01",
+        "workspace": "W08-authorized exact organization"
+      }
     }
   ],
   "trustBoundary": {
@@ -1127,11 +1127,7 @@
     "quantity": "W07 limits the group seat count to 1–500 and resolves one current immutable creator membership plan price per seat.",
     "snapshot": "W07 binds groupWorkspaceId and seatCount to the immutable OrderLine item snapshot and to the order idempotency request hash.",
     "fulfillment": "Only after a signed payment-success event and finance-owned Payment/Order reconciliation does W07 atomically create the paid group_seat_pool and AVAILABLE slots. W07 does not create or mutate W08 memberships.",
-    "prohibitedCombinations": [
-      "multiple order lines",
-      "couponCode",
-      "gift"
-    ],
+    "prohibitedCombinations": ["multiple order lines", "couponCode", "gift"],
     "noNewInfrastructure": true,
     "w08MembershipAuthorityRetained": true
   },
