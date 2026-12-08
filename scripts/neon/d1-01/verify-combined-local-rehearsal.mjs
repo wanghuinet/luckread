@@ -84,7 +84,7 @@ function collectOwnerTables() {
       }
     }
   }
-  for (const table of ['users', 'user', 'membership_subscriptions', 'creator_applications']) {
+  for (const table of ['users', 'user', 'membership_subscriptions', 'creator_applications', 'organizations', 'organization_memberships']) {
     if (!ownerByTable.has(table)) fail('expected owner table is not derived from committed artifacts: ' + table)
   }
   ownerByTable.set('neon_schema_migration_ledger', 'MIGRATION_LEDGER')
