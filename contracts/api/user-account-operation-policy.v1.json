@@ -1502,6 +1502,102 @@
         "integration": "MISSING",
         "securityE2E": "MISSING"
       }
+    },
+    {
+      "operationId": "assignPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "path": "/group-workspaces/{organizationId}/members/{membershipId}/seat",
+      "visibility": "public_authenticated",
+      "capability": "group_workspace_paid_seat_assign",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "organization.member.manage",
+        "scope": "exact_organization_owner_or_admin",
+        "authority": "W08 current Group Workspace membership and CASL decision; W01 never accepts actor or beneficiary identity from the browser."
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 3,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 502,
+        "d1WriteRowsMax": 3,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": false,
+        "requiresOptimisticConcurrency": true
+      },
+      "event": {
+        "syncConsumersMax": 2,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "organization",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK",
+          "REVIEW"
+        ]
+      },
+      "idempotency": {
+        "required": false,
+        "semantic": "Strong If-Match membership version is hashed with exact workspace and membership scope; W07 seat and Grant event identities include the slot assignment version."
+      },
+      "concurrency": {
+        "strategy": "EXPECTED_VERSION_CAS",
+        "header": "If-Match",
+        "conflictStatus": 412,
+        "missingPreconditionStatus": 428
+      },
+      "state": {
+        "required": [
+          "group_workspace_active",
+          "target_membership_active",
+          "actor_is_current_owner_or_admin",
+          "active_paid_seat_available",
+          "W07_group_seat_pool_active"
+        ],
+        "terminal": "GROUP_SEAT_ASSIGNED"
+      },
+      "security": [
+        "exact_organization_scope_checked_by_W08",
+        "target_membership_read_from_W08_and_must_be_ACTIVE",
+        "W07_is_only_writer_of_paid_seat_inventory_and_GROUP_SEAT_grants",
+        "grant_and_slot_assignment_are_atomic_in_W07_Neon_transaction",
+        "slot_version_is_part_of_immutable_grant_source_identity",
+        "W01_rechecks_W08_membership_after_assignment_and_reclaims_if_membership_changed",
+        "assignment_flag_defaults_off_and_is_not_enabled_in_production"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "PASS",
+        "integration": "PASS",
+        "securityE2E": "MISSING"
+      }
     }
   ]
 }
