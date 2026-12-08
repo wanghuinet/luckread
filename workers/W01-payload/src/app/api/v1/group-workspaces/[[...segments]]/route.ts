@@ -1,5 +1,6 @@
 import { callW08Creator, creatorServiceUnavailable } from '../../../../../auth/w08-creator-client.js'
 import { resolveCookieSubscriptionPrincipal, callW07Subscription } from '../../../../../subscription/w07-subscription-client.js'
+import type { ContentPrincipal } from '../../../../../content/w03-content-client.js'
 import { authorizeGroupWorkspacePermission } from '../../../../../commerce/w07-commerce-client.js'
 import { callW06GroupWorkspaceOperationRequestAudit } from '../../../../../moderation/w06-moderation-client.js'
 
@@ -113,7 +114,7 @@ async function readWorkspaceMembers(
 
 async function callW07SeatMutation(input: {
   request: Request
-  principal: Awaited<ReturnType<typeof resolveCookieSubscriptionPrincipal>> & object
+  principal: ContentPrincipal
   pathname: string
   body: Record<string, string>
   idempotencyKey: string
@@ -125,7 +126,7 @@ async function callW07SeatMutation(input: {
     request: transportRequest,
     pathname: input.pathname,
     method: 'POST',
-    principal: input.principal as never,
+    principal: input.principal,
     body: input.body,
   })
 }
