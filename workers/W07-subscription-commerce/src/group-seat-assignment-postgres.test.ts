@@ -4,6 +4,7 @@ import {
   assignPaidGroupSeat,
   reclaimPaidGroupSeat,
   GroupSeatAssignmentError,
+  deriveGroupSeatGrantSourceId,
 } from './group-seat-assignment-postgres.js'
 
 const assignInput = {
@@ -33,11 +34,11 @@ function fixture(handler: (sql: string, values: unknown[]) => Record<string, unk
   }
   return {pool:{connect:vi.fn(async()=>client)} as unknown as W07WebhookPostgresPool,calls,client}
 }
-const activeGrant = {
+const activeGrant = (sourceId: string) => ({
   grant_id:'grant_1',status:'ACTIVE',version:1,beneficiary_id:'user_1',
-  source_type:'GROUP_SEAT',source_id:'pool_1:1:membership_1',owner_id:'creator_1',
+  source_type:'GROUP_SEAT',source_id:sourceId,owner_id:'creator_1',
   entitlement_key:'creator.membership',resource_scope_type:'CREATOR',resource_scope_id:'creator_1',
-}
+})
 
 describe('W07 paid group seat assignment and reclaim', () => {
   it('assigns one available paid slot and its GROUP_SEAT grant in the same transaction', async () => {
@@ -62,9 +63,10 @@ describe('W07 paid group seat assignment and reclaim', () => {
 
   it('replays an already assigned active membership without consuming another slot', async () => {
     const assigned={...seat,w08_membership_id:'membership_1',beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
+    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1')
     const f=fixture(sql => {
       if (sql.includes('WHERE s.w08_membership_id=$1')) return [assigned]
-      if (sql.startsWith('SELECT grant_id,status,version')) return [activeGrant]
+      if (sql.startsWith('SELECT grant_id,status,version')) return [activeGrant(sourceId)]
       return []
     })
     await expect(assignPaidGroupSeat(f.pool,assignInput)).resolves.toMatchObject({
@@ -83,9 +85,10 @@ describe('W07 paid group seat assignment and reclaim', () => {
 
   it('reclaims the assigned seat and revokes the exact source grant atomically', async () => {
     const assigned={...seat,w08_membership_id:'membership_1',beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
+    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1')
     const f=fixture(sql => {
       if (sql.includes("s.state='ASSIGNED'")) return [assigned]
-      if (sql.startsWith('SELECT grant_id,status,version')) return [activeGrant]
+      if (sql.startsWith('SELECT grant_id,status,version')) return [activeGrant(sourceId)]
       return []
     })
     await expect(reclaimPaidGroupSeat(f.pool,{
@@ -112,7 +115,7 @@ describe('W07 paid group seat assignment and reclaim', () => {
     const assigned={...seat,w08_membership_id:'membership_1',beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
     const f=fixture(sql => {
       if (sql.includes("s.state='ASSIGNED'")) return [assigned]
-      if (sql.startsWith('SELECT grant_id,status,version')) return [{...activeGrant,source_id:'another-seat'}]
+      if (sql.startsWith('SELECT grant_id,status,version')) return [{...activeGrant('wrong-source'),source_id:'another-seat'}]
       return []
     })
     await expect(reclaimPaidGroupSeat(f.pool,{
