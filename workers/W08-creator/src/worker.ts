@@ -503,16 +503,125 @@ async function handleGroupWorkspaceInvitationRevoke(
   return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
 }
 
+type GroupWorkspaceActionAuthorizer = typeof authorizeGroupWorkspaceAction
+
+async function handleGroupWorkspaceMembersList(
+  env: W08Env,
+  request: Request,
+  organizationId: string,
+  store: W08GroupWorkspaceStore,
+  authorize: GroupWorkspaceActionAuthorizer,
+): Promise<Response> {
+  const principal = await principalFor(env, request)
+  if (principal instanceof Response) return principal
+  const denied = await authorize(request, env, 'organization.member.read', 'Organization', { organizationId })
+  if (denied) return denied
+  const workspace = await store.findById(organizationId)
+  if (!workspace) return errorResponse(404, 'NOT_FOUND', 'Group Workspace not found')
+  const members = await store.listMembers(organizationId)
+  return json({
+    organizationId,
+    members: members.map((member) => ({
+      membershipId: member.membership_id,
+      subjectId: member.subject_id,
+      role: member.role,
+      status: member.status,
+      version: member.version,
+      joinedAt: member.joined_at,
+      createdAt: member.created_at,
+      updatedAt: member.updated_at,
+    })),
+  })
+}
+
+async function handleGroupWorkspaceMemberRoleChange(
+  env: W08Env,
+  request: Request,
+  organizationId: string,
+  membershipId: string,
+  store: W08GroupWorkspaceStore,
+  authorize: GroupWorkspaceActionAuthorizer,
+): Promise<Response> {
+  const principal = await principalFor(env, request)
+  if (principal instanceof Response) return principal
+  const expectedVersion = parseExpectedVersion(request.headers.get('If-Match'))
+  if (expectedVersion === null) return errorResponse(428, 'PRECONDITION_REQUIRED', 'If-Match with the current membership version is required')
+  const body = await readBody(request)
+  if (!body || Object.keys(body).length !== 1 ||
+      !['owner', 'admin', 'member'].includes(String(body.role))) {
+    return errorResponse(400, 'VALIDATION_FAILED', 'A supported local membership role is required')
+  }
+  const role = body.role as 'owner' | 'admin' | 'member'
+  const denied = await authorize(request, env, 'organization.role.manage', 'Organization', { organizationId })
+  if (denied) return denied
+  const workspace = await store.findById(organizationId)
+  if (!workspace) return errorResponse(404, 'NOT_FOUND', 'Group Workspace not found')
+  const members = await store.listMembers(organizationId)
+  const target = members.find((member) => member.membership_id === membershipId)
+  if (!target) return errorResponse(404, 'NOT_FOUND', 'Group Workspace membership not found')
+  if (target.status !== 'ACTIVE') return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'Only an active membership can change roles')
+  if (target.version !== expectedVersion) return errorResponse(412, 'PRECONDITION_FAILED', 'Membership changed; refresh before retrying')
+  if (target.role === role) return json({ membershipId, role, version: target.version }, 200, { etag: '"' + target.version + '"' })
+  if (target.role === 'owner' && role !== 'owner' &&
+      members.filter((member) => member.role === 'owner' && member.status === 'ACTIVE').length <= 1) {
+    return errorResponse(409, 'LAST_OWNER_REQUIRED', 'A Group Workspace must retain at least one active Owner')
+  }
+  const changed = await store.changeMemberRole({
+    organizationId, membershipId, role, expectedVersion, now: new Date().toISOString(),
+  })
+  if (!changed) return errorResponse(412, 'PRECONDITION_FAILED', 'Membership changed; refresh before retrying')
+  return json({ membershipId, role, version: expectedVersion + 1 }, 200, { etag: '"' + (expectedVersion + 1) + '"' })
+}
+
+async function handleGroupWorkspaceMemberRemove(
+  env: W08Env,
+  request: Request,
+  organizationId: string,
+  membershipId: string,
+  store: W08GroupWorkspaceStore,
+  authorize: GroupWorkspaceActionAuthorizer,
+): Promise<Response> {
+  const principal = await principalFor(env, request)
+  if (principal instanceof Response) return principal
+  const expectedVersion = parseExpectedVersion(request.headers.get('If-Match'))
+  if (expectedVersion === null) return errorResponse(428, 'PRECONDITION_REQUIRED', 'If-Match with the current membership version is required')
+  const denied = await authorize(request, env, 'organization.member.manage', 'Organization', { organizationId })
+  if (denied) return denied
+  const workspace = await store.findById(organizationId)
+  if (!workspace) return errorResponse(404, 'NOT_FOUND', 'Group Workspace not found')
+  const members = await store.listMembers(organizationId)
+  const target = members.find((member) => member.membership_id === membershipId)
+  if (!target) return errorResponse(404, 'NOT_FOUND', 'Group Workspace membership not found')
+  if (target.status !== 'ACTIVE') return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'Only an active membership can be removed')
+  if (target.role === 'owner') {
+    const roleDenied = await authorize(request, env, 'organization.role.manage', 'Organization', { organizationId })
+    if (roleDenied) return roleDenied
+  }
+  if (target.version !== expectedVersion) return errorResponse(412, 'PRECONDITION_FAILED', 'Membership changed; refresh before retrying')
+  if (target.role === 'owner' &&
+      members.filter((member) => member.role === 'owner' && member.status === 'ACTIVE').length <= 1) {
+    return errorResponse(409, 'LAST_OWNER_REQUIRED', 'A Group Workspace must retain at least one active Owner')
+  }
+  const changed = await store.endMembership({
+    organizationId, membershipId, actorSubjectId: principal.userId,
+    status: 'REMOVED', expectedVersion, now: new Date().toISOString(),
+  })
+  if (!changed) return errorResponse(412, 'PRECONDITION_FAILED', 'Membership changed; refresh before retrying')
+  return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
+}
+
 export type W08CreatorWorkerDependencies = Readonly<{
   getCreatorStore?: (env: W08Env) => W08CreatorStore
   getGroupWorkspaceStore?: (env: W08Env) => W08GroupWorkspaceStore
   getGroupWorkspaceInvitationStore?: (env: W08Env) => W08GroupWorkspaceInvitationStore
+  authorizeGroupWorkspaceAction?: GroupWorkspaceActionAuthorizer
 }>
 
 export function createW08CreatorWorker(dependencies: W08CreatorWorkerDependencies = {}) {
   const getCreatorStore = dependencies.getCreatorStore ?? getW08CreatorStore
   const getGroupWorkspaceStore = dependencies.getGroupWorkspaceStore ?? getW08GroupWorkspaceStore
   const getGroupWorkspaceInvitationStore = dependencies.getGroupWorkspaceInvitationStore ?? getW08GroupWorkspaceInvitationStore
+  const authorize = dependencies.authorizeGroupWorkspaceAction ?? authorizeGroupWorkspaceAction
 
   return {
     async fetch(request: Request, env: W08Env): Promise<Response> {
@@ -529,6 +638,26 @@ export function createW08CreatorWorker(dependencies: W08CreatorWorkerDependencie
       }
       const pathParts = url.pathname.split('/')
       const validPathId = (value: string | undefined) => !!value && /^[A-Za-z0-9_-]{1,128}$/.test(value)
+      const groupMembersRead = pathParts.length === 6 && pathParts[1] === 'api' && pathParts[2] === 'v1' &&
+        pathParts[3] === 'group-workspaces' && validPathId(pathParts[4]) && pathParts[5] === 'members'
+      if (request.method === 'GET' && groupMembersRead) {
+        try { return await handleGroupWorkspaceMembersList(env, request, pathParts[4]!, getGroupWorkspaceStore(env), authorize) }
+        catch { return errorResponse(503, 'MEMBERSHIP_SERVICE_UNAVAILABLE', 'Group Workspace members are unavailable') }
+      }
+      const groupMemberRoleChange = pathParts.length === 8 && pathParts[1] === 'api' && pathParts[2] === 'v1' &&
+        pathParts[3] === 'group-workspaces' && validPathId(pathParts[4]) && pathParts[5] === 'members' &&
+        validPathId(pathParts[6]) && pathParts[7] === 'role'
+      if (request.method === 'POST' && groupMemberRoleChange) {
+        try { return await handleGroupWorkspaceMemberRoleChange(env, request, pathParts[4]!, pathParts[6]!, getGroupWorkspaceStore(env), authorize) }
+        catch { return errorResponse(503, 'MEMBERSHIP_SERVICE_UNAVAILABLE', 'Group Workspace membership is unavailable') }
+      }
+      const groupMemberRemove = pathParts.length === 7 && pathParts[1] === 'api' && pathParts[2] === 'v1' &&
+        pathParts[3] === 'group-workspaces' && validPathId(pathParts[4]) && pathParts[5] === 'members' &&
+        validPathId(pathParts[6])
+      if (request.method === 'DELETE' && groupMemberRemove) {
+        try { return await handleGroupWorkspaceMemberRemove(env, request, pathParts[4]!, pathParts[6]!, getGroupWorkspaceStore(env), authorize) }
+        catch { return errorResponse(503, 'MEMBERSHIP_SERVICE_UNAVAILABLE', 'Group Workspace membership is unavailable') }
+      }
       const invitationCreate = pathParts.length === 6 && pathParts[1] === 'api' && pathParts[2] === 'v1' &&
         pathParts[3] === 'group-workspaces' && validPathId(pathParts[4]) && pathParts[5] === 'invitations'
       if (request.method === 'POST' && invitationCreate) {

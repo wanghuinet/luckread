@@ -450,6 +450,19 @@
       "stateMachine": "none"
     },
     {
+      "operationId": "changeGroupWorkspaceMemberRole",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "organization.role.manage"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": false,
+      "stateMachine": "none"
+    },
+    {
       "operationId": "changeOrganizationMemberRole",
       "auth": {
         "mode": "permission"
@@ -2043,6 +2056,19 @@
       "stateMachine": "none"
     },
     {
+      "operationId": "listGroupWorkspaceMembers",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "organization.member.read"
+      ],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none"
+    },
+    {
       "operationId": "listIpContents",
       "auth": {
         "mode": "public"
@@ -3063,6 +3089,19 @@
       "x-luckread-contract-status": "IMPLEMENTED_SOURCE_ONLY_PENDING_NEON_MIGRATION_AND_SUMSUB_CONFIGURATION",
       "x-luckread-authentication": "Public provider callback authenticated by W07 HMAC digest verification over exact raw bytes using Sumsub's declared digest algorithm; no browser session.",
       "x-luckread-idempotency": "provider + provider event reference + raw payload SHA-256; duplicate event receipts are deduplicated and changed-payload conflicts are retained."
+    },
+    {
+      "operationId": "removeGroupWorkspaceMember",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "organization.member.manage"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": false,
+      "stateMachine": "none"
     },
     {
       "operationId": "removeIpMember",

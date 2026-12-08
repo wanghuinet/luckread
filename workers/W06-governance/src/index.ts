@@ -504,12 +504,14 @@ type CommerceOrderAuditInput = {
 
 type GroupWorkspaceOperationRequestAuditInput = {
   eventId: string
-  operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE'
+  operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE' | 'MEMBER_ROLE_CHANGE' | 'MEMBER_REMOVE'
   organizationId: string | null
   invitationId: string | null
+  membershipId: string | null
   inviteeSubjectId: string | null
   invitationTokenDigest: string | null
-  role: 'admin' | 'member' | null
+  expectedVersion: number | null
+  role: 'owner' | 'admin' | 'member' | null
   idempotencyKey: string
 }
 
@@ -930,7 +932,7 @@ function parseNotificationPreferencesMutationAuditInput(value: unknown): Notific
 function parseGroupWorkspaceOperationRequestAuditInput(value: unknown): GroupWorkspaceOperationRequestAuditInput {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('INVALID_GROUP_WORKSPACE_OPERATION_AUDIT')
   const body = value as Record<string, unknown>
-  const allowed = new Set(['eventId', 'operation', 'organizationId', 'invitationId', 'inviteeSubjectId', 'invitationTokenDigest', 'role', 'idempotencyKey'])
+  const allowed = new Set(['eventId', 'operation', 'organizationId', 'invitationId', 'membershipId', 'inviteeSubjectId', 'invitationTokenDigest', 'expectedVersion', 'role', 'idempotencyKey'])
   if (Object.keys(body).some(key => !allowed.has(key)) || Object.keys(body).length !== allowed.size) {
     throw new Error('INVALID_GROUP_WORKSPACE_OPERATION_AUDIT')
   }
@@ -938,21 +940,26 @@ function parseGroupWorkspaceOperationRequestAuditInput(value: unknown): GroupWor
     typeof item === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$/.test(item)
   if (
     typeof body.eventId !== 'string' || !/^evt_group_workspace_operation_requested_[a-f0-9]{64}$/.test(body.eventId) ||
-    !['WORKSPACE_CREATE', 'INVITATION_CREATE', 'INVITATION_ACCEPT', 'INVITATION_REVOKE'].includes(String(body.operation)) ||
+    !['WORKSPACE_CREATE', 'INVITATION_CREATE', 'INVITATION_ACCEPT', 'INVITATION_REVOKE', 'MEMBER_ROLE_CHANGE', 'MEMBER_REMOVE'].includes(String(body.operation)) ||
     !(body.organizationId === null || validId(body.organizationId)) ||
     !(body.invitationId === null || validId(body.invitationId)) ||
+    !(body.membershipId === null || validId(body.membershipId)) ||
     !(body.inviteeSubjectId === null || validId(body.inviteeSubjectId)) ||
     !(body.invitationTokenDigest === null || (typeof body.invitationTokenDigest === 'string' && /^[a-f0-9]{64}$/.test(body.invitationTokenDigest))) ||
-    !(body.role === null || body.role === 'admin' || body.role === 'member') ||
+    !(body.expectedVersion === null || (typeof body.expectedVersion === 'number' && Number.isSafeInteger(body.expectedVersion) && body.expectedVersion >= 1)) ||
+    !(body.role === null || body.role === 'owner' || body.role === 'admin' || body.role === 'member') ||
     typeof body.idempotencyKey !== 'string' || !/^[a-f0-9]{64}$/.test(body.idempotencyKey)
   ) throw new Error('INVALID_GROUP_WORKSPACE_OPERATION_AUDIT')
   const operation = body.operation
+  const noMemberFields = body.membershipId === null && body.expectedVersion === null
   const shapeValid =
-    (operation === 'WORKSPACE_CREATE' && body.organizationId === null && body.invitationId === null && body.inviteeSubjectId === null && body.role === null) ||
-    (operation === 'INVITATION_CREATE' && body.organizationId !== null && body.invitationId === null && body.inviteeSubjectId !== null && body.role !== null) ||
-    (operation === 'INVITATION_ACCEPT' && body.organizationId === null && body.invitationId === null && body.inviteeSubjectId !== null && body.invitationTokenDigest !== null && body.role === null) ||
-    (operation === 'INVITATION_REVOKE' && body.organizationId !== null && body.invitationId !== null && body.inviteeSubjectId === null && body.role === null)
-  if (!shapeValid || (operation !== 'INVITATION_ACCEPT' && body.invitationTokenDigest !== null)) throw new Error('INVALID_GROUP_WORKSPACE_OPERATION_AUDIT')
+    (operation === 'WORKSPACE_CREATE' && body.organizationId === null && body.invitationId === null && body.membershipId === null && body.inviteeSubjectId === null && body.expectedVersion === null && body.invitationTokenDigest === null && body.role === null) ||
+    (operation === 'INVITATION_CREATE' && body.organizationId !== null && body.invitationId === null && body.membershipId === null && body.inviteeSubjectId !== null && body.invitationTokenDigest === null && body.expectedVersion === null && (body.role === 'admin' || body.role === 'member')) ||
+    (operation === 'INVITATION_ACCEPT' && body.organizationId === null && body.invitationId === null && body.membershipId === null && body.inviteeSubjectId !== null && body.invitationTokenDigest !== null && body.expectedVersion === null && body.role === null) ||
+    (operation === 'INVITATION_REVOKE' && body.organizationId !== null && body.invitationId !== null && body.membershipId === null && body.inviteeSubjectId === null && body.invitationTokenDigest === null && body.expectedVersion === null && body.role === null) ||
+    (operation === 'MEMBER_ROLE_CHANGE' && body.organizationId !== null && body.invitationId === null && body.membershipId !== null && body.inviteeSubjectId === null && body.invitationTokenDigest === null && body.expectedVersion !== null && body.role !== null) ||
+    (operation === 'MEMBER_REMOVE' && body.organizationId !== null && body.invitationId === null && body.membershipId !== null && body.inviteeSubjectId === null && body.invitationTokenDigest === null && body.expectedVersion !== null && body.role === null)
+  if (!shapeValid || (operation !== 'INVITATION_ACCEPT' && body.invitationTokenDigest !== null) || ((operation !== 'MEMBER_ROLE_CHANGE' && operation !== 'MEMBER_REMOVE') && !noMemberFields)) throw new Error('INVALID_GROUP_WORKSPACE_OPERATION_AUDIT')
   return body as GroupWorkspaceOperationRequestAuditInput
 }
 
@@ -2102,6 +2109,8 @@ export default {
         INVITATION_CREATE: 'organization.invitation.create_requested',
         INVITATION_ACCEPT: 'organization.invitation.accept_requested',
         INVITATION_REVOKE: 'organization.invitation.revoke_requested',
+        MEMBER_ROLE_CHANGE: 'organization.member.role_change_requested',
+        MEMBER_REMOVE: 'organization.member.remove_requested',
       } as const
       const event: AuditEvent = {
         eventId: input.eventId,
@@ -2120,8 +2129,10 @@ export default {
           operation: input.operation,
           organizationId: input.organizationId,
           invitationId: input.invitationId,
+          membershipId: input.membershipId,
           inviteeSubjectId: input.inviteeSubjectId,
           invitationTokenDigest: input.invitationTokenDigest,
+          expectedVersion: input.expectedVersion,
           role: input.role,
           idempotencyKey: input.idempotencyKey,
         },

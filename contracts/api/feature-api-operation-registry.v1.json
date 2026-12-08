@@ -23,6 +23,26 @@
       ]
     },
     {
+      "featureId": "ORG-003",
+      "domainId": "D1-01",
+      "operationId": "changeGroupWorkspaceMemberRole",
+      "method": "POST",
+      "path": "/v1/group-workspaces/{organizationId}/members/{membershipId}/role",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/api/api-inventory.v1.json",
+        "contracts/api/organization-members.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-runtime.test.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W06-governance/src/audit-event-http-runtime.test.ts"
+      ]
+    },
+    {
       "featureId": "PAY-002",
       "domainId": "D1-04",
       "operationId": "createCommerceOrder",
@@ -120,6 +140,24 @@
       ]
     },
     {
+      "featureId": "ORG-003",
+      "domainId": "D1-01",
+      "operationId": "listGroupWorkspaceMembers",
+      "method": "GET",
+      "path": "/v1/group-workspaces/{organizationId}/members",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/api/api-inventory.v1.json",
+        "contracts/api/organization-members.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-runtime.test.ts"
+      ]
+    },
+    {
       "featureId": "MON-010",
       "domainId": "D1-01",
       "operationId": "publishOwnSingleArticleOffer",
@@ -132,6 +170,26 @@
         "contracts/openapi/v1/openapi.yaml",
         "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/publish/route.ts",
         "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "ORG-003",
+      "domainId": "D1-01",
+      "operationId": "removeGroupWorkspaceMember",
+      "method": "DELETE",
+      "path": "/v1/group-workspaces/{organizationId}/members/{membershipId}",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/api/api-inventory.v1.json",
+        "contracts/api/organization-members.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-runtime.test.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W06-governance/src/audit-event-http-runtime.test.ts"
       ]
     },
     {

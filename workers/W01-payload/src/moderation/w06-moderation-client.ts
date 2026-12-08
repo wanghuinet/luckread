@@ -255,12 +255,14 @@ export async function callW06GroupWorkspaceOperationRequestAudit(input: {
   principal: ContentPrincipal
   body: {
     eventId: string
-    operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE'
+    operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE' | 'MEMBER_ROLE_CHANGE' | 'MEMBER_REMOVE'
     organizationId: string | null
     invitationId: string | null
+    membershipId: string | null
     inviteeSubjectId: string | null
     invitationTokenDigest: string | null
-    role: 'admin' | 'member' | null
+    expectedVersion: number | null
+    role: 'owner' | 'admin' | 'member' | null
     idempotencyKey: string
   }
 }): Promise<Response> {

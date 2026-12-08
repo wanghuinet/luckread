@@ -71,7 +71,9 @@
       "required": true,
       "endpoint_groups": [
         "DELETE /v1/group-workspaces/{organizationId}/invitations/{invitationId}",
+        "DELETE /v1/group-workspaces/{organizationId}/members/{membershipId}",
         "GET /v1/accounts/{accountId}",
+        "GET /v1/group-workspaces/{organizationId}/members",
         "GET /v1/users/by-username/{username}",
         "GET /v1/users/me/username",
         "GET /v1/users/{userId}",
@@ -87,6 +89,7 @@
         "POST /v1/group-workspaces",
         "POST /v1/group-workspaces/invitations/accept",
         "POST /v1/group-workspaces/{organizationId}/invitations",
+        "POST /v1/group-workspaces/{organizationId}/members/{membershipId}/role",
         "POST /v1/users/{userId}/account-state"
       ]
     },
@@ -517,6 +520,24 @@
     "revokeGroupWorkspaceInvitation": {
       "feature_ids": [
         "ORG-007"
+      ],
+      "schema_ref": "contracts/api/organization-members.v1.json"
+    },
+    "listGroupWorkspaceMembers": {
+      "feature_ids": [
+        "ORG-003"
+      ],
+      "schema_ref": "contracts/api/organization-members.v1.json"
+    },
+    "changeGroupWorkspaceMemberRole": {
+      "feature_ids": [
+        "ORG-003"
+      ],
+      "schema_ref": "contracts/api/organization-members.v1.json"
+    },
+    "removeGroupWorkspaceMember": {
+      "feature_ids": [
+        "ORG-003"
       ],
       "schema_ref": "contracts/api/organization-members.v1.json"
     }
