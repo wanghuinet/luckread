@@ -5,7 +5,7 @@ type ExpiringPool = Readonly<{ pool_id: string; expires_at: string }>
 type AssignedSlot = Readonly<{
   seat_id: string
   w08_membership_id: string
-  version: number
+  version: number | string
   beneficiary_user_id: string
   entitlement_grant_id: string
 }>
@@ -86,7 +86,9 @@ export async function expirePaidGroupSeatPools(
           [seat.entitlement_grant_id],
         )
         const grant = found.rows[0]
-        const expectedSourceId = await deriveGroupSeatGrantSourceId(seat.seat_id, seat.w08_membership_id, seat.version)
+        const assignmentVersion = typeof seat.version === 'number' ? seat.version : Number(seat.version)
+        if (!Number.isSafeInteger(assignmentVersion) || assignmentVersion < 2) throw new GroupSeatPoolLifecycleError('INTEGRITY_VIOLATION', 500)
+        const expectedSourceId = await deriveGroupSeatGrantSourceId(seat.seat_id, seat.w08_membership_id, assignmentVersion)
         if (!grant || grant.grant_id !== seat.entitlement_grant_id ||
             grant.beneficiary_id !== seat.beneficiary_user_id ||
             grant.source_type !== 'GROUP_SEAT' || grant.source_id !== expectedSourceId) {
@@ -95,7 +97,7 @@ export async function expirePaidGroupSeatPools(
         if (['PENDING', 'ACTIVE', 'SUSPENDED'].includes(grant.status)) {
           const reason = 'group seat pool expired'
           const correlationId = 'group-seat-pool:' + seatPool.pool_id
-          const idempotencyKey = 'group-seat-expired:' + await sha256([seat.seat_id,seat.version])
+          const idempotencyKey = 'group-seat-expired:' + await sha256([seat.seat_id,assignmentVersion])
           const fingerprint = await sha256([grant.grant_id, grant.version, 'EXPIRED', reason, null, correlationId])
           const changed = await client.query<{ grant_id: string }>(
             "UPDATE membership_entitlement_grants SET status='EXPIRED', revoke_reason=NULL, " +
