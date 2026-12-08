@@ -113,11 +113,15 @@
     },
     {
       "worker": "W08",
-      "role": "Creator application and creator identity facts; RoleAssignment remains W02-owned",
-      "schemaMode": "Port the D1-01 creator authorization migration to PostgreSQL; preserve W02 role authority.",
+      "role": "Creator, Organization and OrgMembership facts; RoleAssignment remains W02-owned",
+      "schemaMode": "Port the D1-01 creator authorization migration to PostgreSQL and own GROUP_WORKSPACE Organization/OrgMembership tables; preserve W02 role authority.",
       "wrangler": "workers/W08-creator/wrangler.jsonc",
       "sqlMigrations": [
         "0001_creator_authorization.sql"
+      ],
+      "neonPostgresMigrations": [
+        "0001_w08_d1_01_creator_authorization.sql",
+        "0002_group_workspace.sql"
       ]
     }
   ],
