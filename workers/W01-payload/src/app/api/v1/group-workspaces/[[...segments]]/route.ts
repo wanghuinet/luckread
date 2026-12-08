@@ -50,13 +50,13 @@ async function forward(request: Request, context: RouteContext, method: 'POST' |
       operation = 'INVITATION_ACCEPT'
       inviteeSubjectId = principal.userId
       rawKey = request.headers.get('Idempotency-Key')
-      const acceptBody = await request.clone().json().catch(() => null) as { invitationToken?: unknown } | null
+      const acceptBody = await request.clone().json().catch((_error: unknown): null => null) as { invitationToken?: unknown } | null
       if (typeof acceptBody?.invitationToken === 'string') invitationTokenDigest = await digestHex(acceptBody.invitationToken)
     } else if (parts.length === 2 && parts[1] === 'invitations' && method === 'POST') {
       operation = 'INVITATION_CREATE'
       organizationId = parts[0]!
       rawKey = request.headers.get('Idempotency-Key')
-      const body = await request.clone().json().catch(() => null) as { inviteeSubjectId?: unknown; role?: unknown } | null
+      const body = await request.clone().json().catch((_error: unknown): null => null) as { inviteeSubjectId?: unknown; role?: unknown } | null
       inviteeSubjectId = typeof body?.inviteeSubjectId === 'string' ? body.inviteeSubjectId : null
       role = body?.role === 'admin' ? 'admin' : body?.role === 'member' ? 'member' : null
     } else {

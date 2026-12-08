@@ -2203,10 +2203,7 @@ paths:
           in: path
           required: true
           schema: { $ref: '#/components/schemas/ResourceId' }
-        - name: If-Match
-          in: header
-          required: true
-          schema: { type: string, minLength: 1, maxLength: 256 }
+        - $ref: '#/components/parameters/IfMatchRequired'
       responses:
         '204': { description: Invitation revoked. }
         '401': { $ref: '#/components/responses/Unauthenticated' }

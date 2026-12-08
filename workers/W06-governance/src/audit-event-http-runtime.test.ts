@@ -537,6 +537,8 @@ describe('W06 Group Workspace operation audit intent', () => {
         'X-LuckRead-Transport-Version': '1.0',
         'X-LuckRead-Principal-User-Id': 'workspace_owner_001',
         'X-LuckRead-Principal-Layer': 'L2',
+        'X-LuckRead-Correlation-Id': 'group-workspace-invalid-audit',
+        'X-LuckRead-Request-Id': 'req_group_workspace_invalid_audit',
       },
       body: JSON.stringify({ eventId: 'bad', operation: 'PAYMENT', arbitrary: true }),
     })

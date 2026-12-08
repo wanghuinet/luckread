@@ -70,6 +70,7 @@
     "users_accounts": {
       "required": true,
       "endpoint_groups": [
+        "DELETE /v1/group-workspaces/{organizationId}/invitations/{invitationId}",
         "GET /v1/accounts/{accountId}",
         "GET /v1/users/by-username/{username}",
         "GET /v1/users/me/username",
@@ -83,6 +84,9 @@
         "PATCH /v1/users/{userId}",
         "POST /v1/accounts/{accountId}/restore",
         "POST /v1/accounts/{accountId}/suspend",
+        "POST /v1/group-workspaces",
+        "POST /v1/group-workspaces/invitations/accept",
+        "POST /v1/group-workspaces/{organizationId}/invitations",
         "POST /v1/users/{userId}/account-state"
       ]
     },
@@ -491,6 +495,22 @@
         "MON-004"
       ],
       "schema_ref": "contracts/openapi/v1/openapi.yaml"
+    },
+    "createGroupWorkspace": {
+      "feature_ids": [],
+      "schema_ref": "contracts/api/organization-members.v1.json"
+    },
+    "createGroupWorkspaceInvitation": {
+      "feature_ids": [],
+      "schema_ref": "contracts/api/organization-members.v1.json"
+    },
+    "acceptGroupWorkspaceInvitation": {
+      "feature_ids": [],
+      "schema_ref": "contracts/api/organization-members.v1.json"
+    },
+    "revokeGroupWorkspaceInvitation": {
+      "feature_ids": [],
+      "schema_ref": "contracts/api/organization-members.v1.json"
     }
   },
   "operation_overrides": {
