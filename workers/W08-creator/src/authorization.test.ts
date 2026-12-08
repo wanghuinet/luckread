@@ -730,6 +730,19 @@ describe('W08 GROUP_WORKSPACE local membership authorization', () => {
     expect(ability.can('role_manage', resource('organization', { id: 'workspace-1' }))).toBe(false)
   })
 
+  it('grants workspace creation only from a verified active W02 session at L2 or above', () => {
+    const verified = createW08AbilityForRoles(workspaceContext('member', { orgMemberships: [] }))
+    const belowVerified = createW08AbilityForRoles(workspaceContext('member', {
+      layer: 'L1',
+      roleAssignments: [{ roleId: 'user', scopeType: 'global', scopeId: null }],
+      orgMemberships: [],
+    }))
+
+    expect(verified.can('group_workspace_create', resource('organization', { ownerId: 'user-1' }))).toBe(true)
+    expect(verified.can('group_workspace_create', resource('organization', { ownerId: 'user-2' }))).toBe(false)
+    expect(belowVerified.can('group_workspace_create', resource('organization', { ownerId: 'user-1' }))).toBe(false)
+  })
+
   it('does not treat a local workspace role as a W02 global or scoped role', () => {
     const ability = createW08AbilityForRoles(workspaceContext('owner', {
       layer: 'L2',
