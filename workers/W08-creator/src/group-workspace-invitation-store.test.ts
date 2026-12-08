@@ -14,7 +14,7 @@ class Client{
   if(sql.includes('INSERT INTO group_workspace_invitations'))return{rows:[inv],rowCount:1}
   if(sql.includes('FROM group_workspace_invitations WHERE token_digest'))return{rows:[{...inv,status:this.invitationStatus,version:this.invitationVersion}],rowCount:1}
   if(sql.includes('SELECT status,version FROM group_workspace_invitations'))return{rows:[{status:this.invitationStatus,version:this.invitationVersion}],rowCount:1}
-  if(sql.includes('UPDATE group_workspace_invitations SET status')){if(sql.includes(\"status='ACCEPTED'\"))this.invitationStatus='ACCEPTED';if(sql.includes(\"status='REVOKED'\")){this.invitationStatus='REVOKED';this.invitationVersion++}return{rows:[],rowCount:1}}
+  if(sql.includes('UPDATE group_workspace_invitations SET status')){if(sql.includes("status='ACCEPTED'"))this.invitationStatus='ACCEPTED';if(sql.includes("status='REVOKED'")){this.invitationStatus='REVOKED';this.invitationVersion++}return{rows:[],rowCount:1}}
   return{rows:[],rowCount:1}
  }
  release(){this.released=true}
@@ -49,7 +49,7 @@ describe('W08 Group Workspace invitation store',()=>{
   await expect(s.revoke({organizationId:'org-1',invitationId:'inv-1',actorSubjectId:'owner',expectedVersion:1,now:input.now})).resolves.toBe(true)
   expect(p.client.calls.find(x=>x.sql.includes('UPDATE group_workspace_invitations SET status'))?.sql).toContain('version=$4')
   await expect(s.revoke({organizationId:'org-1',invitationId:'inv-1',actorSubjectId:'owner',expectedVersion:1,now:input.now})).resolves.toBe(true)
-  expect(p.client.calls.filter(x=>x.sql.includes(\"status='REVOKED'\"))).toHaveLength(1)
+  expect(p.client.calls.filter(x=>x.sql.includes("status='REVOKED'"))).toHaveLength(1)
   await expect(s.expire({now:input.now,limit:25})).resolves.toBe(3)
   expect(p.client.calls.at(-1)?.sql).toContain('FOR UPDATE SKIP LOCKED')
  })
