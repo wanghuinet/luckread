@@ -5,7 +5,7 @@ import { createW08GroupWorkspaceStore } from './group-workspace-store.js'
 class FakeClient {
   calls: Array<{ sql: string; values: unknown[] }> = []
   released = false
-  async query(sql: string, values: unknown[] = []) {
+  async query(sql: string, values: unknown[] = []): Promise<any> {
     this.calls.push({ sql, values })
     if (sql.includes('INSERT INTO organizations')) return { rows: [{
       organization_id: 'workspace-1', type: 'GROUP_WORKSPACE', name: 'Research team',
@@ -18,7 +18,7 @@ class FakeClient {
 }
 class FakePool {
   client = new FakeClient()
-  async query() { return { rows: [], rowCount: 0 } }
+  async query(): Promise<any> { return { rows: [], rowCount: 0 } }
   async connect() { return this.client }
 }
 const input = {
