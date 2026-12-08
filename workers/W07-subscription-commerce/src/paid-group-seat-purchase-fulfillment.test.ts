@@ -91,6 +91,7 @@ const planRow = {
   name: 'Team membership',
   tier: 'team',
   billing_interval: 'MONTHLY',
+  trial_period_days: 0,
   price_minor: 500,
   price_mode: 'FIXED',
   minimum_price_minor: null,
