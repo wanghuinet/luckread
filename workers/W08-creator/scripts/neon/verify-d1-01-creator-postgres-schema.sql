@@ -160,7 +160,7 @@ BEGIN
 
   expected_names := ARRAY[
     'accepted_at', 'created_at', 'expires_at', 'idempotency_key', 'invitation_id',
-    'invitee_subject_id', 'invited_by_subject_id', 'membership_id', 'organization_id',
+    'invited_by_subject_id', 'invitee_subject_id', 'membership_id', 'organization_id',
     'revoked_at', 'role', 'status', 'token_digest', 'updated_at', 'version'
   ];
   SELECT array_agg(column_name ORDER BY column_name)

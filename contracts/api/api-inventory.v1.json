@@ -497,19 +497,27 @@
       "schema_ref": "contracts/openapi/v1/openapi.yaml"
     },
     "createGroupWorkspace": {
-      "feature_ids": [],
+      "feature_ids": [
+        "CREATOR-007"
+      ],
       "schema_ref": "contracts/api/organization-members.v1.json"
     },
     "createGroupWorkspaceInvitation": {
-      "feature_ids": [],
+      "feature_ids": [
+        "ORG-001"
+      ],
       "schema_ref": "contracts/api/organization-members.v1.json"
     },
     "acceptGroupWorkspaceInvitation": {
-      "feature_ids": [],
+      "feature_ids": [
+        "AUTHZ-006"
+      ],
       "schema_ref": "contracts/api/organization-members.v1.json"
     },
     "revokeGroupWorkspaceInvitation": {
-      "feature_ids": [],
+      "feature_ids": [
+        "ORG-007"
+      ],
       "schema_ref": "contracts/api/organization-members.v1.json"
     }
   },

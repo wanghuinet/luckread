@@ -45,7 +45,7 @@ export function createW08GroupWorkspaceInvitationStore(pool:Pool):W08GroupWorksp
     if(!inviterRole||!['owner','admin'].includes(inviterRole)||(input.role==='admin'&&inviterRole!=='owner')) {
      throw new Error('GROUP_WORKSPACE_INVITER_PERMISSION_DENIED')
     }
-    await c.query(\"UPDATE group_workspace_invitations SET status='EXPIRED',version=version+1,updated_at=$1 WHERE organization_id=$2 AND invitee_subject_id=$3 AND status='PENDING' AND expires_at<=$1\",[input.now,input.organizationId,input.inviteeSubjectId])
+    await c.query("UPDATE group_workspace_invitations SET status='EXPIRED',version=version+1,updated_at=$1 WHERE organization_id=$2 AND invitee_subject_id=$3 AND status='PENDING' AND expires_at<=$1",[input.now,input.organizationId,input.inviteeSubjectId])
     const prior=await c.query<GroupWorkspaceInvitationRow>('SELECT '+cols+' FROM group_workspace_invitations WHERE organization_id=$1 AND invited_by_subject_id=$2 AND idempotency_key=$3 FOR UPDATE',[input.organizationId,input.invitedBySubjectId,input.idempotencyKey])
     if(prior.rows[0]){
      const old=prior.rows[0]
