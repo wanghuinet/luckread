@@ -10,6 +10,7 @@ type SeatRow = Readonly<{
   effective_at: string
   expires_at: string
   seat_count: number
+  version: number
   w08_membership_id: string | null
   beneficiary_user_id: string | null
   entitlement_grant_id: string | null
@@ -95,7 +96,7 @@ export async function assignPaidGroupSeat(
     await client.query('BEGIN'); tx = true
     const prior = await client.query<SeatRow>(
       'SELECT s.seat_id,s.pool_id,p.group_workspace_id,p.creator_id,p.plan_id,p.plan_version,' +
-      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.seat_count,' +
+      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.seat_count,s.version,' +
       's.w08_membership_id,s.beneficiary_user_id,s.entitlement_grant_id ' +
       'FROM group_seat_slots s JOIN group_seat_pools p ON p.pool_id=s.pool_id ' +
       "WHERE s.w08_membership_id=$1 AND s.state='ASSIGNED' FOR UPDATE OF s,p",
@@ -107,7 +108,7 @@ export async function assignPaidGroupSeat(
       const g = grant.rows[0]
       if (prior.rows.length !== 1 || row.group_workspace_id !== input.groupWorkspaceId ||
           row.beneficiary_user_id !== input.beneficiaryUserId || !g || g.status !== 'ACTIVE' ||
-          g.source_type !== 'GROUP_SEAT' || g.source_id !== row.seat_id ||
+          g.source_type !== 'GROUP_SEAT' || g.source_id !== row.seat_id + ':' + input.membershipId ||
           g.beneficiary_id !== input.beneficiaryUserId || g.owner_id !== row.creator_id ||
           g.entitlement_key !== 'creator.membership' || g.resource_scope_type !== 'CREATOR' ||
           g.resource_scope_id !== row.creator_id) {
@@ -130,7 +131,7 @@ export async function assignPaidGroupSeat(
     if (!seat) throw new GroupSeatAssignmentError('CONFLICT',409)
 
     const grantId = 'grant_' + await digest(['GROUP_SEAT',seat.seat_id,input.membershipId])
-    const sourceId = seat.seat_id
+    const sourceId = seat.seat_id + ':' + input.membershipId
     const grantReason = 'paid Group Workspace seat assigned to an active W08 membership'
     const grantIdempotencyKey = 'group-seat-assignment:' + seat.seat_id + ':' + input.membershipId
     const grantImmutable = [
@@ -226,7 +227,7 @@ export async function reclaimPaidGroupSeat(
     )
     const slotUpdate = await client.query(
       "UPDATE group_seat_slots SET state='AVAILABLE',w08_membership_id=NULL,beneficiary_user_id=NULL,entitlement_grant_id=NULL,assigned_at=NULL,revoked_at=NULL,version=version+1,updated_at=$1::timestamptz WHERE seat_id=$2 AND state='ASSIGNED' AND version=$3",
-      [input.now,seat.seat_id,(await client.query<{version:number}>('SELECT version FROM group_seat_slots WHERE seat_id=$1',[seat.seat_id])).rows[0]?.version],
+      [input.now,seat.seat_id,seat.version],
     )
     if (slotUpdate.rowCount !== 1) throw new GroupSeatAssignmentError('CONFLICT',409)
     await client.query(
