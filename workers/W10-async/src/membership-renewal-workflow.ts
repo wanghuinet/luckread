@@ -23,11 +23,13 @@ export class MembershipRenewalWorkflow extends WorkflowEntrypoint<
       step.do(name, options, callback) as unknown as ReturnType<GiftGrantWorkflowStepRunner>
     const groupSeatExpiryStep: PaidGroupSeatExpiryStepRunner = (name, options, callback) =>
       step.do(name, options, callback) as unknown as ReturnType<PaidGroupSeatExpiryStepRunner>
-    const renewal = await runMembershipRenewalWorkflow(this.env, event.schedule, renewalStep)
+    // Expire paid seats before any optional renewal batch so renewal failures
+    // cannot indefinitely delay access revocation for already-expired pools.
     const groupSeatExpiryEnabled = this.env.PAID_GROUP_SEAT_EXPIRY_ENABLED === 'true'
     const groupSeatExpiry = groupSeatExpiryEnabled
       ? await runPaidGroupSeatExpiryWorkflow(this.env, event.schedule, groupSeatExpiryStep)
       : { status: 'DISABLED' as const }
+    const renewal = await runMembershipRenewalWorkflow(this.env, event.schedule, renewalStep)
     if (this.env.MEMBERSHIP_GIFT_GRANT_ENABLED !== 'true') {
       return groupSeatExpiryEnabled ? { renewal, groupSeatExpiry } : renewal
     }
