@@ -161,7 +161,8 @@ export async function reconcilePaidGroupSeatPoolFinancialTerminal(
 
     const slots = await client.query<SlotRow>(
       'SELECT seat_id,slot_number,state,w08_membership_id,beneficiary_user_id,' +
-      'entitlement_grant_id,version,revoked_at FROM group_seat_slots ' +
+      'entitlement_grant_id,version,CASE WHEN revoked_at IS NULL THEN NULL ELSE ' +
+      'to_char(revoked_at AT TIME ZONE \'UTC\',\'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"\') END AS revoked_at FROM group_seat_slots ' +
       'WHERE pool_id=$1 ORDER BY slot_number ASC FOR UPDATE',
       [seatPool.pool_id],
     )
@@ -180,9 +181,10 @@ export async function reconcilePaidGroupSeatPoolFinancialTerminal(
       input.financialEventId
 
     for (const slot of slots.rows) {
-      if (!validId(slot.seat_id) || safeInteger(slot.slot_number) === null ||
-          safeInteger(slot.slot_number)! < 1 || safeInteger(slot.slot_number)! > input.seatCount ||
-          !Number.isSafeInteger(Number(slot.version)) || Number(slot.version) < 1) integrity()
+      const slotNumber = safeInteger(slot.slot_number)
+      const slotVersion = safeInteger(slot.version)
+      if (!validId(slot.seat_id) || slotNumber === null || slotNumber < 1 || slotNumber > input.seatCount ||
+          slotVersion === null || slotVersion < 1) integrity()
 
       if (slot.state === 'AVAILABLE') {
         if (slot.w08_membership_id !== null || slot.beneficiary_user_id !== null ||
@@ -222,7 +224,7 @@ export async function reconcilePaidGroupSeatPoolFinancialTerminal(
       }
       if (slot.state === 'ASSIGNED') {
         const expectedSourceId = await deriveGroupSeatGrantSourceId(
-          slot.seat_id, slot.w08_membership_id!, Number(slot.version),
+          slot.seat_id, slot.w08_membership_id!, slotVersion!,
         )
         if (grant.source_id !== expectedSourceId) integrity()
       } else if (!['EXPIRED', 'REVOKED', 'REFUNDED'].includes(grant.status)) {
@@ -269,18 +271,21 @@ export async function reconcilePaidGroupSeatPoolFinancialTerminal(
     slotsChanged = changedSlots.rows.length
     if (slotsChanged > input.seatCount) integrity()
 
+    let poolStateChanged = 0
     if (input.terminal === 'REFUND') {
-      await client.query(
+      const updatedPool = await client.query<{ pool_id: string }>(
         "UPDATE group_seat_pools SET state='REFUNDED',version=version+1,updated_at=$1::timestamptz " +
         "WHERE pool_id=$2 AND state<>'REFUNDED'",
         [input.now, seatPool.pool_id],
       )
+      poolStateChanged = updatedPool.rows.length
     } else {
-      await client.query(
+      const updatedPool = await client.query<{ pool_id: string }>(
         "UPDATE group_seat_pools SET state='SUSPENDED',version=version+1,updated_at=$1::timestamptz " +
         "WHERE pool_id=$2 AND state NOT IN ('REFUNDED','EXPIRED','SUSPENDED')",
         [input.now, seatPool.pool_id],
       )
+      poolStateChanged = updatedPool.rows.length
     }
 
     const payload = JSON.stringify({
@@ -292,11 +297,11 @@ export async function reconcilePaidGroupSeatPoolFinancialTerminal(
       seatsRevoked: input.seatCount,
       terminal: input.terminal,
     })
-    await client.query(
+    const insertedEvent = await client.query<{ event_id: string }>(
       'INSERT INTO group_seat_pool_events ' +
       '(event_id,pool_id,event_type,actor_id,payment_id,idempotency_key,payload_json,created_at) ' +
       'VALUES ($1,$2,$3,NULL,$4,$5,$6::jsonb,$7::timestamptz) ' +
-      'ON CONFLICT (pool_id,idempotency_key) DO NOTHING',
+      'ON CONFLICT (pool_id,idempotency_key) DO NOTHING RETURNING event_id',
       ['gsp_evt_' + crypto.randomUUID().replaceAll('-', ''), seatPool.pool_id, eventType,
         input.paymentId, eventKey, payload, input.now],
     )
@@ -310,8 +315,7 @@ export async function reconcilePaidGroupSeatPoolFinancialTerminal(
     await client.query('COMMIT')
     transactionOpen = false
     return {
-      outcome: grantsTransitioned > 0 || slotsChanged > 0 ||
-        seatPool.state !== (input.terminal === 'REFUND' ? 'REFUNDED' : 'SUSPENDED')
+      outcome: grantsTransitioned > 0 || slotsChanged > 0 || poolStateChanged > 0 || insertedEvent.rows.length > 0
         ? 'APPLIED' : 'ALREADY_APPLIED',
       grantCount: assignedGrantCount,
       seatCount: input.seatCount,
