@@ -20,8 +20,8 @@ BEGIN
   SELECT array_agg(column_name ORDER BY column_name) INTO actual
   FROM information_schema.columns WHERE table_schema='public' AND table_name='group_workspace_invitations';
   IF actual IS DISTINCT FROM ARRAY[
-    'accepted_at','created_at','expires_at','idempotency_key','invitation_id','invitee_subject_id',
-    'invited_by_subject_id','membership_id','organization_id','revoked_at','role','status','token_digest','updated_at','version'
+    'accepted_at','created_at','expires_at','idempotency_key','invitation_id','invited_by_subject_id',
+    'invitee_subject_id','membership_id','organization_id','revoked_at','role','status','token_digest','updated_at','version'
   ] THEN RAISE EXCEPTION 'group_workspace_invitations columns drifted: %', actual; END IF;
 
   SELECT array_agg(column_name ORDER BY column_name) INTO actual
