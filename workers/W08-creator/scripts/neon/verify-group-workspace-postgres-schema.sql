@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 DO $w08_group_workspace_verify$
 DECLARE
@@ -27,7 +27,7 @@ BEGIN
     'organizations_creator_idempotency_unique','organizations_type_status_created_idx',
     'organization_memberships_current_subject_unique','organization_memberships_subject_status_idx',
     'organization_memberships_org_status_role_idx'
-  )) <> 4 THEN
+  )) <> 5 THEN
     RAISE EXCEPTION 'Group Workspace explicit index set drifted';
   END IF;
 
@@ -70,7 +70,7 @@ ROLLBACK;
 SELECT jsonb_build_object(
   'status','W08_GROUP_WORKSPACE_POSTGRES_SCHEMA_PASS',
   'tablesVerified',2,
-  'indexesVerified',4,
+  'indexesVerified',5,
   'foreignKeys',0,
   'activeMembershipUniqueness',true,
   'legacyRoleAndStatusEnums',true,
