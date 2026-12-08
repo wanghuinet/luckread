@@ -9,7 +9,6 @@
   "workers_dev": false,
   "vars": {
     "MEMBERSHIP_RENEWAL_ENABLED": "false",
-    "PAID_GROUP_SEAT_EXPIRY_ENABLED": "false",
     "W07_DATABASE_DRIVER": "neon",
     "W07_MEMBERSHIP_DATABASE_DRIVER": "neon"
   },
