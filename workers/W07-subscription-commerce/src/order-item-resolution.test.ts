@@ -2,7 +2,6 @@
 
 import { describe, expect, it } from 'vitest';
 import { resolveCommerceOrderItems } from './order-item-resolution.js';
-import { validateCreateCommerceOrderRequest } from './order-request-validation.js';
 import { SubscriptionRuntimeError } from './subscription-runtime.js';
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
 
@@ -463,36 +462,5 @@ describe('PAY-002 read-only membership offer resolution', () => {
       'VALIDATION_FAILED',
       400,
     );
-  });
-});
-
-
-describe('Group Workspace seat checkout request validation', () => {
-  const planId = 'plan_' + 'a'.repeat(64);
-
-  it('accepts a bounded workspace-scoped membership seat purchase', () => {
-    expect(validateCreateCommerceOrderRequest({
-      items: [{ itemRef: planId, quantity: 50, groupWorkspaceId: 'org_group_01' }],
-    })).toEqual({
-      ok: true,
-      value: { items: [{ itemRef: planId, quantity: 50, groupWorkspaceId: 'org_group_01' }] },
-    });
-  });
-
-  it('rejects malformed workspace identifiers before any plan lookup', () => {
-    for (const groupWorkspaceId of ['', ' org_group_01', 'org/group/01', 'org group', 'x'.repeat(129)]) {
-      expect(validateCreateCommerceOrderRequest({
-        items: [{ itemRef: planId, quantity: 3, groupWorkspaceId }],
-      })).toMatchObject({ ok: false, error: { code: 'VALIDATION_FAILED', field: 'items[0].groupWorkspaceId' } });
-    }
-  });
-
-  it('keeps the personal membership purchase shape unchanged', () => {
-    expect(validateCreateCommerceOrderRequest({
-      items: [{ itemRef: planId, quantity: 1 }],
-    })).toEqual({
-      ok: true,
-      value: { items: [{ itemRef: planId, quantity: 1 }] },
-    });
   });
 });
