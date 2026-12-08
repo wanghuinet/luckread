@@ -13,6 +13,8 @@ on:
       - 'workers/W08-creator/src/creator-store.ts'
       - 'workers/W08-creator/src/group-workspace-store.ts'
       - 'workers/W08-creator/src/group-workspace-store.test.ts'
+      - 'workers/W08-creator/src/group-workspace-invitation-store.ts'
+      - 'workers/W08-creator/src/group-workspace-invitation-store.test.ts'
       - 'workers/W08-creator/src/neon/**'
       - 'workers/W08-creator/scripts/neon/**'
       - 'workers/W08-creator/package.json'
@@ -84,6 +86,9 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --file workers/W08-creator/src/neon-postgres-migrations/0003_group_workspace_invitations.sql
 
       - name: Verify W08 constraints, indexes, authority boundaries, rollback and empty tables
         env:

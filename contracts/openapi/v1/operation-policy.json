@@ -98,6 +98,19 @@
   },
   "operations": [
     {
+      "operationId": "acceptGroupWorkspaceInvitation",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "organization.invitation.accept.self"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": true,
+      "stateMachine": "none"
+    },
+    {
       "operationId": "appendPostThreadNext",
       "auth": {
         "mode": "authenticated"
@@ -585,6 +598,32 @@
       "auditRequired": true,
       "optimisticLockRequired": false,
       "idempotencyRequired": false,
+      "stateMachine": "none"
+    },
+    {
+      "operationId": "createGroupWorkspace",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "organization.group_workspace.create"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": true,
+      "stateMachine": "none"
+    },
+    {
+      "operationId": "createGroupWorkspaceInvitation",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "organization.member.manage"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": true,
       "stateMachine": "none"
     },
     {
@@ -3115,6 +3154,19 @@
       "auditRequired": true,
       "optimisticLockRequired": true,
       "idempotencyRequired": true,
+      "stateMachine": "none"
+    },
+    {
+      "operationId": "revokeGroupWorkspaceInvitation",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "organization.invitation.revoke"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": false,
       "stateMachine": "none"
     },
     {

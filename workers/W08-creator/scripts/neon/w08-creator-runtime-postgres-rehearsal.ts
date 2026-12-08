@@ -6,6 +6,7 @@ import { Pool } from 'pg'
 
 import { createPostgresW08CreatorStore } from '../../src/creator-store.js'
 import { createW08GroupWorkspaceStore } from '../../src/group-workspace-store.js'
+import { createW08GroupWorkspaceInvitationStore } from '../../src/group-workspace-invitation-store.js'
 
 const connectionString = process.env.W08_RUNTIME_DATABASE_URL
 if (!connectionString) throw new Error('W08_RUNTIME_DATABASE_URL is required')
@@ -21,6 +22,7 @@ if (
 const pool = new Pool({ connectionString, max: 4, connectionTimeoutMillis: 5_000 })
 const store = createPostgresW08CreatorStore(pool)
 const groupWorkspaceStore = createW08GroupWorkspaceStore(pool)
+const groupWorkspaceInvitationStore = createW08GroupWorkspaceInvitationStore(pool)
 const marker = randomUUID().replace(/-/g, '').slice(0, 16)
 const now = new Date().toISOString()
 const applicantOne = 'w08-runtime-' + marker + '-a'
@@ -35,6 +37,12 @@ const decisionTwo = 'w08-review-' + marker + '-b'
 const correlationId = 'w08-neon-runtime-' + marker
 const workspaceId = 'w08-workspace-' + marker
 const workspaceMembershipId = 'w08-membership-' + marker
+const invitationTokenDigest = marker.repeat(4)
+const invitationOneId = 'w08-invite-' + marker + '-a'
+const invitationTwoId = 'w08-invite-' + marker + '-b'
+const invitationThreeId = 'w08-invite-' + marker + '-c'
+const inviteeThree = 'w08-runtime-' + marker + '-c'
+const inviteeFour = 'w08-runtime-' + marker + '-d'
 let cleanupVerified = false
 
 try {
@@ -155,6 +163,92 @@ try {
     now,
   }), false)
 
+  const inviteExpiresAt = new Date(Date.parse(now) + 7 * 24 * 60 * 60 * 1000).toISOString()
+  const invitationOne = await groupWorkspaceInvitationStore.create({
+    invitationId: invitationOneId,
+    membershipId: 'w08-invited-member-' + marker + '-a',
+    organizationId: workspaceId,
+    inviteeSubjectId: applicantTwo,
+    role: 'member',
+    invitedBySubjectId: applicantOne,
+    tokenDigest: invitationTokenDigest,
+    idempotencyKey: 'w08-invite-idem-' + marker + '-a',
+    expiresAt: inviteExpiresAt,
+    now,
+  })
+  assert.equal(invitationOne.invitation.status, 'PENDING')
+  assert.equal(invitationOne.replayed, false)
+  const invitationReplay = await groupWorkspaceInvitationStore.create({
+    invitationId: 'ignored-replay-id',
+    membershipId: 'ignored-replay-membership',
+    organizationId: workspaceId,
+    inviteeSubjectId: applicantTwo,
+    role: 'member',
+    invitedBySubjectId: applicantOne,
+    tokenDigest: 'b'.repeat(64),
+    idempotencyKey: 'w08-invite-idem-' + marker + '-a',
+    expiresAt: inviteExpiresAt,
+    now,
+  })
+  assert.equal(invitationReplay.replayed, true)
+  assert.equal(invitationReplay.invitation.invitation_id, invitationOneId)
+  assert.equal(await groupWorkspaceInvitationStore.accept({
+    tokenDigest: invitationTokenDigest,
+    actorSubjectId: applicantTwo,
+    now,
+  }), true)
+  assert.equal(await groupWorkspaceInvitationStore.accept({
+    tokenDigest: invitationTokenDigest,
+    actorSubjectId: applicantTwo,
+    now,
+  }), true)
+  const membersAfterInvite = await groupWorkspaceStore.listMembers(workspaceId)
+  assert.equal(membersAfterInvite.some(row => row.subject_id === applicantTwo && row.role === 'member' && row.status === 'ACTIVE'), true)
+
+  const invitationTwo = await groupWorkspaceInvitationStore.create({
+    invitationId: invitationTwoId,
+    membershipId: 'w08-invited-member-' + marker + '-b',
+    organizationId: workspaceId,
+    inviteeSubjectId: inviteeThree,
+    role: 'admin',
+    invitedBySubjectId: applicantOne,
+    tokenDigest: 'c'.repeat(64),
+    idempotencyKey: 'w08-invite-idem-' + marker + '-b',
+    expiresAt: inviteExpiresAt,
+    now,
+  })
+  assert.equal(await groupWorkspaceInvitationStore.revoke({
+    organizationId: workspaceId,
+    invitationId: invitationTwoId,
+    expectedVersion: invitationTwo.invitation.version,
+    now,
+  }), true)
+  assert.equal(await groupWorkspaceInvitationStore.revoke({
+    organizationId: workspaceId,
+    invitationId: invitationTwoId,
+    expectedVersion: invitationTwo.invitation.version,
+    now,
+  }), false)
+
+  const inviteExpiresSoon = new Date(Date.parse(now) + 60_000).toISOString()
+  await groupWorkspaceInvitationStore.create({
+    invitationId: invitationThreeId,
+    membershipId: 'w08-invited-member-' + marker + '-c',
+    organizationId: workspaceId,
+    inviteeSubjectId: inviteeFour,
+    role: 'member',
+    invitedBySubjectId: applicantOne,
+    tokenDigest: 'd'.repeat(64),
+    idempotencyKey: 'w08-invite-idem-' + marker + '-c',
+    expiresAt: inviteExpiresSoon,
+    now,
+  })
+  const expiredCount = await groupWorkspaceInvitationStore.expire({
+    now: new Date(Date.parse(inviteExpiresSoon) + 1).toISOString(),
+    limit: 10,
+  })
+  assert.equal(expiredCount, 1)
+
   const audit = await pool.query<{ count: string }>(
     'SELECT count(*)::text AS count FROM creator_authorization_audit WHERE subject_id = ANY($1::text[])',
     [[applicantOne, applicantTwo]],
@@ -170,11 +264,17 @@ try {
     creatorGrantPendingToActive: true,
     rejectionCompareAndSet: true,
     groupWorkspaceCreatedAndQueried: true,
+    invitationCreateReplay: true,
+    invitationInviteeBoundAcceptance: true,
+    invitationOneTimeUse: true,
+    invitationVersionedRevoke: true,
+    invitationExpirySweep: expiredCount,
     lastOwnerMutationGuards: true,
     auditRowsVerified: Number(audit.rows[0]?.count),
     productionMutationPerformed: false,
   }
 
+  await pool.query('DELETE FROM group_workspace_invitations WHERE organization_id = $1', [workspaceId])
   await pool.query('DELETE FROM organization_memberships WHERE organization_id = $1', [workspaceId])
   await pool.query('DELETE FROM organizations WHERE organization_id = $1', [workspaceId])
   await pool.query(

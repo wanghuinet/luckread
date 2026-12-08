@@ -480,3 +480,68 @@ describe('W06 direct AuditEvent HTTP persistence', () => {
   })
 
 })
+
+
+describe('W06 Group Workspace operation audit intent', () => {
+  it('persists and confirms exact idempotent request intent through the canonical AuditEvent store', async () => {
+    const fake = createStore()
+    getAuditEventStore.mockReturnValue(fake.store)
+    const body = {
+      eventId: 'evt_group_workspace_operation_requested_' + 'a'.repeat(64),
+      operation: 'WORKSPACE_CREATE',
+      organizationId: null,
+      invitationId: null,
+      inviteeSubjectId: null,
+      invitationTokenDigest: null,
+      role: null,
+      idempotencyKey: 'a'.repeat(64),
+    }
+    const createRequest = (requestId: string) => new Request(
+      'https://w06.internal/internal/audit-events/group-workspace-operation-requested',
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'X-LuckRead-Caller': 'W01',
+          'X-LuckRead-Transport-Version': '1.0',
+          'X-LuckRead-Principal-User-Id': 'workspace_owner_001',
+          'X-LuckRead-Principal-Layer': 'L2',
+          'X-LuckRead-Correlation-Id': 'group-workspace-audit',
+          'X-LuckRead-Request-Id': requestId,
+        },
+        body: JSON.stringify(body),
+      },
+    )
+    const first = await worker.fetch(createRequest('req_group_workspace_first'), env as never)
+    expect(first.status).toBe(201)
+    expect(fake.rows.get(body.eventId)).toMatchObject({
+      actor: { actorId: 'workspace_owner_001', actorType: 'user', layer: 'L2' },
+      action: 'organization.group_workspace.create_requested',
+      targetType: 'GroupWorkspaceOperationRequest',
+      targetId: body.eventId,
+      after: { operation: 'WORKSPACE_CREATE', idempotencyKey: 'a'.repeat(64), invitationTokenDigest: null },
+    })
+    const replay = await worker.fetch(createRequest('req_group_workspace_retry'), env as never)
+    expect(replay.status).toBe(200)
+    expect(fake.append).toHaveBeenCalledOnce()
+  })
+
+  it('rejects caller-forged event and operation fields before persistence', async () => {
+    const fake = createStore()
+    getAuditEventStore.mockReturnValue(fake.store)
+    const requestValue = new Request('https://w06.internal/internal/audit-events/group-workspace-operation-requested', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Transport-Version': '1.0',
+        'X-LuckRead-Principal-User-Id': 'workspace_owner_001',
+        'X-LuckRead-Principal-Layer': 'L2',
+      },
+      body: JSON.stringify({ eventId: 'bad', operation: 'PAYMENT', arbitrary: true }),
+    })
+    const response = await worker.fetch(requestValue, env as never)
+    expect(response.status).toBe(400)
+    expect(fake.append).not.toHaveBeenCalled()
+  })
+})

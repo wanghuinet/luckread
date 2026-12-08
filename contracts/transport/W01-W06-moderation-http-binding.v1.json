@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/transport/W01-W06-moderation-http-binding.v1.json",
   "title": "W01 to W06 Moderation Internal HTTP Binding",
-  "version": "1.0.3",
+  "version": "1.0.5",
   "status": "CONTRACTED_AUTHORITY_ADMITTED",
   "caller": {
     "logicalWorker": "W01",
@@ -95,6 +95,85 @@
         "client secrets",
         "raw request body",
         "order line snapshots"
+      ]
+    },
+    {
+      "operationId": "auditCouponOperationIntent",
+      "method": "POST",
+      "publicPath": "/api/v1/commerce/coupons",
+      "internalPath": "/internal/audit-events/coupon-operation",
+      "principalRequired": true,
+      "permission": "coupon.create.own|coupon.update.own|coupon.publish.own|coupon.suspend.own|coupon.revoke.own|coupon.apply",
+      "resourceType": "Coupon|CouponReservation",
+      "resourceScope": "own|buyer",
+      "minimumLayer": "L2; creator management L3; platform management L7",
+      "idempotency": "Stable W06 eventId derived from the W01 idempotency identity and target; exact replay returns the original immutable audit event; changed payload conflicts.",
+      "successPolicy": "W01 performs W08 CASL authorization and writes the W06 intent audit before invoking W07. W07 stores the W06 event ID as its operation receipt. W01 returns success only after both W06 and W07 confirm.",
+      "requestFields": [
+        "eventId",
+        "targetType",
+        "targetId",
+        "couponId",
+        "couponVersion",
+        "operation",
+        "issuerType",
+        "productType",
+        "scopeRef",
+        "currency",
+        "discountMethod",
+        "discountValue",
+        "subtotalMinor",
+        "discountMinor",
+        "marketCode",
+        "orderId",
+        "occurredAt"
+      ],
+      "serverControlledFields": [
+        "actorId",
+        "requestId",
+        "correlationId",
+        "targetType",
+        "eventId",
+        "occurredAt"
+      ],
+      "cache": "NO_STORE",
+      "auditRequired": true,
+      "safety": "Never include the raw coupon code, authorization token, payment credentials or buyer address in the audit event. W06 remains the immutable audit authority; W07 stores only the W06 event reference.",
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "auditGroupWorkspaceOperationRequest",
+      "method": "POST",
+      "publicPath": "POST /api/v1/group-workspaces; POST /api/v1/group-workspaces/{organizationId}/invitations; POST /api/v1/group-workspaces/invitations/accept; DELETE /api/v1/group-workspaces/{organizationId}/invitations/{invitationId}",
+      "internalPath": "/internal/audit-events/group-workspace-operation-requested",
+      "principalRequired": true,
+      "actorAuthority": "W06 derives actor userId and layer from W01 private transport headers resolved from the canonical W02 session; request body carries no actor identity.",
+      "eventId": "Deterministic evt_group_workspace_operation_requested_{sha256(canonical operation tuple including actor, operation, hashed idempotency key, target identifiers and SHA-256 invitation token digest when accepting)}.",
+      "targetType": "GroupWorkspaceOperationRequest",
+      "auditRequired": true,
+      "idempotency": "W01 hashes the idempotency key and operation tuple. W06 appends an immutable request-intent AuditEvent through the existing W09-backed store and confirms exact replay.",
+      "successPolicy": "W01 must receive a durable W06 audit receipt before forwarding the mutation to W08. Audit unavailability prevents the W08 mutation.",
+      "cache": "NO_STORE",
+      "auditedFields": [
+        "operation",
+        "organizationId",
+        "invitationId",
+        "inviteeSubjectId",
+        "invitationTokenDigest",
+        "role",
+        "hashed idempotency key"
+      ],
+      "sensitiveDataExcluded": [
+        "raw invitation token",
+        "password/session credentials",
+        "client supplied actor identity",
+        "raw request body"
       ]
     },
     {
@@ -427,6 +506,44 @@
       "auditRequired": true
     },
     {
+      "operationId": "decideProviderCapabilityReview",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews/{reviewRequestId}/decision",
+      "internalPath": "/admin/provider-capability/reviews/{reviewRequestId}/decision",
+      "principalRequired": true,
+      "permission": "provider.capability.review",
+      "resourceType": "ProviderCapabilityReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "W01 derives W08-authorized platform scope; W06 validates and persists it.",
+      "precondition": "If-Match",
+      "idempotency": "Idempotency-Key",
+      "auditRequired": true,
+      "cache": "NO_STORE",
+      "outcome": [
+        "APPROVED",
+        "REJECTED",
+        "NEEDS_INFORMATION",
+        "REVOKED"
+      ],
+      "safety": "Approval is only a governance decision; W07 must separately bind and recheck exact provider capability and market qualification. No provider is automatically activated."
+    },
+    {
+      "operationId": "decideRightsCommercialLicenseReview",
+      "method": "POST",
+      "publicPath": "/api/v1/admin/moderation/rights-commercial-licenses/reviews/{requestId}/decision",
+      "internalPath": "/admin/rights-commercial-licenses/{requestId}/decision",
+      "principalRequired": true,
+      "permission": "rights_commercial_license.review",
+      "resourceType": "RightsCommercialLicenseRequest",
+      "resourceScope": "platform",
+      "preconditions": [
+        "If-Match"
+      ],
+      "successPolicy": "W06 enforces applicant/reviewer separation, L7/L8 reviewer layer, optimistic version and append-only decisions; W07 verifies the exact current approved decision.",
+      "cache": "NO_STORE",
+      "auditRequired": true
+    },
+    {
       "operationId": "getModerationCase",
       "method": "GET",
       "publicPath": "/api/v1/admin/moderation/cases/{caseId}",
@@ -476,6 +593,33 @@
       "auditRequired": true
     },
     {
+      "operationId": "listProviderCapabilityReviews",
+      "method": "GET",
+      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews",
+      "internalPath": "/admin/provider-capability/reviews",
+      "principalRequired": true,
+      "permission": "provider.capability.review",
+      "resourceType": "ProviderCapabilityReview",
+      "minimumLayer": "L7",
+      "reviewerScope": "platform",
+      "cache": "PRIVATE_NO_SHARED_CACHE",
+      "auditRequired": true,
+      "sourceOfTruth": "W06 independent provider capability review requests and append-only decision ledger."
+    },
+    {
+      "operationId": "listRightsCommercialLicenseReviews",
+      "method": "GET",
+      "publicPath": "/api/v1/admin/moderation/rights-commercial-licenses/reviews",
+      "internalPath": "/admin/rights-commercial-licenses",
+      "principalRequired": true,
+      "permission": "rights_commercial_license.review",
+      "resourceType": "RightsCommercialLicenseRequest",
+      "resourceScope": "platform",
+      "successPolicy": "Only L7/L8 platform reviewers with W08 CASL ALLOW can list pending rights applications.",
+      "cache": "NO_STORE",
+      "auditRequired": true
+    },
+    {
       "operationId": "reviewMerchantMarket",
       "method": "POST",
       "publicPath": "/api/v1/admin/merchant-market/reviews/{reviewRequestId}/decision",
@@ -498,42 +642,6 @@
       ]
     },
     {
-      "operationId": "listProviderCapabilityReviews",
-      "method": "GET",
-      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews",
-      "internalPath": "/admin/provider-capability/reviews",
-      "principalRequired": true,
-      "permission": "provider.capability.review",
-      "resourceType": "ProviderCapabilityReview",
-      "minimumLayer": "L7",
-      "reviewerScope": "platform",
-      "cache": "PRIVATE_NO_SHARED_CACHE",
-      "auditRequired": true,
-      "sourceOfTruth": "W06 independent provider capability review requests and append-only decision ledger."
-    },
-    {
-      "operationId": "decideProviderCapabilityReview",
-      "method": "POST",
-      "publicPath": "/api/v1/admin/moderation/provider-capability/reviews/{reviewRequestId}/decision",
-      "internalPath": "/admin/provider-capability/reviews/{reviewRequestId}/decision",
-      "principalRequired": true,
-      "permission": "provider.capability.review",
-      "resourceType": "ProviderCapabilityReview",
-      "minimumLayer": "L7",
-      "reviewerScope": "W01 derives W08-authorized platform scope; W06 validates and persists it.",
-      "precondition": "If-Match",
-      "idempotency": "Idempotency-Key",
-      "auditRequired": true,
-      "cache": "NO_STORE",
-      "outcome": [
-        "APPROVED",
-        "REJECTED",
-        "NEEDS_INFORMATION",
-        "REVOKED"
-      ],
-      "safety": "Approval is only a governance decision; W07 must separately bind and recheck exact provider capability and market qualification. No provider is automatically activated."
-    },
-    {
       "operationId": "submitRightsCommercialLicense",
       "method": "POST",
       "publicPath": "/api/v1/rights/commercial-licenses",
@@ -545,35 +653,6 @@
       "resourceScope": "own",
       "idempotency": "Required Idempotency-Key; exact semantic replay returns original request and changed payload conflicts.",
       "successPolicy": "W01 resolves creator own-scope CASL permission before forwarding the request to W06; W06 stores exact work/content version, licensor, basis, territory and evidence.",
-      "cache": "NO_STORE",
-      "auditRequired": true
-    },
-    {
-      "operationId": "listRightsCommercialLicenseReviews",
-      "method": "GET",
-      "publicPath": "/api/v1/admin/moderation/rights-commercial-licenses/reviews",
-      "internalPath": "/admin/rights-commercial-licenses",
-      "principalRequired": true,
-      "permission": "rights_commercial_license.review",
-      "resourceType": "RightsCommercialLicenseRequest",
-      "resourceScope": "platform",
-      "successPolicy": "Only L7/L8 platform reviewers with W08 CASL ALLOW can list pending rights applications.",
-      "cache": "NO_STORE",
-      "auditRequired": true
-    },
-    {
-      "operationId": "decideRightsCommercialLicenseReview",
-      "method": "POST",
-      "publicPath": "/api/v1/admin/moderation/rights-commercial-licenses/reviews/{requestId}/decision",
-      "internalPath": "/admin/rights-commercial-licenses/{requestId}/decision",
-      "principalRequired": true,
-      "permission": "rights_commercial_license.review",
-      "resourceType": "RightsCommercialLicenseRequest",
-      "resourceScope": "platform",
-      "preconditions": [
-        "If-Match"
-      ],
-      "successPolicy": "W06 enforces applicant/reviewer separation, L7/L8 reviewer layer, optimistic version and append-only decisions; W07 verifies the exact current approved decision.",
       "cache": "NO_STORE",
       "auditRequired": true
     },
@@ -603,56 +682,6 @@
       "successRule": "W01 derives content, creator, version and territories from the W07-owned offer; W06 owns the rights request and independent review decision.",
       "cache": "NO_STORE",
       "auditRequired": true,
-      "topologyConstraints": {
-        "newWorker": false,
-        "newDatabase": false,
-        "newQueue": false,
-        "newServiceBinding": false,
-        "crossD1Transactions": 0
-      }
-    },
-    {
-      "operationId": "auditCouponOperationIntent",
-      "method": "POST",
-      "publicPath": "/api/v1/commerce/coupons",
-      "internalPath": "/internal/audit-events/coupon-operation",
-      "principalRequired": true,
-      "permission": "coupon.create.own|coupon.update.own|coupon.publish.own|coupon.suspend.own|coupon.revoke.own|coupon.apply",
-      "resourceType": "Coupon|CouponReservation",
-      "resourceScope": "own|buyer",
-      "minimumLayer": "L2; creator management L3; platform management L7",
-      "idempotency": "Stable W06 eventId derived from the W01 idempotency identity and target; exact replay returns the original immutable audit event; changed payload conflicts.",
-      "successPolicy": "W01 performs W08 CASL authorization and writes the W06 intent audit before invoking W07. W07 stores the W06 event ID as its operation receipt. W01 returns success only after both W06 and W07 confirm.",
-      "requestFields": [
-        "eventId",
-        "targetType",
-        "targetId",
-        "couponId",
-        "couponVersion",
-        "operation",
-        "issuerType",
-        "productType",
-        "scopeRef",
-        "currency",
-        "discountMethod",
-        "discountValue",
-        "subtotalMinor",
-        "discountMinor",
-        "marketCode",
-        "orderId",
-        "occurredAt"
-      ],
-      "serverControlledFields": [
-        "actorId",
-        "requestId",
-        "correlationId",
-        "targetType",
-        "eventId",
-        "occurredAt"
-      ],
-      "cache": "NO_STORE",
-      "auditRequired": true,
-      "safety": "Never include the raw coupon code, authorization token, payment credentials or buyer address in the audit event. W06 remains the immutable audit authority; W07 stores only the W06 event reference.",
       "topologyConstraints": {
         "newWorker": false,
         "newDatabase": false,

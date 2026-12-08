@@ -3,7 +3,9 @@ import { evaluateCreatorApplicationPermission } from './authz/creator-applicatio
 import { handlePermissionCheck } from './authz/handler.js'
 import { handleScheduledPublishPermission } from './authz/scheduled-publish.js'
 import { evaluateCaslPermission, type LayerId } from './authz/casl-policy.js'
-import { getW08CreatorStore, type W08RuntimeEnv } from './neon/runtime.js'
+import { getW08CreatorStore, getW08GroupWorkspaceStore, getW08GroupWorkspaceInvitationStore, type W08RuntimeEnv } from './neon/runtime.js'
+import type { W08GroupWorkspaceStore } from './group-workspace-store.js'
+import type { W08GroupWorkspaceInvitationStore } from './group-workspace-invitation-store.js'
 import type { CreatorApplicationRow, W08CreatorStore } from './creator-store.js'
 
 export interface W08Env extends W08RuntimeEnv {
@@ -339,16 +341,206 @@ async function handleActiveCreatorSelf(env: W08Env, request: Request, store: W08
   return json({ creatorId: creator.creator_id, status: 'ACTIVE' })
 }
 
+
+async function authorizeGroupWorkspaceAction(
+  request: Request,
+  env: W08Env,
+  action: string,
+  resourceType: 'Organization' | 'OrganizationInvitation',
+  resourceAttributes: Record<string, unknown>,
+): Promise<Response | null> {
+  const headers = new Headers(request.headers)
+  headers.delete('host')
+  headers.delete('content-length')
+  headers.set('content-type', 'application/json; charset=utf-8')
+  const check = new Request('https://luckread-w08-creator.internal/internal/authz/check-permission', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ action, resourceType, resourceAttributes }),
+  })
+  const response = await handlePermissionCheck(check, env)
+  const value: unknown = await response.json().catch(() => null)
+  const decision = value && typeof value === 'object' ? (value as { decision?: unknown }).decision : undefined
+  if (response.status >= 500) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Organization authorization unavailable')
+  if (decision === 'ALLOW') return null
+  if (decision === 'DENY') return errorResponse(403, 'PERMISSION_DENIED', 'Organization permission required')
+  return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Organization authorization response could not be verified')
+}
+
+function randomHex(bytes: Uint8Array): string {
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+async function invitationTokenDigest(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
+  return randomHex(new Uint8Array(digest))
+}
+
+async function handleGroupWorkspaceCreate(
+  env: W08Env,
+  request: Request,
+  store: W08GroupWorkspaceStore,
+): Promise<Response> {
+  const principal = await principalFor(env, request)
+  if (principal instanceof Response) return principal
+  const key = request.headers.get('Idempotency-Key')
+  if (!validIdempotencyKey(key)) return errorResponse(428, 'PRECONDITION_REQUIRED', 'A valid Idempotency-Key is required')
+  const body = await readBody(request)
+  const name = typeof body?.name === 'string' ? body.name.trim() : ''
+  if (!name || name.length > 160) return errorResponse(400, 'VALIDATION_FAILED', 'Workspace name must contain 1 to 160 characters')
+  const denied = await authorizeGroupWorkspaceAction(request, env, 'organization.group_workspace.create', 'Organization', { ownerId: principal.userId })
+  if (denied) return denied
+  const now = new Date().toISOString()
+  try {
+    const workspace = await store.create({
+      organizationId: 'org_' + crypto.randomUUID().replaceAll('-', ''),
+      membershipId: 'mem_' + crypto.randomUUID().replaceAll('-', ''),
+      ownerSubjectId: principal.userId,
+      name,
+      idempotencyKey: key,
+      now,
+    })
+    return json({ organizationId: workspace.organization_id, type: workspace.type, name: workspace.name, status: workspace.status, version: workspace.version }, 201, { etag: '"' + workspace.version + '"' })
+  } catch (error) {
+    const code = error instanceof Error ? error.message : ''
+    if (code === 'GROUP_WORKSPACE_IDEMPOTENCY_CONFLICT') return errorResponse(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency key was used with different workspace data')
+    return errorResponse(503, 'WORKSPACE_CREATE_UNAVAILABLE', 'Workspace could not be created')
+  }
+}
+
+async function handleGroupWorkspaceInvitationCreate(
+  env: W08Env,
+  request: Request,
+  organizationId: string,
+  store: W08GroupWorkspaceInvitationStore,
+): Promise<Response> {
+  const principal = await principalFor(env, request)
+  if (principal instanceof Response) return principal
+  const key = request.headers.get('Idempotency-Key')
+  if (!validIdempotencyKey(key)) return errorResponse(428, 'PRECONDITION_REQUIRED', 'A valid Idempotency-Key is required')
+  const body = await readBody(request)
+  const inviteeSubjectId = typeof body?.inviteeSubjectId === 'string' ? body.inviteeSubjectId.trim() : ''
+  const role = typeof body?.role === 'string' ? body.role.toLowerCase() : 'member'
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(inviteeSubjectId) || inviteeSubjectId === principal.userId || !['admin', 'member'].includes(role)) {
+    return errorResponse(400, 'VALIDATION_FAILED', 'A different invitee subject and a supported local role are required')
+  }
+  const permission = role === 'admin' ? 'organization.role.manage' : 'organization.member.manage'
+  const denied = await authorizeGroupWorkspaceAction(request, env, permission, 'Organization', { organizationId })
+  if (denied) return denied
+  const now = new Date()
+  const token = randomHex(crypto.getRandomValues(new Uint8Array(32)))
+  try {
+    const result = await store.create({
+      invitationId: 'inv_' + crypto.randomUUID().replaceAll('-', ''),
+      membershipId: 'mem_' + crypto.randomUUID().replaceAll('-', ''),
+      organizationId,
+      inviteeSubjectId,
+      role: role as 'admin' | 'member',
+      invitedBySubjectId: principal.userId,
+      tokenDigest: await invitationTokenDigest(token),
+      idempotencyKey: key,
+      expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      now: now.toISOString(),
+    })
+    const responseBody = {
+      invitationId: result.invitation.invitation_id,
+      organizationId: result.invitation.organization_id,
+      inviteeSubjectId: result.invitation.invitee_subject_id,
+      role: result.invitation.role,
+      status: result.invitation.status,
+      expiresAt: result.invitation.expires_at,
+      replayed: result.replayed,
+      ...(!result.replayed ? { invitationToken: token } : {}),
+    }
+    return json(responseBody, result.replayed ? 200 : 201, { etag: '"' + result.invitation.version + '"' })
+  } catch (error) {
+    const code = error instanceof Error ? error.message : ''
+    if (code === 'GROUP_WORKSPACE_NOT_FOUND') return errorResponse(404, 'NOT_FOUND', 'Workspace not found')
+    if (code === 'GROUP_WORKSPACE_INVITATION_IDEMPOTENCY_CONFLICT') return errorResponse(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency key was used with different invitation data')
+    if (code === 'GROUP_WORKSPACE_INVITEE_ALREADY_MEMBER') return errorResponse(409, 'INVITEE_ALREADY_MEMBER', 'Invitee already has a current membership')
+    return errorResponse(409, 'INVITATION_CONFLICT', 'Invitation could not be created')
+  }
+}
+
+async function handleGroupWorkspaceInvitationAccept(
+  env: W08Env,
+  request: Request,
+  store: W08GroupWorkspaceInvitationStore,
+): Promise<Response> {
+  const principal = await principalFor(env, request)
+  if (principal instanceof Response) return principal
+  const body = await readBody(request)
+  const idempotencyKey = request.headers.get('Idempotency-Key')
+  if (!validIdempotencyKey(idempotencyKey)) return errorResponse(428, 'PRECONDITION_REQUIRED', 'A valid Idempotency-Key is required')
+  const token = typeof body?.invitationToken === 'string' ? body.invitationToken : ''
+  if (!/^[a-f0-9]{64}$/.test(token)) return errorResponse(400, 'VALIDATION_FAILED', 'A valid invitation token is required')
+  const denied = await authorizeGroupWorkspaceAction(request, env, 'organization.invitation.accept.self', 'OrganizationInvitation', { inviteeSubjectId: principal.userId })
+  if (denied) return denied
+  try {
+    const accepted = await store.accept({ tokenDigest: await invitationTokenDigest(token), actorSubjectId: principal.userId, now: new Date().toISOString() })
+    if (!accepted) return errorResponse(409, 'INVITATION_UNAVAILABLE', 'Invitation is invalid, expired, revoked, or already consumed')
+    return json({ accepted: true })
+  } catch {
+    return errorResponse(409, 'INVITATION_CONFLICT', 'Invitation could not be accepted')
+  }
+}
+
+async function handleGroupWorkspaceInvitationRevoke(
+  env: W08Env,
+  request: Request,
+  organizationId: string,
+  invitationId: string,
+  store: W08GroupWorkspaceInvitationStore,
+): Promise<Response> {
+  const principal = await principalFor(env, request)
+  if (principal instanceof Response) return principal
+  const expectedVersion = parseExpectedVersion(request.headers.get('If-Match'))
+  if (expectedVersion === null) return errorResponse(428, 'PRECONDITION_REQUIRED', 'If-Match with the current invitation version is required')
+  const denied = await authorizeGroupWorkspaceAction(request, env, 'organization.invitation.revoke', 'OrganizationInvitation', { organizationId })
+  if (denied) return denied
+  const revoked = await store.revoke({ organizationId, invitationId, actorSubjectId: principal.userId, expectedVersion, now: new Date().toISOString() })
+  if (!revoked) return errorResponse(412, 'PRECONDITION_FAILED', 'Invitation changed or is no longer revocable')
+  return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
+}
+
 export type W08CreatorWorkerDependencies = Readonly<{
   getCreatorStore?: (env: W08Env) => W08CreatorStore
+  getGroupWorkspaceStore?: (env: W08Env) => W08GroupWorkspaceStore
+  getGroupWorkspaceInvitationStore?: (env: W08Env) => W08GroupWorkspaceInvitationStore
 }>
 
 export function createW08CreatorWorker(dependencies: W08CreatorWorkerDependencies = {}) {
   const getCreatorStore = dependencies.getCreatorStore ?? getW08CreatorStore
+  const getGroupWorkspaceStore = dependencies.getGroupWorkspaceStore ?? getW08GroupWorkspaceStore
+  const getGroupWorkspaceInvitationStore = dependencies.getGroupWorkspaceInvitationStore ?? getW08GroupWorkspaceInvitationStore
 
   return {
     async fetch(request: Request, env: W08Env): Promise<Response> {
       const url = new URL(request.url)
+
+
+      if (request.method === 'POST' && url.pathname === '/api/v1/group-workspaces') {
+        try { return await handleGroupWorkspaceCreate(env, request, getGroupWorkspaceStore(env)) }
+        catch { return errorResponse(503, 'WORKSPACE_SERVICE_UNAVAILABLE', 'Workspace service unavailable') }
+      }
+      if (request.method === 'POST' && url.pathname === '/api/v1/group-workspaces/invitations/accept') {
+        try { return await handleGroupWorkspaceInvitationAccept(env, request, getGroupWorkspaceInvitationStore(env)) }
+        catch { return errorResponse(503, 'INVITATION_SERVICE_UNAVAILABLE', 'Invitation service unavailable') }
+      }
+      const pathParts = url.pathname.split('/')
+      const validPathId = (value: string | undefined) => !!value && /^[A-Za-z0-9_-]{1,128}$/.test(value)
+      const invitationCreate = pathParts.length === 6 && pathParts[1] === 'api' && pathParts[2] === 'v1' &&
+        pathParts[3] === 'group-workspaces' && validPathId(pathParts[4]) && pathParts[5] === 'invitations'
+      if (request.method === 'POST' && invitationCreate) {
+        try { return await handleGroupWorkspaceInvitationCreate(env, request, pathParts[4]!, getGroupWorkspaceInvitationStore(env)) }
+        catch { return errorResponse(503, 'INVITATION_SERVICE_UNAVAILABLE', 'Invitation service unavailable') }
+      }
+      const invitationRevoke = pathParts.length === 7 && pathParts[1] === 'api' && pathParts[2] === 'v1' &&
+        pathParts[3] === 'group-workspaces' && validPathId(pathParts[4]) && pathParts[5] === 'invitations' && validPathId(pathParts[6])
+      if (request.method === 'DELETE' && invitationRevoke) {
+        try { return await handleGroupWorkspaceInvitationRevoke(env, request, pathParts[4]!, pathParts[6]!, getW08GroupWorkspaceInvitationStore(env)) }
+        catch { return errorResponse(503, 'INVITATION_SERVICE_UNAVAILABLE', 'Invitation service unavailable') }
+      }
 
       if (request.method === 'POST' && url.pathname === '/internal/authz/check-permission') {
         try {
