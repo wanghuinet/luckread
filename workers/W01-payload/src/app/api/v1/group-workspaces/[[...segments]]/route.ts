@@ -192,6 +192,8 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       membershipId = parts[2]!
       rawKey = request.headers.get('If-Match')
       expectedVersion = parseStrongEtag(rawKey)
+      const bodyText = await request.clone().text()
+      if (bodyText.length > 0) return errorResponse(400, 'VALIDATION_FAILED', 'Paid seat assignment does not accept a request body')
     } else {
       operation = 'MEMBER_REMOVE'
       organizationId = parts[0]!
@@ -292,7 +294,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
         principal,
         pathname: '/internal/group-seat-pools/w01/reclaim',
         body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId },
-        idempotencyKey: 'group-seat-reclaim:' + idempotencyKey,
+        idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
       })
       if (!reclaimed.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Paid Group Workspace seat could not be safely reclaimed')
     }
@@ -306,7 +308,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
         principal,
         pathname: '/internal/group-seat-pools/w01/reclaim',
         body: { groupWorkspaceId: organizationId!, membershipId: membershipId! },
-        idempotencyKey: 'group-seat-reclaim:' + idempotencyKey,
+        idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
       })
       if (!finalReclaim.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Removed member paid seat requires reconciliation')
     }
