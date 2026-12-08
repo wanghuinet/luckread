@@ -61,7 +61,7 @@ export async function expirePaidGroupSeatPools(
     const due = await client.query<ExpiringPool>(
       "SELECT pool_id, to_char(expires_at AT TIME ZONE 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS expires_at " +
       "FROM group_seat_pools WHERE state='ACTIVE' AND expires_at <= $1::timestamptz " +
-      'ORDER BY expires_at ASC, pool_id ASC FOR UPDATE SKIP LOCKED LIMIT $2',
+      'ORDER BY expires_at ASC, pool_id ASC LIMIT $2 FOR UPDATE SKIP LOCKED',
       [input.now, limit],
     )
 
