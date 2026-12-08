@@ -25,7 +25,7 @@ test('paid Group Workspace seat assignment remains disabled by default and W07-o
   assert.equal(assignment.includes("state='ASSIGNED'"), true);
   assert.equal(assignment.includes("state='AVAILABLE'"), true);
   assert.equal(assignment.includes('GROUP_SEAT_SOURCE'), true);
-  assert.equal(w07.services?.length, 0, 'no new W07 service binding is introduced by seat assignment');
+  assert.deepEqual(w07.services?.map(binding => binding.binding), ['W06_GOVERNANCE'], 'seat assignment must reuse existing W07 topology');
 });
 
 test('renewal scheduling runs only through the existing W10 durable Workflow', () => {
