@@ -42,17 +42,18 @@ const activeGrant = (sourceId: string) => ({
 
 describe('W07 paid group seat assignment and reclaim', () => {
   it('assigns one available paid slot and its GROUP_SEAT grant in the same transaction', async () => {
+    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1')
     const f=fixture(sql => {
       if (sql.includes('WHERE s.w08_membership_id=$1')) return []
       if (sql.includes("s.state='AVAILABLE'")) return [seat]
-      if (sql.startsWith('INSERT INTO membership_entitlement_grants')) return [{...activeGrant}]
+      if (sql.startsWith('INSERT INTO membership_entitlement_grants')) return [activeGrant(sourceId)]
       return []
     })
     await expect(assignPaidGroupSeat(f.pool,assignInput)).resolves.toMatchObject({
       assigned:true,replayed:false,poolId:'pool_1',seatId:'pool_1:1',
     })
     const grantInsert=f.calls.find(c=>c.sql.startsWith('INSERT INTO membership_entitlement_grants'))
-    expect(grantInsert?.values).toContain('pool_1:1:membership_1')
+    expect(grantInsert?.values).toContain(sourceId)
     expect(f.calls.some(c=>c.sql.includes('membership_entitlement_grant_events'))).toBe(true)
     expect(f.calls.some(c=>c.sql.includes("state='ASSIGNED'"))).toBe(true)
     expect(f.calls.some(c=>c.sql.includes("'SEAT_ASSIGNED'"))).toBe(true)
