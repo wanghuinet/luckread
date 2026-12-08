@@ -79,6 +79,10 @@ function validateBase(i: {groupWorkspaceId:string;membershipId:string;actorUserI
 }
 const grantColumns = 'grant_id,status,version,beneficiary_id,source_type,source_id,owner_id,entitlement_key,resource_scope_type,resource_scope_id'
 
+export async function deriveGroupSeatGrantSourceId(seatId: string, membershipId: string): Promise<string> {
+  return 'gseat_' + await digest(['GROUP_SEAT_SOURCE',seatId,membershipId])
+}
+
 /**
  * Assigns one already-paid W07 seat to a W08-confirmed active membership.
  * W01 supplies the membership facts only after W08 authorization and lookup;
@@ -106,7 +110,7 @@ export async function assignPaidGroupSeat(
       const row = prior.rows[0]!
       const grant = await client.query<GrantRow>('SELECT '+grantColumns+' FROM membership_entitlement_grants WHERE grant_id=$1 FOR UPDATE',[row.entitlement_grant_id])
       const g = grant.rows[0]
-      const expectedSourceId = 'gseat_' + await digest(['GROUP_SEAT_SOURCE',row.seat_id,input.membershipId])
+      const expectedSourceId = await deriveGroupSeatGrantSourceId(row.seat_id,input.membershipId)
       if (prior.rows.length !== 1 || row.group_workspace_id !== input.groupWorkspaceId ||
           row.beneficiary_user_id !== input.beneficiaryUserId || !g || g.status !== 'ACTIVE' ||
           g.source_type !== 'GROUP_SEAT' || g.source_id !== expectedSourceId ||
@@ -132,7 +136,7 @@ export async function assignPaidGroupSeat(
     if (!seat) throw new GroupSeatAssignmentError('CONFLICT',409)
 
     const grantId = 'grant_' + await digest(['GROUP_SEAT',seat.seat_id,input.membershipId])
-    const sourceId = 'gseat_' + await digest(['GROUP_SEAT_SOURCE',seat.seat_id,input.membershipId])
+    const sourceId = await deriveGroupSeatGrantSourceId(seat.seat_id,input.membershipId)
     const grantReason = 'paid Group Workspace seat assigned to an active W08 membership'
     const grantIdempotencyKey = 'group-seat-assignment:' + await digest([seat.seat_id,input.membershipId])
     const grantImmutable = [
