@@ -141,8 +141,11 @@ export function createW08GroupWorkspaceStore(pool: Pool): W08GroupWorkspaceStore
 
     async changeMemberRole(input) {
       return inTransaction(pool, async (client) => {
-        await client.query('SELECT organization_id FROM organizations WHERE organization_id = $1 AND type = $2 AND status = $3 FOR UPDATE',
-          [input.organizationId, 'GROUP_WORKSPACE', 'ACTIVE'])
+        const lockedOrganization = await client.query(
+          'SELECT organization_id FROM organizations WHERE organization_id = $1 AND type = $2 AND status = $3 FOR UPDATE',
+          [input.organizationId, 'GROUP_WORKSPACE', 'ACTIVE'],
+        )
+        if (lockedOrganization.rowCount !== 1) return false
         const target = await client.query<{ role: string; status: string }>(
           'SELECT role, status FROM organization_memberships WHERE organization_id = $1 AND membership_id = $2 FOR UPDATE',
           [input.organizationId, input.membershipId],
@@ -167,8 +170,11 @@ export function createW08GroupWorkspaceStore(pool: Pool): W08GroupWorkspaceStore
 
     async endMembership(input) {
       return inTransaction(pool, async (client) => {
-        await client.query('SELECT organization_id FROM organizations WHERE organization_id = $1 AND type = $2 AND status = $3 FOR UPDATE',
-          [input.organizationId, 'GROUP_WORKSPACE', 'ACTIVE'])
+        const lockedOrganization = await client.query(
+          'SELECT organization_id FROM organizations WHERE organization_id = $1 AND type = $2 AND status = $3 FOR UPDATE',
+          [input.organizationId, 'GROUP_WORKSPACE', 'ACTIVE'],
+        )
+        if (lockedOrganization.rowCount !== 1) return false
         const target = await client.query<{ role: string; subject_id: string; status: string }>(
           'SELECT role, subject_id, status FROM organization_memberships WHERE organization_id = $1 AND membership_id = $2 FOR UPDATE',
           [input.organizationId, input.membershipId],
