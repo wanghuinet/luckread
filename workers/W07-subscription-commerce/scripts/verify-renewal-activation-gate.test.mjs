@@ -8,6 +8,7 @@ const w10 = JSON.parse(read('workers/W10-async/wrangler.jsonc'));
 const w07Entry = read('workers/W07-subscription-commerce/src/index.ts');
 const w10Entry = read('workers/W10-async/src/index.ts');
 const workflowRuntime = read('workers/W10-async/src/membership-renewal-workflow-runtime.ts');
+const groupSeatExpiryRuntime = read('workers/W10-async/src/paid-group-seat-expiry-workflow-runtime.ts');
 const workflowEntry = read('workers/W10-async/src/membership-renewal-workflow.ts');
 const transport = JSON.parse(read('contracts/transport/W10-W07-membership-renewal-workflow.v1.json'));
 
@@ -36,7 +37,8 @@ test('renewal scheduling runs only through the existing W10 durable Workflow', (
   assert.equal(w10.vars?.PAID_GROUP_SEAT_EXPIRY_ENABLED, 'false', 'paid group-seat expiry must default off');
   assert.equal(w10.workflows?.length, 1, 'paid group-seat expiry must reuse the existing W10 Workflow');
   assert.equal(workflowEntry.includes('runPaidGroupSeatExpiryWorkflow'), true);
-  assert.equal(workflowRuntime.includes('paid-group-seat-expiry-workflow-runtime'), false);
+  assert.equal(groupSeatExpiryRuntime.includes('https://luckread-w07.internal/internal/group-seat-pools/w10/expire-due'), true);
+  assert.equal(groupSeatExpiryRuntime.includes('limit: 3'), true);
   assert.equal(w07Entry.includes('/internal/group-seat-pools/w10/expire-due'), true);
   assert.equal(w07Entry.includes("runtimeEnv.PAID_GROUP_SEAT_EXPIRY_ENABLED !== 'true'"), true);
   assert.equal(transport.producer.logicalWorker, 'W10');
