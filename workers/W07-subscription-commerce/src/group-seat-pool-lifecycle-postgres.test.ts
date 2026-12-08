@@ -21,11 +21,11 @@ describe('W07 paid group-seat expiry lifecycle', () => {
     const f = fixture(sql => {
       if (sql.includes('FROM group_seat_pools WHERE state')) return [{ pool_id: 'pool_1', expires_at: input.now }]
       if (sql.includes('FROM group_seat_slots') && sql.includes("state='ASSIGNED'")) {
-        return [{ seat_id: 'pool_1:1', beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
+        return [{ seat_id: 'pool_1:1', w08_membership_id: 'membership_1', beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
       }
       if (sql.includes('FROM membership_entitlement_grants')) {
         return [{ grant_id: 'grant_1', beneficiary_id: 'user_1', source_type: 'GROUP_SEAT',
-          source_id: 'pool_1:1', status: 'ACTIVE', version: 4 }]
+          source_id: 'pool_1:1:membership_1', status: 'ACTIVE', version: 4 }]
       }
       if (sql.includes('UPDATE membership_entitlement_grants')) return [{ grant_id: 'grant_1' }]
       if (sql.includes('UPDATE group_seat_slots')) return [{ seat_id: 'pool_1:1' }, { seat_id: 'pool_1:2' }]
