@@ -202,7 +202,7 @@ const generatedHeader = [
   '-- Regenerate with scripts/neon/generate-d1-01-creator-postgres-migration.mjs.',
   '-- See scripts/neon/templates/d1-01-creator-postgres.sql for the checked schema template.',
   '-- Source of truth remains migrations/0001_creator_authorization.sql and the D1-01 owner inventory.',
-  '-- This file is schema-only; runtime remains on Cloudflare D1 pending a separate cutover gate.',
+  '-- W08 runtime is Neon/PostgreSQL-only; production migration application remains separately gated.',
   '',
 ].join('\n')
 mkdirSync(dirname(outputPath), { recursive: true })
