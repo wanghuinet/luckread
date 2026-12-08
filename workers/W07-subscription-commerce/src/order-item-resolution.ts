@@ -16,7 +16,7 @@ export type ResolvedCommerceOrderItem = Readonly<{
   itemRef: string;
   /** Immutable version is stored as text in the OrderLine contract. */
   itemVersion: string;
-  quantity: 1;
+  quantity: number;
   unitAmountMinor: number;
   currency: string;
   /** Bounded immutable offer snapshot; it does not grant access or represent payment. */
@@ -40,8 +40,15 @@ function invalidItemReference(): never {
 function toPlanIds(items: readonly CreateCommerceOrderItem[]): string[] {
   for (const item of items) {
     if (!MEMBERSHIP_PLAN_ID_PATTERN.test(item.itemRef)) invalidItemReference();
-    // Multiple quantity/gifting is not admitted for creator memberships yet.
-    if (item.quantity !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
+    if (item.groupWorkspaceId !== undefined) {
+      if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(item.groupWorkspaceId) ||
+          item.quantity < 1 || item.quantity > 500) {
+        throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
+      }
+    } else if (item.quantity !== 1) {
+      // Personal memberships remain a single-seat purchase.
+      throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
+    }
   }
   return items.map((item) => item.itemRef);
 }
@@ -75,7 +82,7 @@ export async function resolveCommerceOrderItems(
 
   const firstItem = validated.value.items[0]!;
   if (ARTICLE_OFFER_ID_PATTERN.test(firstItem.itemRef)) {
-    if (firstItem.selectedAmountMinor !== undefined || (buyerMarketCode !== undefined && !isCatalogMarketCode(buyerMarketCode))) {
+    if (firstItem.groupWorkspaceId !== undefined || firstItem.selectedAmountMinor !== undefined || (buyerMarketCode !== undefined && !isCatalogMarketCode(buyerMarketCode))) {
       throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
     }
     if (firstItem.quantity !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
@@ -222,6 +229,21 @@ export async function resolveCommerceOrderItems(
     } else {
       throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
     }
+    if (item.groupWorkspaceId !== undefined) {
+      // Group purchases sell one creator membership period per authorized workspace seat.
+      // Founding caps and free trials remain personal-plan semantics and are not admitted here.
+      if ((plan.offerKind ?? 'STANDARD') !== 'STANDARD' || (plan.trialPeriodDays ?? 0) !== 0) {
+        throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400);
+      }
+      snapshot = {
+        ...snapshot,
+        groupSeatPurchase: {
+          version: 1,
+          groupWorkspaceId: item.groupWorkspaceId,
+          seatCount: item.quantity,
+        },
+      };
+    }
     const itemSnapshotJson = JSON.stringify(snapshot);
     if (new TextEncoder().encode(itemSnapshotJson).byteLength > MAX_ITEM_SNAPSHOT_BYTES) {
       throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500);
@@ -231,7 +253,7 @@ export async function resolveCommerceOrderItems(
       itemType: 'MEMBERSHIP_PLAN',
       itemRef: plan.planId,
       itemVersion: String(plan.planVersion),
-      quantity: 1,
+      quantity: item.quantity,
       unitAmountMinor,
       currency: plan.currency,
       itemSnapshotJson,
