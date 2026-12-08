@@ -12,6 +12,22 @@ const groupSeatExpiryRuntime = read('workers/W10-async/src/paid-group-seat-expir
 const workflowEntry = read('workers/W10-async/src/membership-renewal-workflow.ts');
 const transport = JSON.parse(read('contracts/transport/W10-W07-membership-renewal-workflow.v1.json'));
 
+test('paid Group Workspace seat assignment remains disabled by default and W07-owned', () => {
+  const assignment = read('workers/W07-subscription-commerce/src/group-seat-assignment-postgres.ts');
+  assert.notEqual(w07.vars?.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED, 'true', 'seat assignment must not be enabled in production config');
+  assert.equal(w07Entry.includes("groupSeatAssignmentPath.endsWith('/assign') && runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true'"), true);
+  assert.equal(w07Entry.includes("requireTransport(request, 'W01')"), true);
+  assert.equal(w07Entry.includes("request.headers.has('Authorization') || request.headers.has('Cookie')"), true);
+  assert.equal(w07Entry.includes("'/internal/group-seat-pools/w01/assign'"), true);
+  assert.equal(w07Entry.includes("'/internal/group-seat-pools/w01/reclaim'"), true);
+  assert.equal(assignment.includes('BEGIN'), true);
+  assert.equal(assignment.includes('membership_entitlement_grant_events'), true);
+  assert.equal(assignment.includes("state='ASSIGNED'"), true);
+  assert.equal(assignment.includes("state='AVAILABLE'"), true);
+  assert.equal(assignment.includes('GROUP_SEAT_SOURCE'), true);
+  assert.equal(w07.services?.length, 0, 'no new W07 service binding is introduced by seat assignment');
+});
+
 test('renewal scheduling runs only through the existing W10 durable Workflow', () => {
   assert.equal(w07.name, 'luckread-w07');
   assert.equal(w07.main, 'src/index.ts');
