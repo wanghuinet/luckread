@@ -6,8 +6,7 @@
   "workers_dev": false,
   "vars": {
     "MEMBERSHIP_RENEWAL_ENABLED": "false",
-    "MEMBERSHIP_GIFT_GRANT_ENABLED": "false",
-    "PAID_GROUP_SEAT_EXPIRY_ENABLED": "false"
+    "MEMBERSHIP_GIFT_GRANT_ENABLED": "false"
   },
   "services": [
     {
