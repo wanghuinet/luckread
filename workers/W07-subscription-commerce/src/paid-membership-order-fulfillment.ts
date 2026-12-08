@@ -138,6 +138,7 @@ type FulfillmentDependencies = Readonly<{
   getMembershipPostgresPool?: (env: FulfillmentEnv) => W07WebhookPostgresPool | undefined;
   createGrant?: typeof createEntitlementGrant;
   createGroupSeatPool?: typeof createPaidGroupSeatPool;
+  now?: () => Date;
 }>;
 
 function selectedFulfillmentDatabases(
@@ -1152,7 +1153,7 @@ export async function fulfillPaidMembershipOrder(
       paymentId,
       effectiveAt: periodStart,
       expiresAt: periodEnd,
-      now: periodStart,
+      now: (dependencies.now ?? (() => new Date()))().toISOString(),
     });
     return { outcome: poolResult.created ? 'APPLIED' : 'ALREADY_APPLIED', fulfilledCount: 1 };
   }
