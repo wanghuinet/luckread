@@ -431,6 +431,19 @@ const validatePricing = (
       throw new OrderPersistenceError('INTEGRITY_VIOLATION', 500);
     }
     if (!isRecord(snapshot)) throw new OrderPersistenceError('INTEGRITY_VIOLATION', 500)
+    const requestedGroupWorkspaceId = request.items[index]?.groupWorkspaceId
+    const groupSeatPurchase = snapshot.groupSeatPurchase
+    if (requestedGroupWorkspaceId === undefined) {
+      if (groupSeatPurchase !== undefined) throw new OrderPersistenceError('INTEGRITY_VIOLATION', 500)
+    } else {
+      if (item.itemType !== 'MEMBERSHIP_PLAN' || !isRecord(groupSeatPurchase) ||
+          Object.keys(groupSeatPurchase).sort().join(',') !== 'groupWorkspaceId,seatCount,version' ||
+          groupSeatPurchase.version !== 1 || groupSeatPurchase.groupWorkspaceId !== requestedGroupWorkspaceId ||
+          groupSeatPurchase.seatCount !== request.items[index]?.quantity ||
+          request.couponCode !== undefined || request.gift === true) {
+        throw new OrderPersistenceError('VALIDATION_FAILED', 400)
+      }
+    }
     const markerExists = Object.prototype.hasOwnProperty.call(snapshot, 'luckreadPricing')
     const snapshotMode = readSnapshotPricingMode(item.itemSnapshotJson)
     if ((pricingMode === 'demo' && snapshotMode !== 'demo') ||
