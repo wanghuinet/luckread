@@ -108,7 +108,7 @@ describe('v1 commerce order adapter', () => {
     expect(groupWorkspaceRoute).toContain('const finalReclaim = await callW07SeatMutation')
     expect(groupWorkspaceRoute).toContain('const confirmedMembers = await readWorkspaceMembers')
     expect(client).toContain("action: 'organization.member.manage'")
-    expect(client).toContain("action: 'organization.role.manage'")
+    expect(groupWorkspaceRoute).toContain("'organization.role.manage'")
     expect(w07Index).toContain("'/internal/group-seat-pools/w01/assign'")
     expect(w07Index).toContain("'/internal/group-seat-pools/w01/reclaim'")
     expect(w07Index).toContain("requireTransport(request, 'W01')")
