@@ -1,10 +1,13 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import { transitionEntitlementGrant, type GrantStatus } from './entitlement-grant-postgres.js'
+import { reconcilePaidGroupSeatPoolFinancialTerminal } from './group-seat-pool-financial-reconciliation-postgres.js'
 
 type RefundSourceRow = Readonly<{
   refund_id: string
   order_id: string
   customer_id: string
+  payment_id: string
+  merchant_id: string
   amount_minor: string | number
   currency: string
   status: string
@@ -17,6 +20,10 @@ type OrderLineRow = Readonly<{
   item_ref?: string
   item_version?: string
   item_snapshot_json?: string
+  unit_amount_minor?: string | number
+  line_subtotal_minor?: string | number
+  line_discount_minor?: string | number
+  line_tax_minor?: string | number
 }>
 type SubscriptionRow = Readonly<{
   subscription_id: string
@@ -50,6 +57,111 @@ function safeInteger(value: unknown): number | null {
 function validId(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= 256 &&
     value.trim() === value && !/[\u0000-\u001f\u007f]/.test(value)
+}
+
+type GroupSeatPurchaseSnapshot = Readonly<{
+  groupWorkspaceId: string
+  seatCount: number
+  planId: string
+  planVersion: number
+  creatorId: string
+  billingInterval: 'MONTHLY' | 'YEARLY'
+  currency: string
+  unitAmountMinor: number
+  lineSubtotalMinor: number
+}>
+
+/** Returns null for ordinary membership lines and false for a malformed group-seat marker. */
+function groupSeatPurchaseSnapshot(
+  line: OrderLineRow,
+  orderCurrency: string,
+): GroupSeatPurchaseSnapshot | null | false {
+  if (!line.item_snapshot_json) return null
+  let raw: unknown
+  try { raw = JSON.parse(line.item_snapshot_json) as unknown } catch { return false }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false
+  const snapshot = raw as Record<string, unknown>
+  if (!Object.prototype.hasOwnProperty.call(snapshot, 'groupSeatPurchase')) return null
+  const marker = snapshot.groupSeatPurchase
+  if (!marker || typeof marker !== 'object' || Array.isArray(marker)) return false
+  const group = marker as Record<string, unknown>
+  if (Object.keys(group).sort().join(',') !== 'groupWorkspaceId,seatCount,version' ||
+      group.version !== 1 || !validId(group.groupWorkspaceId) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(group.groupWorkspaceId) ||
+      !Number.isSafeInteger(group.seatCount) || Number(group.seatCount) < 1 || Number(group.seatCount) > 500 ||
+      !/^plan_[a-f0-9]{64}$/.test(line.item_ref ?? '') ||
+      !Number.isSafeInteger(Number(snapshot.planVersion)) || Number(snapshot.planVersion) < 1 ||
+      snapshot.planId !== line.item_ref || String(snapshot.planVersion) !== line.item_version ||
+      !validId(snapshot.creatorId) ||
+      (snapshot.billingInterval !== 'MONTHLY' && snapshot.billingInterval !== 'YEARLY') ||
+      snapshot.currency !== orderCurrency || !/^[A-Z]{3}$/.test(orderCurrency)) return false
+
+  const unitAmount = safeInteger(line.unit_amount_minor)
+  const subtotal = safeInteger(line.line_subtotal_minor)
+  const discount = safeInteger(line.line_discount_minor)
+  const tax = safeInteger(line.line_tax_minor)
+  const lineTotal = safeInteger(line.line_total_minor)
+  const quantity = safeInteger(line.quantity)
+  const total = unitAmount === null ? Number.NaN : unitAmount * Number(group.seatCount)
+  const priceMode = snapshot.priceMode === undefined ? 'FIXED' : snapshot.priceMode
+  const selectedAmount = priceMode === 'FLEXIBLE' ? snapshot.selectedAmountMinor : snapshot.priceMinor
+  const chargedAmount = snapshot.chargedAmountMinor === undefined ? selectedAmount : snapshot.chargedAmountMinor
+  if (unitAmount === null || unitAmount < 1 || subtotal === null || discount !== 0 ||
+      tax === null || lineTotal === null || quantity !== Number(group.seatCount) ||
+      !Number.isSafeInteger(total) || subtotal !== total || lineTotal !== subtotal + tax ||
+      !Number.isSafeInteger(selectedAmount) || Number(selectedAmount) !== unitAmount ||
+      !Number.isSafeInteger(chargedAmount) || Number(chargedAmount) !== unitAmount ||
+      (priceMode !== 'FIXED' && priceMode !== 'FLEXIBLE')) return false
+
+  return {
+    groupWorkspaceId: group.groupWorkspaceId,
+    seatCount: Number(group.seatCount),
+    planId: line.item_ref!,
+    planVersion: Number(snapshot.planVersion),
+    creatorId: snapshot.creatorId,
+    billingInterval: snapshot.billingInterval,
+    currency: orderCurrency,
+    unitAmountMinor: unitAmount,
+    lineSubtotalMinor: subtotal,
+  }
+}
+
+async function reconcileGroupSeatPoolFinancialEvent(
+  membershipPool: W07WebhookPostgresPool,
+  input: Readonly<{
+    orderId: string
+    orderLineId: string
+    paymentId: string
+    purchaserUserId: string
+    snapshot: GroupSeatPurchaseSnapshot
+    terminal: 'REFUND' | 'LOST_DISPUTE'
+    financialEventId: string
+    now: string
+  }>,
+): Promise<RefundSourceGrantReconciliationResult> {
+  const result = await reconcilePaidGroupSeatPoolFinancialTerminal(membershipPool, {
+    orderId: input.orderId,
+    orderLineId: input.orderLineId,
+    paymentId: input.paymentId,
+    groupWorkspaceId: input.snapshot.groupWorkspaceId,
+    purchaserUserId: input.purchaserUserId,
+    creatorId: input.snapshot.creatorId,
+    planId: input.snapshot.planId,
+    planVersion: input.snapshot.planVersion,
+    billingInterval: input.snapshot.billingInterval,
+    seatCount: input.snapshot.seatCount,
+    currency: input.snapshot.currency,
+    unitAmountMinor: input.snapshot.unitAmountMinor,
+    lineSubtotalMinor: input.snapshot.lineSubtotalMinor,
+    terminal: input.terminal,
+    financialEventId: input.financialEventId,
+    now: input.now,
+  })
+  return {
+    outcome: result.outcome,
+    grantCount: result.grantCount,
+    ...(result.reasonCode ? { reasonCode: result.reasonCode } : {}),
+  }
 }
 
 async function reconcileSingleArticlePurchaseGrant(
@@ -134,7 +246,7 @@ export async function reconcileSucceededRefundSourceGrants(
   }
 
   const refundResult = await financePool.query<RefundSourceRow & Record<string, unknown>>(
-    'SELECT refund_id, order_id, customer_id, amount_minor::text AS amount_minor, currency, status ' +
+    'SELECT refund_id, order_id, customer_id, payment_id, merchant_id, amount_minor::text AS amount_minor, currency, status ' +
     'FROM refunds WHERE refund_id = $1 AND provider = $2 LIMIT 2',
     [refundId, 'hyperswitch'],
   )
@@ -144,12 +256,16 @@ export async function reconcileSucceededRefundSourceGrants(
   const refund = refundResult.rows[0]
   const refundAmount = safeInteger(refund.amount_minor)
   if (refund.status !== 'SUCCEEDED' || !validId(refund.order_id) || !validId(refund.customer_id) ||
+      !/^pay_[A-Za-z0-9]{26}$/.test(refund.payment_id) || !validId(refund.merchant_id) ||
       refundAmount === null || refundAmount < 1 || !/^[A-Z]{3}$/.test(refund.currency)) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_SOURCE_NOT_SETTLED' }
   }
 
   const lines = await financePool.query<OrderLineRow & Record<string, unknown>>(
-    'SELECT order_line_id, item_type, item_ref, item_version, item_snapshot_json, quantity::text AS quantity, line_total_minor::text AS line_total_minor ' +
+    'SELECT order_line_id, item_type, item_ref, item_version, item_snapshot_json, quantity::text AS quantity, ' +
+    'unit_amount_minor::text AS unit_amount_minor, line_subtotal_minor::text AS line_subtotal_minor, ' +
+    'line_discount_minor::text AS line_discount_minor, line_tax_minor::text AS line_tax_minor, ' +
+    'line_total_minor::text AS line_total_minor ' +
     'FROM order_lines WHERE order_id = $1 ORDER BY order_line_id ASC LIMIT 2',
     [refund.order_id],
   )
@@ -170,7 +286,29 @@ export async function reconcileSucceededRefundSourceGrants(
     )
   }
   if (line.item_type !== 'MEMBERSHIP_PLAN' || !validId(line.order_line_id) ||
-      quantity !== 1 || lineAmount === null || lineAmount !== refundAmount) {
+      lineAmount === null) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_NOT_EXACT_MEMBERSHIP_LINE' }
+  }
+  const groupSeatSnapshot = groupSeatPurchaseSnapshot(line, refund.currency)
+  if (groupSeatSnapshot === false) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_GROUP_SEAT_SNAPSHOT_INVALID' }
+  }
+  if (groupSeatSnapshot) {
+    if (lineAmount !== refundAmount) {
+      return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_NOT_EXACT_GROUP_SEAT_LINE' }
+    }
+    return reconcileGroupSeatPoolFinancialEvent(membershipPool, {
+      orderId: refund.order_id,
+      orderLineId: line.order_line_id,
+      paymentId: refund.payment_id,
+      purchaserUserId: refund.customer_id,
+      snapshot: groupSeatSnapshot,
+      terminal: 'REFUND',
+      financialEventId: refundId,
+      now,
+    })
+  }
+  if (quantity !== 1 || lineAmount !== refundAmount) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'REFUND_NOT_EXACT_MEMBERSHIP_LINE' }
   }
   // Gift entitlements are not subscription grants. Their dedicated gift saga owns
@@ -298,7 +436,9 @@ export async function reconcileLostDisputeSourceGrants(
   }
   const lines = await financePool.query<OrderLineRow & Record<string, unknown>>(
     'SELECT order_line_id, item_type, item_ref, item_version, item_snapshot_json, ' +
-    'quantity::text AS quantity, line_total_minor::text AS line_total_minor ' +
+    'quantity::text AS quantity, unit_amount_minor::text AS unit_amount_minor, ' +
+    'line_subtotal_minor::text AS line_subtotal_minor, line_discount_minor::text AS line_discount_minor, ' +
+    'line_tax_minor::text AS line_tax_minor, line_total_minor::text AS line_total_minor ' +
     'FROM order_lines WHERE order_id = $1 ORDER BY order_line_id ASC LIMIT 2',
     [payment.order_id],
   )
@@ -317,7 +457,26 @@ export async function reconcileLostDisputeSourceGrants(
     )
   }
   if (line.item_type !== 'MEMBERSHIP_PLAN' || !validId(line.order_line_id) ||
-      safeInteger(line.quantity) !== 1 || safeInteger(line.line_total_minor) !== orderTotal) {
+      safeInteger(line.line_total_minor) !== orderTotal) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_NOT_EXACT_MEMBERSHIP_LINE' }
+  }
+  const groupSeatSnapshot = groupSeatPurchaseSnapshot(line, payment.order_currency)
+  if (groupSeatSnapshot === false) {
+    return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_GROUP_SEAT_SNAPSHOT_INVALID' }
+  }
+  if (groupSeatSnapshot) {
+    return reconcileGroupSeatPoolFinancialEvent(membershipPool, {
+      orderId: payment.order_id,
+      orderLineId: line.order_line_id,
+      paymentId,
+      purchaserUserId: payment.customer_id,
+      snapshot: groupSeatSnapshot,
+      terminal: 'LOST_DISPUTE',
+      financialEventId: paymentId,
+      now,
+    })
+  }
+  if (safeInteger(line.quantity) !== 1) {
     return { outcome: 'RECONCILIATION_REQUIRED', grantCount: 0, reasonCode: 'DISPUTE_NOT_EXACT_MEMBERSHIP_LINE' }
   }
   const snapshotRef = 'commerce-order:' + payment.order_id + ':line:' + line.order_line_id
