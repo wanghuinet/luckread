@@ -50,6 +50,7 @@ type MembershipPlanVersionRow = Readonly<{
   name: string;
   tier: string;
   billing_interval: string;
+  trial_period_days: number;
   price_minor: number | null;
   price_mode: 'FIXED' | 'FLEXIBLE';
   minimum_price_minor: number | null;
@@ -114,6 +115,7 @@ type MembershipOfferSnapshot = Readonly<{
   name: string;
   tier: string;
   billingInterval: 'MONTHLY' | 'YEARLY';
+  trialPeriodDays: number;
   priceMode: 'FIXED' | 'FLEXIBLE';
   priceMinor: number | null;
   minimumPriceMinor: number | null;
@@ -383,6 +385,7 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
   const selectedAmountMinor = priceMode === 'FLEXIBLE' ? value.selectedAmountMinor : priceMinor;
   const chargedAmountMinor = value.chargedAmountMinor === undefined ? selectedAmountMinor : value.chargedAmountMinor;
   const offerKind = value.offerKind === undefined ? 'STANDARD' : value.offerKind;
+  const trialPeriodDays = value.trialPeriodDays === undefined ? 0 : value.trialPeriodDays;
   const foundingCapacity = value.foundingCapacity ?? null;
   const validPrice = priceMode === 'FIXED'
     ? safeMinor(priceMinor) && priceMinor >= 1 && minimumPriceMinor === null &&
@@ -450,6 +453,7 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
     typeof value.name !== 'string' || value.name.trim().length < 1 || value.name.length > 120 ||
     typeof value.tier !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(value.tier) ||
     (value.billingInterval !== 'MONTHLY' && value.billingInterval !== 'YEARLY') ||
+    !Number.isSafeInteger(trialPeriodDays) || (trialPeriodDays as number) < 0 || (trialPeriodDays as number) > 30 ||
     !validPrice || !validOffer ||
     chargedAmountMinor !== line.unit_amount_minor ||
     value.currency !== orderCurrency ||
@@ -472,6 +476,7 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
     name: value.name,
     tier: value.tier,
     billingInterval: value.billingInterval,
+    trialPeriodDays: trialPeriodDays as number,
     priceMode: priceMode as 'FIXED' | 'FLEXIBLE',
     priceMinor: priceMinor as number | null,
     minimumPriceMinor: minimumPriceMinor as number | null,
@@ -582,7 +587,7 @@ async function readPlanVersion(
     row.offer_kind !== snapshot.offerKind || row.founding_capacity !== snapshot.foundingCapacity ||
     row.currency !== snapshot.currency || !Array.isArray(benefits) ||
     JSON.stringify(benefits) !== JSON.stringify(snapshot.benefits) ||
-    row.trial_period_days !== snapshot.trialPeriodDays ||
+    (row.trial_period_days ?? 0) !== snapshot.trialPeriodDays ||
     (snapshot.groupSeatPurchase !== undefined && row.trial_period_days !== 0)
   ) return failClosed();
   return row;
