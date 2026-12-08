@@ -47,6 +47,7 @@ import { resolveDemoCommercePricing, resolveDemoRenewalPricing } from './demo-co
 import { runRenewalScheduledBatch } from './renewal-scheduler.js'
 import { getW07RenewalCycleStore } from './renewal-cycle-postgres.js'
 import { transitionSubscriptionLifecycle } from './subscription-lifecycle-runtime.js'
+import { expirePaidGroupSeatPools, GroupSeatPoolLifecycleError } from './group-seat-pool-lifecycle-postgres.js'
 import { consumeJurisdictionPolicyReviewApprovalPostgres, createJurisdictionPolicyDraftPostgres, JurisdictionPolicyRegistryError, type CreateJurisdictionPolicyDraftInput } from './jurisdiction-policy-registry-postgres.js'
 
 interface RateLimitBinding { limit(input: { key: string }): Promise<{ success: boolean }> }
@@ -58,6 +59,7 @@ interface Env {
   W06_GOVERNANCE?: Fetcher
   MEMBERSHIP_RENEWAL_ENABLED?: string
   MEMBERSHIP_GIFT_ENABLED?: string
+  PAID_GROUP_SEAT_EXPIRY_ENABLED?: string
   HYPERSWITCH_ENVIRONMENT?: string
   COMMERCE_PRICING_MODE?: string
   HYPERSWITCH_API_KEY?: string
@@ -269,6 +271,40 @@ export default {
       }
 
       // W10 owns bounded maintenance; no additional scheduler or database connection is introduced.
+      // W10 owns scheduling; W07 performs all paid seat and GROUP_SEAT grant mutations.
+      if (new URL(request.url).pathname === '/internal/group-seat-pools/w10/expire-due') {
+        if (runtimeEnv.PAID_GROUP_SEAT_EXPIRY_ENABLED !== 'true') {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        requireTransport(request, 'W10')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const originLimiter = runtimeEnv.SUBSCRIPTION_ORIGIN_GLOBAL_LIMITER
+        if (!originLimiter) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        await applyRateLimit(originLimiter, 'origin:group-seat-expiry')
+        const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input as Record<string, unknown>).length !== 0) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        try {
+          const data = await expirePaidGroupSeatPools(getW07MembershipPostgresPool(runtimeEnv), {
+            now: new Date().toISOString(),
+            limit: 50,
+          })
+          return json({ data, requestId: crypto.randomUUID() })
+        } catch (error) {
+          if (error instanceof GroupSeatPoolLifecycleError) {
+            throw new SubscriptionRuntimeError(
+              error.code === 'VALIDATION_FAILED' ? 'VALIDATION_FAILED' : 'SERVICE_UNAVAILABLE',
+              error.status,
+            )
+          }
+          throw error
+        }
+      }
+
       if (new URL(request.url).pathname === '/internal/membership-gifts/w10/maintenance') {
         if (runtimeEnv.MEMBERSHIP_GIFT_ENABLED !== 'true') throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE',503)
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
