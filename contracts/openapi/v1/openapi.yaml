@@ -2213,6 +2213,142 @@ paths:
         '428': { $ref: '#/components/responses/ClientError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /group-workspaces/{organizationId}/members:
+    get:
+      tags: [Organizations]
+      summary: List members in a Group Workspace
+      description: >-
+        Returns at most 500 membership records for one active Group Workspace.
+        Access is checked by W08 against the exact organization scope; global
+        platform roles are not a substitute for workspace membership.
+      operationId: listGroupWorkspaceMembers
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+      responses:
+        '200':
+          description: Group Workspace members, bounded to 500 records.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    required: [organizationId, members]
+                    properties:
+                      organizationId: { $ref: '#/components/schemas/ResourceId' }
+                      members:
+                        type: array
+                        maxItems: 500
+                        items:
+                          type: object
+                          required: [membershipId, subjectId, role, status, version, joinedAt, createdAt, updatedAt]
+                          properties:
+                            membershipId: { $ref: '#/components/schemas/ResourceId' }
+                            subjectId: { $ref: '#/components/schemas/ResourceId' }
+                            role: { type: string, enum: [owner, admin, manager, editor, analyst, billing, member] }
+                            status: { type: string, enum: [INVITED, JOINED, ACTIVE, SUSPENDED, LEFT, REMOVED] }
+                            version: { type: integer, minimum: 1 }
+                            joinedAt: { type: [string, 'null'], format: date-time }
+                            createdAt: { type: string, format: date-time }
+                            updatedAt: { type: string, format: date-time }
+                  requestId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /group-workspaces/{organizationId}/members/{membershipId}/role:
+    post:
+      tags: [Organizations]
+      summary: Change a Group Workspace member's local role
+      description: >-
+        Only an Owner can manage local roles. A strong membership ETag is required;
+        the database locks the workspace and performs a version-checked update.
+        The last active Owner cannot be demoted.
+      operationId: changeGroupWorkspaceMemberRole
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - name: membershipId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - $ref: '#/components/parameters/IfMatchRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties:
+                role: { type: string, enum: [owner, admin, member] }
+      responses:
+        '200':
+          description: Membership role changed.
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    required: [membershipId, role, version]
+                    properties:
+                      membershipId: { $ref: '#/components/schemas/ResourceId' }
+                      role: { type: string, enum: [owner, admin, member] }
+                      version: { type: integer, minimum: 1 }
+                  requestId: { type: string }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '412': { $ref: '#/components/responses/ClientError' }
+        '428': { $ref: '#/components/responses/ClientError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /group-workspaces/{organizationId}/members/{membershipId}:
+    delete:
+      tags: [Organizations]
+      summary: Remove a member from a Group Workspace
+      description: >-
+        Removal ends the active local membership; it does not delete the user or
+        alter that user's independent creator subscriptions. A strong membership
+        ETag is required and the last active Owner cannot be removed.
+      operationId: removeGroupWorkspaceMember
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - name: membershipId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - $ref: '#/components/parameters/IfMatchRequired'
+      responses:
+        '204': { description: Membership removed. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '412': { $ref: '#/components/responses/ClientError' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /organizations:
     post:
       tags: [Organizations]

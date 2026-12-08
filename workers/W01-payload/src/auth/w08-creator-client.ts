@@ -39,7 +39,13 @@ export async function callW08Creator(request: Request, path: string, method: 'GE
     (pathParts.length === 6 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
       validPathId(pathParts[4]) && pathParts[5] === 'invitations') ||
     (pathParts.length === 7 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
-      validPathId(pathParts[4]) && pathParts[5] === 'invitations' && validPathId(pathParts[6]))
+      validPathId(pathParts[4]) && pathParts[5] === 'invitations' && validPathId(pathParts[6])) ||
+    (pathParts.length === 6 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
+      validPathId(pathParts[4]) && pathParts[5] === 'members') ||
+    (pathParts.length === 7 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
+      validPathId(pathParts[4]) && pathParts[5] === 'members' && validPathId(pathParts[6])) ||
+    (pathParts.length === 8 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
+      validPathId(pathParts[4]) && pathParts[5] === 'members' && validPathId(pathParts[6]) && pathParts[7] === 'role')
   if (!allowedPaths.has(pathname) && !groupWorkspacePath) {
     throw new W08CreatorClientError(400, 'invalid creator service path')
   }

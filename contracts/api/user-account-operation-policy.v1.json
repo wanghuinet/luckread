@@ -1235,6 +1235,273 @@
         "reservationPolicyRef": "contracts/security/username-reservation-policy.v1.json",
         "redirect": "301 for 30 days only when at least one public post/article/video/short already exists"
       }
+    },
+    {
+      "operationId": "listGroupWorkspaceMembers",
+      "method": "GET",
+      "path": "/group-workspaces/{organizationId}/members",
+      "visibility": "public_authenticated",
+      "capability": "group_workspace_member_list",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "organization.member.read",
+        "scope": "exact_organization_active_membership",
+        "authority": "contracts/authz/permissions.json and W08 current OrgMembership"
+      },
+      "resource": {
+        "class": "BOUNDED_READ",
+        "d1ReadMax": 1,
+        "d1WriteMax": 0,
+        "d1ReadRowsMax": 500,
+        "d1WriteRowsMax": 0,
+        "rpcMax": 0,
+        "responseItemsMax": 500
+      },
+      "cache": {
+        "mode": "PRIVATE_NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "organization",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK",
+          "REVIEW"
+        ]
+      },
+      "idempotency": {
+        "required": false
+      },
+      "security": [
+        "exact_organization_scope_checked_by_W08",
+        "current_membership_required_for_read",
+        "member_response_bounded_to_500_rows",
+        "no_cross_organization_membership_disclosure"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "N/A",
+        "resource": "MISSING",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "changeGroupWorkspaceMemberRole",
+      "method": "POST",
+      "path": "/group-workspaces/{organizationId}/members/{membershipId}/role",
+      "visibility": "public_authenticated",
+      "capability": "group_workspace_member_role_change",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "organization.role.manage",
+        "scope": "exact_organization_owner_only",
+        "authority": "contracts/authz/permissions.json and W08 transaction role recheck"
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 3,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 502,
+        "d1WriteRowsMax": 2,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": false,
+        "requiresOptimisticConcurrency": true
+      },
+      "event": {
+        "syncConsumersMax": 1,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "organization",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK",
+          "REVIEW"
+        ]
+      },
+      "idempotency": {
+        "required": false,
+        "semantic": "If-Match membership version prevents a stale role change from being applied twice or overwriting a newer role."
+      },
+      "concurrency": {
+        "strategy": "EXPECTED_VERSION_CAS",
+        "header": "If-Match",
+        "conflictStatus": 412,
+        "missingPreconditionStatus": 428
+      },
+      "state": {
+        "required": [
+          "group_workspace_active",
+          "target_membership_active",
+          "actor_is_current_owner",
+          "last_active_owner_cannot_be_demoted"
+        ],
+        "terminal": "ROLE_UPDATED"
+      },
+      "security": [
+        "exact_organization_scope_checked_by_W08",
+        "owner_only_role_management",
+        "strong_membership_etag_required",
+        "last_active_owner_guard",
+        "durable_W06_audit_intent_before_mutation",
+        "no_global_W02_role_mutation"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "MISSING",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "removeGroupWorkspaceMember",
+      "method": "DELETE",
+      "path": "/group-workspaces/{organizationId}/members/{membershipId}",
+      "visibility": "public_authenticated",
+      "capability": "group_workspace_member_remove",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "organization.member.manage",
+        "scope": "exact_organization_owner_or_admin",
+        "additionalPermission": "organization.role.manage when target membership is Owner",
+        "authority": "contracts/authz/permissions.json and W08 transaction role recheck"
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 3,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 502,
+        "d1WriteRowsMax": 2,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": false,
+        "requiresOptimisticConcurrency": true
+      },
+      "event": {
+        "syncConsumersMax": 1,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "organization",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK",
+          "REVIEW"
+        ]
+      },
+      "idempotency": {
+        "required": false,
+        "semantic": "If-Match membership version ensures only the current active membership version can be removed."
+      },
+      "concurrency": {
+        "strategy": "EXPECTED_VERSION_CAS",
+        "header": "If-Match",
+        "conflictStatus": 412,
+        "missingPreconditionStatus": 428
+      },
+      "state": {
+        "required": [
+          "group_workspace_active",
+          "target_membership_active",
+          "actor_is_current_owner_or_admin",
+          "owner_target_requires_owner_permission",
+          "last_active_owner_cannot_be_removed"
+        ],
+        "terminal": "MEMBERSHIP_REMOVED"
+      },
+      "security": [
+        "exact_organization_scope_checked_by_W08",
+        "current_owner_or_admin_membership_required",
+        "owner_target_requires_owner_only_permission",
+        "strong_membership_etag_required",
+        "last_active_owner_guard",
+        "durable_W06_audit_intent_before_mutation",
+        "independent_creator_subscriptions_are_not_modified"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "MISSING",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
     }
   ]
 }

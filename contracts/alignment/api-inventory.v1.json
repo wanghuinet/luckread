@@ -2233,6 +2233,60 @@
       ]
     },
     {
+      "operationId": "listGroupWorkspaceMembers",
+      "method": "GET",
+      "path": "/v1/group-workspaces/{organizationId}/members",
+      "openapiPath": "/group-workspaces/{organizationId}/members",
+      "domain": "users_accounts",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "ORG-003"
+      ],
+      "schemaRef": "contracts/api/organization-members.v1.json",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/group-workspaces/{organizationId}/members",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "removeGroupWorkspaceMember",
+      "method": "DELETE",
+      "path": "/v1/group-workspaces/{organizationId}/members/{membershipId}",
+      "openapiPath": "/group-workspaces/{organizationId}/members/{membershipId}",
+      "domain": "users_accounts",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "ORG-003"
+      ],
+      "schemaRef": "contracts/api/organization-members.v1.json",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#delete:/group-workspaces/{organizationId}/members/{membershipId}",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "changeGroupWorkspaceMemberRole",
+      "method": "POST",
+      "path": "/v1/group-workspaces/{organizationId}/members/{membershipId}/role",
+      "openapiPath": "/group-workspaces/{organizationId}/members/{membershipId}/role",
+      "domain": "users_accounts",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "ORG-003"
+      ],
+      "schemaRef": "contracts/api/organization-members.v1.json",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/group-workspaces/{organizationId}/members/{membershipId}/role",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
       "operationId": "acceptGroupWorkspaceInvitation",
       "method": "POST",
       "path": "/v1/group-workspaces/invitations/accept",

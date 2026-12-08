@@ -271,6 +271,115 @@
       "concurrency": {
         "strategy": "ETAG_COMPARE_AND_SWAP"
       }
+    },
+    {
+      "operationId": "changeGroupWorkspaceMemberRole",
+      "method": "POST",
+      "path": "/group-workspaces/{organizationId}/members/{membershipId}/role",
+      "auth": {
+        "required": true,
+        "permission": "organization.role.manage",
+        "scope": "organization"
+      },
+      "request": {
+        "headers": {
+          "If-Match": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "body": {
+          "role": {
+            "enum": [
+              "owner",
+              "admin",
+              "member"
+            ]
+          }
+        }
+      },
+      "success": {
+        "status": 200,
+        "etag": "next_membership_version",
+        "compareAndSwap": true
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "RESOURCE_NOT_FOUND",
+        "VALIDATION_FAILED",
+        "PRECONDITION_REQUIRED",
+        "PRECONDITION_FAILED",
+        "LAST_OWNER_REQUIRED",
+        "AUDIT_CONFIRMATION_FAILED"
+      ],
+      "concurrency": {
+        "strategy": "ETAG_COMPARE_AND_SWAP"
+      }
+    },
+    {
+      "operationId": "listGroupWorkspaceMembers",
+      "method": "GET",
+      "path": "/group-workspaces/{organizationId}/members",
+      "auth": {
+        "required": true,
+        "permission": "organization.member.read",
+        "scope": "organization"
+      },
+      "success": {
+        "status": 200,
+        "pagination": "bounded_500",
+        "fields": [
+          "membershipId",
+          "subjectId",
+          "role",
+          "status",
+          "version",
+          "joinedAt",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "RESOURCE_NOT_FOUND",
+        "SERVICE_UNAVAILABLE"
+      ]
+    },
+    {
+      "operationId": "removeGroupWorkspaceMember",
+      "method": "DELETE",
+      "path": "/group-workspaces/{organizationId}/members/{membershipId}",
+      "auth": {
+        "required": true,
+        "permission": "organization.member.manage",
+        "scope": "organization"
+      },
+      "request": {
+        "headers": {
+          "If-Match": {
+            "type": "string",
+            "required": true
+          }
+        }
+      },
+      "success": {
+        "status": 204,
+        "versioned": true
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "RESOURCE_NOT_FOUND",
+        "PRECONDITION_REQUIRED",
+        "PRECONDITION_FAILED",
+        "LAST_OWNER_REQUIRED",
+        "AUDIT_CONFIRMATION_FAILED"
+      ],
+      "concurrency": {
+        "strategy": "ETAG_COMPARE_AND_SWAP"
+      }
     }
   ],
   "invariants": [

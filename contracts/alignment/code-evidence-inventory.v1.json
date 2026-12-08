@@ -375,6 +375,30 @@
       "blockers": []
     },
     {
+      "evidenceId": "API_OPERATION:changeGroupWorkspaceMemberRole",
+      "subjectType": "API_OPERATION",
+      "subjectId": "changeGroupWorkspaceMemberRole",
+      "implementationStatus": "PARTIAL",
+      "implementationRefs": [
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts"
+      ],
+      "testRefs": [
+        "workers/W08-creator/src/group-workspace-runtime.test.ts",
+        "workers/W06-governance/src/audit-event-http-runtime.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql"
+      ],
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ],
+      "blockers": [
+        "W07 Group Seat purchase/allocation/transfer/reclaim/refund lifecycle and unified APP/H5/PC E2E remain unverified before Phase 6 closure."
+      ]
+    },
+    {
       "evidenceId": "API_OPERATION:changeOrganizationMemberRole",
       "subjectType": "API_OPERATION",
       "subjectId": "changeOrganizationMemberRole",
@@ -1989,6 +2013,30 @@
       ]
     },
     {
+      "evidenceId": "API_OPERATION:listGroupWorkspaceMembers",
+      "subjectType": "API_OPERATION",
+      "subjectId": "listGroupWorkspaceMembers",
+      "implementationStatus": "PARTIAL",
+      "implementationRefs": [
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts"
+      ],
+      "testRefs": [
+        "workers/W08-creator/src/group-workspace-runtime.test.ts",
+        "workers/W06-governance/src/audit-event-http-runtime.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql"
+      ],
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ],
+      "blockers": [
+        "W07 Group Seat purchase/allocation/transfer/reclaim/refund lifecycle and unified APP/H5/PC E2E remain unverified before Phase 6 closure."
+      ]
+    },
+    {
       "evidenceId": "API_OPERATION:listIpContents",
       "subjectType": "API_OPERATION",
       "subjectId": "listIpContents",
@@ -2970,6 +3018,30 @@
       ],
       "blockers": [
         "Runtime API implementation evidence is not yet mechanically discovered"
+      ]
+    },
+    {
+      "evidenceId": "API_OPERATION:removeGroupWorkspaceMember",
+      "subjectType": "API_OPERATION",
+      "subjectId": "removeGroupWorkspaceMember",
+      "implementationStatus": "PARTIAL",
+      "implementationRefs": [
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts"
+      ],
+      "testRefs": [
+        "workers/W08-creator/src/group-workspace-runtime.test.ts",
+        "workers/W06-governance/src/audit-event-http-runtime.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql"
+      ],
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ],
+      "blockers": [
+        "W07 Group Seat purchase/allocation/transfer/reclaim/refund lifecycle and unified APP/H5/PC E2E remain unverified before Phase 6 closure."
       ]
     },
     {
