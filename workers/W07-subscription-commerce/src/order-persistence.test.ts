@@ -162,6 +162,107 @@ describe('PAY-002 order creation with the Neon persistence contract', () => {
     expect(fixture.persistCalls).toBe(1);
   });
 
+  it('persists a workspace-scoped group seat purchase with the exact seat quantity', async () => {
+    const fixture = memoryStore()
+    const groupWorkspaceId = 'org_group_01'
+    const groupRequest = { items: [{ itemRef: 'plan_group', quantity: 3, groupWorkspaceId }] }
+    const result = await createCommerceOrder(
+      fixture.store,
+      'customer_group_buyer',
+      'group_key_1',
+      groupRequest,
+      async (input) => ({
+        currency: 'USD',
+        items: input.items.map((item) => ({
+          itemType: 'MEMBERSHIP_PLAN',
+          itemRef: item.itemRef,
+          itemVersion: '2',
+          quantity: item.quantity,
+          unitAmountMinor: 500,
+          currency: 'USD',
+          lineDiscountMinor: 0,
+          lineTaxMinor: 60,
+          itemSnapshotJson: JSON.stringify({
+            planId: item.itemRef,
+            planVersion: 2,
+            groupSeatPurchase: {
+              version: 1,
+              groupWorkspaceId,
+              seatCount: item.quantity,
+            },
+          }),
+        })),
+      }),
+      deterministicDependencies('group'),
+    )
+    expect(result.data.totalMinor).toBe(1560)
+    expect(fixture.lastInput?.lines[0]?.item.quantity).toBe(3)
+    expect(JSON.parse(fixture.lastInput!.lines[0]!.item.itemSnapshotJson)).toMatchObject({
+      groupSeatPurchase: { version: 1, groupWorkspaceId, seatCount: 3 },
+    })
+  })
+
+  it('rejects a priced group snapshot bound to a different workspace or seat count', async () => {
+    const fixture = memoryStore()
+    const requestForGroup = { items: [{ itemRef: 'plan_group', quantity: 3, groupWorkspaceId: 'org_group_01' }] }
+    for (const groupSeatPurchase of [
+      { version: 1, groupWorkspaceId: 'org_other_workspace', seatCount: 3 },
+      { version: 1, groupWorkspaceId: 'org_group_01', seatCount: 2 },
+    ]) {
+      await expect(createCommerceOrder(
+        fixture.store,
+        'customer_group_buyer',
+        'group_key_invalid_' + groupSeatPurchase.seatCount + groupSeatPurchase.groupWorkspaceId,
+        requestForGroup,
+        async (input) => ({
+          currency: 'USD',
+          items: input.items.map((item) => ({
+            itemType: 'MEMBERSHIP_PLAN',
+            itemRef: item.itemRef,
+            itemVersion: '2',
+            quantity: item.quantity,
+            unitAmountMinor: 500,
+            currency: 'USD',
+            lineDiscountMinor: 0,
+            lineTaxMinor: 0,
+            itemSnapshotJson: JSON.stringify({ planId: item.itemRef, planVersion: 2, groupSeatPurchase }),
+          })),
+        }),
+        deterministicDependencies('group_invalid'),
+      )).rejects.toMatchObject({ code: 'VALIDATION_FAILED', status: 400 })
+    }
+    expect(fixture.persistCalls).toBe(0)
+  })
+
+  it('binds the group workspace and seat count into order idempotency', async () => {
+    const fixture = memoryStore()
+    const firstRequest = { items: [{ itemRef: 'plan_group', quantity: 3, groupWorkspaceId: 'org_group_01' }] }
+    const secondRequest = { items: [{ itemRef: 'plan_group', quantity: 3, groupWorkspaceId: 'org_group_02' }] }
+    const priceForGroup = async (input: { items: readonly { itemRef: string; quantity: number; groupWorkspaceId?: string }[] }) => ({
+      currency: 'USD',
+      items: input.items.map((item) => ({
+        itemType: 'MEMBERSHIP_PLAN' as const,
+        itemRef: item.itemRef,
+        itemVersion: '2',
+        quantity: item.quantity,
+        unitAmountMinor: 500,
+        currency: 'USD',
+        lineDiscountMinor: 0,
+        lineTaxMinor: 0,
+        itemSnapshotJson: JSON.stringify({
+          planId: item.itemRef,
+          planVersion: 2,
+          groupSeatPurchase: { version: 1, groupWorkspaceId: item.groupWorkspaceId, seatCount: item.quantity },
+        }),
+      })),
+    })
+    await createCommerceOrder(fixture.store,'customer_group_buyer','group_idem_key',firstRequest,priceForGroup,deterministicDependencies('group_one'))
+    await expect(createCommerceOrder(
+      fixture.store,'customer_group_buyer','group_idem_key',secondRequest,priceForGroup,deterministicDependencies('group_two'),
+    )).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSE_CONFLICT', status: 409 })
+    expect(fixture.persistCalls).toBe(1)
+  })
+
   it('binds the coupon code into the order idempotency fingerprint', async () => {
     const fixture = memoryStore()
     const couponCode = 'LR' + 'A'.repeat(48)
