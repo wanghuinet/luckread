@@ -11,7 +11,7 @@ type SeatRow = Readonly<{
   expires_at: string
   pool_state: 'ACTIVE' | 'REFUND_PENDING' | 'REFUNDED' | 'EXPIRED' | 'SUSPENDED'
   seat_count: number
-  version: number
+  version: number | string
   w08_membership_id: string | null
   beneficiary_user_id: string | null
   entitlement_grant_id: string | null
@@ -80,6 +80,12 @@ function validateBase(i: {groupWorkspaceId:string;membershipId:string;actorUserI
 }
 const grantColumns = 'grant_id,status,version,beneficiary_id,source_type,source_id,owner_id,entitlement_key,resource_scope_type,resource_scope_id'
 
+function slotVersion(value: number | string): number {
+  const version = typeof value === 'number' ? value : Number(value)
+  if (!Number.isSafeInteger(version) || version < 1) throw new GroupSeatAssignmentError('INTEGRITY_VIOLATION',503)
+  return version
+}
+
 export async function deriveGroupSeatGrantSourceId(seatId: string, membershipId: string, assignmentVersion: number): Promise<string> {
   if (!Number.isSafeInteger(assignmentVersion) || assignmentVersion < 2) throw new GroupSeatAssignmentError('VALIDATION_FAILED',400)
   return 'gseat_' + await digest(['GROUP_SEAT_SOURCE',seatId,membershipId,assignmentVersion])
@@ -112,7 +118,7 @@ export async function assignPaidGroupSeat(
       const row = prior.rows[0]!
       const grant = await client.query<GrantRow>('SELECT '+grantColumns+' FROM membership_entitlement_grants WHERE grant_id=$1 FOR UPDATE',[row.entitlement_grant_id])
       const g = grant.rows[0]
-      const expectedSourceId = await deriveGroupSeatGrantSourceId(row.seat_id,input.membershipId,row.version)
+      const expectedSourceId = await deriveGroupSeatGrantSourceId(row.seat_id,input.membershipId,slotVersion(row.version))
       if (prior.rows.length !== 1 || row.group_workspace_id !== input.groupWorkspaceId ||
           row.beneficiary_user_id !== input.beneficiaryUserId || row.pool_state !== 'ACTIVE' || Date.parse(row.expires_at) <= Date.parse(input.now) || !g || g.status !== 'ACTIVE' ||
           g.source_type !== 'GROUP_SEAT' || g.source_id !== expectedSourceId ||
@@ -137,7 +143,7 @@ export async function assignPaidGroupSeat(
     const seat = selected.rows[0]
     if (!seat) throw new GroupSeatAssignmentError('CONFLICT',409)
 
-    const assignmentVersion = seat.version + 1
+    const assignmentVersion = slotVersion(seat.version) + 1
     if (!Number.isSafeInteger(assignmentVersion)) throw new GroupSeatAssignmentError('INTEGRITY_VIOLATION',503)
     const grantId = 'grant_' + await digest(['GROUP_SEAT',seat.seat_id,input.membershipId,assignmentVersion])
     const sourceId = await deriveGroupSeatGrantSourceId(seat.seat_id,input.membershipId,assignmentVersion)
@@ -214,7 +220,8 @@ export async function reclaimPaidGroupSeat(
     const seat = selected.rows[0]!
     const grantResult = await client.query<GrantRow>('SELECT '+grantColumns+' FROM membership_entitlement_grants WHERE grant_id=$1 FOR UPDATE',[seat.entitlement_grant_id])
     const grant = grantResult.rows[0]
-    const expectedSourceId = 'gseat_' + await digest(['GROUP_SEAT_SOURCE',seat.seat_id,input.membershipId,seat.version])
+    const assignmentVersion = slotVersion(seat.version)
+    const expectedSourceId = await deriveGroupSeatGrantSourceId(seat.seat_id,input.membershipId,assignmentVersion)
     if (!grant || grant.status !== 'ACTIVE' || grant.source_type !== 'GROUP_SEAT' ||
         grant.source_id !== expectedSourceId || grant.beneficiary_id !== seat.beneficiary_user_id ||
         grant.owner_id !== seat.creator_id || grant.entitlement_key !== 'creator.membership' ||
@@ -223,7 +230,7 @@ export async function reclaimPaidGroupSeat(
     }
     const revokeReason = 'paid Group Workspace seat reclaimed after authorized membership removal'
     const fingerprint = await digest([grant.grant_id,grant.version,'REVOKED',revokeReason,input.actorUserId,input.correlationId])
-    const grantKey = 'group-seat-reclaim:' + await digest([seat.seat_id,input.membershipId,seat.version])
+    const grantKey = 'group-seat-reclaim:' + await digest([seat.seat_id,input.membershipId,assignmentVersion])
     const grantUpdate = await client.query(
       "UPDATE membership_entitlement_grants SET status='REVOKED',revoke_reason=$1,version=version+1,updated_at=$2::timestamptz WHERE grant_id=$3 AND version=$4 AND status='ACTIVE'",
       [revokeReason,input.now,grant.grant_id,grant.version],
@@ -244,7 +251,7 @@ export async function reclaimPaidGroupSeat(
       'INSERT INTO group_seat_pool_events (event_id,pool_id,seat_id,event_type,actor_id,beneficiary_user_id,idempotency_key,payload_json,created_at) ' +
       "VALUES ($1,$2,$3,'SEAT_REVOKED',$4,$5,$6,$7::jsonb,$8::timestamptz)",
       ['gsp_evt_'+crypto.randomUUID().replaceAll('-',''),seat.pool_id,seat.seat_id,input.actorUserId,seat.beneficiary_user_id,
-       'seat-reclaimed:' + await digest([seat.seat_id,seat.version]),JSON.stringify({membershipId:input.membershipId,grantId:grant.grant_id,requestIdempotencyKey:input.idempotencyKey}),input.now],
+       'seat-reclaimed:' + await digest([seat.seat_id,assignmentVersion]),JSON.stringify({membershipId:input.membershipId,grantId:grant.grant_id,requestIdempotencyKey:input.idempotencyKey}),input.now],
     )
     await client.query('COMMIT'); tx = false
     return {reclaimed:true,replayed:false,poolId:seat.pool_id,seatId:seat.seat_id,grantId:grant.grant_id}
