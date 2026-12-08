@@ -125,7 +125,7 @@ async function fixture(options: {
         return { rows: [{ pool_id: seatPool.pool_id }], rowCount: 1 }
       }
       if (sql.includes('INSERT INTO group_seat_pool_events')) {
-        const key = String(values[5])
+        const key = String(values[4])
         if (events.has(key)) return { rows: [], rowCount: 0 }
         events.set(key, { event_type: String(values[2]), payment_id: String(values[3]) })
         return { rows: [{ event_id: values[0] }], rowCount: 1 }
