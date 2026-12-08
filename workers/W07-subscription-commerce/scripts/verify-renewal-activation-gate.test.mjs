@@ -33,6 +33,12 @@ test('renewal scheduling runs only through the existing W10 durable Workflow', (
   assert.equal(w10.workflows?.[0]?.class_name, 'MembershipRenewalWorkflow');
   assert.deepEqual(w10.workflows?.[0]?.schedules, ['* * * * *']);
   assert.equal(w10.vars?.MEMBERSHIP_GIFT_GRANT_ENABLED, 'false', 'gift Grant drain must default off');
+  assert.equal(w10.vars?.PAID_GROUP_SEAT_EXPIRY_ENABLED, 'false', 'paid group-seat expiry must default off');
+  assert.equal(w10.workflows?.length, 1, 'paid group-seat expiry must reuse the existing W10 Workflow');
+  assert.equal(workflowEntry.includes('runPaidGroupSeatExpiryWorkflow'), true);
+  assert.equal(workflowRuntime.includes('paid-group-seat-expiry-workflow-runtime'), false);
+  assert.equal(w07Entry.includes('/internal/group-seat-pools/w10/expire-due'), true);
+  assert.equal(w07Entry.includes("runtimeEnv.PAID_GROUP_SEAT_EXPIRY_ENABLED !== 'true'"), true);
   assert.equal(transport.producer.logicalWorker, 'W10');
   assert.equal(transport.consumer.logicalWorker, 'W07');
   assert.equal(transport.transport.queue, false);
