@@ -12,6 +12,7 @@ const creatorId = 'creator_1'
 const planId = 'plan_' + 'a'.repeat(64)
 const groupWorkspaceId = 'org_group_01'
 const confirmedAt = '2026-12-01T00:00:00.000Z'
+const fulfilledAt = '2026-12-08T04:00:00.000Z'
 
 function fakePool(
   handler: (sql: string, values: unknown[]) => Promise<Array<Record<string, unknown>>>,
@@ -135,6 +136,7 @@ describe('verified paid Group Workspace seat-pool fulfillment', () => {
       getFinancePostgresPool: () => finance,
       getMembershipPostgresPool: () => membership,
       createGroupSeatPool,
+      now: () => new Date(fulfilledAt),
     })
 
     expect(result).toEqual({ outcome: 'APPLIED', fulfilledCount: 1 })
@@ -154,7 +156,7 @@ describe('verified paid Group Workspace seat-pool fulfillment', () => {
       paymentId,
       effectiveAt: confirmedAt,
       expiresAt: '2027-01-01T00:00:00.000Z',
-      now: confirmedAt,
+      now: fulfilledAt,
     })
     expect(received?.poolId).toMatch(/^gsp_[a-f0-9]{64}$/)
     expect(createGroupSeatPool.mock.calls[0]?.[0]).toBe(membership)
@@ -175,6 +177,7 @@ describe('verified paid Group Workspace seat-pool fulfillment', () => {
       getFinancePostgresPool: () => finance,
       getMembershipPostgresPool: () => membership,
       createGroupSeatPool,
+      now: () => new Date(fulfilledAt),
     })
 
     expect(result).toEqual({ outcome: 'ALREADY_APPLIED', fulfilledCount: 1 })
