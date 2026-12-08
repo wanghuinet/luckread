@@ -84,7 +84,7 @@ describe('v1 commerce order adapter', () => {
 
   it('authorizes Group Workspace seat purchases through the exact W08 CASL scope before W07 checkout', () => {
     expect(createRoute).toContain('authorizeGroupWorkspacePurchase(request, groupItems[0]!.groupWorkspaceId as string)')
-    expect(client).toContain("action: 'organization.member.manage'")
+    expect(client).toContain("return authorizeGroupWorkspacePermission(request, groupWorkspaceId, 'organization.member.manage')")
     expect(client).toContain("resourceType: 'Organization'")
     expect(client).toContain('resourceAttributes: { id: groupWorkspaceId }')
     expect(client).toContain("callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')")
