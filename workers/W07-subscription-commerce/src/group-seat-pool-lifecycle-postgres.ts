@@ -3,6 +3,7 @@ import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres
 type ExpiringPool = Readonly<{ pool_id: string; expires_at: string }>
 type AssignedSlot = Readonly<{
   seat_id: string
+  w08_membership_id: string
   beneficiary_user_id: string
   entitlement_grant_id: string
 }>
@@ -74,7 +75,7 @@ export async function expirePaidGroupSeatPools(
         [seatPool.pool_id],
       )
       for (const seat of assigned.rows) {
-        if (!seat.seat_id || !seat.beneficiary_user_id || !seat.entitlement_grant_id) {
+        if (!seat.seat_id || !seat.w08_membership_id || !seat.beneficiary_user_id || !seat.entitlement_grant_id) {
           throw new GroupSeatPoolLifecycleError('INTEGRITY_VIOLATION', 500)
         }
         const found = await client.query<GrantRow>(
@@ -85,7 +86,7 @@ export async function expirePaidGroupSeatPools(
         const grant = found.rows[0]
         if (!grant || grant.grant_id !== seat.entitlement_grant_id ||
             grant.beneficiary_id !== seat.beneficiary_user_id ||
-            grant.source_type !== 'GROUP_SEAT' || grant.source_id !== seat.seat_id) {
+            grant.source_type !== 'GROUP_SEAT' || grant.source_id !== seat.seat_id + ':' + seat.w08_membership_id) {
           throw new GroupSeatPoolLifecycleError('INTEGRITY_VIOLATION', 500)
         }
         if (['PENDING', 'ACTIVE', 'SUSPENDED'].includes(grant.status)) {
