@@ -85,7 +85,7 @@ async function readWorkspaceMembers(
     'GET',
   )
   if (!response.ok) return errorResponse(503, 'MEMBERSHIP_SERVICE_UNAVAILABLE', 'Group Workspace membership is unavailable')
-  const value: unknown = await response.json().catch(() => null)
+  const value: unknown = await response.json().catch((_error: unknown): null => null)
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return errorResponse(503, 'MEMBERSHIP_RESPONSE_INVALID', 'Group Workspace membership response is invalid')
   }
