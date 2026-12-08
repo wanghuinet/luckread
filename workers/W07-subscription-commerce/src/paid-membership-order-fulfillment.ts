@@ -547,7 +547,7 @@ async function readOrderLines(db: W07WebhookPostgresPool, orderId: string): Prom
 }
 
 async function deterministicGroupSeatPoolId(orderId: string, orderLineId: string): Promise<string> {
-  const identity = 'luckread:paid-group-seat-pool:v1\\u0000' + orderId + '\\u0000' + orderLineId;
+  const identity = 'luckread:paid-group-seat-pool:v1\u0000' + orderId + '\u0000' + orderLineId;
   return 'gsp_' + await sha256BytesToHex(new TextEncoder().encode(identity));
 }
 
