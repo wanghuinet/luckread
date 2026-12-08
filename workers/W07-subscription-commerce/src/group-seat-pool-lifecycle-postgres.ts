@@ -1,4 +1,5 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+import { deriveGroupSeatGrantSourceId } from './group-seat-assignment-postgres.js'
 
 type ExpiringPool = Readonly<{ pool_id: string; expires_at: string }>
 type AssignedSlot = Readonly<{
@@ -84,7 +85,7 @@ export async function expirePaidGroupSeatPools(
           [seat.entitlement_grant_id],
         )
         const grant = found.rows[0]
-        const expectedSourceId = 'gseat_' + await sha256(['GROUP_SEAT_SOURCE', seat.seat_id, seat.w08_membership_id])
+        const expectedSourceId = await deriveGroupSeatGrantSourceId(seat.seat_id, seat.w08_membership_id)
         if (!grant || grant.grant_id !== seat.entitlement_grant_id ||
             grant.beneficiary_id !== seat.beneficiary_user_id ||
             grant.source_type !== 'GROUP_SEAT' || grant.source_id !== expectedSourceId) {
