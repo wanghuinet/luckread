@@ -115,7 +115,7 @@ export async function expirePaidGroupSeatPools(
       }
 
       const revoked = await client.query<{ seat_id: string }>(
-        "UPDATE group_seat_slots SET state='REVOKED', revoked_at=$1::timestamptz, " +
+        "UPDATE group_seat_slots SET state='REVOKED', w08_membership_id=NULL, revoked_at=$1::timestamptz, " +
         'version=version+1, updated_at=$1::timestamptz WHERE pool_id=$2 AND state IN (\'AVAILABLE\',\'ASSIGNED\') ' +
         'RETURNING seat_id',
         [input.now, seatPool.pool_id],
