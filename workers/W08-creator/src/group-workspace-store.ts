@@ -86,8 +86,7 @@ export function createW08GroupWorkspaceStore(pool: Pool): W08GroupWorkspaceStore
           ' FROM organizations WHERE created_by_subject_id = $1 AND create_idempotency_key = $2 FOR UPDATE',
           [input.ownerSubjectId, input.idempotencyKey],
         )).rows[0]
-        if (!workspace || workspace.type !== 'GROUP_WORKSPACE' ||
-            workspace.created_by_subject_id !== undefined && workspace.created_by_subject_id !== input.ownerSubjectId) {
+        if (!workspace || workspace.type !== 'GROUP_WORKSPACE') {
           throw new Error('GROUP_WORKSPACE_IDEMPOTENCY_CONFLICT')
         }
         if (workspace.name !== input.name) throw new Error('GROUP_WORKSPACE_IDEMPOTENCY_CONFLICT')
