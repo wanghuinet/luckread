@@ -49,6 +49,7 @@ import { getW07RenewalCycleStore } from './renewal-cycle-postgres.js'
 import { transitionSubscriptionLifecycle } from './subscription-lifecycle-runtime.js'
 import { expirePaidGroupSeatPools, GroupSeatPoolLifecycleError } from './group-seat-pool-lifecycle-postgres.js'
 import { assignPaidGroupSeat, reclaimPaidGroupSeat, GroupSeatAssignmentError } from './group-seat-assignment-postgres.js'
+import { transferPaidGroupSeat } from './group-seat-transfer-postgres.js'
 import { consumeJurisdictionPolicyReviewApprovalPostgres, createJurisdictionPolicyDraftPostgres, JurisdictionPolicyRegistryError, type CreateJurisdictionPolicyDraftInput } from './jurisdiction-policy-registry-postgres.js'
 
 interface RateLimitBinding { limit(input: { key: string }): Promise<{ success: boolean }> }
@@ -276,8 +277,9 @@ export default {
       // W07 remains the sole writer of paid seat inventory and GROUP_SEAT grants.
       const groupSeatAssignmentPath = new URL(request.url).pathname
       if (groupSeatAssignmentPath === '/internal/group-seat-pools/w01/assign' ||
-          groupSeatAssignmentPath === '/internal/group-seat-pools/w01/reclaim') {
-        if (groupSeatAssignmentPath.endsWith('/assign') && runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true') {
+          groupSeatAssignmentPath === '/internal/group-seat-pools/w01/reclaim' ||
+          groupSeatAssignmentPath === '/internal/group-seat-pools/w01/transfer') {
+        if (!groupSeatAssignmentPath.endsWith('/reclaim') && runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true') {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
         }
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
@@ -299,12 +301,18 @@ export default {
         }
         const body = input as Record<string, unknown>
         const assign = groupSeatAssignmentPath.endsWith('/assign')
+        const transfer = groupSeatAssignmentPath.endsWith('/transfer')
         const allowed = assign
           ? new Set(['groupWorkspaceId', 'membershipId', 'beneficiaryUserId'])
-          : new Set(['groupWorkspaceId', 'membershipId'])
+          : transfer
+            ? new Set(['groupWorkspaceId', 'fromMembershipId', 'fromBeneficiaryUserId', 'toMembershipId', 'toBeneficiaryUserId'])
+            : new Set(['groupWorkspaceId', 'membershipId'])
         if (Object.keys(body).length !== allowed.size || Object.keys(body).some(key => !allowed.has(key)) ||
-            typeof body.groupWorkspaceId !== 'string' || typeof body.membershipId !== 'string' ||
-            (assign && typeof body.beneficiaryUserId !== 'string')) {
+            typeof body.groupWorkspaceId !== 'string' ||
+            (assign && (typeof body.membershipId !== 'string' || typeof body.beneficiaryUserId !== 'string')) ||
+            (transfer && (typeof body.fromMembershipId !== 'string' || typeof body.fromBeneficiaryUserId !== 'string' ||
+              typeof body.toMembershipId !== 'string' || typeof body.toBeneficiaryUserId !== 'string')) ||
+            (!assign && !transfer && typeof body.membershipId !== 'string')) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
         try {
@@ -320,14 +328,26 @@ export default {
                 correlationId,
                 now,
               })
-            : await reclaimPaidGroupSeat(pool, {
-                groupWorkspaceId: body.groupWorkspaceId as string,
-                membershipId: body.membershipId as string,
-                actorUserId,
-                idempotencyKey,
-                correlationId,
-                now,
-              })
+            : transfer
+              ? await transferPaidGroupSeat(pool, {
+                  groupWorkspaceId: body.groupWorkspaceId as string,
+                  fromMembershipId: body.fromMembershipId as string,
+                  fromBeneficiaryUserId: body.fromBeneficiaryUserId as string,
+                  toMembershipId: body.toMembershipId as string,
+                  toBeneficiaryUserId: body.toBeneficiaryUserId as string,
+                  actorUserId,
+                  idempotencyKey,
+                  correlationId,
+                  now,
+                })
+              : await reclaimPaidGroupSeat(pool, {
+                  groupWorkspaceId: body.groupWorkspaceId as string,
+                  membershipId: body.membershipId as string,
+                  actorUserId,
+                  idempotencyKey,
+                  correlationId,
+                  now,
+                })
           return json({ data, requestId: crypto.randomUUID() })
         } catch (error) {
           if (error instanceof GroupSeatAssignmentError) {
