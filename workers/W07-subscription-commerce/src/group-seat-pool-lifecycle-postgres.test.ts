@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import { expirePaidGroupSeatPools, GroupSeatPoolLifecycleError } from './group-seat-pool-lifecycle-postgres.js'
+import { deriveGroupSeatGrantSourceId } from './group-seat-assignment-postgres.js'
 
 const input = { now: '2027-01-08T00:00:00.000Z', limit: 20 }
 
@@ -18,14 +19,15 @@ function fixture(handler: (sql: string, values: unknown[]) => Record<string, unk
 
 describe('W07 paid group-seat expiry lifecycle', () => {
   it('expires the pool, revokes all remaining slots, and expires each exact GROUP_SEAT grant atomically', async () => {
+    const sourceId = await deriveGroupSeatGrantSourceId('pool_1:1', 'membership_1', 2)
     const f = fixture(sql => {
       if (sql.includes('FROM group_seat_pools WHERE state')) return [{ pool_id: 'pool_1', expires_at: input.now }]
       if (sql.includes('FROM group_seat_slots') && sql.includes("state='ASSIGNED'")) {
-        return [{ seat_id: 'pool_1:1', beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
+        return [{ seat_id: 'pool_1:1', w08_membership_id: 'membership_1', version: 2, beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
       }
       if (sql.includes('FROM membership_entitlement_grants')) {
         return [{ grant_id: 'grant_1', beneficiary_id: 'user_1', source_type: 'GROUP_SEAT',
-          source_id: 'pool_1:1', status: 'ACTIVE', version: 4 }]
+          source_id: sourceId, status: 'ACTIVE', version: 4 }]
       }
       if (sql.includes('UPDATE membership_entitlement_grants')) return [{ grant_id: 'grant_1' }]
       if (sql.includes('UPDATE group_seat_slots')) return [{ seat_id: 'pool_1:1' }, { seat_id: 'pool_1:2' }]
@@ -55,7 +57,7 @@ describe('W07 paid group-seat expiry lifecycle', () => {
     const f = fixture(sql => {
       if (sql.includes('FROM group_seat_pools WHERE state')) return [{ pool_id: 'pool_1', expires_at: input.now }]
       if (sql.includes('FROM group_seat_slots') && sql.includes("state='ASSIGNED'")) {
-        return [{ seat_id: 'pool_1:1', beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
+        return [{ seat_id: 'pool_1:1', w08_membership_id: 'membership_1', version: 2, beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
       }
       if (sql.includes('FROM membership_entitlement_grants')) {
         return [{ grant_id: 'grant_1', beneficiary_id: 'other_user', source_type: 'SUBSCRIPTION',

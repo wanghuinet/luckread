@@ -9,6 +9,7 @@ const w07Binding = JSON.parse(read('../../contracts/transport/W01-W07-membership
 const w06Binding = JSON.parse(read('../../contracts/transport/W01-W06-moderation-http-binding.v1.json'))
 const providerCapabilityBinding = JSON.parse(read('../../contracts/transport/W07-W06-provider-capability-review-http-binding.v1.json'))
 const moderationRoute = read('src/app/api/v1/admin/moderation/[[...path]]/route.ts')
+const groupWorkspaceRoute = read('src/app/api/v1/group-workspaces/[[...segments]]/route.ts')
 const createRoute = read('src/app/api/v1/commerce/orders/route.ts')
 const eligibilityRoute = read('src/app/api/v1/commerce/market-eligibility/route.ts')
 const getRoute = read('src/app/api/v1/commerce/orders/[orderId]/route.ts')
@@ -83,7 +84,7 @@ describe('v1 commerce order adapter', () => {
 
   it('authorizes Group Workspace seat purchases through the exact W08 CASL scope before W07 checkout', () => {
     expect(createRoute).toContain('authorizeGroupWorkspacePurchase(request, groupItems[0]!.groupWorkspaceId as string)')
-    expect(client).toContain("action: 'organization.member.manage'")
+    expect(client).toContain("return authorizeGroupWorkspacePermission(request, groupWorkspaceId, 'organization.member.manage')")
     expect(client).toContain("resourceType: 'Organization'")
     expect(client).toContain('resourceAttributes: { id: groupWorkspaceId }')
     expect(client).toContain("callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')")
@@ -93,6 +94,29 @@ describe('v1 commerce order adapter', () => {
     expect(createRoute.indexOf('const groupAuthorization = await authorizeGroupWorkspacePurchase')).toBeLessThan(createRoute.indexOf('const w07Response = await callW07Subscription'))
     expect(createRoute).toContain('checkoutInput.items.length !== 1')
     expect(createRoute).toContain('checkoutInput.couponCode !== undefined || checkoutInput.gift === true')
+  })
+
+  it('assigns and reclaims paid Group Workspace seats only after W08 exact-scope membership authorization', () => {
+    expect(groupWorkspaceRoute).toContain("parts[3] === 'seat' && method === 'POST'")
+    expect(groupWorkspaceRoute).toContain("authorizeGroupWorkspacePermission(request, organizationId!, 'organization.member.manage')")
+    expect(groupWorkspaceRoute).toContain("authorizeGroupWorkspacePermission(request, organizationId!, 'organization.role.manage')")
+    expect(groupWorkspaceRoute).toContain("status === 'ACTIVE'")
+    expect(groupWorkspaceRoute).toContain("target.version !== expectedVersion")
+    expect(groupWorkspaceRoute).toContain("pathname: '/internal/group-seat-pools/w01/assign'")
+    expect(groupWorkspaceRoute).toContain("pathname: '/internal/group-seat-pools/w01/reclaim'")
+    expect(groupWorkspaceRoute.indexOf("const reclaimed = await callW07SeatMutation")).toBeLessThan(groupWorkspaceRoute.indexOf("const removed = await callW08Creator"))
+    expect(groupWorkspaceRoute).toContain('const finalReclaim = await callW07SeatMutation')
+    expect(groupWorkspaceRoute).toContain('const confirmedMembers = await readWorkspaceMembers')
+    expect(client).toContain("action: 'organization.member.manage'")
+    expect(groupWorkspaceRoute).toContain("'organization.role.manage'")
+    expect(w07Index).toContain("'/internal/group-seat-pools/w01/assign'")
+    expect(w07Index).toContain("'/internal/group-seat-pools/w01/reclaim'")
+    expect(w07Index).toContain("requireTransport(request, 'W01')")
+    expect(w07Index).toContain("PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true'")
+    expect(w07Index).toContain('assignPaidGroupSeat(pool,')
+    expect(w07Index).toContain('reclaimPaidGroupSeat(pool,')
+    expect(w06Client).toContain("'MEMBER_SEAT_ASSIGN'")
+    expect(w06Runtime).toContain("MEMBER_SEAT_ASSIGN: 'organization.member.seat_assign_requested'")
   })
 
   it('bounds order requests and rejects missing or malformed idempotency keys before forwarding', () => {

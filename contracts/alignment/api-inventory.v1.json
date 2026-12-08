@@ -2287,6 +2287,21 @@
       ]
     },
     {
+      "operationId": "assignPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "path": "/v1/group-workspaces/{organizationId}/members/{membershipId}/seat",
+      "openapiPath": "/group-workspaces/{organizationId}/members/{membershipId}/seat",
+      "domain": "users_accounts",
+      "status": "DISCOVERED",
+      "featureIds": [],
+      "schemaRef": "",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/group-workspaces/{organizationId}/members/{membershipId}/seat",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ]
+    },
+    {
       "operationId": "acceptGroupWorkspaceInvitation",
       "method": "POST",
       "path": "/v1/group-workspaces/invitations/accept",

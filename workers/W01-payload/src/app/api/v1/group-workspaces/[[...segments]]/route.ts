@@ -1,5 +1,7 @@
 import { callW08Creator, creatorServiceUnavailable } from '../../../../../auth/w08-creator-client.js'
-import { resolveCookieSubscriptionPrincipal } from '../../../../../subscription/w07-subscription-client.js'
+import { resolveCookieSubscriptionPrincipal, callW07Subscription } from '../../../../../subscription/w07-subscription-client.js'
+import type { ContentPrincipal } from '../../../../../content/w03-content-client.js'
+import { authorizeGroupWorkspacePermission } from '../../../../../commerce/w07-commerce-client.js'
 import { callW06GroupWorkspaceOperationRequestAudit } from '../../../../../moderation/w06-moderation-client.js'
 
 type RouteContext = { params: Promise<{ segments?: string[] }> }
@@ -10,7 +12,15 @@ type GroupWorkspaceOperation =
   | 'INVITATION_REVOKE'
   | 'MEMBER_ROLE_CHANGE'
   | 'MEMBER_REMOVE'
+  | 'MEMBER_SEAT_ASSIGN'
 
+type GroupWorkspaceMember = Readonly<{
+  membershipId: string
+  subjectId: string
+  role: 'owner' | 'admin' | 'manager' | 'editor' | 'analyst' | 'billing' | 'member'
+  status: 'INVITED' | 'JOINED' | 'ACTIVE' | 'SUSPENDED' | 'LEFT' | 'REMOVED'
+  version: number
+}>
 const validPathId = (value: string | undefined): value is string =>
   !!value && /^[A-Za-z0-9_-]{1,128}$/.test(value)
 
@@ -35,6 +45,11 @@ function resolvePath(method: string, segments: string[] | undefined): string | n
     return '/api/v1/group-workspaces/' + encodeURIComponent(parts[0]) + '/members/' +
       encodeURIComponent(parts[2]) + '/role'
   }
+  if (parts.length === 4 && parts[1] === 'members' && parts[3] === 'seat' && method === 'POST' &&
+    validPathId(parts[0]) && validPathId(parts[2])) {
+    return '/api/v1/group-workspaces/' + encodeURIComponent(parts[0]) + '/members/' +
+      encodeURIComponent(parts[2]) + '/seat'
+  }
   if (parts.length === 3 && parts[1] === 'members' && method === 'DELETE' &&
     validPathId(parts[0]) && validPathId(parts[2])) {
     return '/api/v1/group-workspaces/' + encodeURIComponent(parts[0]) + '/members/' + encodeURIComponent(parts[2])
@@ -54,11 +69,73 @@ function parseStrongEtag(value: string | null): number | null {
   return Number.isSafeInteger(version) ? version : null
 }
 
+function errorResponse(status: number, code: string, message: string): Response {
+  return Response.json({ error: { code, message, details: {} }, requestId: crypto.randomUUID() }, {
+    status, headers: { 'cache-control': 'no-store' },
+  })
+}
+
+async function readWorkspaceMembers(
+  request: Request,
+  organizationId: string,
+): Promise<{ members: GroupWorkspaceMember[] } | Response> {
+  const response = await callW08Creator(
+    request,
+    '/api/v1/group-workspaces/' + encodeURIComponent(organizationId) + '/members',
+    'GET',
+  )
+  if (!response.ok) return errorResponse(503, 'MEMBERSHIP_SERVICE_UNAVAILABLE', 'Group Workspace membership is unavailable')
+  const value: unknown = await response.json().catch((_error: unknown): null => null)
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return errorResponse(503, 'MEMBERSHIP_RESPONSE_INVALID', 'Group Workspace membership response is invalid')
+  }
+  const data = (value as Record<string, unknown>).data
+  if (!data || typeof data !== 'object' || Array.isArray(data) ||
+      (data as Record<string, unknown>).organizationId !== organizationId ||
+      !Array.isArray((data as Record<string, unknown>).members)) {
+    return errorResponse(503, 'MEMBERSHIP_RESPONSE_INVALID', 'Group Workspace membership response is invalid')
+  }
+  const members: GroupWorkspaceMember[] = []
+  for (const item of (data as { members: unknown[] }).members) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      return errorResponse(503, 'MEMBERSHIP_RESPONSE_INVALID', 'Group Workspace membership response is invalid')
+    }
+    const row = item as Record<string, unknown>
+    if (typeof row.membershipId !== 'string' || typeof row.subjectId !== 'string' ||
+        !['owner', 'admin', 'manager', 'editor', 'analyst', 'billing', 'member'].includes(String(row.role)) ||
+        !['INVITED', 'JOINED', 'ACTIVE', 'SUSPENDED', 'LEFT', 'REMOVED'].includes(String(row.status)) ||
+        typeof row.version !== 'number' || !Number.isSafeInteger(row.version) || row.version < 1) {
+      return errorResponse(503, 'MEMBERSHIP_RESPONSE_INVALID', 'Group Workspace membership response is invalid')
+    }
+    members.push(row as unknown as GroupWorkspaceMember)
+  }
+  return { members }
+}
+
+async function callW07SeatMutation(input: {
+  request: Request
+  principal: ContentPrincipal
+  pathname: string
+  body: Record<string, string>
+  idempotencyKey: string
+}): Promise<Response> {
+  const headers = new Headers(input.request.headers)
+  headers.set('Idempotency-Key', input.idempotencyKey)
+  const transportRequest = new Request(input.request.url, { method: 'POST', headers })
+  return callW07Subscription({
+    request: transportRequest,
+    pathname: input.pathname,
+    method: 'POST',
+    principal: input.principal,
+    body: input.body,
+  })
+}
+
 async function forward(request: Request, context: RouteContext, method: 'GET' | 'POST' | 'DELETE'): Promise<Response> {
   try {
     const { segments } = await context.params
     const path = resolvePath(method, segments)
-    if (!path) return Response.json({ error: { code: 'NOT_FOUND', message: 'Group Workspace endpoint not found', details: {} } }, { status: 404, headers: { 'cache-control': 'no-store' } })
+    if (!path) return errorResponse(404, 'NOT_FOUND', 'Group Workspace endpoint not found')
 
     const principal = await resolveCookieSubscriptionPrincipal(request)
     if (principal instanceof Response) return principal
@@ -106,9 +183,17 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       expectedVersion = parseStrongEtag(rawKey)
       const body = await request.clone().json().catch((_error: unknown): null => null) as { role?: unknown } | null
       if (body?.role !== 'owner' && body?.role !== 'admin' && body?.role !== 'member') {
-        return Response.json({ error: { code: 'VALIDATION_FAILED', message: 'A supported local membership role is required', details: {} } }, { status: 400, headers: { 'cache-control': 'no-store' } })
+        return errorResponse(400, 'VALIDATION_FAILED', 'A supported local membership role is required')
       }
       role = body.role
+    } else if (parts.length === 4 && parts[1] === 'members' && parts[3] === 'seat' && method === 'POST') {
+      operation = 'MEMBER_SEAT_ASSIGN'
+      organizationId = parts[0]!
+      membershipId = parts[2]!
+      rawKey = request.headers.get('If-Match')
+      expectedVersion = parseStrongEtag(rawKey)
+      const bodyText = await request.clone().text()
+      if (bodyText.length > 0) return errorResponse(400, 'VALIDATION_FAILED', 'Paid seat assignment does not accept a request body')
     } else {
       operation = 'MEMBER_REMOVE'
       organizationId = parts[0]!
@@ -118,10 +203,11 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
     }
 
     if (!rawKey || rawKey.trim().length === 0 || rawKey.length > 256) {
-      return Response.json({ error: { code: 'PRECONDITION_REQUIRED', message: 'Idempotency-Key or If-Match is required', details: {} } }, { status: 428, headers: { 'cache-control': 'no-store' } })
+      return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key or If-Match is required')
     }
-    if ((operation === 'MEMBER_REMOVE' || operation === 'MEMBER_ROLE_CHANGE') && expectedVersion === null) {
-      return Response.json({ error: { code: 'PRECONDITION_REQUIRED', message: 'If-Match with the current membership version is required', details: {} } }, { status: 428, headers: { 'cache-control': 'no-store' } })
+    if ((operation === 'MEMBER_REMOVE' || operation === 'MEMBER_ROLE_CHANGE' || operation === 'MEMBER_SEAT_ASSIGN') &&
+        expectedVersion === null) {
+      return errorResponse(428, 'PRECONDITION_REQUIRED', 'If-Match with the current membership version is required')
     }
     const idempotencyKey = await digestHex('group-workspace-key|' + rawKey)
     const eventDigest = await digestHex(JSON.stringify([
@@ -145,10 +231,88 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       },
     })
     if (!audit.ok) {
-      return Response.json({ error: { code: 'AUDIT_CONFIRMATION_FAILED', message: 'Group Workspace audit intent was not durably confirmed', details: {} } }, { status: 503, headers: { 'cache-control': 'no-store' } })
+      return errorResponse(503, 'AUDIT_CONFIRMATION_FAILED', 'Group Workspace audit intent was not durably confirmed')
     }
 
-    return await callW08Creator(request, path, method)
+    if (operation === 'MEMBER_SEAT_ASSIGN' || operation === 'MEMBER_REMOVE') {
+      const permission = await authorizeGroupWorkspacePermission(request, organizationId!, 'organization.member.manage')
+      if (permission) return permission
+      const workspaceMembers = await readWorkspaceMembers(request, organizationId!)
+      if (workspaceMembers instanceof Response) return workspaceMembers
+      const target = workspaceMembers.members.find(member => member.membershipId === membershipId)
+      if (!target || target.status !== 'ACTIVE') {
+        return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'Only an active Group Workspace membership can hold or release a paid seat')
+      }
+      if (target.version !== expectedVersion) {
+        return errorResponse(412, 'PRECONDITION_FAILED', 'Membership changed; refresh before retrying')
+      }
+
+      if (operation === 'MEMBER_SEAT_ASSIGN') {
+        const assigned = await callW07SeatMutation({
+          request,
+          principal,
+          pathname: '/internal/group-seat-pools/w01/assign',
+          body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId, beneficiaryUserId: target.subjectId },
+          idempotencyKey: 'group-seat-assign:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
+        })
+        if (!assigned.ok) return assigned
+        // Close the cross-worker race with a concurrent member removal: if W08
+        // no longer confirms this exact active membership, immediately reclaim.
+        const confirmedMembers = await readWorkspaceMembers(request, organizationId!)
+        const confirmed = confirmedMembers instanceof Response ? null :
+          confirmedMembers.members.find(member => member.membershipId === target.membershipId &&
+            member.subjectId === target.subjectId && member.status === 'ACTIVE')
+        if (!confirmed) {
+          const reclaimed = await callW07SeatMutation({
+            request,
+            principal,
+            pathname: '/internal/group-seat-pools/w01/reclaim',
+            body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId },
+            idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
+          })
+          if (!reclaimed.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Paid Group Workspace seat could not be safely reclaimed')
+          return confirmedMembers instanceof Response
+            ? confirmedMembers
+            : errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'The Group Workspace membership changed before the paid seat could be assigned')
+        }
+        return assigned
+      }
+
+      if (target.role === 'owner') {
+        const activeOwners = workspaceMembers.members.filter(member => member.role === 'owner' && member.status === 'ACTIVE')
+        if (activeOwners.length <= 1) {
+          return errorResponse(409, 'LAST_OWNER_REQUIRED', 'A Group Workspace must retain at least one active Owner')
+        }
+        const rolePermission = await authorizeGroupWorkspacePermission(request, organizationId!, 'organization.role.manage')
+        if (rolePermission) return rolePermission
+      }
+      // Revoke the entitlement before ending the W08 membership. If W08's CAS
+      // version check loses a race, the seat is safely free rather than granting
+      // creator access to a removed member.
+      const reclaimed = await callW07SeatMutation({
+        request,
+        principal,
+        pathname: '/internal/group-seat-pools/w01/reclaim',
+        body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId },
+        idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
+      })
+      if (!reclaimed.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Paid Group Workspace seat could not be safely reclaimed')
+    }
+
+    const removed = await callW08Creator(request, path, method)
+    if (operation === 'MEMBER_REMOVE' && removed.ok) {
+      // A second idempotent reclaim closes the race where an assignment began
+      // after the pre-removal reclaim but before W08 committed the removal.
+      const finalReclaim = await callW07SeatMutation({
+        request,
+        principal,
+        pathname: '/internal/group-seat-pools/w01/reclaim',
+        body: { groupWorkspaceId: organizationId!, membershipId: membershipId! },
+        idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
+      })
+      if (!finalReclaim.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Removed member paid seat requires reconciliation')
+    }
+    return removed
   } catch (error) {
     return creatorServiceUnavailable(error)
   }

@@ -1025,6 +1025,68 @@
         "newServiceBinding": false,
         "crossD1Transactions": 0
       }
+    },
+    {
+      "operationId": "assignPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "publicPath": "/api/v1/group-workspaces/{organizationId}/members/{membershipId}/seat",
+      "internalPath": "/internal/group-seat-pools/w01/assign",
+      "principalRequired": true,
+      "permission": "organization.member.manage",
+      "minimumGlobalLayer": "L2",
+      "idempotency": "W01 derives a stable Idempotency-Key from the exact organization, membership and If-Match version.",
+      "maximumBodyBytes": 4096,
+      "clientWritableFields": [],
+      "serverControlledFields": [
+        "groupWorkspaceId",
+        "membershipId",
+        "beneficiaryUserId",
+        "actorUserId",
+        "poolId",
+        "seatId",
+        "grantId",
+        "creatorId",
+        "planId",
+        "planVersion",
+        "effectiveAt",
+        "expiresAt"
+      ],
+      "successRule": "W01 requires W08 ALLOW for organization.member.manage on the exact workspace, reads the active W08 membership and version, then W07 atomically assigns one ACTIVE paid slot and creates its GROUP_SEAT grant/event. W01 re-reads W08 membership and reclaims the seat if the membership is no longer active.",
+      "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
+      "cache": "NO_STORE",
+      "trustedServerContext": {
+        "membership": "W08-authoritative active membership list; never client supplied",
+        "actor": "W02 session principal resolved by W01",
+        "workspace": "W08-authorized exact organization"
+      }
+    },
+    {
+      "operationId": "reclaimPaidGroupWorkspaceSeatBeforeMemberRemoval",
+      "method": "POST",
+      "publicPath": "DELETE /api/v1/group-workspaces/{organizationId}/members/{membershipId}",
+      "internalPath": "/internal/group-seat-pools/w01/reclaim",
+      "principalRequired": true,
+      "permission": "organization.member.manage",
+      "minimumGlobalLayer": "L2",
+      "idempotency": "W01 derives a stable Idempotency-Key from the exact organization, membership and If-Match version; reclaim is repeated after W08 removal to close cross-worker races.",
+      "maximumBodyBytes": 4096,
+      "clientWritableFields": [],
+      "serverControlledFields": [
+        "groupWorkspaceId",
+        "membershipId",
+        "actorUserId",
+        "seatId",
+        "grantId",
+        "beneficiaryUserId"
+      ],
+      "successRule": "After W08 exact-scope member.manage (and role.manage for an Owner) authorization, W01 obtains the W08 membership facts and W07 atomically revokes the exact GROUP_SEAT grant and returns the paid slot to AVAILABLE before W08 ends the membership. W01 repeats the idempotent reclaim after successful W08 removal.",
+      "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
+      "cache": "NO_STORE",
+      "trustedServerContext": {
+        "membership": "W08-authoritative membership lookup and CAS version",
+        "actor": "W02 session principal resolved by W01",
+        "workspace": "W08-authorized exact organization"
+      }
     }
   ],
   "trustBoundary": {

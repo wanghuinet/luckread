@@ -25,6 +25,31 @@
     {
       "featureId": "ORG-003",
       "domainId": "D1-01",
+      "operationId": "assignPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "path": "/v1/group-workspaces/{organizationId}/members/{membershipId}/seat",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/api/api-inventory.v1.json",
+        "contracts/api/organization-members.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "contracts/transport/W01-W06-moderation-http-binding.v1.json",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W01-payload/src/moderation/w06-moderation-client.ts",
+        "workers/W07-subscription-commerce/src/group-seat-assignment-postgres.ts",
+        "workers/W07-subscription-commerce/src/group-seat-assignment-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W06-governance/src/audit-event-http-runtime.test.ts"
+      ]
+    },
+    {
+      "featureId": "ORG-003",
+      "domainId": "D1-01",
       "operationId": "changeGroupWorkspaceMemberRole",
       "method": "POST",
       "path": "/v1/group-workspaces/{organizationId}/members/{membershipId}/role",

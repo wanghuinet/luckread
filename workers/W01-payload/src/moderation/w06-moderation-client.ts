@@ -255,7 +255,7 @@ export async function callW06GroupWorkspaceOperationRequestAudit(input: {
   principal: ContentPrincipal
   body: {
     eventId: string
-    operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE' | 'MEMBER_ROLE_CHANGE' | 'MEMBER_REMOVE'
+    operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE' | 'MEMBER_ROLE_CHANGE' | 'MEMBER_REMOVE' | 'MEMBER_SEAT_ASSIGN'
     organizationId: string | null
     invitationId: string | null
     membershipId: string | null

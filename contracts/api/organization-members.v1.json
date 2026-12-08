@@ -380,6 +380,48 @@
       "concurrency": {
         "strategy": "ETAG_COMPARE_AND_SWAP"
       }
+    },
+    {
+      "operationId": "assignPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "path": "/group-workspaces/{organizationId}/members/{membershipId}/seat",
+      "auth": {
+        "required": true,
+        "permission": "organization.member.manage",
+        "scope": "organization"
+      },
+      "request": {
+        "headers": {
+          "If-Match": {
+            "type": "string",
+            "required": true
+          }
+        }
+      },
+      "success": {
+        "status": 200,
+        "atomicPaidSeatAndGrantAssignment": true,
+        "requiresActiveMembership": true
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "RESOURCE_NOT_FOUND",
+        "CONFLICT",
+        "PRECONDITION_REQUIRED",
+        "PRECONDITION_FAILED",
+        "AUDIT_CONFIRMATION_FAILED",
+        "SERVICE_UNAVAILABLE"
+      ],
+      "concurrency": {
+        "strategy": "ETAG_COMPARE_AND_SWAP"
+      },
+      "effects": {
+        "seatAuthority": "W07",
+        "membershipAuthority": "W08",
+        "entitlementSource": "GROUP_SEAT",
+        "newInfrastructure": false
+      }
     }
   ],
   "invariants": [

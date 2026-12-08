@@ -48,6 +48,7 @@ import { runRenewalScheduledBatch } from './renewal-scheduler.js'
 import { getW07RenewalCycleStore } from './renewal-cycle-postgres.js'
 import { transitionSubscriptionLifecycle } from './subscription-lifecycle-runtime.js'
 import { expirePaidGroupSeatPools, GroupSeatPoolLifecycleError } from './group-seat-pool-lifecycle-postgres.js'
+import { assignPaidGroupSeat, reclaimPaidGroupSeat, GroupSeatAssignmentError } from './group-seat-assignment-postgres.js'
 import { consumeJurisdictionPolicyReviewApprovalPostgres, createJurisdictionPolicyDraftPostgres, JurisdictionPolicyRegistryError, type CreateJurisdictionPolicyDraftInput } from './jurisdiction-policy-registry-postgres.js'
 
 interface RateLimitBinding { limit(input: { key: string }): Promise<{ success: boolean }> }
@@ -60,6 +61,7 @@ interface Env {
   MEMBERSHIP_RENEWAL_ENABLED?: string
   MEMBERSHIP_GIFT_ENABLED?: string
   PAID_GROUP_SEAT_EXPIRY_ENABLED?: string
+  PAID_GROUP_SEAT_ASSIGNMENT_ENABLED?: string
   HYPERSWITCH_ENVIRONMENT?: string
   COMMERCE_PRICING_MODE?: string
   HYPERSWITCH_API_KEY?: string
@@ -268,6 +270,75 @@ export default {
           actorId, limit, cursor,
         })
         return json({ data: result, requestId: crypto.randomUUID() }, 200)
+      }
+
+      // W01 is the only caller: it verifies the active W08 membership and CASL permission.
+      // W07 remains the sole writer of paid seat inventory and GROUP_SEAT grants.
+      const groupSeatAssignmentPath = new URL(request.url).pathname
+      if (groupSeatAssignmentPath === '/internal/group-seat-pools/w01/assign' ||
+          groupSeatAssignmentPath === '/internal/group-seat-pools/w01/reclaim') {
+        if (groupSeatAssignmentPath.endsWith('/assign') && runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true') {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+        }
+        if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+        await enforceRateLimit(request, runtimeEnv, 'write')
+        requireTransport(request, 'W01')
+        if (request.headers.has('Authorization') || request.headers.has('Cookie')) {
+          throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+        }
+        const actorUserId = requirePrincipal(request)
+        requireLayer(request)
+        const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
+        const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() ?? ''
+        if (!/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey)) {
+          throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED', 428)
+        }
+        const input = await readJsonBody(request)
+        if (!input || typeof input !== 'object' || Array.isArray(input)) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        const body = input as Record<string, unknown>
+        const assign = groupSeatAssignmentPath.endsWith('/assign')
+        const allowed = assign
+          ? new Set(['groupWorkspaceId', 'membershipId', 'beneficiaryUserId'])
+          : new Set(['groupWorkspaceId', 'membershipId'])
+        if (Object.keys(body).length !== allowed.size || Object.keys(body).some(key => !allowed.has(key)) ||
+            typeof body.groupWorkspaceId !== 'string' || typeof body.membershipId !== 'string' ||
+            (assign && typeof body.beneficiaryUserId !== 'string')) {
+          throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        try {
+          const pool = getW07MembershipPostgresPool(runtimeEnv)
+          const now = new Date().toISOString()
+          const data = assign
+            ? await assignPaidGroupSeat(pool, {
+                groupWorkspaceId: body.groupWorkspaceId as string,
+                membershipId: body.membershipId as string,
+                beneficiaryUserId: body.beneficiaryUserId as string,
+                actorUserId,
+                idempotencyKey,
+                correlationId,
+                now,
+              })
+            : await reclaimPaidGroupSeat(pool, {
+                groupWorkspaceId: body.groupWorkspaceId as string,
+                membershipId: body.membershipId as string,
+                actorUserId,
+                idempotencyKey,
+                correlationId,
+                now,
+              })
+          return json({ data, requestId: crypto.randomUUID() })
+        } catch (error) {
+          if (error instanceof GroupSeatAssignmentError) {
+            throw new SubscriptionRuntimeError(
+              error.code === 'VALIDATION_FAILED' ? 'VALIDATION_FAILED' :
+                error.code === 'CONFLICT' ? 'CONFLICT' : 'SERVICE_UNAVAILABLE',
+              error.status,
+            )
+          }
+          throw error
+        }
       }
 
       // W10 owns bounded maintenance; no additional scheduler or database connection is introduced.

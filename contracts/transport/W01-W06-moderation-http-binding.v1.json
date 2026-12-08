@@ -150,7 +150,7 @@
     {
       "operationId": "auditGroupWorkspaceOperationRequest",
       "method": "POST",
-      "publicPath": "POST /api/v1/group-workspaces; POST /api/v1/group-workspaces/{organizationId}/invitations; POST /api/v1/group-workspaces/invitations/accept; DELETE /api/v1/group-workspaces/{organizationId}/invitations/{invitationId}",
+      "publicPath": "POST /api/v1/group-workspaces; POST /api/v1/group-workspaces/{organizationId}/invitations; POST /api/v1/group-workspaces/invitations/accept; DELETE /api/v1/group-workspaces/{organizationId}/invitations/{invitationId}; POST /api/v1/group-workspaces/{organizationId}/members/{membershipId}/role; POST /api/v1/group-workspaces/{organizationId}/members/{membershipId}/seat; DELETE /api/v1/group-workspaces/{organizationId}/members/{membershipId}",
       "internalPath": "/internal/audit-events/group-workspace-operation-requested",
       "principalRequired": true,
       "actorAuthority": "W06 derives actor userId and layer from W01 private transport headers resolved from the canonical W02 session; request body carries no actor identity.",
@@ -161,13 +161,15 @@
       "successPolicy": "W01 must receive a durable W06 audit receipt before forwarding the mutation to W08. Audit unavailability prevents the W08 mutation.",
       "cache": "NO_STORE",
       "auditedFields": [
+        "expectedVersion",
+        "hashed idempotency key",
+        "invitationId",
+        "invitationTokenDigest",
+        "inviteeSubjectId",
+        "membershipId",
         "operation",
         "organizationId",
-        "invitationId",
-        "inviteeSubjectId",
-        "invitationTokenDigest",
-        "role",
-        "hashed idempotency key"
+        "role"
       ],
       "sensitiveDataExcluded": [
         "raw invitation token",
