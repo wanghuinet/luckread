@@ -185,6 +185,7 @@ export async function reconcilePaidGroupSeatPoolFinancialTerminal(
       const slotVersion = safeInteger(slot.version)
       if (!validId(slot.seat_id) || slotNumber === null || slotNumber < 1 || slotNumber > input.seatCount ||
           slotVersion === null || slotVersion < 1) integrity()
+      if (slot.state === 'ASSIGNED' && slotVersion < 2) integrity()
 
       if (slot.state === 'AVAILABLE') {
         if (slot.w08_membership_id !== null || slot.beneficiary_user_id !== null ||
