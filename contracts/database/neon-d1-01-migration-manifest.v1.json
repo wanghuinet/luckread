@@ -619,14 +619,15 @@
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-GROUP-SEAT-POOLS-0011",
       "kind": "POSTGRESQL_SQL",
-      "artifactState": "PROPOSED",
+      "artifactState": "COMMITTED",
       "artifactPaths": [
         "workers/W07-subscription-commerce/src/neon-postgres-migrations/0012_w07_group_seat_pools.sql"
       ],
       "sourcePaths": [
         "workers/W07-subscription-commerce/src/group-seat-pool-postgres.ts",
         "workers/W07-subscription-commerce/src/group-seat-pool-postgres.test.ts",
-        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0012_w07_group_seat_pools.sql"
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0012_w07_group_seat_pools.sql",
+        "workers/W07-subscription-commerce/scripts/neon/verify-w07-group-seat-pools-postgres-schema.sql"
       ],
       "dependsOn": [
         "D1-01-W07-COUPON-DEFINITIONS-RESERVATIONS-0010",
