@@ -683,8 +683,24 @@ export function createW08AbilityForRoles(context: W08RoleAuthorizationContext): 
   if (context.layer !== expectedLayer) return emptyAbility()
 
   const globalRoleIds = globalAssignments.map(({ assignment }) => assignment.roleId)
-  const effectivePermissions = resolveCatalogPermissionsForRoles(globalRoleIds)
-  if (!effectivePermissions) return emptyAbility()
+  const rolePermissions = resolveCatalogPermissionsForRoles(globalRoleIds)
+  if (!rolePermissions) return emptyAbility()
+
+  // W02 has already authenticated this request and resolved the active
+  // subject/session. These narrowly catalogued grants are session-bound;
+  // they do not create or elevate a W02 RoleAssignment.
+  const sessionPermissions = [...PERMISSION_BY_NAME.values()]
+    .filter((permission) =>
+      permission.scope === 'own' &&
+      LAYER_RANK[context.layer] >= LAYER_RANK[permission.minLayer] &&
+      permission.grantSources?.some((source) =>
+        source.source === 'W02_AUTHENTICATED_SESSION' &&
+        source.requiresVerifiedSession === true &&
+        source.subjectBinding === 'AUTHENTICATED_SUBJECT',
+      ),
+    )
+    .map((permission) => permission.name)
+  const effectivePermissions = [...new Set([...rolePermissions, ...sessionPermissions])]
 
   const scopedGrants: ScopedGrant[] = []
   for (const { assignment, layer } of scopedAssignments) {
