@@ -41,7 +41,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
-        "gitBlobSha1": "b2f7df8e20b43f1f690eafa3455974421ef30635"
+        "gitBlobSha1": "e7344e9b2710645417a445161e1155036e5cd0ac"
       },
       {
         "path": "contracts/authz/permissions.json",
