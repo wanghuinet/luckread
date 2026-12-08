@@ -44,6 +44,10 @@ export async function POST(request: Request): Promise<Response> {
     if (checkoutInput.gift !== undefined && checkoutInput.gift !== true) return orderAdapterError(400, 'VALIDATION_FAILED', 'Gift intent must be explicitly true')
     if (checkoutInput.gift === true && checkoutInput.couponCode !== undefined) return orderAdapterError(400, 'VALIDATION_FAILED', 'Gift orders cannot use coupons')
     if (checkoutInput.couponCode !== undefined && (typeof checkoutInput.couponCode !== 'string' || !/^LR[A-F0-9]{48}$/.test(checkoutInput.couponCode))) return orderAdapterError(400, 'VALIDATION_FAILED', 'Coupon code is invalid')
+    const buyerMarketCode = validateBuyerMarketCode(checkoutInput.buyerMarketCode)
+    if (!buyerMarketCode || !Array.isArray(checkoutInput.items)) {
+      return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid buyer billing country/region and order items are required')
+    }
     const groupItems = checkoutInput.items.filter((item) =>
       item !== null && typeof item === 'object' && !Array.isArray(item) &&
       Object.hasOwn(item as Record<string, unknown>, 'groupWorkspaceId'),
@@ -56,10 +60,6 @@ export async function POST(request: Request): Promise<Response> {
       }
       const groupAuthorization = await authorizeGroupWorkspacePurchase(request, groupItems[0]!.groupWorkspaceId as string)
       if (groupAuthorization) return groupAuthorization
-    }
-    const buyerMarketCode = validateBuyerMarketCode(checkoutInput.buyerMarketCode)
-    if (!buyerMarketCode || !Array.isArray(checkoutInput.items)) {
-      return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid buyer billing country/region and order items are required')
     }
     const containsSingleArticleOffer = checkoutInput.items.some((item) =>
       item !== null && typeof item === 'object' && !Array.isArray(item) &&
