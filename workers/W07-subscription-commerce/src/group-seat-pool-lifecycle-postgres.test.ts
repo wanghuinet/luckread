@@ -19,11 +19,11 @@ function fixture(handler: (sql: string, values: unknown[]) => Record<string, unk
 
 describe('W07 paid group-seat expiry lifecycle', () => {
   it('expires the pool, revokes all remaining slots, and expires each exact GROUP_SEAT grant atomically', async () => {
-    const sourceId = await deriveGroupSeatGrantSourceId('pool_1:1', 'membership_1')
+    const sourceId = await deriveGroupSeatGrantSourceId('pool_1:1', 'membership_1', 2)
     const f = fixture(sql => {
       if (sql.includes('FROM group_seat_pools WHERE state')) return [{ pool_id: 'pool_1', expires_at: input.now }]
       if (sql.includes('FROM group_seat_slots') && sql.includes("state='ASSIGNED'")) {
-        return [{ seat_id: 'pool_1:1', w08_membership_id: 'membership_1', beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
+        return [{ seat_id: 'pool_1:1', w08_membership_id: 'membership_1', version: 2, beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
       }
       if (sql.includes('FROM membership_entitlement_grants')) {
         return [{ grant_id: 'grant_1', beneficiary_id: 'user_1', source_type: 'GROUP_SEAT',
@@ -57,7 +57,7 @@ describe('W07 paid group-seat expiry lifecycle', () => {
     const f = fixture(sql => {
       if (sql.includes('FROM group_seat_pools WHERE state')) return [{ pool_id: 'pool_1', expires_at: input.now }]
       if (sql.includes('FROM group_seat_slots') && sql.includes("state='ASSIGNED'")) {
-        return [{ seat_id: 'pool_1:1', w08_membership_id: 'membership_1', beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
+        return [{ seat_id: 'pool_1:1', w08_membership_id: 'membership_1', version: 2, beneficiary_user_id: 'user_1', entitlement_grant_id: 'grant_1' }]
       }
       if (sql.includes('FROM membership_entitlement_grants')) {
         return [{ grant_id: 'grant_1', beneficiary_id: 'other_user', source_type: 'SUBSCRIPTION',
