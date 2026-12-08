@@ -5,6 +5,7 @@ type ExpiringPool = Readonly<{ pool_id: string; expires_at: string }>
 type AssignedSlot = Readonly<{
   seat_id: string
   w08_membership_id: string
+  version: number
   beneficiary_user_id: string
   entitlement_grant_id: string
 }>
@@ -71,7 +72,7 @@ export async function expirePaidGroupSeatPools(
     let grantsExpired = 0
     for (const seatPool of due.rows) {
       const assigned = await client.query<AssignedSlot>(
-        "SELECT seat_id, w08_membership_id, beneficiary_user_id, entitlement_grant_id FROM group_seat_slots " +
+        "SELECT seat_id, w08_membership_id, version, beneficiary_user_id, entitlement_grant_id FROM group_seat_slots " +
         "WHERE pool_id=$1 AND state='ASSIGNED' ORDER BY slot_number ASC FOR UPDATE",
         [seatPool.pool_id],
       )
@@ -85,7 +86,7 @@ export async function expirePaidGroupSeatPools(
           [seat.entitlement_grant_id],
         )
         const grant = found.rows[0]
-        const expectedSourceId = await deriveGroupSeatGrantSourceId(seat.seat_id, seat.w08_membership_id)
+        const expectedSourceId = await deriveGroupSeatGrantSourceId(seat.seat_id, seat.w08_membership_id, seat.version)
         if (!grant || grant.grant_id !== seat.entitlement_grant_id ||
             grant.beneficiary_id !== seat.beneficiary_user_id ||
             grant.source_type !== 'GROUP_SEAT' || grant.source_id !== expectedSourceId) {
@@ -94,7 +95,7 @@ export async function expirePaidGroupSeatPools(
         if (['PENDING', 'ACTIVE', 'SUSPENDED'].includes(grant.status)) {
           const reason = 'group seat pool expired'
           const correlationId = 'group-seat-pool:' + seatPool.pool_id
-          const idempotencyKey = 'group-seat-expired:' + seat.seat_id
+          const idempotencyKey = 'group-seat-expired:' + await sha256([seat.seat_id,seat.version])
           const fingerprint = await sha256([grant.grant_id, grant.version, 'EXPIRED', reason, null, correlationId])
           const changed = await client.query<{ grant_id: string }>(
             "UPDATE membership_entitlement_grants SET status='EXPIRED', revoke_reason=NULL, " +
