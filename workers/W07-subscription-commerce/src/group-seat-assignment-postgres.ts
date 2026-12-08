@@ -120,7 +120,7 @@ export async function assignPaidGroupSeat(
       const g = grant.rows[0]
       const expectedSourceId = await deriveGroupSeatGrantSourceId(row.seat_id,input.membershipId,slotVersion(row.version))
       if (prior.rows.length !== 1 || row.group_workspace_id !== input.groupWorkspaceId ||
-          row.beneficiary_user_id !== input.beneficiaryUserId || row.pool_state !== 'ACTIVE' || Date.parse(row.expires_at) <= Date.parse(input.now) || !g || g.status !== 'ACTIVE' ||
+          row.beneficiary_user_id !== input.beneficiaryUserId || row.pool_state !== 'ACTIVE' || Date.parse(row.effective_at) > Date.parse(input.now) || Date.parse(row.expires_at) <= Date.parse(input.now) || !g || g.status !== 'ACTIVE' ||
           g.source_type !== 'GROUP_SEAT' || g.source_id !== expectedSourceId ||
           g.beneficiary_id !== input.beneficiaryUserId || g.owner_id !== row.creator_id ||
           g.entitlement_key !== 'creator.membership' || g.resource_scope_type !== 'CREATOR' ||
@@ -242,10 +242,17 @@ export async function reclaimPaidGroupSeat(
       "VALUES ($1,$2,$3,'ACTIVE','REVOKED',$4,$5,$6,$7,$8,$9::timestamptz)",
       ['gev_'+crypto.randomUUID(),grant.grant_id,grant.version+1,input.actorUserId,revokeReason,grantKey,fingerprint,input.correlationId,input.now],
     )
-    const slotUpdate = await client.query(
-      "UPDATE group_seat_slots SET state='AVAILABLE',w08_membership_id=NULL,beneficiary_user_id=NULL,entitlement_grant_id=NULL,assigned_at=NULL,revoked_at=NULL,version=version+1,updated_at=$1::timestamptz WHERE seat_id=$2 AND state='ASSIGNED' AND version=$3",
-      [input.now,seat.seat_id,seat.version],
-    )
+    const poolCanReuse = seat.pool_state !== 'EXPIRED' && seat.pool_state !== 'REFUNDED' &&
+      Date.parse(seat.expires_at) > Date.parse(input.now)
+    const slotUpdate = poolCanReuse
+      ? await client.query(
+          "UPDATE group_seat_slots SET state='AVAILABLE',w08_membership_id=NULL,beneficiary_user_id=NULL,entitlement_grant_id=NULL,assigned_at=NULL,revoked_at=NULL,version=version+1,updated_at=$1::timestamptz WHERE seat_id=$2 AND state='ASSIGNED' AND version=$3",
+          [input.now,seat.seat_id,seat.version],
+        )
+      : await client.query(
+          "UPDATE group_seat_slots SET state='REVOKED',w08_membership_id=NULL,revoked_at=$1::timestamptz,version=version+1,updated_at=$1::timestamptz WHERE seat_id=$2 AND state='ASSIGNED' AND version=$3",
+          [input.now,seat.seat_id,seat.version],
+        )
     if (slotUpdate.rowCount !== 1) throw new GroupSeatAssignmentError('CONFLICT',409)
     await client.query(
       'INSERT INTO group_seat_pool_events (event_id,pool_id,seat_id,event_type,actor_id,beneficiary_user_id,idempotency_key,payload_json,created_at) ' +
