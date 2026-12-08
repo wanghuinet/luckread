@@ -194,7 +194,7 @@ const checkedMultiply = (left: number, right: number): number => {
 
 // Every admitted itemRef is at most 255 UTF-16 code units; JSON escaping can
 // expand a code unit to six ASCII bytes. Include bounded per-item JSON syntax.
-const MAX_ORDER_CANONICAL_REQUEST_BYTES = MAX_ORDER_ITEMS * (MAX_ORDER_ITEM_REF_LENGTH * 6 + 64) + 256;
+const MAX_ORDER_CANONICAL_REQUEST_BYTES = MAX_ORDER_ITEMS * (MAX_ORDER_ITEM_REF_LENGTH * 6 + 256 * 6 + 112) + 256;
 
 const canonicalRequestPayload = (request: CreateCommerceOrderRequest) => ({
   ...(request.couponCode === undefined ? {} : { couponCode: request.couponCode }),
@@ -202,7 +202,12 @@ const canonicalRequestPayload = (request: CreateCommerceOrderRequest) => ({
   // Item order has no business meaning in this API; sort the closed DTO
   // deterministically so retries for the same basket share one fingerprint.
   items: request.items
-    .map(({ itemRef, quantity }) => ({ itemRef, quantity }))
+    .map(({ itemRef, quantity, selectedAmountMinor, groupWorkspaceId }) => ({
+      itemRef,
+      quantity,
+      ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
+      ...(groupWorkspaceId === undefined ? {} : { groupWorkspaceId }),
+    }))
     .sort((left, right) => left.itemRef < right.itemRef ? -1 : left.itemRef > right.itemRef ? 1 : 0),
 });
 
