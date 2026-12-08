@@ -251,7 +251,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
           principal,
           pathname: '/internal/group-seat-pools/w01/assign',
           body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId, beneficiaryUserId: target.subjectId },
-          idempotencyKey: 'group-seat-assign:' + idempotencyKey,
+          idempotencyKey: 'group-seat-assign:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
         })
         if (!assigned.ok) return assigned
         // Close the cross-worker race with a concurrent member removal: if W08
@@ -266,7 +266,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
             principal,
             pathname: '/internal/group-seat-pools/w01/reclaim',
             body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId },
-            idempotencyKey: 'group-seat-reclaim:' + idempotencyKey,
+            idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
           })
           if (!reclaimed.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Paid Group Workspace seat could not be safely reclaimed')
           return confirmedMembers instanceof Response
