@@ -249,6 +249,30 @@ export async function callW06SubscriptionPlanChangeRequestAudit(input: {
   })
 }
 
+/** Durable request-intent audit for W01-orchestrated Group Workspace mutations. */
+export async function callW06GroupWorkspaceOperationRequestAudit(input: {
+  request: Request
+  principal: ContentPrincipal
+  body: {
+    eventId: string
+    operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE'
+    organizationId: string | null
+    invitationId: string | null
+    inviteeSubjectId: string | null
+    invitationTokenDigest: string | null
+    role: 'admin' | 'member' | null
+    idempotencyKey: string
+  }
+}): Promise<Response> {
+  return callW06Moderation({
+    request: input.request,
+    pathname: '/internal/audit-events/group-workspace-operation-requested',
+    method: 'POST',
+    principal: input.principal,
+    body: input.body,
+  })
+}
+
 /** Dedicated durable audit path for a validated, newly created W07 Order DTO. */
 export async function callW06CommerceOrderAudit(input: {
   request: Request

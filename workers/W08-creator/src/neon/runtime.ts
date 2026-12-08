@@ -2,6 +2,7 @@ import { Pool } from 'pg'
 
 import { createPostgresW08CreatorStore, type W08CreatorStore } from '../creator-store.js'
 import { createW08GroupWorkspaceStore, type W08GroupWorkspaceStore } from '../group-workspace-store.js'
+import { createW08GroupWorkspaceInvitationStore, type W08GroupWorkspaceInvitationStore } from '../group-workspace-invitation-store.js'
 
 /** W08 database provider is PostgreSQL only. */
 export type W08DatabaseDriver = 'neon'
@@ -14,6 +15,7 @@ export type W08RuntimeEnv = Readonly<{
 const pools = new WeakMap<object, Pool>()
 const stores = new WeakMap<object, W08CreatorStore>()
 const groupWorkspaceStores = new WeakMap<object, W08GroupWorkspaceStore>()
+const groupWorkspaceInvitationStores = new WeakMap<object, W08GroupWorkspaceInvitationStore>()
 
 /** W08 production and runtime are Neon-only; legacy D1 driver selection is rejected. */
 export function resolveW08DatabaseDriver(env: W08RuntimeEnv): W08DatabaseDriver {
@@ -99,4 +101,16 @@ export function getW08GroupWorkspaceStore(env: W08RuntimeEnv): W08GroupWorkspace
   const store = createW08GroupWorkspaceStore(getW08PostgresPool(env))
   groupWorkspaceStores.set(binding, store)
   return store
+}
+
+/** Invitation lifecycle shares the W08-owned Neon PostgreSQL pool. */
+export function getW08GroupWorkspaceInvitationStore(env: W08RuntimeEnv): W08GroupWorkspaceInvitationStore {
+ resolveW08DatabaseDriver(env)
+ const binding = env.HYPERDRIVE
+ if (!binding || typeof binding !== 'object') throw new Error('W08_HYPERDRIVE_BINDING_REQUIRED')
+ const cached = groupWorkspaceInvitationStores.get(binding)
+ if (cached) return cached
+ const store = createW08GroupWorkspaceInvitationStore(getW08PostgresPool(env))
+ groupWorkspaceInvitationStores.set(binding, store)
+ return store
 }

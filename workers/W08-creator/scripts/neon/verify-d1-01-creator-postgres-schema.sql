@@ -9,6 +9,7 @@ DECLARE
     'creator_applications',
     'creator_authorization_audit',
     'creators',
+    'group_workspace_invitations',
     'organization_memberships',
     'organizations'
   ];
@@ -70,6 +71,7 @@ DECLARE
     'creator_applications',
     'creator_authorization_audit',
     'creators',
+    'group_workspace_invitations',
     'organization_memberships',
     'organizations',
     'neon_schema_migration_ledger'
@@ -90,7 +92,7 @@ BEGIN
       AND table_type = 'BASE TABLE'
       AND table_name = ANY(expected_tables);
   IF actual_names IS DISTINCT FROM expected_tables THEN
-    RAISE EXCEPTION 'W08 expected exactly its five owner tables; found %', actual_names;
+    RAISE EXCEPTION 'W08 expected exactly its six owner tables; found %', actual_names;
   END IF;
 
   SELECT array_agg(table_name ORDER BY table_name) INTO unexpected_tables
@@ -112,7 +114,9 @@ BEGIN
      OR (SELECT COUNT(*) FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = 'organizations') <> 9
      OR (SELECT COUNT(*) FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'organization_memberships') <> 10 THEN
+      WHERE table_schema = 'public' AND table_name = 'organization_memberships') <> 10
+     OR (SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'group_workspace_invitations') <> 15 THEN
     RAISE EXCEPTION 'W08 exact table column counts drifted';
   END IF;
 
@@ -154,14 +158,28 @@ BEGIN
     RAISE EXCEPTION 'creator_authorization_audit field contract drift: %', actual_names;
   END IF;
 
+  expected_names := ARRAY[
+    'accepted_at', 'created_at', 'expires_at', 'idempotency_key', 'invitation_id',
+    'invited_by_subject_id', 'invitee_subject_id', 'membership_id', 'organization_id',
+    'revoked_at', 'role', 'status', 'token_digest', 'updated_at', 'version'
+  ];
+  SELECT array_agg(column_name ORDER BY column_name)
+    INTO actual_names
+    FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'group_workspace_invitations';
+  IF actual_names IS DISTINCT FROM expected_names THEN
+    RAISE EXCEPTION 'group_workspace_invitations field contract drift: %', actual_names;
+  END IF;
+
   IF (SELECT COUNT(*) FROM information_schema.columns
       WHERE table_schema = 'public' AND data_type = 'timestamp with time zone'
         AND (
           (table_name = 'creator_applications' AND column_name IN ('created_at', 'updated_at', 'decided_at'))
           OR (table_name = 'creators' AND column_name IN ('created_at', 'updated_at'))
           OR (table_name = 'creator_authorization_audit' AND column_name = 'occurred_at')
-        )) <> 6 THEN
-    RAISE EXCEPTION 'All six D1 UTC timestamp fields must map to PostgreSQL TIMESTAMPTZ';
+          OR (table_name = 'group_workspace_invitations' AND column_name IN ('created_at','updated_at','expires_at','accepted_at','revoked_at'))
+        )) <> 11 THEN
+    RAISE EXCEPTION 'All eleven D1 UTC timestamp fields must map to PostgreSQL TIMESTAMPTZ';
   END IF;
 
   IF (SELECT data_type FROM information_schema.columns
@@ -195,6 +213,9 @@ BEGIN
         'creators_status_idx',
         'creator_authorization_audit_subject_time_idx',
         'creator_authorization_audit_resource_time_idx',
+        'group_workspace_invitation_pending_invitee_unique',
+        'group_workspace_invitation_org_status_created_idx',
+        'group_workspace_invitation_expiry_idx',
         'organizations_creator_idempotency_unique',
         'organizations_type_status_created_idx',
         'organization_memberships_current_subject_unique',
@@ -207,6 +228,9 @@ BEGIN
     'creator_authorization_audit_resource_time_idx',
     'creator_authorization_audit_subject_time_idx',
     'creators_status_idx',
+    'group_workspace_invitation_expiry_idx',
+    'group_workspace_invitation_org_status_created_idx',
+    'group_workspace_invitation_pending_invitee_unique',
     'organization_memberships_current_subject_unique',
     'organization_memberships_org_status_role_idx',
     'organization_memberships_subject_status_idx',
@@ -223,13 +247,16 @@ BEGIN
         'creators_status_idx',
         'creator_authorization_audit_subject_time_idx',
         'creator_authorization_audit_resource_time_idx',
+        'group_workspace_invitation_pending_invitee_unique',
+        'group_workspace_invitation_org_status_created_idx',
+        'group_workspace_invitation_expiry_idx',
         'organizations_creator_idempotency_unique',
         'organizations_type_status_created_idx',
         'organization_memberships_current_subject_unique',
         'organization_memberships_subject_status_idx',
         'organization_memberships_org_status_role_idx'
-      )) <> 10 THEN
-    RAISE EXCEPTION 'W08 must have exactly ten explicit source indexes';
+      )) <> 13 THEN
+    RAISE EXCEPTION 'W08 must have exactly thirteen explicit source indexes';
   END IF;
 
   IF (SELECT COUNT(*) FROM pg_constraint
@@ -238,7 +265,8 @@ BEGIN
         'creators'::regclass,
         'creator_authorization_audit'::regclass,
         'organizations'::regclass,
-        'organization_memberships'::regclass
+        'organization_memberships'::regclass,
+        'group_workspace_invitations'::regclass
       ) AND contype = 'f') <> 0 THEN
     RAISE EXCEPTION 'W08 creator schema must not introduce cross-domain foreign keys';
   END IF;
@@ -261,7 +289,11 @@ BEGIN
      OR (SELECT COUNT(*) FROM pg_constraint
       WHERE conrelid = 'creators'::regclass AND contype = 'u') <> 2
      OR (SELECT COUNT(*) FROM pg_constraint
-      WHERE conrelid = 'creator_authorization_audit'::regclass AND contype = 'u') <> 1 THEN
+      WHERE conrelid = 'creator_authorization_audit'::regclass AND contype = 'u') <> 1
+     OR (SELECT COUNT(*) FROM pg_constraint
+      WHERE conrelid = 'group_workspace_invitations'::regclass AND contype = 'p') <> 1
+     OR (SELECT COUNT(*) FROM pg_constraint
+      WHERE conrelid = 'group_workspace_invitations'::regclass AND contype = 'u') <> 3 THEN
     RAISE EXCEPTION 'W08 primary/unique constraint count drifted';
   END IF;
 

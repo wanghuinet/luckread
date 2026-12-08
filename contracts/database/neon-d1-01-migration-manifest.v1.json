@@ -571,6 +571,29 @@
       }
     },
     {
+      "order": 620,
+      "ownerWorker": "W08",
+      "migrationId": "D1-01-W08-GROUP-WORKSPACE-INVITATIONS-0003",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W08-creator/src/neon-postgres-migrations/0003_group_workspace_invitations.sql"
+      ],
+      "sourcePaths": [
+        "workers/W08-creator/src/group-workspace-invitation-store.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.test.ts",
+        "workers/W08-creator/src/neon-postgres-migrations/0003_group_workspace_invitations.sql"
+      ],
+      "dependsOn": [
+        "D1-01-W08-GROUP-WORKSPACE-0002"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W08-creator",
+        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
+      }
+    },
+    {
       "order": 700,
       "ownerWorker": "W01",
       "migrationId": "D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001",

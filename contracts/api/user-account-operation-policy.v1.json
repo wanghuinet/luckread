@@ -7,37 +7,38 @@
   "greenRule": "User and Account operations are production-green only when identity, account-state, subject, scope, resource, cache, abuse, state-machine, mapping, integration and security evidence all pass.",
   "operations": [
     {
-      "operationId": "getMe",
-      "method": "GET",
-      "path": "/users/me",
+      "operationId": "acceptGroupWorkspaceInvitation",
+      "method": "POST",
+      "path": "/group-workspaces/invitations/accept",
       "visibility": "public_authenticated",
-      "capability": "self_profile_read",
+      "capability": "group_workspace_invitation_accept_self",
       "status": "CONTRACTED_PARTIAL",
       "authorization": {
         "required": true,
-        "permission": "user.read.self",
-        "scope": "self"
+        "permission": "organization.invitation.accept.self",
+        "scope": "authenticated_invitee_self",
+        "authority": "contracts/authz/permissions.json and invitation.invitee_subject_id"
       },
       "resource": {
-        "class": "BOUNDED_READ",
-        "d1ReadMax": 1,
-        "d1WriteMax": 0,
-        "d1ReadRowsMax": 8,
-        "d1WriteRowsMax": 0,
-        "rpcMax": 0
+        "class": "STATE_MACHINE_TRANSITION",
+        "d1ReadMax": 3,
+        "d1WriteMax": 2,
+        "d1ReadRowsMax": 2,
+        "d1WriteRowsMax": 2,
+        "rpcMax": 2
       },
       "cache": {
-        "mode": "PRIVATE_NO_SHARED_CACHE",
+        "mode": "NO_STORE",
         "shared": false,
-        "authorizationBoundary": true,
-        "staleRevocationMayNotOverride": true
+        "authorizationBoundary": true
       },
       "retry": {
         "maxAttempts": 1,
-        "clientRetrySafe": true
+        "clientRetrySafe": true,
+        "requiresIdempotency": true
       },
       "event": {
-        "syncConsumersMax": 0,
+        "syncConsumersMax": 1,
         "asyncEventsMax": 0,
         "fanoutMax": 0
       },
@@ -48,28 +49,34 @@
         "required": true,
         "scopes": [
           "account",
+          "device",
           "endpoint",
           "global"
         ],
         "actions": [
           "ALLOW",
           "THROTTLE",
+          "CHALLENGE",
           "BLOCK"
         ]
       },
       "idempotency": {
-        "required": false
+        "required": true,
+        "key": "Idempotency-Key",
+        "semantic": "same invitee can safely retry the same token; membership activation happens once"
       },
       "security": [
-        "self_only",
-        "suspended_account_denied_when_policy_requires",
-        "credential_secrets_excluded"
+        "authenticated_subject_must_equal_invitee_subject",
+        "single_use_token_digest",
+        "expiry_and_revocation_checked_under_transaction_lock",
+        "membership_insert_and_invite_consume_atomic",
+        "durable_audit_intent_before_mutation"
       ],
       "evidence": {
         "openapi": "PASS",
         "permission": "PASS",
         "state": "PASS",
-        "resource": "PASS",
+        "resource": "MISSING",
         "cache": "PASS",
         "antiAbuse": "MISSING",
         "integration": "MISSING",
@@ -77,27 +84,29 @@
       }
     },
     {
-      "operationId": "updateMe",
-      "method": "PATCH",
-      "path": "/users/me",
+      "operationId": "cancelAccountDeletion",
+      "method": "POST",
+      "path": "/account/deletion/cancel",
       "visibility": "public_authenticated",
-      "capability": "self_profile_update",
-      "status": "CONTRACTED_PARTIAL",
+      "capability": "account_deletion_cancel",
+      "status": "MISSING",
       "authorization": {
         "required": true,
-        "permission": "user.update.self",
-        "scope": "self"
+        "permission": "per_transition_from_account_state_machine",
+        "scope": "self",
+        "authority": "contracts/state-machines/account.json",
+        "enforcement": "W02 authorizeAccountStateTransition"
       },
       "resource": {
         "class": "SINGLE_AUTHORITATIVE_WRITE",
         "d1ReadMax": 1,
         "d1WriteMax": 1,
-        "d1ReadRowsMax": 4,
+        "d1ReadRowsMax": 2,
         "d1WriteRowsMax": 2,
         "rpcMax": 0
       },
       "cache": {
-        "mode": "PRIVATE_INVALIDATE",
+        "mode": "NO_STORE",
         "shared": false,
         "authorizationBoundary": true
       },
@@ -113,113 +122,29 @@
       },
       "queue": {
         "enqueueMax": 1,
-        "taskType": "profile_projection_or_search_update"
+        "taskType": "account_deletion_cancel"
       },
       "antiAbuse": {
         "required": true,
         "scopes": [
           "account",
+          "identity",
           "device",
-          "endpoint",
-          "global"
+          "endpoint"
         ],
         "actions": [
           "ALLOW",
-          "THROTTLE",
-          "CHALLENGE",
-          "BLOCK",
-          "REVIEW"
-        ]
-      },
-      "idempotency": {
-        "required": true,
-        "key": "Idempotency-Key",
-        "semantic": "same mutation cannot be applied twice"
-      },
-      "security": [
-        "server_owned_identity_fields",
-        "mass_assignment_denied",
-        "immutable_security_fields",
-        "optimistic_concurrency",
-        "audit_sensitive_changes"
-      ],
-      "evidence": {
-        "openapi": "PASS",
-        "permission": "PASS",
-        "state": "PASS",
-        "resource": "PASS",
-        "cache": "MISSING",
-        "antiAbuse": "MISSING",
-        "integration": "MISSING",
-        "securityE2E": "MISSING"
-      }
-    },
-    {
-      "operationId": "getUserProfile",
-      "method": "GET",
-      "path": "/users/{userId}",
-      "visibility": "public",
-      "capability": "public_profile_read",
-      "status": "MISSING",
-      "authorization": {
-        "required": false,
-        "permission": "user.read.public",
-        "scope": "resource"
-      },
-      "resource": {
-        "class": "CACHE_FIRST_BOUNDED_READ",
-        "d1ReadMax": 1,
-        "d1WriteMax": 0,
-        "d1ReadRowsMax": 8,
-        "d1WriteRowsMax": 0,
-        "rpcMax": 0
-      },
-      "cache": {
-        "mode": "PUBLIC_EDGE_CACHE",
-        "shared": true,
-        "authorizationBoundary": false,
-        "ttlRequired": true,
-        "cacheKeyIncludes": [
-          "userId",
-          "locale",
-          "representationVersion"
-        ]
-      },
-      "retry": {
-        "maxAttempts": 1,
-        "clientRetrySafe": true
-      },
-      "event": {
-        "syncConsumersMax": 0,
-        "asyncEventsMax": 0,
-        "fanoutMax": 0
-      },
-      "queue": {
-        "enqueueMax": 0
-      },
-      "antiAbuse": {
-        "required": true,
-        "scopes": [
-          "ip",
-          "device",
-          "endpoint",
-          "global"
-        ],
-        "actions": [
-          "ALLOW",
-          "THROTTLE",
           "CHALLENGE",
           "BLOCK"
         ]
       },
       "idempotency": {
-        "required": false
+        "required": true
       },
       "security": [
-        "private_fields_never_projected",
-        "blocked_profile_policy",
-        "deleted_account_projection_policy",
-        "no_cross_tenant_private_data"
+        "reauthentication_required",
+        "only_before_irreversible_state",
+        "audit_required"
       ],
       "evidence": {
         "openapi": "MISSING",
@@ -304,6 +229,378 @@
       }
     },
     {
+      "operationId": "createGroupWorkspace",
+      "method": "POST",
+      "path": "/group-workspaces",
+      "visibility": "public_authenticated",
+      "capability": "group_workspace_create",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "organization.group_workspace.create",
+        "scope": "own",
+        "authority": "contracts/authz/permissions.json"
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 2,
+        "d1WriteMax": 2,
+        "d1ReadRowsMax": 2,
+        "d1WriteRowsMax": 2,
+        "rpcMax": 2
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true,
+        "requiresIdempotency": true
+      },
+      "event": {
+        "syncConsumersMax": 1,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": true,
+        "key": "Idempotency-Key",
+        "semantic": "same workspace create request and owner cannot create duplicate workspaces"
+      },
+      "security": [
+        "local_owner_membership_only",
+        "must_not_create_w02_global_role",
+        "group_workspace_is_not_a_legal_enterprise_entity",
+        "no_wallet_or_creator_settlement_side_effect",
+        "durable_audit_intent_before_mutation"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "MISSING",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "createGroupWorkspaceInvitation",
+      "method": "POST",
+      "path": "/group-workspaces/{organizationId}/invitations",
+      "visibility": "public_authenticated",
+      "capability": "group_workspace_invitation_create",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "organization.member.manage",
+        "scope": "exact_organization",
+        "additionalPermission": "organization.role.manage when requested role is admin",
+        "authority": "contracts/authz/permissions.json and W08 transaction role recheck"
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 5,
+        "d1WriteMax": 2,
+        "d1ReadRowsMax": 2,
+        "d1WriteRowsMax": 2,
+        "rpcMax": 2
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true,
+        "requiresIdempotency": true
+      },
+      "event": {
+        "syncConsumersMax": 1,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "organization",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK",
+          "REVIEW"
+        ]
+      },
+      "idempotency": {
+        "required": true,
+        "key": "Idempotency-Key",
+        "semantic": "same organization/inviter/key returns the same invite; raw token is not replayed"
+      },
+      "security": [
+        "exact_organization_scope",
+        "owner_only_admin_role_assignment",
+        "admin_may_invite_member_only",
+        "token_digest_only_at_rest",
+        "raw_token_disclosed_once",
+        "pending_invitee_unique_per_organization",
+        "durable_audit_intent_before_mutation"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "MISSING",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "exportMyAccountData",
+      "method": "POST",
+      "path": "/account/data-export",
+      "visibility": "public_authenticated",
+      "capability": "account_data_export",
+      "status": "MISSING",
+      "authorization": {
+        "required": true,
+        "permission": "account.export.self",
+        "scope": "self"
+      },
+      "resource": {
+        "class": "ASYNC_JOB",
+        "d1ReadMax": 1,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 100,
+        "d1WriteRowsMax": 4,
+        "rpcMax": 1
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true,
+        "requiresIdempotency": true
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 1,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 1,
+        "taskType": "account_export"
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "identity",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "CHALLENGE",
+          "REVIEW",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": true
+      },
+      "security": [
+        "self_scope_only",
+        "signed_expiring_download",
+        "no_cross_account_export",
+        "export_audit_required",
+        "bounded_export_size"
+      ],
+      "evidence": {
+        "openapi": "MISSING",
+        "permission": "MISSING",
+        "state": "MISSING",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "getAccountPreferences",
+      "method": "GET",
+      "path": "/account/preferences",
+      "visibility": "public_authenticated",
+      "capability": "account_preferences_read",
+      "status": "MISSING",
+      "authorization": {
+        "required": true,
+        "permission": "user.read.self",
+        "scope": "self"
+      },
+      "resource": {
+        "class": "BOUNDED_READ",
+        "d1ReadMax": 1,
+        "d1WriteMax": 0,
+        "d1ReadRowsMax": 32,
+        "d1WriteRowsMax": 0,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "PRIVATE_NO_SHARED_CACHE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "endpoint"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": false
+      },
+      "security": [
+        "self_scope_only",
+        "sensitive_preferences_filtered"
+      ],
+      "evidence": {
+        "openapi": "MISSING",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "getMe",
+      "method": "GET",
+      "path": "/users/me",
+      "visibility": "public_authenticated",
+      "capability": "self_profile_read",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "user.read.self",
+        "scope": "self"
+      },
+      "resource": {
+        "class": "BOUNDED_READ",
+        "d1ReadMax": 1,
+        "d1WriteMax": 0,
+        "d1ReadRowsMax": 8,
+        "d1WriteRowsMax": 0,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "PRIVATE_NO_SHARED_CACHE",
+        "shared": false,
+        "authorizationBoundary": true,
+        "staleRevocationMayNotOverride": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": false
+      },
+      "security": [
+        "self_only",
+        "suspended_account_denied_when_policy_requires",
+        "credential_secrets_excluded"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
       "operationId": "getMyUsername",
       "method": "GET",
       "path": "/users/me/username",
@@ -369,6 +666,467 @@
         "state": "PASS",
         "resource": "PASS",
         "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "getUserProfile",
+      "method": "GET",
+      "path": "/users/{userId}",
+      "visibility": "public",
+      "capability": "public_profile_read",
+      "status": "MISSING",
+      "authorization": {
+        "required": false,
+        "permission": "user.read.public",
+        "scope": "resource"
+      },
+      "resource": {
+        "class": "CACHE_FIRST_BOUNDED_READ",
+        "d1ReadMax": 1,
+        "d1WriteMax": 0,
+        "d1ReadRowsMax": 8,
+        "d1WriteRowsMax": 0,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "PUBLIC_EDGE_CACHE",
+        "shared": true,
+        "authorizationBoundary": false,
+        "ttlRequired": true,
+        "cacheKeyIncludes": [
+          "userId",
+          "locale",
+          "representationVersion"
+        ]
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "ip",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": false
+      },
+      "security": [
+        "private_fields_never_projected",
+        "blocked_profile_policy",
+        "deleted_account_projection_policy",
+        "no_cross_tenant_private_data"
+      ],
+      "evidence": {
+        "openapi": "MISSING",
+        "permission": "MISSING",
+        "state": "MISSING",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "requestAccountDeletion",
+      "method": "POST",
+      "path": "/account/deletion",
+      "visibility": "public_authenticated",
+      "capability": "account_deletion_request",
+      "status": "MISSING",
+      "authorization": {
+        "required": true,
+        "permission": "per_transition_from_account_state_machine",
+        "scope": "self",
+        "authority": "contracts/state-machines/account.json",
+        "enforcement": "W02 authorizeAccountStateTransition"
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 1,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 2,
+        "d1WriteRowsMax": 2,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true,
+        "requiresIdempotency": true
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 1,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 1,
+        "taskType": "account_deletion_workflow"
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "identity",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "CHALLENGE",
+          "REVIEW",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": true
+      },
+      "security": [
+        "reauthentication_required",
+        "state_machine_required",
+        "grace_period_required",
+        "cancel_window_required",
+        "audit_required",
+        "retention_policy_required"
+      ],
+      "evidence": {
+        "openapi": "MISSING",
+        "permission": "MISSING",
+        "state": "MISSING",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "revokeGroupWorkspaceInvitation",
+      "method": "DELETE",
+      "path": "/group-workspaces/{organizationId}/invitations/{invitationId}",
+      "visibility": "public_authenticated",
+      "capability": "group_workspace_invitation_revoke",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "organization.invitation.revoke",
+        "scope": "exact_organization_owner_or_admin",
+        "authority": "contracts/authz/permissions.json and W08 transaction role recheck"
+      },
+      "resource": {
+        "class": "STATE_MACHINE_TRANSITION",
+        "d1ReadMax": 3,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 2,
+        "d1WriteRowsMax": 1,
+        "rpcMax": 2
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true
+      },
+      "event": {
+        "syncConsumersMax": 1,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "organization",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": false,
+        "semantic": "If-Match invitation version and terminal-state replay make exact revocation retry safe"
+      },
+      "security": [
+        "exact_organization_scope",
+        "if_match_required",
+        "owner_or_admin_current_membership_required",
+        "pending_invitation_only",
+        "durable_audit_intent_before_mutation"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "MISSING",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "transitionAccountState",
+      "method": "POST",
+      "path": "/users/{userId}/account-state",
+      "visibility": "authenticated_governance",
+      "capability": "account_state_transition",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "per_transition_from_account_state_machine",
+        "scope": "target_account_and_transition",
+        "authority": "contracts/state-machines/account.json",
+        "enforcement": "W02 authorizeAccountStateTransition"
+      },
+      "resource": {
+        "class": "STATE_MACHINE_TRANSITION",
+        "d1ReadMax": 3,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 64,
+        "d1WriteRowsMax": 4,
+        "rpcMax": 1
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": false,
+        "requiresIdempotency": false
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 1,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": false,
+        "semantic": "If-Match accountStateVersion prevents applying a stale repeated transition"
+      },
+      "security": [
+        "if_match_required",
+        "state_machine_transition_only",
+        "transition_specific_permission_enforced",
+        "approval_level_enforced_when_required",
+        "state_change_and_publication_journal_atomic",
+        "session_invalidation_for_terminal_security_states",
+        "audit_reason_required"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "MISSING",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "updateAccountPreferences",
+      "method": "PATCH",
+      "path": "/account/preferences",
+      "visibility": "public_authenticated",
+      "capability": "account_preferences_update",
+      "status": "MISSING",
+      "authorization": {
+        "required": true,
+        "permission": "user.update.self",
+        "scope": "self"
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 1,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 16,
+        "d1WriteRowsMax": 4,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "PRIVATE_INVALIDATE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true,
+        "requiresIdempotency": true
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 1,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 1,
+        "taskType": "preference_projection"
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "device",
+          "endpoint"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "BLOCK"
+        ]
+      },
+      "idempotency": {
+        "required": true
+      },
+      "security": [
+        "mass_assignment_denied",
+        "server_owned_fields",
+        "self_scope_only",
+        "audit_sensitive_preferences"
+      ],
+      "evidence": {
+        "openapi": "MISSING",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "MISSING",
+        "integration": "MISSING",
+        "securityE2E": "MISSING"
+      }
+    },
+    {
+      "operationId": "updateMe",
+      "method": "PATCH",
+      "path": "/users/me",
+      "visibility": "public_authenticated",
+      "capability": "self_profile_update",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "user.update.self",
+        "scope": "self"
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 1,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 4,
+        "d1WriteRowsMax": 2,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "PRIVATE_INVALIDATE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true,
+        "requiresIdempotency": true
+      },
+      "event": {
+        "syncConsumersMax": 0,
+        "asyncEventsMax": 1,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 1,
+        "taskType": "profile_projection_or_search_update"
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK",
+          "REVIEW"
+        ]
+      },
+      "idempotency": {
+        "required": true,
+        "key": "Idempotency-Key",
+        "semantic": "same mutation cannot be applied twice"
+      },
+      "security": [
+        "server_owned_identity_fields",
+        "mass_assignment_denied",
+        "immutable_security_fields",
+        "optimistic_concurrency",
+        "audit_sensitive_changes"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "PASS",
+        "cache": "MISSING",
         "antiAbuse": "MISSING",
         "integration": "MISSING",
         "securityE2E": "MISSING"
@@ -476,452 +1234,6 @@
         "previousNames": "reserved for 30 days after a successful change, then reusable",
         "reservationPolicyRef": "contracts/security/username-reservation-policy.v1.json",
         "redirect": "301 for 30 days only when at least one public post/article/video/short already exists"
-      }
-    },
-    {
-      "operationId": "getAccountPreferences",
-      "method": "GET",
-      "path": "/account/preferences",
-      "visibility": "public_authenticated",
-      "capability": "account_preferences_read",
-      "status": "MISSING",
-      "authorization": {
-        "required": true,
-        "permission": "user.read.self",
-        "scope": "self"
-      },
-      "resource": {
-        "class": "BOUNDED_READ",
-        "d1ReadMax": 1,
-        "d1WriteMax": 0,
-        "d1ReadRowsMax": 32,
-        "d1WriteRowsMax": 0,
-        "rpcMax": 0
-      },
-      "cache": {
-        "mode": "PRIVATE_NO_SHARED_CACHE",
-        "shared": false,
-        "authorizationBoundary": true
-      },
-      "retry": {
-        "maxAttempts": 1,
-        "clientRetrySafe": true
-      },
-      "event": {
-        "syncConsumersMax": 0,
-        "asyncEventsMax": 0,
-        "fanoutMax": 0
-      },
-      "queue": {
-        "enqueueMax": 0
-      },
-      "antiAbuse": {
-        "required": true,
-        "scopes": [
-          "account",
-          "endpoint"
-        ],
-        "actions": [
-          "ALLOW",
-          "THROTTLE",
-          "BLOCK"
-        ]
-      },
-      "idempotency": {
-        "required": false
-      },
-      "security": [
-        "self_scope_only",
-        "sensitive_preferences_filtered"
-      ],
-      "evidence": {
-        "openapi": "MISSING",
-        "permission": "PASS",
-        "state": "PASS",
-        "resource": "PASS",
-        "cache": "PASS",
-        "antiAbuse": "MISSING",
-        "integration": "MISSING",
-        "securityE2E": "MISSING"
-      }
-    },
-    {
-      "operationId": "updateAccountPreferences",
-      "method": "PATCH",
-      "path": "/account/preferences",
-      "visibility": "public_authenticated",
-      "capability": "account_preferences_update",
-      "status": "MISSING",
-      "authorization": {
-        "required": true,
-        "permission": "user.update.self",
-        "scope": "self"
-      },
-      "resource": {
-        "class": "SINGLE_AUTHORITATIVE_WRITE",
-        "d1ReadMax": 1,
-        "d1WriteMax": 1,
-        "d1ReadRowsMax": 16,
-        "d1WriteRowsMax": 4,
-        "rpcMax": 0
-      },
-      "cache": {
-        "mode": "PRIVATE_INVALIDATE",
-        "shared": false,
-        "authorizationBoundary": true
-      },
-      "retry": {
-        "maxAttempts": 1,
-        "clientRetrySafe": true,
-        "requiresIdempotency": true
-      },
-      "event": {
-        "syncConsumersMax": 0,
-        "asyncEventsMax": 1,
-        "fanoutMax": 0
-      },
-      "queue": {
-        "enqueueMax": 1,
-        "taskType": "preference_projection"
-      },
-      "antiAbuse": {
-        "required": true,
-        "scopes": [
-          "account",
-          "device",
-          "endpoint"
-        ],
-        "actions": [
-          "ALLOW",
-          "THROTTLE",
-          "BLOCK"
-        ]
-      },
-      "idempotency": {
-        "required": true
-      },
-      "security": [
-        "mass_assignment_denied",
-        "server_owned_fields",
-        "self_scope_only",
-        "audit_sensitive_preferences"
-      ],
-      "evidence": {
-        "openapi": "MISSING",
-        "permission": "PASS",
-        "state": "PASS",
-        "resource": "PASS",
-        "cache": "PASS",
-        "antiAbuse": "MISSING",
-        "integration": "MISSING",
-        "securityE2E": "MISSING"
-      }
-    },
-    {
-      "operationId": "requestAccountDeletion",
-      "method": "POST",
-      "path": "/account/deletion",
-      "visibility": "public_authenticated",
-      "capability": "account_deletion_request",
-      "status": "MISSING",
-      "authorization": {
-        "required": true,
-        "permission": "per_transition_from_account_state_machine",
-        "scope": "self",
-        "authority": "contracts/state-machines/account.json",
-        "enforcement": "W02 authorizeAccountStateTransition"
-      },
-      "resource": {
-        "class": "SINGLE_AUTHORITATIVE_WRITE",
-        "d1ReadMax": 1,
-        "d1WriteMax": 1,
-        "d1ReadRowsMax": 2,
-        "d1WriteRowsMax": 2,
-        "rpcMax": 0
-      },
-      "cache": {
-        "mode": "NO_STORE",
-        "shared": false,
-        "authorizationBoundary": true
-      },
-      "retry": {
-        "maxAttempts": 1,
-        "clientRetrySafe": true,
-        "requiresIdempotency": true
-      },
-      "event": {
-        "syncConsumersMax": 0,
-        "asyncEventsMax": 1,
-        "fanoutMax": 0
-      },
-      "queue": {
-        "enqueueMax": 1,
-        "taskType": "account_deletion_workflow"
-      },
-      "antiAbuse": {
-        "required": true,
-        "scopes": [
-          "account",
-          "identity",
-          "device",
-          "endpoint",
-          "global"
-        ],
-        "actions": [
-          "ALLOW",
-          "CHALLENGE",
-          "REVIEW",
-          "BLOCK"
-        ]
-      },
-      "idempotency": {
-        "required": true
-      },
-      "security": [
-        "reauthentication_required",
-        "state_machine_required",
-        "grace_period_required",
-        "cancel_window_required",
-        "audit_required",
-        "retention_policy_required"
-      ],
-      "evidence": {
-        "openapi": "MISSING",
-        "permission": "MISSING",
-        "state": "MISSING",
-        "resource": "PASS",
-        "cache": "PASS",
-        "antiAbuse": "MISSING",
-        "integration": "MISSING",
-        "securityE2E": "MISSING"
-      }
-    },
-    {
-      "operationId": "cancelAccountDeletion",
-      "method": "POST",
-      "path": "/account/deletion/cancel",
-      "visibility": "public_authenticated",
-      "capability": "account_deletion_cancel",
-      "status": "MISSING",
-      "authorization": {
-        "required": true,
-        "permission": "per_transition_from_account_state_machine",
-        "scope": "self",
-        "authority": "contracts/state-machines/account.json",
-        "enforcement": "W02 authorizeAccountStateTransition"
-      },
-      "resource": {
-        "class": "SINGLE_AUTHORITATIVE_WRITE",
-        "d1ReadMax": 1,
-        "d1WriteMax": 1,
-        "d1ReadRowsMax": 2,
-        "d1WriteRowsMax": 2,
-        "rpcMax": 0
-      },
-      "cache": {
-        "mode": "NO_STORE",
-        "shared": false,
-        "authorizationBoundary": true
-      },
-      "retry": {
-        "maxAttempts": 1,
-        "clientRetrySafe": true,
-        "requiresIdempotency": true
-      },
-      "event": {
-        "syncConsumersMax": 0,
-        "asyncEventsMax": 1,
-        "fanoutMax": 0
-      },
-      "queue": {
-        "enqueueMax": 1,
-        "taskType": "account_deletion_cancel"
-      },
-      "antiAbuse": {
-        "required": true,
-        "scopes": [
-          "account",
-          "identity",
-          "device",
-          "endpoint"
-        ],
-        "actions": [
-          "ALLOW",
-          "CHALLENGE",
-          "BLOCK"
-        ]
-      },
-      "idempotency": {
-        "required": true
-      },
-      "security": [
-        "reauthentication_required",
-        "only_before_irreversible_state",
-        "audit_required"
-      ],
-      "evidence": {
-        "openapi": "MISSING",
-        "permission": "MISSING",
-        "state": "MISSING",
-        "resource": "PASS",
-        "cache": "PASS",
-        "antiAbuse": "MISSING",
-        "integration": "MISSING",
-        "securityE2E": "MISSING"
-      }
-    },
-    {
-      "operationId": "exportMyAccountData",
-      "method": "POST",
-      "path": "/account/data-export",
-      "visibility": "public_authenticated",
-      "capability": "account_data_export",
-      "status": "MISSING",
-      "authorization": {
-        "required": true,
-        "permission": "account.export.self",
-        "scope": "self"
-      },
-      "resource": {
-        "class": "ASYNC_JOB",
-        "d1ReadMax": 1,
-        "d1WriteMax": 1,
-        "d1ReadRowsMax": 100,
-        "d1WriteRowsMax": 4,
-        "rpcMax": 1
-      },
-      "cache": {
-        "mode": "NO_STORE",
-        "shared": false,
-        "authorizationBoundary": true
-      },
-      "retry": {
-        "maxAttempts": 1,
-        "clientRetrySafe": true,
-        "requiresIdempotency": true
-      },
-      "event": {
-        "syncConsumersMax": 0,
-        "asyncEventsMax": 1,
-        "fanoutMax": 0
-      },
-      "queue": {
-        "enqueueMax": 1,
-        "taskType": "account_export"
-      },
-      "antiAbuse": {
-        "required": true,
-        "scopes": [
-          "account",
-          "identity",
-          "device",
-          "endpoint",
-          "global"
-        ],
-        "actions": [
-          "ALLOW",
-          "CHALLENGE",
-          "REVIEW",
-          "BLOCK"
-        ]
-      },
-      "idempotency": {
-        "required": true
-      },
-      "security": [
-        "self_scope_only",
-        "signed_expiring_download",
-        "no_cross_account_export",
-        "export_audit_required",
-        "bounded_export_size"
-      ],
-      "evidence": {
-        "openapi": "MISSING",
-        "permission": "MISSING",
-        "state": "MISSING",
-        "resource": "PASS",
-        "cache": "PASS",
-        "antiAbuse": "MISSING",
-        "integration": "MISSING",
-        "securityE2E": "MISSING"
-      }
-    },
-    {
-      "operationId": "transitionAccountState",
-      "method": "POST",
-      "path": "/users/{userId}/account-state",
-      "visibility": "authenticated_governance",
-      "capability": "account_state_transition",
-      "status": "CONTRACTED_PARTIAL",
-      "authorization": {
-        "required": true,
-        "permission": "per_transition_from_account_state_machine",
-        "scope": "target_account_and_transition",
-        "authority": "contracts/state-machines/account.json",
-        "enforcement": "W02 authorizeAccountStateTransition"
-      },
-      "resource": {
-        "class": "STATE_MACHINE_TRANSITION",
-        "d1ReadMax": 3,
-        "d1WriteMax": 1,
-        "d1ReadRowsMax": 64,
-        "d1WriteRowsMax": 4,
-        "rpcMax": 1
-      },
-      "cache": {
-        "mode": "NO_STORE",
-        "shared": false,
-        "authorizationBoundary": true
-      },
-      "retry": {
-        "maxAttempts": 1,
-        "clientRetrySafe": false,
-        "requiresIdempotency": false
-      },
-      "event": {
-        "syncConsumersMax": 0,
-        "asyncEventsMax": 1,
-        "fanoutMax": 0
-      },
-      "queue": {
-        "enqueueMax": 0
-      },
-      "antiAbuse": {
-        "required": true,
-        "scopes": [
-          "account",
-          "device",
-          "endpoint",
-          "global"
-        ],
-        "actions": [
-          "ALLOW",
-          "THROTTLE",
-          "BLOCK"
-        ]
-      },
-      "idempotency": {
-        "required": false,
-        "semantic": "If-Match accountStateVersion prevents applying a stale repeated transition"
-      },
-      "security": [
-        "if_match_required",
-        "state_machine_transition_only",
-        "transition_specific_permission_enforced",
-        "approval_level_enforced_when_required",
-        "state_change_and_publication_journal_atomic",
-        "session_invalidation_for_terminal_security_states",
-        "audit_reason_required"
-      ],
-      "evidence": {
-        "openapi": "PASS",
-        "permission": "PASS",
-        "state": "PASS",
-        "resource": "MISSING",
-        "cache": "PASS",
-        "antiAbuse": "MISSING",
-        "integration": "MISSING",
-        "securityE2E": "MISSING"
       }
     }
   ]

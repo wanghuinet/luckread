@@ -6,29 +6,73 @@
   "sourceOfTruth": "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md",
   "records": [
     {
-      "featureId": "AUTH-013",
-      "domainId": "user-account",
-      "actionId": "transitionAccountState",
+      "featureId": "AUTHZ-006",
+      "domainId": "D1-01",
+      "actionId": "acceptGroupWorkspaceInvitation",
       "permissionIds": [
-        "user.restrict.limited",
-        "user.freeze",
-        "user.suspend",
-        "user.ban",
-        "user.restore",
-        "user.reinstate",
-        "user.unfreeze",
-        "user.reactivate",
-        "system.job"
+        "organization.invitation.accept.self"
       ],
-      "scope": "target_account_and_transition",
+      "scope": "authenticated_invitee_subject_self",
       "status": "MAPPED",
       "evidenceRefs": [
-        "contracts/state-machines/account.json",
         "contracts/authz/permissions.json",
-        "contracts/api/user-account-operation-policy.v1.json",
-        "workers/W02-identity/src/account/account-state-transition.ts",
-        "workers/W02-identity/src/account/account-state-transition.test.ts",
-        "docs/change-control/CC-MAPPING-0-AUTH-013-PUBLIC-HTTP-E2E-SUCCESS-2026-09-29.md"
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W08-creator/src/authz/handler.ts",
+        "workers/W08-creator/src/authz/org-membership-layer.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-002",
+      "domainId": "D1-04",
+      "actionId": "createCommerceOrder",
+      "permissionIds": [
+        "order.create"
+      ],
+      "scope": "buyer_own_order",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts"
+      ]
+    },
+    {
+      "featureId": "CREATOR-007",
+      "domainId": "D1-01",
+      "actionId": "createGroupWorkspace",
+      "permissionIds": [
+        "organization.group_workspace.create"
+      ],
+      "scope": "workspace_creator_self",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/authz/permissions.json",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W08-creator/src/authz/handler.ts",
+        "workers/W08-creator/src/authz/org-membership-layer.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts"
+      ]
+    },
+    {
+      "featureId": "ORG-001",
+      "domainId": "D1-01",
+      "actionId": "createGroupWorkspaceInvitation",
+      "permissionIds": [
+        "organization.member.manage",
+        "organization.role.manage"
+      ],
+      "scope": "exact_organization_owner_or_admin_with_owner_only_admin_role",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/authz/permissions.json",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W08-creator/src/authz/handler.ts",
+        "workers/W08-creator/src/authz/org-membership-layer.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts"
       ]
     },
     {
@@ -60,6 +104,21 @@
       ]
     },
     {
+      "featureId": "PAY-002",
+      "domainId": "D1-04",
+      "actionId": "getCommerceOrder",
+      "permissionIds": [
+        "order.read"
+      ],
+      "scope": "buyer_own_order",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts"
+      ]
+    },
+    {
       "featureId": "MON-010",
       "domainId": "D1-01",
       "actionId": "publishOwnSingleArticleOffer",
@@ -87,6 +146,24 @@
         "contracts/openapi/v1/operation-policy.json",
         "contracts/authz/permissions.json",
         "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/route.ts"
+      ]
+    },
+    {
+      "featureId": "ORG-007",
+      "domainId": "D1-01",
+      "actionId": "revokeGroupWorkspaceInvitation",
+      "permissionIds": [
+        "organization.invitation.revoke"
+      ],
+      "scope": "exact_organization_owner_or_admin",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/authz/permissions.json",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W08-creator/src/authz/handler.ts",
+        "workers/W08-creator/src/authz/org-membership-layer.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts"
       ]
     },
     {
@@ -121,33 +198,29 @@
       ]
     },
     {
-      "featureId": "PAY-002",
-      "domainId": "D1-04",
-      "actionId": "createCommerceOrder",
+      "featureId": "AUTH-013",
+      "domainId": "user-account",
+      "actionId": "transitionAccountState",
       "permissionIds": [
-        "order.create"
+        "user.restrict.limited",
+        "user.freeze",
+        "user.suspend",
+        "user.ban",
+        "user.restore",
+        "user.reinstate",
+        "user.unfreeze",
+        "user.reactivate",
+        "system.job"
       ],
-      "scope": "buyer_own_order",
+      "scope": "target_account_and_transition",
       "status": "MAPPED",
       "evidenceRefs": [
-        "contracts/openapi/v1/operation-policy.json",
+        "contracts/state-machines/account.json",
         "contracts/authz/permissions.json",
-        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts"
-      ]
-    },
-    {
-      "featureId": "PAY-002",
-      "domainId": "D1-04",
-      "actionId": "getCommerceOrder",
-      "permissionIds": [
-        "order.read"
-      ],
-      "scope": "buyer_own_order",
-      "status": "MAPPED",
-      "evidenceRefs": [
-        "contracts/openapi/v1/operation-policy.json",
-        "contracts/authz/permissions.json",
-        "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts"
+        "contracts/api/user-account-operation-policy.v1.json",
+        "workers/W02-identity/src/account/account-state-transition.ts",
+        "workers/W02-identity/src/account/account-state-transition.test.ts",
+        "docs/change-control/CC-MAPPING-0-AUTH-013-PUBLIC-HTTP-E2E-SUCCESS-2026-09-29.md"
       ]
     }
   ]

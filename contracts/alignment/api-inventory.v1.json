@@ -2179,6 +2179,78 @@
       ]
     },
     {
+      "operationId": "createGroupWorkspace",
+      "method": "POST",
+      "path": "/v1/group-workspaces",
+      "openapiPath": "/group-workspaces",
+      "domain": "users_accounts",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "CREATOR-007"
+      ],
+      "schemaRef": "contracts/api/organization-members.v1.json",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/group-workspaces",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "createGroupWorkspaceInvitation",
+      "method": "POST",
+      "path": "/v1/group-workspaces/{organizationId}/invitations",
+      "openapiPath": "/group-workspaces/{organizationId}/invitations",
+      "domain": "users_accounts",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "ORG-001"
+      ],
+      "schemaRef": "contracts/api/organization-members.v1.json",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/group-workspaces/{organizationId}/invitations",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "revokeGroupWorkspaceInvitation",
+      "method": "DELETE",
+      "path": "/v1/group-workspaces/{organizationId}/invitations/{invitationId}",
+      "openapiPath": "/group-workspaces/{organizationId}/invitations/{invitationId}",
+      "domain": "users_accounts",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "ORG-007"
+      ],
+      "schemaRef": "contracts/api/organization-members.v1.json",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#delete:/group-workspaces/{organizationId}/invitations/{invitationId}",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "acceptGroupWorkspaceInvitation",
+      "method": "POST",
+      "path": "/v1/group-workspaces/invitations/accept",
+      "openapiPath": "/group-workspaces/invitations/accept",
+      "domain": "users_accounts",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "AUTHZ-006"
+      ],
+      "schemaRef": "contracts/api/organization-members.v1.json",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/group-workspaces/invitations/accept",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
       "operationId": "listBlockedUsers",
       "method": "GET",
       "path": "/v1/interactions/blocks",

@@ -121,7 +121,8 @@
       ],
       "neonPostgresMigrations": [
         "0001_w08_d1_01_creator_authorization.sql",
-        "0002_group_workspace.sql"
+        "0002_group_workspace.sql",
+        "0003_group_workspace_invitations.sql"
       ]
     }
   ],

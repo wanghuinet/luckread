@@ -2033,6 +2033,186 @@ paths:
           description: Membership removed.
         '4XX': { $ref: '#/components/responses/ClientError' }
 
+  /group-workspaces:
+    post:
+      tags: [Organizations]
+      summary: Create a Group Workspace
+      description: >-
+        Creates an ordinary team workspace. This does not create a legal enterprise,
+        platform billing account, wallet, or creator settlement entity. The caller
+        becomes the local Owner; this role does not create a global W02 role.
+      operationId: createGroupWorkspace
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 160 }
+      responses:
+        '201':
+          description: Group Workspace created with one local Owner membership.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    required: [organizationId, type, name, status, version]
+                    properties:
+                      organizationId: { $ref: '#/components/schemas/ResourceId' }
+                      type: { type: string, const: GROUP_WORKSPACE }
+                      name: { type: string }
+                      status: { type: string, const: ACTIVE }
+                      version: { type: integer, minimum: 1 }
+                  requestId: { type: string }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '428': { $ref: '#/components/responses/ClientError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /group-workspaces/{organizationId}/invitations:
+    post:
+      tags: [Organizations]
+      summary: Invite a member to a Group Workspace
+      description: >-
+        Owner and Admin may invite ordinary members. Only Owner may assign the
+        local Admin role, which requires organization.role.manage in addition to
+        organization.member.manage. The raw invitation token is returned only
+        once and is never persisted; the database stores its SHA-256 digest.
+      operationId: createGroupWorkspaceInvitation
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [inviteeSubjectId, role]
+              properties:
+                inviteeSubjectId: { type: string, minLength: 1, maxLength: 128 }
+                role: { type: string, enum: [admin, member] }
+      responses:
+        '200':
+          description: Idempotent replay of an invitation already created; the raw token is not disclosed again.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    required: [invitationId, organizationId, inviteeSubjectId, role, status, expiresAt, replayed]
+                    properties:
+                      invitationId: { $ref: '#/components/schemas/ResourceId' }
+                      organizationId: { $ref: '#/components/schemas/ResourceId' }
+                      inviteeSubjectId: { type: string }
+                      role: { type: string, enum: [admin, member] }
+                      status: { type: string, enum: [PENDING, ACCEPTED, REVOKED, EXPIRED] }
+                      expiresAt: { type: string, format: date-time }
+                      replayed: { type: boolean, const: true }
+                  requestId: { type: string }
+        '201':
+          description: Invitation created; the raw token is disclosed only in the initial response. An idempotent replay returns the same invitation without the raw token; revoke and reissue if the token delivery was lost.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    required: [invitationId, organizationId, inviteeSubjectId, role, status, expiresAt, replayed]
+                    properties:
+                      invitationId: { $ref: '#/components/schemas/ResourceId' }
+                      organizationId: { $ref: '#/components/schemas/ResourceId' }
+                      inviteeSubjectId: { type: string }
+                      role: { type: string, enum: [admin, member] }
+                      status: { type: string, const: PENDING }
+                      expiresAt: { type: string, format: date-time }
+                      invitationToken: { type: string, minLength: 64, maxLength: 64, writeOnly: true }
+                      replayed: { type: boolean, description: 'True for a safe retry; the raw token is disclosed only in the original creation response.' }
+                  requestId: { type: string }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '428': { $ref: '#/components/responses/ClientError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /group-workspaces/invitations/accept:
+    post:
+      tags: [Organizations]
+      summary: Accept a Group Workspace invitation
+      description: >-
+        The authenticated W02 subject must be the immutable invitee bound to the
+        invitation. Acceptance consumes the invitation once and creates the
+        OrgMembership in the same W08 PostgreSQL transaction.
+      operationId: acceptGroupWorkspaceInvitation
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [invitationToken]
+              properties:
+                invitationToken: { type: string, minLength: 64, maxLength: 64, writeOnly: true }
+      responses:
+        '200':
+          description: Invitation accepted and local membership activated.
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '428': { $ref: '#/components/responses/ClientError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /group-workspaces/{organizationId}/invitations/{invitationId}:
+    delete:
+      tags: [Organizations]
+      summary: Revoke a pending Group Workspace invitation
+      description: Revocation uses the invitation ETag and is safe to retry with the same If-Match version.
+      operationId: revokeGroupWorkspaceInvitation
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - name: invitationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - $ref: '#/components/parameters/IfMatchRequired'
+      responses:
+        '204': { description: Invitation revoked. }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/ClientError' }
+        '428': { $ref: '#/components/responses/ClientError' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /organizations:
     post:
       tags: [Organizations]

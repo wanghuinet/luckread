@@ -18,7 +18,7 @@ async function getW08Service(): Promise<W08CreatorService> {
 }
 
 /** Proxy only fixed, caller-authored W08 paths; never accept a client path. */
-export async function callW08Creator(request: Request, path: string, method: 'GET' | 'POST'): Promise<Response> {
+export async function callW08Creator(request: Request, path: string, method: 'GET' | 'POST' | 'DELETE'): Promise<Response> {
   // Only fixed, reviewed creator identity, qualification, and CASL operations may cross this proxy.
   // Strip query/hash for route matching but retain query parameters for GET.
   const pathname = path.split(/[?#]/, 1)[0]
@@ -30,7 +30,17 @@ export async function callW08Creator(request: Request, path: string, method: 'GE
     '/internal/creator/self',
     '/internal/authz/check-permission',
   ])
-  if (!allowedPaths.has(pathname)) {
+  const pathParts = pathname.split('/')
+  const validPathId = (value: string | undefined) => !!value && /^[A-Za-z0-9_-]{1,128}$/.test(value)
+  const groupWorkspacePath =
+    (pathParts.length === 4 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces') ||
+    (pathParts.length === 6 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
+      pathParts[4] === 'invitations' && pathParts[5] === 'accept') ||
+    (pathParts.length === 6 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
+      validPathId(pathParts[4]) && pathParts[5] === 'invitations') ||
+    (pathParts.length === 7 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
+      validPathId(pathParts[4]) && pathParts[5] === 'invitations' && validPathId(pathParts[6]))
+  if (!allowedPaths.has(pathname) && !groupWorkspacePath) {
     throw new W08CreatorClientError(400, 'invalid creator service path')
   }
   const service = await getW08Service()

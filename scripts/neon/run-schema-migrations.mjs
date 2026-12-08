@@ -194,10 +194,10 @@ function validateManifest(checksums) {
        ledgerContract.execution?.runnerStatus === 'NOT_IMPLEMENTED'))
   const releaseEnabled = isRemoteApplyReleased(manifest, ledgerContract)
   if (manifest.domainId !== 'D1-01' || manifest.databaseName !== 'luckread' ||
-      manifest.postgresMajor !== 18 || manifest.entries?.length !== 25 ||
+      manifest.postgresMajor !== 18 || manifest.entries?.length !== 26 ||
       manifest.businessDataImport !== false || manifest.productionCutoverAuthorized !== false ||
       (!releaseBlocked && !releaseEnabled)) {
-    fail('D1-01 manifest must remain the 25-entry schema-only contract with a consistent remote release gate')
+    fail('D1-01 manifest must remain the 26-entry schema-only contract with a consistent remote release gate')
   }
   if (!Array.isArray(checksums) || checksums.length !== manifest.entries.length) {
     fail('canonical checksums must cover every manifest entry')
@@ -520,7 +520,7 @@ async function run() {
     const finalRows = await readLedgerRows(client)
     assertManifestPrefixRows(manifest.entries, checksums, finalRows)
     if (finalRows.length !== manifest.entries.length) {
-      fail('shared D1-01 schema runner did not apply the full twenty-five-entry manifest')
+      fail('shared D1-01 schema runner did not apply the full twenty-six-entry manifest')
     }
     const finalSchema = await verifyOwnerSchemaState(client, appliedEntries, sqlById)
     const ledgerEvidence = {

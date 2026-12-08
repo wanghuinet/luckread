@@ -75,6 +75,13 @@ if (!owner?.neonPostgresMigrations?.includes('0002_group_workspace.sql') ||
   fail('GROUP_WORKSPACE Neon migration must be registered and contain Organization/OrgMembership tables')
 }
 
+const groupWorkspaceInvitationMigration = resolve(workerRoot, 'src/neon-postgres-migrations/0003_group_workspace_invitations.sql')
+if (!owner?.neonPostgresMigrations?.includes('0003_group_workspace_invitations.sql') ||
+    !readFileSync(groupWorkspaceInvitationMigration, 'utf8').includes('CREATE TABLE group_workspace_invitations') ||
+    !readFileSync(groupWorkspaceInvitationMigration, 'utf8').includes('token_digest CHAR(64)')) {
+  fail('GROUP_WORKSPACE invitation migration must be registered and persist only token digests')
+}
+
 const sourceTables = [
   ['creator_applications', [
     'application_id', 'user_id', 'creator_type', 'statement', 'status',

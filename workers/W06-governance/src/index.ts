@@ -502,6 +502,17 @@ type CommerceOrderAuditInput = {
   totalMinor: number
 }
 
+type GroupWorkspaceOperationRequestAuditInput = {
+  eventId: string
+  operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE'
+  organizationId: string | null
+  invitationId: string | null
+  inviteeSubjectId: string | null
+  invitationTokenDigest: string | null
+  role: 'admin' | 'member' | null
+  idempotencyKey: string
+}
+
 type PaymentMethodRevocationRequestAuditInput = {
   eventId: string
   savedPaymentMethodId: string
@@ -914,6 +925,35 @@ function parseNotificationPreferencesMutationAuditInput(value: unknown): Notific
     throw new Error('INVALID_NOTIFICATION_PREFERENCES_AUDIT')
   }
   return body as NotificationPreferencesMutationAuditInput
+}
+
+function parseGroupWorkspaceOperationRequestAuditInput(value: unknown): GroupWorkspaceOperationRequestAuditInput {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('INVALID_GROUP_WORKSPACE_OPERATION_AUDIT')
+  const body = value as Record<string, unknown>
+  const allowed = new Set(['eventId', 'operation', 'organizationId', 'invitationId', 'inviteeSubjectId', 'invitationTokenDigest', 'role', 'idempotencyKey'])
+  if (Object.keys(body).some(key => !allowed.has(key)) || Object.keys(body).length !== allowed.size) {
+    throw new Error('INVALID_GROUP_WORKSPACE_OPERATION_AUDIT')
+  }
+  const validId = (item: unknown): item is string =>
+    typeof item === 'string' && /^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$/.test(item)
+  if (
+    typeof body.eventId !== 'string' || !/^evt_group_workspace_operation_requested_[a-f0-9]{64}$/.test(body.eventId) ||
+    !['WORKSPACE_CREATE', 'INVITATION_CREATE', 'INVITATION_ACCEPT', 'INVITATION_REVOKE'].includes(String(body.operation)) ||
+    !(body.organizationId === null || validId(body.organizationId)) ||
+    !(body.invitationId === null || validId(body.invitationId)) ||
+    !(body.inviteeSubjectId === null || validId(body.inviteeSubjectId)) ||
+    !(body.invitationTokenDigest === null || (typeof body.invitationTokenDigest === 'string' && /^[a-f0-9]{64}$/.test(body.invitationTokenDigest))) ||
+    !(body.role === null || body.role === 'admin' || body.role === 'member') ||
+    typeof body.idempotencyKey !== 'string' || !/^[a-f0-9]{64}$/.test(body.idempotencyKey)
+  ) throw new Error('INVALID_GROUP_WORKSPACE_OPERATION_AUDIT')
+  const operation = body.operation
+  const shapeValid =
+    (operation === 'WORKSPACE_CREATE' && body.organizationId === null && body.invitationId === null && body.inviteeSubjectId === null && body.role === null) ||
+    (operation === 'INVITATION_CREATE' && body.organizationId !== null && body.invitationId === null && body.inviteeSubjectId !== null && body.role !== null) ||
+    (operation === 'INVITATION_ACCEPT' && body.organizationId === null && body.invitationId === null && body.inviteeSubjectId !== null && body.invitationTokenDigest !== null && body.role === null) ||
+    (operation === 'INVITATION_REVOKE' && body.organizationId !== null && body.invitationId !== null && body.inviteeSubjectId === null && body.role === null)
+  if (!shapeValid || (operation !== 'INVITATION_ACCEPT' && body.invitationTokenDigest !== null)) throw new Error('INVALID_GROUP_WORKSPACE_OPERATION_AUDIT')
+  return body as GroupWorkspaceOperationRequestAuditInput
 }
 
 function parseCommerceOrderAuditInput(value: unknown): CommerceOrderAuditInput {
@@ -2047,6 +2087,47 @@ export default {
         occurredAt: input.occurredAt,
       }
       return persistImmutableAuditEvent(env, event)
+    }
+
+    if (request.method === 'POST' && url.pathname === '/internal/audit-events/group-workspace-operation-requested') {
+      let principal: ReturnType<typeof requireW01Transport>
+      try { principal = requireW01Transport(request) }
+      catch (error) { return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+      if (!/^L[2-8]$/.test(principal.layer)) return json({ error: 'PERMISSION_DENIED' }, 403)
+      let input: GroupWorkspaceOperationRequestAuditInput
+      try { input = parseGroupWorkspaceOperationRequestAuditInput(await readBoundedAuditJson(request, 4096)) }
+      catch { return json({ error: 'INVALID_GROUP_WORKSPACE_OPERATION_AUDIT' }, 400) }
+      const actions = {
+        WORKSPACE_CREATE: 'organization.group_workspace.create_requested',
+        INVITATION_CREATE: 'organization.invitation.create_requested',
+        INVITATION_ACCEPT: 'organization.invitation.accept_requested',
+        INVITATION_REVOKE: 'organization.invitation.revoke_requested',
+      } as const
+      const event: AuditEvent = {
+        eventId: input.eventId,
+        requestId: principal.requestId,
+        traceId: principal.correlationId,
+        actor: {
+          actorId: principal.userId,
+          actorType: 'user',
+          layer: principal.layer as AuditEvent['actor']['layer'],
+        },
+        action: actions[input.operation],
+        targetType: 'GroupWorkspaceOperationRequest',
+        targetId: input.eventId,
+        before: {},
+        after: {
+          operation: input.operation,
+          organizationId: input.organizationId,
+          invitationId: input.invitationId,
+          inviteeSubjectId: input.inviteeSubjectId,
+          invitationTokenDigest: input.invitationTokenDigest,
+          role: input.role,
+          idempotencyKey: input.idempotencyKey,
+        },
+        occurredAt: new Date().toISOString(),
+      }
+      return persistMembershipPlanMutationRequestAudit(env, event)
     }
 
     if (request.method === 'POST' && url.pathname === '/internal/audit-events/commerce-order-created') {

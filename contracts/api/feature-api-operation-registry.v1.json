@@ -5,21 +5,73 @@
   "sourceOfTruth": "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md",
   "records": [
     {
-      "featureId": "AUTH-013",
-      "domainId": "user-account",
-      "operationId": "transitionAccountState",
+      "featureId": "AUTHZ-006",
+      "domainId": "D1-01",
+      "operationId": "acceptGroupWorkspaceInvitation",
       "method": "POST",
-      "path": "/users/{userId}/account-state",
+      "path": "/v1/group-workspaces/invitations/accept",
       "primaryWorker": "W01",
       "status": "MAPPED",
       "evidenceRefs": [
-        "contracts/api/user-account-operation-policy.v1.json",
+        "contracts/api/api-inventory.v1.json",
         "contracts/openapi/v1/openapi.yaml",
-        "contracts/alignment/cross-system-mapping.v1.json",
-        "docs/change-control/CC-MAPPING-0-AUTH-013-PUBLIC-HTTP-E2E-SUCCESS-2026-09-29.md",
-        "workers/W01-payload/src/app/users/[userId]/account-state/route.ts",
-        "workers/W02-identity/src/account/account-state-transition.ts",
-        "workers/W02-identity/src/account/account-state-transition.test.ts"
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.test.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-002",
+      "domainId": "D1-04",
+      "operationId": "createCommerceOrder",
+      "method": "POST",
+      "path": "/v1/commerce/orders",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "CREATOR-007",
+      "domainId": "D1-01",
+      "operationId": "createGroupWorkspace",
+      "method": "POST",
+      "path": "/v1/group-workspaces",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/api/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.test.ts"
+      ]
+    },
+    {
+      "featureId": "ORG-001",
+      "domainId": "D1-01",
+      "operationId": "createGroupWorkspaceInvitation",
+      "method": "POST",
+      "path": "/v1/group-workspaces/{organizationId}/invitations",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/api/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.test.ts"
       ]
     },
     {
@@ -53,6 +105,21 @@
       ]
     },
     {
+      "featureId": "PAY-002",
+      "domainId": "D1-04",
+      "operationId": "getCommerceOrder",
+      "method": "GET",
+      "path": "/v1/commerce/orders/{orderId}",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/alignment/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts",
+        "workers/W07-subscription-commerce/src/order-http-runtime.ts"
+      ]
+    },
+    {
       "featureId": "MON-010",
       "domainId": "D1-01",
       "operationId": "publishOwnSingleArticleOffer",
@@ -80,6 +147,24 @@
         "contracts/openapi/v1/openapi.yaml",
         "workers/W01-payload/src/app/api/v1/creator/article-offers/[offerId]/route.ts",
         "workers/W07-subscription-commerce/src/article-offer-postgres.ts"
+      ]
+    },
+    {
+      "featureId": "ORG-007",
+      "domainId": "D1-01",
+      "operationId": "revokeGroupWorkspaceInvitation",
+      "method": "DELETE",
+      "path": "/v1/group-workspaces/{organizationId}/invitations/{invitationId}",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/api/api-inventory.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.test.ts"
       ]
     },
     {
@@ -113,34 +198,21 @@
       ]
     },
     {
-      "featureId": "PAY-002",
-      "domainId": "D1-04",
-      "operationId": "createCommerceOrder",
+      "featureId": "AUTH-013",
+      "domainId": "user-account",
+      "operationId": "transitionAccountState",
       "method": "POST",
-      "path": "/v1/commerce/orders",
+      "path": "/users/{userId}/account-state",
       "primaryWorker": "W01",
       "status": "MAPPED",
       "evidenceRefs": [
-        "contracts/alignment/api-inventory.v1.json",
+        "contracts/api/user-account-operation-policy.v1.json",
         "contracts/openapi/v1/openapi.yaml",
-        "workers/W01-payload/src/app/api/v1/commerce/orders/route.ts",
-        "workers/W07-subscription-commerce/src/order-http-runtime.ts",
-        "workers/W07-subscription-commerce/src/order-create-store-postgres.ts"
-      ]
-    },
-    {
-      "featureId": "PAY-002",
-      "domainId": "D1-04",
-      "operationId": "getCommerceOrder",
-      "method": "GET",
-      "path": "/v1/commerce/orders/{orderId}",
-      "primaryWorker": "W01",
-      "status": "MAPPED",
-      "evidenceRefs": [
-        "contracts/alignment/api-inventory.v1.json",
-        "contracts/openapi/v1/openapi.yaml",
-        "workers/W01-payload/src/app/api/v1/commerce/orders/[orderId]/route.ts",
-        "workers/W07-subscription-commerce/src/order-http-runtime.ts"
+        "contracts/alignment/cross-system-mapping.v1.json",
+        "docs/change-control/CC-MAPPING-0-AUTH-013-PUBLIC-HTTP-E2E-SUCCESS-2026-09-29.md",
+        "workers/W01-payload/src/app/users/[userId]/account-state/route.ts",
+        "workers/W02-identity/src/account/account-state-transition.ts",
+        "workers/W02-identity/src/account/account-state-transition.test.ts"
       ]
     }
   ]

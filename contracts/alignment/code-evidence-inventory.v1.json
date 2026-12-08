@@ -5,6 +5,30 @@
   "generatedBy": "scripts/build-code-evidence-inventory.mjs",
   "records": [
     {
+      "evidenceId": "API_OPERATION:acceptGroupWorkspaceInvitation",
+      "subjectType": "API_OPERATION",
+      "subjectId": "acceptGroupWorkspaceInvitation",
+      "implementationStatus": "PARTIAL",
+      "implementationRefs": [
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts"
+      ],
+      "testRefs": [
+        "workers/W08-creator/src/group-workspace-invitation-store.test.ts",
+        "workers/W08-creator/scripts/neon/w08-creator-runtime-postgres-rehearsal.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W08-creator/src/neon-postgres-migrations/0003_group_workspace_invitations.sql"
+      ],
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ],
+      "blockers": [
+        "W07 Group Seat purchase/allocation/transfer/reclaim/refund lifecycle and unified APP/H5/PC E2E remain unverified before Phase 6 closure."
+      ]
+    },
+    {
       "evidenceId": "API_OPERATION:applyForCreator",
       "subjectType": "API_OPERATION",
       "subjectId": "applyForCreator",
@@ -484,6 +508,53 @@
       ],
       "blockers": [
         "Runtime API implementation evidence is not yet mechanically discovered"
+      ]
+    },
+    {
+      "evidenceId": "API_OPERATION:createGroupWorkspace",
+      "subjectType": "API_OPERATION",
+      "subjectId": "createGroupWorkspace",
+      "implementationStatus": "PARTIAL",
+      "implementationRefs": [
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts"
+      ],
+      "testRefs": [
+        "workers/W08-creator/src/group-workspace-store.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql"
+      ],
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ],
+      "blockers": [
+        "W07 Group Seat purchase/allocation/transfer/reclaim/refund lifecycle and unified APP/H5/PC E2E remain unverified before Phase 6 closure."
+      ]
+    },
+    {
+      "evidenceId": "API_OPERATION:createGroupWorkspaceInvitation",
+      "subjectType": "API_OPERATION",
+      "subjectId": "createGroupWorkspaceInvitation",
+      "implementationStatus": "PARTIAL",
+      "implementationRefs": [
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts"
+      ],
+      "testRefs": [
+        "workers/W08-creator/src/group-workspace-invitation-store.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W08-creator/src/neon-postgres-migrations/0003_group_workspace_invitations.sql"
+      ],
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ],
+      "blockers": [
+        "W07 Group Seat purchase/allocation/transfer/reclaim/refund lifecycle and unified APP/H5/PC E2E remain unverified before Phase 6 closure."
       ]
     },
     {
@@ -2971,6 +3042,30 @@
         "contracts/alignment/cross-system-mapping.v1.json"
       ],
       "blockers": []
+    },
+    {
+      "evidenceId": "API_OPERATION:revokeGroupWorkspaceInvitation",
+      "subjectType": "API_OPERATION",
+      "subjectId": "revokeGroupWorkspaceInvitation",
+      "implementationStatus": "PARTIAL",
+      "implementationRefs": [
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W08-creator/src/worker.ts",
+        "workers/W08-creator/src/group-workspace-invitation-store.ts"
+      ],
+      "testRefs": [
+        "workers/W08-creator/src/group-workspace-invitation-store.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "workers/W08-creator/src/neon-postgres-migrations/0003_group_workspace_invitations.sql"
+      ],
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json"
+      ],
+      "blockers": [
+        "W07 Group Seat purchase/allocation/transfer/reclaim/refund lifecycle and unified APP/H5/PC E2E remain unverified before Phase 6 closure."
+      ]
     },
     {
       "evidenceId": "API_OPERATION:rollbackContentRevision",

@@ -133,8 +133,8 @@ if (w02Package.dependencies?.['better-auth'] !== '1.7.8' ||
     w02Package.devDependencies?.pg !== '8.20.0') {
   fail('W02 Better Auth CLI/runtime and PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 25) {
-  fail('D1-01 must contain exactly 25 ordered migration entries including W07 lifecycle, Grant, period-revision, expiry-audit, article-offer, trial-consent and coupon migrations')
+if (manifest.entries.length !== 26) {
+  fail('D1-01 must contain exactly 26 ordered migration entries including W08 Group Workspace invitation persistence')
 }
 const requiredEntries = [
   [100, 'W01', 'D1-01-W01-PAYLOAD-BASELINE-20261107', 'PAYLOAD_NATIVE'],
@@ -152,6 +152,7 @@ const requiredEntries = [
   [590, 'W07', 'D1-01-W07-COUPON-DEFINITIONS-RESERVATIONS-0010', 'POSTGRESQL_SQL'],
   [600, 'W08', 'D1-01-W08-CREATOR-AUTHORIZATION-0001', 'POSTGRESQL_SQL'],
   [610, 'W08', 'D1-01-W08-GROUP-WORKSPACE-0002', 'POSTGRESQL_SQL'],
+  [620, 'W08', 'D1-01-W08-GROUP-WORKSPACE-INVITATIONS-0003', 'POSTGRESQL_SQL'],
 ]
 for (const [order, owner, migrationId, kind] of requiredEntries) {
   if (!manifest.entries.some((entry) =>
