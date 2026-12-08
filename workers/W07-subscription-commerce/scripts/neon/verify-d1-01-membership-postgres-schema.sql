@@ -64,6 +64,7 @@ DECLARE
     'creator_applications',
     'creators',
     'creator_authorization_audit',
+    'group_workspace_invitations',
     'organization_memberships',
     'organizations',
     'neon_schema_migration_ledger'
