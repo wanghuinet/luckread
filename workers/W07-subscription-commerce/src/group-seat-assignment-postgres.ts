@@ -9,6 +9,7 @@ type SeatRow = Readonly<{
   plan_version: number
   effective_at: string
   expires_at: string
+  pool_state: 'ACTIVE' | 'REFUND_PENDING' | 'REFUNDED' | 'EXPIRED' | 'SUSPENDED'
   seat_count: number
   version: number
   w08_membership_id: string | null
@@ -100,7 +101,7 @@ export async function assignPaidGroupSeat(
     await client.query('BEGIN'); tx = true
     const prior = await client.query<SeatRow>(
       'SELECT s.seat_id,s.pool_id,p.group_workspace_id,p.creator_id,p.plan_id,p.plan_version,' +
-      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.seat_count,s.version,' +
+      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.state AS pool_state,p.seat_count,s.version,' +
       's.w08_membership_id,s.beneficiary_user_id,s.entitlement_grant_id ' +
       'FROM group_seat_slots s JOIN group_seat_pools p ON p.pool_id=s.pool_id ' +
       "WHERE s.w08_membership_id=$1 AND s.state='ASSIGNED' FOR UPDATE OF s,p",
@@ -112,7 +113,7 @@ export async function assignPaidGroupSeat(
       const g = grant.rows[0]
       const expectedSourceId = await deriveGroupSeatGrantSourceId(row.seat_id,input.membershipId)
       if (prior.rows.length !== 1 || row.group_workspace_id !== input.groupWorkspaceId ||
-          row.beneficiary_user_id !== input.beneficiaryUserId || !g || g.status !== 'ACTIVE' ||
+          row.beneficiary_user_id !== input.beneficiaryUserId || row.pool_state !== 'ACTIVE' || Date.parse(row.expires_at) <= Date.parse(input.now) || !g || g.status !== 'ACTIVE' ||
           g.source_type !== 'GROUP_SEAT' || g.source_id !== expectedSourceId ||
           g.beneficiary_id !== input.beneficiaryUserId || g.owner_id !== row.creator_id ||
           g.entitlement_key !== 'creator.membership' || g.resource_scope_type !== 'CREATOR' ||
@@ -125,7 +126,7 @@ export async function assignPaidGroupSeat(
 
     const selected = await client.query<SeatRow>(
       'SELECT s.seat_id,s.pool_id,p.group_workspace_id,p.creator_id,p.plan_id,p.plan_version,' +
-      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.seat_count,s.version,' +
+      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.state AS pool_state,p.seat_count,s.version,' +
       's.w08_membership_id,s.beneficiary_user_id,s.entitlement_grant_id ' +
       'FROM group_seat_slots s JOIN group_seat_pools p ON p.pool_id=s.pool_id ' +
       "WHERE p.group_workspace_id=$1 AND p.state='ACTIVE' AND p.effective_at<=$2::timestamptz AND p.expires_at>$2::timestamptz AND s.state='AVAILABLE' " +
@@ -196,7 +197,7 @@ export async function reclaimPaidGroupSeat(
     await client.query('BEGIN'); tx = true
     const selected = await client.query<SeatRow>(
       'SELECT s.seat_id,s.pool_id,p.group_workspace_id,p.creator_id,p.plan_id,p.plan_version,' +
-      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.seat_count,s.version,' +
+      'p.effective_at::text AS effective_at,p.expires_at::text AS expires_at,p.state AS pool_state,p.seat_count,s.version,' +
       's.w08_membership_id,s.beneficiary_user_id,s.entitlement_grant_id ' +
       'FROM group_seat_slots s JOIN group_seat_pools p ON p.pool_id=s.pool_id ' +
       "WHERE p.group_workspace_id=$1 AND s.w08_membership_id=$2 AND s.state='ASSIGNED' FOR UPDATE OF s,p",
@@ -219,7 +220,7 @@ export async function reclaimPaidGroupSeat(
     }
     const revokeReason = 'paid Group Workspace seat reclaimed after authorized membership removal'
     const fingerprint = await digest([grant.grant_id,grant.version,'REVOKED',revokeReason,input.actorUserId,input.correlationId])
-    const grantKey = 'group-seat-reclaim:' + seat.seat_id + ':' + input.membershipId
+    const grantKey = 'group-seat-reclaim:' + await digest([seat.seat_id,input.membershipId])
     const grantUpdate = await client.query(
       "UPDATE membership_entitlement_grants SET status='REVOKED',revoke_reason=$1,version=version+1,updated_at=$2::timestamptz WHERE grant_id=$3 AND version=$4 AND status='ACTIVE'",
       [revokeReason,input.now,grant.grant_id,grant.version],
