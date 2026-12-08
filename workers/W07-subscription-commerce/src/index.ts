@@ -277,7 +277,7 @@ export default {
       const groupSeatAssignmentPath = new URL(request.url).pathname
       if (groupSeatAssignmentPath === '/internal/group-seat-pools/w01/assign' ||
           groupSeatAssignmentPath === '/internal/group-seat-pools/w01/reclaim') {
-        if (runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true') {
+        if (groupSeatAssignmentPath.endsWith('/assign') && runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true') {
           throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
         }
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
