@@ -84,9 +84,10 @@ export async function expirePaidGroupSeatPools(
           [seat.entitlement_grant_id],
         )
         const grant = found.rows[0]
+        const expectedSourceId = 'gseat_' + await sha256(['GROUP_SEAT_SOURCE', seat.seat_id, seat.w08_membership_id])
         if (!grant || grant.grant_id !== seat.entitlement_grant_id ||
             grant.beneficiary_id !== seat.beneficiary_user_id ||
-            grant.source_type !== 'GROUP_SEAT' || grant.source_id !== seat.seat_id + ':' + seat.w08_membership_id) {
+            grant.source_type !== 'GROUP_SEAT' || grant.source_id !== expectedSourceId) {
           throw new GroupSeatPoolLifecycleError('INTEGRITY_VIOLATION', 500)
         }
         if (['PENDING', 'ACTIVE', 'SUSPENDED'].includes(grant.status)) {
