@@ -1,6 +1,7 @@
 import { Pool } from 'pg'
 
 import { createPostgresW08CreatorStore, type W08CreatorStore } from '../creator-store.js'
+import { createW08GroupWorkspaceStore, type W08GroupWorkspaceStore } from '../group-workspace-store.js'
 
 /** W08 database provider is PostgreSQL only. */
 export type W08DatabaseDriver = 'neon'
@@ -12,6 +13,7 @@ export type W08RuntimeEnv = Readonly<{
 
 const pools = new WeakMap<object, Pool>()
 const stores = new WeakMap<object, W08CreatorStore>()
+const groupWorkspaceStores = new WeakMap<object, W08GroupWorkspaceStore>()
 
 /** W08 production and runtime are Neon-only; legacy D1 driver selection is rejected. */
 export function resolveW08DatabaseDriver(env: W08RuntimeEnv): W08DatabaseDriver {
@@ -82,5 +84,19 @@ export function getW08CreatorStore(env: W08RuntimeEnv): W08CreatorStore {
   if (cached) return cached
   const store = createPostgresW08CreatorStore(getW08PostgresPool(env))
   stores.set(binding, store)
+  return store
+}
+
+/** W08-owned Organization and OrgMembership persistence on the existing Neon pool. */
+export function getW08GroupWorkspaceStore(env: W08RuntimeEnv): W08GroupWorkspaceStore {
+  resolveW08DatabaseDriver(env)
+  const binding = env.HYPERDRIVE
+  if (!binding || typeof binding !== 'object') {
+    throw new Error('W08_HYPERDRIVE_BINDING_REQUIRED')
+  }
+  const cached = groupWorkspaceStores.get(binding)
+  if (cached) return cached
+  const store = createW08GroupWorkspaceStore(getW08PostgresPool(env))
+  groupWorkspaceStores.set(binding, store)
   return store
 }
