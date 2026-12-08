@@ -78,6 +78,25 @@ describe('W07 paid group seat assignment and reclaim', () => {
     expect(f.calls.at(-1)?.sql).toBe('COMMIT')
   })
 
+  it('uses a new immutable Grant/source identity when a reclaimed seat is assigned again', async () => {
+    const reusedSeat = { ...seat, version: 3 }
+    const sourceId = await deriveGroupSeatGrantSourceId('pool_1:1','membership_1',4)
+    const f=fixture(sql => {
+      if (sql.includes('WHERE s.w08_membership_id=$1')) return []
+      if (sql.includes("s.state='AVAILABLE'")) return [reusedSeat]
+      if (sql.startsWith('INSERT INTO membership_entitlement_grants')) return [activeGrant(sourceId)]
+      return []
+    })
+    await expect(assignPaidGroupSeat(f.pool,assignInput)).resolves.toMatchObject({
+      assigned:true,replayed:false,seatId:'pool_1:1',
+    })
+    const insert=f.calls.find(c=>c.sql.startsWith('INSERT INTO membership_entitlement_grants'))
+    expect(insert?.values).toContain(sourceId)
+    expect(insert?.values[0]).not.toBe('grant_' + 'a'.repeat(64))
+    expect(f.calls.some(c=>c.sql.includes("state='ASSIGNED'") && c.values.includes(3))).toBe(true)
+    expect(await deriveGroupSeatGrantSourceId('pool_1:1','membership_1',2)).not.toBe(sourceId)
+  })
+
   it('fails closed without an available active paid seat', async () => {
     const f=fixture()
     await expect(assignPaidGroupSeat(f.pool,assignInput)).rejects.toMatchObject({code:'CONFLICT',status:409})
@@ -100,6 +119,23 @@ describe('W07 paid group seat assignment and reclaim', () => {
     expect(f.calls.some(c=>c.sql.includes("state='AVAILABLE'")&&c.sql.includes('group_seat_slots'))).toBe(true)
     expect(f.calls.some(c=>c.sql.includes("'SEAT_REVOKED'"))).toBe(true)
     expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+  })
+
+  it('does not return a reclaimed seat to an expired pool', async () => {
+    const expiredSeat={...seat,pool_state:'EXPIRED',expires_at:'2027-01-01T00:00:00.000Z',
+      w08_membership_id:'membership_1',version:2,beneficiary_user_id:'user_1',entitlement_grant_id:'grant_1'}
+    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_1',2)
+    const f=fixture(sql => {
+      if (sql.includes("s.state='ASSIGNED'")) return [expiredSeat]
+      if (sql.startsWith('SELECT grant_id,status,version')) return [activeGrant(sourceId)]
+      return []
+    })
+    await expect(reclaimPaidGroupSeat(f.pool,{
+      groupWorkspaceId:'org_1',membershipId:'membership_1',actorUserId:'manager_1',
+      idempotencyKey:'remove_membership_1',correlationId:'corr_remove_1',now:'2027-01-02T00:00:00.000Z',
+    })).resolves.toMatchObject({reclaimed:true})
+    expect(f.calls.some(c=>c.sql.includes("state='REVOKED'") && c.sql.includes('group_seat_slots'))).toBe(true)
+    expect(f.calls.some(c=>c.sql.includes("state='AVAILABLE'") && c.sql.includes('group_seat_slots'))).toBe(false)
   })
 
   it('treats a repeated reclaim as a no-op and does not mutate another workspace', async () => {
