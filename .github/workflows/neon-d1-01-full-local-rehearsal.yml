@@ -245,7 +245,7 @@ jobs:
           psql -A -t -q --host 127.0.0.1 --port 5432 --username postgres --dbname luckread_schema \
             --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W07-subscription-commerce/scripts/neon/verify-w07-coupons-postgres-schema.sql
-          psql -A -t -q --host 127.0.0.1 --port 5432 --username postgres --dbname luckread_schema \\
+          psql -A -t -q --host 127.0.0.1 --port 5432 --username postgres --dbname luckread_schema \
             --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W07-subscription-commerce/scripts/neon/verify-w07-group-seat-pools-postgres-schema.sql
 
