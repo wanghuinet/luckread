@@ -81,6 +81,20 @@ describe('v1 commerce order adapter', () => {
     expect(createRoute.indexOf("const denied = await authorizeOrderPermission(request, principal, 'order.create')")).toBeLessThan(createRoute.indexOf('const w07Response = await callW07Subscription'))
   })
 
+  it('authorizes Group Workspace seat purchases through the exact W08 CASL scope before W07 checkout', () => {
+    expect(createRoute).toContain('authorizeGroupWorkspacePurchase(request, groupItems[0]!.groupWorkspaceId as string)')
+    expect(client).toContain("action: 'organization.member.manage'")
+    expect(client).toContain("resourceType: 'Organization'")
+    expect(client).toContain('resourceAttributes: { id: groupWorkspaceId }')
+    expect(client).toContain("callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')")
+    expect(client).toContain('return data.decision')
+    expect(client).toContain('const decision = permissionDecision(value)')
+    expect(createRoute.indexOf('if (!buyerMarketCode || !Array.isArray(checkoutInput.items))')).toBeLessThan(createRoute.indexOf('const groupItems = checkoutInput.items.filter'))
+    expect(createRoute.indexOf('const groupAuthorization = await authorizeGroupWorkspacePurchase')).toBeLessThan(createRoute.indexOf('const w07Response = await callW07Subscription'))
+    expect(createRoute).toContain('checkoutInput.items.length !== 1')
+    expect(createRoute).toContain('checkoutInput.couponCode !== undefined || checkoutInput.gift === true')
+  })
+
   it('bounds order requests and rejects missing or malformed idempotency keys before forwarding', () => {
     expect(client).toContain('const maxBytes = 16_384')
     expect(client).toContain("application\\/json")
