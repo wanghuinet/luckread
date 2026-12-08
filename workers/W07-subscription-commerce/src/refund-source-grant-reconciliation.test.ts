@@ -2,15 +2,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import { transitionEntitlementGrant } from './entitlement-grant-postgres.js'
 import { reconcileSucceededRefundSourceGrants, reconcileLostDisputeSourceGrants } from './refund-source-grant-reconciliation.js'
+import { reconcilePaidGroupSeatPoolFinancialTerminal } from './group-seat-pool-financial-reconciliation-postgres.js'
 
 vi.mock('./entitlement-grant-postgres.js', () => ({
   transitionEntitlementGrant: vi.fn(),
+}))
+
+vi.mock('./group-seat-pool-financial-reconciliation-postgres.js', () => ({
+  reconcilePaidGroupSeatPoolFinancialTerminal: vi.fn(),
 }))
 
 const refund = {
   refund_id: 'ref_' + 'a'.repeat(26),
   order_id: 'order_refund_1',
   customer_id: 'user_1',
+  payment_id: 'pay_' + 'b'.repeat(26),
+  merchant_id: 'merchant_1',
   amount_minor: '300',
   currency: 'USD',
   status: 'SUCCEEDED',
@@ -54,7 +61,13 @@ function pool(rows: { refund?: unknown[]; payment?: unknown[]; lines?: unknown[]
 }
 
 describe('W07 refund source grant reconciliation', () => {
-  beforeEach(() => vi.mocked(transitionEntitlementGrant).mockReset())
+  beforeEach(() => {
+    vi.mocked(transitionEntitlementGrant).mockReset()
+    vi.mocked(reconcilePaidGroupSeatPoolFinancialTerminal).mockReset()
+    vi.mocked(reconcilePaidGroupSeatPoolFinancialTerminal).mockResolvedValue({
+      outcome: 'APPLIED', grantCount: 2, seatCount: 3,
+    })
+  })
 
   it('refunds only grants belonging to the exact membership subscription source', async () => {
     const fake = pool()
@@ -215,6 +228,84 @@ describe('W07 refund source grant reconciliation', () => {
       idempotencyKey: 'dispute-lost-source-grant:' + 'pay_' + 'c'.repeat(26) + ':grant_content_1',
     }));
   });
+
+  it('routes only an exact full refund of a Group Workspace seat order to the pool closeout', async () => {
+    const planId = 'plan_' + 'e'.repeat(64)
+    const groupLine = {
+      order_line_id: 'line_1', item_type: 'MEMBERSHIP_PLAN', item_ref: planId, item_version: '1',
+      quantity: '3', unit_amount_minor: '100', line_subtotal_minor: '300',
+      line_discount_minor: '0', line_tax_minor: '0', line_total_minor: '300',
+      item_snapshot_json: JSON.stringify({
+        planId, planVersion: 1, creatorId: 'creator_1', billingInterval: 'MONTHLY',
+        currency: 'USD', priceMode: 'FIXED', priceMinor: 100, chargedAmountMinor: 100,
+        groupSeatPurchase: { version: 1, groupWorkspaceId: 'org_1', seatCount: 3 },
+      }),
+    }
+    const fake = pool({ lines: [groupLine] })
+    const result = await reconcileSucceededRefundSourceGrants(
+      fake.finance, fake.membership, refund.refund_id, '2026-12-03T12:00:00.000Z',
+    )
+    expect(result).toEqual({ outcome: 'APPLIED', grantCount: 2 })
+    expect(reconcilePaidGroupSeatPoolFinancialTerminal).toHaveBeenCalledWith(fake.membership,
+      expect.objectContaining({
+        orderId: refund.order_id, orderLineId: 'line_1', paymentId: refund.payment_id,
+        groupWorkspaceId: 'org_1', purchaserUserId: 'user_1', creatorId: 'creator_1',
+        planId, planVersion: 1, seatCount: 3, unitAmountMinor: 100,
+        lineSubtotalMinor: 300, terminal: 'REFUND', financialEventId: refund.refund_id,
+      }))
+    expect(fake.calls.some(call => call.sql.includes('FROM membership_subscriptions'))).toBe(false)
+    expect(transitionEntitlementGrant).not.toHaveBeenCalled()
+  })
+
+  it('does not close a Group Workspace pool for a partial refund', async () => {
+    const planId = 'plan_' + 'f'.repeat(64)
+    const groupLine = {
+      order_line_id: 'line_1', item_type: 'MEMBERSHIP_PLAN', item_ref: planId, item_version: '1',
+      quantity: '3', unit_amount_minor: '100', line_subtotal_minor: '300',
+      line_discount_minor: '0', line_tax_minor: '0', line_total_minor: '300',
+      item_snapshot_json: JSON.stringify({
+        planId, planVersion: 1, creatorId: 'creator_1', billingInterval: 'MONTHLY',
+        currency: 'USD', priceMode: 'FIXED', priceMinor: 100, chargedAmountMinor: 100,
+        groupSeatPurchase: { version: 1, groupWorkspaceId: 'org_1', seatCount: 3 },
+      }),
+    }
+    const fake = pool({ refund: [{ ...refund, amount_minor: '150' }], lines: [groupLine] })
+    const result = await reconcileSucceededRefundSourceGrants(
+      fake.finance, fake.membership, refund.refund_id, '2026-12-03T12:00:00.000Z',
+    )
+    expect(result.reasonCode).toBe('REFUND_NOT_EXACT_GROUP_SEAT_LINE')
+    expect(reconcilePaidGroupSeatPoolFinancialTerminal).not.toHaveBeenCalled()
+    expect(transitionEntitlementGrant).not.toHaveBeenCalled()
+  })
+
+  it('routes a full lost Group Workspace seat-purchase dispute to suspended pool closeout', async () => {
+    const planId = 'plan_' + 'a'.repeat(64)
+    const groupLine = {
+      order_line_id: 'line_1', item_type: 'MEMBERSHIP_PLAN', item_ref: planId, item_version: '1',
+      quantity: '3', unit_amount_minor: '100', line_subtotal_minor: '300',
+      line_discount_minor: '0', line_tax_minor: '0', line_total_minor: '300',
+      item_snapshot_json: JSON.stringify({
+        planId, planVersion: 1, creatorId: 'creator_1', billingInterval: 'MONTHLY',
+        currency: 'USD', priceMode: 'FIXED', priceMinor: 100, chargedAmountMinor: 100,
+        groupSeatPurchase: { version: 1, groupWorkspaceId: 'org_1', seatCount: 3 },
+      }),
+    }
+    const fake = pool({ lines: [groupLine] })
+    const paymentId = 'pay_' + 'c'.repeat(26)
+    const result = await reconcileLostDisputeSourceGrants(
+      fake.finance, fake.membership, paymentId, 'merchant_1', 300, 'USD', '2026-12-03T12:00:00.000Z',
+    )
+    expect(result).toEqual({ outcome: 'APPLIED', grantCount: 2 })
+    expect(reconcilePaidGroupSeatPoolFinancialTerminal).toHaveBeenCalledWith(fake.membership,
+      expect.objectContaining({
+        orderId: refund.order_id, orderLineId: 'line_1', paymentId,
+        groupWorkspaceId: 'org_1', purchaserUserId: 'user_1', creatorId: 'creator_1',
+        planId, planVersion: 1, seatCount: 3, terminal: 'LOST_DISPUTE',
+        financialEventId: paymentId,
+      }))
+    expect(fake.calls.some(call => call.sql.includes('FROM membership_subscriptions'))).toBe(false)
+    expect(transitionEntitlementGrant).not.toHaveBeenCalled()
+  })
 
   it('does not revoke a membership grant for partial or mismatched chargebacks', async () => {
     const partial = pool({ payment: [{
