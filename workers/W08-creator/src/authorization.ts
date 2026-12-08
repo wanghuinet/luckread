@@ -55,6 +55,8 @@ type PermissionDefinition = {
     membershipStatus?: string
     scopeBinding?: string
     enforceMinLayer?: boolean
+    requiresVerifiedSession?: boolean
+    subjectBinding?: string
   }[]
 }
 
