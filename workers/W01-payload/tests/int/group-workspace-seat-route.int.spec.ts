@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   events: [] as string[],
   w08Response: null as Response | null,
-  authorizationResponse: null as Response | null,
+  denyAction: null as string | null,
   principal: { userId: 'workspace_admin_001', layer: 'L2', verified: true },
   members: [{
     membershipId: 'mem_member_001', subjectId: 'subject_member_001', role: 'member',
@@ -29,7 +29,7 @@ vi.mock('../../src/subscription/w07-subscription-client.js', () => ({
 vi.mock('../../src/commerce/w07-commerce-client.js', () => ({
   authorizeGroupWorkspacePermission: vi.fn(async (_request: Request, _workspaceId: string, action: string) => {
     mocks.events.push('AUTHZ:' + action)
-    return mocks.authorizationResponse
+    return mocks.denyAction === action ? Response.json({ error: { code: 'PERMISSION_DENIED' } }, { status: 403 }) : null
   }),
 }))
 vi.mock('../../src/moderation/w06-moderation-client.js', () => ({
@@ -48,7 +48,7 @@ describe('W01 Group Workspace paid seat orchestration', () => {
   beforeEach(() => {
     mocks.events.length = 0
     mocks.w08Response = null
-    mocks.authorizationResponse = null
+    mocks.denyAction = null
     mocks.w07Response = null
     mocks.members = [{
       membershipId: 'mem_member_001', subjectId: 'subject_member_001', role: 'member',
@@ -79,7 +79,7 @@ describe('W01 Group Workspace paid seat orchestration', () => {
   })
 
   it('does not assign when W08 CASL denies the exact workspace', async () => {
-    mocks.authorizationResponse = Response.json({ error: { code: 'PERMISSION_DENIED' } }, { status: 403 })
+    mocks.denyAction = 'organization.member.manage'
     const response = await POST(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_member_001/seat', {
       method: 'POST', headers: { 'If-Match': '"3"' },
     }), params(['org_team_001','members','mem_member_001','seat']))
@@ -116,7 +116,7 @@ describe('W01 Group Workspace paid seat orchestration', () => {
       { membershipId: 'mem_owner_001', subjectId: 'subject_owner_001', role: 'owner', status: 'ACTIVE', version: 3 },
       { membershipId: 'mem_owner_002', subjectId: 'subject_owner_002', role: 'owner', status: 'ACTIVE', version: 3 },
     ]
-    mocks.authorizationResponse = Response.json({ error: { code: 'PERMISSION_DENIED' } }, { status: 403 })
+    mocks.denyAction = 'organization.role.manage'
     const response = await DELETE(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_owner_001', {
       method: 'DELETE', headers: { 'If-Match': '"3"' },
     }), params(['org_team_001','members','mem_owner_001']))
