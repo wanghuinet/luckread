@@ -20,7 +20,7 @@ const seat = {
   seat_id: 'pool_1:1', pool_id: 'pool_1', group_workspace_id: 'org_1',
   creator_id: 'creator_1', plan_id: 'plan_' + 'a'.repeat(64), plan_version: 3,
   effective_at: '2027-01-01T00:00:00.000Z', expires_at: '2027-02-01T00:00:00.000Z',
-  seat_count: 5, version: 1, w08_membership_id: null, beneficiary_user_id: null,
+  pool_state: 'ACTIVE', seat_count: 5, version: 1, w08_membership_id: null, beneficiary_user_id: null,
   entitlement_grant_id: null,
 }
 function fixture(handler: (sql: string, values: unknown[]) => Record<string, unknown>[] = () => []) {
