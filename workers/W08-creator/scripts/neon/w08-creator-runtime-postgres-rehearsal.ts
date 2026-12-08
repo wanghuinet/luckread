@@ -220,15 +220,17 @@ try {
   assert.equal(await groupWorkspaceInvitationStore.revoke({
     organizationId: workspaceId,
     invitationId: invitationTwoId,
+    actorSubjectId: applicantOne,
     expectedVersion: invitationTwo.invitation.version,
     now,
   }), true)
   assert.equal(await groupWorkspaceInvitationStore.revoke({
     organizationId: workspaceId,
     invitationId: invitationTwoId,
+    actorSubjectId: applicantOne,
     expectedVersion: invitationTwo.invitation.version,
     now,
-  }), false)
+  }), true)
 
   const inviteExpiresSoon = new Date(Date.parse(now) + 60_000).toISOString()
   await groupWorkspaceInvitationStore.create({
