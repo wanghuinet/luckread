@@ -2,6 +2,7 @@ export interface MembershipRenewalWorkflowEnv {
   readonly W07_COMMERCE: Fetcher
   readonly MEMBERSHIP_RENEWAL_ENABLED?: string
   readonly MEMBERSHIP_GIFT_GRANT_ENABLED?: string
+  readonly PAID_GROUP_SEAT_EXPIRY_ENABLED?: string
 }
 
 export type RenewalBatchWorkflowResult = Readonly<{
