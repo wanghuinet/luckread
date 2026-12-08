@@ -15,6 +15,15 @@ const errorResponse = (status: number, code: string, message: string): Response 
     { status, headers: { 'cache-control': 'no-store' } },
   )
 
+const permissionDecision = (value: unknown): unknown => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const payload = value as Record<string, unknown>
+  const data = payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+    ? payload.data as Record<string, unknown>
+    : payload
+  return data.decision
+}
+
 /** W08 derives actor/layer/account state from the W02 session; W01 supplies only the server-derived owner scope. */
 export async function authorizeOrderPermission(
   request: Request,
@@ -37,12 +46,40 @@ export async function authorizeOrderPermission(
   const response = await callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')
   if (!response.ok) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Order authorization unavailable')
   const value: unknown = await response.json().catch((): null => null)
-  const decision = value && typeof value === 'object'
-    ? (value as { data?: { decision?: unknown } }).data?.decision
-    : undefined
+  const decision = permissionDecision(value)
   if (decision === 'ALLOW') return null
   if (decision === 'DENY') return errorResponse(403, 'PERMISSION_DENIED', 'Order permission required')
   return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Order authorization response could not be verified')
+}
+
+/** Group seat checkout is restricted to a current owner/admin of the exact W08 Group Workspace. */
+export async function authorizeGroupWorkspacePurchase(
+  request: Request,
+  groupWorkspaceId: string,
+): Promise<Response | null> {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(groupWorkspaceId)) {
+    return errorResponse(400, 'VALIDATION_FAILED', 'A valid Group Workspace is required')
+  }
+  const headers = new Headers(request.headers)
+  headers.delete('host')
+  headers.delete('content-length')
+  headers.set('content-type', 'application/json; charset=utf-8')
+  const permissionRequest = new Request(request.url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      action: 'organization.member.manage',
+      resourceType: 'Organization',
+      resourceAttributes: { id: groupWorkspaceId },
+    }),
+  })
+  const response = await callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')
+  if (!response.ok) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Group Workspace authorization unavailable')
+  const value: unknown = await response.json().catch((): null => null)
+  const decision = permissionDecision(value)
+  if (decision === 'ALLOW') return null
+  if (decision === 'DENY') return errorResponse(403, 'PERMISSION_DENIED', 'Group Workspace manager permission required')
+  return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Group Workspace authorization response could not be verified')
 }
 
 export type BoundedOrderBody = { ok: true; value: unknown } | { ok: false; response: Response }

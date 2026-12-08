@@ -11,6 +11,7 @@ import {
 import type { W07WebhookPostgresClient, W07WebhookPostgresPool } from './payment-webhook-database-postgres.js';
 import { createEntitlementGrant, type CreateGrantInput, type GrantStatus } from './entitlement-grant-postgres.js';
 import { isCatalogMarketCode } from '../../../contracts/market/global-jurisdiction-code-runtime.js';
+import { createPaidGroupSeatPool } from './group-seat-pool-postgres.js';
 
 type PaidOrderRow = Readonly<{
   payment_id: string;
@@ -34,6 +35,9 @@ type PaidOrderLineRow = Readonly<{
   item_version: string;
   quantity: number;
   unit_amount_minor: number;
+  line_subtotal_minor: number;
+  line_discount_minor: number;
+  line_tax_minor: number;
   line_total_minor: number;
   item_snapshot_json: string;
 }>;
@@ -46,6 +50,7 @@ type MembershipPlanVersionRow = Readonly<{
   name: string;
   tier: string;
   billing_interval: string;
+  trial_period_days: number;
   price_minor: number | null;
   price_mode: 'FIXED' | 'FLEXIBLE';
   minimum_price_minor: number | null;
@@ -109,6 +114,7 @@ type MembershipOfferSnapshot = Readonly<{
   name: string;
   tier: string;
   billingInterval: 'MONTHLY' | 'YEARLY';
+  trialPeriodDays: number;
   priceMode: 'FIXED' | 'FLEXIBLE';
   priceMinor: number | null;
   minimumPriceMinor: number | null;
@@ -121,6 +127,7 @@ type MembershipOfferSnapshot = Readonly<{
   currency: string;
   benefits: string[];
   membershipGift?: Readonly<{version:1}>;
+  groupSeatPurchase?: Readonly<{version:1;groupWorkspaceId:string;seatCount:number}>;
   subscriptionChange: SubscriptionPlanUpgradeSnapshot | null;
 }>;
 
@@ -129,6 +136,8 @@ type FulfillmentDependencies = Readonly<{
   getFinancePostgresPool?: (env: FulfillmentEnv) => W07WebhookPostgresPool | undefined;
   getMembershipPostgresPool?: (env: FulfillmentEnv) => W07WebhookPostgresPool | undefined;
   createGrant?: typeof createEntitlementGrant;
+  createGroupSeatPool?: typeof createPaidGroupSeatPool;
+  now?: () => Date;
 }>;
 
 function selectedFulfillmentDatabases(
@@ -356,6 +365,18 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
   const benefits = value.benefits;
   const membershipGift = value.membershipGift === undefined ? undefined : value.membershipGift;
   if (membershipGift !== undefined && (!membershipGift || typeof membershipGift !== 'object' || Array.isArray(membershipGift) || (membershipGift as Record<string,unknown>).version !== 1)) return failClosed();
+  const rawGroupSeatPurchase = value.groupSeatPurchase;
+  let groupSeatPurchase: MembershipOfferSnapshot['groupSeatPurchase'];
+  if (rawGroupSeatPurchase !== undefined) {
+    if (!rawGroupSeatPurchase || typeof rawGroupSeatPurchase !== 'object' || Array.isArray(rawGroupSeatPurchase)) return failClosed();
+    const group = rawGroupSeatPurchase as Record<string, unknown>;
+    if (Object.keys(group).sort().join(',') !== 'groupWorkspaceId,seatCount,version' ||
+        group.version !== 1 ||
+        typeof group.groupWorkspaceId !== 'string' ||
+        !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(group.groupWorkspaceId) ||
+        !Number.isSafeInteger(group.seatCount) || (group.seatCount as number) < 1 || (group.seatCount as number) > 500) return failClosed();
+    groupSeatPurchase = { version: 1, groupWorkspaceId: group.groupWorkspaceId, seatCount: group.seatCount as number };
+  }
   const priceMode = value.priceMode === undefined ? 'FIXED' : value.priceMode;
   const priceMinor = value.priceMinor;
   const minimumPriceMinor = value.minimumPriceMinor ?? null;
@@ -364,6 +385,7 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
   const selectedAmountMinor = priceMode === 'FLEXIBLE' ? value.selectedAmountMinor : priceMinor;
   const chargedAmountMinor = value.chargedAmountMinor === undefined ? selectedAmountMinor : value.chargedAmountMinor;
   const offerKind = value.offerKind === undefined ? 'STANDARD' : value.offerKind;
+  const trialPeriodDays = value.trialPeriodDays === undefined ? 0 : value.trialPeriodDays;
   const foundingCapacity = value.foundingCapacity ?? null;
   const validPrice = priceMode === 'FIXED'
     ? safeMinor(priceMinor) && priceMinor >= 1 && minimumPriceMinor === null &&
@@ -414,6 +436,14 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
       expiresAt: change.expiresAt,
     };
   }
+  const validLineAmounts = groupSeatPurchase
+    ? Number.isSafeInteger(line.quantity) && line.quantity === groupSeatPurchase.seatCount &&
+      safeMinor(line.line_subtotal_minor) && line.line_subtotal_minor === line.unit_amount_minor * line.quantity &&
+      safeMinor(line.line_discount_minor) && line.line_discount_minor === 0 &&
+      safeMinor(line.line_tax_minor) && safeMinor(line.line_total_minor) &&
+      line.line_total_minor === line.line_subtotal_minor + line.line_tax_minor
+    : Number.isSafeInteger(line.quantity) && line.quantity === 1 &&
+      safeMinor(line.line_total_minor) && line.line_total_minor >= 1 && line.line_total_minor === line.unit_amount_minor;
   if (
     typeof value.planId !== 'string' || !PLAN_ID_PATTERN.test(value.planId) ||
     value.planId !== line.item_ref ||
@@ -423,14 +453,16 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
     typeof value.name !== 'string' || value.name.trim().length < 1 || value.name.length > 120 ||
     typeof value.tier !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/.test(value.tier) ||
     (value.billingInterval !== 'MONTHLY' && value.billingInterval !== 'YEARLY') ||
+    !Number.isSafeInteger(trialPeriodDays) || (trialPeriodDays as number) < 0 || (trialPeriodDays as number) > 30 ||
     !validPrice || !validOffer ||
     chargedAmountMinor !== line.unit_amount_minor ||
     value.currency !== orderCurrency ||
     !Array.isArray(benefits) || benefits.length > 20 ||
     benefits.some((item) => typeof item !== 'string' || item.length < 1 || item.length > 180) ||
     new Set(benefits).size !== benefits.length ||
-    !Number.isSafeInteger(line.quantity) || line.quantity !== 1 ||
-    !safeMinor(line.line_total_minor) || line.line_total_minor < 1 || line.line_total_minor !== line.unit_amount_minor
+    !validLineAmounts ||
+    (groupSeatPurchase !== undefined && (offerKind !== 'STANDARD' || value.trialPeriodDays !== 0 ||
+      membershipGift !== undefined || value.subscriptionChange !== undefined))
   ) return failClosed();
 
   if (subscriptionChange &&
@@ -444,6 +476,7 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
     name: value.name,
     tier: value.tier,
     billingInterval: value.billingInterval,
+    trialPeriodDays: trialPeriodDays as number,
     priceMode: priceMode as 'FIXED' | 'FLEXIBLE',
     priceMinor: priceMinor as number | null,
     minimumPriceMinor: minimumPriceMinor as number | null,
@@ -456,6 +489,7 @@ function parseSnapshot(raw: string, line: PaidOrderLineRow, orderCurrency: strin
     currency: value.currency,
     benefits: benefits as string[],
     ...(membershipGift === undefined ? {} : { membershipGift: { version: 1 as const } }),
+    ...(groupSeatPurchase === undefined ? {} : { groupSeatPurchase }),
     subscriptionChange,
   };
 }
@@ -498,7 +532,11 @@ async function readOrderLines(db: W07WebhookPostgresPool, orderId: string): Prom
   try {
     const result = await db.query<PaidOrderLineRow & Record<string, unknown>>(
       'SELECT order_line_id, item_type, item_ref, item_version, quantity::double precision AS quantity, ' +
-      'unit_amount_minor::double precision AS unit_amount_minor, line_total_minor::double precision AS line_total_minor, ' +
+      'unit_amount_minor::double precision AS unit_amount_minor, ' +
+      'line_subtotal_minor::double precision AS line_subtotal_minor, ' +
+      'line_discount_minor::double precision AS line_discount_minor, ' +
+      'line_tax_minor::double precision AS line_tax_minor, ' +
+      'line_total_minor::double precision AS line_total_minor, ' +
       'item_snapshot_json FROM order_lines WHERE order_id = $1 ORDER BY order_line_id ASC',
       [orderId],
     );
@@ -506,6 +544,11 @@ async function readOrderLines(db: W07WebhookPostgresPool, orderId: string): Prom
   } catch {
     return failClosed();
   }
+}
+
+async function deterministicGroupSeatPoolId(orderId: string, orderLineId: string): Promise<string> {
+  const identity = 'luckread:paid-group-seat-pool:v1\u0000' + orderId + '\u0000' + orderLineId;
+  return 'gsp_' + await sha256BytesToHex(new TextEncoder().encode(identity));
 }
 
 async function readPlanVersion(
@@ -517,7 +560,7 @@ async function readPlanVersion(
     const result = await db.query<MembershipPlanVersionRow & Record<string, unknown>>(
       'SELECT p.plan_id, p.owner_type, p.owner_id, v.plan_version, v.name, v.tier, ' +
       'v.billing_interval, v.price_minor, v.price_mode, v.minimum_price_minor, v.suggested_price_minor, ' +
-      'v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json ' +
+      'v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json, v.trial_period_days ' +
       'FROM membership_plans AS p INNER JOIN membership_plan_versions AS v ON v.plan_id = p.plan_id ' +
       'WHERE p.plan_id = $1 AND v.plan_version = $2 LIMIT 1',
       [snapshot.planId, snapshot.planVersion],
@@ -543,7 +586,9 @@ async function readPlanVersion(
     row.maximum_price_minor !== snapshot.maximumPriceMinor ||
     row.offer_kind !== snapshot.offerKind || row.founding_capacity !== snapshot.foundingCapacity ||
     row.currency !== snapshot.currency || !Array.isArray(benefits) ||
-    JSON.stringify(benefits) !== JSON.stringify(snapshot.benefits)
+    JSON.stringify(benefits) !== JSON.stringify(snapshot.benefits) ||
+    (row.trial_period_days ?? 0) !== snapshot.trialPeriodDays ||
+    (snapshot.groupSeatPurchase !== undefined && row.trial_period_days !== 0)
   ) return failClosed();
   return row;
 }
@@ -1081,6 +1126,36 @@ export async function fulfillPaidMembershipOrder(
   if (!boundedId(line.order_line_id, 255) || !PLAN_ID_PATTERN.test(line.item_ref)) return failClosed();
   const snapshot = parseSnapshot(line.item_snapshot_json, line, order.order_currency);
   await readPlanVersion(stores.membership, snapshot);
+
+  if (snapshot.groupSeatPurchase) {
+    const periodStart = order.confirmed_at!;
+    let periodEnd: string;
+    try {
+      periodEnd = addBillingPeriod(periodStart, snapshot.billingInterval);
+    } catch {
+      return failClosed();
+    }
+    const poolId = await deterministicGroupSeatPoolId(order.order_id, line.order_line_id);
+    const poolResult = await (dependencies.createGroupSeatPool ?? createPaidGroupSeatPool)(stores.membership, {
+      poolId,
+      orderId: order.order_id,
+      orderLineId: line.order_line_id,
+      groupWorkspaceId: snapshot.groupSeatPurchase.groupWorkspaceId,
+      purchaserUserId: order.customer_id,
+      creatorId: snapshot.creatorId,
+      planId: snapshot.planId,
+      planVersion: snapshot.planVersion,
+      billingInterval: snapshot.billingInterval,
+      seatCount: snapshot.groupSeatPurchase.seatCount,
+      currency: snapshot.currency,
+      unitAmountMinor: line.unit_amount_minor,
+      paymentId,
+      effectiveAt: periodStart,
+      expiresAt: periodEnd,
+      now: (dependencies.now ?? (() => new Date()))().toISOString(),
+    });
+    return { outcome: poolResult.created ? 'APPLIED' : 'ALREADY_APPLIED', fulfilledCount: 1 };
+  }
 
   if (snapshot.membershipGift) {
     const gift=await stores.membership.query<{

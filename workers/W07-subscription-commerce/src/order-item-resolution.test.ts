@@ -329,6 +329,35 @@ describe('PAY-002 read-only membership offer resolution', () => {
     expect(queries).toHaveLength(0);
   });
 
+  it('resolves an authorized Group Workspace multi-seat purchase as one immutable membership order line', async () => {
+    const groupWorkspaceId = 'org_group_01';
+    const { db, queries } = fakeDb([fixture(planA)]);
+    const result = await resolveCommerceOrderItems(db, db, {
+      items: [{ itemRef: planA, quantity: 4, groupWorkspaceId }],
+    }, 'SG');
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      itemType: 'MEMBERSHIP_PLAN', itemRef: planA, itemVersion: '1',
+      quantity: 4, unitAmountMinor: 1200, currency: 'USD',
+    });
+    expect(JSON.parse(result.items[0]!.itemSnapshotJson)).toMatchObject({
+      planId: planA,
+      groupSeatPurchase: { version: 1, groupWorkspaceId, seatCount: 4 },
+    });
+    expect(queries).toHaveLength(1);
+  });
+
+  it('rejects group purchases above the 500-seat pool limit before reading Neon', async () => {
+    const { db, queries } = fakeDb([fixture(planA)]);
+    await expectRuntimeError(
+      () => resolveCommerceOrderItems(db, db, {
+        items: [{ itemRef: planA, quantity: 501, groupWorkspaceId: 'org_group_01' }],
+      }),
+      'VALIDATION_FAILED', 400,
+    );
+    expect(queries).toHaveLength(0);
+  });
+
   it('rejects multi-plan orders before charging because Beta fulfills one subscription per order', async () => {
     const { db, queries } = fakeDb([fixture(planA), fixture(planB)]);
     await expectRuntimeError(

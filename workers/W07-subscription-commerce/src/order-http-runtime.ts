@@ -418,6 +418,14 @@ export async function handleCommerceOrderRequest(
           'Order request validation failed',
         );
       }
+      const hasGroupSeatPurchase = requestValidation.value.items.some((item) => item.groupWorkspaceId !== undefined)
+      if (hasGroupSeatPurchase && (
+        requestValidation.value.items.length !== 1 ||
+        requestValidation.value.couponCode !== undefined ||
+        requestValidation.value.gift === true
+      )) {
+        return errorResponse(400, 'VALIDATION_FAILED', 'Group seat checkout requires one workspace-scoped item without coupons or gifts')
+      }
       const keyValidation = validateOrderCreateIdempotencyKey(request.headers.get('Idempotency-Key'));
       if (!keyValidation.ok) {
         const message = keyValidation.error.code === 'PRECONDITION_REQUIRED'

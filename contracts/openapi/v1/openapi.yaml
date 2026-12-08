@@ -7345,6 +7345,12 @@ components:
                 minimum: 1
                 maximum: 2147483647
                 description: Buyer-selected amount accepted only for a FLEXIBLE membership offer; W07 validates against the authoritative immutable price range. FIXED offers reject this field.
+              groupWorkspaceId:
+                type: string
+                minLength: 1
+                maxLength: 128
+                pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$'
+                description: "Group Workspace scope for a creator membership seat-pool purchase. May appear only on the single MEMBERSHIP_PLAN line; W01 requires W08 organization.member.manage ALLOW for the authenticated buyer against this exact workspace before W07 checkout. Group quantity is limited to 1–500 and cannot be combined with coupons or gifts."
     CommerceOrderData:
       type: object
       required: [orderId, status, version, currency, subtotalMinor, discountMinor, taxMinor, totalMinor, items, createdAt, updatedAt]

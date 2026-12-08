@@ -6,6 +6,7 @@ import {
   rateLimitResponse,
 } from '../../../../../auth/traffic-limit.js'
 import {
+  authorizeGroupWorkspacePurchase,
   authorizeOrderPermission,
   mapOrderAdapterError,
   orderAdapterError,
@@ -46,6 +47,19 @@ export async function POST(request: Request): Promise<Response> {
     const buyerMarketCode = validateBuyerMarketCode(checkoutInput.buyerMarketCode)
     if (!buyerMarketCode || !Array.isArray(checkoutInput.items)) {
       return orderAdapterError(400, 'VALIDATION_FAILED', 'A valid buyer billing country/region and order items are required')
+    }
+    const groupItems = checkoutInput.items.filter((item) =>
+      item !== null && typeof item === 'object' && !Array.isArray(item) &&
+      Object.hasOwn(item as Record<string, unknown>, 'groupWorkspaceId'),
+    ) as Array<Record<string, unknown>>
+    if (groupItems.length > 0) {
+      if (checkoutInput.items.length !== 1 || groupItems.length !== 1 ||
+          typeof groupItems[0]!.groupWorkspaceId !== 'string' ||
+          checkoutInput.couponCode !== undefined || checkoutInput.gift === true) {
+        return orderAdapterError(400, 'VALIDATION_FAILED', 'Group seat checkout requires one workspace-scoped item without coupons or gifts')
+      }
+      const groupAuthorization = await authorizeGroupWorkspacePurchase(request, groupItems[0]!.groupWorkspaceId as string)
+      if (groupAuthorization) return groupAuthorization
     }
     const containsSingleArticleOffer = checkoutInput.items.some((item) =>
       item !== null && typeof item === 'object' && !Array.isArray(item) &&

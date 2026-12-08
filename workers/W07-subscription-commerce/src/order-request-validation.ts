@@ -3,6 +3,8 @@ export type CreateCommerceOrderItem = Readonly<{
   quantity: number
   /** Buyer-selected amount, accepted only when the authoritative offer is FLEXIBLE. */
   selectedAmountMinor?: number
+  /** Present only when the buyer is purchasing seats for an authorized Group Workspace. */
+  groupWorkspaceId?: string
 }>
 
 export type CreateCommerceOrderRequest = Readonly<{
@@ -72,7 +74,7 @@ export function validateCreateCommerceOrderRequest(
   for (let index = 0; index < input.items.length; index += 1) {
     const candidate: unknown = input.items[index]
     const field = `items[${index}]`
-    if (!isRecord(candidate) || !hasOnlyKeys(candidate, ['itemRef', 'quantity', 'selectedAmountMinor'])) return invalid(field)
+    if (!isRecord(candidate) || !hasOnlyKeys(candidate, ['itemRef', 'quantity', 'selectedAmountMinor', 'groupWorkspaceId'])) return invalid(field)
 
     const itemRef = candidate.itemRef
     if (
@@ -85,6 +87,13 @@ export function validateCreateCommerceOrderRequest(
 
     if (seenItemRefs.has(itemRef)) return invalid(`${field}.itemRef`)
     seenItemRefs.add(itemRef)
+
+    const groupWorkspaceId = candidate.groupWorkspaceId
+    if (groupWorkspaceId !== undefined && (
+      typeof groupWorkspaceId !== 'string' || groupWorkspaceId.length < 1 ||
+      groupWorkspaceId.length > 128 || groupWorkspaceId !== groupWorkspaceId.trim() ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(groupWorkspaceId)
+    )) return invalid(`${field}.groupWorkspaceId`)
 
     const quantity = candidate.quantity
     if (
@@ -105,6 +114,7 @@ export function validateCreateCommerceOrderRequest(
       itemRef,
       quantity,
       ...(selectedAmountMinor === undefined ? {} : { selectedAmountMinor }),
+      ...(groupWorkspaceId === undefined ? {} : { groupWorkspaceId }),
     })
   }
 
