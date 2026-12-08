@@ -106,9 +106,10 @@ export async function assignPaidGroupSeat(
       const row = prior.rows[0]!
       const grant = await client.query<GrantRow>('SELECT '+grantColumns+' FROM membership_entitlement_grants WHERE grant_id=$1 FOR UPDATE',[row.entitlement_grant_id])
       const g = grant.rows[0]
+      const expectedSourceId = 'gseat_' + await digest(['GROUP_SEAT_SOURCE',row.seat_id,input.membershipId])
       if (prior.rows.length !== 1 || row.group_workspace_id !== input.groupWorkspaceId ||
           row.beneficiary_user_id !== input.beneficiaryUserId || !g || g.status !== 'ACTIVE' ||
-          g.source_type !== 'GROUP_SEAT' || g.source_id !== row.seat_id + ':' + input.membershipId ||
+          g.source_type !== 'GROUP_SEAT' || g.source_id !== expectedSourceId ||
           g.beneficiary_id !== input.beneficiaryUserId || g.owner_id !== row.creator_id ||
           g.entitlement_key !== 'creator.membership' || g.resource_scope_type !== 'CREATOR' ||
           g.resource_scope_id !== row.creator_id) {
@@ -131,9 +132,9 @@ export async function assignPaidGroupSeat(
     if (!seat) throw new GroupSeatAssignmentError('CONFLICT',409)
 
     const grantId = 'grant_' + await digest(['GROUP_SEAT',seat.seat_id,input.membershipId])
-    const sourceId = seat.seat_id + ':' + input.membershipId
+    const sourceId = 'gseat_' + await digest(['GROUP_SEAT_SOURCE',seat.seat_id,input.membershipId])
     const grantReason = 'paid Group Workspace seat assigned to an active W08 membership'
-    const grantIdempotencyKey = 'group-seat-assignment:' + seat.seat_id + ':' + input.membershipId
+    const grantIdempotencyKey = 'group-seat-assignment:' + await digest([seat.seat_id,input.membershipId])
     const grantImmutable = [
       grantId,input.beneficiaryUserId,input.beneficiaryUserId,'CREATOR',seat.creator_id,'GROUP_SEAT',sourceId,
       seat.plan_id,null,seat.plan_version,'creator.membership','CREATOR',seat.creator_id,
@@ -205,8 +206,9 @@ export async function reclaimPaidGroupSeat(
     const seat = selected.rows[0]!
     const grantResult = await client.query<GrantRow>('SELECT '+grantColumns+' FROM membership_entitlement_grants WHERE grant_id=$1 FOR UPDATE',[seat.entitlement_grant_id])
     const grant = grantResult.rows[0]
+    const expectedSourceId = 'gseat_' + await digest(['GROUP_SEAT_SOURCE',seat.seat_id,input.membershipId])
     if (!grant || grant.status !== 'ACTIVE' || grant.source_type !== 'GROUP_SEAT' ||
-        grant.source_id !== seat.seat_id + ':' + input.membershipId || grant.beneficiary_id !== seat.beneficiary_user_id ||
+        grant.source_id !== expectedSourceId || grant.beneficiary_id !== seat.beneficiary_user_id ||
         grant.owner_id !== seat.creator_id || grant.entitlement_key !== 'creator.membership' ||
         grant.resource_scope_type !== 'CREATOR' || grant.resource_scope_id !== seat.creator_id) {
       throw new GroupSeatAssignmentError('INTEGRITY_VIOLATION',503)
