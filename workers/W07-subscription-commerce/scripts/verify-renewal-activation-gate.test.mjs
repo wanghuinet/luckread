@@ -18,6 +18,7 @@ test('renewal scheduling runs only through the existing W10 durable Workflow', (
   assert.equal(w07.triggers?.crons, undefined, 'W07 must not own a direct Cron trigger');
   assert.equal(w07.queues, undefined, 'W07 must not bind a new or unrelated Queue');
   assert.equal(w07.vars?.MEMBERSHIP_RENEWAL_ENABLED, 'false', 'W07 activation must default off');
+  assert.equal(w07.vars?.PAID_GROUP_SEAT_EXPIRY_ENABLED, 'false', 'W07 paid group-seat expiry must default off');
   assert.equal(w07.vars?.MEMBERSHIP_GIFT_ENABLED ?? 'false', 'false', 'an absent gift rollout flag must keep checkout and redemption disabled');
   assert.equal(w07Entry.includes('scheduled(controller:'), false, 'W07 must not expose a scheduled handler');
   assert.equal(w07Entry.includes('/internal/renewals/w10/scheduled-batch'), true);
