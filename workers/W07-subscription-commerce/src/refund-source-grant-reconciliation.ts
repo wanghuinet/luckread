@@ -106,12 +106,16 @@ function groupSeatPurchaseSnapshot(
   const priceMode = snapshot.priceMode === undefined ? 'FIXED' : snapshot.priceMode
   const selectedAmount = priceMode === 'FLEXIBLE' ? snapshot.selectedAmountMinor : snapshot.priceMinor
   const chargedAmount = snapshot.chargedAmountMinor === undefined ? selectedAmount : snapshot.chargedAmountMinor
+  const offerKind = snapshot.offerKind === undefined ? 'STANDARD' : snapshot.offerKind
+  const trialPeriodDays = snapshot.trialPeriodDays === undefined ? 0 : snapshot.trialPeriodDays
   if (unitAmount === null || unitAmount < 1 || subtotal === null || discount !== 0 ||
       tax === null || lineTotal === null || quantity !== Number(group.seatCount) ||
       !Number.isSafeInteger(total) || subtotal !== total || lineTotal !== subtotal + tax ||
       !Number.isSafeInteger(selectedAmount) || Number(selectedAmount) !== unitAmount ||
       !Number.isSafeInteger(chargedAmount) || Number(chargedAmount) !== unitAmount ||
-      (priceMode !== 'FIXED' && priceMode !== 'FLEXIBLE')) return false
+      (priceMode !== 'FIXED' && priceMode !== 'FLEXIBLE') || offerKind !== 'STANDARD' ||
+      !Number.isSafeInteger(trialPeriodDays) || Number(trialPeriodDays) !== 0 ||
+      snapshot.membershipGift !== undefined || snapshot.subscriptionChange !== undefined) return false
 
   return {
     groupWorkspaceId: group.groupWorkspaceId,
