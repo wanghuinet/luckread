@@ -52,10 +52,11 @@ export async function authorizeOrderPermission(
   return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Order authorization response could not be verified')
 }
 
-/** Group seat checkout is restricted to a current owner/admin of the exact W08 Group Workspace. */
-export async function authorizeGroupWorkspacePurchase(
+/** Authorize a Group Workspace mutation against the exact W08 organization scope. */
+export async function authorizeGroupWorkspacePermission(
   request: Request,
   groupWorkspaceId: string,
+  action: 'organization.member.manage' | 'organization.role.manage',
 ): Promise<Response | null> {
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(groupWorkspaceId)) {
     return errorResponse(400, 'VALIDATION_FAILED', 'A valid Group Workspace is required')
@@ -68,7 +69,7 @@ export async function authorizeGroupWorkspacePurchase(
     method: 'POST',
     headers,
     body: JSON.stringify({
-      action: 'organization.member.manage',
+      action,
       resourceType: 'Organization',
       resourceAttributes: { id: groupWorkspaceId },
     }),
@@ -80,6 +81,14 @@ export async function authorizeGroupWorkspacePurchase(
   if (decision === 'ALLOW') return null
   if (decision === 'DENY') return errorResponse(403, 'PERMISSION_DENIED', 'Group Workspace manager permission required')
   return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Group Workspace authorization response could not be verified')
+}
+
+/** Group seat checkout requires the owner/admin member-management permission. */
+export async function authorizeGroupWorkspacePurchase(
+  request: Request,
+  groupWorkspaceId: string,
+): Promise<Response | null> {
+  return authorizeGroupWorkspacePermission(request, groupWorkspaceId, 'organization.member.manage')
 }
 
 export type BoundedOrderBody = { ok: true; value: unknown } | { ok: false; response: Response }
