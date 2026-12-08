@@ -59,6 +59,7 @@ type MembershipPlanVersionRow = Readonly<{
   founding_capacity: number | null;
   currency: string;
   benefits_json: string;
+  trial_period_days: number;
 }>;
 
 type ExistingSubscriptionRow = Readonly<{
@@ -554,7 +555,7 @@ async function readPlanVersion(
     const result = await db.query<MembershipPlanVersionRow & Record<string, unknown>>(
       'SELECT p.plan_id, p.owner_type, p.owner_id, v.plan_version, v.name, v.tier, ' +
       'v.billing_interval, v.price_minor, v.price_mode, v.minimum_price_minor, v.suggested_price_minor, ' +
-      'v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json ' +
+      'v.maximum_price_minor, v.offer_kind, v.founding_capacity, v.currency, v.benefits_json, v.trial_period_days ' +
       'FROM membership_plans AS p INNER JOIN membership_plan_versions AS v ON v.plan_id = p.plan_id ' +
       'WHERE p.plan_id = $1 AND v.plan_version = $2 LIMIT 1',
       [snapshot.planId, snapshot.planVersion],
@@ -580,7 +581,9 @@ async function readPlanVersion(
     row.maximum_price_minor !== snapshot.maximumPriceMinor ||
     row.offer_kind !== snapshot.offerKind || row.founding_capacity !== snapshot.foundingCapacity ||
     row.currency !== snapshot.currency || !Array.isArray(benefits) ||
-    JSON.stringify(benefits) !== JSON.stringify(snapshot.benefits)
+    JSON.stringify(benefits) !== JSON.stringify(snapshot.benefits) ||
+    row.trial_period_days !== snapshot.trialPeriodDays ||
+    (snapshot.groupSeatPurchase !== undefined && row.trial_period_days !== 0)
   ) return failClosed();
   return row;
 }
