@@ -90,6 +90,7 @@
         "POST /v1/group-workspaces/invitations/accept",
         "POST /v1/group-workspaces/{organizationId}/invitations",
         "POST /v1/group-workspaces/{organizationId}/members/{membershipId}/role",
+        "POST /v1/group-workspaces/{organizationId}/members/{membershipId}/seat",
         "POST /v1/users/{userId}/account-state"
       ]
     },
