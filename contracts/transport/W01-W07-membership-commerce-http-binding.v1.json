@@ -37,7 +37,8 @@
       "clientWritableFields": [
         "buyerMarketCode",
         "items[].itemRef",
-        "items[].quantity"
+        "items[].quantity",
+        "items[].groupWorkspaceId"
       ],
       "serverControlledFields": [
         "customerId",
@@ -1055,6 +1056,18 @@
     "remoteMigration": "NOT_APPLIED",
     "productionDeployment": "PENDING",
     "endToEndAcceptance": "PENDING"
+  },
+  "phase6GroupSeatPurchase": {
+    "operation": "createCommerceOrder",
+    "buyerField": "items[].groupWorkspaceId",
+    "eligibility": "Accepted only on one MEMBERSHIP_PLAN order line for one active Group Workspace and a creator plan with offerKind STANDARD and trialPeriodDays 0.",
+    "authorization": "W01 calls the existing W08 session-backed CASL check for organization.member.manage with resourceType Organization and resourceAttributes.id equal to groupWorkspaceId; an ALLOW is required before W07 is called. Non-members and roles without member-management authority are denied.",
+    "quantity": "W07 limits the group seat count to 1–500 and resolves one current immutable creator membership plan price per seat.",
+    "snapshot": "W07 binds groupWorkspaceId and seatCount to the immutable OrderLine item snapshot and to the order idempotency request hash.",
+    "fulfillment": "Only after a signed payment-success event and finance-owned Payment/Order reconciliation does W07 atomically create the paid group_seat_pool and AVAILABLE slots. W07 does not create or mutate W08 memberships.",
+    "prohibitedCombinations": ["multiple order lines", "couponCode", "gift"],
+    "noNewInfrastructure": true,
+    "w08MembershipAuthorityRetained": true
   },
   "phase2FlexibleOfferSelection": {
     "operation": "createCommerceOrder",
