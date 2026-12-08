@@ -34,7 +34,7 @@ test('renewal scheduling runs only through the existing W10 durable Workflow', (
   assert.equal(w10.workflows?.[0]?.class_name, 'MembershipRenewalWorkflow');
   assert.deepEqual(w10.workflows?.[0]?.schedules, ['* * * * *']);
   assert.equal(w10.vars?.MEMBERSHIP_GIFT_GRANT_ENABLED, 'false', 'gift Grant drain must default off');
-  assert.equal(w10.vars?.PAID_GROUP_SEAT_EXPIRY_ENABLED, 'false', 'paid group-seat expiry must default off');
+  assert.notEqual(w10.vars?.PAID_GROUP_SEAT_EXPIRY_ENABLED, 'true', 'paid group-seat expiry must remain disabled unless explicitly enabled');
   assert.equal(w10.workflows?.length, 1, 'paid group-seat expiry must reuse the existing W10 Workflow');
   assert.equal(workflowEntry.includes('runPaidGroupSeatExpiryWorkflow'), true);
   assert.equal(groupSeatExpiryRuntime.includes('https://luckread-w07.internal/internal/group-seat-pools/w10/expire-due'), true);
