@@ -58,6 +58,7 @@ async function fixture(options: {
     state: options.poolState ?? 'ACTIVE',
   }
   const assignedState = options.assignedState ?? 'ASSIGNED'
+  const poolAlreadyClosed = options.poolState === 'REFUNDED' || options.poolState === 'EXPIRED' || options.poolState === 'SUSPENDED'
   const grant = {
     grant_id: 'grant_1',
     beneficiary_id: beneficiaryId,
@@ -79,10 +80,10 @@ async function fixture(options: {
       version: assignedState === 'ASSIGNED' ? 2 : 3,
       revoked_at: assignedState === 'REVOKED' ? now : null,
     },
-    { seat_id: 'gsp_1:2', slot_number: 2, state: 'AVAILABLE', w08_membership_id: null,
-      beneficiary_user_id: null, entitlement_grant_id: null, version: 1, revoked_at: null },
-    { seat_id: 'gsp_1:3', slot_number: 3, state: 'AVAILABLE', w08_membership_id: null,
-      beneficiary_user_id: null, entitlement_grant_id: null, version: 1, revoked_at: null },
+    { seat_id: 'gsp_1:2', slot_number: 2, state: poolAlreadyClosed ? 'REVOKED' : 'AVAILABLE', w08_membership_id: null,
+      beneficiary_user_id: null, entitlement_grant_id: null, version: poolAlreadyClosed ? 2 : 1, revoked_at: poolAlreadyClosed ? now : null },
+    { seat_id: 'gsp_1:3', slot_number: 3, state: poolAlreadyClosed ? 'REVOKED' : 'AVAILABLE', w08_membership_id: null,
+      beneficiary_user_id: null, entitlement_grant_id: null, version: poolAlreadyClosed ? 2 : 1, revoked_at: poolAlreadyClosed ? now : null },
   ]
   const events = new Map<string, { event_type: string; payment_id: string }>()
   if (options.existingRefundEvent) {
