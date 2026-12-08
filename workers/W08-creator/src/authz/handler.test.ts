@@ -6,6 +6,13 @@ import { handlePermissionCheck } from './handler.js'
 type UserFixture = {
   accountState: string
   roles: Array<{ roleId: string; scopeType: string; scopeId: string | null }>
+  memberships?: Array<{
+    organizationId: string
+    organizationType: string
+    subjectId: string
+    role: string
+    status: string
+  }>
 }
 type TestPrincipal = { userId: string; accountState: string; layer: string }
 
@@ -20,6 +27,20 @@ class FakePostgresPool {
     if (sql.includes('FROM role_assignments')) {
       const user = this.users.get(String(values[0]))
       return { rows: (user?.roles ?? []).map((role) => ({ ...role })), rowCount: user?.roles.length ?? 0 }
+    }
+    if (sql.includes('to_regclass')) {
+      const hasOrganizationTables = [...this.users.values()].some((user) => user.memberships !== undefined)
+      return {
+        rows: [{
+          organizationsTable: hasOrganizationTables ? 'organizations' : null,
+          membershipsTable: hasOrganizationTables ? 'organization_memberships' : null,
+        }],
+        rowCount: 1,
+      }
+    }
+    if (sql.includes('FROM organization_memberships')) {
+      const user = this.users.get(String(values[0]))
+      return { rows: (user?.memberships ?? []).map((membership) => ({ ...membership })), rowCount: user?.memberships?.length ?? 0 }
     }
     throw new Error('Unexpected PostgreSQL authorization query')
   }
@@ -113,13 +134,13 @@ describe('W08 internal CASL permission endpoint on Neon', () => {
     }
   })
 
-  it('allows only L7/L8 to review applications based on authoritative PostgreSQL role facts', async () => {
+  it('fails closed for privileged L5-L8 checks without authoritative MFA evidence', async () => {
     const users = new Map<string, UserFixture>([
       ['reviewer-7', { accountState: 'ACTIVE', roles: [{ roleId: 'admin', scopeType: 'global', scopeId: null }] }],
       ['reviewer-6', { accountState: 'ACTIVE', roles: [{ roleId: 'moderator', scopeType: 'global', scopeId: null }] }],
     ])
     for (const [userId, layer, expected] of [
-      ['reviewer-7', 'L7', 'ALLOW'],
+      ['reviewer-7', 'L7', 'DENY'],
       ['reviewer-6', 'L6', 'DENY'],
     ] as const) {
       const state = setup({ userId, accountState: 'ACTIVE', layer }, users)
@@ -129,6 +150,58 @@ describe('W08 internal CASL permission endpoint on Neon', () => {
       }), state.env, state.dependencies)
       expect(await response.json()).toMatchObject({ decision: expected })
     }
+  })
+
+
+  it('uses W08-owned active workspace membership facts through the canonical ability builder', async () => {
+    const users = new Map<string, UserFixture>([['workspace-owner', {
+      accountState: 'ACTIVE',
+      roles: [{ roleId: 'verified_user', scopeType: 'global', scopeId: null }],
+      memberships: [{
+        organizationId: 'workspace-1',
+        organizationType: 'GROUP_WORKSPACE',
+        subjectId: 'workspace-owner',
+        role: 'owner',
+        status: 'ACTIVE',
+      }],
+    }]])
+    const state = setup({ userId: 'workspace-owner', accountState: 'ACTIVE', layer: 'L2' }, users)
+
+    const allowed = await handlePermissionCheck(post({
+      action: 'organization.member.manage',
+      resourceType: 'Organization',
+      resourceAttributes: { id: 'workspace-1' },
+    }), state.env, state.dependencies)
+    const crossOrganization = await handlePermissionCheck(post({
+      action: 'organization.member.manage',
+      resourceType: 'Organization',
+      resourceAttributes: { id: 'workspace-2' },
+    }), state.env, state.dependencies)
+
+    expect(await allowed.json()).toMatchObject({ decision: 'ALLOW', layer: 'L2' })
+    expect(await crossOrganization.json()).toMatchObject({ decision: 'DENY' })
+  })
+
+  it('does not grant workspace permissions from inactive or non-workspace memberships', async () => {
+    const users = new Map<string, UserFixture>([['workspace-member', {
+      accountState: 'ACTIVE',
+      roles: [{ roleId: 'verified_user', scopeType: 'global', scopeId: null }],
+      memberships: [{
+        organizationId: 'workspace-1',
+        organizationType: 'ENTERPRISE',
+        subjectId: 'workspace-member',
+        role: 'owner',
+        status: 'ACTIVE',
+      }],
+    }]])
+    const state = setup({ userId: 'workspace-member', accountState: 'ACTIVE', layer: 'L2' }, users)
+    const response = await handlePermissionCheck(post({
+      action: 'organization.member.manage',
+      resourceType: 'Organization',
+      resourceAttributes: { id: 'workspace-1' },
+    }), state.env, state.dependencies)
+
+    expect(await response.json()).toMatchObject({ decision: 'DENY' })
   })
 
   it('limits no-session requests to anonymous public-read policy without querying PostgreSQL', async () => {

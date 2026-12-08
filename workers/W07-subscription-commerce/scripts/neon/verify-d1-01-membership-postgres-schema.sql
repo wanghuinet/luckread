@@ -64,6 +64,8 @@ DECLARE
     'creator_applications',
     'creators',
     'creator_authorization_audit',
+    'organization_memberships',
+    'organizations',
     'neon_schema_migration_ledger'
   ];
   expected_tables TEXT[] := ARRAY[

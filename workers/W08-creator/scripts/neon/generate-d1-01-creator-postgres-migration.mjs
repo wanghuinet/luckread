@@ -35,8 +35,8 @@ if (
   fail('target must remain empty-schema D1-01 / luckread / PostgreSQL 18')
 }
 if (
-  owner?.role !== 'Creator application and creator identity facts; RoleAssignment remains W02-owned' ||
-  owner?.schemaMode !== 'Port the D1-01 creator authorization migration to PostgreSQL; preserve W02 role authority.' ||
+  owner?.role !== 'Creator, Organization and OrgMembership facts; RoleAssignment remains W02-owned' ||
+  owner?.schemaMode !== 'Port the D1-01 creator authorization migration to PostgreSQL and own GROUP_WORKSPACE Organization/OrgMembership tables; preserve W02 role authority.' ||
   JSON.stringify(owner?.sqlMigrations) !== JSON.stringify(['0001_creator_authorization.sql'])
 ) {
   fail('W08 schema owner/source inventory drift')
@@ -66,6 +66,13 @@ if (
   !boundary.includes('W08 = Authorization / Creator / Organization')
 ) {
   fail('W02/W08 identity and RoleAssignment boundary contract drift')
+}
+
+const groupWorkspaceMigration = resolve(workerRoot, 'src/neon-postgres-migrations/0002_group_workspace.sql')
+if (!owner?.neonPostgresMigrations?.includes('0002_group_workspace.sql') ||
+    !readFileSync(groupWorkspaceMigration, 'utf8').includes('CREATE TABLE organizations') ||
+    !readFileSync(groupWorkspaceMigration, 'utf8').includes('CREATE TABLE organization_memberships')) {
+  fail('GROUP_WORKSPACE Neon migration must be registered and contain Organization/OrgMembership tables')
 }
 
 const sourceTables = [
@@ -195,7 +202,7 @@ const generatedHeader = [
   '-- Regenerate with scripts/neon/generate-d1-01-creator-postgres-migration.mjs.',
   '-- See scripts/neon/templates/d1-01-creator-postgres.sql for the checked schema template.',
   '-- Source of truth remains migrations/0001_creator_authorization.sql and the D1-01 owner inventory.',
-  '-- This file is schema-only; runtime remains on Cloudflare D1 pending a separate cutover gate.',
+  '-- W08 runtime is Neon/PostgreSQL-only; production migration application remains separately gated.',
   '',
 ].join('\n')
 mkdirSync(dirname(outputPath), { recursive: true })

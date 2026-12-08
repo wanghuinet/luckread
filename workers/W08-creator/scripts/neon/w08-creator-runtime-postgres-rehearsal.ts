@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { Pool } from 'pg'
 
 import { createPostgresW08CreatorStore } from '../../src/creator-store.js'
+import { createW08GroupWorkspaceStore } from '../../src/group-workspace-store.js'
 
 const connectionString = process.env.W08_RUNTIME_DATABASE_URL
 if (!connectionString) throw new Error('W08_RUNTIME_DATABASE_URL is required')
@@ -19,6 +20,7 @@ if (
 
 const pool = new Pool({ connectionString, max: 4, connectionTimeoutMillis: 5_000 })
 const store = createPostgresW08CreatorStore(pool)
+const groupWorkspaceStore = createW08GroupWorkspaceStore(pool)
 const marker = randomUUID().replace(/-/g, '').slice(0, 16)
 const now = new Date().toISOString()
 const applicantOne = 'w08-runtime-' + marker + '-a'
@@ -31,6 +33,8 @@ const keyTwo = 'w08-idem-' + marker + '-b'
 const decisionOne = 'w08-review-' + marker + '-a'
 const decisionTwo = 'w08-review-' + marker + '-b'
 const correlationId = 'w08-neon-runtime-' + marker
+const workspaceId = 'w08-workspace-' + marker
+const workspaceMembershipId = 'w08-membership-' + marker
 let cleanupVerified = false
 
 try {
@@ -119,6 +123,38 @@ try {
   assert.equal(afterRejection?.grant_state, 'NOT_REQUESTED')
   assert.equal(await store.findCreatorByUser(applicantTwo), null)
 
+  const workspace = await groupWorkspaceStore.create({
+    organizationId: workspaceId,
+    membershipId: workspaceMembershipId,
+    ownerSubjectId: applicantOne,
+    name: 'W08 disposable workspace ' + marker,
+    idempotencyKey: 'w08-workspace-idem-' + marker,
+    now,
+  })
+  assert.equal(workspace.organization_id, workspaceId)
+  assert.equal(workspace.type, 'GROUP_WORKSPACE')
+  assert.equal((await groupWorkspaceStore.findById(workspaceId))?.status, 'ACTIVE')
+  assert.equal((await groupWorkspaceStore.listForSubject(applicantOne)).some(row => row.organization_id === workspaceId), true)
+  const workspaceMembers = await groupWorkspaceStore.listMembers(workspaceId)
+  assert.equal(workspaceMembers.length, 1)
+  assert.equal(workspaceMembers[0]?.role, 'owner')
+  assert.equal(workspaceMembers[0]?.status, 'ACTIVE')
+  assert.equal(await groupWorkspaceStore.changeMemberRole({
+    organizationId: workspaceId,
+    membershipId: workspaceMembershipId,
+    role: 'admin',
+    expectedVersion: 1,
+    now,
+  }), false)
+  assert.equal(await groupWorkspaceStore.endMembership({
+    organizationId: workspaceId,
+    membershipId: workspaceMembershipId,
+    actorSubjectId: applicantOne,
+    status: 'LEFT',
+    expectedVersion: 1,
+    now,
+  }), false)
+
   const audit = await pool.query<{ count: string }>(
     'SELECT count(*)::text AS count FROM creator_authorization_audit WHERE subject_id = ANY($1::text[])',
     [[applicantOne, applicantTwo]],
@@ -133,10 +169,14 @@ try {
     approvalCompareAndSet: true,
     creatorGrantPendingToActive: true,
     rejectionCompareAndSet: true,
+    groupWorkspaceCreatedAndQueried: true,
+    lastOwnerMutationGuards: true,
     auditRowsVerified: Number(audit.rows[0]?.count),
     productionMutationPerformed: false,
   }
 
+  await pool.query('DELETE FROM organization_memberships WHERE organization_id = $1', [workspaceId])
+  await pool.query('DELETE FROM organizations WHERE organization_id = $1', [workspaceId])
   await pool.query(
     'DELETE FROM creator_authorization_audit WHERE subject_id = ANY($1::text[])',
     [[applicantOne, applicantTwo]],

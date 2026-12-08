@@ -84,7 +84,7 @@ function collectOwnerTables() {
       }
     }
   }
-  for (const table of ['users', 'user', 'membership_subscriptions', 'creator_applications']) {
+  for (const table of ['users', 'user', 'membership_subscriptions', 'creator_applications', 'organizations', 'organization_memberships']) {
     if (!ownerByTable.has(table)) fail('expected owner table is not derived from committed artifacts: ' + table)
   }
   ownerByTable.set('neon_schema_migration_ledger', 'MIGRATION_LEDGER')
@@ -95,8 +95,8 @@ function assertManifestAndChecksums(checksums) {
   if (manifest.domainId !== 'D1-01' || manifest.databaseName !== 'luckread' ||
       manifest.postgresMajor !== 18 || manifest.businessDataImport !== false ||
       manifest.productionCutoverAuthorized !== false ||
-      manifest.entries.length !== 24) {
-    fail('manifest target, schema-only authorization or 24-entry contract drifted')
+      manifest.entries.length !== 25) {
+    fail('manifest target, schema-only authorization or 25-entry contract drifted')
   }
   if (!Array.isArray(checksums) || checksums.length !== manifest.entries.length) {
     fail('exactly one verified artifact/manifest checksum is required per entry')
@@ -176,7 +176,7 @@ async function run() {
       ['D1-01'],
     )
     if (ledgerResult.rows.length !== manifest.entries.length) {
-      fail('shared runner ledger must contain exactly twenty-four D1-01 migration rows')
+      fail('shared runner ledger must contain exactly twenty-five D1-01 migration rows')
     }
     for (let i = 0; i < manifest.entries.length; i++) {
       const entry = manifest.entries[i]

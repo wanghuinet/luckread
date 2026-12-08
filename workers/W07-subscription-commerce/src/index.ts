@@ -729,14 +729,15 @@ export default {
         const input = await readJsonBody(request)
         const allowedKeys = new Set(['entitlementKey', 'resourceScopeType', 'resourceScopeId', 'resourceOwnerId'])
         if (!input || typeof input !== 'object' || Array.isArray(input) ||
-            Object.keys(input as Record<string, unknown>).length !== allowedKeys.size ||
+            Object.keys(input as Record<string, unknown>).length < 3 ||
+            Object.keys(input as Record<string, unknown>).length > allowedKeys.size ||
             Object.keys(input as Record<string, unknown>).some(key => !allowedKeys.has(key)) ||
             typeof (input as { entitlementKey?: unknown }).entitlementKey !== 'string' ||
             typeof (input as { resourceScopeType?: unknown }).resourceScopeType !== 'string' ||
             typeof (input as { resourceScopeId?: unknown }).resourceScopeId !== 'string' ||
-            ((input as { resourceScopeType?: unknown }).resourceScopeType === 'CONTENT' &&
+            (['CONTENT', 'GLOBAL'].includes(String((input as { resourceScopeType?: unknown }).resourceScopeType)) &&
               typeof (input as { resourceOwnerId?: unknown }).resourceOwnerId !== 'string') ||
-            ((input as { resourceScopeType?: unknown }).resourceScopeType !== 'CONTENT' &&
+            (!['CONTENT', 'GLOBAL'].includes(String((input as { resourceScopeType?: unknown }).resourceScopeType)) &&
               Object.hasOwn(input as object, 'resourceOwnerId'))) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
@@ -748,7 +749,9 @@ export default {
         const resourceScopeId = validatePrincipal(body.resourceScopeId)
         const membershipStore = getW07MembershipPostgresPool(runtimeEnv)
         const now = new Date().toISOString()
-        const resourceOwnerId = body.resourceScopeType === 'CONTENT' ? validatePrincipal(body.resourceOwnerId!) : undefined
+        const resourceOwnerId = body.resourceScopeType === 'CONTENT' || body.resourceScopeType === 'GLOBAL'
+          ? validatePrincipal(body.resourceOwnerId!)
+          : undefined
         const decision = await decideEntitlementGrantAccess(membershipStore, {
           beneficiaryId,
           entitlementKey: body.entitlementKey,

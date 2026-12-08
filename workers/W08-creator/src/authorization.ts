@@ -24,7 +24,16 @@ type ScopedGrant = {
   permissionName: string
   scopeType: 'organization' | 'ip'
   scopeId: string
-  assignmentLayer: PermissionLayer
+  source: 'W02_ROLE_ASSIGNMENT' | 'W08_ORG_MEMBERSHIP'
+  assignmentLayer?: PermissionLayer
+  membershipRole?: 'owner' | 'admin' | 'member'
+}
+export type W08OrgMembershipAuthorizationFact = {
+  organizationId: string
+  organizationType: 'GROUP_WORKSPACE'
+  subjectId: string
+  role: 'owner' | 'admin' | 'member'
+  status: 'ACTIVE'
 }
 export type W08RoleAssignment = {
   roleId: string
@@ -39,6 +48,16 @@ type PermissionDefinition = {
   scope: PermissionScope
   sensitive?: boolean
   auditRequired?: boolean
+  grantSources?: readonly {
+    source?: string
+    organizationType?: string
+    roles?: readonly string[]
+    membershipStatus?: string
+    scopeBinding?: string
+    enforceMinLayer?: boolean
+    requiresVerifiedSession?: boolean
+    subjectBinding?: string
+  }[]
 }
 
 /**
@@ -316,9 +335,14 @@ function addGrant(
   switch (permission.scope) {
     case 'own': {
       if (!context.subjectId) return
-      // Domain adapters must normalize owned records to ownerId before checking
-      // the rule. This keeps ownership checks consistent across resource models.
-      can(permission.action, permission.resource, { ownerId: context.subjectId })
+      if (scopedGrant?.source === 'W08_ORG_MEMBERSHIP') {
+        can(permission.action, permission.resource, {
+          ownerId: context.subjectId,
+          organizationId: scopedGrant.scopeId,
+        })
+      } else {
+        can(permission.action, permission.resource, { ownerId: context.subjectId })
+      }
       return
     }
     case 'organization': {
@@ -516,11 +540,27 @@ function buildW08Ability(
       : undefined
     if (permission.minLayer === 'L8' && !privilegedApproval) continue
 
-    if (scopedGrants !== undefined && (permission.scope === 'organization' || permission.scope === 'ip')) {
+    if (scopedGrants !== undefined && (
+      permission.scope === 'organization' || permission.scope === 'ip' ||
+      scopedGrants.some((grant) => grant.permissionName === permission.name && grant.source === 'W08_ORG_MEMBERSHIP')
+    )) {
       const matchingGrants = scopedGrants.filter((grant) => grant.permissionName === permission.name)
       for (const scopedGrant of matchingGrants) {
-        if (LAYER_RANK[scopedGrant.assignmentLayer] < LAYER_RANK[permission.minLayer]) continue
-        if (LAYER_RANK[scopedGrant.assignmentLayer] >= LAYER_RANK.L5 && !context.mfaVerified) continue
+        if (scopedGrant.source === 'W08_ORG_MEMBERSHIP') {
+          const admittedSource = permission.grantSources?.some((source) =>
+            source.source === 'W08_ORG_MEMBERSHIP' &&
+            source.organizationType === 'GROUP_WORKSPACE' &&
+            source.membershipStatus === 'ACTIVE' &&
+            source.scopeBinding === 'EXACT_RESOURCE_ORGANIZATION_ID' &&
+            Array.isArray(source.roles) &&
+            source.roles.includes(scopedGrant.membershipRole ?? ''),
+          )
+          if (!admittedSource || !scopedGrant.membershipRole) continue
+        } else {
+          if (scopedGrant.assignmentLayer === undefined) continue
+          if (LAYER_RANK[scopedGrant.assignmentLayer] < LAYER_RANK[permission.minLayer]) continue
+          if (LAYER_RANK[scopedGrant.assignmentLayer] >= LAYER_RANK.L5 && !context.mfaVerified) continue
+        }
         addGrant(can, permission, context, privilegedApproval ?? undefined, scopedGrant)
       }
       continue
@@ -548,6 +588,8 @@ export type W08RoleAuthorizationContext = Omit<
    * Never populate these from request fields or token claims.
    */
   roleAssignments: readonly W08RoleAssignment[]
+  /** Trusted W08-owned active membership facts, loaded server-side. */
+  orgMemberships?: readonly W08OrgMembershipAuthorizationFact[]
 }
 
 /**
@@ -643,8 +685,24 @@ export function createW08AbilityForRoles(context: W08RoleAuthorizationContext): 
   if (context.layer !== expectedLayer) return emptyAbility()
 
   const globalRoleIds = globalAssignments.map(({ assignment }) => assignment.roleId)
-  const effectivePermissions = resolveCatalogPermissionsForRoles(globalRoleIds)
-  if (!effectivePermissions) return emptyAbility()
+  const rolePermissions = resolveCatalogPermissionsForRoles(globalRoleIds)
+  if (!rolePermissions) return emptyAbility()
+
+  // W02 has already authenticated this request and resolved the active
+  // subject/session. These narrowly catalogued grants are session-bound;
+  // they do not create or elevate a W02 RoleAssignment.
+  const sessionPermissions = [...PERMISSION_BY_NAME.values()]
+    .filter((permission) =>
+      permission.scope === 'own' &&
+      LAYER_RANK[context.layer] >= LAYER_RANK[permission.minLayer] &&
+      permission.grantSources?.some((source) =>
+        source.source === 'W02_AUTHENTICATED_SESSION' &&
+        source.requiresVerifiedSession === true &&
+        source.subjectBinding === 'AUTHENTICATED_SUBJECT',
+      ),
+    )
+    .map((permission) => permission.name)
+  const effectivePermissions = [...new Set([...rolePermissions, ...sessionPermissions])]
 
   const scopedGrants: ScopedGrant[] = []
   for (const { assignment, layer } of scopedAssignments) {
@@ -659,7 +717,44 @@ export function createW08AbilityForRoles(context: W08RoleAuthorizationContext): 
         permissionName,
         scopeType: assignment.scopeType as 'organization' | 'ip',
         scopeId: assignment.scopeId,
+        source: 'W02_ROLE_ASSIGNMENT',
         assignmentLayer: layer,
+      })
+    }
+  }
+
+  const membershipScopeIds = new Set<string>()
+  const memberships = context.orgMemberships ?? []
+  if (!Array.isArray(memberships) || memberships.length > 500) return emptyAbility()
+  for (const membership of memberships as readonly unknown[]) {
+    if (!membership || typeof membership !== 'object') return emptyAbility()
+    const fact = membership as Partial<W08OrgMembershipAuthorizationFact>
+    if (
+      typeof fact.organizationId !== 'string' || fact.organizationId.length === 0 || fact.organizationId.length > 256 ||
+      fact.organizationType !== 'GROUP_WORKSPACE' ||
+      fact.subjectId !== context.subjectId ||
+      !['owner', 'admin', 'member'].includes(fact.role ?? '') ||
+      fact.status !== 'ACTIVE' ||
+      membershipScopeIds.has(fact.organizationId)
+    ) return emptyAbility()
+    membershipScopeIds.add(fact.organizationId)
+    for (const permission of PERMISSION_BY_NAME.values()) {
+      if (permission.scope !== 'organization' && permission.scope !== 'own') continue
+      const source = permission.grantSources?.find((candidate) =>
+        candidate.source === 'W08_ORG_MEMBERSHIP' &&
+        candidate.organizationType === 'GROUP_WORKSPACE' &&
+        candidate.membershipStatus === 'ACTIVE' &&
+        candidate.scopeBinding === 'EXACT_RESOURCE_ORGANIZATION_ID' &&
+        Array.isArray(candidate.roles) &&
+        candidate.roles.includes(fact.role!),
+      )
+      if (!source) continue
+      scopedGrants.push({
+        permissionName: permission.name,
+        scopeType: 'organization',
+        scopeId: fact.organizationId,
+        source: 'W08_ORG_MEMBERSHIP',
+        membershipRole: fact.role as 'owner' | 'admin' | 'member',
       })
     }
   }
@@ -675,6 +770,18 @@ export function createW08AbilityForRoles(context: W08RoleAuthorizationContext): 
     organizationIds: [],
     ipIds: [],
   }, false, scopedGrants)
+}
+
+export type W08PermissionDescriptor = {
+  resource: string
+  action: string
+}
+
+/** Resolve a public permission ID to its canonical CASL resource/action pair. */
+export function getW08PermissionDescriptor(permissionName: string): W08PermissionDescriptor | null {
+  if (typeof permissionName !== 'string' || permissionName.length === 0 || permissionName.length > 128) return null
+  const permission = PERMISSION_BY_NAME.get(permissionName)
+  return permission ? { resource: permission.resource, action: permission.action } : null
 }
 
 /**

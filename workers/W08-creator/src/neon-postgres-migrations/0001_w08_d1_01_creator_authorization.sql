@@ -2,7 +2,7 @@
 -- Regenerate with scripts/neon/generate-d1-01-creator-postgres-migration.mjs.
 -- See scripts/neon/templates/d1-01-creator-postgres.sql for the checked schema template.
 -- Source of truth remains migrations/0001_creator_authorization.sql and the D1-01 owner inventory.
--- This file is schema-only; runtime remains on Cloudflare D1 pending a separate cutover gate.
+-- W08 runtime is Neon/PostgreSQL-only; production migration application remains separately gated.
 
 -- GENERATED POSTGRESQL 18 SCHEMA TEMPLATE
 -- Canonical source: workers/W08-creator/migrations/0001_creator_authorization.sql
@@ -12,7 +12,7 @@
 -- resource_type='role_assignment' in audit rows is an audit label/reference only, never a copied RoleAssignment.
 -- D1-01 membership and W02 identity tables are owned by their separate Workers and are not created here.
 -- No account, creator, application or audit business rows are seeded.
--- Runtime remains on Cloudflare D1; this schema is for disposable PostgreSQL CI only.
+-- W08 runtime uses Neon/PostgreSQL; this schema is rehearsed on disposable PostgreSQL before any separately approved production migration.
 
 BEGIN;
 

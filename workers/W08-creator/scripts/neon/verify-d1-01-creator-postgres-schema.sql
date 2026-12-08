@@ -8,7 +8,9 @@ DECLARE
   expected_tables TEXT[] := ARRAY[
     'creator_applications',
     'creator_authorization_audit',
-    'creators'
+    'creators',
+    'organization_memberships',
+    'organizations'
   ];
   -- Exact allowlist for the ordered W01 -> W02 -> W07 -> W08 integration run.
   -- Each owner-specific assertion below remains scoped to W08's own tables.
@@ -68,6 +70,8 @@ DECLARE
     'creator_applications',
     'creator_authorization_audit',
     'creators',
+    'organization_memberships',
+    'organizations',
     'neon_schema_migration_ledger'
   ];
   unexpected_tables TEXT[];
@@ -86,7 +90,7 @@ BEGIN
       AND table_type = 'BASE TABLE'
       AND table_name = ANY(expected_tables);
   IF actual_names IS DISTINCT FROM expected_tables THEN
-    RAISE EXCEPTION 'W08 expected exactly its three owner tables; found %', actual_names;
+    RAISE EXCEPTION 'W08 expected exactly its five owner tables; found %', actual_names;
   END IF;
 
   SELECT array_agg(table_name ORDER BY table_name) INTO unexpected_tables
@@ -104,7 +108,11 @@ BEGIN
      OR (SELECT COUNT(*) FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = 'creators') <> 8
      OR (SELECT COUNT(*) FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'creator_authorization_audit') <> 13 THEN
+      WHERE table_schema = 'public' AND table_name = 'creator_authorization_audit') <> 13
+     OR (SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'organizations') <> 9
+     OR (SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'organization_memberships') <> 10 THEN
     RAISE EXCEPTION 'W08 exact table column counts drifted';
   END IF;
 
@@ -186,14 +194,24 @@ BEGIN
         'creator_applications_status_created_idx',
         'creators_status_idx',
         'creator_authorization_audit_subject_time_idx',
-        'creator_authorization_audit_resource_time_idx'
+        'creator_authorization_audit_resource_time_idx',
+        'organizations_creator_idempotency_unique',
+        'organizations_type_status_created_idx',
+        'organization_memberships_current_subject_unique',
+        'organization_memberships_subject_status_idx',
+        'organization_memberships_org_status_role_idx'
       );
   expected_names := ARRAY[
     'creator_applications_one_pending_per_user',
     'creator_applications_status_created_idx',
     'creator_authorization_audit_resource_time_idx',
     'creator_authorization_audit_subject_time_idx',
-    'creators_status_idx'
+    'creators_status_idx',
+    'organization_memberships_current_subject_unique',
+    'organization_memberships_org_status_role_idx',
+    'organization_memberships_subject_status_idx',
+    'organizations_creator_idempotency_unique',
+    'organizations_type_status_created_idx'
   ];
   IF actual_names IS DISTINCT FROM expected_names THEN
     RAISE EXCEPTION 'W08 explicit index set drifted: %', actual_names;
@@ -204,16 +222,23 @@ BEGIN
         'creator_applications_status_created_idx',
         'creators_status_idx',
         'creator_authorization_audit_subject_time_idx',
-        'creator_authorization_audit_resource_time_idx'
-      )) <> 5 THEN
-    RAISE EXCEPTION 'W08 must have exactly five explicit source indexes, including the pending-app partial unique index';
+        'creator_authorization_audit_resource_time_idx',
+        'organizations_creator_idempotency_unique',
+        'organizations_type_status_created_idx',
+        'organization_memberships_current_subject_unique',
+        'organization_memberships_subject_status_idx',
+        'organization_memberships_org_status_role_idx'
+      )) <> 10 THEN
+    RAISE EXCEPTION 'W08 must have exactly ten explicit source indexes';
   END IF;
 
   IF (SELECT COUNT(*) FROM pg_constraint
       WHERE conrelid IN (
         'creator_applications'::regclass,
         'creators'::regclass,
-        'creator_authorization_audit'::regclass
+        'creator_authorization_audit'::regclass,
+        'organizations'::regclass,
+        'organization_memberships'::regclass
       ) AND contype = 'f') <> 0 THEN
     RAISE EXCEPTION 'W08 creator schema must not introduce cross-domain foreign keys';
   END IF;
@@ -430,8 +455,8 @@ ROLLBACK;
 SELECT jsonb_build_object(
   'status', 'W08_D1_01_CREATOR_POSTGRES_SCHEMA_PASS',
   'postgresMajor', 18,
-  'tablesVerified', 3,
-  'explicitIndexesVerified', 5,
+  'tablesVerified', 5,
+  'explicitIndexesVerified', 10,
   'primaryConstraintsVerified', 3,
   'uniqueConstraintsVerified', 4,
   'foreignKeys', 0,
@@ -452,7 +477,9 @@ SELECT jsonb_build_object(
   'businessRowsAfterRollback', jsonb_build_object(
     'creator_applications', (SELECT COUNT(*) FROM creator_applications),
     'creators', (SELECT COUNT(*) FROM creators),
-    'creator_authorization_audit', (SELECT COUNT(*) FROM creator_authorization_audit)
+    'creator_authorization_audit', (SELECT COUNT(*) FROM creator_authorization_audit),
+    'organizations', (SELECT COUNT(*) FROM organizations),
+    'organization_memberships', (SELECT COUNT(*) FROM organization_memberships)
   ),
   'productionDatabaseTouched', false,
   'businessDataImported', false
