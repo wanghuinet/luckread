@@ -2320,6 +2320,54 @@ paths:
         '428': { $ref: '#/components/responses/ClientError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /group-workspaces/{organizationId}/members/{membershipId}/seat:
+    post:
+      tags: [Organizations]
+      summary: Assign a purchased creator membership seat to a Group Workspace member
+      description: >-
+        Requires organization.member.manage for the exact Group Workspace and a
+        strong If-Match membership version. W01 verifies the target is an active
+        W08 membership before W07 atomically assigns one paid seat and creates
+        its GROUP_SEAT entitlement grant. This does not create or modify the
+        W08 membership. Seat assignment is unavailable until explicitly enabled.
+      operationId: assignPaidGroupWorkspaceSeat
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - name: membershipId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - $ref: '#/components/parameters/IfMatchRequired'
+      responses:
+        '200':
+          description: Paid seat assigned or an identical active assignment replayed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    required: [assigned, replayed, poolId, seatId, grantId]
+                    properties:
+                      assigned: { type: boolean }
+                      replayed: { type: boolean }
+                      poolId: { oneOf: [{ $ref: '#/components/schemas/ResourceId' }, { type: 'null' }] }
+                      seatId: { oneOf: [{ type: string }, { type: 'null' }] }
+                      grantId: { oneOf: [{ type: string }, { type: 'null' }] }
+                  requestId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '412': { $ref: '#/components/responses/ClientError' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /group-workspaces/{organizationId}/members/{membershipId}:
     delete:
       tags: [Organizations]
