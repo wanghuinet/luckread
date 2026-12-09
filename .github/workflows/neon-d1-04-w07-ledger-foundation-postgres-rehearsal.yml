@@ -9,6 +9,9 @@ on:
       - 'contracts/persistence/LEDGER-D1-04-persistence.v1.json'
       - 'workers/W07-subscription-commerce/src/ledger-posting-postgres.ts'
       - 'workers/W07-subscription-commerce/src/ledger-posting-postgres.test.ts'
+      - 'workers/W07-subscription-commerce/src/wallet-holds-postgres.ts'
+      - 'workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql'
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-ledger-foundation-postgres-schema.sql'
       - '.github/workflows/neon-d1-04-w07-ledger-foundation-postgres-rehearsal.yml'
@@ -57,7 +60,8 @@ jobs:
             0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql \
             0010_w07_d1_04_single_article_order_line_type.sql \
             0011_w07_d1_04_paid_article_market_admission.sql \
-            0012_w07_d1_04_ledger_foundation.sql; do
+            0012_w07_d1_04_ledger_foundation.sql \\
+            0013_w07_wallet_holds_and_reversals.sql; do
             psql "$PGURL" -v ON_ERROR_STOP=1 --single-transaction \
               -f "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/$migration"
           done
