@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { Pool } from 'pg'
+import { captureWalletHold, createWalletHold, releaseWalletHold } from '../../src/wallet-holds-postgres.js'
+import type { W07WebhookPostgresPool } from '../../src/payment-webhook-database-postgres.js'
+
+const connectionString = process.env.PGURL
+if (!connectionString) throw new Error('PGURL is required for the disposable PostgreSQL runtime rehearsal')
+
+const pool = new Pool({ connectionString, max: 6 })
+const suffix = randomUUID().replaceAll('-', '')
+const creatorAccountId = `pay006_rt_creator_${suffix}`
+const platformAccountId = `pay006_rt_platform_${suffix}`
+const sourceId = `pay006_rt_source_${suffix}`
+const now = new Date().toISOString()
+
+async function createAccount(accountId: string, ownerType: 'CREATOR' | 'PLATFORM', accountCode: string, balance: number) {
+  await pool.query(
+    'INSERT INTO wallet_accounts(account_id,owner_type,owner_id,account_code,currency,normal_balance,status,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,\'ACTIVE\',$7,$7)',
+    [accountId, ownerType, sourceId, accountCode, 'USD', 'CREDIT', now],
+  )
+  await pool.query(
+    'INSERT INTO wallet_balance_projections(account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at) VALUES($1,\'USD\',0,$2,$2,1,clock_timestamp())',
+    [accountId, balance],
+  )
+}
+
+function makeHold(holdId: string, idempotencyKey: string, amountMinor: number, requestHash = 'a'.repeat(64)) {
+  return {
+    holdId, accountId: creatorAccountId, sourceType: 'PAYOUT', sourceId,
+    idempotencyKey, requestHash, amountMinor, currency: 'USD', reasonCode: 'PAYOUT_REVIEW',
+  }
+}
+
+async function main() {
+  await createAccount(creatorAccountId, 'CREATOR', 'CREATOR_PAYABLE', 1000)
+  await createAccount(platformAccountId, 'PLATFORM', 'PLATFORM_CLEARING', 0)
+
+  // Force both transactions to complete the initial empty idempotency lookup
+  // before either can acquire the account/projection row lock.
+  let initialLookups = 0
+  let releaseInitialLookups!: () => void
+  const bothInitialLookups = new Promise<void>(resolve => { releaseInitialLookups = resolve })
+  const runtimePool = {
+    query: pool.query.bind(pool),
+    connect: async () => {
+      const client = await pool.connect()
+      let firstIdempotencyLookup = true
+      return {
+        query: async (sql: string, values?: unknown[]) => {
+          const result = await client.query(sql, values)
+          if (firstIdempotencyLookup && sql.startsWith('SELECT hold_id,account_id')) {
+            firstIdempotencyLookup = false
+            initialLookups += 1
+            if (initialLookups === 2) releaseInitialLookups()
+            await bothInitialLookups
+          }
+          return result
+        },
+        release: () => client.release(),
+      }
+    },
+  } as unknown as W07WebhookPostgresPool
+
+  const duplicate = makeHold(`hold_${suffix}`, `hold-idem:${suffix}`, 1000)
+  const concurrent = await Promise.all([
+    createWalletHold(runtimePool, duplicate),
+    createWalletHold(runtimePool, duplicate),
+  ])
+  assert.equal(initialLookups, 2)
+  assert.deepEqual(concurrent.map(result => result.outcome).sort(), ['ALREADY_HELD', 'HELD'])
+  const persisted = await pool.query(
+    'SELECT count(*)::int AS count FROM wallet_holds WHERE idempotency_key=$1',
+    [duplicate.idempotencyKey],
+  )
+  assert.equal(persisted.rows[0]?.count, 1, 'concurrent duplicate must persist exactly one hold')
+
+  const conflict = await createWalletHold(pool as unknown as W07WebhookPostgresPool, {
+    ...duplicate, requestHash: 'b'.repeat(64),
+  })
+  assert.equal(conflict.outcome, 'IDEMPOTENCY_CONFLICT')
+
+  const overdraw = await createWalletHold(pool as unknown as W07WebhookPostgresPool,
+    makeHold(`hold_overdraw_${suffix}`, `hold-idem-overdraw:${suffix}`, 1, 'd'.repeat(64)))
+  assert.deepEqual(overdraw, {
+    outcome: 'INSUFFICIENT_AVAILABLE_BALANCE', holdId: `hold_overdraw_${suffix}`, availableMinor: '0',
+  })
+
+  assert.equal((await releaseWalletHold(pool as unknown as W07WebhookPostgresPool, duplicate.holdId)).outcome, 'RELEASED')
+  assert.equal((await releaseWalletHold(pool as unknown as W07WebhookPostgresPool, duplicate.holdId)).outcome, 'ALREADY_RELEASED')
+
+  const captureHold = makeHold(`hold_capture_${suffix}`, `hold-idem-capture:${suffix}`, 400, 'e'.repeat(64))
+  assert.equal((await createWalletHold(pool as unknown as W07WebhookPostgresPool, captureHold)).outcome, 'HELD')
+  const transactionId = `ltx_capture_${suffix}`
+  const captured = await captureWalletHold(pool as unknown as W07WebhookPostgresPool, captureHold.holdId, {
+    transactionId, transactionType: 'PAYOUT_CAPTURE', sourceType: 'PAYOUT', sourceId,
+    idempotencyKey: `ledger-capture:${suffix}`, requestHash: 'f'.repeat(64), currency: 'USD',
+    occurredAt: new Date().toISOString(),
+    lines: [
+      { accountId: creatorAccountId, direction: 'DEBIT', amountMinor: 400 },
+      { accountId: platformAccountId, direction: 'CREDIT', amountMinor: 400 },
+    ],
+  })
+  assert.deepEqual(captured, { outcome: 'CAPTURED', holdId: captureHold.holdId, transactionId })
+  const facts = await pool.query(
+    'SELECT t.status,h.status AS hold_status,h.capture_transaction_id,p.balance_minor::text AS creator_balance FROM ledger_transactions t JOIN wallet_holds h ON h.capture_transaction_id=t.transaction_id JOIN wallet_balance_projections p ON p.account_id=h.account_id WHERE t.transaction_id=$1',
+    [transactionId],
+  )
+  assert.deepEqual(facts.rows[0], {
+    status: 'POSTED', hold_status: 'CAPTURED', capture_transaction_id: transactionId, creator_balance: '600',
+  })
+  console.log(JSON.stringify({
+    status: 'PASS', tested: [
+      'two concurrent identical requests both pass initial empty idempotency lookup',
+      'account lock serializes reservations and exactly one HELD record persists',
+      'same key with different request hash is rejected',
+      'over-reservation is rejected using ledger-derived available balance',
+      'release is terminal and idempotent',
+      'capture commits hold transition, balanced ledger facts and projection atomically',
+    ],
+  }, null, 2))
+}
+
+try {
+  await main()
+} finally {
+  await pool.end()
+}
