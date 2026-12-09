@@ -87,6 +87,27 @@ function harness(store = new MemoryGroupWorkspaceStore(), allowed = true, denied
   return { store, authorize, worker, env }
 }
 
+describe('W08 Group Workspace invitation expiry schedule', () => {
+  it('expires a bounded batch using the scheduled timestamp through W08 ownership', async () => {
+    const expire = vi.fn(async () => 7)
+    const worker = createW08CreatorWorker({
+      getGroupWorkspaceInvitationStore: () => ({ expire } as never),
+    })
+    await worker.scheduled!({ scheduledTime: Date.parse('2026-12-09T00:05:00.000Z') }, {} as never)
+    expect(expire).toHaveBeenCalledWith({ now: '2026-12-09T00:05:00.000Z', limit: 100 })
+  })
+
+  it('does not invoke the expiry store for an invalid scheduled timestamp', async () => {
+    const expire = vi.fn(async () => 0)
+    const worker = createW08CreatorWorker({
+      getGroupWorkspaceInvitationStore: () => ({ expire } as never),
+    })
+    await expect(worker.scheduled!({ scheduledTime: Number.NaN }, {} as never))
+      .rejects.toThrow('W08_GROUP_WORKSPACE_INVITATION_EXPIRY_TIME_INVALID')
+    expect(expire).not.toHaveBeenCalled()
+  })
+})
+
 describe('W08 Group Workspace member API', () => {
   it('lists only the requested workspace membership fields after exact-scope read authorization', async () => {
     const { store, worker, env, authorize } = harness()
