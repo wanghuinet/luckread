@@ -624,6 +624,15 @@ export function createW08CreatorWorker(dependencies: W08CreatorWorkerDependencie
   const authorize = dependencies.authorizeGroupWorkspaceAction ?? authorizeGroupWorkspaceAction
 
   return {
+    async scheduled(controller: { scheduledTime: number }, env: W08Env): Promise<void> {
+      const scheduledTime = new Date(controller.scheduledTime)
+      if (!Number.isFinite(scheduledTime.getTime())) throw new Error('W08_GROUP_WORKSPACE_INVITATION_EXPIRY_TIME_INVALID')
+      await getGroupWorkspaceInvitationStore(env).expire({
+        now: scheduledTime.toISOString(),
+        limit: 100,
+      })
+    },
+
     async fetch(request: Request, env: W08Env): Promise<Response> {
       const url = new URL(request.url)
 
