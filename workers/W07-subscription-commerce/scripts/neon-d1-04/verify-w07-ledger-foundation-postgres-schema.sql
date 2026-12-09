@@ -11,6 +11,8 @@ VALUES
  ('pay006_entry_debit','pay006_tx_balanced',1,'pay006_test_debit','DEBIT',1000,'USD','TEST','pay006',now()),
  ('pay006_entry_credit','pay006_tx_balanced',2,'pay006_test_credit','CREDIT',1000,'USD','TEST','pay006',now());
 UPDATE ledger_transactions SET status='POSTED',posted_at=now() WHERE transaction_id='pay006_tx_balanced';
+INSERT INTO wallet_balance_projections(account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at)
+VALUES ('pay006_test_debit','USD',1000,0,1000,1,now()),('pay006_test_credit','USD',0,1000,1000,1,now());
 DO $$
 BEGIN
  IF (SELECT status FROM ledger_transactions WHERE transaction_id='pay006_tx_balanced')<>'POSTED' THEN
@@ -31,7 +33,22 @@ BEGIN
    RAISE EXCEPTION 'posted transaction mutation unexpectedly succeeded';
  EXCEPTION WHEN check_violation THEN NULL;
  END;
-END $$;
+  BEGIN
+    UPDATE wallet_balance_projections SET balance_minor=999,version=version+1,rebuilt_at=now() WHERE account_id='pay006_test_debit';
+    RAISE EXCEPTION 'projection drift unexpectedly succeeded';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $;
+
+DO $
+BEGIN
+  BEGIN
+    INSERT INTO ledger_transactions(transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at,posted_at)
+    VALUES ('pay006_tx_direct_posted','TEST','TEST','pay006','pay006-idem-direct',repeat('c',64),'USD','POSTED',now(),now(),now());
+    RAISE EXCEPTION 'direct POSTED transaction insert unexpectedly succeeded';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $;
 
 INSERT INTO ledger_transactions(transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at)
 VALUES ('pay006_tx_unbalanced','TEST','TEST','pay006','pay006-idem-unbalanced',repeat('b',64),'USD','POSTING',now(),now());
