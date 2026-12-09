@@ -2398,7 +2398,7 @@ export default {
             typeof body.expectedStatus !== 'string' || !statuses.includes(body.expectedStatus) ||
             typeof body.nextStatus !== 'string' || !statuses.includes(body.nextStatus) ||
             body.expectedStatus === body.nextStatus || !transitions[body.expectedStatus].includes(body.nextStatus) ||
-            !Number.isSafeInteger(body.expectedVersion) || (body.expectedVersion as number) < 1 ||
+            !Number.isSafeInteger(body.expectedVersion) || (body.expectedVersion as number) < 1 || (body.expectedVersion as number) >= Number.MAX_SAFE_INTEGER ||
             typeof body.reasonCode !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}$/.test(body.reasonCode)) {
           throw new Error('INVALID_WALLET_STATUS_AUDIT')
         }
