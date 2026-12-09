@@ -138,6 +138,16 @@ describe('W01 Group Workspace paid seat orchestration', () => {
     expect(mocks.events.some(x => x.startsWith('W08:DELETE:'))).toBe(false)
   })
 
+  it('reclaims the paid seat when a departed LEFT membership is retried', async () => {
+    mocks.members = [{ ...mocks.members[0]!, status: 'LEFT', version: 4 }]
+    const response = await DELETE(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_member_001', {
+      method: 'DELETE', headers: { 'If-Match': '"3"', 'X-LuckRead-Correlation-Id': 'left-seat-recovery' },
+    }), params(['org_team_001','members','mem_member_001']))
+    expect(response.status).toBe(204)
+    expect(mocks.events).toContain('W07:/internal/group-seat-pools/w01/reclaim')
+    expect(mocks.events.some(x => x.startsWith('W08:DELETE:'))).toBe(false)
+  })
+
   it('requires the separate Owner role permission before reclaiming an Owner seat', async () => {
     mocks.members = [
       { membershipId: 'mem_owner_001', subjectId: 'subject_owner_001', role: 'owner', status: 'ACTIVE', version: 3 },
