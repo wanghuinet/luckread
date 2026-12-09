@@ -1207,5 +1207,58 @@
       "Whether a refunded, charged-back, or terminated paid founding membership restores a permanently committed seat remains a separate product-policy decision; this amendment does not infer or implement that policy."
     ],
     "topology": "Reuses existing W07, Neon D1-01/D1-04 databases, Queue and Service Bindings. No Worker, database, Queue, or Service Binding is added."
-  }
+  },
+  "internalFlows": [
+    {
+      "caller": "W07",
+      "callee": "W06",
+      "serviceBinding": "W06_GOVERNANCE",
+      "internalPath": "/internal/audit-events/wallet-account-status",
+      "method": "POST",
+      "publicExposure": false,
+      "operationPurpose": "Persist an immutable wallet-account status transition audit receipt before W07 executes the versioned wallet status CAS.",
+      "trustedPrincipal": {
+        "source": "Authenticated W07 private Service Binding transport",
+        "actorUserIdHeader": "X-LuckRead-Principal-User-Id",
+        "actorLayerHeader": "X-LuckRead-Principal-Layer",
+        "callerHeader": "X-LuckRead-Caller",
+        "forbiddenClientAuthority": "No public client can call this W06 route or supply actor identity directly."
+      },
+      "requestFields": [
+        "eventId",
+        "accountId",
+        "expectedStatus",
+        "expectedVersion",
+        "nextStatus",
+        "reasonCode",
+        "occurredAt"
+      ],
+      "eventSemantics": {
+        "action": "wallet.account_status.changed",
+        "targetType": "WalletAccount",
+        "immutableBefore": [
+          "status",
+          "statusVersion"
+        ],
+        "immutableAfter": [
+          "status",
+          "statusVersion"
+        ],
+        "idempotency": "Stable actor plus W07 Idempotency-Key derives eventId; exact retries return the first durable W06 receipt; changed event facts conflict.",
+        "auditAuthority": "W06 persists through the canonical W09 AuditEvent store."
+      },
+      "failurePolicy": {
+        "unauthenticatedOrWrongCaller": "401/403",
+        "invalidTransitionOrPayload": "400",
+        "changedFactsForSameEventId": "409",
+        "auditStoreUnavailableOrUnconfirmed": "503; W07 must not mutate wallet_accounts"
+      },
+      "invariants": [
+        "W07 obtains the durable W06 receipt before attempting the wallet status compare-and-set.",
+        "W07 stores the returned W06 eventId as lastStatusAuditRef.",
+        "CLOSED is terminal; legal transitions and statusVersion increments are enforced by W07 and PostgreSQL.",
+        "This internal audit flow does not create a public W01 route, new Worker, database, Queue, or Service Binding."
+      ]
+    }
+  ]
 }
