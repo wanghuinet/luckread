@@ -129,7 +129,7 @@ try {
   const grantCounts = Object.fromEntries(grantStates.rows.map(row => [row.status, row.count]))
   assert(finalState.rows.length === 1 && finalState.rows[0].pool_state === 'REFUNDED' &&
     finalState.rows[0].revoked_slots === 2 && finalState.rows[0].assigned_slots === 0 &&
-    grantCounts.REFUNDED === 1 && grantCounts.REVOKED === 1,
+    grantCounts.REFUNDED === 1 && grantCounts.REVOKED === 2,
     'refund did not revoke every seat while preserving the prior reclaimed grant history')
   assert(firstBeneficiary !== transferredBeneficiary, 'transfer did not change the seat beneficiary')
 
