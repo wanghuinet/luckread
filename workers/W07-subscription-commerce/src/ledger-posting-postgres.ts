@@ -139,13 +139,13 @@ export async function createWalletAccount(
       [input.accountId,input.ownerType,input.ownerId,input.accountCode,input.currency,input.normalBalance],
     )
     if(inserted.rows.length===0){
-      const existing=await client.query<{account_id:string}>(
-        'SELECT account_id FROM wallet_accounts WHERE owner_type=$1 AND owner_id=$2 AND account_code=$3 AND currency=$4 FOR UPDATE',
+      const existing=await client.query<{account_id:string;normal_balance:string}>(
+        'SELECT account_id,normal_balance FROM wallet_accounts WHERE owner_type=$1 AND owner_id=$2 AND account_code=$3 AND currency=$4 FOR UPDATE',
         [input.ownerType,input.ownerId,input.accountCode,input.currency],
       )
       const row=existing.rows[0]
       await client.query('ROLLBACK')
-      if(!row || row.account_id!==input.accountId) return {outcome:'IDENTITY_CONFLICT',accountId:row?.account_id ?? input.accountId}
+      if(!row || row.account_id!==input.accountId || row.normal_balance!==input.normalBalance) return {outcome:'IDENTITY_CONFLICT',accountId:row?.account_id ?? input.accountId}
       return {outcome:'ALREADY_EXISTS',accountId:row.account_id}
     }
     await client.query(
