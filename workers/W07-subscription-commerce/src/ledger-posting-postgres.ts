@@ -49,12 +49,12 @@ export async function postBalancedLedgerTransaction(
       [input.transactionId,input.transactionType,input.sourceType,input.sourceId,input.idempotencyKey,input.requestHash,input.currency,input.occurredAt,input.reversalOfTransactionId ?? null],
     )
     if (inserted.rows.length === 0) {
-      const existing = await client.query<{ transaction_id: string; request_hash: string; status: string }>(
-        'SELECT transaction_id,request_hash,status FROM ledger_transactions WHERE idempotency_key=$1 FOR UPDATE',
+      const existing = await client.query<{ transaction_id: string; request_hash: string; status: string; reversal_of_transaction_id: string | null }>(
+        'SELECT transaction_id,request_hash,status,reversal_of_transaction_id FROM ledger_transactions WHERE idempotency_key=$1 FOR UPDATE',
         [input.idempotencyKey],
       )
       const row = existing.rows[0]
-      if (!row || row.request_hash !== input.requestHash || row.transaction_id !== input.transactionId) {
+      if (!row || row.request_hash !== input.requestHash || row.transaction_id !== input.transactionId || row.reversal_of_transaction_id !== (input.reversalOfTransactionId ?? null)) {
         await client.query('ROLLBACK')
         return { outcome: 'IDEMPOTENCY_CONFLICT', transactionId: row?.transaction_id ?? input.transactionId }
       }
