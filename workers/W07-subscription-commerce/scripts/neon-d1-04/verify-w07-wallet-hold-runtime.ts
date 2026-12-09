@@ -3,10 +3,15 @@ import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
 import { captureWalletHold, createWalletHold, releaseWalletHold } from '../../src/wallet-holds-postgres.js'
 import { createWalletAccount, postBalancedLedgerTransaction } from '../../src/ledger-posting-postgres.js'
+import { changeWalletAccountStatusWithAudit } from '../../src/wallet-account-status-runtime.js'
+import w06Worker from '../../../W06-governance/src/index.js'
+import { closeW06ModerationPostgresRuntimeForTest } from '../../../W06-governance/src/neon/moderation-database-runtime.js'
 import type { W07WebhookPostgresPool } from '../../src/payment-webhook-database-postgres.js'
 
 const connectionString = process.env.PGURL
+const governanceConnectionString = process.env.W06_PGURL
 if (!connectionString) throw new Error('PGURL is required for the disposable PostgreSQL runtime rehearsal')
+if (!governanceConnectionString) throw new Error('W06_PGURL is required for the disposable W06/W09 audit runtime rehearsal')
 
 const pool = new Pool({ connectionString, max: 6 })
 const suffix = randomUUID().replaceAll('-', '')
@@ -14,6 +19,11 @@ const creatorAccountId = `pay006_rt_creator_${suffix}`
 const platformAccountId = `pay006_rt_platform_${suffix}`
 const sourceId = `pay006_rt_source_${suffix}`
 const now = new Date().toISOString()
+const governanceBinding = { connectionString: governanceConnectionString }
+const w06Env = { HYPERDRIVE_NEON_GOVERNANCE: governanceBinding }
+const w06Service = {
+  fetch: (request: Request) => w06Worker.fetch(request, w06Env as never),
+} as unknown as Fetcher
 
 async function createAccount(accountId: string, ownerType: 'CREATOR' | 'PLATFORM', accountCode: string, normalBalance: 'DEBIT' | 'CREDIT') {
   const result = await createWalletAccount(pool as unknown as W07WebhookPostgresPool, {
@@ -132,6 +142,81 @@ async function main() {
   assert.deepEqual(facts.rows[0], {
     status: 'POSTED', hold_status: 'CAPTURED', capture_transaction_id: transactionId, creator_balance: '600',
   })
+  // Exercise the real W06 Worker route and W09 PostgreSQL AuditEvent store before
+  // W07's versioned wallet-account status compare-and-set.
+  const statusInput = {
+    accountId: creatorAccountId,
+    expectedStatus: 'ACTIVE' as const,
+    expectedVersion: 1,
+    nextStatus: 'FROZEN' as const,
+    reasonCode: 'RISK_REVIEW',
+  }
+  const actor = { userId: `pay006_rt_actor_${suffix}`, layer: 'L7' }
+  const statusResult = await changeWalletAccountStatusWithAudit(
+    { W06_GOVERNANCE: w06Service },
+    pool as unknown as W07WebhookPostgresPool,
+    actor,
+    statusInput,
+    `wallet-status-freeze-${suffix}`,
+  )
+  assert.equal(statusResult.statusChange.outcome, 'UPDATED')
+  assert.equal(statusResult.statusChange.status, 'FROZEN')
+  assert.equal(statusResult.statusChange.version, 2)
+
+  const auditRows = await new Pool({ connectionString: governanceConnectionString, max: 1 }).query(
+    'SELECT event_id,action,target_type,target_id,reason,actor_json,before_json,after_json FROM audit_events WHERE event_id=$1',
+    [statusResult.auditEventId],
+  )
+  assert.equal(auditRows.rows.length, 1, 'W06 must persist exactly one immutable W09 AuditEvent')
+  assert.equal(auditRows.rows[0]?.action, 'wallet.account_status.changed')
+  assert.equal(auditRows.rows[0]?.target_id, creatorAccountId)
+  assert.equal(auditRows.rows[0]?.reason, 'RISK_REVIEW')
+  assert.deepEqual(auditRows.rows[0]?.before_json, { status: 'ACTIVE', statusVersion: 1 })
+  assert.deepEqual(auditRows.rows[0]?.after_json, { status: 'FROZEN', statusVersion: 2 })
+
+  const retry = await changeWalletAccountStatusWithAudit(
+    { W06_GOVERNANCE: w06Service },
+    pool as unknown as W07WebhookPostgresPool,
+    actor,
+    statusInput,
+    `wallet-status-freeze-${suffix}`,
+  )
+  assert.equal(retry.auditEventId, statusResult.auditEventId)
+  assert.equal(retry.statusChange.outcome, 'ALREADY_APPLIED')
+  const auditCount = await new Pool({ connectionString: governanceConnectionString, max: 1 }).query(
+    'SELECT count(*)::int AS count FROM audit_events WHERE event_id=$1',
+    [statusResult.auditEventId],
+  )
+  assert.equal(auditCount.rows[0]?.count, 1, 'retry must not append a duplicate AuditEvent')
+
+  await assert.rejects(
+    changeWalletAccountStatusWithAudit(
+      { W06_GOVERNANCE: w06Service },
+      pool as unknown as W07WebhookPostgresPool,
+      actor,
+      { ...statusInput, reasonCode: 'DIFFERENT_REASON' },
+      `wallet-status-freeze-${suffix}`,
+    ),
+    /W06_WALLET_STATUS_AUDIT_UNCONFIRMED/,
+  )
+  const unchanged = await pool.query(
+    'SELECT status,status_version,last_status_audit_ref FROM wallet_accounts WHERE account_id=$1',
+    [creatorAccountId],
+  )
+  assert.deepEqual(unchanged.rows[0], {
+    status: 'FROZEN', status_version: '2', last_status_audit_ref: statusResult.auditEventId,
+  }, 'a conflicting audit retry must not mutate W07 wallet state')
+
+  const governancePool = new Pool({ connectionString: governanceConnectionString, max: 1 })
+  try {
+    await assert.rejects(
+      governancePool.query('UPDATE audit_events SET reason=$2 WHERE event_id=$1', [statusResult.auditEventId, 'TAMPERED']),
+      (error: unknown) => Boolean(error && typeof error === 'object' && 'code' in error && (error as { code?: string }).code === '55000'),
+    )
+  } finally {
+    await governancePool.end()
+  }
+
   console.log(JSON.stringify({
     status: 'PASS', tested: [
       'two concurrent identical requests both pass initial empty idempotency lookup',
@@ -140,6 +225,10 @@ async function main() {
       'over-reservation is rejected using ledger-derived available balance',
       'release is terminal and idempotent',
       'capture commits hold transition, balanced ledger facts and projection atomically',
+      'real W06 Worker persists wallet status AuditEvent through W09-owned PostgreSQL store before W07 CAS',
+      'wallet status retry reuses one durable audit event and returns ALREADY_APPLIED',
+      'conflicting audit retry is rejected without changing wallet status',
+      'W09 AuditEvent UPDATE immutability trigger rejects mutation',
     ],
   }, null, 2))
 }
@@ -147,5 +236,6 @@ async function main() {
 try {
   await main()
 } finally {
+  await closeW06ModerationPostgresRuntimeForTest(governanceBinding)
   await pool.end()
 }
