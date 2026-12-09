@@ -325,6 +325,50 @@
         "workers/W07-subscription-commerce/src/neon-postgres-migrations/0013_w07_group_seat_transfer_event.sql",
         "workers/W07-subscription-commerce/scripts/neon/verify-w07-group-seat-pools-postgres-schema.sql"
       ]
+    },
+    {
+      "featureId": "PAY-006",
+      "domainId": "D1-04",
+      "operationId": "getOwnWallet",
+      "method": "GET",
+      "path": "/v1/wallets/{walletId}",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "contracts/dto/auth-dto-records.v1.json",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/transactions/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-006",
+      "domainId": "D1-04",
+      "operationId": "listOwnWalletTransactions",
+      "method": "GET",
+      "path": "/v1/wallets/{walletId}/transactions",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "contracts/dto/auth-dto-records.v1.json",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/transactions/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts"
+      ]
     }
   ]
 }

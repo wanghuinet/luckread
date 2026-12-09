@@ -1407,6 +1407,13 @@
       "action": "update",
       "minLayer": "L1",
       "scope": "own"
+    },
+    {
+      "name": "wallet.read.own",
+      "resource": "wallet",
+      "action": "read",
+      "minLayer": "L2",
+      "scope": "own"
     }
   ],
   "x-forbidden-patterns": [
@@ -1441,7 +1448,8 @@
           "user.session.read",
           "user.session.refresh",
           "user.session.revoke",
-          "user.update.self"
+          "user.update.self",
+          "wallet.read.own"
         ],
         "scopeType": "global"
       },
@@ -1480,7 +1488,8 @@
           "subscription.read",
           "subscription.resume",
           "user.mfa.manage",
-          "user.mfa.read"
+          "user.mfa.read",
+          "wallet.read.own"
         ],
         "scopeType": "global"
       },
@@ -1516,7 +1525,8 @@
           "payment_method.revoke.self",
           "revision.create.own",
           "user.mfa.manage",
-          "user.mfa.read"
+          "user.mfa.read",
+          "wallet.read.own"
         ],
         "scopeType": "global"
       },
@@ -1673,7 +1683,8 @@
           "user.session.revoke",
           "user.suspend",
           "user.unfreeze",
-          "user.update.self"
+          "user.update.self",
+          "wallet.read.own"
         ],
         "scopeType": "global"
       },
@@ -1761,7 +1772,8 @@
           "user.session.revoke",
           "user.suspend",
           "user.unfreeze",
-          "user.update.self"
+          "user.update.self",
+          "wallet.read.own"
         ],
         "scopeType": "global"
       }
