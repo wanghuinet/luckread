@@ -5,6 +5,7 @@ import { decideEntitlementGrantAccess } from './entitlement-grant-access-postgre
 import { enforceCurrentSingleArticleRightsForAccess } from './single-article-rights-access.js'
 import { createAdminComplimentaryGrant, AdminComplimentaryGrantError } from './admin-complimentary-grant-runtime.js'
 import { handleCommerceMarketEligibilityRequest, handleCommerceOrderRequest } from './order-http-runtime.js'
+import { handleWalletReadRequest } from './wallet-read-http-runtime.js'
 import { resolveCommerceOrderItems, type ResolvedCommerceOrderItems } from './order-item-resolution.js'
 import {
   ArticleOfferError,
@@ -1525,6 +1526,14 @@ export default {
       if (marketEligibilityResponse) return marketEligibilityResponse
       const couponManagementResponse = await handleCouponManagementRequest(request, principal, runtimeEnv)
       if (couponManagementResponse) return couponManagementResponse
+      if (pathname.startsWith('/wallets/')) {
+        await enforceRateLimit(request, runtimeEnv, 'read')
+        requireTransport(request, 'W01')
+        const walletPrincipal = requirePrincipal(request)
+        requireLayer(request)
+        const walletResponse = await handleWalletReadRequest(request, walletPrincipal, getW07PaymentWebhookPostgresPool(runtimeEnv))
+        if (walletResponse) return walletResponse
+      }
       const commerceOrderResponse = await handleCommerceOrderRequest(request, principal, runtimeEnv, orderDependencies)
       if (commerceOrderResponse) return commerceOrderResponse
       const pathname = new URL(request.url).pathname
