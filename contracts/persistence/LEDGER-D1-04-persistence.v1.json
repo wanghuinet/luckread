@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/persistence/LEDGER-D1-04-persistence.v1.json",
+  "title": "LuckRead PAY-006 D1-04 Immutable Ledger Persistence Candidate",
+  "version": "1.0.0",
+  "status": "CONTRACTED_NOT_VERIFIED",
+  "featureIds": [
+    "PAY-006"
+  ],
+  "entityIds": [
+    "ENT-WALLET-ACCOUNT",
+    "ENT-LEDGER-TRANSACTION",
+    "ENT-LEDGER-ENTRY",
+    "ENT-WALLET-BALANCE-PROJECTION"
+  ],
+  "entityFieldContract": "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+  "authoritativeDomain": "D1-04",
+  "primaryWorker": "W07",
+  "physicalResource": {
+    "database": "luckread_finance",
+    "target": "Neon PostgreSQL 18",
+    "migrationDirectory": "src/neon-postgres-migrations-d1-04",
+    "migrationFile": "0012_w07_d1_04_ledger_foundation.sql",
+    "migrationId": "d1-04-w07-ledger-foundation-v1",
+    "order": 1100,
+    "remoteApplied": false
+  },
+  "tables": {
+    "wallet_accounts": "Currency-scoped financial account identity and normal-side definition.",
+    "ledger_transactions": "Idempotent transaction envelope, POSTED only after DB-enforced balance check.",
+    "ledger_entries": "Append-only debit/credit facts, immutable after insert.",
+    "wallet_balance_projections": "Rebuildable per-account balance projection updated atomically with posting."
+  },
+  "invariants": [
+    "No foreign keys across business domains.",
+    "No floating-point monetary values.",
+    "Ledger entries are immutable and retained.",
+    "POSTED transaction requires at least two entries and equal debit/credit totals.",
+    "Projection is derived from ledger facts and not an independent financial authority.",
+    "Posting and projection updates share one PostgreSQL transaction.",
+    "No remote schema apply or production cutover is authorized."
+  ],
+  "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until exact PostgreSQL 18.6 rehearsal, runtime/security negative tests, source hash and Evidence Registry admission pass."
+}
