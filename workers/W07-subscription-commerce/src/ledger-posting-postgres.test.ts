@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { postBalancedLedgerTransaction, validateLedgerPosting, type LedgerPostingInput } from './ledger-posting-postgres.js'
+import { createWalletAccount, postBalancedLedgerTransaction, rebuildWalletBalanceProjection, validateLedgerPosting, type LedgerPostingInput } from './ledger-posting-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 
 const input: LedgerPostingInput = {
@@ -75,5 +75,76 @@ describe('W07 immutable ledger posting', () => {
     await expect(postBalancedLedgerTransaction(f.pool,input)).rejects.toThrow('simulated database failure')
     expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
     expect(f.client.release).toHaveBeenCalledOnce()
+  })
+})
+
+
+describe('W07 wallet account and balance projection lifecycle', () => {
+  it('creates a wallet account and its zero projection atomically', async () => {
+    const calls: string[]=[]
+    const client={
+      async query<Row extends Record<string,unknown> = Record<string,unknown>>(sql:string) {
+        calls.push(sql)
+        if(sql.startsWith('INSERT INTO wallet_accounts')) return {rows:[{account_id:'acct_creator_001'}] as unknown as Row[],rowCount:1}
+        return {rows:[] as Row[],rowCount:1}
+      },
+      release:vi.fn(),
+    }
+    const pool={connect:async()=>client} as unknown as W07WebhookPostgresPool
+    await expect(createWalletAccount(pool,{
+      accountId:'acct_creator_001',ownerType:'CREATOR',ownerId:'creator_001',
+      accountCode:'CREATOR_PAYABLE',currency:'USD',normalBalance:'CREDIT',
+    })).resolves.toEqual({outcome:'CREATED',accountId:'acct_creator_001'})
+    expect(calls[0]).toBe('BEGIN')
+    expect(calls.some(sql=>sql.startsWith('INSERT INTO wallet_balance_projections'))).toBe(true)
+    expect(calls.at(-1)).toBe('COMMIT')
+    expect(client.release).toHaveBeenCalledOnce()
+  })
+
+  it('does not silently bind a natural account identity to a different account id', async () => {
+    const calls:string[]=[]
+    const client={
+      async query<Row extends Record<string,unknown> = Record<string,unknown>>(sql:string) {
+        calls.push(sql)
+        if(sql.startsWith('INSERT INTO wallet_accounts')) return {rows:[] as Row[],rowCount:0}
+        if(sql.startsWith('SELECT account_id FROM wallet_accounts')) return {rows:[{account_id:'acct_existing'}] as unknown as Row[],rowCount:1}
+        return {rows:[] as Row[],rowCount:0}
+      },
+      release:vi.fn(),
+    }
+    const pool={connect:async()=>client} as unknown as W07WebhookPostgresPool
+    await expect(createWalletAccount(pool,{
+      accountId:'acct_replacement',ownerType:'CREATOR',ownerId:'creator_001',
+      accountCode:'CREATOR_PAYABLE',currency:'USD',normalBalance:'CREDIT',
+    })).resolves.toEqual({outcome:'IDENTITY_CONFLICT',accountId:'acct_existing'})
+    expect(calls.at(-1)).toBe('ROLLBACK')
+  })
+
+  it('rebuilds large balance totals with exact bigint arithmetic from posted ledger entries', async () => {
+    const calls:string[]=[]
+    const client={
+      async query<Row extends Record<string,unknown> = Record<string,unknown>>(sql:string) {
+        calls.push(sql)
+        if(sql.startsWith('SELECT account_id,currency,normal_balance')) {
+          return {rows:[{account_id:'acct_creator_001',currency:'USD',normal_balance:'CREDIT'}] as unknown as Row[],rowCount:1}
+        }
+        if(sql.startsWith('SELECT COALESCE(SUM')) {
+          return {rows:[{debit_total_minor:'1',credit_total_minor:'9223372036854775806'}] as unknown as Row[],rowCount:1}
+        }
+        if(sql.startsWith('INSERT INTO wallet_balance_projections')) {
+          return {rows:[{version:'4'}] as unknown as Row[],rowCount:1}
+        }
+        return {rows:[] as Row[],rowCount:1}
+      },
+      release:vi.fn(),
+    }
+    const pool={connect:async()=>client} as unknown as W07WebhookPostgresPool
+    await expect(rebuildWalletBalanceProjection(pool,'acct_creator_001')).resolves.toEqual({
+      outcome:'REBUILT',accountId:'acct_creator_001',currency:'USD',
+      debitTotalMinor:'1',creditTotalMinor:'9223372036854775806',
+      balanceMinor:'9223372036854775805',version:'4',
+    })
+    expect(calls.some(sql=>sql.includes("t.status='POSTED'"))).toBe(true)
+    expect(calls.at(-1)).toBe('COMMIT')
   })
 })
