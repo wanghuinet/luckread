@@ -130,7 +130,15 @@ async function main() {
                WHERE e.account_id=$1 AND e.currency=$2 AND t.status IN ('POSTING','POSTED')`,
               [accountId, values?.[1]],
             )
-            console.log(JSON.stringify({ captureProjectionCheck: { accountId, values, actual: actual.rows[0] } }))
+            const current = await client.query(
+              `SELECT a.normal_balance,p.debit_total_minor::text AS projection_debit,
+                p.credit_total_minor::text AS projection_credit,p.balance_minor::text AS projection_balance,
+                (CASE WHEN a.normal_balance='DEBIT' THEN $3::numeric-$4::numeric ELSE $4::numeric-$3::numeric END)::text AS expected_balance
+               FROM wallet_accounts a JOIN wallet_balance_projections p ON p.account_id=a.account_id
+               WHERE a.account_id=$1 AND a.currency=$2`,
+              [accountId, values?.[1], actual.rows[0].debit, actual.rows[0].credit],
+            )
+            console.log(JSON.stringify({ captureProjectionCheck: { accountId, values, actual: actual.rows[0], current: current.rows[0] } }))
           }
           return client.query(sql, values)
         },
