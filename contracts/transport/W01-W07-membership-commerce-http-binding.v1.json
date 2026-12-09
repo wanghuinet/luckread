@@ -1230,8 +1230,7 @@
         "expectedStatus",
         "expectedVersion",
         "nextStatus",
-        "reasonCode",
-        "occurredAt"
+        "reasonCode"
       ],
       "eventSemantics": {
         "action": "wallet.account_status.changed",
@@ -1245,7 +1244,8 @@
           "statusVersion"
         ],
         "idempotency": "Stable actor plus W07 Idempotency-Key derives eventId; exact retries return the first durable W06 receipt; changed event facts conflict.",
-        "auditAuthority": "W06 persists through the canonical W09 AuditEvent store."
+        "auditAuthority": "W06 persists through the canonical W09 AuditEvent store.",
+        "serverOwnedTimestamp": "W06 assigns occurredAt on first persistence and returns the original durable timestamp on exact retries."
       },
       "failurePolicy": {
         "unauthenticatedOrWrongCaller": "401/403",
