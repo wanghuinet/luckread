@@ -5,7 +5,7 @@ export type LedgerPostingLine = Readonly<{ accountId: string; direction: LedgerD
 export type LedgerPostingInput = Readonly<{
   transactionId: string; transactionType: string; sourceType: string; sourceId: string
   idempotencyKey: string; requestHash: string; currency: string; occurredAt: string
-  lines: readonly LedgerPostingLine[]
+  lines: readonly LedgerPostingLine[]; reversalOfTransactionId?: string
 }>
 export type LedgerPostingResult =
   | Readonly<{ outcome: 'POSTED' | 'ALREADY_POSTED'; transactionId: string }>
@@ -20,6 +20,8 @@ export function validateLedgerPosting(input: LedgerPostingInput): boolean {
       !validText(input.sourceType, 64) || !validText(input.sourceId, 255) ||
       !validText(input.idempotencyKey, 128) || !/^[0-9a-f]{64}$/.test(input.requestHash) ||
       !/^[A-Z]{3}$/.test(input.currency) || !Number.isFinite(Date.parse(input.occurredAt)) ||
+      (input.reversalOfTransactionId !== undefined && (!validText(input.reversalOfTransactionId,128) || input.transactionType !== 'REVERSAL')) ||
+      (input.transactionType === 'REVERSAL' && input.reversalOfTransactionId === undefined) ||
       new Date(input.occurredAt).toISOString() !== input.occurredAt ||
       !Array.isArray(input.lines) || input.lines.length < 2 || input.lines.length > 100) return false
   let debit = 0, credit = 0
@@ -42,9 +44,9 @@ export async function postBalancedLedgerTransaction(
   try {
     await client.query('BEGIN')
     const inserted = await client.query<{ transaction_id: string }>(
-      'INSERT INTO ledger_transactions (transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at) ' +
-      "VALUES ($1,$2,$3,$4,$5,$6,$7,'POSTING',$8,now()) ON CONFLICT (idempotency_key) DO NOTHING RETURNING transaction_id",
-      [input.transactionId,input.transactionType,input.sourceType,input.sourceId,input.idempotencyKey,input.requestHash,input.currency,input.occurredAt],
+      'INSERT INTO ledger_transactions (transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at,reversal_of_transaction_id) ' +
+      "VALUES ($1,$2,$3,$4,$5,$6,$7,'POSTING',$8,now(),$9) ON CONFLICT (idempotency_key) DO NOTHING RETURNING transaction_id",
+      [input.transactionId,input.transactionType,input.sourceType,input.sourceId,input.idempotencyKey,input.requestHash,input.currency,input.occurredAt,input.reversalOfTransactionId ?? null],
     )
     if (inserted.rows.length === 0) {
       const existing = await client.query<{ transaction_id: string; request_hash: string; status: string }>(
