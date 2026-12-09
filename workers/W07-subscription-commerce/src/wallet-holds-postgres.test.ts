@@ -22,7 +22,7 @@ const holdInput={holdId:'hold_001',accountId:'acct_creator_001',sourceType:'PAYO
 describe('W07 wallet hold reserve/release/capture lifecycle',()=>{
  it('reserves only available normal-side balance and commits a durable hold',async()=>{
   const f=poolFixture((sql)=>{
-   if(sql.startsWith('SELECT hold_id,request_hash'))return {rows:[],rowCount:0}
+   if(sql.startsWith('SELECT hold_id,account_id'))return {rows:[],rowCount:0}
    if(sql.startsWith('SELECT a.account_id'))return {rows:[{account_id:'acct_creator_001',currency:'USD',status:'ACTIVE',balance_minor:'1000'}],rowCount:1}
    if(sql.startsWith('SELECT COALESCE(SUM'))return {rows:[{held_minor:'300'}],rowCount:1}
    if(sql.startsWith('INSERT INTO wallet_holds'))return {rows:[{hold_id:'hold_001'}],rowCount:1}
@@ -35,13 +35,13 @@ describe('W07 wallet hold reserve/release/capture lifecycle',()=>{
 
  it('rejects over-reservation and returns a stable idempotent replay',async()=>{
   const low=poolFixture(sql=>{
-   if(sql.startsWith('SELECT hold_id,request_hash'))return {rows:[],rowCount:0}
+   if(sql.startsWith('SELECT hold_id,account_id'))return {rows:[],rowCount:0}
    if(sql.startsWith('SELECT a.account_id'))return {rows:[{account_id:'acct_creator_001',currency:'USD',status:'ACTIVE',balance_minor:'500'}],rowCount:1}
    if(sql.startsWith('SELECT COALESCE(SUM'))return {rows:[{held_minor:'300'}],rowCount:1}
    return {rows:[],rowCount:1}
   })
   await expect(createWalletHold(low.pool,holdInput)).resolves.toMatchObject({outcome:'INSUFFICIENT_AVAILABLE_BALANCE',availableMinor:'200'})
-  const replay=poolFixture(sql=>sql.startsWith('SELECT hold_id,request_hash')
+  const replay=poolFixture(sql=>sql.startsWith('SELECT hold_id,account_id')
    ?{rows:[{hold_id:'hold_001',account_id:'acct_creator_001',source_type:'PAYOUT',source_id:'payout_001',reason_code:'PAYOUT_REVIEW',request_hash:'a'.repeat(64),amount_minor:'400',currency:'USD',status:'HELD'}],rowCount:1}
    :{rows:[],rowCount:1})
   await expect(createWalletHold(replay.pool,holdInput)).resolves.toMatchObject({outcome:'ALREADY_HELD',holdId:'hold_001'})
