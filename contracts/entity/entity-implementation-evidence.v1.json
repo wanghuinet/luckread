@@ -502,6 +502,30 @@
         "No canonical API/DTO admission or Evidence Registry proof is claimed."
       ],
       "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-WALLET-HOLD",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.ts",
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "contracts/persistence/LEDGER-D1-04-persistence.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "Wallet hold lifecycle implementation and candidate PostgreSQL migration exist; canonical runtime/security and exact-head Evidence Registry admission remain pending.",
+        "Production migration has not been applied; no production financial operation is authorized."
+      ],
+      "status": "BLOCKED"
     }
   ]
 }

@@ -11,6 +11,15 @@
       "owner": "W07",
       "scope": "MON-012 gift lifecycle only; finance facts remain D1-04",
       "status": "DRAFT"
+    },
+    {
+      "persistenceId": "PERSISTENCE-PAY-006-D1-04-LEDGER",
+      "resourceType": "PERSISTENCE",
+      "authority": "D1-04 existing Neon finance database",
+      "canonicalContractRef": "contracts/persistence/LEDGER-D1-04-persistence.v1.json",
+      "owner": "W07",
+      "scope": "PAY-006 wallet accounts, immutable ledger, balance projections and wallet hold lifecycle",
+      "status": "DRAFT"
     }
   ]
 }

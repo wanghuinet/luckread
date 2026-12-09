@@ -11,7 +11,8 @@
     "ENT-WALLET-ACCOUNT",
     "ENT-LEDGER-TRANSACTION",
     "ENT-LEDGER-ENTRY",
-    "ENT-WALLET-BALANCE-PROJECTION"
+    "ENT-WALLET-BALANCE-PROJECTION",
+    "ENT-WALLET-HOLD"
   ],
   "entityFieldContract": "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
   "authoritativeDomain": "D1-04",
@@ -51,5 +52,6 @@
     "A full reversal is a new compensating ledger transaction; original posted facts are never mutated, and reversal entries must exactly negate the original."
   ],
   "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until exact PostgreSQL 18.6 rehearsal, runtime/security negative tests, source hash and Evidence Registry admission pass.",
-  "entityAdmissionNote": "wallet_holds remains a candidate persistence table pending allocation of a canonical entity ID and field registry entry; no ID is fabricated and PAY-006 remains not admitted."
+  "entityAdmissionNote": "ENT-WALLET-HOLD and its field registry are now allocated as proposed canonical identifiers. All PAY-006 entities remain CONTRACTED_NOT_VERIFIED/BLOCKED pending canonical API/DTO, PostgreSQL runtime/security, exact-head Evidence Registry and admission validation.",
+  "persistenceId": "PERSISTENCE-PAY-006-D1-04-LEDGER"
 }
