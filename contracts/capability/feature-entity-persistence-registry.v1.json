@@ -176,7 +176,25 @@
         "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
         "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql",
         "contracts/entity/entity-field-contract.v1.json",
-        "contracts/entity/entity-implementation-evidence.v1.json"
+        "contracts/entity/entity-implementation-evidence.v1.json",
+        "contracts/api/feature-api-operation-registry.v1.json",
+        "contracts/dto/auth-dto-records.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "workers/W01-payload/src/app/api/v1/wallets/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/transactions/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-wallet-hold-runtime.ts",
+        "https://github.com/wanghuinet/luckread/actions/runs/48350456696",
+        "https://github.com/wanghuinet/luckread/actions/runs/48352425987",
+        "https://github.com/wanghuinet/luckread/pull/2544",
+        "https://github.com/wanghuinet/luckread/pull/2545"
       ]
     }
   ]
