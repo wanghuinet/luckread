@@ -63,9 +63,10 @@ BEGIN
    RAISE EXCEPTION 'unbalanced transaction unexpectedly posted';
  EXCEPTION WHEN check_violation THEN NULL;
  END;
-END $$;
+ UPDATE ledger_transactions SET status='REJECTED' WHERE transaction_id='pay006_tx_unbalanced' AND status='POSTING';
+END $;
 
-DO $$
+DO $
 BEGIN
   UPDATE wallet_accounts
     SET status='FROZEN',status_version=2,last_status_audit_ref='evt_pay006_freeze',updated_at=clock_timestamp()
