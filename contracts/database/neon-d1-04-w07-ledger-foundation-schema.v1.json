@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
   "title": "LuckRead D1-04 W07 Immutable Ledger Foundation PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "CANDIDATE_REHEARSED_PENDING_RUNTIME_ADMISSION",
+  "status": "CANDIDATE_NOT_REHEARSED",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
