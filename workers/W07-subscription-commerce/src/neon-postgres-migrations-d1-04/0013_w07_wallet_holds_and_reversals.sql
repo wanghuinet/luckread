@@ -81,6 +81,11 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  IF TG_TABLE_NAME='ledger_transactions' AND TG_OP='INSERT'
+    AND ((NEW.transaction_type='REVERSAL' AND NEW.reversal_of_transaction_id IS NULL)
+      OR (NEW.transaction_type<>'REVERSAL' AND NEW.reversal_of_transaction_id IS NOT NULL)) THEN
+    RAISE EXCEPTION 'REVERSAL transactions require exactly one original transaction link' USING ERRCODE='23514';
+  END IF;
   IF TG_TABLE_NAME='ledger_transactions' AND TG_OP='INSERT' AND NEW.reversal_of_transaction_id IS NOT NULL THEN
     SELECT status INTO original_status FROM public.ledger_transactions
       WHERE transaction_id=NEW.reversal_of_transaction_id;
