@@ -33,6 +33,24 @@ describe('W07 wallet hold reserve/release/capture lifecycle',()=>{
   expect(f.calls.at(-1)?.sql).toBe('COMMIT')
  })
 
+ it('returns ALREADY_HELD when a concurrent duplicate wins while this request waits for the account lock',async()=>{
+  let idempotencyLookups=0
+  const f=poolFixture(sql=>{
+   if(sql.startsWith('SELECT hold_id,account_id')){
+    idempotencyLookups++
+    if(idempotencyLookups===1)return {rows:[],rowCount:0}
+    return {rows:[{hold_id:'hold_001',account_id:'acct_creator_001',source_type:'PAYOUT',source_id:'payout_001',reason_code:'PAYOUT_REVIEW',request_hash:'a'.repeat(64),amount_minor:'400',currency:'USD',status:'HELD'}],rowCount:1}
+   }
+   if(sql.startsWith('SELECT a.account_id'))return {rows:[{account_id:'acct_creator_001',currency:'USD',status:'ACTIVE',balance_minor:'400'}],rowCount:1}
+   if(sql.startsWith('SELECT COALESCE(SUM'))return {rows:[{held_minor:'400'}],rowCount:1}
+   return {rows:[],rowCount:1}
+  })
+  await expect(createWalletHold(f.pool,holdInput)).resolves.toEqual({outcome:'ALREADY_HELD',holdId:'hold_001',amountMinor:'400',currency:'USD'})
+  expect(idempotencyLookups).toBe(2)
+  expect(f.calls.some(c=>c.sql.startsWith('SELECT COALESCE(SUM'))).toBe(false)
+  expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
+ })
+
  it('rejects over-reservation and returns a stable idempotent replay',async()=>{
   const low=poolFixture(sql=>{
    if(sql.startsWith('SELECT hold_id,account_id'))return {rows:[],rowCount:0}
