@@ -57,9 +57,9 @@ CREATE INDEX ix_ledger_entries_source ON ledger_entries(source_type,source_id,cr
 CREATE TABLE wallet_balance_projections (
   account_id TEXT PRIMARY KEY NOT NULL CHECK (char_length(account_id) BETWEEN 1 AND 128),
   currency TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
-  debit_total_minor BIGINT NOT NULL DEFAULT 0 CHECK (debit_total_minor BETWEEN 0 AND 9007199254740991),
-  credit_total_minor BIGINT NOT NULL DEFAULT 0 CHECK (credit_total_minor BETWEEN 0 AND 9007199254740991),
-  balance_minor BIGINT NOT NULL CHECK (balance_minor BETWEEN -9007199254740991 AND 9007199254740991),
+  debit_total_minor BIGINT NOT NULL DEFAULT 0 CHECK (debit_total_minor >= 0),
+  credit_total_minor BIGINT NOT NULL DEFAULT 0 CHECK (credit_total_minor >= 0),
+  balance_minor BIGINT NOT NULL,
   version BIGINT NOT NULL DEFAULT 1 CHECK (version>=1),
   rebuilt_at TIMESTAMPTZ NOT NULL
 );
