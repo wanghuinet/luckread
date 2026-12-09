@@ -106,7 +106,7 @@ try {
     groupWorkspaceId: workspaceId, membershipId: secondMembership, actorUserId: purchaserId,
     idempotencyKey: 'reclaim:' + marker, correlationId: 'phase6:reclaim-replay:' + marker, now,
   })
-  assert(reclaimedReplay.reclaimed && reclaimedReplay.replayed, 'seat reclaim retry was not idempotent')
+  assert(!reclaimedReplay.reclaimed && reclaimedReplay.replayed, 'seat reclaim retry was not an idempotent no-op')
 
   const refundInput = {
     orderId, orderLineId, paymentId, groupWorkspaceId: workspaceId, purchaserUserId: purchaserId,
@@ -119,12 +119,18 @@ try {
   const refundReplay = await reconcilePaidGroupSeatPoolFinancialTerminal(pool, refundInput)
   assert(refundReplay.outcome === 'ALREADY_APPLIED', 'refund replay was not idempotent')
   const finalState = await pool.query(
-    "SELECT p.state AS pool_state,count(*) FILTER (WHERE s.state='REVOKED')::int AS revoked_slots,count(*) FILTER (WHERE g.status='REFUNDED')::int AS refunded_grants FROM group_seat_pools p JOIN group_seat_slots s ON s.pool_id=p.pool_id LEFT JOIN membership_entitlement_grants g ON g.grant_id=s.entitlement_grant_id WHERE p.pool_id=$1 GROUP BY p.state",
+    "SELECT p.state AS pool_state,count(*) FILTER (WHERE s.state='REVOKED')::int AS revoked_slots,count(*) FILTER (WHERE s.state='ASSIGNED')::int AS assigned_slots FROM group_seat_pools p JOIN group_seat_slots s ON s.pool_id=p.pool_id WHERE p.pool_id=$1 GROUP BY p.state",
     [poolId],
   )
+  const grantStates = await pool.query(
+    "SELECT status,count(*)::int AS count FROM membership_entitlement_grants WHERE owner_id=$1 AND source_type='GROUP_SEAT' GROUP BY status",
+    [creatorId],
+  )
+  const grantCounts = Object.fromEntries(grantStates.rows.map(row => [row.status, row.count]))
   assert(finalState.rows.length === 1 && finalState.rows[0].pool_state === 'REFUNDED' &&
-    finalState.rows[0].revoked_slots === 2 && finalState.rows[0].refunded_grants === 2,
-    'refund did not revoke every seat and its exact entitlement grant')
+    finalState.rows[0].revoked_slots === 2 && finalState.rows[0].assigned_slots === 0 &&
+    grantCounts.REFUNDED === 1 && grantCounts.REVOKED === 1,
+    'refund did not revoke every seat while preserving the prior reclaimed grant history')
   assert(firstBeneficiary !== transferredBeneficiary, 'transfer did not change the seat beneficiary')
 
   process.stdout.write(JSON.stringify({
