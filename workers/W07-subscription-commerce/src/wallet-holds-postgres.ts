@@ -48,6 +48,19 @@ export async function createWalletHold(pool:W07WebhookPostgresPool,input:WalletH
   if(!row||row.status!=='ACTIVE'||row.currency!==input.currency){
    await client.query('ROLLBACK');return {outcome:'ACCOUNT_UNAVAILABLE',holdId:input.holdId}
   }
+  // A concurrent retry may have passed the first idempotency lookup before
+  // waiting on the account row lock. Recheck after acquiring that lock so a
+  // duplicate returns ALREADY_HELD even when the original hold consumed the
+  // remaining available balance.
+  const raced=await client.query<{hold_id:string;account_id:string;source_type:string;source_id:string;reason_code:string;request_hash:string;amount_minor:string;currency:string;status:string}>(
+   'SELECT hold_id,account_id,source_type,source_id,reason_code,request_hash,amount_minor::text,currency,status FROM wallet_holds WHERE idempotency_key=$1 FOR UPDATE',[input.idempotencyKey])
+  const racedHold=raced.rows[0]
+  if(racedHold){
+   await client.query('ROLLBACK')
+   if(racedHold.hold_id!==input.holdId||racedHold.account_id!==input.accountId||racedHold.source_type!==input.sourceType||racedHold.source_id!==input.sourceId||racedHold.reason_code!==input.reasonCode||racedHold.request_hash!==input.requestHash||racedHold.amount_minor!==String(input.amountMinor)||racedHold.currency!==input.currency||racedHold.status!=='HELD')
+    return {outcome:'IDEMPOTENCY_CONFLICT',holdId:racedHold.hold_id}
+   return {outcome:'ALREADY_HELD',holdId:racedHold.hold_id,amountMinor:racedHold.amount_minor,currency:racedHold.currency}
+  }
   const held=await client.query<{held_minor:string}>(
    "SELECT COALESCE(SUM(amount_minor),0)::text AS held_minor FROM wallet_holds WHERE account_id=$1 AND status='HELD'",[input.accountId])
   const available=BigInt(row.balance_minor)-BigInt(held.rows[0]?.held_minor??'0')
