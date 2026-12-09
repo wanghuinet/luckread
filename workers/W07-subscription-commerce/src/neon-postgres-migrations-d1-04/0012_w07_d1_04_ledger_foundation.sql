@@ -71,6 +71,7 @@ DECLARE
   debit_total NUMERIC;
   credit_total NUMERIC;
   entry_count BIGINT;
+  account_normal_balance TEXT;
 BEGIN
   CASE TG_ARGV[0]
     WHEN 'entry_insert_guard' THEN
@@ -86,6 +87,12 @@ BEGIN
     WHEN 'entry_immutable' THEN
       RAISE EXCEPTION 'ledger entries are immutable and retained' USING ERRCODE='23514';
     WHEN 'transaction_guard' THEN
+      IF TG_OP='INSERT' THEN
+        IF NEW.status<>'POSTING' OR NEW.posted_at IS NOT NULL THEN
+          RAISE EXCEPTION 'ledger transaction must begin in POSTING state' USING ERRCODE='23514';
+        END IF;
+        RETURN NEW;
+      END IF;
       IF TG_OP='DELETE' THEN
         RAISE EXCEPTION 'ledger transactions are retained' USING ERRCODE='23514';
       END IF;
@@ -116,6 +123,9 @@ BEGIN
       END IF;
       RETURN NEW;
     WHEN 'account_identity_guard' THEN
+      IF TG_OP='DELETE' THEN
+        RAISE EXCEPTION 'wallet accounts are retained; close the account instead' USING ERRCODE='23514';
+      END IF;
       IF NEW.account_id IS DISTINCT FROM OLD.account_id OR NEW.owner_type IS DISTINCT FROM OLD.owner_type
         OR NEW.owner_id IS DISTINCT FROM OLD.owner_id OR NEW.account_code IS DISTINCT FROM OLD.account_code
         OR NEW.currency IS DISTINCT FROM OLD.currency OR NEW.normal_balance IS DISTINCT FROM OLD.normal_balance
@@ -125,7 +135,22 @@ BEGIN
       RETURN NEW;
     WHEN 'projection_guard' THEN
       IF TG_OP='DELETE' THEN RAISE EXCEPTION 'balance projection must be rebuilt, not deleted' USING ERRCODE='23514'; END IF;
-      IF NEW.account_id IS DISTINCT FROM OLD.account_id OR NEW.currency IS DISTINCT FROM OLD.currency
+      SELECT normal_balance INTO account_normal_balance
+        FROM public.wallet_accounts WHERE account_id=NEW.account_id AND currency=NEW.currency;
+      IF NOT FOUND THEN RAISE EXCEPTION 'projection requires a matching wallet account' USING ERRCODE='23514'; END IF;
+      SELECT COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='DEBIT'),0),
+             COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='CREDIT'),0)
+        INTO debit_total,credit_total
+        FROM public.ledger_entries e
+        INNER JOIN public.ledger_transactions t ON t.transaction_id=e.transaction_id
+        WHERE e.account_id=NEW.account_id AND e.currency=NEW.currency AND t.status IN ('POSTING','POSTED');
+      IF NEW.debit_total_minor<>debit_total OR NEW.credit_total_minor<>credit_total
+        OR NEW.balance_minor<>(CASE WHEN account_normal_balance='DEBIT' THEN debit_total-credit_total ELSE credit_total-debit_total END) THEN
+        RAISE EXCEPTION 'balance projection must equal its ledger-derived totals' USING ERRCODE='23514';
+      END IF;
+      IF TG_OP='INSERT' THEN
+        IF NEW.version<>1 THEN RAISE EXCEPTION 'new balance projection must start at version one' USING ERRCODE='23514'; END IF;
+      ELSIF NEW.account_id IS DISTINCT FROM OLD.account_id OR NEW.currency IS DISTINCT FROM OLD.currency
         OR NEW.debit_total_minor<OLD.debit_total_minor OR NEW.credit_total_minor<OLD.credit_total_minor
         OR NEW.version<>OLD.version+1 OR NEW.rebuilt_at<=OLD.rebuilt_at THEN
         RAISE EXCEPTION 'balance projection update must be monotonic and versioned' USING ERRCODE='23514';
@@ -139,9 +164,9 @@ CREATE TRIGGER ledger_entries_insert_guard BEFORE INSERT ON ledger_entries
   FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('entry_insert_guard');
 CREATE TRIGGER ledger_entries_immutable BEFORE UPDATE OR DELETE ON ledger_entries
   FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('entry_immutable');
-CREATE TRIGGER ledger_transactions_guard BEFORE UPDATE OR DELETE ON ledger_transactions
+CREATE TRIGGER ledger_transactions_guard BEFORE INSERT OR UPDATE OR DELETE ON ledger_transactions
   FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('transaction_guard');
-CREATE TRIGGER wallet_accounts_identity_guard BEFORE UPDATE ON wallet_accounts
+CREATE TRIGGER wallet_accounts_identity_guard BEFORE UPDATE OR DELETE ON wallet_accounts
   FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('account_identity_guard');
-CREATE TRIGGER wallet_balance_projection_guard BEFORE UPDATE OR DELETE ON wallet_balance_projections
+CREATE TRIGGER wallet_balance_projection_guard BEFORE INSERT OR UPDATE OR DELETE ON wallet_balance_projections
   FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('projection_guard');
