@@ -24,6 +24,9 @@ function poolFixture(options: { inserted?: boolean; existing?: Record<string,str
       if (sql.startsWith('SELECT transaction_id,request_hash,status')) {
         return { rows: options.existing ? [options.existing] as unknown as Row[] : [], rowCount: options.existing ? 1 : 0 }
       }
+      if (sql.startsWith('UPDATE wallet_balance_projections')) {
+        return { rows: [{account_id: String(values?.[0])}] as unknown as Row[], rowCount: 1 }
+      }
       if (sql.startsWith('SELECT account_id,currency,status,normal_balance')) {
         return { rows: [
           {account_id:'acct_platform_payable',currency:'USD',status:'ACTIVE',normal_balance:'DEBIT'},
@@ -52,7 +55,7 @@ describe('W07 immutable ledger posting', () => {
     const sql=f.calls.map(x=>x.sql)
     expect(sql[0]).toBe('BEGIN')
     expect(sql.filter(x=>x.startsWith('INSERT INTO ledger_entries'))).toHaveLength(2)
-    expect(sql.filter(x=>x.startsWith('INSERT INTO wallet_balance_projections'))).toHaveLength(2)
+    expect(sql.filter(x=>x.startsWith('UPDATE wallet_balance_projections'))).toHaveLength(2)
     expect(sql.some(x=>x.includes("status='POSTED'"))).toBe(true)
     expect(sql.at(-1)).toBe('COMMIT')
     expect(f.client.release).toHaveBeenCalledOnce()
@@ -71,7 +74,7 @@ describe('W07 immutable ledger posting', () => {
   })
 
   it('rolls back all facts if an account is unavailable or projection write fails', async () => {
-    const f=poolFixture({failAt:'INSERT INTO wallet_balance_projections'})
+    const f=poolFixture({failAt:'UPDATE wallet_balance_projections'})
     await expect(postBalancedLedgerTransaction(f.pool,input)).rejects.toThrow('simulated database failure')
     expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
     expect(f.client.release).toHaveBeenCalledOnce()

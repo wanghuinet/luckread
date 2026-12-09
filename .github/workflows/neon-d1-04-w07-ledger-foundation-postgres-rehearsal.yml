@@ -14,6 +14,7 @@ on:
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql'
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-ledger-foundation-postgres-schema.sql'
+      - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-wallet-hold-runtime.ts'
       - '.github/workflows/neon-d1-04-w07-ledger-foundation-postgres-rehearsal.yml'
   workflow_dispatch:
 
@@ -67,3 +68,10 @@ jobs:
           done
       - name: Verify immutable double-entry, idempotent transaction envelope and no foreign keys
         run: psql "$PGURL" -v ON_ERROR_STOP=1 --no-psqlrc -f workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-ledger-foundation-postgres-schema.sql
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install W07 PostgreSQL runtime dependency
+        run: npm ci --prefix workers/W07-subscription-commerce
+      - name: Exercise real W07 wallet-hold runtime against PostgreSQL 18
+        run: npx --yes tsx@4.20.3 workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-wallet-hold-runtime.ts

@@ -93,11 +93,11 @@ export async function postBalancedLedgerTransaction(
     }
     for (const [accountId,total] of totals) {
       const delta=total.normal==='DEBIT' ? total.debit-total.credit : total.credit-total.debit
-      await client.query(
-        'INSERT INTO wallet_balance_projections (account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at) VALUES ($1,$2,$3,$4,$5,1,now()) ' +
-        'ON CONFLICT (account_id) DO UPDATE SET debit_total_minor=wallet_balance_projections.debit_total_minor+EXCLUDED.debit_total_minor,credit_total_minor=wallet_balance_projections.credit_total_minor+EXCLUDED.credit_total_minor,balance_minor=wallet_balance_projections.balance_minor+EXCLUDED.balance_minor,version=wallet_balance_projections.version+1,rebuilt_at=now()',
+      const projection=await client.query<{account_id:string}>(
+        'UPDATE wallet_balance_projections SET debit_total_minor=debit_total_minor+$3,credit_total_minor=credit_total_minor+$4,balance_minor=balance_minor+$5,version=version+1,rebuilt_at=GREATEST(clock_timestamp(),rebuilt_at+interval \'1 microsecond\') WHERE account_id=$1 AND currency=$2 RETURNING account_id',
         [accountId,input.currency,total.debit,total.credit,delta],
       )
+      if(projection.rows.length!==1) throw new Error('LEDGER_BALANCE_PROJECTION_MISSING')
     }
     await client.query("UPDATE ledger_transactions SET status='POSTED',posted_at=now() WHERE transaction_id=$1 AND status='POSTING'",[input.transactionId])
     await client.query('COMMIT')
