@@ -11,6 +11,11 @@ on:
       - 'workers/W07-subscription-commerce/src/ledger-posting-postgres.test.ts'
       - 'workers/W07-subscription-commerce/src/wallet-holds-postgres.ts'
       - 'workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts'
+      - 'workers/W07-subscription-commerce/src/wallet-account-status-runtime.ts'
+      - 'workers/W07-subscription-commerce/src/wallet-account-status-runtime.test.ts'
+      - 'workers/W06-governance/src/index.ts'
+      - 'workers/W06-governance/src/neon/moderation-database-runtime.ts'
+      - 'workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql'
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-ledger-foundation-postgres-schema.sql'
@@ -45,6 +50,7 @@ jobs:
           --health-retries 20
     env:
       PGURL: postgresql://postgres:postgres@127.0.0.1:5432/luckread_finance_schema
+      W06_PGURL: postgresql://postgres:postgres@127.0.0.1:5432/luckread_governance
     steps:
       - uses: actions/checkout@v4
       - name: Apply existing D1-04 migration chain to disposable PostgreSQL 18
@@ -66,12 +72,22 @@ jobs:
             psql "$PGURL" -v ON_ERROR_STOP=1 --single-transaction \
               -f "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/$migration"
           done
+      - name: Create disposable governance database and apply existing W09 AuditEvent migration
+        env:
+          PGPASSWORD: postgres
+        run: |
+          set -euo pipefail
+          createdb --host 127.0.0.1 --port 5432 --username postgres luckread_governance
+          psql "$W06_PGURL" -v ON_ERROR_STOP=1 --single-transaction \
+            -f workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql
       - name: Verify immutable double-entry, idempotent transaction envelope and no foreign keys
         run: psql "$PGURL" -v ON_ERROR_STOP=1 --no-psqlrc -f workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-ledger-foundation-postgres-schema.sql
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Install W07 PostgreSQL runtime dependency
-        run: npm ci --prefix workers/W07-subscription-commerce
-      - name: Exercise real W07 wallet-hold runtime against PostgreSQL 18
+      - name: Install W07 and W06 PostgreSQL runtime dependencies
+        run: |
+          npm ci --prefix workers/W07-subscription-commerce
+          npm install --prefix workers/W06-governance --no-package-lock --ignore-scripts --no-audit --no-fund
+      - name: Exercise W06 audit-before-CAS wallet status and W07 wallet runtime against PostgreSQL 18
         run: npx --yes tsx@4.20.3 workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-wallet-hold-runtime.ts
