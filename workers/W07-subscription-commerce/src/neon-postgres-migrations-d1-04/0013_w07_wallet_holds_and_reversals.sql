@@ -37,6 +37,10 @@ CREATE FUNCTION w07_d104_hold_guard()
 RETURNS TRIGGER LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
 DECLARE
   account_currency TEXT;
+  available_balance NUMERIC;
+  active_holds NUMERIC;
+  capture_status TEXT;
+  capture_currency TEXT;
   original_status TEXT;
   original_reversal TEXT;
   original_count BIGINT;
@@ -47,10 +51,18 @@ BEGIN
       RAISE EXCEPTION 'wallet holds are retained' USING ERRCODE='23514';
     END IF;
     IF TG_OP='INSERT' THEN
-      SELECT currency INTO account_currency FROM public.wallet_accounts
-        WHERE account_id=NEW.account_id AND status='ACTIVE';
+      SELECT a.currency,p.balance_minor INTO account_currency,available_balance
+        FROM public.wallet_accounts a
+        INNER JOIN public.wallet_balance_projections p ON p.account_id=a.account_id
+        WHERE a.account_id=NEW.account_id AND a.status='ACTIVE'
+        FOR UPDATE OF a,p;
       IF NOT FOUND OR account_currency<>NEW.currency THEN
-        RAISE EXCEPTION 'hold requires active same-currency wallet account' USING ERRCODE='23514';
+        RAISE EXCEPTION 'hold requires active same-currency wallet account and projection' USING ERRCODE='23514';
+      END IF;
+      SELECT COALESCE(SUM(amount_minor),0) INTO active_holds
+        FROM public.wallet_holds WHERE account_id=NEW.account_id AND status='HELD';
+      IF available_balance-active_holds<NEW.amount_minor THEN
+        RAISE EXCEPTION 'wallet hold exceeds available normal-side balance' USING ERRCODE='23514';
       END IF;
       IF NEW.status<>'HELD' OR NEW.status_version<>1 OR NEW.terminal_at IS NOT NULL
         OR NEW.capture_transaction_id IS NOT NULL THEN
@@ -77,6 +89,21 @@ BEGIN
     IF (NEW.status='RELEASED' AND NEW.capture_transaction_id IS NOT NULL)
       OR (NEW.status='CAPTURED' AND NEW.capture_transaction_id IS NULL) THEN
       RAISE EXCEPTION 'wallet hold terminal reference mismatch' USING ERRCODE='23514';
+    END IF;
+    IF NEW.status='CAPTURED' THEN
+      SELECT status,currency INTO capture_status,capture_currency
+        FROM public.ledger_transactions WHERE transaction_id=NEW.capture_transaction_id;
+      IF capture_status IS DISTINCT FROM 'POSTED' OR capture_currency IS DISTINCT FROM NEW.currency
+        OR NOT EXISTS (
+          SELECT 1 FROM public.ledger_entries e
+          INNER JOIN public.wallet_accounts a ON a.account_id=e.account_id
+          WHERE e.transaction_id=NEW.capture_transaction_id AND e.account_id=NEW.account_id
+            AND e.currency=NEW.currency
+            AND e.direction=CASE a.normal_balance WHEN 'CREDIT' THEN 'DEBIT' ELSE 'CREDIT' END
+            AND e.amount_minor=NEW.amount_minor
+        ) THEN
+        RAISE EXCEPTION 'captured hold requires matching posted ledger transaction' USING ERRCODE='23514';
+      END IF;
     END IF;
     RETURN NEW;
   END IF;
