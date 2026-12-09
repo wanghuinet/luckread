@@ -13,7 +13,7 @@ VALUES
 UPDATE ledger_transactions SET status='POSTED',posted_at=now() WHERE transaction_id='pay006_tx_balanced';
 INSERT INTO wallet_balance_projections(account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at)
 VALUES ('pay006_test_debit','USD',1000,0,1000,1,now()),('pay006_test_credit','USD',0,1000,1000,1,now());
-DO $$
+DO $$$
 BEGIN
  IF (SELECT status FROM ledger_transactions WHERE transaction_id='pay006_tx_balanced')<>'POSTED' THEN
    RAISE EXCEPTION 'balanced transaction did not post';
@@ -38,9 +38,9 @@ BEGIN
     RAISE EXCEPTION 'projection drift unexpectedly succeeded';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-END $;
+END $$;
 
-DO $
+DO $$
 BEGIN
   BEGIN
     INSERT INTO ledger_transactions(transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at,posted_at)
@@ -48,7 +48,7 @@ BEGIN
     RAISE EXCEPTION 'direct POSTED transaction insert unexpectedly succeeded';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-END $;
+END $$;
 
 INSERT INTO ledger_transactions(transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at)
 VALUES ('pay006_tx_unbalanced','TEST','TEST','pay006','pay006-idem-unbalanced',repeat('b',64),'USD','POSTING',now(),now());
@@ -56,7 +56,7 @@ INSERT INTO ledger_entries(entry_id,transaction_id,sequence_no,account_id,direct
 VALUES
  ('pay006_entry_unbalanced_debit','pay006_tx_unbalanced',1,'pay006_test_debit','DEBIT',1000,'USD','TEST','pay006',now()),
  ('pay006_entry_unbalanced_credit','pay006_tx_unbalanced',2,'pay006_test_credit','CREDIT',999,'USD','TEST','pay006',now());
-DO $$
+DO $$$
 BEGIN
  BEGIN
    UPDATE ledger_transactions SET status='POSTED',posted_at=now() WHERE transaction_id='pay006_tx_unbalanced';
@@ -65,7 +65,7 @@ BEGIN
  END;
 END $$;
 
-DO $$
+DO $$$
 BEGIN
  IF (SELECT COUNT(*) FROM wallet_accounts WHERE account_id LIKE 'pay006_test_%')<>2 THEN RAISE EXCEPTION 'wallet account fixture missing'; END IF;
  IF (SELECT COUNT(*) FROM ledger_entries WHERE transaction_id LIKE 'pay006_tx_%')<>4 THEN RAISE EXCEPTION 'ledger entries fixture missing'; END IF;
