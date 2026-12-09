@@ -1,0 +1,63 @@
+name: Phase 6 Group Seat PostgreSQL Runtime Acceptance
+
+on:
+  pull_request:
+    paths:
+      - 'workers/W07-subscription-commerce/src/group-seat-*.ts'
+      - 'workers/W07-subscription-commerce/scripts/neon/rehearse-group-seat-postgres-runtime.ts'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations/0012_w07_group_seat_pools.sql'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations/0013_w07_group_seat_transfer_event.sql'
+      - '.github/workflows/phase6-group-seat-postgres-rehearsal.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'workers/W07-subscription-commerce/src/group-seat-*.ts'
+      - 'workers/W07-subscription-commerce/scripts/neon/rehearse-group-seat-postgres-runtime.ts'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations/0005_w07_d1_01_entitlement_grants.sql'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations/0012_w07_group_seat_pools.sql'
+      - 'workers/W07-subscription-commerce/src/neon-postgres-migrations/0013_w07_group_seat_transfer_event.sql'
+      - '.github/workflows/phase6-group-seat-postgres-rehearsal.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase6-group-seat-postgres-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  group-seat-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: luckread_group_seat
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d luckread_group_seat"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install repository runtime dependencies
+        run: npm ci --ignore-scripts --no-audit --fund=false
+      - name: Install W07 PostgreSQL runtime dependency
+        run: npm ci --prefix workers/W07-subscription-commerce --ignore-scripts --no-audit --fund=false
+      - name: Execute real PostgreSQL group-seat lifecycle rehearsal
+        env:
+          W07_GROUP_SEAT_POSTGRES_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/luckread_group_seat
+        run: npx tsx workers/W07-subscription-commerce/scripts/neon/rehearse-group-seat-postgres-runtime.ts

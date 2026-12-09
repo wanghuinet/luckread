@@ -37,6 +37,8 @@ const decisionTwo = 'w08-review-' + marker + '-b'
 const correlationId = 'w08-neon-runtime-' + marker
 const workspaceId = 'w08-workspace-' + marker
 const workspaceMembershipId = 'w08-membership-' + marker
+const isolatedWorkspaceId = 'w08-isolated-workspace-' + marker
+const isolatedWorkspaceMembershipId = 'w08-isolated-membership-' + marker
 const invitationTokenDigest = marker.repeat(4)
 const invitationOneId = 'w08-invite-' + marker + '-a'
 const invitationTwoId = 'w08-invite-' + marker + '-b'
@@ -164,9 +166,10 @@ try {
   }), false)
 
   const inviteExpiresAt = new Date(Date.parse(now) + 7 * 24 * 60 * 60 * 1000).toISOString()
+  const invitedMembershipId = 'w08-invited-member-' + marker + '-a'
   const invitationOne = await groupWorkspaceInvitationStore.create({
     invitationId: invitationOneId,
-    membershipId: 'w08-invited-member-' + marker + '-a',
+    membershipId: invitedMembershipId,
     organizationId: workspaceId,
     inviteeSubjectId: applicantTwo,
     role: 'member',
@@ -204,6 +207,43 @@ try {
   }), true)
   const membersAfterInvite = await groupWorkspaceStore.listMembers(workspaceId)
   assert.equal(membersAfterInvite.some(row => row.subject_id === applicantTwo && row.role === 'member' && row.status === 'ACTIVE'), true)
+
+  const isolatedWorkspace = await groupWorkspaceStore.create({
+    organizationId: isolatedWorkspaceId,
+    membershipId: isolatedWorkspaceMembershipId,
+    ownerSubjectId: applicantTwo,
+    name: 'W08 isolated workspace ' + marker,
+    idempotencyKey: 'w08-isolated-workspace-idem-' + marker,
+    now,
+  })
+  assert.equal(isolatedWorkspace.organization_id, isolatedWorkspaceId)
+  const firstWorkspaceMembers = await groupWorkspaceStore.listMembers(workspaceId)
+  const secondWorkspaceMembers = await groupWorkspaceStore.listMembers(isolatedWorkspaceId)
+  assert.equal(firstWorkspaceMembers.some(row => row.subject_id === applicantTwo), true)
+  assert.equal(firstWorkspaceMembers.some(row => row.organization_id !== workspaceId), false)
+  assert.equal(secondWorkspaceMembers.length, 1)
+  assert.equal(secondWorkspaceMembers[0]?.subject_id, applicantTwo)
+  assert.equal(secondWorkspaceMembers[0]?.role, 'owner')
+  assert.equal(firstWorkspaceMembers.some(row => row.membership_id === isolatedWorkspaceMembershipId), false)
+
+  assert.equal(await groupWorkspaceStore.endMembership({
+    organizationId: workspaceId,
+    membershipId: invitedMembershipId,
+    actorSubjectId: applicantOne,
+    status: 'REMOVED',
+    expectedVersion: 1,
+    now,
+  }), true)
+  const membersAfterRemoval = await groupWorkspaceStore.listMembers(workspaceId)
+  assert.equal(membersAfterRemoval.some(row => row.membership_id === invitedMembershipId), false)
+  const removedMembership = await pool.query<{ status: string }>(
+    'SELECT status FROM organization_memberships WHERE organization_id = $1 AND membership_id = $2',
+    [workspaceId, invitedMembershipId],
+  )
+  assert.equal(removedMembership.rows[0]?.status, 'REMOVED')
+  assert.equal((await groupWorkspaceStore.listMembers(isolatedWorkspaceId))[0]?.status, 'ACTIVE')
+  assert.equal((await groupWorkspaceStore.listForSubject(applicantTwo)).some(row => row.organization_id === workspaceId), false)
+  assert.equal((await groupWorkspaceStore.listForSubject(applicantTwo)).some(row => row.organization_id === isolatedWorkspaceId), true)
 
   const invitationTwo = await groupWorkspaceInvitationStore.create({
     invitationId: invitationTwoId,
@@ -266,6 +306,8 @@ try {
     creatorGrantPendingToActive: true,
     rejectionCompareAndSet: true,
     groupWorkspaceCreatedAndQueried: true,
+    organizationMembershipIsolationVerified: true,
+    memberRemovalAndActiveWorkspaceAccessConvergenceVerified: true,
     invitationCreateReplay: true,
     invitationInviteeBoundAcceptance: true,
     invitationOneTimeUse: true,
@@ -276,9 +318,9 @@ try {
     productionMutationPerformed: false,
   }
 
-  await pool.query('DELETE FROM group_workspace_invitations WHERE organization_id = $1', [workspaceId])
-  await pool.query('DELETE FROM organization_memberships WHERE organization_id = $1', [workspaceId])
-  await pool.query('DELETE FROM organizations WHERE organization_id = $1', [workspaceId])
+  await pool.query('DELETE FROM group_workspace_invitations WHERE organization_id = ANY($1::text[])', [[workspaceId, isolatedWorkspaceId]])
+  await pool.query('DELETE FROM organization_memberships WHERE organization_id = ANY($1::text[])', [[workspaceId, isolatedWorkspaceId]])
+  await pool.query('DELETE FROM organizations WHERE organization_id = ANY($1::text[])', [[workspaceId, isolatedWorkspaceId]])
   await pool.query(
     'DELETE FROM creator_authorization_audit WHERE subject_id = ANY($1::text[])',
     [[applicantOne, applicantTwo]],
