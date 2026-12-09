@@ -183,7 +183,7 @@ const walletStatusTransitions: Readonly<Record<WalletAccountStatus, readonly Wal
 
 /**
  * Changes only the controlled wallet-account state. The caller must first obtain
- * a durable W06 audit receipt; its reference and reason code are persisted here.
+ * a durable W06 audit receipt containing the reason code; W07 persists its reference.
  * Posted ledger facts and balance projections are never modified by this operation.
  */
 export async function changeWalletAccountStatus(
@@ -203,7 +203,7 @@ export async function changeWalletAccountStatus(
   const client=await pool.connect()
   try {
     await client.query('BEGIN')
-    const selected=await client.query<{status:WalletAccountStatus;status_version:number;last_status_audit_ref:string|null}>(
+    const selected=await client.query<{status:WalletAccountStatus;status_version:string | number;last_status_audit_ref:string|null}>(
       'SELECT status,status_version,last_status_audit_ref FROM wallet_accounts WHERE account_id=$1 FOR UPDATE',
       [input.accountId],
     )
@@ -212,22 +212,26 @@ export async function changeWalletAccountStatus(
       await client.query('ROLLBACK')
       return {outcome:'ACCOUNT_NOT_FOUND',accountId:input.accountId}
     }
+    const currentVersion=Number(current.status_version)
+    if(!Number.isSafeInteger(currentVersion) || currentVersion<1) throw new Error('WALLET_ACCOUNT_STATUS_VERSION_INVALID')
     if(current.status===input.nextStatus && current.last_status_audit_ref===input.auditReference &&
-       current.status_version===input.expectedVersion+1){
+       currentVersion===input.expectedVersion+1){
       await client.query('COMMIT')
-      return {outcome:'ALREADY_APPLIED',accountId:input.accountId,status:current.status,version:current.status_version}
+      return {outcome:'ALREADY_APPLIED',accountId:input.accountId,status:current.status,version:currentVersion}
     }
-    if(current.status!==input.expectedStatus || current.status_version!==input.expectedVersion){
+    if(current.status!==input.expectedStatus || currentVersion!==input.expectedVersion){
       await client.query('ROLLBACK')
-      return {outcome:'STATE_CONFLICT',accountId:input.accountId,currentStatus:current.status,currentVersion:current.status_version}
+      return {outcome:'STATE_CONFLICT',accountId:input.accountId,currentStatus:current.status,currentVersion}
     }
-    const updated=await client.query<{status:WalletAccountStatus;status_version:number}>(
+    const updated=await client.query<{status:WalletAccountStatus;status_version:string | number}>(
       'UPDATE wallet_accounts SET status=$2,status_version=status_version+1,last_status_audit_ref=$3,updated_at=GREATEST(clock_timestamp(),updated_at+interval \'1 microsecond\') WHERE account_id=$1 AND status=$4 AND status_version=$5 RETURNING status,status_version',
       [input.accountId,input.nextStatus,input.auditReference,input.expectedStatus,input.expectedVersion],
     )
     if(updated.rows.length!==1) throw new Error('WALLET_ACCOUNT_STATUS_COMPARE_AND_SET_FAILED')
     await client.query('COMMIT')
-    return {outcome:'UPDATED',accountId:input.accountId,status:updated.rows[0].status,version:updated.rows[0].status_version}
+    const updatedVersion=Number(updated.rows[0].status_version)
+    if(!Number.isSafeInteger(updatedVersion) || updatedVersion!==input.expectedVersion+1) throw new Error('WALLET_ACCOUNT_STATUS_VERSION_INVALID')
+    return {outcome:'UPDATED',accountId:input.accountId,status:updated.rows[0].status,version:updatedVersion}
   } catch(error) {
     try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
     throw error
