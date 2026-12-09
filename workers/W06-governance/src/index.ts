@@ -1348,7 +1348,7 @@ async function persistIdempotentCouponOperationAudit(env: Env, event: AuditEvent
       if (!matchesImmutableAuditEvent(existing, expected)) return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
       return json({
         eventId: event.eventId, action: event.action, targetType: event.targetType,
-        targetId: event.targetId, occurredAt: raced.occurredAt, replayed: true,
+        targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
       }, 200)
     }
   } catch {
