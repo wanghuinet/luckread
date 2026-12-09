@@ -102,10 +102,73 @@ BEGIN
   END;
 END $$;
 
-DO $$
+-- Hold reserve/release and atomic capture are exercised against the same candidate schema.
+INSERT INTO wallet_accounts(account_id,owner_type,owner_id,account_code,currency,normal_balance,status,created_at,updated_at)
+VALUES ('pay006_test_hold','CREATOR','phase7-test','HOLD_SOURCE','USD','CREDIT','ACTIVE',now(),now());
+INSERT INTO wallet_balance_projections(account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at)
+VALUES ('pay006_test_hold','USD',0,1000,1000,1,clock_timestamp());
+
+INSERT INTO wallet_holds(hold_id,account_id,source_type,source_id,idempotency_key,request_hash,amount_minor,currency,reason_code,status,status_version,created_at,updated_at)
+VALUES ('pay006_hold_release','pay006_test_hold','PAYOUT','payout_release','pay006-hold-release',repeat('d',64),100,'USD','PAYOUT_REVIEW','HELD',1,now(),now());
+UPDATE wallet_holds SET status='RELEASED',status_version=2,updated_at=clock_timestamp(),terminal_at=clock_timestamp()
+WHERE hold_id='pay006_hold_release' AND status='HELD';
+
+INSERT INTO wallet_holds(hold_id,account_id,source_type,source_id,idempotency_key,request_hash,amount_minor,currency,reason_code,status,status_version,created_at,updated_at)
+VALUES ('pay006_hold_capture','pay006_test_hold','PAYOUT','payout_capture','pay006-hold-capture',repeat('e',64),400,'USD','PAYOUT_REVIEW','HELD',1,now(),now());
+INSERT INTO ledger_transactions(transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at)
+VALUES ('pay006_tx_capture','PAYOUT_CAPTURE','PAYOUT','payout_capture','pay006-capture-idem',repeat('f',64),'USD','POSTING',now(),now());
+INSERT INTO ledger_entries(entry_id,transaction_id,sequence_no,account_id,direction,amount_minor,currency,source_type,source_id,created_at)
+VALUES
+ ('pay006_capture_debit','pay006_tx_capture',1,'pay006_test_hold','DEBIT',400,'USD','PAYOUT','payout_capture',now()),
+ ('pay006_capture_credit','pay006_tx_capture',2,'pay006_test_debit','CREDIT',400,'USD','PAYOUT','payout_capture',now());
+UPDATE wallet_balance_projections SET debit_total_minor=debit_total_minor+400,balance_minor=balance_minor-400,version=version+1,rebuilt_at=clock_timestamp()
+WHERE account_id='pay006_test_hold';
+UPDATE wallet_balance_projections SET credit_total_minor=credit_total_minor+400,balance_minor=balance_minor-400,version=version+1,rebuilt_at=clock_timestamp()
+WHERE account_id='pay006_test_debit';
+UPDATE ledger_transactions SET status='POSTED',posted_at=clock_timestamp() WHERE transaction_id='pay006_tx_capture';
+UPDATE wallet_holds SET status='CAPTURED',status_version=2,capture_transaction_id='pay006_tx_capture',updated_at=clock_timestamp(),terminal_at=clock_timestamp()
+WHERE hold_id='pay006_hold_capture' AND status='HELD';
+
+-- A reversal is a new immutable transaction with exact opposite lines.
+INSERT INTO ledger_transactions(transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at,reversal_of_transaction_id)
+VALUES ('pay006_tx_reversal','REVERSAL','LEDGER_TRANSACTION','pay006_tx_balanced','pay006-reversal-idem',repeat('9',64),'USD','POSTING',now(),now(),'pay006_tx_balanced');
+INSERT INTO ledger_entries(entry_id,transaction_id,sequence_no,account_id,direction,amount_minor,currency,source_type,source_id,created_at)
+VALUES
+ ('pay006_reversal_credit','pay006_tx_reversal',1,'pay006_test_debit','CREDIT',1000,'USD','LEDGER_TRANSACTION','pay006_tx_balanced',now()),
+ ('pay006_reversal_debit','pay006_tx_reversal',2,'pay006_test_credit','DEBIT',1000,'USD','LEDGER_TRANSACTION','pay006_tx_balanced',now());
+UPDATE wallet_balance_projections SET credit_total_minor=credit_total_minor+1000,balance_minor=balance_minor-1000,version=version+1,rebuilt_at=clock_timestamp()
+WHERE account_id='pay006_test_debit';
+UPDATE wallet_balance_projections SET debit_total_minor=debit_total_minor+1000,balance_minor=balance_minor-1000,version=version+1,rebuilt_at=clock_timestamp()
+WHERE account_id='pay006_test_credit';
+UPDATE ledger_transactions SET status='POSTED',posted_at=clock_timestamp() WHERE transaction_id='pay006_tx_reversal';
+
+DO $
 BEGIN
- IF (SELECT COUNT(*) FROM wallet_accounts WHERE account_id LIKE 'pay006_test_%')<>2 THEN RAISE EXCEPTION 'wallet account fixture missing'; END IF;
- IF (SELECT COUNT(*) FROM ledger_entries WHERE transaction_id LIKE 'pay006_tx_%')<>4 THEN RAISE EXCEPTION 'ledger entries fixture missing'; END IF;
+ IF (SELECT status FROM wallet_holds WHERE hold_id='pay006_hold_release')<>'RELEASED' THEN RAISE EXCEPTION 'wallet hold release failed'; END IF;
+ IF (SELECT status FROM wallet_holds WHERE hold_id='pay006_hold_capture')<>'CAPTURED' THEN RAISE EXCEPTION 'wallet hold capture failed'; END IF;
+ IF (SELECT capture_transaction_id FROM wallet_holds WHERE hold_id='pay006_hold_capture')<>'pay006_tx_capture' THEN RAISE EXCEPTION 'wallet hold capture link missing'; END IF;
+ IF (SELECT status FROM ledger_transactions WHERE transaction_id='pay006_tx_reversal')<>'POSTED' THEN RAISE EXCEPTION 'compensating reversal did not post'; END IF;
+ BEGIN
+   UPDATE wallet_holds SET amount_minor=101 WHERE hold_id='pay006_hold_release';
+   RAISE EXCEPTION 'wallet hold immutable amount unexpectedly changed';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+   INSERT INTO ledger_transactions(transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at,reversal_of_transaction_id)
+   VALUES ('pay006_tx_bad_reversal','REVERSAL','LEDGER_TRANSACTION','pay006_tx_balanced','pay006-reversal-bad',repeat('8',64),'USD','POSTING',now(),now(),'pay006_tx_balanced');
+   INSERT INTO ledger_entries(entry_id,transaction_id,sequence_no,account_id,direction,amount_minor,currency,source_type,source_id,created_at)
+   VALUES ('pay006_bad_reverse_1','pay006_tx_bad_reversal',1,'pay006_test_debit','CREDIT',999,'USD','LEDGER_TRANSACTION','pay006_tx_balanced',now()),
+          ('pay006_bad_reverse_2','pay006_tx_bad_reversal',2,'pay006_test_credit','DEBIT',1000,'USD','LEDGER_TRANSACTION','pay006_tx_balanced',now());
+   UPDATE ledger_transactions SET status='POSTED',posted_at=clock_timestamp() WHERE transaction_id='pay006_tx_bad_reversal';
+   RAISE EXCEPTION 'inexact reversal unexpectedly posted';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+END $;
+
+DO $
+BEGIN
+ IF (SELECT COUNT(*) FROM wallet_accounts WHERE account_id LIKE 'pay006_test_%')<>3 THEN RAISE EXCEPTION 'wallet account fixture missing'; END IF;
+ IF (SELECT COUNT(*) FROM ledger_entries WHERE transaction_id LIKE 'pay006_tx_%')<>8 THEN RAISE EXCEPTION 'ledger entries fixture missing'; END IF;
  IF (SELECT COUNT(*) FROM pg_constraint WHERE conrelid IN ('wallet_accounts'::regclass,'ledger_transactions'::regclass,'ledger_entries'::regclass,'wallet_balance_projections'::regclass) AND contype='f')<>0 THEN
    RAISE EXCEPTION 'D1-04 ledger candidate unexpectedly introduced foreign keys';
  END IF;
