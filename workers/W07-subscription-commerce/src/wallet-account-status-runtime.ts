@@ -55,7 +55,6 @@ export async function changeWalletAccountStatusWithAudit(
   const eventId = await deterministicAuditEventId(actor.userId, idempotencyKey)
   const correlationId = 'corr_' + eventId.slice('evt_wallet_status_'.length, 'evt_wallet_status_'.length + 32)
   const requestId = 'req_' + crypto.randomUUID().replaceAll('-', '')
-  const occurredAt = new Date().toISOString()
   let response: Response
   try {
     response = await w06.fetch(new Request(
@@ -78,7 +77,6 @@ export async function changeWalletAccountStatusWithAudit(
           expectedVersion: input.expectedVersion,
           nextStatus: input.nextStatus,
           reasonCode: input.reasonCode,
-          occurredAt,
         }),
       },
     ))
@@ -92,7 +90,9 @@ export async function changeWalletAccountStatusWithAudit(
       (receipt as Record<string, unknown>).eventId !== eventId ||
       (receipt as Record<string, unknown>).action !== 'wallet.account_status.changed' ||
       (receipt as Record<string, unknown>).targetType !== 'WalletAccount' ||
-      (receipt as Record<string, unknown>).targetId !== input.accountId) {
+      (receipt as Record<string, unknown>).targetId !== input.accountId ||
+      typeof (receipt as Record<string, unknown>).occurredAt !== 'string' ||
+      Number.isNaN(Date.parse((receipt as Record<string, unknown>).occurredAt as string))) {
     throw new Error('W06_WALLET_STATUS_AUDIT_UNCONFIRMED')
   }
 
