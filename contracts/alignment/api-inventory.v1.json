@@ -3978,6 +3978,42 @@
       ]
     },
     {
+      "operationId": "getOwnWallet",
+      "method": "GET",
+      "path": "/v1/wallets/{walletId}",
+      "openapiPath": "/wallets/{walletId}",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "PAY-006"
+      ],
+      "schemaRef": "contracts/openapi/v1/openapi.yaml#/paths/~1wallets~1{walletId}/get",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/wallets/{walletId}",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
+      "operationId": "listOwnWalletTransactions",
+      "method": "GET",
+      "path": "/v1/wallets/{walletId}/transactions",
+      "openapiPath": "/wallets/{walletId}/transactions",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "PAY-006"
+      ],
+      "schemaRef": "contracts/openapi/v1/openapi.yaml#/paths/~1wallets~1{walletId}~1transactions/get",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/wallets/{walletId}/transactions",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
       "operationId": "receiveHyperswitchPaymentWebhook",
       "method": "POST",
       "path": "/v1/webhooks/hyperswitch",
