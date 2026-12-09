@@ -125,7 +125,7 @@ WHERE hold_id='pay006_hold_release' AND status='HELD';
 
 INSERT INTO wallet_holds(hold_id,account_id,source_type,source_id,idempotency_key,request_hash,amount_minor,currency,reason_code,status,status_version,created_at,updated_at)
 VALUES ('pay006_hold_capture','pay006_test_hold','PAYOUT','payout_capture','pay006-hold-capture',repeat('e',64),400,'USD','PAYOUT_REVIEW','HELD',1,now(),now());
-DO $
+DO $$
 BEGIN
   BEGIN
     INSERT INTO wallet_holds(hold_id,account_id,source_type,source_id,idempotency_key,request_hash,amount_minor,currency,reason_code,status,status_version,created_at,updated_at)
@@ -133,7 +133,7 @@ BEGIN
     RAISE EXCEPTION 'wallet hold exceeding available balance unexpectedly succeeded';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-END $;
+END $$;
 INSERT INTO ledger_transactions(transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at)
 VALUES ('pay006_tx_capture','PAYOUT_CAPTURE','PAYOUT','payout_capture','pay006-capture-idem',repeat('f',64),'USD','POSTING',now(),now());
 INSERT INTO ledger_entries(entry_id,transaction_id,sequence_no,account_id,direction,amount_minor,currency,source_type,source_id,created_at)
