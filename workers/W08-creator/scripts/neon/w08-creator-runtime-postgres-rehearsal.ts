@@ -235,7 +235,12 @@ try {
     now,
   }), true)
   const membersAfterRemoval = await groupWorkspaceStore.listMembers(workspaceId)
-  assert.equal(membersAfterRemoval.find(row => row.membership_id === invitedMembershipId)?.status, 'REMOVED')
+  assert.equal(membersAfterRemoval.some(row => row.membership_id === invitedMembershipId), false)
+  const removedMembership = await pool.query<{ status: string }>(
+    'SELECT status FROM organization_memberships WHERE organization_id = $1 AND membership_id = $2',
+    [workspaceId, invitedMembershipId],
+  )
+  assert.equal(removedMembership.rows[0]?.status, 'REMOVED')
   assert.equal((await groupWorkspaceStore.listMembers(isolatedWorkspaceId))[0]?.status, 'ACTIVE')
   assert.equal((await groupWorkspaceStore.listForSubject(applicantTwo)).some(row => row.organization_id === workspaceId), false)
   assert.equal((await groupWorkspaceStore.listForSubject(applicantTwo)).some(row => row.organization_id === isolatedWorkspaceId), true)
