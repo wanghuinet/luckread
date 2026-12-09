@@ -71,7 +71,8 @@ export async function postBalancedLedgerTransaction(
     const accountById = new Map<string, (typeof accounts.rows)[number]>(accounts.rows.map(row => [row.account_id,row]))
     if (accountById.size !== uniqueAccounts.length || input.lines.some(line => {
       const account = accountById.get(line.accountId)
-      return !account || account.currency !== input.currency || account.status !== 'ACTIVE' ||
+      return !account || account.currency !== input.currency ||
+        (account.status !== 'ACTIVE' && input.reversalOfTransactionId === undefined) ||
         !['DEBIT','CREDIT'].includes(account.normal_balance)
     })) throw new Error('LEDGER_ACCOUNT_UNAVAILABLE_OR_CURRENCY_MISMATCH')
 
