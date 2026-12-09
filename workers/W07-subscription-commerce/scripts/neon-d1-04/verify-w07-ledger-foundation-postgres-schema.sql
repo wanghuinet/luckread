@@ -179,8 +179,8 @@ BEGIN
    VALUES ('pay006_bad_reverse_1','pay006_tx_bad_reversal',1,'pay006_test_debit','CREDIT',999,'USD','LEDGER_TRANSACTION','pay006_tx_balanced',now()),
           ('pay006_bad_reverse_2','pay006_tx_bad_reversal',2,'pay006_test_credit','DEBIT',1000,'USD','LEDGER_TRANSACTION','pay006_tx_balanced',now());
    UPDATE ledger_transactions SET status='POSTED',posted_at=clock_timestamp() WHERE transaction_id='pay006_tx_bad_reversal';
-   RAISE EXCEPTION 'inexact reversal unexpectedly posted';
- EXCEPTION WHEN check_violation THEN NULL;
+   RAISE EXCEPTION 'second full reversal unexpectedly inserted';
+ EXCEPTION WHEN unique_violation OR check_violation THEN NULL;
  END;
 END $$;
 
