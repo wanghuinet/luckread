@@ -26,7 +26,7 @@
     "remoteApplied": false
   },
   "tables": {
-    "wallet_accounts": "Currency-scoped financial account identity and normal-side definition.",
+    "wallet_accounts": "Currency-scoped financial account identity, normal-side definition, and versioned status with durable W06 audit receipt reference.",
     "ledger_transactions": "Idempotent transaction envelope, POSTED only after DB-enforced balance check.",
     "ledger_entries": "Append-only debit/credit facts, immutable after insert.",
     "wallet_balance_projections": "Rebuildable per-account balance projection updated atomically with posting."
@@ -38,7 +38,8 @@
     "POSTED transaction requires at least two entries and equal debit/credit totals.",
     "Projection is derived from ledger facts and not an independent financial authority.",
     "Posting and projection updates share one PostgreSQL transaction.",
-    "No remote schema apply or production cutover is authorized."
+    "No remote schema apply or production cutover is authorized.",
+    "Wallet status changes are compare-and-set operations requiring the expected status version, reason code, and durable W06 audit receipt reference; CLOSED is terminal."
   ],
   "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until exact PostgreSQL 18.6 rehearsal, runtime/security negative tests, source hash and Evidence Registry admission pass."
 }
