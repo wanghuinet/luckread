@@ -3096,7 +3096,7 @@ paths:
                       walletId: { type: string }
                       currency: { type: string, pattern: '^[A-Z]{3}$' }
                       status: { type: string, enum: [ACTIVE, FROZEN, SUSPENDED, CLOSED] }
-                      balanceMinor: { type: string, pattern: '^-?\\d+$' }
+                      balanceMinor: { type: string, pattern: '^-?\d+$' }
                       version: { type: integer, minimum: 1 }
                       createdAt: { type: string, format: date-time }
                       updatedAt: { type: string, format: date-time }
@@ -3152,7 +3152,7 @@ paths:
                             transactionId: { type: string }
                             transactionType: { type: string }
                             direction: { type: string, enum: [DEBIT, CREDIT] }
-                            amountMinor: { type: string, pattern: '^\\d+$' }
+                            amountMinor: { type: string, pattern: '^\d+$' }
                             currency: { type: string, pattern: '^[A-Z]{3}$' }
                             sourceType: { type: string }
                             sourceId: { type: string }

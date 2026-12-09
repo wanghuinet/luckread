@@ -269,6 +269,8 @@
         "GET /v1/payments/{paymentId}",
         "GET /v1/plans",
         "GET /v1/subscriptions",
+        "GET /v1/wallets/{walletId}",
+        "GET /v1/wallets/{walletId}/transactions",
         "PATCH /v1/commerce/coupons/{couponId}",
         "PATCH /v1/creator/article-offers/{offerId}",
         "POST /v1/admin/entitlements/complimentary-grants",
