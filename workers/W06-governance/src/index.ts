@@ -1348,7 +1348,7 @@ async function persistIdempotentCouponOperationAudit(env: Env, event: AuditEvent
       if (!matchesImmutableAuditEvent(existing, expected)) return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
       return json({
         eventId: event.eventId, action: event.action, targetType: event.targetType,
-        targetId: event.targetId, replayed: true,
+        targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
       }, 200)
     }
   } catch {
@@ -1358,7 +1358,7 @@ async function persistIdempotentCouponOperationAudit(env: Env, event: AuditEvent
     await store.append(event)
     return json({
       eventId: event.eventId, action: event.action, targetType: event.targetType,
-      targetId: event.targetId, replayed: false,
+      targetId: event.targetId, occurredAt: event.occurredAt, replayed: false,
     }, 201)
   } catch {
     try {
@@ -1366,7 +1366,7 @@ async function persistIdempotentCouponOperationAudit(env: Env, event: AuditEvent
       if (raced && raced.reason === event.reason && matchesImmutableAuditEvent(raced, { ...event, occurredAt: raced.occurredAt })) {
         return json({
           eventId: event.eventId, action: event.action, targetType: event.targetType,
-          targetId: event.targetId, replayed: true,
+          targetId: event.targetId, occurredAt: raced.occurredAt, replayed: true,
         }, 200)
       }
     } catch {
@@ -2382,7 +2382,7 @@ export default {
         const parsed = await readBoundedAuditJson(request, 4096)
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('INVALID_WALLET_STATUS_AUDIT')
         body = parsed as Record<string, unknown>
-        const allowed = new Set(['eventId', 'accountId', 'expectedStatus', 'expectedVersion', 'nextStatus', 'reasonCode', 'occurredAt'])
+        const allowed = new Set(['eventId', 'accountId', 'expectedStatus', 'expectedVersion', 'nextStatus', 'reasonCode'])
         const statuses = ['ACTIVE', 'FROZEN', 'SUSPENDED', 'CLOSED']
         const transitions: Record<string, string[]> = {
           ACTIVE: ['FROZEN', 'SUSPENDED', 'CLOSED'],
@@ -2397,9 +2397,7 @@ export default {
             typeof body.nextStatus !== 'string' || !statuses.includes(body.nextStatus) ||
             body.expectedStatus === body.nextStatus || !transitions[body.expectedStatus].includes(body.nextStatus) ||
             !Number.isSafeInteger(body.expectedVersion) || (body.expectedVersion as number) < 1 ||
-            typeof body.reasonCode !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}$/.test(body.reasonCode) ||
-            typeof body.occurredAt !== 'string' || Number.isNaN(Date.parse(body.occurredAt)) ||
-            new Date(body.occurredAt).toISOString() !== body.occurredAt) {
+            typeof body.reasonCode !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}$/.test(body.reasonCode)) {
           throw new Error('INVALID_WALLET_STATUS_AUDIT')
         }
       } catch {
@@ -2429,7 +2427,7 @@ export default {
           statusVersion: (body.expectedVersion as number) + 1,
         },
         reason: body.reasonCode as string,
-        occurredAt: body.occurredAt as string,
+        occurredAt: new Date().toISOString(),
       }
       return persistIdempotentWalletAccountStatusAudit(env, event)
     }
