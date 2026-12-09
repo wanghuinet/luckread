@@ -150,7 +150,7 @@
     {
       "operationId": "auditGroupWorkspaceOperationRequest",
       "method": "POST",
-      "publicPath": "POST /api/v1/group-workspaces; POST /api/v1/group-workspaces/{organizationId}/invitations; POST /api/v1/group-workspaces/invitations/accept; DELETE /api/v1/group-workspaces/{organizationId}/invitations/{invitationId}; POST /api/v1/group-workspaces/{organizationId}/members/{membershipId}/role; POST /api/v1/group-workspaces/{organizationId}/members/{membershipId}/seat; DELETE /api/v1/group-workspaces/{organizationId}/members/{membershipId}",
+      "publicPath": "POST /api/v1/group-workspaces; POST /api/v1/group-workspaces/{organizationId}/invitations; POST /api/v1/group-workspaces/invitations/accept; DELETE /api/v1/group-workspaces/{organizationId}/invitations/{invitationId}; POST /api/v1/group-workspaces/{organizationId}/members/{membershipId}/role; POST /api/v1/group-workspaces/{organizationId}/members/{membershipId}/seat; DELETE /api/v1/group-workspaces/{organizationId}/members/{membershipId}; POST /api/v1/group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer",
       "internalPath": "/internal/audit-events/group-workspace-operation-requested",
       "principalRequired": true,
       "actorAuthority": "W06 derives actor userId and layer from W01 private transport headers resolved from the canonical W02 session; request body carries no actor identity.",
@@ -169,7 +169,8 @@
         "membershipId",
         "operation",
         "organizationId",
-        "role"
+        "role",
+        "targetMembershipId"
       ],
       "sensitiveDataExcluded": [
         "raw invitation token",

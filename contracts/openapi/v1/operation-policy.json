@@ -3530,6 +3530,19 @@
       "stateMachine": "none",
       "x-luckread-contract-status": "CONTRACTED_PARTIAL",
       "x-luckread-source": "contracts/api/notification-operation-policy.v1.json"
+    },
+    {
+      "operationId": "transferPaidGroupWorkspaceSeat",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "organization.member.manage"
+      ],
+      "auditRequired": true,
+      "optimisticLockRequired": true,
+      "idempotencyRequired": true,
+      "stateMachine": "none"
     }
   ]
 }

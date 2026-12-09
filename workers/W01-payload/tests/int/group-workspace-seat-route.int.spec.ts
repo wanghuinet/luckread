@@ -23,11 +23,15 @@ vi.mock('../../src/auth/w08-creator-client.js', () => ({
 }))
 vi.mock('../../src/subscription/w07-subscription-client.js', () => ({
   resolveCookieSubscriptionPrincipal: vi.fn(async () => mocks.principal),
-  callW07Subscription: vi.fn(async (input: { pathname: string }) => {
+  callW07Subscription: vi.fn(async (input: { pathname: string; body?: Record<string, unknown> }) => {
     mocks.events.push('W07:' + input.pathname)
     mocks.w07Calls += 1
     if (mocks.failW07CallNumber === mocks.w07Calls) return Response.json({ error: { code: 'TEMPORARY_FAILURE' } }, { status: 503 })
-    return mocks.w07Response ?? Response.json({ data: { assigned: true, replayed: false } })
+    if (mocks.w07Response) return mocks.w07Response
+    if (input.pathname.endsWith('/transfer')) {
+      return Response.json({ data: { transferred: input.body?.replayOnly !== true, replayed: false } })
+    }
+    return Response.json({ data: { assigned: true, replayed: false } })
   }),
 }))
 vi.mock('../../src/commerce/w07-commerce-client.js', () => ({
@@ -101,6 +105,122 @@ describe('W01 Group Workspace paid seat orchestration', () => {
     }), params(['org_team_001','members','mem_member_001','seat']))
     expect(response.status).toBe(412)
     expect(mocks.events.some(x => x.startsWith('W07:'))).toBe(false)
+  })
+
+
+  it('transfers a paid seat only between two active W08 memberships in the same workspace', async () => {
+    mocks.members = [
+      { membershipId: 'mem_source_001', subjectId: 'subject_source_001', role: 'member', status: 'ACTIVE', version: 3 },
+      { membershipId: 'mem_target_001', subjectId: 'subject_target_001', role: 'member', status: 'ACTIVE', version: 1 },
+    ]
+    const response = await POST(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_source_001/seat/transfer', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'If-Match': '"3"', 'Idempotency-Key': 'transfer-source-to-target', 'X-LuckRead-Correlation-Id': 'seat-transfer-correlation' },
+      body: JSON.stringify({ targetMembershipId: 'mem_target_001' }),
+    }), params(['org_team_001','members','mem_source_001','seat','transfer']))
+    expect(response.status).toBe(200)
+    expect(mocks.events.indexOf('AUTHZ:organization.member.manage')).toBeLessThan(mocks.events.findIndex(x => x.startsWith('W08:GET:')))
+    expect(mocks.events.filter(x => x.startsWith('W08:GET:'))).toHaveLength(2)
+    expect(mocks.events).toContain('W07:/internal/group-seat-pools/w01/transfer')
+    expect(callW07Subscription).toHaveBeenCalledWith(expect.objectContaining({
+      pathname: '/internal/group-seat-pools/w01/transfer',
+      method: 'POST',
+      body: {
+        groupWorkspaceId: 'org_team_001',
+        fromMembershipId: 'mem_source_001',
+        toMembershipId: 'mem_target_001',
+        toBeneficiaryUserId: 'subject_target_001',
+      },
+    }))
+  })
+
+  it('rejects an inactive or absent target without starting a new transfer', async () => {
+    mocks.members = [
+      { membershipId: 'mem_source_001', subjectId: 'subject_source_001', role: 'member', status: 'ACTIVE', version: 3 },
+      { membershipId: 'mem_target_001', subjectId: 'subject_target_001', role: 'member', status: 'SUSPENDED', version: 2 },
+    ]
+    const response = await POST(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_source_001/seat/transfer', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'If-Match': '"3"', 'Idempotency-Key': 'transfer-inactive-target' },
+      body: JSON.stringify({ targetMembershipId: 'mem_target_001' }),
+    }), params(['org_team_001','members','mem_source_001','seat','transfer']))
+    expect(response.status).toBe(409)
+    expect(mocks.events.filter(x => x === 'W07:/internal/group-seat-pools/w01/transfer')).toHaveLength(1)
+    expect(mocks.events.some(x => x === 'W07:/internal/group-seat-pools/w01/reclaim')).toBe(false)
+  })
+
+
+
+
+  it('replays a committed transfer after the source membership is later removed', async () => {
+    mocks.members = [
+      { membershipId: 'mem_source_001', subjectId: 'subject_source_001', role: 'member', status: 'REMOVED', version: 4 },
+      { membershipId: 'mem_target_001', subjectId: 'subject_target_001', role: 'member', status: 'ACTIVE', version: 2 },
+    ]
+    mocks.w07Response = Response.json({ data: {
+      transferred: true, replayed: true,
+    } })
+    const response = await POST(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_source_001/seat/transfer', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'If-Match': '"3"', 'Idempotency-Key': 'transfer-source-removed-replay' },
+      body: JSON.stringify({ targetMembershipId: 'mem_target_001' }),
+    }), params(['org_team_001','members','mem_source_001','seat','transfer']))
+    expect(response.status).toBe(200)
+    expect(mocks.events.filter(x => x === 'W07:/internal/group-seat-pools/w01/transfer')).toHaveLength(1)
+    expect(mocks.events.some(x => x === 'W07:/internal/group-seat-pools/w01/reclaim')).toBe(false)
+  })
+
+  it('recovers a failed target-seat reclaim when the same transfer is retried after W08 removal', async () => {
+    mocks.members = [
+      { membershipId: 'mem_source_001', subjectId: 'subject_source_001', role: 'member', status: 'ACTIVE', version: 3 },
+      { membershipId: 'mem_target_001', subjectId: 'subject_target_001', role: 'member', status: 'REMOVED', version: 2 },
+    ]
+    mocks.w07Response = Response.json({ data: {
+      transferred: true, replayed: true,
+    } })
+    mocks.failW07CallNumber = 2
+    const makeRequest = () => new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_source_001/seat/transfer', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'If-Match': '"3"', 'Idempotency-Key': 'transfer-recovery-key' },
+      body: JSON.stringify({ targetMembershipId: 'mem_target_001' }),
+    })
+    const first = await POST(makeRequest(), params(['org_team_001','members','mem_source_001','seat','transfer']))
+    expect(first.status).toBe(503)
+    expect(mocks.events.filter(x => x === 'W07:/internal/group-seat-pools/w01/transfer')).toHaveLength(1)
+    expect(mocks.events.filter(x => x === 'W07:/internal/group-seat-pools/w01/reclaim')).toHaveLength(1)
+
+    mocks.w07Calls = 0
+    mocks.failW07CallNumber = null
+    mocks.events.length = 0
+    const retry = await POST(makeRequest(), params(['org_team_001','members','mem_source_001','seat','transfer']))
+    expect(retry.status).toBe(409)
+    expect(mocks.events.filter(x => x === 'W07:/internal/group-seat-pools/w01/transfer')).toHaveLength(1)
+    expect(mocks.events.filter(x => x === 'W07:/internal/group-seat-pools/w01/reclaim')).toHaveLength(1)
+  })
+
+  it('requires an independent Idempotency-Key and strong source membership ETag', async () => {
+    const response = await POST(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_source_001/seat/transfer', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'If-Match': '"3"' },
+      body: JSON.stringify({ targetMembershipId: 'mem_target_001' }),
+    }), params(['org_team_001','members','mem_source_001','seat','transfer']))
+    expect(response.status).toBe(428)
+    expect(mocks.events).toHaveLength(0)
+    expect(mocks.events.some(x => x.startsWith('W07:'))).toBe(false)
+  })
+
+  it('rejects transferring a seat to a second membership for the same beneficiary', async () => {
+    mocks.members = [
+      { membershipId: 'mem_source_001', subjectId: 'subject_same_001', role: 'member', status: 'ACTIVE', version: 3 },
+      { membershipId: 'mem_target_001', subjectId: 'subject_same_001', role: 'member', status: 'ACTIVE', version: 1 },
+    ]
+    const response = await POST(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_source_001/seat/transfer', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'If-Match': '"3"', 'Idempotency-Key': 'same-beneficiary-transfer' },
+      body: JSON.stringify({ targetMembershipId: 'mem_target_001' }),
+    }), params(['org_team_001','members','mem_source_001','seat','transfer']))
+    expect(response.status).toBe(409)
+    expect(mocks.events.filter(x => x === 'W07:/internal/group-seat-pools/w01/transfer')).toHaveLength(1)
+    expect(mocks.events.some(x => x === 'W07:/internal/group-seat-pools/w01/reclaim')).toBe(false)
   })
 
   it('reclaims before W08 removal and repeats the idempotent reclaim after W08 commits', async () => {

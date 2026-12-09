@@ -422,6 +422,69 @@
         "entitlementSource": "GROUP_SEAT",
         "newInfrastructure": false
       }
+    },
+    {
+      "operationId": "transferPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "path": "/group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer",
+      "auth": {
+        "required": true,
+        "permission": "organization.member.manage",
+        "scope": "exact_organization_owner_or_admin"
+      },
+      "request": {
+        "headers": {
+          "If-Match": {
+            "type": "string",
+            "required": true
+          },
+          "Idempotency-Key": {
+            "type": "string",
+            "required": true
+          }
+        },
+        "body": {
+          "type": "object",
+          "required": [
+            "targetMembershipId"
+          ],
+          "properties": {
+            "targetMembershipId": {
+              "type": "string",
+              "format": "resource-id"
+            }
+          }
+        }
+      },
+      "success": {
+        "status": 200,
+        "atomicSeatAndGrantTransfer": true,
+        "requiresActiveSourceAndTargetMemberships": true,
+        "retainsSameSeatId": true,
+        "noAvailableSeatWindow": true,
+        "replayOnlyRecovery": true,
+        "reclaimOnTargetMembershipChange": true
+      },
+      "errors": [
+        "AUTH_REQUIRED",
+        "PERMISSION_DENIED",
+        "RESOURCE_NOT_FOUND",
+        "CONFLICT",
+        "PRECONDITION_REQUIRED",
+        "PRECONDITION_FAILED",
+        "AUDIT_CONFIRMATION_FAILED",
+        "SERVICE_UNAVAILABLE",
+        "PAYLOAD_TOO_LARGE"
+      ],
+      "concurrency": {
+        "strategy": "ETAG_COMPARE_AND_SWAP"
+      },
+      "effects": {
+        "seatAuthority": "W07",
+        "membershipAuthority": "W08",
+        "entitlementSource": "GROUP_SEAT",
+        "newInfrastructure": false
+      }
     }
   ],
   "invariants": [

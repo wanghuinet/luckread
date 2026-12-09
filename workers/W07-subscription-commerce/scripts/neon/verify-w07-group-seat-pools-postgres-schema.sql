@@ -18,8 +18,8 @@ BEGIN
   IF (SELECT COUNT(*) FROM pg_indexes WHERE schemaname='public' AND indexname IN (
     'ix_group_seat_pools_workspace_state','ix_group_seat_pools_purchaser_created',
     'uq_group_seat_active_beneficiary','uq_group_seat_w08_membership',
-    'ix_group_seat_pool_events_pool_created'
-  )) <> 5 THEN
+    'ix_group_seat_pool_events_pool_created','uq_group_seat_transfer_request_idempotency'
+  )) <> 6 THEN
     RAISE EXCEPTION 'W07 group seat-pool index contract incomplete';
   END IF;
   IF (SELECT COUNT(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
@@ -27,6 +27,13 @@ BEGIN
       WHERE n.nspname='public' AND c.relname='group_seat_pool_events'
         AND NOT t.tgisinternal AND t.tgname='group_seat_pool_events_immutable') <> 1 THEN
     RAISE EXCEPTION 'W07 group seat-pool immutable event trigger missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+     WHERE conrelid='group_seat_pool_events'::regclass
+       AND contype='c' AND pg_get_constraintdef(oid) LIKE '%SEAT_TRANSFERRED%'
+  ) THEN
+    RAISE EXCEPTION 'W07 group seat-pool transfer event type is not permitted';
   END IF;
   SELECT COUNT(*) INTO local_foreign_keys FROM pg_constraint
    WHERE contype='f' AND conrelid IN (

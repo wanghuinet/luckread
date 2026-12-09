@@ -297,6 +297,34 @@
         "workers/W02-identity/src/account/account-state-transition.ts",
         "workers/W02-identity/src/account/account-state-transition.test.ts"
       ]
+    },
+    {
+      "featureId": "ORG-003",
+      "domainId": "D1-01",
+      "operationId": "transferPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "path": "/v1/group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/api/api-inventory.v1.json",
+        "contracts/api/organization-members.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "contracts/transport/W01-W06-moderation-http-binding.v1.json",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W01-payload/src/moderation/w06-moderation-client.ts",
+        "workers/W07-subscription-commerce/src/group-seat-assignment-postgres.ts",
+        "workers/W07-subscription-commerce/src/group-seat-assignment-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W06-governance/src/audit-event-http-runtime.test.ts",
+        "workers/W01-payload/tests/int/group-workspace-seat-route.int.spec.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0013_w07_group_seat_transfer_event.sql",
+        "workers/W07-subscription-commerce/scripts/neon/verify-w07-group-seat-pools-postgres-schema.sql"
+      ]
     }
   ]
 }

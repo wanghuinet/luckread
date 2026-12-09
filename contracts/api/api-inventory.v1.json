@@ -89,6 +89,7 @@
         "POST /v1/group-workspaces",
         "POST /v1/group-workspaces/invitations/accept",
         "POST /v1/group-workspaces/{organizationId}/invitations",
+        "POST /v1/group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer",
         "POST /v1/group-workspaces/{organizationId}/members/{membershipId}/role",
         "POST /v1/group-workspaces/{organizationId}/members/{membershipId}/seat",
         "POST /v1/users/{userId}/account-state"
@@ -541,6 +542,12 @@
         "ORG-003"
       ],
       "schema_ref": "contracts/api/organization-members.v1.json"
+    },
+    "transferPaidGroupWorkspaceSeat": {
+      "feature_ids": [
+        "ORG-003"
+      ],
+      "schema_ref": "contracts/api/organization-members.v1.json"
     }
   },
   "operation_overrides": {
@@ -679,6 +686,15 @@
         "workers/W07-subscription-commerce/src/coupon-http-runtime.ts",
         "workers/W07-subscription-commerce/src/coupon-management-postgres.ts",
         "workers/W01-payload/src/app/(frontend)/creator-center/CreatorCoupons.tsx"
+      ]
+    },
+    "transferPaidGroupWorkspaceSeat": {
+      "status": "CONTRACTED_PARTIAL",
+      "schema_ref": "contracts/api/organization-members.v1.json",
+      "source_refs": [
+        "contracts/api/organization-members.v1.json",
+        "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "contracts/transport/W01-W06-moderation-http-binding.v1.json"
       ]
     }
   }

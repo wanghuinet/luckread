@@ -1598,6 +1598,113 @@
         "integration": "PASS",
         "securityE2E": "MISSING"
       }
+    },
+    {
+      "operationId": "transferPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "path": "/group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer",
+      "visibility": "public_authenticated",
+      "capability": "group_workspace_paid_seat_transfer",
+      "status": "CONTRACTED_PARTIAL",
+      "authorization": {
+        "required": true,
+        "permission": "organization.member.manage",
+        "scope": "exact_organization_owner_or_admin",
+        "authority": "W08 current Group Workspace membership and CASL decision; W01 never accepts actor or beneficiary identity from the browser."
+      },
+      "resource": {
+        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "d1ReadMax": 5,
+        "d1WriteMax": 1,
+        "d1ReadRowsMax": 4,
+        "d1WriteRowsMax": 6,
+        "rpcMax": 0
+      },
+      "cache": {
+        "mode": "NO_STORE",
+        "shared": false,
+        "authorizationBoundary": true
+      },
+      "retry": {
+        "maxAttempts": 1,
+        "clientRetrySafe": true,
+        "requiresOptimisticConcurrency": true,
+        "requiresIdempotencyKey": true
+      },
+      "event": {
+        "syncConsumersMax": 2,
+        "asyncEventsMax": 0,
+        "fanoutMax": 0
+      },
+      "queue": {
+        "enqueueMax": 0
+      },
+      "antiAbuse": {
+        "required": true,
+        "scopes": [
+          "account",
+          "organization",
+          "device",
+          "endpoint",
+          "global"
+        ],
+        "actions": [
+          "ALLOW",
+          "THROTTLE",
+          "CHALLENGE",
+          "BLOCK",
+          "REVIEW"
+        ]
+      },
+      "idempotency": {
+        "required": true,
+        "key": "Idempotency-Key",
+        "semantic": "The same source membership and caller Idempotency-Key replay the original transfer; W07 stores the target membership and beneficiary fingerprint, so reuse with a different target conflicts."
+      },
+      "concurrency": {
+        "strategy": "EXPECTED_VERSION_CAS",
+        "header": "If-Match",
+        "conflictStatus": 412,
+        "missingPreconditionStatus": 428
+      },
+      "state": {
+        "required": [
+          "group_workspace_active",
+          "source_membership_active",
+          "target_membership_active",
+          "actor_is_current_owner_or_admin",
+          "source_paid_seat_assigned",
+          "target_has_no_paid_seat",
+          "W07_group_seat_pool_active"
+        ],
+        "terminal": "GROUP_SEAT_TRANSFERRED"
+      },
+      "security": [
+        "exact_organization_scope_checked_by_W08",
+        "target_membership_read_from_W08_and_must_be_ACTIVE",
+        "W07_is_only_writer_of_paid_seat_inventory_and_GROUP_SEAT_grants",
+        "grant_and_slot_assignment_are_atomic_in_W07_Neon_transaction",
+        "slot_version_is_part_of_immutable_grant_source_identity",
+        "W01_rechecks_W08_membership_after_assignment_and_reclaims_if_membership_changed",
+        "both_source_and_target_memberships_must_be_active_in_same_W08_workspace",
+        "seat_and_both_grant_transitions_commit_in_one_W07_transaction",
+        "no_available_seat_interval_during_transfer",
+        "source_membership_remains_active_after_transfer_and_loses_only_the_paid_seat",
+        "W01_rechecks_W08_target_membership_after_transfer_and_reclaims_if_membership_changed",
+        "transfer_flag_defaults_off_and_is_not_enabled_in_production",
+        "idempotent_retry_uses_W07_replay_only_lookup_before_new_transfer_or_target_seat_reclaim",
+        "target_beneficiary_identity_is_not_returned_to_the_public_client"
+      ],
+      "evidence": {
+        "openapi": "PASS",
+        "permission": "PASS",
+        "state": "PASS",
+        "resource": "PASS",
+        "cache": "PASS",
+        "antiAbuse": "PASS",
+        "integration": "PARTIAL",
+        "securityE2E": "MISSING"
+      }
     }
   ]
 }

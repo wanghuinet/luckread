@@ -2368,6 +2368,68 @@ paths:
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer:
+    post:
+      tags: [Organizations]
+      summary: Transfer a purchased creator membership seat between active Group Workspace members
+      description: >-
+        Requires organization.member.manage for the exact Group Workspace, a
+        strong If-Match source membership version, and an Idempotency-Key.
+        W01 confirms both memberships are ACTIVE in the same W08 workspace.
+        W07 atomically revokes the source GROUP_SEAT Grant, creates the target
+        Grant and updates the same paid seat slot without an AVAILABLE interval.
+        The source membership remains active and only loses the paid seat.
+      operationId: transferPaidGroupWorkspaceSeat
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - name: fromMembershipId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ResourceId' }
+        - $ref: '#/components/parameters/IfMatchRequired'
+        - $ref: '#/components/parameters/IdempotencyKeyRequired'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [targetMembershipId]
+              properties:
+                targetMembershipId: { $ref: '#/components/schemas/ResourceId' }
+      responses:
+        '200':
+          description: Paid seat transferred or an identical transfer replayed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    required: [transferred, replayed, poolId, seatId, fromGrantId, toGrantId]
+                    properties:
+                      transferred: { type: boolean }
+                      replayed: { type: boolean }
+                      poolId: { $ref: '#/components/schemas/ResourceId' }
+                      seatId: { type: string }
+                      fromGrantId: { type: string }
+                      toGrantId: { type: string }
+                  requestId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/ClientError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ClientError' }
+        '412': { $ref: '#/components/responses/ClientError' }
+        '413': { $ref: '#/components/responses/ClientError' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /group-workspaces/{organizationId}/members/{membershipId}:
     delete:
       tags: [Organizations]

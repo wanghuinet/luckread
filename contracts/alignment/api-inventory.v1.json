@@ -2251,6 +2251,27 @@
       ]
     },
     {
+      "operationId": "transferPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "path": "/v1/group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer",
+      "openapiPath": "/group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer",
+      "domain": "users_accounts",
+      "status": "CONTRACTED_PARTIAL",
+      "featureIds": [
+        "ORG-003"
+      ],
+      "schemaRef": "contracts/api/organization-members.v1.json",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#post:/group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "contracts/api/organization-members.v1.json",
+        "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "contracts/transport/W01-W06-moderation-http-binding.v1.json"
+      ]
+    },
+    {
       "operationId": "removeGroupWorkspaceMember",
       "method": "DELETE",
       "path": "/v1/group-workspaces/{organizationId}/members/{membershipId}",

@@ -13,6 +13,7 @@ type GroupWorkspaceOperation =
   | 'MEMBER_ROLE_CHANGE'
   | 'MEMBER_REMOVE'
   | 'MEMBER_SEAT_ASSIGN'
+  | 'MEMBER_SEAT_TRANSFER'
 
 type GroupWorkspaceMember = Readonly<{
   membershipId: string
@@ -49,6 +50,11 @@ function resolvePath(method: string, segments: string[] | undefined): string | n
     validPathId(parts[0]) && validPathId(parts[2])) {
     return '/api/v1/group-workspaces/' + encodeURIComponent(parts[0]) + '/members/' +
       encodeURIComponent(parts[2]) + '/seat'
+  }
+  if (parts.length === 5 && parts[1] === 'members' && parts[3] === 'seat' && parts[4] === 'transfer' &&
+    method === 'POST' && validPathId(parts[0]) && validPathId(parts[2])) {
+    return '/api/v1/group-workspaces/' + encodeURIComponent(parts[0]) + '/members/' +
+      encodeURIComponent(parts[2]) + '/seat/transfer'
   }
   if (parts.length === 3 && parts[1] === 'members' && method === 'DELETE' &&
     validPathId(parts[0]) && validPathId(parts[2])) {
@@ -116,7 +122,7 @@ async function callW07SeatMutation(input: {
   request: Request
   principal: ContentPrincipal
   pathname: string
-  body: Record<string, string>
+  body: Record<string, string | boolean>
   idempotencyKey: string
 }): Promise<Response> {
   const headers = new Headers(input.request.headers)
@@ -148,6 +154,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
     let organizationId: string | null = null
     let invitationId: string | null = null
     let membershipId: string | null = null
+    let targetMembershipId: string | null = null
     let inviteeSubjectId: string | null = null
     let invitationTokenDigest: string | null = null
     let expectedVersion: number | null = null
@@ -194,6 +201,25 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       expectedVersion = parseStrongEtag(rawKey)
       const bodyText = await request.clone().text()
       if (bodyText.length > 0) return errorResponse(400, 'VALIDATION_FAILED', 'Paid seat assignment does not accept a request body')
+    } else if (parts.length === 5 && parts[1] === 'members' && parts[3] === 'seat' && parts[4] === 'transfer' && method === 'POST') {
+      operation = 'MEMBER_SEAT_TRANSFER'
+      organizationId = parts[0]!
+      membershipId = parts[2]!
+      rawKey = request.headers.get('Idempotency-Key')
+      expectedVersion = parseStrongEtag(request.headers.get('If-Match'))
+      const transferBodyText = await request.clone().text()
+      if (new TextEncoder().encode(transferBodyText).byteLength > 4096) {
+        return errorResponse(413, 'PAYLOAD_TOO_LARGE', 'Seat transfer request exceeds the 4 KiB limit')
+      }
+      const transferBody = await Promise.resolve().then(() => JSON.parse(transferBodyText) as { targetMembershipId?: unknown })
+        .catch((_error: unknown): null => null)
+      if (!transferBody || typeof transferBody !== 'object' || Array.isArray(transferBody) ||
+          Object.keys(transferBody).length !== 1 ||
+          typeof transferBody.targetMembershipId !== 'string' || !validPathId(transferBody.targetMembershipId) ||
+          transferBody.targetMembershipId === membershipId) {
+        return errorResponse(400, 'VALIDATION_FAILED', 'A different active target membership is required')
+      }
+      targetMembershipId = transferBody.targetMembershipId
     } else {
       operation = 'MEMBER_REMOVE'
       organizationId = parts[0]!
@@ -202,16 +228,16 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       expectedVersion = parseStrongEtag(rawKey)
     }
 
-    if (!rawKey || rawKey.trim().length === 0 || rawKey.length > 256) {
+    if (!rawKey || rawKey.trim().length === 0 || rawKey.length > 128) {
       return errorResponse(428, 'PRECONDITION_REQUIRED', 'Idempotency-Key or If-Match is required')
     }
-    if ((operation === 'MEMBER_REMOVE' || operation === 'MEMBER_ROLE_CHANGE' || operation === 'MEMBER_SEAT_ASSIGN') &&
+    if ((operation === 'MEMBER_REMOVE' || operation === 'MEMBER_ROLE_CHANGE' || operation === 'MEMBER_SEAT_ASSIGN' || operation === 'MEMBER_SEAT_TRANSFER') &&
         expectedVersion === null) {
       return errorResponse(428, 'PRECONDITION_REQUIRED', 'If-Match with the current membership version is required')
     }
     const idempotencyKey = await digestHex('group-workspace-key|' + rawKey)
     const eventDigest = await digestHex(JSON.stringify([
-      principal.userId, operation, idempotencyKey, organizationId, invitationId, membershipId,
+      principal.userId, operation, idempotencyKey, organizationId, invitationId, membershipId, targetMembershipId,
       inviteeSubjectId, invitationTokenDigest, expectedVersion, role,
     ]))
     const audit = await callW06GroupWorkspaceOperationRequestAudit({
@@ -223,6 +249,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
         organizationId,
         invitationId,
         membershipId,
+        targetMembershipId,
         inviteeSubjectId,
         invitationTokenDigest,
         expectedVersion,
@@ -234,13 +261,111 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       return errorResponse(503, 'AUDIT_CONFIRMATION_FAILED', 'Group Workspace audit intent was not durably confirmed')
     }
 
-    if (operation === 'MEMBER_SEAT_ASSIGN' || operation === 'MEMBER_REMOVE') {
+    if (operation === 'MEMBER_SEAT_ASSIGN' || operation === 'MEMBER_SEAT_TRANSFER' || operation === 'MEMBER_REMOVE') {
       const permission = await authorizeGroupWorkspacePermission(request, organizationId!, 'organization.member.manage')
       if (permission) return permission
       const workspaceMembers = await readWorkspaceMembers(request, organizationId!)
       if (workspaceMembers instanceof Response) return workspaceMembers
-      const target = workspaceMembers.members.find(member => member.membershipId === membershipId)
-      if (!target) {
+      const sourceMember = workspaceMembers.members.find(member => member.membershipId === membershipId)
+
+      if (operation === 'MEMBER_SEAT_TRANSFER') {
+        const targetMember = workspaceMembers.members.find(member => member.membershipId === targetMembershipId)
+        const transferIdempotencyKey = 'group-seat-transfer:' + await digestHex(JSON.stringify([
+          organizationId, membershipId, idempotencyKey,
+        ]))
+        // First resolve an earlier committed transfer. This replay-only call lets
+        // retries recover a failed post-transfer reclaim even if W08 has since
+        // marked either membership LEFT/REMOVED; it can never create a new transfer.
+        const replay = await callW07SeatMutation({
+          request,
+          principal,
+          pathname: '/internal/group-seat-pools/w01/transfer',
+          body: {
+            groupWorkspaceId: organizationId!,
+            fromMembershipId: membershipId!,
+            toMembershipId: targetMembershipId!,
+            replayOnly: true,
+          },
+          idempotencyKey: transferIdempotencyKey,
+        })
+        if (!replay.ok) return replay
+        const replayPayload = await replay.clone().json().catch((_error: unknown): null => null) as {
+          data?: { transferred?: unknown; replayed?: unknown }
+        } | null
+        if (!replayPayload?.data || typeof replayPayload.data.transferred !== 'boolean' ||
+            typeof replayPayload.data.replayed !== 'boolean' ||
+            replayPayload.data.transferred !== replayPayload.data.replayed) {
+          return errorResponse(503, 'GROUP_SEAT_TRANSFER_UNAVAILABLE', 'W07 did not confirm transfer replay state')
+        }
+        if (replayPayload.data.transferred && replayPayload.data.replayed) {
+          const targetStillActive = targetMember?.status === 'ACTIVE'
+          if (!targetStillActive) {
+            const reclaimed = await callW07SeatMutation({
+              request,
+              principal,
+              pathname: '/internal/group-seat-pools/w01/reclaim',
+              body: { groupWorkspaceId: organizationId!, membershipId: targetMembershipId! },
+              idempotencyKey: 'group-seat-transfer-race-reclaim:' + await digestHex(JSON.stringify([
+                organizationId, membershipId, targetMembershipId, idempotencyKey,
+              ])),
+            })
+            if (!reclaimed.ok) {
+              return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Previously transferred seat still requires target-membership reconciliation')
+            }
+            return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'Target membership is no longer active; the transferred seat was reclaimed')
+          }
+          return replay
+        }
+
+        if (!sourceMember || sourceMember.status !== 'ACTIVE') {
+          return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'The source membership must be active for a new seat transfer')
+        }
+        if (!targetMember || targetMember.status !== 'ACTIVE') {
+          return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'The target membership must be active for a new seat transfer')
+        }
+        if (targetMember.subjectId === sourceMember.subjectId) {
+          return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'A paid seat cannot be transferred between memberships for the same beneficiary')
+        }
+        if (sourceMember.version !== expectedVersion) {
+          return errorResponse(412, 'PRECONDITION_FAILED', 'Source membership changed; refresh before retrying')
+        }
+
+        const transferred = await callW07SeatMutation({
+          request,
+          principal,
+          pathname: '/internal/group-seat-pools/w01/transfer',
+          body: {
+            groupWorkspaceId: organizationId!,
+            fromMembershipId: membershipId!,
+            toMembershipId: targetMember.membershipId,
+            toBeneficiaryUserId: targetMember.subjectId,
+          },
+          idempotencyKey: transferIdempotencyKey,
+        })
+        if (!transferred.ok) return transferred
+        const confirmedMembers = await readWorkspaceMembers(request, organizationId!)
+        const confirmedTarget = confirmedMembers instanceof Response ? null :
+          confirmedMembers.members.find(member => member.membershipId === targetMember.membershipId &&
+            member.subjectId === targetMember.subjectId && member.status === 'ACTIVE')
+        if (!confirmedTarget) {
+          const reclaimed = await callW07SeatMutation({
+            request,
+            principal,
+            pathname: '/internal/group-seat-pools/w01/reclaim',
+            body: { groupWorkspaceId: organizationId!, membershipId: targetMember.membershipId },
+            idempotencyKey: 'group-seat-transfer-race-reclaim:' + await digestHex(JSON.stringify([
+              organizationId, membershipId, targetMember.membershipId, idempotencyKey,
+            ])),
+          })
+          if (!reclaimed.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Transferred seat could not be safely reclaimed after target membership changed')
+          return confirmedMembers instanceof Response
+            ? confirmedMembers
+            : errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'Target membership changed before the seat transfer completed')
+        }
+        return transferred
+      }
+
+      if (!sourceMember) {
         return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'The Group Workspace membership is unavailable')
       }
 
@@ -249,12 +374,12 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       // cleanup even though W08 has already advanced the membership version.
       // Reclaim is source-scoped and idempotent in W07; this path never restores
       // or mutates the W08 membership.
-      if (operation === 'MEMBER_REMOVE' && (target.status === 'REMOVED' || target.status === 'LEFT')) {
+      if (operation === 'MEMBER_REMOVE' && (sourceMember.status === 'REMOVED' || sourceMember.status === 'LEFT')) {
         const reclaimed = await callW07SeatMutation({
           request,
           principal,
           pathname: '/internal/group-seat-pools/w01/reclaim',
-          body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId },
+          body: { groupWorkspaceId: organizationId!, membershipId: sourceMember.membershipId },
           idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
         })
         if (!reclaimed.ok) {
@@ -263,10 +388,10 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
         return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
       }
 
-      if (target.status !== 'ACTIVE') {
+      if (sourceMember.status !== 'ACTIVE') {
         return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'Only an active Group Workspace membership can hold or release a paid seat')
       }
-      if (target.version !== expectedVersion) {
+      if (sourceMember.version !== expectedVersion) {
         return errorResponse(412, 'PRECONDITION_FAILED', 'Membership changed; refresh before retrying')
       }
 
@@ -275,7 +400,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
           request,
           principal,
           pathname: '/internal/group-seat-pools/w01/assign',
-          body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId, beneficiaryUserId: target.subjectId },
+          body: { groupWorkspaceId: organizationId!, membershipId: sourceMember.membershipId, beneficiaryUserId: sourceMember.subjectId },
           idempotencyKey: 'group-seat-assign:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
         })
         if (!assigned.ok) return assigned
@@ -283,14 +408,14 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
         // no longer confirms this exact active membership, immediately reclaim.
         const confirmedMembers = await readWorkspaceMembers(request, organizationId!)
         const confirmed = confirmedMembers instanceof Response ? null :
-          confirmedMembers.members.find(member => member.membershipId === target.membershipId &&
-            member.subjectId === target.subjectId && member.status === 'ACTIVE')
+          confirmedMembers.members.find(member => member.membershipId === sourceMember.membershipId &&
+            member.subjectId === sourceMember.subjectId && member.status === 'ACTIVE')
         if (!confirmed) {
           const reclaimed = await callW07SeatMutation({
             request,
             principal,
             pathname: '/internal/group-seat-pools/w01/reclaim',
-            body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId },
+            body: { groupWorkspaceId: organizationId!, membershipId: sourceMember.membershipId },
             idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
           })
           if (!reclaimed.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Paid Group Workspace seat could not be safely reclaimed')
@@ -301,7 +426,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
         return assigned
       }
 
-      if (target.role === 'owner') {
+      if (sourceMember.role === 'owner') {
         const activeOwners = workspaceMembers.members.filter(member => member.role === 'owner' && member.status === 'ACTIVE')
         if (activeOwners.length <= 1) {
           return errorResponse(409, 'LAST_OWNER_REQUIRED', 'A Group Workspace must retain at least one active Owner')
@@ -316,7 +441,7 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
         request,
         principal,
         pathname: '/internal/group-seat-pools/w01/reclaim',
-        body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId },
+        body: { groupWorkspaceId: organizationId!, membershipId: sourceMember.membershipId },
         idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
       })
       if (!reclaimed.ok) return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Paid Group Workspace seat could not be safely reclaimed')

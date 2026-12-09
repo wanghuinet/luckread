@@ -276,6 +276,25 @@
         "workers/W02-identity/src/account/account-state-transition.test.ts",
         "docs/change-control/CC-MAPPING-0-AUTH-013-PUBLIC-HTTP-E2E-SUCCESS-2026-09-29.md"
       ]
+    },
+    {
+      "featureId": "ORG-003",
+      "domainId": "D1-01",
+      "actionId": "transferPaidGroupWorkspaceSeat",
+      "permissionIds": [
+        "organization.member.manage"
+      ],
+      "scope": "exact_organization_owner_or_admin",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/authz/permissions.json",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W08-creator/src/authz/handler.ts",
+        "workers/W08-creator/src/authz/org-membership-layer.ts",
+        "workers/W08-creator/src/group-workspace-store.ts",
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W07-subscription-commerce/src/group-seat-assignment-postgres.ts"
+      ]
     }
   ]
 }
