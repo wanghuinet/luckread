@@ -32,12 +32,12 @@ export async function createWalletHold(pool:W07WebhookPostgresPool,input:WalletH
  const client=await pool.connect()
  try{
   await client.query('BEGIN')
-  const existing=await client.query<{hold_id:string;request_hash:string;amount_minor:string;currency:string;status:string}>(
-   'SELECT hold_id,request_hash,amount_minor,currency,status FROM wallet_holds WHERE idempotency_key=$1 FOR UPDATE',[input.idempotencyKey])
+  const existing=await client.query<{hold_id:string;account_id:string;source_type:string;source_id:string;reason_code:string;request_hash:string;amount_minor:string;currency:string;status:string}>(
+   'SELECT hold_id,account_id,source_type,source_id,reason_code,request_hash,amount_minor::text,currency,status FROM wallet_holds WHERE idempotency_key=$1 FOR UPDATE',[input.idempotencyKey])
   const prior=existing.rows[0]
   if(prior){
    await client.query('ROLLBACK')
-   if(prior.hold_id!==input.holdId||prior.request_hash!==input.requestHash||prior.amount_minor!==String(input.amountMinor)||prior.currency!==input.currency)
+   if(prior.hold_id!==input.holdId||prior.account_id!==input.accountId||prior.source_type!==input.sourceType||prior.source_id!==input.sourceId||prior.reason_code!==input.reasonCode||prior.request_hash!==input.requestHash||prior.amount_minor!==String(input.amountMinor)||prior.currency!==input.currency)
     return {outcome:'IDEMPOTENCY_CONFLICT',holdId:prior.hold_id}
    if(prior.status!=='HELD')return {outcome:'IDEMPOTENCY_CONFLICT',holdId:prior.hold_id}
    return {outcome:'ALREADY_HELD',holdId:prior.hold_id,amountMinor:prior.amount_minor,currency:prior.currency}
@@ -109,7 +109,11 @@ export async function captureWalletHold(
    'SELECT account_id,amount_minor::text,currency,status,capture_transaction_id FROM wallet_holds WHERE hold_id=$1 FOR UPDATE',[holdId])
   const hold=selected.rows[0]
   if(!hold){await client.query('ROLLBACK');return {outcome:'HOLD_NOT_FOUND',holdId}}
-  if(hold.status==='CAPTURED'&&hold.capture_transaction_id===posting.transactionId){await client.query('COMMIT');return {outcome:'ALREADY_CAPTURED',holdId,transactionId:posting.transactionId}}
+  if(hold.status==='CAPTURED'&&hold.capture_transaction_id===posting.transactionId){
+   const prior=await client.query<{request_hash:string;status:string}>('SELECT request_hash,status FROM ledger_transactions WHERE transaction_id=$1',[posting.transactionId])
+   if(prior.rows[0]?.request_hash!==posting.requestHash||prior.rows[0]?.status!=='POSTED')throw new Error('WALLET_HOLD_CAPTURE_REPLAY_CONFLICT')
+   await client.query('COMMIT');return {outcome:'ALREADY_CAPTURED',holdId,transactionId:posting.transactionId}
+  }
   if(hold.status!=='HELD'){await client.query('ROLLBACK');return {outcome:'HOLD_STATE_CONFLICT',holdId,status:hold.status}}
   if(hold.currency!==posting.currency)throw new Error('WALLET_HOLD_CAPTURE_CURRENCY_MISMATCH')
   const accountRows=await client.query<{account_id:string;normal_balance:LedgerDirection;status:string}>(
@@ -148,8 +152,10 @@ export async function captureWalletHold(
     'INSERT INTO wallet_balance_projections(account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at) VALUES($1,$2,$3,$4,$5,1,clock_timestamp()) ON CONFLICT(account_id) DO UPDATE SET debit_total_minor=wallet_balance_projections.debit_total_minor+EXCLUDED.debit_total_minor,credit_total_minor=wallet_balance_projections.credit_total_minor+EXCLUDED.credit_total_minor,balance_minor=wallet_balance_projections.balance_minor+EXCLUDED.balance_minor,version=wallet_balance_projections.version+1,rebuilt_at=GREATEST(clock_timestamp(),wallet_balance_projections.rebuilt_at+interval '1 microsecond')',
     [accountId,posting.currency,total.debit.toString(),total.credit.toString(),delta.toString()])
   }
-  await client.query("UPDATE ledger_transactions SET status='POSTED',posted_at=clock_timestamp() WHERE transaction_id=$1 AND status='POSTING'",[posting.transactionId])
-  await client.query("UPDATE wallet_holds SET status='CAPTURED',status_version=status_version+1,capture_transaction_id=$2,updated_at=GREATEST(clock_timestamp(),updated_at+interval '1 microsecond'),terminal_at=clock_timestamp() WHERE hold_id=$1 AND status='HELD'",[holdId,posting.transactionId])
+  const posted=await client.query<{transaction_id:string}>("UPDATE ledger_transactions SET status='POSTED',posted_at=clock_timestamp() WHERE transaction_id=$1 AND status='POSTING' RETURNING transaction_id",[posting.transactionId])
+  if(posted.rows.length!==1)throw new Error('WALLET_HOLD_CAPTURE_POSTING_FAILED')
+  const terminal=await client.query<{hold_id:string}>("UPDATE wallet_holds SET status='CAPTURED',status_version=status_version+1,capture_transaction_id=$2,updated_at=GREATEST(clock_timestamp(),updated_at+interval '1 microsecond'),terminal_at=clock_timestamp() WHERE hold_id=$1 AND status='HELD' RETURNING hold_id",[holdId,posting.transactionId])
+  if(terminal.rows.length!==1)throw new Error('WALLET_HOLD_CAPTURE_STATE_CONFLICT')
   await client.query('COMMIT')
   return {outcome:'CAPTURED',holdId,transactionId:posting.transactionId}
  }catch(error){try{await client.query('ROLLBACK')}catch{}throw error}finally{client.release()}
