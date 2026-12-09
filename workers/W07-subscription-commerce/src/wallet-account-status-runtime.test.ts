@@ -56,6 +56,7 @@ describe('W07 wallet status audit orchestration', () => {
       'wallet-freeze-001',
     )
     expect(fetch).toHaveBeenCalledOnce()
+    expect(auditBody).not.toHaveProperty('occurredAt')
     expect(auditBody).toMatchObject({
       accountId: input.accountId,
       expectedStatus: 'ACTIVE',
