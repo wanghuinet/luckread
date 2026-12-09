@@ -21,7 +21,8 @@
       "ENT-WALLET-ACCOUNT",
       "ENT-LEDGER-TRANSACTION",
       "ENT-LEDGER-ENTRY",
-      "ENT-WALLET-BALANCE-PROJECTION"
+      "ENT-WALLET-BALANCE-PROJECTION",
+      "ENT-WALLET-HOLD"
     ],
     "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql"
   },
@@ -171,7 +172,85 @@
           "CAPTURED"
         ],
         "lifecycle": "HELD may transition once to RELEASED or CAPTURED; terminal holds and financial identity are immutable.",
-        "entityAdmission": "PENDING_CANONICAL_ENTITY_ID_AND_FIELD_REGISTRY"
+        "entityAdmission": "REGISTERED_NOT_VERIFIED",
+        "entityId": "ENT-WALLET-HOLD",
+        "fields": [
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-HOLD-ID",
+            "column": "hold_id",
+            "name": "holdId"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-ACCOUNT-ID",
+            "column": "account_id",
+            "name": "accountId"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-SOURCE-TYPE",
+            "column": "source_type",
+            "name": "sourceType"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-SOURCE-ID",
+            "column": "source_id",
+            "name": "sourceId"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-IDEMPOTENCY-KEY",
+            "column": "idempotency_key",
+            "name": "idempotencyKey"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-REQUEST-HASH",
+            "column": "request_hash",
+            "name": "requestHash"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-AMOUNT-MINOR",
+            "column": "amount_minor",
+            "name": "amountMinor"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-CURRENCY",
+            "column": "currency",
+            "name": "currency"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-REASON-CODE",
+            "column": "reason_code",
+            "name": "reasonCode"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-STATUS",
+            "column": "status",
+            "name": "status"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-STATUS-VERSION",
+            "column": "status_version",
+            "name": "statusVersion"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-CAPTURE-TRANSACTION-ID",
+            "column": "capture_transaction_id",
+            "name": "captureTransactionId"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-CREATED-AT",
+            "column": "created_at",
+            "name": "createdAt"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-UPDATED-AT",
+            "column": "updated_at",
+            "name": "updatedAt"
+          },
+          {
+            "fieldId": "ENT-WALLET-HOLD-F-TERMINAL-AT",
+            "column": "terminal_at",
+            "name": "terminalAt"
+          }
+        ]
       }
     },
     "totals": {
