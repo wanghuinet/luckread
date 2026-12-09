@@ -397,6 +397,94 @@
         "No concrete implementation evidence recorded."
       ],
       "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-WALLET-ACCOUNT",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "PAY-006 source candidate exists but exact PostgreSQL 18.6 rehearsal and runtime/security evidence are pending.",
+        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-LEDGER-TRANSACTION",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "PAY-006 source candidate exists but exact PostgreSQL 18.6 rehearsal and runtime/security evidence are pending.",
+        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-LEDGER-ENTRY",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "PAY-006 source candidate exists but exact PostgreSQL 18.6 rehearsal and runtime/security evidence are pending.",
+        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-WALLET-BALANCE-PROJECTION",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "PAY-006 source candidate exists but exact PostgreSQL 18.6 rehearsal and runtime/security evidence are pending.",
+        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+      ],
+      "status": "BLOCKED"
     }
   ]
 }
