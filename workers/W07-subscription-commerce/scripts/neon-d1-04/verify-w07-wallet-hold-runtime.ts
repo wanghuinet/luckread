@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
-import { captureWalletHold, createWalletHold, releaseWalletHold } from '../../src/wallet-holds-postgres.js'
+import { captureWalletHold, createWalletHold, releaseWalletHold, reversePostedLedgerTransaction } from '../../src/wallet-holds-postgres.js'
 import { createWalletAccount, postBalancedLedgerTransaction } from '../../src/ledger-posting-postgres.js'
 import { changeWalletAccountStatusWithAudit } from '../../src/wallet-account-status-runtime.js'
 import w06Worker from '../../../W06-governance/src/index.js'
@@ -143,6 +143,65 @@ async function main() {
   assert.deepEqual(facts.rows[0], {
     status: 'POSTED', hold_status: 'CAPTURED', capture_transaction_id: transactionId, creator_balance: '600',
   })
+
+  // Exercise the actual W07 compensating-reversal runtime, not only the SQL guard.
+  const reversalTransactionId = `ltx_reversal_${suffix}`
+  const reversalHash = '9'.repeat(64)
+  const reversal = await reversePostedLedgerTransaction(
+    pool as unknown as W07WebhookPostgresPool,
+    transactionId,
+    reversalTransactionId,
+    reversalHash,
+    new Date().toISOString(),
+  )
+  assert.deepEqual(reversal, { outcome: 'POSTED', transactionId: reversalTransactionId })
+  const reversalFacts = await pool.query(
+    `SELECT original.status AS original_status, original.source_id AS original_source_id,
+      reversal.status AS reversal_status, reversal.reversal_of_transaction_id,
+      original_entry.account_id, original_entry.direction AS original_direction,
+      original_entry.amount_minor::text AS original_amount,
+      reversal_entry.direction AS reversal_direction,
+      reversal_entry.amount_minor::text AS reversal_amount
+     FROM ledger_transactions original
+     JOIN ledger_entries original_entry ON original_entry.transaction_id=original.transaction_id
+     JOIN ledger_transactions reversal ON reversal.reversal_of_transaction_id=original.transaction_id
+     JOIN ledger_entries reversal_entry ON reversal_entry.transaction_id=reversal.transaction_id
+       AND reversal_entry.account_id=original_entry.account_id
+     WHERE original.transaction_id=$1 ORDER BY original_entry.sequence_no`,
+    [transactionId],
+  )
+  assert.equal(reversalFacts.rows.length, 2, 'reversal must contain one exact opposite entry per original entry')
+  for (const row of reversalFacts.rows) {
+    assert.equal(row.original_status, 'POSTED')
+    assert.equal(row.reversal_status, 'POSTED')
+    assert.equal(row.reversal_of_transaction_id, transactionId)
+    assert.equal(row.reversal_amount, row.original_amount)
+    assert.equal(row.reversal_direction, row.original_direction === 'DEBIT' ? 'CREDIT' : 'DEBIT')
+  }
+  const reversalRetry = await reversePostedLedgerTransaction(
+    pool as unknown as W07WebhookPostgresPool,
+    transactionId,
+    reversalTransactionId,
+    reversalHash,
+    new Date().toISOString(),
+  )
+  assert.deepEqual(reversalRetry, { outcome: 'ALREADY_POSTED', transactionId: reversalTransactionId })
+  const reversalConflict = await reversePostedLedgerTransaction(
+    pool as unknown as W07WebhookPostgresPool,
+    transactionId,
+    `ltx_reversal_conflict_${suffix}`,
+    '8'.repeat(64),
+    new Date().toISOString(),
+  )
+  assert.deepEqual(reversalConflict, { outcome: 'IDEMPOTENCY_CONFLICT', transactionId: reversalTransactionId })
+  const restored = await pool.query(
+    'SELECT account_id,balance_minor::text AS balance_minor FROM wallet_balance_projections WHERE account_id=ANY($1::text[]) ORDER BY account_id',
+    [[creatorAccountId, platformAccountId]],
+  )
+  assert.deepEqual(restored.rows, [
+    { account_id: creatorAccountId, balance_minor: '1000' },
+    { account_id: platformAccountId, balance_minor: '1000' },
+  ], 'compensating reversal must restore both account projections to their pre-capture balances')
   // Exercise the real W06 Worker route and W09 PostgreSQL AuditEvent store before
   // W07's versioned wallet-account status compare-and-set.
   const statusInput = {
@@ -225,6 +284,9 @@ async function main() {
       'over-reservation is rejected using ledger-derived available balance',
       'release is terminal and idempotent',
       'capture commits hold transition, balanced ledger facts and projection atomically',
+      'actual W07 reversal runtime posts exact opposite immutable entries and preserves the original POSTED transaction',
+      'reversal retry is idempotent and a competing reversal request is rejected',
+      'compensating reversal restores both wallet projections to their pre-capture balances',
       'real W06 Worker persists wallet status AuditEvent through W09-owned PostgreSQL store before W07 CAS',
       'wallet status retry reuses one durable audit event and returns ALREADY_APPLIED',
       'conflicting audit retry is rejected without changing wallet status',
