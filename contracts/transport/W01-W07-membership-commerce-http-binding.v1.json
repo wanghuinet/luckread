@@ -1087,6 +1087,44 @@
         "actor": "W02 session principal resolved by W01",
         "workspace": "W08-authorized exact organization"
       }
+    },
+    {
+      "operationId": "transferPaidGroupWorkspaceSeat",
+      "method": "POST",
+      "publicPath": "/api/v1/group-workspaces/{organizationId}/members/{fromMembershipId}/seat/transfer",
+      "internalPath": "/internal/group-seat-pools/w01/transfer",
+      "principalRequired": true,
+      "permission": "organization.member.manage",
+      "minimumGlobalLayer": "L2",
+      "idempotency": "W01 requires a caller Idempotency-Key and source If-Match version, then derives a stable internal key from exact organization, source membership and caller key. W07 stores a semantic fingerprint including target membership and beneficiary; exact replay returns the original result and reuse with different transfer facts conflicts.",
+      "maximumBodyBytes": 4096,
+      "clientWritableFields": [
+        "targetMembershipId"
+      ],
+      "serverControlledFields": [
+        "groupWorkspaceId",
+        "fromMembershipId",
+        "toMembershipId",
+        "toBeneficiaryUserId",
+        "actorUserId",
+        "seatId",
+        "fromGrantId",
+        "toGrantId",
+        "creatorId",
+        "planId",
+        "planVersion",
+        "effectiveAt",
+        "expiresAt",
+        "replayOnly"
+      ],
+      "successRule": "W01 requires exact-workspace organization.member.manage authorization, confirms both source and target as ACTIVE W08 memberships in the same workspace, and forwards only W08-derived membership and beneficiary identifiers. W07 locks the assigned slot and both Grant lifecycles, revokes the source GROUP_SEAT Grant, creates the target Grant, updates the same slot without an AVAILABLE interval, and writes one immutable SEAT_TRANSFERRED pool event in a single PostgreSQL transaction. W01 re-reads W08 target membership and reclaims if it ceased to be active. On idempotent retries, W01 first invokes W07 replay-only lookup; it cannot create a transfer, and if the recorded target membership is no longer ACTIVE W01 retries source-scoped reclaim before returning the membership conflict.",
+      "auditTransportBinding": "W01-W06-moderation-http-binding.v1",
+      "cache": "NO_STORE",
+      "trustedServerContext": {
+        "membership": "Both source and target are W08-authoritative active memberships; target subject ID is never client supplied",
+        "actor": "W02 session principal resolved by W01",
+        "workspace": "W08-authorized exact organization"
+      }
     }
   ],
   "trustBoundary": {
@@ -1127,7 +1165,11 @@
     "quantity": "W07 limits the group seat count to 1–500 and resolves one current immutable creator membership plan price per seat.",
     "snapshot": "W07 binds groupWorkspaceId and seatCount to the immutable OrderLine item snapshot and to the order idempotency request hash.",
     "fulfillment": "Only after a signed payment-success event and finance-owned Payment/Order reconciliation does W07 atomically create the paid group_seat_pool and AVAILABLE slots. W07 does not create or mutate W08 memberships.",
-    "prohibitedCombinations": ["multiple order lines", "couponCode", "gift"],
+    "prohibitedCombinations": [
+      "multiple order lines",
+      "couponCode",
+      "gift"
+    ],
     "noNewInfrastructure": true,
     "w08MembershipAuthorityRetained": true
   },

@@ -3,6 +3,7 @@ import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres
 import {
   assignPaidGroupSeat,
   reclaimPaidGroupSeat,
+  transferPaidGroupSeat,
   GroupSeatAssignmentError,
   deriveGroupSeatGrantSourceId,
 } from './group-seat-assignment-postgres.js'
@@ -23,12 +24,12 @@ const seat = {
   pool_state: 'ACTIVE', seat_count: 5, version: 1, w08_membership_id: null, beneficiary_user_id: null,
   entitlement_grant_id: null,
 }
-function fixture(handler: (sql: string, values: unknown[]) => Record<string, unknown>[] = () => []) {
+function fixture(handler: (sql: string, values: unknown[]) => Record<string, unknown>[] = () => [], rowCount: (sql: string, values: unknown[]) => number = () => 1) {
   const calls: Array<{sql:string;values:unknown[]}> = []
   const client = {
     query: vi.fn(async (sql:string, values:unknown[] = []) => {
       calls.push({sql,values})
-      return {rows:handler(sql,values),rowCount:1}
+      return {rows:handler(sql,values),rowCount:rowCount(sql,values)}
     }),
     release: vi.fn(),
   }
@@ -161,6 +162,156 @@ describe('W07 paid group seat assignment and reclaim', () => {
     })).rejects.toBeInstanceOf(GroupSeatAssignmentError)
     expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
     expect(f.calls.some(c=>c.sql.includes("state='AVAILABLE'"))).toBe(false)
+  })
+
+
+  it('transfers the same paid slot and rotates both immutable GROUP_SEAT grants atomically', async () => {
+    const assigned={...seat,w08_membership_id:'membership_from',version:2,beneficiary_user_id:'user_from',entitlement_grant_id:'grant_1'}
+    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_from',2)
+    const f=fixture(sql => {
+      if (sql.includes("event_type='SEAT_TRANSFERRED'")) return []
+      if (sql.includes('WHERE p.group_workspace_id=$1 AND s.w08_membership_id=$2')) return [assigned]
+      if (sql.includes("s.state='ASSIGNED' AND (s.w08_membership_id=$2")) return []
+      if (sql.startsWith('SELECT grant_id,status,version')) return [{...activeGrant(sourceId),beneficiary_id:'user_from'}]
+      if (sql.startsWith('INSERT INTO membership_entitlement_grants')) return [{
+        ...activeGrant('new-source'),grant_id:'grant_new',beneficiary_id:'user_to',
+      }]
+      return []
+    })
+    const result = await transferPaidGroupSeat(f.pool,{
+      groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:'user_to',actorUserId:'manager_1',idempotencyKey:'transfer_1',
+      correlationId:'corr_transfer_1',now:'2027-01-01T12:00:00.000Z',
+    })
+    expect(result).toMatchObject({
+      transferred:true,replayed:false,poolId:'pool_1',seatId:'pool_1:1',fromGrantId:'grant_1',
+    })
+    expect(result.toGrantId).toMatch(/^grant_[a-f0-9]{64}$/)
+    expect(f.calls.some(call=>call.sql.includes("status='REVOKED'") && call.sql.includes('membership_entitlement_grants'))).toBe(true)
+    expect(f.calls.filter(call=>call.sql.startsWith('INSERT INTO membership_entitlement_grant_events'))).toHaveLength(2)
+    expect(f.calls.some(call=>call.sql.includes("SET w08_membership_id=$1,beneficiary_user_id=$2") &&
+      call.values.includes('membership_to') && call.values.includes('user_to'))).toBe(true)
+    expect(f.calls.some(call=>call.sql.includes("'SEAT_TRANSFERRED'"))).toBe(true)
+    expect(f.calls.some(call=>call.sql.includes("state='AVAILABLE'"))).toBe(false)
+    expect(f.calls[0]?.sql).toBe('BEGIN')
+    expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+  })
+
+
+  it('rolls back both grant transitions when the locked seat version changes before the slot update', async () => {
+    const assigned={...seat,w08_membership_id:'membership_from',version:2,beneficiary_user_id:'user_from',entitlement_grant_id:'grant_1'}
+    const sourceId=await deriveGroupSeatGrantSourceId('pool_1:1','membership_from',2)
+    const f=fixture(sql => {
+      if (sql.includes("event_type='SEAT_TRANSFERRED'")) return []
+      if (sql.includes('WHERE p.group_workspace_id=$1 AND s.w08_membership_id=$2')) return [assigned]
+      if (sql.includes("s.state='ASSIGNED' AND (s.w08_membership_id=$2")) return []
+      if (sql.startsWith('SELECT grant_id,status,version')) return [{...activeGrant(sourceId),beneficiary_id:'user_from'}]
+      if (sql.startsWith('INSERT INTO membership_entitlement_grants')) return [{
+        ...activeGrant('new-source'),grant_id:'grant_new',beneficiary_id:'user_to',
+      }]
+      return []
+    }, sql => sql.startsWith('UPDATE group_seat_slots SET w08_membership_id=') ? 0 : 1)
+    await expect(transferPaidGroupSeat(f.pool,{
+      groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:'user_to',actorUserId:'manager_1',idempotencyKey:'transfer_slot_race',
+      correlationId:'corr_transfer_slot_race',now:'2027-01-01T12:00:00.000Z',
+    })).rejects.toMatchObject({code:'CONFLICT',status:409})
+    expect(f.calls.some(call=>call.sql.includes("status='REVOKED'") && call.sql.includes('membership_entitlement_grants'))).toBe(true)
+    expect(f.calls.some(call=>call.sql.startsWith('INSERT INTO membership_entitlement_grants'))).toBe(true)
+    expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
+  })
+
+
+  it('confirms a prior transfer in replay-only mode without requiring the current target beneficiary', async () => {
+    const payload={groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:'user_to',fromGrantId:'grant_old',toGrantId:'grant_new',requestIdempotencyKey:'transfer_recovery'}
+    const f=fixture(sql => sql.includes("event_type='SEAT_TRANSFERRED'")
+      ? [{pool_id:'pool_1',seat_id:'pool_1:1',actor_id:'manager_1',payload_json:payload}]
+      : [])
+    await expect(transferPaidGroupSeat(f.pool,{
+      groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:null,replayOnly:true,actorUserId:'manager_1',idempotencyKey:'transfer_recovery',
+      correlationId:'corr_transfer_recovery',now:'2027-01-01T12:00:00.000Z',
+    })).resolves.toMatchObject({
+      transferred:true,replayed:true,seatId:'pool_1:1',toGrantId:'grant_new',
+    })
+    expect(f.calls.some(call=>call.sql.startsWith('UPDATE') || call.sql.startsWith('INSERT'))).toBe(false)
+  })
+
+
+  it('replays the winner when a concurrent same-key transfer commits while waiting for the source slot', async () => {
+    const payload={groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:'user_to',fromGrantId:'grant_old',toGrantId:'grant_new',requestIdempotencyKey:'transfer_concurrent'}
+    let eventReads=0
+    const f=fixture(sql => {
+      if (sql.includes("event_type='SEAT_TRANSFERRED'")) {
+        eventReads += 1
+        return eventReads === 1 ? [] : [{
+          pool_id:'pool_1',seat_id:'pool_1:1',actor_id:'manager_1',payload_json:payload,
+        }]
+      }
+      if (sql.includes('WHERE p.group_workspace_id=$1 AND s.w08_membership_id=$2')) return []
+      return []
+    })
+    await expect(transferPaidGroupSeat(f.pool,{
+      groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:'user_to',actorUserId:'manager_1',idempotencyKey:'transfer_concurrent',
+      correlationId:'corr_transfer_concurrent',now:'2027-01-01T12:00:00.000Z',
+    })).resolves.toMatchObject({transferred:true,replayed:true,seatId:'pool_1:1',toGrantId:'grant_new'})
+    expect(eventReads).toBe(2)
+    expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+    expect(f.calls.some(call=>call.sql.startsWith('UPDATE') || call.sql.startsWith('INSERT'))).toBe(false)
+  })
+
+  it('does not create or reclaim anything when replay-only lookup finds no transfer event', async () => {
+    const f=fixture()
+    await expect(transferPaidGroupSeat(f.pool,{
+      groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:null,replayOnly:true,actorUserId:'manager_1',idempotencyKey:'transfer_not_committed',
+      correlationId:'corr_transfer_not_committed',now:'2027-01-01T12:00:00.000Z',
+    })).resolves.toMatchObject({
+      transferred:false,replayed:false,poolId:null,seatId:null,
+    })
+    expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+    expect(f.calls.some(call=>call.sql.startsWith('UPDATE') || call.sql.startsWith('INSERT'))).toBe(false)
+  })
+
+  it('replays the exact same transfer and rejects idempotency-key reuse for a different target', async () => {
+    const payload={groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:'user_to',fromGrantId:'grant_old',toGrantId:'grant_new',requestIdempotencyKey:'transfer_1'}
+    const f=fixture(sql => sql.includes("event_type='SEAT_TRANSFERRED'")
+      ? [{pool_id:'pool_1',seat_id:'pool_1:1',actor_id:'manager_1',payload_json:payload}]
+      : [])
+    const input={groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:'user_to',actorUserId:'manager_1',idempotencyKey:'transfer_1',
+      correlationId:'corr_transfer_1',now:'2027-01-01T12:00:00.000Z'}
+    await expect(transferPaidGroupSeat(f.pool,input)).resolves.toMatchObject({
+      transferred:true,replayed:true,seatId:'pool_1:1',toGrantId:'grant_new',
+    })
+    expect(f.calls.some(call=>call.sql.startsWith('UPDATE') || call.sql.startsWith('INSERT'))).toBe(false)
+    const conflict=fixture(sql => sql.includes("event_type='SEAT_TRANSFERRED'")
+      ? [{pool_id:'pool_1',seat_id:'pool_1:1',actor_id:'manager_1',payload_json:payload}]
+      : [])
+    await expect(transferPaidGroupSeat(conflict.pool,{...input,toMembershipId:'membership_other'}))
+      .rejects.toMatchObject({code:'CONFLICT',status:409})
+    expect(conflict.calls.at(-1)?.sql).toBe('ROLLBACK')
+  })
+
+  it('does not transfer a seat to a target that already holds a paid seat in the workspace', async () => {
+    const assigned={...seat,w08_membership_id:'membership_from',version:2,beneficiary_user_id:'user_from',entitlement_grant_id:'grant_1'}
+    const f=fixture(sql => {
+      if (sql.includes("event_type='SEAT_TRANSFERRED'")) return []
+      if (sql.includes('WHERE p.group_workspace_id=$1 AND s.w08_membership_id=$2')) return [assigned]
+      if (sql.includes("s.state='ASSIGNED' AND (s.w08_membership_id=$2")) return [{seat_id:'other_pool:1'}]
+      return []
+    })
+    await expect(transferPaidGroupSeat(f.pool,{
+      groupWorkspaceId:'org_1',fromMembershipId:'membership_from',toMembershipId:'membership_to',
+      toBeneficiaryUserId:'user_to',actorUserId:'manager_1',idempotencyKey:'transfer_duplicate',
+      correlationId:'corr_transfer_duplicate',now:'2027-01-01T12:00:00.000Z',
+    })).rejects.toMatchObject({code:'CONFLICT',status:409})
+    expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
+    expect(f.calls.some(call=>call.sql.startsWith('INSERT INTO membership_entitlement_grants'))).toBe(false)
   })
 
   it('rejects invalid scope and timestamp before connecting', async () => {

@@ -48,7 +48,7 @@ import { runRenewalScheduledBatch } from './renewal-scheduler.js'
 import { getW07RenewalCycleStore } from './renewal-cycle-postgres.js'
 import { transitionSubscriptionLifecycle } from './subscription-lifecycle-runtime.js'
 import { expirePaidGroupSeatPools, GroupSeatPoolLifecycleError } from './group-seat-pool-lifecycle-postgres.js'
-import { assignPaidGroupSeat, reclaimPaidGroupSeat, GroupSeatAssignmentError } from './group-seat-assignment-postgres.js'
+import { assignPaidGroupSeat, reclaimPaidGroupSeat, transferPaidGroupSeat, GroupSeatAssignmentError } from './group-seat-assignment-postgres.js'
 import { consumeJurisdictionPolicyReviewApprovalPostgres, createJurisdictionPolicyDraftPostgres, JurisdictionPolicyRegistryError, type CreateJurisdictionPolicyDraftInput } from './jurisdiction-policy-registry-postgres.js'
 
 interface RateLimitBinding { limit(input: { key: string }): Promise<{ success: boolean }> }
@@ -272,14 +272,14 @@ export default {
         return json({ data: result, requestId: crypto.randomUUID() }, 200)
       }
 
-      // W01 is the only caller: it verifies the active W08 membership and CASL permission.
+      // W01 is the only caller: it verifies active W08 memberships and exact-scope CASL permission.
       // W07 remains the sole writer of paid seat inventory and GROUP_SEAT grants.
       const groupSeatAssignmentPath = new URL(request.url).pathname
-      if (groupSeatAssignmentPath === '/internal/group-seat-pools/w01/assign' ||
-          groupSeatAssignmentPath === '/internal/group-seat-pools/w01/reclaim') {
-        if (groupSeatAssignmentPath.endsWith('/assign') && runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true') {
-          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
-        }
+      if ([
+        '/internal/group-seat-pools/w01/assign',
+        '/internal/group-seat-pools/w01/reclaim',
+        '/internal/group-seat-pools/w01/transfer',
+      ].includes(groupSeatAssignmentPath)) {
         if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
         await enforceRateLimit(request, runtimeEnv, 'write')
         requireTransport(request, 'W01')
@@ -299,13 +299,27 @@ export default {
         }
         const body = input as Record<string, unknown>
         const assign = groupSeatAssignmentPath.endsWith('/assign')
+        const reclaim = groupSeatAssignmentPath.endsWith('/reclaim')
+        const transfer = groupSeatAssignmentPath.endsWith('/transfer')
+        const replayOnly = transfer && body.replayOnly === true
         const allowed = assign
           ? new Set(['groupWorkspaceId', 'membershipId', 'beneficiaryUserId'])
-          : new Set(['groupWorkspaceId', 'membershipId'])
+          : reclaim
+            ? new Set(['groupWorkspaceId', 'membershipId'])
+            : replayOnly
+              ? new Set(['groupWorkspaceId', 'fromMembershipId', 'toMembershipId', 'replayOnly'])
+              : new Set(['groupWorkspaceId', 'fromMembershipId', 'toMembershipId', 'toBeneficiaryUserId'])
         if (Object.keys(body).length !== allowed.size || Object.keys(body).some(key => !allowed.has(key)) ||
-            typeof body.groupWorkspaceId !== 'string' || typeof body.membershipId !== 'string' ||
-            (assign && typeof body.beneficiaryUserId !== 'string')) {
+            typeof body.groupWorkspaceId !== 'string' ||
+            (assign && (typeof body.membershipId !== 'string' || typeof body.beneficiaryUserId !== 'string')) ||
+            (reclaim && typeof body.membershipId !== 'string') ||
+            (transfer && (typeof body.fromMembershipId !== 'string' || typeof body.toMembershipId !== 'string' ||
+              (replayOnly ? body.toBeneficiaryUserId !== undefined : typeof body.toBeneficiaryUserId !== 'string') ||
+              (body.replayOnly !== undefined && typeof body.replayOnly !== 'boolean')))) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
+        }
+        if ((assign || (transfer && !replayOnly)) && runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true') {
+          throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
         }
         try {
           const pool = getW07MembershipPostgresPool(runtimeEnv)
@@ -320,14 +334,26 @@ export default {
                 correlationId,
                 now,
               })
-            : await reclaimPaidGroupSeat(pool, {
-                groupWorkspaceId: body.groupWorkspaceId as string,
-                membershipId: body.membershipId as string,
-                actorUserId,
-                idempotencyKey,
-                correlationId,
-                now,
-              })
+            : reclaim
+              ? await reclaimPaidGroupSeat(pool, {
+                  groupWorkspaceId: body.groupWorkspaceId as string,
+                  membershipId: body.membershipId as string,
+                  actorUserId,
+                  idempotencyKey,
+                  correlationId,
+                  now,
+                })
+              : await transferPaidGroupSeat(pool, {
+                  groupWorkspaceId: body.groupWorkspaceId as string,
+                  fromMembershipId: body.fromMembershipId as string,
+                  toMembershipId: body.toMembershipId as string,
+                  toBeneficiaryUserId: replayOnly ? null : body.toBeneficiaryUserId as string,
+                  replayOnly,
+                  actorUserId,
+                  idempotencyKey,
+                  correlationId,
+                  now,
+                })
           return json({ data, requestId: crypto.randomUUID() })
         } catch (error) {
           if (error instanceof GroupSeatAssignmentError) {

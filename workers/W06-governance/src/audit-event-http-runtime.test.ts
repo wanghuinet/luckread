@@ -492,6 +492,7 @@ describe('W06 Group Workspace operation audit intent', () => {
       organizationId: null,
       invitationId: null,
       membershipId: null,
+      targetMembershipId: null,
       inviteeSubjectId: null,
       invitationTokenDigest: null,
       expectedVersion: null,
@@ -537,6 +538,7 @@ describe('W06 Group Workspace operation audit intent', () => {
       organizationId: 'org_team_001',
       invitationId: null,
       membershipId: 'mem_member_001',
+      targetMembershipId: null,
       inviteeSubjectId: null,
       invitationTokenDigest: null,
       expectedVersion: 4,
@@ -579,6 +581,7 @@ describe('W06 Group Workspace operation audit intent', () => {
       organizationId: 'org_team_001',
       invitationId: null,
       membershipId: 'mem_member_001',
+      targetMembershipId: null,
       inviteeSubjectId: null,
       invitationTokenDigest: null,
       expectedVersion: 3,
@@ -604,6 +607,50 @@ describe('W06 Group Workspace operation audit intent', () => {
       targetType: 'GroupWorkspaceOperationRequest',
       after: { operation: 'MEMBER_SEAT_ASSIGN', organizationId: 'org_team_001',
         membershipId: 'mem_member_001', expectedVersion: 3, role: null },
+    })
+  })
+
+
+  it('persists a version-bound Group Workspace seat transfer intent with both memberships', async () => {
+    const fake = createStore()
+    getAuditEventStore.mockReturnValue(fake.store)
+    const body = {
+      eventId: 'evt_group_workspace_operation_requested_' + 'f'.repeat(64),
+      operation: 'MEMBER_SEAT_TRANSFER',
+      organizationId: 'org_team_001',
+      invitationId: null,
+      membershipId: 'mem_source_001',
+      targetMembershipId: 'mem_target_001',
+      inviteeSubjectId: null,
+      invitationTokenDigest: null,
+      expectedVersion: 3,
+      role: null,
+      idempotencyKey: 'a'.repeat(64),
+    }
+    const response = await worker.fetch(new Request('https://w06.internal/internal/audit-events/group-workspace-operation-requested', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Transport-Version': '1.0',
+        'X-LuckRead-Principal-User-Id': 'workspace_owner_001',
+        'X-LuckRead-Principal-Layer': 'L2',
+        'X-LuckRead-Correlation-Id': 'group-workspace-seat-transfer-audit',
+        'X-LuckRead-Request-Id': 'req_group_workspace_seat_transfer',
+      },
+      body: JSON.stringify(body),
+    }), env as never)
+    expect(response.status).toBe(201)
+    expect(fake.rows.get(body.eventId)).toMatchObject({
+      action: 'organization.member.seat_transfer_requested',
+      targetType: 'GroupWorkspaceOperationRequest',
+      after: {
+        operation: 'MEMBER_SEAT_TRANSFER',
+        organizationId: 'org_team_001',
+        membershipId: 'mem_source_001',
+        targetMembershipId: 'mem_target_001',
+        expectedVersion: 3,
+      },
     })
   })
 

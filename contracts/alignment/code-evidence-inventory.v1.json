@@ -6496,6 +6496,39 @@
         "Durable recovery for W01/W07/W08 partial failures remains a separate closure requirement.",
         "W08 membership expiry cleanup and APP/H5/PC end-to-end coverage remain open before Phase 6 closure."
       ]
+    },
+    {
+      "evidenceId": "API_OPERATION:transferPaidGroupWorkspaceSeat",
+      "subjectType": "API_OPERATION",
+      "subjectId": "transferPaidGroupWorkspaceSeat",
+      "implementationStatus": "IMPLEMENTED",
+      "implementationRefs": [
+        "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
+        "workers/W01-payload/src/moderation/w06-moderation-client.ts",
+        "workers/W07-subscription-commerce/src/group-seat-assignment-postgres.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0013_w07_group_seat_transfer_event.sql",
+        "workers/W06-governance/src/index.ts"
+      ],
+      "testRefs": [
+        "workers/W01-payload/tests/int/group-workspace-seat-route.int.spec.ts",
+        "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
+        "workers/W07-subscription-commerce/src/group-seat-assignment-postgres.test.ts",
+        "workers/W06-governance/src/audit-event-http-runtime.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/api/organization-members.v1.json"
+      ],
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json",
+        "contracts/api/organization-members.v1.json",
+        "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "contracts/transport/W01-W06-moderation-http-binding.v1.json",
+        "contracts/alignment/cross-system-mapping.v1.json"
+      ],
+      "blockers": []
     }
   ]
 }

@@ -255,10 +255,11 @@ export async function callW06GroupWorkspaceOperationRequestAudit(input: {
   principal: ContentPrincipal
   body: {
     eventId: string
-    operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE' | 'MEMBER_ROLE_CHANGE' | 'MEMBER_REMOVE' | 'MEMBER_SEAT_ASSIGN'
+    operation: 'WORKSPACE_CREATE' | 'INVITATION_CREATE' | 'INVITATION_ACCEPT' | 'INVITATION_REVOKE' | 'MEMBER_ROLE_CHANGE' | 'MEMBER_REMOVE' | 'MEMBER_SEAT_ASSIGN' | 'MEMBER_SEAT_TRANSFER'
     organizationId: string | null
     invitationId: string | null
     membershipId: string | null
+    targetMembershipId: string | null
     inviteeSubjectId: string | null
     invitationTokenDigest: string | null
     expectedVersion: number | null

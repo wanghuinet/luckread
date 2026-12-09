@@ -15,11 +15,16 @@ const transport = JSON.parse(read('contracts/transport/W10-W07-membership-renewa
 test('paid Group Workspace seat assignment remains disabled by default and W07-owned', () => {
   const assignment = read('workers/W07-subscription-commerce/src/group-seat-assignment-postgres.ts');
   assert.notEqual(w07.vars?.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED, 'true', 'seat assignment must not be enabled in production config');
-  assert.equal(w07Entry.includes("groupSeatAssignmentPath.endsWith('/assign') && runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true'"), true);
+  assert.equal(w07Entry.includes("runtimeEnv.PAID_GROUP_SEAT_ASSIGNMENT_ENABLED !== 'true'"), true);
   assert.equal(w07Entry.includes("requireTransport(request, 'W01')"), true);
   assert.equal(w07Entry.includes("request.headers.has('Authorization') || request.headers.has('Cookie')"), true);
   assert.equal(w07Entry.includes("'/internal/group-seat-pools/w01/assign'"), true);
   assert.equal(w07Entry.includes("'/internal/group-seat-pools/w01/reclaim'"), true);
+  assert.equal(w07Entry.includes("'/internal/group-seat-pools/w01/transfer'"), true);
+  assert.equal(assignment.includes('transferPaidGroupSeat'), true);
+  assert.equal(w07Entry.includes('replayOnly'), true);
+  assert.equal(w07Entry.includes('(transfer && !replayOnly)'), true);
+  assert.equal(assignment.includes("'SEAT_TRANSFERRED'"), true);
   assert.equal(assignment.includes('BEGIN'), true);
   assert.equal(assignment.includes('membership_entitlement_grant_events'), true);
   assert.equal(assignment.includes("state='ASSIGNED'"), true);
