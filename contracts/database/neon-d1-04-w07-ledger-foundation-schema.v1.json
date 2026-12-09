@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
   "title": "LuckRead D1-04 W07 Immutable Ledger Foundation PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "CANDIDATE_NOT_REHEARSED",
+  "status": "CANDIDATE_REHEARSED_PENDING_RUNTIME_ADMISSION",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -87,7 +87,19 @@
           "FROZEN",
           "SUSPENDED",
           "CLOSED"
-        ]
+        ],
+        "statusVersion": {
+          "type": "BIGINT",
+          "default": 1,
+          "minimum": 1,
+          "monotonic": true
+        },
+        "lastStatusAuditRef": {
+          "type": "TEXT",
+          "nullable": true,
+          "maxLength": 256,
+          "source": "durable W06 audit receipt"
+        }
       },
       "ledger_transactions": {
         "entityId": "ENT-LEDGER-TRANSACTION",
@@ -155,7 +167,8 @@
     "Idempotency key reuse with a different request hash or transaction identity conflicts.",
     "Balance projections update in the same PostgreSQL transaction as ledger facts and can be rebuilt from ledger entries.",
     "Account currency and ACTIVE status are checked under row locks before posting.",
-    "No cross-domain foreign keys or direct client access."
+    "No cross-domain foreign keys or direct client access.",
+    "Wallet status transitions require an optimistic status version, a durable W06 audit reference, a reason code at the W07 operation boundary, and a valid state transition; CLOSED is terminal."
   ],
   "verification": {
     "postgresImage": "postgres:18.6",
@@ -163,7 +176,9 @@
       "balanced two-entry posting",
       "multi-line balanced posting",
       "normal-balance projection calculation",
-      "same-key same-request idempotent replay"
+      "same-key same-request idempotent replay",
+      "audited ACTIVE-to-FROZEN transition",
+      "exact audit-reference retry returns the original result"
     ],
     "requiredNegativeCases": [
       "unbalanced posting",
@@ -172,7 +187,11 @@
       "inactive or missing account",
       "idempotency key reused with different request hash",
       "update/delete of posted transaction or ledger entry",
-      "transaction cannot be marked POSTED without at least two balanced entries"
+      "transaction cannot be marked POSTED without at least two balanced entries",
+      "status transition without audit reference",
+      "stale status version",
+      "illegal transition from CLOSED",
+      "status/version/audit reference changed outside a valid transition"
     ],
     "businessFixtureRowsAfterRollback": 0
   },
