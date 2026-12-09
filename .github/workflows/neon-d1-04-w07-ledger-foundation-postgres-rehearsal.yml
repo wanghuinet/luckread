@@ -13,7 +13,6 @@ on:
       - 'workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql'
-            0012_w07_d1_04_ledger_foundation.sql \
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-ledger-foundation-postgres-schema.sql'
       - '.github/workflows/neon-d1-04-w07-ledger-foundation-postgres-rehearsal.yml'
   workflow_dispatch:
