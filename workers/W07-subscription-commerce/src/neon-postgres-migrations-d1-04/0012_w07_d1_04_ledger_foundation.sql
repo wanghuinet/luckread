@@ -17,6 +17,7 @@ CREATE TABLE wallet_accounts (
   last_status_audit_ref TEXT CHECK (last_status_audit_ref IS NULL OR char_length(last_status_audit_ref) BETWEEN 1 AND 256),
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL CHECK (updated_at>=created_at),
+  CHECK ((status_version=1 AND status='ACTIVE' AND last_status_audit_ref IS NULL) OR (status_version>1 AND last_status_audit_ref IS NOT NULL)),
   CONSTRAINT uq_wallet_accounts_owner_code_currency UNIQUE (owner_type,owner_id,account_code,currency)
 );
 CREATE INDEX ix_wallet_accounts_owner_status ON wallet_accounts(owner_type,owner_id,status,account_id);
