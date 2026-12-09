@@ -1517,7 +1517,6 @@ describe('W06 dedicated wallet account status audit', () => {
     expectedVersion: 1,
     nextStatus: 'FROZEN',
     reasonCode: 'RISK_REVIEW',
-    occurredAt: '2026-12-09T10:00:00.000Z',
   }
   const walletAuditRequest = (
     body: Record<string, unknown> = walletAuditInput,
@@ -1579,7 +1578,7 @@ describe('W06 dedicated wallet account status audit', () => {
     const runtime = await import('./index')
     const first = await runtime.default.fetch(walletAuditRequest(), auditStoreTestEnv(db))
     const retry = await runtime.default.fetch(
-      walletAuditRequest({ ...walletAuditInput, occurredAt: '2026-12-09T10:00:05.000Z' }),
+      walletAuditRequest(),
       auditStoreTestEnv(db),
     )
     const conflict = await runtime.default.fetch(
