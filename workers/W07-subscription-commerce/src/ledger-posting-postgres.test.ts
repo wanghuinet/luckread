@@ -107,7 +107,7 @@ describe('W07 wallet account and balance projection lifecycle', () => {
       async query<Row extends Record<string,unknown> = Record<string,unknown>>(sql:string) {
         calls.push(sql)
         if(sql.startsWith('INSERT INTO wallet_accounts')) return {rows:[] as Row[],rowCount:0}
-        if(sql.startsWith('SELECT account_id FROM wallet_accounts')) return {rows:[{account_id:'acct_existing'}] as unknown as Row[],rowCount:1}
+        if(sql.startsWith('SELECT account_id,normal_balance FROM wallet_accounts')) return {rows:[{account_id:'acct_existing',normal_balance:'CREDIT'}] as unknown as Row[],rowCount:1}
         return {rows:[] as Row[],rowCount:0}
       },
       release:vi.fn(),
