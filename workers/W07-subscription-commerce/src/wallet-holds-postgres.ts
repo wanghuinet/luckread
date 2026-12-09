@@ -125,7 +125,7 @@ export async function captureWalletHold(
   const sourceDirection:LedgerDirection=source.normal_balance==='CREDIT'?'DEBIT':'CREDIT'
   const sourceLines=posting.lines.filter(line=>line.accountId===hold.account_id&&line.direction===sourceDirection)
   const sourceTotal=sourceLines.reduce((sum,line)=>sum+BigInt(line.amountMinor),0n)
-  if(sourceLines.length===0||sourceTotal!==BigInt(hold.amount_minor)||posting.lines.some(line=>line.accountId===hold.account_id&&line.direction!==sourceDirection))
+  if(sourceLines.length!==1||sourceLines[0].amountMinor!==Number(hold.amount_minor)||sourceTotal!==BigInt(hold.amount_minor)||posting.lines.some(line=>line.accountId===hold.account_id&&line.direction!==sourceDirection))
    throw new Error('WALLET_HOLD_CAPTURE_AMOUNT_MISMATCH')
   if(accounts.size!==new Set(posting.lines.map(line=>line.accountId)).size||posting.lines.some(line=>{
    const account=accounts.get(line.accountId);return !account||account.status!=='ACTIVE'
