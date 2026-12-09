@@ -146,3 +146,34 @@ describe('W07 compensating ledger reversal',()=>{
   expect(entries.map(e=>e.values?.[4])).toEqual(['CREDIT','DEBIT'])
  })
 })
+
+
+describe('W07 compensating ledger reversal rejection paths',()=>{
+ it('rejects an original transaction that is not POSTED before reading entries',async()=>{
+  const calls:string[]=[]
+  const pool={query:async<Row extends Record<string,unknown>=Record<string,unknown>>(sql:string)=>{
+   calls.push(sql)
+   if(sql.startsWith('SELECT transaction_type'))return {rows:[{transaction_type:'SALE',source_type:'ORDER',source_id:'order_2',currency:'USD',status:'POSTING'}] as unknown as Row[],rowCount:1}
+   return {rows:[],rowCount:0}
+  }} as unknown as W07WebhookPostgresPool
+  await expect(reversePostedLedgerTransaction(pool,'ltx_pending_001','ltx_reverse_002','e'.repeat(64),'2026-12-09T00:00:00.000Z'))
+   .rejects.toThrow('LEDGER_REVERSAL_ORIGINAL_NOT_POSTED')
+  expect(calls).toHaveLength(1)
+  expect(calls[0]).toContain('FROM ledger_transactions WHERE transaction_id')
+ })
+ it('rejects a posted original without at least two immutable entries',async()=>{
+  const calls:string[]=[]
+  const pool={query:async<Row extends Record<string,unknown>=Record<string,unknown>>(sql:string)=>{
+   calls.push(sql)
+   if(sql.startsWith('SELECT transaction_type'))return {rows:[{transaction_type:'SALE',source_type:'ORDER',source_id:'order_3',currency:'USD',status:'POSTED'}] as unknown as Row[],rowCount:1}
+   if(sql.startsWith('SELECT transaction_id,request_hash,status FROM ledger_transactions WHERE reversal_of'))
+    return {rows:[],rowCount:0}
+   if(sql.startsWith('SELECT account_id,direction,amount_minor'))
+    return {rows:[{account_id:'acct_debit',direction:'DEBIT',amount_minor:'500'}] as unknown as Row[],rowCount:1}
+   return {rows:[],rowCount:0}
+  }} as unknown as W07WebhookPostgresPool
+  await expect(reversePostedLedgerTransaction(pool,'ltx_incomplete_001','ltx_reverse_003','f'.repeat(64),'2026-12-09T00:00:00.000Z'))
+   .rejects.toThrow('LEDGER_REVERSAL_ORIGINAL_ENTRIES_MISSING')
+  expect(calls).toHaveLength(3)
+ })
+})
