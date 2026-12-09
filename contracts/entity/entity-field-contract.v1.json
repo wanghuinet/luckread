@@ -4400,6 +4400,32 @@
           "status": "CONTRACTED_NOT_VERIFIED"
         },
         {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-STATUS-VERSION",
+          "name": "statusVersion",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-LAST-STATUS-AUDIT-REF",
+          "name": "lastStatusAuditRef",
+          "type": "text",
+          "nullable": true,
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
           "fieldId": "ENT-WALLET-ACCOUNT-F-CREATED-AT",
           "name": "createdAt",
           "type": "datetime",
@@ -4428,7 +4454,9 @@
       ],
       "evidenceRefs": [
         "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
-        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json"
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.test.ts",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-ledger-foundation-postgres-schema.sql"
       ]
     },
     {
