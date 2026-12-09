@@ -884,6 +884,74 @@ describe('W07 Hyperswitch webhook HTTP receiver', () => {
     expect(refund.foundingCommitCalls).toHaveLength(0);
   });
 
+  it('returns 503 when refund or lost-dispute source Grant reconciliation remains unresolved', async () => {
+    const refund = fixture();
+    Object.assign(refund.dependencies, {
+      reconcileRefundSourceGrants: vi.fn(async () => ({
+        outcome: 'RECONCILIATION_REQUIRED' as const,
+        grantCount: 0,
+        reasonCode: 'REFUND_ORDER_LINE_NOT_UNIQUE',
+      })),
+    });
+    const refundBody = JSON.stringify({
+      event_id: 'evt_refund_grant_retry',
+      event_type: 'refund_succeeded',
+      merchant_id: MERCHANT,
+      content: {
+        type: 'refund_details',
+        object: {
+          refund_id: 'ref_' + 'x'.repeat(26),
+          payment_id: 'pay_' + 'y'.repeat(26),
+          amount: 300,
+          currency: 'USD',
+          status: 'succeeded',
+          updated_at: '2026-11-18T12:00:01.000Z',
+        },
+      },
+    });
+    const refundResponse = await handleHyperswitchWebhookRequest(
+      request({ body: refundBody, signature: 'signed-provider-event' }),
+      refund.env,
+      refund.dependencies,
+    );
+    expect(refundResponse?.status).toBe(503);
+    expect(await refundResponse?.json()).toMatchObject({
+      error: { code: 'SERVICE_UNAVAILABLE' },
+    });
+
+    const dispute = fixture({ nativeDisputeResult: receipt('APPLIED') });
+    Object.assign(dispute.dependencies, {
+      reconcileDisputeSourceGrants: vi.fn(async () => ({
+        outcome: 'RECONCILIATION_REQUIRED' as const,
+        grantCount: 0,
+        reasonCode: 'DISPUTE_ORDER_LINE_NOT_UNIQUE',
+      })),
+    });
+    const disputeBody = JSON.stringify({
+      event_id: 'evt_dispute_grant_retry',
+      event_type: 'dispute_lost',
+      merchant_id: MERCHANT,
+      content: {
+        type: 'dispute_details',
+        object: {
+          payment_id: 'pay_' + 'z'.repeat(26),
+          amount: 300,
+          currency: 'USD',
+          dispute_id: 'dp_retry',
+        },
+      },
+    });
+    const disputeResponse = await handleHyperswitchWebhookRequest(
+      request({ body: disputeBody, signature: 'signed-provider-event' }),
+      dispute.env,
+      dispute.dependencies,
+    );
+    expect(disputeResponse?.status).toBe(503);
+    expect(await disputeResponse?.json()).toMatchObject({
+      error: { code: 'SERVICE_UNAVAILABLE' },
+    });
+  });
+
   it('rejects unknown provider event content and missing Neon pool without any D1 fallback', async () => {
     const unknown = fixture();
     const unknownResponse = await handleHyperswitchWebhookRequest(
