@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
     status: 'ACTIVE', version: 3,
   }],
   w07Response: null as Response | null,
+  w07Calls: 0,
+  failW07CallNumber: null as number | null,
 }))
 vi.mock('../../src/auth/w08-creator-client.js', () => ({
   callW08Creator: vi.fn(async (_request: Request, path: string, method: string) => {
@@ -23,6 +25,8 @@ vi.mock('../../src/subscription/w07-subscription-client.js', () => ({
   resolveCookieSubscriptionPrincipal: vi.fn(async () => mocks.principal),
   callW07Subscription: vi.fn(async (input: { pathname: string }) => {
     mocks.events.push('W07:' + input.pathname)
+    mocks.w07Calls += 1
+    if (mocks.failW07CallNumber === mocks.w07Calls) return Response.json({ error: { code: 'TEMPORARY_FAILURE' } }, { status: 503 })
     return mocks.w07Response ?? Response.json({ data: { assigned: true, replayed: false } })
   }),
 }))
@@ -50,6 +54,8 @@ describe('W01 Group Workspace paid seat orchestration', () => {
     mocks.w08Response = null
     mocks.denyAction = null
     mocks.w07Response = null
+    mocks.w07Calls = 0
+    mocks.failW07CallNumber = null
     mocks.members = [{
       membershipId: 'mem_member_001', subjectId: 'subject_member_001', role: 'member',
       status: 'ACTIVE', version: 3,
@@ -109,6 +115,27 @@ describe('W01 Group Workspace paid seat orchestration', () => {
     expect(pre).toBeLessThan(remove)
     expect(remove).toBeLessThan(post)
     expect(mocks.events.filter(x => x === 'W07:/internal/group-seat-pools/w01/reclaim')).toHaveLength(2)
+  })
+
+  it('recovers a failed final seat reclaim on an idempotent retry after W08 removal committed', async () => {
+    mocks.failW07CallNumber = 2
+    const first = await DELETE(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_member_001', {
+      method: 'DELETE', headers: { 'If-Match': '"3"', 'X-LuckRead-Correlation-Id': 'seat-remove-recovery' },
+    }), params(['org_team_001','members','mem_member_001']))
+    expect(first.status).toBe(503)
+    expect(mocks.events.filter(x => x === 'W07:/internal/group-seat-pools/w01/reclaim')).toHaveLength(2)
+
+    // Model the committed W08 state after the failed final W07 call.
+    mocks.members = [{ ...mocks.members[0]!, status: 'REMOVED', version: 4 }]
+    mocks.w07Calls = 0
+    mocks.failW07CallNumber = null
+    mocks.events.length = 0
+    const retry = await DELETE(new Request('https://luckread.example/api/v1/group-workspaces/org_team_001/members/mem_member_001', {
+      method: 'DELETE', headers: { 'If-Match': '"3"', 'X-LuckRead-Correlation-Id': 'seat-remove-recovery' },
+    }), params(['org_team_001','members','mem_member_001']))
+    expect(retry.status).toBe(204)
+    expect(mocks.events).toContain('W07:/internal/group-seat-pools/w01/reclaim')
+    expect(mocks.events.some(x => x.startsWith('W08:DELETE:'))).toBe(false)
   })
 
   it('requires the separate Owner role permission before reclaiming an Owner seat', async () => {
