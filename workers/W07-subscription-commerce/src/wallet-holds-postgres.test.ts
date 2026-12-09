@@ -76,7 +76,7 @@ describe('W07 wallet hold reserve/release/capture lifecycle',()=>{
  })
 
  it('captures hold, balanced ledger facts and projections in one DB transaction',async()=>{
-  const f=poolFixture(sql=>{
+  const f=poolFixture((sql,values)=>{
    if(sql.startsWith('SELECT account_id,amount_minor'))return {rows:[{account_id:'acct_creator_001',amount_minor:'400',currency:'USD',status:'HELD',capture_transaction_id:null}],rowCount:1}
    if(sql.startsWith('SELECT account_id,normal_balance'))return {rows:[
     {account_id:'acct_creator_001',normal_balance:'CREDIT',status:'ACTIVE'},
