@@ -101,7 +101,7 @@ describe('W07 compensating ledger reversal',()=>{
    if(sql.startsWith('INSERT INTO ledger_transactions'))return {rows:[{transaction_id:'ltx_reverse_001'}] as unknown as Row[],rowCount:1}
    if(sql.startsWith('SELECT account_id,currency,status,normal_balance'))return {rows:[
     {account_id:'acct_debit',currency:'USD',status:'ACTIVE',normal_balance:'DEBIT'},
-    {account_id:'acct_credit',currency:'USD',status:'ACTIVE',normal_balance:'CREDIT'},
+    {account_id:'acct_credit',currency:'USD',status:'CLOSED',normal_balance:'CREDIT'},
    ] as unknown as Row[],rowCount:2}
    return {rows:[],rowCount:1}
   },release:vi.fn()}
