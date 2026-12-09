@@ -173,7 +173,7 @@ BEGIN
         WHERE e.account_id=NEW.account_id AND e.currency=NEW.currency AND t.status IN ('POSTING','POSTED');
       IF NEW.debit_total_minor<>debit_total OR NEW.credit_total_minor<>credit_total
         OR NEW.balance_minor<>(CASE WHEN account_normal_balance='DEBIT' THEN debit_total-credit_total ELSE credit_total-debit_total END) THEN
-        RAISE EXCEPTION 'balance projection must equal its ledger-derived totals' USING ERRCODE='23514';
+        RAISE EXCEPTION 'balance projection must equal its ledger-derived totals: account %, currency %, normal %, new debit %, new credit %, new balance %, ledger debit %, ledger credit %, expected balance %', NEW.account_id, NEW.currency, account_normal_balance, NEW.debit_total_minor, NEW.credit_total_minor, NEW.balance_minor, debit_total, credit_total, (CASE WHEN account_normal_balance='DEBIT' THEN debit_total-credit_total ELSE credit_total-debit_total END) USING ERRCODE='23514';
       END IF;
       IF TG_OP='INSERT' THEN
         IF NEW.version<>1 THEN RAISE EXCEPTION 'new balance projection must start at version one' USING ERRCODE='23514'; END IF;
