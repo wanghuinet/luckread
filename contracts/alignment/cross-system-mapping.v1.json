@@ -5469,7 +5469,13 @@
       "evidence": [
         "contracts/alignment/mapping-batches/B13-B15-creator-membership-commerce.v1.json",
         "contracts/alignment/mapping-batches/MON-001-011-PAY-001-013-real-evidence-reconciliation.v1.md",
-        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md"
+        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md",
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/entity/entity-field-contract.v1.json",
+        "contracts/persistence/LEDGER-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "contracts/capability/feature-entity-persistence-registry.v1.json",
+        "contracts/entity/entity-implementation-evidence.v1.json"
       ],
       "blockers": [
         "Canonical API operations and the five already-allocated D1-04 entity IDs are now explicitly linked; financial data is PostgreSQL-owned and no Payload financial collection is claimed.",
