@@ -401,6 +401,12 @@ export async function handleHyperswitchWebhookRequest(
         membershipPool,
         refundId,
       );
+      // The finance receipt is already durable. A failed source-scoped Grant
+      // reconciliation must remain retryable: return 503 so the provider retries
+      // the same signed event, whose duplicate receipt re-enters this idempotent saga.
+      if (refundGrantReconciliation.outcome === 'RECONCILIATION_REQUIRED') {
+        throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
+      }
       giftRefundReconciliation = await (dependencies.reconcileGiftRefund ?? reconcileSucceededMembershipGiftRefund)(
         postgresPool, membershipPool, refundId, env.HYPERSWITCH_MERCHANT_ID!, new Date().toISOString(),
       );
@@ -420,6 +426,12 @@ export async function handleHyperswitchWebhookRequest(
         disputedPayment.amountMinor,
         disputedPayment.currency,
       );
+      // As with refunds, a durable dispute receipt is not completion until the
+      // exact source-scoped Grant reconciliation has converged. Retry the signed
+      // provider event rather than acknowledging an unresolved entitlement state.
+      if (disputeGrantReconciliation.outcome === 'RECONCILIATION_REQUIRED') {
+        throw new PaymentPersistenceError('SERVICE_UNAVAILABLE', 503);
+      }
     }
     // Paid refunds and lost disputes never restore coupon capacity under V1 NO_RESTORE.
     // Persist immutable W06 evidence only; do not mutate redeemed counters.
