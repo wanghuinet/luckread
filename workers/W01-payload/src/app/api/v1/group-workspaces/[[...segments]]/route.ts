@@ -240,7 +240,30 @@ async function forward(request: Request, context: RouteContext, method: 'GET' | 
       const workspaceMembers = await readWorkspaceMembers(request, organizationId!)
       if (workspaceMembers instanceof Response) return workspaceMembers
       const target = workspaceMembers.members.find(member => member.membershipId === membershipId)
-      if (!target || target.status !== 'ACTIVE') {
+      if (!target) {
+        return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'The Group Workspace membership is unavailable')
+      }
+
+      // A prior removal may have committed in W08 while the final W07 reclaim
+      // failed. Allow the same authorized removal request to retry that exact
+      // cleanup even though W08 has already advanced the membership version.
+      // Reclaim is source-scoped and idempotent in W07; this path never restores
+      // or mutates the W08 membership.
+      if (operation === 'MEMBER_REMOVE' && (target.status === 'REMOVED' || target.status === 'LEFT')) {
+        const reclaimed = await callW07SeatMutation({
+          request,
+          principal,
+          pathname: '/internal/group-seat-pools/w01/reclaim',
+          body: { groupWorkspaceId: organizationId!, membershipId: target.membershipId },
+          idempotencyKey: 'group-seat-reclaim:' + await digestHex(JSON.stringify([organizationId, membershipId, idempotencyKey])),
+        })
+        if (!reclaimed.ok) {
+          return errorResponse(503, 'GROUP_SEAT_RECLAIM_UNAVAILABLE', 'Removed member paid seat still requires reconciliation')
+        }
+        return new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
+      }
+
+      if (target.status !== 'ACTIVE') {
         return errorResponse(409, 'MEMBERSHIP_NOT_ACTIVE', 'Only an active Group Workspace membership can hold or release a paid seat')
       }
       if (target.version !== expectedVersion) {
