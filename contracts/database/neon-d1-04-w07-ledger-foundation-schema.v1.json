@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+  "title": "LuckRead D1-04 W07 Immutable Ledger Foundation PostgreSQL Schema Slice",
+  "version": "1.0.0",
+  "status": "CANDIDATE_NOT_REHEARSED",
+  "target": {
+    "domainId": "D1-04",
+    "databaseName": "luckread_finance",
+    "cloudflareD1DatabaseUuid": "9bfb89a5-fbb5-45b1-a2ee-eab674b0d736",
+    "binding": "D1_04",
+    "postgresMajor": 18,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false,
+    "remoteSchemaApplied": false
+  },
+  "primaryOwner": {
+    "worker": "W07",
+    "feature": "PAY-006",
+    "entities": [
+      "ENT-WALLET-ACCOUNT",
+      "ENT-LEDGER-TRANSACTION",
+      "ENT-LEDGER-ENTRY",
+      "ENT-WALLET-BALANCE-PROJECTION"
+    ],
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql"
+  },
+  "dependencies": {
+    "previousMigrationId": "d1-04-w07-paid-article-market-admission-v1",
+    "requiredPreviousTables": [
+      "orders",
+      "order_lines",
+      "payments",
+      "refunds",
+      "billing_documents"
+    ],
+    "requiredPreviousWorkers": [
+      "W07"
+    ],
+    "foreignKeys": 0
+  },
+  "scope": {
+    "includedTables": [
+      "wallet_accounts",
+      "ledger_transactions",
+      "ledger_entries",
+      "wallet_balance_projections"
+    ],
+    "deferredTables": [
+      "holds",
+      "adjustments",
+      "settlements",
+      "settlement_lines",
+      "payouts",
+      "reconciliation_records",
+      "creator_revenue_allocations",
+      "platform_revenue_allocations",
+      "mcn_revenue_splits"
+    ],
+    "excludedTables": [
+      "users",
+      "subscriptions",
+      "entitlements",
+      "media"
+    ],
+    "tableCount": 4
+  },
+  "schema": {
+    "tables": {
+      "wallet_accounts": {
+        "entityId": "ENT-WALLET-ACCOUNT",
+        "purpose": "Currency-scoped account identity and normal-balance semantics; not an independently mutable wallet balance.",
+        "primaryKey": "account_id",
+        "uniqueKeys": [
+          [
+            "owner_type",
+            "owner_id",
+            "account_code",
+            "currency"
+          ]
+        ],
+        "indexes": [
+          "ix_wallet_accounts_owner_status"
+        ],
+        "statusValues": [
+          "ACTIVE",
+          "FROZEN",
+          "SUSPENDED",
+          "CLOSED"
+        ]
+      },
+      "ledger_transactions": {
+        "entityId": "ENT-LEDGER-TRANSACTION",
+        "purpose": "Idempotent immutable transaction envelope; only POSTING may become POSTED after the database verifies balanced entries.",
+        "primaryKey": "transaction_id",
+        "uniqueKeys": [
+          [
+            "idempotency_key"
+          ]
+        ],
+        "indexes": [
+          "ix_ledger_transactions_source",
+          "ix_ledger_transactions_posted"
+        ],
+        "statusValues": [
+          "POSTING",
+          "POSTED",
+          "REJECTED"
+        ]
+      },
+      "ledger_entries": {
+        "entityId": "ENT-LEDGER-ENTRY",
+        "purpose": "Immutable debit/credit financial facts; no update/delete; each entry is positive integer minor units.",
+        "primaryKey": "entry_id",
+        "uniqueKeys": [
+          [
+            "transaction_id",
+            "sequence_no"
+          ]
+        ],
+        "indexes": [
+          "ix_ledger_entries_account_created",
+          "ix_ledger_entries_transaction",
+          "ix_ledger_entries_source"
+        ]
+      },
+      "wallet_balance_projections": {
+        "entityId": "ENT-WALLET-BALANCE-PROJECTION",
+        "purpose": "Rebuildable projection derived from posted ledger entries; never an independent source of truth.",
+        "primaryKey": "account_id",
+        "indexes": []
+      }
+    },
+    "totals": {
+      "tables": 4,
+      "explicitIndexes": 6,
+      "triggers": 5,
+      "triggerFunctions": 1,
+      "foreignKeys": 0
+    },
+    "triggerNames": [
+      "ledger_entries_insert_guard",
+      "ledger_entries_immutable",
+      "ledger_transactions_guard",
+      "wallet_accounts_identity_guard",
+      "wallet_balance_projection_guard"
+    ]
+  },
+  "invariants": [
+    "Each posting has one currency and at least two entries.",
+    "All amounts are positive safe integer minor units; no floating point.",
+    "SUM(DEBIT)=SUM(CREDIT) is checked by PostgreSQL before transaction status becomes POSTED.",
+    "Posted ledger transactions and all ledger entries are immutable and retained.",
+    "Corrections require new compensating transactions; historical facts are never overwritten.",
+    "Idempotency key reuse with a different request hash or transaction identity conflicts.",
+    "Balance projections update in the same PostgreSQL transaction as ledger facts and can be rebuilt from ledger entries.",
+    "Account currency and ACTIVE status are checked under row locks before posting.",
+    "No cross-domain foreign keys or direct client access."
+  ],
+  "verification": {
+    "postgresImage": "postgres:18.6",
+    "requiredPositiveCases": [
+      "balanced two-entry posting",
+      "multi-line balanced posting",
+      "normal-balance projection calculation",
+      "same-key same-request idempotent replay"
+    ],
+    "requiredNegativeCases": [
+      "unbalanced posting",
+      "fractional or unsafe integer amount",
+      "currency mismatch",
+      "inactive or missing account",
+      "idempotency key reused with different request hash",
+      "update/delete of posted transaction or ledger entry",
+      "transaction cannot be marked POSTED without at least two balanced entries"
+    ],
+    "businessFixtureRowsAfterRollback": 0
+  },
+  "safety": {
+    "remoteApplyAuthorized": false,
+    "productionCutoverAuthorized": false,
+    "livePaymentsAuthorized": false,
+    "payoutsAuthorized": false,
+    "taxActivationAuthorized": false
+  }
+}
