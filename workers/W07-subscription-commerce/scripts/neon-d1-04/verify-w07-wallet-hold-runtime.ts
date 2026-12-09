@@ -99,6 +99,21 @@ async function main() {
 
   const captureHold = makeHold(`hold_capture_${suffix}`, `hold-idem-capture:${suffix}`, 400, 'e'.repeat(64))
   assert.equal((await createWalletHold(pool as unknown as W07WebhookPostgresPool, captureHold)).outcome, 'HELD')
+  const beforeCapture = await pool.query(
+    `SELECT p.account_id,p.debit_total_minor::text AS projection_debit,p.credit_total_minor::text AS projection_credit,
+      COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='DEBIT'),0)::text AS ledger_debit,
+      COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='CREDIT'),0)::text AS ledger_credit
+     FROM wallet_balance_projections p
+     LEFT JOIN ledger_entries e ON e.account_id=p.account_id AND e.currency=p.currency
+     LEFT JOIN ledger_transactions t ON t.transaction_id=e.transaction_id AND t.status IN ('POSTING','POSTED')
+     WHERE p.account_id=ANY($1::text[]) GROUP BY p.account_id,p.debit_total_minor,p.credit_total_minor ORDER BY p.account_id`,
+    [[creatorAccountId, platformAccountId]],
+  )
+  assert.equal(beforeCapture.rows.length, 2)
+  for (const row of beforeCapture.rows) {
+    assert.equal(row.projection_debit, row.ledger_debit, 'pre-capture debit projection must match immutable facts')
+    assert.equal(row.projection_credit, row.ledger_credit, 'pre-capture credit projection must match immutable facts')
+  }
   const transactionId = `ltx_capture_${suffix}`
   const captured = await captureWalletHold(pool as unknown as W07WebhookPostgresPool, captureHold.holdId, {
     transactionId, transactionType: 'PAYOUT_CAPTURE', sourceType: 'PAYOUT', sourceId,
