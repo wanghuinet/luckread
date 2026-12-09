@@ -23,7 +23,7 @@
       "ENT-LEDGER-ENTRY",
       "ENT-WALLET-BALANCE-PROJECTION"
     ],
-    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql"
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql"
   },
   "dependencies": {
     "previousMigrationId": "d1-04-w07-paid-article-market-admission-v1",
@@ -44,10 +44,10 @@
       "wallet_accounts",
       "ledger_transactions",
       "ledger_entries",
-      "wallet_balance_projections"
+      "wallet_balance_projections",
+      "wallet_holds"
     ],
     "deferredTables": [
-      "holds",
       "adjustments",
       "settlements",
       "settlement_lines",
@@ -63,7 +63,7 @@
       "entitlements",
       "media"
     ],
-    "tableCount": 4
+    "tableCount": 5
   },
   "schema": {
     "tables": {
@@ -108,6 +108,9 @@
         "uniqueKeys": [
           [
             "idempotency_key"
+          ],
+          [
+            "reversal_of_transaction_id"
           ]
         ],
         "indexes": [
@@ -118,7 +121,13 @@
           "POSTING",
           "POSTED",
           "REJECTED"
-        ]
+        ],
+        "reversalOfTransactionId": {
+          "type": "TEXT",
+          "nullable": true,
+          "uniqueWhenPresent": true,
+          "meaning": "Links one full compensating transaction to its immutable posted original."
+        }
       },
       "ledger_entries": {
         "entityId": "ENT-LEDGER-ENTRY",
@@ -141,13 +150,35 @@
         "purpose": "Rebuildable projection derived from posted ledger entries; never an independent source of truth.",
         "primaryKey": "account_id",
         "indexes": []
+      },
+      "wallet_holds": {
+        "purpose": "Idempotent reservation lifecycle over a wallet account's available normal-side balance; reservation is not itself a ledger fact.",
+        "primaryKey": "hold_id",
+        "uniqueKeys": [
+          [
+            "idempotency_key"
+          ],
+          [
+            "capture_transaction_id"
+          ]
+        ],
+        "indexes": [
+          "ix_wallet_holds_account_status"
+        ],
+        "statusValues": [
+          "HELD",
+          "RELEASED",
+          "CAPTURED"
+        ],
+        "lifecycle": "HELD may transition once to RELEASED or CAPTURED; terminal holds and financial identity are immutable.",
+        "entityAdmission": "PENDING_CANONICAL_ENTITY_ID_AND_FIELD_REGISTRY"
       }
     },
     "totals": {
-      "tables": 4,
-      "explicitIndexes": 6,
-      "triggers": 5,
-      "triggerFunctions": 1,
+      "tables": 5,
+      "explicitIndexes": 8,
+      "triggers": 7,
+      "triggerFunctions": 2,
       "foreignKeys": 0
     },
     "triggerNames": [
@@ -155,7 +186,9 @@
       "ledger_entries_immutable",
       "ledger_transactions_guard",
       "wallet_accounts_identity_guard",
-      "wallet_balance_projection_guard"
+      "wallet_balance_projection_guard",
+      "wallet_holds_guard",
+      "ledger_reversal_guard"
     ]
   },
   "invariants": [
@@ -169,7 +202,11 @@
     "Account currency and ACTIVE status are checked under row locks before posting.",
     "No cross-domain foreign keys or direct client access.",
     "Wallet status transitions require an optimistic status version, a durable W06 audit reference, a reason code at the W07 operation boundary, and a valid state transition; CLOSED is terminal.",
-    "Wallet accounts begin ACTIVE at statusVersion 1 with no audit reference; every later state version requires a non-empty audit reference."
+    "Wallet accounts begin ACTIVE at statusVersion 1 with no audit reference; every later state version requires a non-empty audit reference.",
+    "Wallet holds reserve positive available normal-side balance under account/projection row locks and are idempotent by request identity.",
+    "A hold can terminate only once as RELEASED or CAPTURED; a capture atomically posts balanced ledger facts, updates projections, and closes the hold.",
+    "A full reversal is a new immutable transaction linked uniquely to one posted original; PostgreSQL verifies exact opposite entries before posting.",
+    "Wallet hold entity admission is pending canonical entity and field registry allocation; no entity identifier is inferred or fabricated."
   ],
   "verification": {
     "postgresImage": "postgres:18.6",
@@ -179,7 +216,11 @@
       "normal-balance projection calculation",
       "same-key same-request idempotent replay",
       "audited ACTIVE-to-FROZEN transition",
-      "exact audit-reference retry returns the original result"
+      "exact audit-reference retry returns the original result",
+      "hold within available balance",
+      "release HELD reservation",
+      "atomic hold capture and ledger posting",
+      "exact full reversal linked to original"
     ],
     "requiredNegativeCases": [
       "unbalanced posting",
@@ -192,7 +233,13 @@
       "status transition without audit reference",
       "stale status version",
       "illegal transition from CLOSED",
-      "status/version/audit reference changed outside a valid transition"
+      "status/version/audit reference changed outside a valid transition",
+      "hold exceeding available normal-side balance",
+      "duplicate or conflicting hold idempotency key",
+      "release captured hold",
+      "capture amount differs from hold amount",
+      "second full reversal of same original",
+      "reversal entries differ from original entries"
     ],
     "businessFixtureRowsAfterRollback": 0
   },
