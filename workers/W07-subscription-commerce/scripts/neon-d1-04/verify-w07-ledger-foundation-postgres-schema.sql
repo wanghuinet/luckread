@@ -65,7 +65,7 @@ BEGIN
  END;
 END $$;
 
-DO $
+DO $$
 BEGIN
   UPDATE wallet_accounts
     SET status='FROZEN',status_version=2,last_status_audit_ref='evt_pay006_freeze',updated_at=clock_timestamp()
@@ -77,8 +77,7 @@ BEGIN
     SET status='CLOSED',status_version=3,last_status_audit_ref='evt_pay006_close',updated_at=clock_timestamp()
     WHERE account_id='pay006_test_credit' AND status='FROZEN' AND status_version=2;
   BEGIN
-    UPDATE wallet_accounts
-      SET status='ACTIVE',status_version=4,last_status_audit_ref='evt_pay006_reopen',updated_at=clock_timestamp()
+    UPDATE wallet_accounts SET status='ACTIVE',status_version=4,last_status_audit_ref='evt_pay006_reopen',updated_at=clock_timestamp()
       WHERE account_id='pay006_test_credit';
     RAISE EXCEPTION 'closed wallet account unexpectedly reopened';
   EXCEPTION WHEN check_violation THEN NULL;
@@ -87,14 +86,23 @@ BEGIN
     RAISE EXCEPTION 'closed wallet status was not retained';
   END IF;
   BEGIN
-    UPDATE wallet_accounts SET status='FROZEN'
-      WHERE account_id='pay006_test_debit';
+    UPDATE wallet_accounts SET status='FROZEN' WHERE account_id='pay006_test_debit';
     RAISE EXCEPTION 'wallet status mutation without version/audit unexpectedly succeeded';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-END $;
+END $$;
 
-DO $
+DO $$
+BEGIN
+  BEGIN
+    INSERT INTO wallet_accounts(account_id,owner_type,owner_id,account_code,currency,normal_balance,status,status_version,last_status_audit_ref,created_at,updated_at)
+    VALUES ('pay006_test_invalid_initial','USER','phase7-test','INVALID','USD','DEBIT','FROZEN',1,NULL,now(),now());
+    RAISE EXCEPTION 'wallet account with non-ACTIVE initial state unexpectedly inserted';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $$;
+
+DO $$
 BEGIN
  IF (SELECT COUNT(*) FROM wallet_accounts WHERE account_id LIKE 'pay006_test_%')<>2 THEN RAISE EXCEPTION 'wallet account fixture missing'; END IF;
  IF (SELECT COUNT(*) FROM ledger_entries WHERE transaction_id LIKE 'pay006_tx_%')<>4 THEN RAISE EXCEPTION 'ledger entries fixture missing'; END IF;
