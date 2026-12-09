@@ -115,7 +115,30 @@ async function main() {
     assert.equal(row.projection_credit, row.ledger_credit, 'pre-capture credit projection must match immutable facts')
   }
   const transactionId = `ltx_capture_${suffix}`
-  const captured = await captureWalletHold(pool as unknown as W07WebhookPostgresPool, captureHold.holdId, {
+  const capturePool = {
+    query: pool.query.bind(pool),
+    connect: async () => {
+      const client = await pool.connect()
+      return {
+        query: async (sql: string, values?: unknown[]) => {
+          if (sql.startsWith('INSERT INTO wallet_balance_projections')) {
+            const accountId = String(values?.[0])
+            const actual = await client.query(
+              `SELECT COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='DEBIT'),0)::text AS debit,
+                COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='CREDIT'),0)::text AS credit
+               FROM ledger_entries e JOIN ledger_transactions t ON t.transaction_id=e.transaction_id
+               WHERE e.account_id=$1 AND e.currency=$2 AND t.status IN ('POSTING','POSTED')`,
+              [accountId, values?.[1]],
+            )
+            console.log(JSON.stringify({ captureProjectionCheck: { accountId, values, actual: actual.rows[0] } }))
+          }
+          return client.query(sql, values)
+        },
+        release: () => client.release(),
+      }
+    },
+  } as unknown as W07WebhookPostgresPool
+  const captured = await captureWalletHold(capturePool, captureHold.holdId, {
     transactionId, transactionType: 'PAYOUT_CAPTURE', sourceType: 'PAYOUT', sourceId,
     idempotencyKey: `ledger-capture:${suffix}`, requestHash: 'f'.repeat(64), currency: 'USD',
     occurredAt: new Date().toISOString(),
