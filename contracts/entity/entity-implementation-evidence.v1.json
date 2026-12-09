@@ -408,7 +408,20 @@
         "workers/W07-subscription-commerce/src/wallet-account-status-runtime.ts",
         "workers/W07-subscription-commerce/src/wallet-account-status-runtime.test.ts",
         "workers/W06-governance/src/index.ts",
-        "workers/W06-governance/src/index.test.ts"
+        "workers/W06-governance/src/index.test.ts",
+        "contracts/api/feature-api-operation-registry.v1.json",
+        "contracts/dto/auth-dto-records.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "workers/W01-payload/src/app/api/v1/wallets/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/transactions/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts"
       ],
       "schemaEvidenceRefs": [
         "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
@@ -422,9 +435,9 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "Dedicated W06 wallet-account status audit endpoint and W07 audit-before-CAS orchestration are implemented as internal candidates; exact-head W06/W07 CI and PostgreSQL 18.6 rehearsal must pass before admission.",
-        "Public W01 API/DTO and complete W08 authorization mapping are not implemented in this slice.",
-        "Canonical Evidence Registry admission remains pending; no VERIFIED status is claimed."
+        "Wallet account status W06 audit-before-CAS source and unit coverage exist; dedicated PostgreSQL 18.6 status-transition runtime/failure-recovery evidence remains separately unadmitted.",
+        "W01 wallet list/read operations, response DTOs, OpenAPI and permission-policy mappings now exist as read-only endpoints; this does not authorize public wallet mutations.",
+        "Canonical Evidence Registry admission and final Mapping 0 / Five-Way reconciliation remain pending."
       ],
       "status": "BLOCKED"
     },
@@ -435,7 +448,20 @@
       "implementationRefs": [
         "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
         "workers/W07-subscription-commerce/src/wallet-holds-postgres.ts",
-        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts"
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts",
+        "contracts/api/feature-api-operation-registry.v1.json",
+        "contracts/dto/auth-dto-records.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "workers/W01-payload/src/app/api/v1/wallets/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/transactions/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts"
       ],
       "schemaEvidenceRefs": [
         "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
@@ -448,8 +474,9 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "Ledger posting, full compensating reversal and hold capture source candidates exist; exact-head PostgreSQL 18.6 rehearsal and runtime/security evidence remain pending.",
-        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+        "Ledger posting, immutable transaction facts, idempotency and compensating-reversal candidates are implemented; PostgreSQL 18.6 rehearsal covers the admitted posting/hold-capture slice, not every reversal lifecycle edge.",
+        "W01 exposes only authenticated, owned-wallet read paths; transaction mutation and financial execution remain internal to W07/W68.",
+        "Canonical Evidence Registry admission and final Mapping 0 / Five-Way reconciliation remain pending."
       ],
       "status": "BLOCKED"
     },
@@ -460,7 +487,20 @@
       "implementationRefs": [
         "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
         "workers/W07-subscription-commerce/src/wallet-holds-postgres.ts",
-        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts"
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts",
+        "contracts/api/feature-api-operation-registry.v1.json",
+        "contracts/dto/auth-dto-records.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "workers/W01-payload/src/app/api/v1/wallets/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/transactions/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts"
       ],
       "schemaEvidenceRefs": [
         "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
@@ -473,8 +513,9 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "Immutable ledger entry and exact inverse reversal candidates exist; exact-head PostgreSQL 18.6 rehearsal and runtime/security evidence remain pending.",
-        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+        "Immutable ledger entry source, balanced posting checks and PostgreSQL 18.6 runtime rehearsal are present; remote schema read-back and canonical evidence admission remain pending.",
+        "W01 transaction-history DTO is a read-only projection of POSTED ledger entries and does not expose mutable ledger facts.",
+        "Canonical Evidence Registry admission and final Mapping 0 / Five-Way reconciliation remain pending."
       ],
       "status": "BLOCKED"
     },
@@ -485,7 +526,20 @@
       "implementationRefs": [
         "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
         "workers/W07-subscription-commerce/src/wallet-holds-postgres.ts",
-        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts"
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts",
+        "contracts/api/feature-api-operation-registry.v1.json",
+        "contracts/dto/auth-dto-records.v1.json",
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "contracts/authz/feature-action-permission-registry.v1.json",
+        "workers/W01-payload/src/app/api/v1/wallets/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/transactions/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts"
       ],
       "schemaEvidenceRefs": [
         "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
@@ -498,8 +552,9 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "Projection updates during hold capture are implemented as a candidate in the same transaction; exact-head PostgreSQL 18.6 rehearsal remains pending.",
-        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+        "Projection rebuild and atomic posting/capture updates are implemented and exercised in PostgreSQL 18.6 rehearsal; projection remains derived and is not an independent financial authority.",
+        "W01 wallet response exposes the owned-wallet balance projection as a read-only view; remote schema read-back and canonical evidence admission remain pending.",
+        "Canonical Evidence Registry admission and final Mapping 0 / Five-Way reconciliation remain pending."
       ],
       "status": "BLOCKED"
     },
@@ -509,7 +564,10 @@
       "implementationStatus": "BLOCKED",
       "implementationRefs": [
         "workers/W07-subscription-commerce/src/wallet-holds-postgres.ts",
-        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts"
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-wallet-hold-runtime.ts",
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.test.ts"
       ],
       "schemaEvidenceRefs": [
         "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
@@ -522,8 +580,9 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "Wallet hold lifecycle implementation and candidate PostgreSQL migration exist; canonical runtime/security and exact-head Evidence Registry admission remain pending.",
-        "Production migration has not been applied; no production financial operation is authorized."
+        "Wallet hold lifecycle, per-account serialization, concurrent idempotency, overdraw rejection, release and capture are exercised against disposable PostgreSQL 18.6; remote schema read-back remains pending.",
+        "Wallet holds remain internal W07/W68 reservation controls and are not exposed as a public client mutation API.",
+        "Canonical Evidence Registry admission and final Mapping 0 / Five-Way reconciliation remain pending; no production migration or financial operation is authorized."
       ],
       "status": "BLOCKED"
     }
