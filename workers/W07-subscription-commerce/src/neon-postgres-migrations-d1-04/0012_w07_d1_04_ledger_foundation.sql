@@ -13,6 +13,8 @@ CREATE TABLE wallet_accounts (
   currency TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
   normal_balance TEXT NOT NULL CHECK (normal_balance IN ('DEBIT','CREDIT')),
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','FROZEN','SUSPENDED','CLOSED')),
+  status_version BIGINT NOT NULL DEFAULT 1 CHECK (status_version>=1),
+  last_status_audit_ref TEXT CHECK (last_status_audit_ref IS NULL OR char_length(last_status_audit_ref) BETWEEN 1 AND 256),
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL CHECK (updated_at>=created_at),
   CONSTRAINT uq_wallet_accounts_owner_code_currency UNIQUE (owner_type,owner_id,account_code,currency)
@@ -131,6 +133,58 @@ BEGIN
         OR NEW.currency IS DISTINCT FROM OLD.currency OR NEW.normal_balance IS DISTINCT FROM OLD.normal_balance
         OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
         RAISE EXCEPTION 'wallet account identity is immutable' USING ERRCODE='23514';
+      END IF;
+      IF NEW.status IS DISTINCT FROM OLD.status THEN
+        IF NEW.status_version<>OLD.status_version+1 OR NEW.last_status_audit_ref IS NULL
+          OR NEW.last_status_audit_ref=OLD.last_status_audit_ref
+          OR NEW.last_status_audit_ref !~ '^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}
+    WHEN 'projection_guard' THEN
+      IF TG_OP='DELETE' THEN RAISE EXCEPTION 'balance projection must be rebuilt, not deleted' USING ERRCODE='23514'; END IF;
+      SELECT normal_balance INTO account_normal_balance
+        FROM public.wallet_accounts WHERE account_id=NEW.account_id AND currency=NEW.currency;
+      IF NOT FOUND THEN RAISE EXCEPTION 'projection requires a matching wallet account' USING ERRCODE='23514'; END IF;
+      SELECT COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='DEBIT'),0),
+             COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='CREDIT'),0)
+        INTO debit_total,credit_total
+        FROM public.ledger_entries e
+        INNER JOIN public.ledger_transactions t ON t.transaction_id=e.transaction_id
+        WHERE e.account_id=NEW.account_id AND e.currency=NEW.currency AND t.status IN ('POSTING','POSTED');
+      IF NEW.debit_total_minor<>debit_total OR NEW.credit_total_minor<>credit_total
+        OR NEW.balance_minor<>(CASE WHEN account_normal_balance='DEBIT' THEN debit_total-credit_total ELSE credit_total-debit_total END) THEN
+        RAISE EXCEPTION 'balance projection must equal its ledger-derived totals' USING ERRCODE='23514';
+      END IF;
+      IF TG_OP='INSERT' THEN
+        IF NEW.version<>1 THEN RAISE EXCEPTION 'new balance projection must start at version one' USING ERRCODE='23514'; END IF;
+      ELSIF NEW.account_id IS DISTINCT FROM OLD.account_id OR NEW.currency IS DISTINCT FROM OLD.currency
+        OR NEW.debit_total_minor<OLD.debit_total_minor OR NEW.credit_total_minor<OLD.credit_total_minor
+        OR NEW.version<>OLD.version+1 OR NEW.rebuilt_at<=OLD.rebuilt_at THEN
+        RAISE EXCEPTION 'balance projection update must be monotonic and versioned' USING ERRCODE='23514';
+      END IF;
+      RETURN NEW;
+  END CASE;
+  RAISE EXCEPTION 'unknown ledger guard operation' USING ERRCODE='23514';
+END $$;
+
+CREATE TRIGGER ledger_entries_insert_guard BEFORE INSERT ON ledger_entries
+  FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('entry_insert_guard');
+CREATE TRIGGER ledger_entries_immutable BEFORE UPDATE OR DELETE ON ledger_entries
+  FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('entry_immutable');
+CREATE TRIGGER ledger_transactions_guard BEFORE INSERT OR UPDATE OR DELETE ON ledger_transactions
+  FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('transaction_guard');
+CREATE TRIGGER wallet_accounts_identity_guard BEFORE UPDATE OR DELETE ON wallet_accounts
+  FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('account_identity_guard');
+CREATE TRIGGER wallet_balance_projection_guard BEFORE INSERT OR UPDATE OR DELETE ON wallet_balance_projections
+  FOR EACH ROW EXECUTE FUNCTION w07_d104_ledger_guard('projection_guard');
+ THEN
+          RAISE EXCEPTION 'wallet status change requires a new version and durable audit reference' USING ERRCODE='23514';
+        END IF;
+        IF NOT ((OLD.status='ACTIVE' AND NEW.status IN ('FROZEN','SUSPENDED','CLOSED'))
+          OR (OLD.status='FROZEN' AND NEW.status IN ('ACTIVE','SUSPENDED','CLOSED'))
+          OR (OLD.status='SUSPENDED' AND NEW.status IN ('ACTIVE','CLOSED'))) THEN
+          RAISE EXCEPTION 'invalid wallet account status transition' USING ERRCODE='23514';
+        END IF;
+      ELSIF NEW.status_version<>OLD.status_version OR NEW.last_status_audit_ref IS DISTINCT FROM OLD.last_status_audit_ref THEN
+        RAISE EXCEPTION 'wallet status version and audit reference change only with status' USING ERRCODE='23514';
       END IF;
       RETURN NEW;
     WHEN 'projection_guard' THEN
