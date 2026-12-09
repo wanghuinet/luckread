@@ -156,7 +156,7 @@ describe('W07 audited wallet account status lifecycle', () => {
     nextStatus:'FROZEN' as const,reasonCode:'RISK_REVIEW',auditReference:'evt_wallet_frozen_001',
   }
 
-  function statusPool(options:{row?:{status:'ACTIVE'|'FROZEN'|'SUSPENDED'|'CLOSED';status_version:number;last_status_audit_ref:string|null};failUpdate?:boolean}={}){
+  function statusPool(options:{row?:{status:'ACTIVE'|'FROZEN'|'SUSPENDED'|'CLOSED';status_version:string | number;last_status_audit_ref:string|null};failUpdate?:boolean}={}){
     const calls:Array<{sql:string;values?:unknown[]}>=[]
     const client={
       async query<Row extends Record<string,unknown> = Record<string,unknown>>(sql:string,values?:unknown[]){
@@ -182,6 +182,13 @@ describe('W07 audited wallet account status lifecycle', () => {
     })
     expect(f.calls.some(x=>x.sql.startsWith('UPDATE wallet_accounts') && x.values?.[2]===request.auditReference)).toBe(true)
     expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+  })
+
+  it('normalizes PostgreSQL BIGINT status versions returned as strings',async()=>{
+    const f=statusPool({row:{status:'ACTIVE',status_version:'1',last_status_audit_ref:null}})
+    await expect(changeWalletAccountStatus(f.pool,request)).resolves.toMatchObject({
+      outcome:'UPDATED',status:'FROZEN',version:2,
+    })
   })
 
   it('returns ALREADY_APPLIED for an exact retry with the same audit receipt',async()=>{
