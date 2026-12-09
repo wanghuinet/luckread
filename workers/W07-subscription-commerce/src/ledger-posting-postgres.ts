@@ -54,7 +54,7 @@ export async function postBalancedLedgerTransaction(
         [input.idempotencyKey],
       )
       const row = existing.rows[0]
-      if (!row || row.request_hash !== input.requestHash || row.transaction_id !== input.transactionId || row.reversal_of_transaction_id !== (input.reversalOfTransactionId ?? null)) {
+      if (!row || row.request_hash !== input.requestHash || row.transaction_id !== input.transactionId || (row.reversal_of_transaction_id ?? null) !== (input.reversalOfTransactionId ?? null)) {
         await client.query('ROLLBACK')
         return { outcome: 'IDEMPOTENCY_CONFLICT', transactionId: row?.transaction_id ?? input.transactionId }
       }
