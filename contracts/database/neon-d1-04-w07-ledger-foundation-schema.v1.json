@@ -206,7 +206,8 @@
     "Wallet holds reserve positive available normal-side balance under account/projection row locks and are idempotent by request identity.",
     "A hold can terminate only once as RELEASED or CAPTURED; a capture atomically posts balanced ledger facts, updates projections, and closes the hold.",
     "A full reversal is a new immutable transaction linked uniquely to one posted original; PostgreSQL verifies exact opposite entries before posting.",
-    "Wallet hold entity admission is pending canonical entity and field registry allocation; no entity identifier is inferred or fabricated."
+    "Wallet hold entity admission is pending canonical entity and field registry allocation; no entity identifier is inferred or fabricated.",
+    "A compensating REVERSAL may post exact opposite entries to a CLOSED account without reopening it; ordinary postings still require ACTIVE accounts."
   ],
   "verification": {
     "postgresImage": "postgres:18.6",
