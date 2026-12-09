@@ -170,7 +170,7 @@ DO $
 BEGIN
  IF (SELECT COUNT(*) FROM wallet_accounts WHERE account_id LIKE 'pay006_test_%')<>3 THEN RAISE EXCEPTION 'wallet account fixture missing'; END IF;
  IF (SELECT COUNT(*) FROM ledger_entries WHERE transaction_id LIKE 'pay006_tx_%')<>8 THEN RAISE EXCEPTION 'ledger entries fixture missing'; END IF;
- IF (SELECT COUNT(*) FROM pg_constraint WHERE conrelid IN ('wallet_accounts'::regclass,'ledger_transactions'::regclass,'ledger_entries'::regclass,'wallet_balance_projections'::regclass) AND contype='f')<>0 THEN
+ IF (SELECT COUNT(*) FROM pg_constraint WHERE conrelid IN ('wallet_accounts'::regclass,'ledger_transactions'::regclass,'ledger_entries'::regclass,'wallet_balance_projections'::regclass,'wallet_holds'::regclass) AND contype='f')<>0 THEN
    RAISE EXCEPTION 'D1-04 ledger candidate unexpectedly introduced foreign keys';
  END IF;
 END $$;
