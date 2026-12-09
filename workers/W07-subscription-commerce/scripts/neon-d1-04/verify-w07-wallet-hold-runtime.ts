@@ -14,6 +14,7 @@ if (!connectionString) throw new Error('PGURL is required for the disposable Pos
 if (!governanceConnectionString) throw new Error('W06_PGURL is required for the disposable W06/W09 audit runtime rehearsal')
 
 const pool = new Pool({ connectionString, max: 6 })
+const governanceReadPool = new Pool({ connectionString: governanceConnectionString, max: 2 })
 const suffix = randomUUID().replaceAll('-', '')
 const creatorAccountId = `pay006_rt_creator_${suffix}`
 const platformAccountId = `pay006_rt_platform_${suffix}`
@@ -163,7 +164,7 @@ async function main() {
   assert.equal(statusResult.statusChange.status, 'FROZEN')
   assert.equal(statusResult.statusChange.version, 2)
 
-  const auditRows = await new Pool({ connectionString: governanceConnectionString, max: 1 }).query(
+  const auditRows = await governanceReadPool.query(
     'SELECT event_id,action,target_type,target_id,reason,actor_json,before_json,after_json FROM audit_events WHERE event_id=$1',
     [statusResult.auditEventId],
   )
@@ -183,7 +184,7 @@ async function main() {
   )
   assert.equal(retry.auditEventId, statusResult.auditEventId)
   assert.equal(retry.statusChange.outcome, 'ALREADY_APPLIED')
-  const auditCount = await new Pool({ connectionString: governanceConnectionString, max: 1 }).query(
+  const auditCount = await governanceReadPool.query(
     'SELECT count(*)::int AS count FROM audit_events WHERE event_id=$1',
     [statusResult.auditEventId],
   )
@@ -207,14 +208,13 @@ async function main() {
     status: 'FROZEN', status_version: '2', last_status_audit_ref: statusResult.auditEventId,
   }, 'a conflicting audit retry must not mutate W07 wallet state')
 
-  const governancePool = new Pool({ connectionString: governanceConnectionString, max: 1 })
   try {
     await assert.rejects(
-      governancePool.query('UPDATE audit_events SET reason=$2 WHERE event_id=$1', [statusResult.auditEventId, 'TAMPERED']),
+      governanceReadPool.query('UPDATE audit_events SET reason=$2 WHERE event_id=$1', [statusResult.auditEventId, 'TAMPERED']),
       (error: unknown) => Boolean(error && typeof error === 'object' && 'code' in error && (error as { code?: string }).code === '55000'),
     )
-  } finally {
-    await governancePool.end()
+  } catch (error) {
+    throw error
   }
 
   console.log(JSON.stringify({
@@ -237,5 +237,6 @@ try {
   await main()
 } finally {
   await closeW06ModerationPostgresRuntimeForTest(governanceBinding)
+  await governanceReadPool.end()
   await pool.end()
 }
