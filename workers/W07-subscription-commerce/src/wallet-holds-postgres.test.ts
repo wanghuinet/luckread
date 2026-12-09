@@ -42,7 +42,7 @@ describe('W07 wallet hold reserve/release/capture lifecycle',()=>{
   })
   await expect(createWalletHold(low.pool,holdInput)).resolves.toMatchObject({outcome:'INSUFFICIENT_AVAILABLE_BALANCE',availableMinor:'200'})
   const replay=poolFixture(sql=>sql.startsWith('SELECT hold_id,request_hash')
-   ?{rows:[{hold_id:'hold_001',request_hash:'a'.repeat(64),amount_minor:'400',currency:'USD',status:'HELD'}],rowCount:1}
+   ?{rows:[{hold_id:'hold_001',account_id:'acct_creator_001',source_type:'PAYOUT',source_id:'payout_001',reason_code:'PAYOUT_REVIEW',request_hash:'a'.repeat(64),amount_minor:'400',currency:'USD',status:'HELD'}],rowCount:1}
    :{rows:[],rowCount:1})
   await expect(createWalletHold(replay.pool,holdInput)).resolves.toMatchObject({outcome:'ALREADY_HELD',holdId:'hold_001'})
  })
@@ -65,6 +65,8 @@ describe('W07 wallet hold reserve/release/capture lifecycle',()=>{
     {account_id:'acct_platform_001',normal_balance:'CREDIT',status:'ACTIVE'},
    ],rowCount:2}
    if(sql.startsWith('INSERT INTO ledger_transactions'))return {rows:[{transaction_id:'ltx_capture_001'}],rowCount:1}
+   if(sql.startsWith("UPDATE ledger_transactions SET status='POSTED'"))return {rows:[{transaction_id:'ltx_capture_001'}],rowCount:1}
+   if(sql.startsWith("UPDATE wallet_holds SET status='CAPTURED'"))return {rows:[{hold_id:'hold_001'}],rowCount:1}
    return {rows:[],rowCount:1}
   })
   const posting={transactionId:'ltx_capture_001',transactionType:'PAYOUT_CAPTURE',sourceType:'PAYOUT',sourceId:'payout_001',
