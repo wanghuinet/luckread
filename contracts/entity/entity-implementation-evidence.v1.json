@@ -397,6 +397,111 @@
         "No concrete implementation evidence recorded."
       ],
       "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-WALLET-ACCOUNT",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/wallet-account-status-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-account-status-runtime.test.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W06-governance/src/index.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "contracts/persistence/LEDGER-D1-04-persistence.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "Dedicated W06 wallet-account status audit endpoint and W07 audit-before-CAS orchestration are implemented as internal candidates; exact-head W06/W07 CI and PostgreSQL 18.6 rehearsal must pass before admission.",
+        "Public W01 API/DTO and complete W08 authorization mapping are not implemented in this slice.",
+        "Canonical Evidence Registry admission remains pending; no VERIFIED status is claimed."
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-LEDGER-TRANSACTION",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.ts",
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "Ledger posting, full compensating reversal and hold capture source candidates exist; exact-head PostgreSQL 18.6 rehearsal and runtime/security evidence remain pending.",
+        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-LEDGER-ENTRY",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.ts",
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "Immutable ledger entry and exact inverse reversal candidates exist; exact-head PostgreSQL 18.6 rehearsal and runtime/security evidence remain pending.",
+        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-WALLET-BALANCE-PROJECTION",
+      "catalogStatus": "PROPOSED",
+      "implementationStatus": "BLOCKED",
+      "implementationRefs": [
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.ts",
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.test.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [],
+      "blockers": [
+        "Projection updates during hold capture are implemented as a candidate in the same transaction; exact-head PostgreSQL 18.6 rehearsal remains pending.",
+        "No canonical API/DTO admission or Evidence Registry proof is claimed."
+      ],
+      "status": "BLOCKED"
     }
   ]
 }

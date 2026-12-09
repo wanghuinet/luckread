@@ -1507,3 +1507,97 @@ describe('W06 commercial rights lifecycle permission proof',()=>{
     expect(decision.status).toBe(403)
   })
 })
+
+
+describe('W06 dedicated wallet account status audit', () => {
+  const walletAuditInput = {
+    eventId: 'evt_wallet_status_' + 'a'.repeat(64),
+    accountId: 'acct_creator_001',
+    expectedStatus: 'ACTIVE',
+    expectedVersion: 1,
+    nextStatus: 'FROZEN',
+    reasonCode: 'RISK_REVIEW',
+  }
+  const walletAuditRequest = (
+    body: Record<string, unknown> = walletAuditInput,
+    caller = 'W07',
+    layer = 'L7',
+  ) => new Request('https://w06.internal/internal/audit-events/wallet-account-status', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'X-LuckRead-Caller': caller,
+      'X-LuckRead-Transport-Version': '1.0',
+      'X-LuckRead-Principal-User-Id': 'creator_001',
+      'X-LuckRead-Principal-Layer': layer,
+      'X-LuckRead-Correlation-Id': 'corr_wallet_status_001',
+      'X-LuckRead-Request-Id': 'req_wallet_status_001',
+    },
+    body: JSON.stringify(body),
+  })
+
+  it('requires authenticated W07 private transport and derives the actor from trusted headers', async () => {
+    const { db, append } = createDb(true)
+    const runtime = await import('./index')
+    const denied = await runtime.default.fetch(walletAuditRequest(walletAuditInput, 'W01'), auditStoreTestEnv(db))
+    expect(denied.status).toBe(403)
+    expect(append).not.toHaveBeenCalled()
+
+    const accepted = await runtime.default.fetch(walletAuditRequest(), auditStoreTestEnv(db))
+    expect(accepted.status).toBe(201)
+    expect(append).toHaveBeenCalledOnce()
+    expect(append).toHaveBeenCalledWith(expect.objectContaining({
+      actor: { actorId: 'creator_001', actorType: 'user', layer: 'L7' },
+      action: 'wallet.account_status.changed',
+      targetType: 'WalletAccount',
+      targetId: 'acct_creator_001',
+      before: { status: 'ACTIVE', statusVersion: 1 },
+      after: { status: 'FROZEN', statusVersion: 2 },
+      reason: 'RISK_REVIEW',
+    }))
+  })
+
+  it('rejects invalid transitions and caller-supplied actor fields before persistence', async () => {
+    const { db, append } = createDb(true)
+    const runtime = await import('./index')
+    const invalid = await runtime.default.fetch(
+      walletAuditRequest({ ...walletAuditInput, nextStatus: 'ACTIVE' }),
+      auditStoreTestEnv(db),
+    )
+    expect(invalid.status).toBe(400)
+    const spoofed = await runtime.default.fetch(
+      walletAuditRequest({ ...walletAuditInput, actorId: 'attacker' }),
+      auditStoreTestEnv(db),
+    )
+    expect(spoofed.status).toBe(400)
+    expect(append).not.toHaveBeenCalled()
+  })
+
+  it('returns the durable receipt on exact retry and conflicts on changed facts', async () => {
+    const { db, rows, append } = createDb(true)
+    const runtime = await import('./index')
+    const first = await runtime.default.fetch(walletAuditRequest(), auditStoreTestEnv(db))
+    const retry = await runtime.default.fetch(
+      walletAuditRequest(),
+      auditStoreTestEnv(db),
+    )
+    const conflict = await runtime.default.fetch(
+      walletAuditRequest({ ...walletAuditInput, reasonCode: 'FRAUD_CONFIRMED' }),
+      auditStoreTestEnv(db),
+    )
+    expect(first.status).toBe(201)
+    expect(retry.status).toBe(200)
+    expect(await retry.json()).toMatchObject({ eventId: walletAuditInput.eventId, occurredAt: expect.any(String), replayed: true })
+    expect(conflict.status).toBe(409)
+    expect(rows.size).toBe(1)
+    expect(append).toHaveBeenCalledOnce()
+  })
+
+  it('fails closed when W06 cannot persist the immutable receipt', async () => {
+    const { db, append } = createDb(false)
+    const runtime = await import('./index')
+    const response = await runtime.default.fetch(walletAuditRequest(), auditStoreTestEnv(db))
+    expect(response.status).toBe(503)
+    expect(append).toHaveBeenCalledOnce()
+  })
+})

@@ -1348,7 +1348,7 @@ async function persistIdempotentCouponOperationAudit(env: Env, event: AuditEvent
       if (!matchesImmutableAuditEvent(existing, expected)) return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
       return json({
         eventId: event.eventId, action: event.action, targetType: event.targetType,
-        targetId: event.targetId, replayed: true,
+        targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
       }, 200)
     }
   } catch {
@@ -1358,19 +1358,64 @@ async function persistIdempotentCouponOperationAudit(env: Env, event: AuditEvent
     await store.append(event)
     return json({
       eventId: event.eventId, action: event.action, targetType: event.targetType,
-      targetId: event.targetId, replayed: false,
+      targetId: event.targetId, occurredAt: event.occurredAt, replayed: false,
     }, 201)
   } catch {
     try {
       const raced = await findAuditEvent(store, event.eventId)
-      if (raced && matchesImmutableAuditEvent(raced, { ...event, occurredAt: raced.occurredAt })) {
+      if (raced && raced.reason === event.reason && matchesImmutableAuditEvent(raced, { ...event, occurredAt: raced.occurredAt })) {
         return json({
           eventId: event.eventId, action: event.action, targetType: event.targetType,
-          targetId: event.targetId, replayed: true,
+          targetId: event.targetId, occurredAt: raced.occurredAt, replayed: true,
         }, 200)
       }
     } catch {
       // Keep the request closed if the durable outcome is unknown.
+    }
+    return json({ error: 'AUDIT_EVENT_PERSISTENCE_FAILED' }, 503)
+  }
+}
+
+/**
+ * Wallet status audit retries preserve the first durable timestamp and require
+ * every state/version/reason/actor fact to match the original immutable event.
+ */
+async function persistIdempotentWalletAccountStatusAudit(env: Env, event: AuditEvent): Promise<Response> {
+  let store: AuditEventStore
+  try {
+    store = getW06AuditEventStore(env)
+    const existing = await findAuditEvent(store, event.eventId)
+    if (existing) {
+      if (existing.reason !== event.reason ||
+          !matchesImmutableAuditEvent(existing, { ...event, occurredAt: existing.occurredAt })) {
+        return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
+      }
+      return json({
+        eventId: event.eventId, action: event.action, targetType: event.targetType,
+        targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
+      }, 200)
+    }
+  } catch {
+    return json({ error: 'AUDIT_EVENT_LOOKUP_FAILED' }, 503)
+  }
+  try {
+    await store.append(event)
+    return json({
+      eventId: event.eventId, action: event.action, targetType: event.targetType,
+      targetId: event.targetId, occurredAt: event.occurredAt, replayed: false,
+    }, 201)
+  } catch {
+    try {
+      const raced = await findAuditEvent(store, event.eventId)
+      if (raced && raced.reason === event.reason &&
+          matchesImmutableAuditEvent(raced, { ...event, occurredAt: raced.occurredAt })) {
+        return json({
+          eventId: event.eventId, action: event.action, targetType: event.targetType,
+          targetId: event.targetId, occurredAt: raced.occurredAt, replayed: true,
+        }, 200)
+      }
+    } catch {
+      // A durable outcome that cannot be confirmed is never acknowledged.
     }
     return json({ error: 'AUDIT_EVENT_PERSISTENCE_FAILED' }, 503)
   }
@@ -2323,6 +2368,71 @@ export default {
     }
 
 
+
+    if (request.method === 'POST' && url.pathname === '/internal/audit-events/wallet-account-status') {
+      let principal: ReturnType<typeof requireW07Transport>
+      try {
+        principal = requireW07Transport(request)
+      } catch (error) {
+        return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim())
+      }
+      const layer = request.headers.get('X-LuckRead-Principal-Layer')?.trim() ?? ''
+      if (!/^L[1-8]$/.test(layer)) return json({ error: 'UNAUTHENTICATED' }, 401)
+
+      let body: Record<string, unknown>
+      try {
+        const parsed = await readBoundedAuditJson(request, 4096)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('INVALID_WALLET_STATUS_AUDIT')
+        body = parsed as Record<string, unknown>
+        const allowed = new Set(['eventId', 'accountId', 'expectedStatus', 'expectedVersion', 'nextStatus', 'reasonCode'])
+        const statuses = ['ACTIVE', 'FROZEN', 'SUSPENDED', 'CLOSED']
+        const transitions: Record<string, string[]> = {
+          ACTIVE: ['FROZEN', 'SUSPENDED', 'CLOSED'],
+          FROZEN: ['ACTIVE', 'SUSPENDED', 'CLOSED'],
+          SUSPENDED: ['ACTIVE', 'CLOSED'],
+          CLOSED: [],
+        }
+        if (Object.keys(body).length !== allowed.size || Object.keys(body).some((key) => !allowed.has(key)) ||
+            typeof body.eventId !== 'string' || !/^evt_wallet_status_[a-f0-9]{64}$/.test(body.eventId) ||
+            typeof body.accountId !== 'string' || !resourceIdPattern.test(body.accountId) ||
+            typeof body.expectedStatus !== 'string' || !statuses.includes(body.expectedStatus) ||
+            typeof body.nextStatus !== 'string' || !statuses.includes(body.nextStatus) ||
+            body.expectedStatus === body.nextStatus || !transitions[body.expectedStatus].includes(body.nextStatus) ||
+            !Number.isSafeInteger(body.expectedVersion) || (body.expectedVersion as number) < 1 || (body.expectedVersion as number) >= Number.MAX_SAFE_INTEGER ||
+            typeof body.reasonCode !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}$/.test(body.reasonCode)) {
+          throw new Error('INVALID_WALLET_STATUS_AUDIT')
+        }
+      } catch {
+        return json({ error: 'INVALID_WALLET_STATUS_AUDIT' }, 400)
+      }
+
+      const beforeWalletStatus = body.expectedStatus as string
+      const afterWalletStatus = body.nextStatus as string
+      const event: AuditEvent = {
+        eventId: body.eventId as string,
+        requestId: principal.requestId,
+        traceId: principal.correlationId,
+        actor: {
+          actorId: principal.userId,
+          actorType: principal.userId === 'W07_SYSTEM' ? 'system' : 'user',
+          layer: layer as AuditEvent['actor']['layer'],
+        },
+        action: 'wallet.account_status.changed',
+        targetType: 'WalletAccount',
+        targetId: body.accountId as string,
+        before: {
+          status: beforeWalletStatus,
+          statusVersion: body.expectedVersion,
+        },
+        after: {
+          status: afterWalletStatus,
+          statusVersion: (body.expectedVersion as number) + 1,
+        },
+        reason: body.reasonCode as string,
+        occurredAt: new Date().toISOString(),
+      }
+      return persistIdempotentWalletAccountStatusAudit(env, event)
+    }
 
     if (request.method === 'POST' && url.pathname === '/internal/audit-events/coupon-operation') {
       let principal: { userId: string; layer: string; correlationId: string; requestId: string }

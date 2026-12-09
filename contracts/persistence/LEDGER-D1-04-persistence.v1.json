@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/persistence/LEDGER-D1-04-persistence.v1.json",
+  "title": "LuckRead PAY-006 D1-04 Immutable Ledger Persistence Candidate",
+  "version": "1.0.0",
+  "status": "CONTRACTED_NOT_VERIFIED",
+  "featureIds": [
+    "PAY-006"
+  ],
+  "entityIds": [
+    "ENT-WALLET-ACCOUNT",
+    "ENT-LEDGER-TRANSACTION",
+    "ENT-LEDGER-ENTRY",
+    "ENT-WALLET-BALANCE-PROJECTION"
+  ],
+  "entityFieldContract": "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+  "authoritativeDomain": "D1-04",
+  "primaryWorker": "W07",
+  "physicalResource": {
+    "database": "luckread_finance",
+    "target": "Neon PostgreSQL 18",
+    "migrationDirectory": "src/neon-postgres-migrations-d1-04",
+    "migrationFile": "0012_w07_d1_04_ledger_foundation.sql",
+    "migrationId": "d1-04-w07-ledger-foundation-v1",
+    "order": 1100,
+    "remoteApplied": false,
+    "candidateMigrationFiles": [
+      "0012_w07_d1_04_ledger_foundation.sql",
+      "0013_w07_wallet_holds_and_reversals.sql"
+    ]
+  },
+  "tables": {
+    "wallet_accounts": "Currency-scoped financial account identity, normal-side definition, and versioned status with durable W06 audit receipt reference.",
+    "ledger_transactions": "Idempotent immutable transaction envelope, optional unique reversal-of link, POSTED only after DB-enforced balance and exact-reversal checks.",
+    "ledger_entries": "Append-only debit/credit facts, immutable after insert.",
+    "wallet_balance_projections": "Rebuildable per-account balance projection updated atomically with posting.",
+    "wallet_holds": "Idempotent reservation of available normal-side balance; HELD to RELEASED or CAPTURED once; entity ID admission pending canonical registry allocation."
+  },
+  "invariants": [
+    "No foreign keys across business domains.",
+    "No floating-point monetary values.",
+    "Ledger entries are immutable and retained.",
+    "POSTED transaction requires at least two entries and equal debit/credit totals.",
+    "Projection is derived from ledger facts and not an independent financial authority.",
+    "Posting and projection updates share one PostgreSQL transaction.",
+    "No remote schema apply or production cutover is authorized.",
+    "Wallet status changes are compare-and-set operations requiring the expected status version, reason code, and durable W06 audit receipt reference; CLOSED is terminal.",
+    "Wallet holds are reservation controls and do not create ledger entries; available balance is ledger-derived normal-side projection less active holds.",
+    "Hold creation is serialized per account, idempotent, and rejects reservations exceeding available balance.",
+    "Release and capture are mutually exclusive terminal transitions; capture, ledger entries, projections, and hold closure share one PostgreSQL transaction.",
+    "A full reversal is a new compensating ledger transaction; original posted facts are never mutated, and reversal entries must exactly negate the original."
+  ],
+  "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until exact PostgreSQL 18.6 rehearsal, runtime/security negative tests, source hash and Evidence Registry admission pass.",
+  "entityAdmissionNote": "wallet_holds remains a candidate persistence table pending allocation of a canonical entity ID and field registry entry; no ID is fabricated and PAY-006 remains not admitted."
+}

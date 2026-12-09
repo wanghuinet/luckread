@@ -1,0 +1,525 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+  "title": "LuckRead PAY-006 Wallet Account, Ledger and Balance Projection Entity Contract",
+  "version": "1.0.0",
+  "status": "CONTRACTED_NOT_VERIFIED",
+  "featureRefs": [
+    "PAY-006"
+  ],
+  "sourceRefs": [
+    "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md",
+    "docs/09-D1-DOMAIN-MASTER-v1.0.md",
+    "docs/04-WORKER-MASTER-v1.0.md"
+  ],
+  "authority": {
+    "domainId": "D1-04",
+    "classification": "FINANCIAL",
+    "primaryWorker": "W07",
+    "financialBoundary": "W68 is the financial authority boundary within W07; it is not a new Worker.",
+    "entityStatus": "PROPOSED_UNTIL_POSTGRES_RUNTIME_SECURITY_AND_EVIDENCE_ADMISSION"
+  },
+  "entities": [
+    {
+      "entityId": "ENT-WALLET-ACCOUNT",
+      "name": "WalletAccount",
+      "table": "wallet_accounts",
+      "domainId": "D1-04",
+      "classification": "FINANCIAL",
+      "fields": [
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-ACCOUNT-ID",
+          "name": "accountId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-OWNER-TYPE",
+          "name": "ownerType",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "PLATFORM",
+            "CREATOR",
+            "ORGANIZATION",
+            "MCN",
+            "USER",
+            "PROVIDER"
+          ]
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-OWNER-ID",
+          "name": "ownerId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-ACCOUNT-CODE",
+          "name": "accountCode",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-CURRENCY",
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-NORMAL-BALANCE",
+          "name": "normalBalance",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "DEBIT",
+            "CREDIT"
+          ]
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-STATUS",
+          "name": "status",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "ACTIVE",
+            "FROZEN",
+            "SUSPENDED",
+            "CLOSED"
+          ]
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-STATUS-VERSION",
+          "name": "statusVersion",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-LAST-STATUS-AUDIT-REF",
+          "name": "lastStatusAuditRef",
+          "type": "text",
+          "nullable": true,
+          "required": false,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-CREATED-AT",
+          "name": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-UPDATED-AT",
+          "name": "updatedAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        }
+      ]
+    },
+    {
+      "entityId": "ENT-LEDGER-TRANSACTION",
+      "name": "LedgerTransaction",
+      "table": "ledger_transactions",
+      "domainId": "D1-04",
+      "classification": "FINANCIAL",
+      "fields": [
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-TRANSACTION-ID",
+          "name": "transactionId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-TRANSACTION-TYPE",
+          "name": "transactionType",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-SOURCE-TYPE",
+          "name": "sourceType",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-SOURCE-ID",
+          "name": "sourceId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-IDEMPOTENCY-KEY",
+          "name": "idempotencyKey",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-REQUEST-HASH",
+          "name": "requestHash",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-CURRENCY",
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-STATUS",
+          "name": "status",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "POSTING",
+            "POSTED",
+            "REJECTED"
+          ]
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-OCCURRED-AT",
+          "name": "occurredAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-CREATED-AT",
+          "name": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-POSTED-AT",
+          "name": "postedAt",
+          "type": "datetime",
+          "nullable": true,
+          "required": false,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        }
+      ]
+    },
+    {
+      "entityId": "ENT-LEDGER-ENTRY",
+      "name": "LedgerEntry",
+      "table": "ledger_entries",
+      "domainId": "D1-04",
+      "classification": "FINANCIAL",
+      "fields": [
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-ENTRY-ID",
+          "name": "entryId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-TRANSACTION-ID",
+          "name": "transactionId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-SEQUENCE-NO",
+          "name": "sequenceNo",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-ACCOUNT-ID",
+          "name": "accountId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-DIRECTION",
+          "name": "direction",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "DEBIT",
+            "CREDIT"
+          ]
+        },
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-AMOUNT-MINOR",
+          "name": "amountMinor",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-CURRENCY",
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-SOURCE-TYPE",
+          "name": "sourceType",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-SOURCE-ID",
+          "name": "sourceId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-ENTRY-F-CREATED-AT",
+          "name": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        }
+      ]
+    },
+    {
+      "entityId": "ENT-WALLET-BALANCE-PROJECTION",
+      "name": "WalletBalanceProjection",
+      "table": "wallet_balance_projections",
+      "domainId": "D1-04",
+      "classification": "FINANCIAL",
+      "fields": [
+        {
+          "fieldId": "ENT-WALLET-BALANCE-PROJECTION-F-ACCOUNT-ID",
+          "name": "accountId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-BALANCE-PROJECTION-F-CURRENCY",
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-BALANCE-PROJECTION-F-DEBIT-TOTAL-MINOR",
+          "name": "debitTotalMinor",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-BALANCE-PROJECTION-F-CREDIT-TOTAL-MINOR",
+          "name": "creditTotalMinor",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-BALANCE-PROJECTION-F-BALANCE-MINOR",
+          "name": "balanceMinor",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-BALANCE-PROJECTION-F-VERSION",
+          "name": "version",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-BALANCE-PROJECTION-F-REBUILT-AT",
+          "name": "rebuiltAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        }
+      ]
+    }
+  ],
+  "invariants": [
+    "Ledger entries are immutable financial facts; corrections use compensating entries.",
+    "Each posted transaction has a single currency and equal debit/credit totals.",
+    "Wallet balance is a rebuildable projection, not independent authority.",
+    "All monetary values are integer minor units.",
+    "No direct client or Payload Core database access; W01 is the public API boundary.",
+    "Wallet account status transitions require a monotonic statusVersion and a durable W06 audit reference; CLOSED is terminal."
+  ],
+  "persistenceRef": "contracts/persistence/LEDGER-D1-04-persistence.v1.json"
+}
