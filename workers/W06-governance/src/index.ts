@@ -2406,6 +2406,8 @@ export default {
         return json({ error: 'INVALID_WALLET_STATUS_AUDIT' }, 400)
       }
 
+      const beforeWalletStatus = body.expectedStatus as string
+      const afterWalletStatus = body.nextStatus as string
       const event: AuditEvent = {
         eventId: body.eventId as string,
         requestId: principal.requestId,
@@ -2419,11 +2421,11 @@ export default {
         targetType: 'WalletAccount',
         targetId: body.accountId as string,
         before: {
-          status: body.expectedStatus,
+          status: beforeWalletStatus,
           statusVersion: body.expectedVersion,
         },
         after: {
-          status: body.nextStatus,
+          status: afterWalletStatus,
           statusVersion: (body.expectedVersion as number) + 1,
         },
         reason: body.reasonCode as string,
