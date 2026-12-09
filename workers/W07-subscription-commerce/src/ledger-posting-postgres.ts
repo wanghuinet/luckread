@@ -104,3 +104,108 @@ export async function postBalancedLedgerTransaction(
     throw error
   } finally { client.release() }
 }
+
+
+export type WalletAccountInput = Readonly<{
+  accountId: string
+  ownerType: 'PLATFORM' | 'CREATOR' | 'ORGANIZATION' | 'MCN' | 'USER' | 'PROVIDER'
+  ownerId: string
+  accountCode: string
+  currency: string
+  normalBalance: LedgerDirection
+}>
+export type WalletAccountResult =
+  | Readonly<{ outcome: 'CREATED' | 'ALREADY_EXISTS'; accountId: string }>
+  | Readonly<{ outcome: 'IDENTITY_CONFLICT'; accountId: string }>
+
+/** Creates one currency-scoped account identity; balances remain ledger-derived. */
+export async function createWalletAccount(
+  pool: W07WebhookPostgresPool, input: WalletAccountInput,
+): Promise<WalletAccountResult> {
+  if (!validText(input.accountId,128) ||
+      !['PLATFORM','CREATOR','ORGANIZATION','MCN','USER','PROVIDER'].includes(input.ownerType) ||
+      !validText(input.ownerId,256) || !validText(input.accountCode,64) ||
+      !/^[A-Z]{3}$/.test(input.currency) ||
+      (input.normalBalance!=='DEBIT' && input.normalBalance!=='CREDIT')) {
+    throw new TypeError('WALLET_ACCOUNT_INPUT_INVALID')
+  }
+  const client=await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const inserted=await client.query<{account_id:string}>(
+      'INSERT INTO wallet_accounts (account_id,owner_type,owner_id,account_code,currency,normal_balance,status,created_at,updated_at) '+
+      "VALUES ($1,$2,$3,$4,$5,$6,'ACTIVE',now(),now()) "+
+      'ON CONFLICT (owner_type,owner_id,account_code,currency) DO NOTHING RETURNING account_id',
+      [input.accountId,input.ownerType,input.ownerId,input.accountCode,input.currency,input.normalBalance],
+    )
+    if(inserted.rows.length===0){
+      const existing=await client.query<{account_id:string}>(
+        'SELECT account_id FROM wallet_accounts WHERE owner_type=$1 AND owner_id=$2 AND account_code=$3 AND currency=$4 FOR UPDATE',
+        [input.ownerType,input.ownerId,input.accountCode,input.currency],
+      )
+      const row=existing.rows[0]
+      await client.query('ROLLBACK')
+      if(!row || row.account_id!==input.accountId) return {outcome:'IDENTITY_CONFLICT',accountId:row?.account_id ?? input.accountId}
+      return {outcome:'ALREADY_EXISTS',accountId:row.account_id}
+    }
+    await client.query(
+      'INSERT INTO wallet_balance_projections (account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at) VALUES ($1,$2,0,0,0,1,clock_timestamp())',
+      [input.accountId,input.currency],
+    )
+    await client.query('COMMIT')
+    return {outcome:'CREATED',accountId:input.accountId}
+  } catch(error) {
+    try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
+    throw error
+  } finally { client.release() }
+}
+
+export type WalletBalanceProjectionResult =
+  | Readonly<{ outcome:'REBUILT'; accountId:string; currency:string; debitTotalMinor:string; creditTotalMinor:string; balanceMinor:string; version:string }>
+  | Readonly<{ outcome:'ACCOUNT_NOT_FOUND'; accountId:string }>
+
+/** Rebuilds a balance projection exclusively from posted immutable ledger entries. */
+export async function rebuildWalletBalanceProjection(
+  pool: W07WebhookPostgresPool, accountId: string,
+): Promise<WalletBalanceProjectionResult> {
+  if(!validText(accountId,128)) throw new TypeError('WALLET_ACCOUNT_ID_INVALID')
+  const client=await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const account=await client.query<{account_id:string;currency:string;normal_balance:string}>(
+      'SELECT account_id,currency,normal_balance FROM wallet_accounts WHERE account_id=$1 FOR UPDATE',
+      [accountId],
+    )
+    const row=account.rows[0]
+    if(!row){
+      await client.query('ROLLBACK')
+      return {outcome:'ACCOUNT_NOT_FOUND',accountId}
+    }
+    if(!/^[A-Z]{3}$/.test(row.currency) || !['DEBIT','CREDIT'].includes(row.normal_balance)) {
+      throw new Error('WALLET_ACCOUNT_IDENTITY_INVALID')
+    }
+    const totals=await client.query<{debit_total_minor:string;credit_total_minor:string}>(
+      "SELECT COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='DEBIT'),0)::text AS debit_total_minor, "+
+      "COALESCE(SUM(e.amount_minor) FILTER (WHERE e.direction='CREDIT'),0)::text AS credit_total_minor "+
+      "FROM ledger_entries e INNER JOIN ledger_transactions t ON t.transaction_id=e.transaction_id "+
+      "WHERE e.account_id=$1 AND e.currency=$2 AND t.status='POSTED'",
+      [accountId,row.currency],
+    )
+    const debit=BigInt(totals.rows[0]?.debit_total_minor ?? '0')
+    const credit=BigInt(totals.rows[0]?.credit_total_minor ?? '0')
+    const balance=row.normal_balance==='DEBIT' ? debit-credit : credit-debit
+    const projection=await client.query<{version:string}>(
+      'INSERT INTO wallet_balance_projections (account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at) '+
+      'VALUES ($1,$2,$3,$4,$5,1,clock_timestamp()) '+
+      'ON CONFLICT (account_id) DO UPDATE SET debit_total_minor=EXCLUDED.debit_total_minor,credit_total_minor=EXCLUDED.credit_total_minor,'+
+      'balance_minor=EXCLUDED.balance_minor,version=wallet_balance_projections.version+1,'+
+      'rebuilt_at=GREATEST(clock_timestamp(),wallet_balance_projections.rebuilt_at+interval \'1 microsecond\') RETURNING version::text AS version',
+      [accountId,row.currency,debit.toString(),credit.toString(),balance.toString()],
+    )
+    await client.query('COMMIT')
+    return {outcome:'REBUILT',accountId,currency:row.currency,debitTotalMinor:debit.toString(),creditTotalMinor:credit.toString(),balanceMinor:balance.toString(),version:projection.rows[0]?.version ?? '1'}
+  } catch(error) {
+    try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
+    throw error
+  } finally { client.release() }
+}
