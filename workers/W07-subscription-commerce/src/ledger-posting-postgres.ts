@@ -195,7 +195,7 @@ export async function changeWalletAccountStatus(
   const statuses: readonly string[] = ['ACTIVE','FROZEN','SUSPENDED','CLOSED']
   if (!validText(input.accountId,128) || !statuses.includes(input.expectedStatus) ||
       !statuses.includes(input.nextStatus) || !Number.isSafeInteger(input.expectedVersion) ||
-      input.expectedVersion < 1 || !validText(input.reasonCode,64) ||
+      input.expectedVersion < 1 || input.expectedVersion >= Number.MAX_SAFE_INTEGER || !validText(input.reasonCode,64) ||
       !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(input.auditReference)) {
     throw new TypeError('WALLET_ACCOUNT_STATUS_INPUT_INVALID')
   }
