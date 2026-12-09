@@ -5436,13 +5436,19 @@
     },
     {
       "featureId": "PAY-006",
-      "status": "UNRESOLVED",
+      "status": "PARTIAL",
       "apiOperationIds": [
         "getOwnWallet",
         "listOwnWalletTransactions",
         "listOwnWallets"
       ],
-      "entityIds": [],
+      "entityIds": [
+        "ENT-WALLET-ACCOUNT",
+        "ENT-LEDGER-TRANSACTION",
+        "ENT-LEDGER-ENTRY",
+        "ENT-WALLET-BALANCE-PROJECTION",
+        "ENT-WALLET-HOLD"
+      ],
       "payloadCollections": [],
       "codeEvidenceRefs": [
         "workers/W01-payload/src/app/api/v1/wallets/[walletId]/route.ts",
@@ -5450,16 +5456,31 @@
         "workers/W01-payload/src/commerce/w07-commerce-client.ts",
         "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
         "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts",
-        "workers/W01-payload/src/app/api/v1/wallets/route.ts"
+        "workers/W01-payload/src/app/api/v1/wallets/route.ts",
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
+        "workers/W07-subscription-commerce/src/wallet-holds-postgres.ts",
+        "workers/W07-subscription-commerce/src/wallet-account-status-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-account-status-runtime.test.ts",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-wallet-hold-runtime.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W06-governance/src/neon/moderation-database-runtime.ts",
+        "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql"
       ],
       "evidence": [
         "contracts/alignment/mapping-batches/B13-B15-creator-membership-commerce.v1.json",
         "contracts/alignment/mapping-batches/MON-001-011-PAY-001-013-real-evidence-reconciliation.v1.md",
-        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md"
+        "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md",
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/entity/entity-field-contract.v1.json",
+        "contracts/persistence/LEDGER-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "contracts/capability/feature-entity-persistence-registry.v1.json",
+        "contracts/entity/entity-implementation-evidence.v1.json"
       ],
       "blockers": [
-        "Canonical Mapping record is materialized; API/Entity/Field/Persistence/Runtime mapping remains unresolved and must be closed in downstream reconciliation.",
-        "Wallet read API slice is mapped; canonical entity/field/persistence and current-head Evidence Registry admission remain unresolved."
+        "Canonical API operations and the five already-allocated D1-04 entity IDs are now explicitly linked; financial data is PostgreSQL-owned and no Payload financial collection is claimed.",
+        "All five entity field contracts and the D1-04 persistence candidate remain CONTRACTED_NOT_VERIFIED; disposable PostgreSQL 18.6 runtime evidence does not prove remote production schema read-back.",
+        "PAY-006 Evidence Registry admission, exact-head provenance and downstream R4/Five-Way reconciliation remain pending."
       ]
     },
     {

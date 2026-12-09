@@ -194,7 +194,15 @@
         "https://github.com/wanghuinet/luckread/actions/runs/48350456696",
         "https://github.com/wanghuinet/luckread/actions/runs/48352425987",
         "https://github.com/wanghuinet/luckread/pull/2544",
-        "https://github.com/wanghuinet/luckread/pull/2545"
+        "https://github.com/wanghuinet/luckread/pull/2545",
+        "workers/W07-subscription-commerce/src/wallet-account-status-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-account-status-runtime.test.ts",
+        "workers/W06-governance/src/index.ts",
+        "workers/W06-governance/src/neon/moderation-database-runtime.ts",
+        "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql",
+        "https://github.com/wanghuinet/luckread/actions/runs/48357366348",
+        "https://github.com/wanghuinet/luckread/actions/runs/48357366348/job/148494174072",
+        "https://github.com/wanghuinet/luckread/pull/2546"
       ]
     }
   ]
