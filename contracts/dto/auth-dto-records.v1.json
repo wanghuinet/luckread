@@ -190,6 +190,33 @@
       "schemaRef": "#/paths/~1auth~1mfa~1recovery-codes~1rotate/post/responses/200/content/application~1json/schema",
       "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
       "runtimeStatus": "NOT_IMPLEMENTED_EVIDENCE"
+    },
+    {
+      "dtoId": "DTO-PAY-006-WALLET-RESPONSE",
+      "kind": "response",
+      "featureId": "PAY-006",
+      "operationId": "getOwnWallet",
+      "schemaRef": "#/paths/~1wallets~1{walletId}/get/responses/200/content/application~1json/schema",
+      "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
+      "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
+    },
+    {
+      "dtoId": "DTO-PAY-006-WALLET-TRANSACTION-PAGE-RESPONSE",
+      "kind": "response",
+      "featureId": "PAY-006",
+      "operationId": "listOwnWalletTransactions",
+      "schemaRef": "#/paths/~1wallets~1{walletId}~1transactions/get/responses/200/content/application~1json/schema",
+      "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
+      "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
+    },
+    {
+      "dtoId": "DTO-PAY-006-WALLET-LIST-RESPONSE",
+      "kind": "response",
+      "featureId": "PAY-006",
+      "operationId": "listOwnWallets",
+      "schemaRef": "#/paths/~1wallets/get/responses/200/content/application~1json/schema",
+      "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
+      "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
     }
   ],
   "noBodyOperations": [

@@ -295,6 +295,54 @@
         "workers/W01-payload/src/app/api/v1/group-workspaces/[[...segments]]/route.ts",
         "workers/W07-subscription-commerce/src/group-seat-assignment-postgres.ts"
       ]
+    },
+    {
+      "featureId": "PAY-006",
+      "domainId": "D1-04",
+      "actionId": "getOwnWallet",
+      "permissionIds": [
+        "wallet.read.own"
+      ],
+      "scope": "authenticated_user_own_wallet",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/authz/permissions.json",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-006",
+      "domainId": "D1-04",
+      "actionId": "listOwnWalletTransactions",
+      "permissionIds": [
+        "wallet.read.own"
+      ],
+      "scope": "authenticated_user_own_wallet",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/authz/permissions.json",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-006",
+      "domainId": "D1-04",
+      "actionId": "listOwnWallets",
+      "permissionIds": [
+        "wallet.read.own"
+      ],
+      "scope": "authenticated_user_own_wallets",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/authz/permissions.json",
+        "contracts/openapi/v1/operation-policy.json",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts"
+      ]
     }
   ]
 }

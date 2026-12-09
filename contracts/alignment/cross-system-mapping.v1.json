@@ -5437,17 +5437,29 @@
     {
       "featureId": "PAY-006",
       "status": "UNRESOLVED",
-      "apiOperationIds": [],
+      "apiOperationIds": [
+        "getOwnWallet",
+        "listOwnWalletTransactions",
+        "listOwnWallets"
+      ],
       "entityIds": [],
       "payloadCollections": [],
-      "codeEvidenceRefs": [],
+      "codeEvidenceRefs": [
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/route.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/[walletId]/transactions/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts",
+        "workers/W01-payload/src/app/api/v1/wallets/route.ts"
+      ],
       "evidence": [
         "contracts/alignment/mapping-batches/B13-B15-creator-membership-commerce.v1.json",
         "contracts/alignment/mapping-batches/MON-001-011-PAY-001-013-real-evidence-reconciliation.v1.md",
         "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md"
       ],
       "blockers": [
-        "Canonical Mapping record is materialized; API/Entity/Field/Persistence/Runtime mapping remains unresolved and must be closed in downstream reconciliation."
+        "Canonical Mapping record is materialized; API/Entity/Field/Persistence/Runtime mapping remains unresolved and must be closed in downstream reconciliation.",
+        "Wallet read API slice is mapped; canonical entity/field/persistence and current-head Evidence Registry admission remain unresolved."
       ]
     },
     {

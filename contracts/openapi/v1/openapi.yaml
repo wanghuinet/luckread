@@ -3066,6 +3066,146 @@ paths:
         '4XX': { $ref: '#/components/responses/ClientError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /wallets:
+    get:
+      tags: [Commerce]
+      summary: List wallets owned by the current principal
+      operationId: listOwnWallets
+      responses:
+        '200':
+          description: USER wallets owned by the authenticated principal.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [wallets]
+                    properties:
+                      wallets:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [walletId, currency, status, balanceMinor, version, createdAt, updatedAt]
+                          properties:
+                            walletId: { type: string }
+                            currency: { type: string, pattern: '^[A-Z]{3}$' }
+                            status: { type: string, enum: [ACTIVE, FROZEN, SUSPENDED, CLOSED] }
+                            balanceMinor: { type: string, pattern: '^-?\\d+$' }
+                            version: { type: integer, minimum: 1 }
+                            createdAt: { type: string, format: date-time }
+                            updatedAt: { type: string, format: date-time }
+                  requestId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /wallets/{walletId}:
+    parameters:
+      - name: walletId
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 128 }
+    get:
+      tags: [Commerce]
+      summary: Read a wallet owned by the current principal
+      operationId: getOwnWallet
+      responses:
+        '200':
+          description: Wallet account with ledger-derived balance projection.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [walletId, currency, status, balanceMinor, version, createdAt, updatedAt]
+                    properties:
+                      walletId: { type: string }
+                      currency: { type: string, pattern: '^[A-Z]{3}$' }
+                      status: { type: string, enum: [ACTIVE, FROZEN, SUSPENDED, CLOSED] }
+                      balanceMinor: { type: string, pattern: '^-?\d+$' }
+                      version: { type: integer, minimum: 1 }
+                      createdAt: { type: string, format: date-time }
+                      updatedAt: { type: string, format: date-time }
+                  requestId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /wallets/{walletId}/transactions:
+    parameters:
+      - name: walletId
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 128 }
+    get:
+      tags: [Commerce]
+      summary: List posted ledger entries for an owned wallet
+      operationId: listOwnWalletTransactions
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema: { type: string, maxLength: 512 }
+      responses:
+        '200':
+          description: Cursor-paginated immutable posted ledger entries.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [walletId, items, nextCursor]
+                    properties:
+                      walletId: { type: string }
+                      nextCursor: { type: [string, 'null'] }
+                      items:
+                        type: array
+                        maxItems: 50
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [entryId, transactionId, transactionType, direction, amountMinor, currency, sourceType, sourceId, occurredAt, postedAt]
+                          properties:
+                            entryId: { type: string }
+                            transactionId: { type: string }
+                            transactionType: { type: string }
+                            direction: { type: string, enum: [DEBIT, CREDIT] }
+                            amountMinor: { type: string, pattern: '^\d+$' }
+                            currency: { type: string, pattern: '^[A-Z]{3}$' }
+                            sourceType: { type: string }
+                            sourceId: { type: string }
+                            occurredAt: { type: string, format: date-time }
+                            postedAt: { type: string, format: date-time }
+                  requestId: { type: string }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /commerce/orders:
     post:
       tags: [Commerce]
