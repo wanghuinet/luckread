@@ -64,9 +64,9 @@ BEGIN
  EXCEPTION WHEN check_violation THEN NULL;
  END;
  UPDATE ledger_transactions SET status='REJECTED' WHERE transaction_id='pay006_tx_unbalanced' AND status='POSTING';
-END $;
+END $$;
 
-DO $
+DO $$
 BEGIN
   UPDATE wallet_accounts
     SET status='FROZEN',status_version=2,last_status_audit_ref='evt_pay006_freeze',updated_at=clock_timestamp()
@@ -143,7 +143,7 @@ UPDATE wallet_balance_projections SET debit_total_minor=debit_total_minor+1000,b
 WHERE account_id='pay006_test_credit';
 UPDATE ledger_transactions SET status='POSTED',posted_at=clock_timestamp() WHERE transaction_id='pay006_tx_reversal';
 
-DO $
+DO $$
 BEGIN
  IF (SELECT status FROM wallet_holds WHERE hold_id='pay006_hold_release')<>'RELEASED' THEN RAISE EXCEPTION 'wallet hold release failed'; END IF;
  IF (SELECT status FROM wallet_holds WHERE hold_id='pay006_hold_capture')<>'CAPTURED' THEN RAISE EXCEPTION 'wallet hold capture failed'; END IF;
@@ -164,9 +164,9 @@ BEGIN
    RAISE EXCEPTION 'inexact reversal unexpectedly posted';
  EXCEPTION WHEN check_violation THEN NULL;
  END;
-END $;
+END $$;
 
-DO $
+DO $$
 BEGIN
  IF (SELECT COUNT(*) FROM wallet_accounts WHERE account_id LIKE 'pay006_test_%')<>3 THEN RAISE EXCEPTION 'wallet account fixture missing'; END IF;
  IF (SELECT COUNT(*) FROM ledger_entries WHERE transaction_id LIKE 'pay006_tx_%')<>8 THEN RAISE EXCEPTION 'ledger entries fixture missing'; END IF;
