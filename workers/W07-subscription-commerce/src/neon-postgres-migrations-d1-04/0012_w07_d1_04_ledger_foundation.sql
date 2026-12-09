@@ -83,8 +83,16 @@ BEGIN
         OR txn.source_type<>NEW.source_type OR txn.source_id<>NEW.source_id THEN
         RAISE EXCEPTION 'ledger entry requires matching POSTING transaction' USING ERRCODE='23514';
       END IF;
-      IF NOT EXISTS (SELECT 1 FROM public.wallet_accounts a WHERE a.account_id=NEW.account_id AND a.currency=NEW.currency AND a.status='ACTIVE') THEN
-        RAISE EXCEPTION 'ledger entry requires active same-currency account' USING ERRCODE='23514';
+      IF NOT EXISTS (
+        SELECT 1 FROM public.wallet_accounts a
+        WHERE a.account_id=NEW.account_id AND a.currency=NEW.currency
+          AND (a.status='ACTIVE' OR EXISTS (
+            SELECT 1 FROM public.ledger_transactions reversal
+            WHERE reversal.transaction_id=NEW.transaction_id
+              AND reversal.reversal_of_transaction_id IS NOT NULL
+          ))
+      ) THEN
+        RAISE EXCEPTION 'ledger entry requires active account unless it is an exact compensating reversal' USING ERRCODE='23514';
       END IF;
       RETURN NEW;
     WHEN 'entry_immutable' THEN
