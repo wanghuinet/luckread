@@ -86,3 +86,17 @@ it('rejects malformed wallet projection data instead of returning an untrusted b
  const f=fixture(()=>({rows:[{account_id:'acct_user_1',currency:'USD',status:'ACTIVE',status_version:'1',balance_minor:'not-an-integer',created_at:'2026-12-01T00:00:00.000Z',updated_at:'2026-12-01T00:00:00.000Z'}],rowCount:1}))
  await expect(listOwnedWalletsPostgres(f.pool,'user_1')).rejects.toThrow('WALLET_READ_RECORD_INVALID')
 })
+
+it('caps wallet history pages at 50 and emits a continuation cursor only when another row exists',async()=>{
+ const rows=Array.from({length:51},(_,i)=>({
+  entry_id:`le_${i+1}`,transaction_id:`lt_${i+1}`,transaction_type:'SALE',direction:'CREDIT' as const,
+  amount_minor:'100',currency:'USD',source_type:'ORDER',source_id:`ord_${i+1}`,
+  occurred_at:`2026-12-01T00:00:${String(i).padStart(2,'0')}.000Z`,posted_at:'2026-12-01T00:01:00.000Z',sequence_no:i+1
+ }))
+ const f=fixture(()=>({rows,rowCount:51}))
+ const result=await listOwnedWalletTransactionsPostgres(f.pool,'user_1','acct_user_1',null)
+ expect(result.items).toHaveLength(50)
+ expect(result.nextCursor).toEqual(expect.any(String))
+ expect(f.calls[0]?.sql).toContain('LIMIT $3')
+ expect(f.calls[0]?.values).toEqual(['acct_user_1','user_1',51])
+})
