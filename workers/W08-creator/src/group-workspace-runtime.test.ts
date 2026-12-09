@@ -97,6 +97,16 @@ describe('W08 Group Workspace invitation expiry schedule', () => {
     expect(expire).toHaveBeenCalledWith({ now: '2026-12-09T00:05:00.000Z', limit: 100 })
   })
 
+  it('rejects an invalid expiry count from the W08 store', async () => {
+    const expire = vi.fn(async () => 101)
+    const worker = createW08CreatorWorker({
+      getGroupWorkspaceInvitationStore: () => ({ expire } as never),
+    })
+    await expect(worker.scheduled!({ scheduledTime: Date.parse('2026-12-09T00:05:00.000Z') }, {} as never))
+      .rejects.toThrow('W08_GROUP_WORKSPACE_INVITATION_EXPIRY_RESULT_INVALID')
+    expect(expire).toHaveBeenCalledTimes(1)
+  })
+
   it('does not invoke the expiry store for an invalid scheduled timestamp', async () => {
     const expire = vi.fn(async () => 0)
     const worker = createW08CreatorWorker({
