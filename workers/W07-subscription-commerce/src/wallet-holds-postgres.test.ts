@@ -83,6 +83,7 @@ describe('W07 wallet hold reserve/release/capture lifecycle',()=>{
     {account_id:'acct_platform_001',normal_balance:'CREDIT',status:'ACTIVE'},
    ],rowCount:2}
    if(sql.startsWith('INSERT INTO ledger_transactions'))return {rows:[{transaction_id:'ltx_capture_001'}],rowCount:1}
+   if(sql.startsWith('UPDATE wallet_balance_projections'))return {rows:[{account_id:String(values?.[0])}],rowCount:1}
    if(sql.startsWith("UPDATE ledger_transactions SET status='POSTED'"))return {rows:[{transaction_id:'ltx_capture_001'}],rowCount:1}
    if(sql.startsWith("UPDATE wallet_holds SET status='CAPTURED'"))return {rows:[{hold_id:'hold_001'}],rowCount:1}
    return {rows:[],rowCount:1}
@@ -94,7 +95,7 @@ describe('W07 wallet hold reserve/release/capture lifecycle',()=>{
   const sql=f.calls.map(c=>c.sql)
   expect(sql.indexOf('BEGIN')).toBe(0)
   expect(sql.some(s=>s.startsWith('INSERT INTO ledger_entries'))).toBe(true)
-  expect(sql.some(s=>s.startsWith('INSERT INTO wallet_balance_projections'))).toBe(true)
+  expect(sql.some(s=>s.startsWith('UPDATE wallet_balance_projections'))).toBe(true)
   expect(sql.some(s=>s.startsWith("UPDATE wallet_holds SET status='CAPTURED'"))).toBe(true)
   expect(sql.at(-1)).toBe('COMMIT')
  })
@@ -119,6 +120,7 @@ describe('W07 compensating ledger reversal',()=>{
   const client={async query<Row extends Record<string,unknown>=Record<string,unknown>>(sql:string,values?:unknown[]){
    calls.push({sql,values})
    if(sql.startsWith('INSERT INTO ledger_transactions'))return {rows:[{transaction_id:'ltx_reverse_001'}] as unknown as Row[],rowCount:1}
+   if(sql.startsWith('UPDATE wallet_balance_projections'))return {rows:[{account_id:String(values?.[0])}] as unknown as Row[],rowCount:1}
    if(sql.startsWith('SELECT account_id,currency,status,normal_balance'))return {rows:[
     {account_id:'acct_debit',currency:'USD',status:'ACTIVE',normal_balance:'DEBIT'},
     {account_id:'acct_credit',currency:'USD',status:'CLOSED',normal_balance:'CREDIT'},
