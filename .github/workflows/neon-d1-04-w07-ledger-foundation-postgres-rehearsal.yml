@@ -88,6 +88,6 @@ jobs:
       - name: Install W07 and W06 PostgreSQL runtime dependencies
         run: |
           npm ci --prefix workers/W07-subscription-commerce
-          npm ci --prefix workers/W06-governance
+          npm install --prefix workers/W06-governance --no-package-lock --ignore-scripts --no-audit --no-fund
       - name: Exercise W06 audit-before-CAS wallet status and W07 wallet runtime against PostgreSQL 18
         run: npx --yes tsx@4.20.3 workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-wallet-hold-runtime.ts
