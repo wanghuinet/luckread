@@ -24,10 +24,10 @@ const validActor = (actor: WalletStatusAuditActor): boolean =>
   actor.userId.length <= 256 && !/[\u0000-\u001f\u007f]/.test(actor.userId) &&
   /^L[1-8]$/.test(actor.layer)
 
-async function deterministicAuditEventId(actorId: string, idempotencyKey: string): Promise<string> {
+async function deterministicAuditEventId(actorId: string, accountId: string, idempotencyKey: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     'SHA-256',
-    new TextEncoder().encode(JSON.stringify([actorId, idempotencyKey])),
+    new TextEncoder().encode(JSON.stringify([actorId, accountId, idempotencyKey])),
   )
   const hex = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('')
   return 'evt_wallet_status_' + hex
@@ -52,7 +52,7 @@ export async function changeWalletAccountStatusWithAudit(
   const w06 = env.W06_GOVERNANCE
   if (!w06) throw new Error('W06_WALLET_STATUS_AUDIT_UNAVAILABLE')
 
-  const eventId = await deterministicAuditEventId(actor.userId, idempotencyKey)
+  const eventId = await deterministicAuditEventId(actor.userId, input.accountId, idempotencyKey)
   const correlationId = 'corr_' + eventId.slice('evt_wallet_status_'.length, 'evt_wallet_status_'.length + 32)
   const requestId = 'req_' + crypto.randomUUID().replaceAll('-', '')
   let response: Response
