@@ -78,7 +78,7 @@ jobs:
         run: |
           set -euo pipefail
           createdb --host 127.0.0.1 --port 5432 --username postgres luckread_governance
-          psql "$W06_PGURL" -v ON_ERROR_STOP=1 --single-transaction \\
+          psql "$W06_PGURL" -v ON_ERROR_STOP=1 --single-transaction \
             -f workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql
       - name: Verify immutable double-entry, idempotent transaction envelope and no foreign keys
         run: psql "$PGURL" -v ON_ERROR_STOP=1 --no-psqlrc -f workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-ledger-foundation-postgres-schema.sql
