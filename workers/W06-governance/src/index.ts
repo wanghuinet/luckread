@@ -1348,7 +1348,7 @@ async function persistIdempotentCouponOperationAudit(env: Env, event: AuditEvent
       if (!matchesImmutableAuditEvent(existing, expected)) return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
       return json({
         eventId: event.eventId, action: event.action, targetType: event.targetType,
-        targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
+        targetId: event.targetId, occurredAt: raced.occurredAt, replayed: true,
       }, 200)
     }
   } catch {
@@ -1391,7 +1391,7 @@ async function persistIdempotentWalletAccountStatusAudit(env: Env, event: AuditE
       }
       return json({
         eventId: event.eventId, action: event.action, targetType: event.targetType,
-        targetId: event.targetId, replayed: true,
+        targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
       }, 200)
     }
   } catch {
@@ -1401,7 +1401,7 @@ async function persistIdempotentWalletAccountStatusAudit(env: Env, event: AuditE
     await store.append(event)
     return json({
       eventId: event.eventId, action: event.action, targetType: event.targetType,
-      targetId: event.targetId, replayed: false,
+      targetId: event.targetId, occurredAt: event.occurredAt, replayed: false,
     }, 201)
   } catch {
     try {
@@ -1409,7 +1409,7 @@ async function persistIdempotentWalletAccountStatusAudit(env: Env, event: AuditE
       if (raced && matchesImmutableAuditEvent(raced, { ...event, occurredAt: raced.occurredAt })) {
         return json({
           eventId: event.eventId, action: event.action, targetType: event.targetType,
-          targetId: event.targetId, replayed: true,
+          targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
         }, 200)
       }
     } catch {
