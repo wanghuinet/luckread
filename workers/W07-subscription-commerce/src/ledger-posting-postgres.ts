@@ -66,7 +66,7 @@ export async function postBalancedLedgerTransaction(
       'SELECT account_id,currency,status,normal_balance FROM wallet_accounts WHERE account_id = ANY($1::text[]) ORDER BY account_id FOR UPDATE',
       [uniqueAccounts],
     )
-    const accountById = new Map(accounts.rows.map(row => [row.account_id,row]))
+    const accountById = new Map<string, (typeof accounts.rows)[number]>(accounts.rows.map(row => [row.account_id,row]))
     if (accountById.size !== uniqueAccounts.length || input.lines.some(line => {
       const account = accountById.get(line.accountId)
       return !account || account.currency !== input.currency || account.status !== 'ACTIVE' ||
