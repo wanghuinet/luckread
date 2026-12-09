@@ -81,3 +81,8 @@ describe('W07 wallet read HTTP boundary',()=>{
   expect(f.calls[0]?.values).toEqual(['user_1'])
  })
 })
+
+it('rejects malformed wallet projection data instead of returning an untrusted balance',async()=>{
+ const f=fixture(()=>({rows:[{account_id:'acct_user_1',currency:'USD',status:'ACTIVE',status_version:'1',balance_minor:'not-an-integer',created_at:'2026-12-01T00:00:00.000Z',updated_at:'2026-12-01T00:00:00.000Z'}],rowCount:1}))
+ await expect(listOwnedWalletsPostgres(f.pool,'user_1')).rejects.toThrow('WALLET_READ_RECORD_INVALID')
+})
