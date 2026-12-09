@@ -44,6 +44,7 @@ describe('W07 wallet status audit orchestration', () => {
         action: 'wallet.account_status.changed',
         targetType: 'WalletAccount',
         targetId: input.accountId,
+        occurredAt: '2026-12-09T10:00:00.000Z',
         replayed: false,
       }, { status: 201 })
     })
@@ -98,6 +99,7 @@ describe('W07 wallet status audit orchestration', () => {
         action: 'wallet.account_status.changed',
         targetType: 'WalletAccount',
         targetId: input.accountId,
+        occurredAt: '2026-12-09T10:00:00.000Z',
       }, { status: 200 })
     })
     const env = { W06_GOVERNANCE: { fetch } as unknown as Fetcher }
