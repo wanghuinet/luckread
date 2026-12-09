@@ -177,3 +177,38 @@ describe('W07 compensating ledger reversal rejection paths',()=>{
   expect(calls).toHaveLength(3)
  })
 })
+
+
+ it('rejects a missing original transaction without attempting a reversal lookup',async()=>{
+  const calls:string[]=[]
+  const pool={query:async<Row extends Record<string,unknown>=Record<string,unknown>>(sql:string)=>{
+   calls.push(sql)
+   return {rows:[],rowCount:0} as unknown as {rows:Row[];rowCount:number}
+  }} as unknown as W07WebhookPostgresPool
+  await expect(reversePostedLedgerTransaction(pool,'ltx_missing_001','ltx_reverse_004','a'.repeat(64),'2026-12-09T00:00:00.000Z'))
+   .rejects.toThrow('LEDGER_REVERSAL_ORIGINAL_NOT_POSTED')
+  expect(calls).toHaveLength(1)
+ })
+ it('returns ALREADY_POSTED for the exact existing reversal request',async()=>{
+  const calls:string[]=[]
+  const pool={query:async<Row extends Record<string,unknown>=Record<string,unknown>>(sql:string)=>{
+   calls.push(sql)
+   if(sql.startsWith('SELECT transaction_type'))return {rows:[{transaction_type:'SALE',source_type:'ORDER',source_id:'order_4',currency:'USD',status:'POSTED'}] as unknown as Row[],rowCount:1}
+   if(sql.startsWith('SELECT transaction_id,request_hash,status FROM ledger_transactions WHERE reversal_of'))
+    return {rows:[{transaction_id:'ltx_reverse_005',request_hash:'b'.repeat(64),status:'POSTED'}] as unknown as Row[],rowCount:1}
+   return {rows:[],rowCount:0} as unknown as {rows:Row[];rowCount:number}
+  }} as unknown as W07WebhookPostgresPool
+  await expect(reversePostedLedgerTransaction(pool,'ltx_original_005','ltx_reverse_005','b'.repeat(64),'2026-12-09T00:00:00.000Z'))
+   .resolves.toEqual({outcome:'ALREADY_POSTED',transactionId:'ltx_reverse_005'})
+  expect(calls).toHaveLength(2)
+ })
+ it('returns IDEMPOTENCY_CONFLICT for a different reversal request against the same original',async()=>{
+  const pool={query:async<Row extends Record<string,unknown>=Record<string,unknown>>(sql:string)=>{
+   if(sql.startsWith('SELECT transaction_type'))return {rows:[{transaction_type:'SALE',source_type:'ORDER',source_id:'order_5',currency:'USD',status:'POSTED'}] as unknown as Row[],rowCount:1}
+   if(sql.startsWith('SELECT transaction_id,request_hash,status FROM ledger_transactions WHERE reversal_of'))
+    return {rows:[{transaction_id:'ltx_reverse_006',request_hash:'c'.repeat(64),status:'POSTED'}] as unknown as Row[],rowCount:1}
+   return {rows:[],rowCount:0} as unknown as {rows:Row[];rowCount:number}
+  }} as unknown as W07WebhookPostgresPool
+  await expect(reversePostedLedgerTransaction(pool,'ltx_original_006','ltx_reverse_other','d'.repeat(64),'2026-12-09T00:00:00.000Z'))
+   .resolves.toEqual({outcome:'IDEMPOTENCY_CONFLICT',transactionId:'ltx_reverse_006'})
+ })
