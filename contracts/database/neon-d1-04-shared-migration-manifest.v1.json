@@ -210,26 +210,6 @@
         "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
       ],
       "scope": "Replace the existing W07-owned market admission guard to admit PAID_ARTICLE only with DIGITAL_GOODS qualification and current W06-approved INITIAL policy receipts; no new tables, triggers, indexes or cross-domain references."
-    },
-    {
-      "migrationId": "d1-04-w07-ledger-foundation-v1",
-      "order": 1100,
-      "ownerWorker": "W07",
-      "logicalOwnerWorker": "W07",
-      "kind": "POSTGRESQL_SQL",
-      "artifactPaths": [
-        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql"
-      ],
-      "dependsOn": [
-        "d1-04-w07-paid-article-market-admission-v1"
-      ],
-      "schemaContract": "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
-      "sourceMigrations": [],
-      "sourceContracts": [
-        "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md",
-        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json"
-      ],
-      "scope": "PAY-006 immutable double-entry ledger foundation, wallet account identity and rebuildable balance projection; candidate only pending registry and PostgreSQL 18 rehearsal."
     }
   ],
   "sourceMigrationCount": 7,
