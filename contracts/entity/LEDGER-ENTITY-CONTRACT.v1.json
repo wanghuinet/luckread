@@ -41,13 +41,21 @@
         {
           "fieldId": "ENT-WALLET-ACCOUNT-F-OWNER-TYPE",
           "name": "ownerType",
-          "type": "text",
+          "type": "enum",
           "nullable": false,
           "required": true,
           "lifecycle": "controlled",
           "classification": "FINANCIAL_RELATION",
           "apiExposure": "NONE",
-          "status": "CONTRACTED_NOT_VERIFIED"
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "PLATFORM",
+            "CREATOR",
+            "ORGANIZATION",
+            "MCN",
+            "USER",
+            "PROVIDER"
+          ]
         },
         {
           "fieldId": "ENT-WALLET-ACCOUNT-F-OWNER-ID",
@@ -85,24 +93,34 @@
         {
           "fieldId": "ENT-WALLET-ACCOUNT-F-NORMAL-BALANCE",
           "name": "normalBalance",
-          "type": "integer",
+          "type": "enum",
           "nullable": false,
           "required": true,
           "lifecycle": "controlled",
           "classification": "FINANCIAL_METADATA",
           "apiExposure": "NONE",
-          "status": "CONTRACTED_NOT_VERIFIED"
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "DEBIT",
+            "CREDIT"
+          ]
         },
         {
           "fieldId": "ENT-WALLET-ACCOUNT-F-STATUS",
           "name": "status",
-          "type": "text",
+          "type": "enum",
           "nullable": false,
           "required": true,
           "lifecycle": "controlled",
           "classification": "FINANCIAL_METADATA",
           "apiExposure": "NONE",
-          "status": "CONTRACTED_NOT_VERIFIED"
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "ACTIVE",
+            "FROZEN",
+            "SUSPENDED",
+            "CLOSED"
+          ]
         },
         {
           "fieldId": "ENT-WALLET-ACCOUNT-F-CREATED-AT",
@@ -215,13 +233,18 @@
         {
           "fieldId": "ENT-LEDGER-TRANSACTION-F-STATUS",
           "name": "status",
-          "type": "text",
+          "type": "enum",
           "nullable": false,
           "required": true,
           "lifecycle": "controlled",
           "classification": "FINANCIAL_METADATA",
           "apiExposure": "NONE",
-          "status": "CONTRACTED_NOT_VERIFIED"
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "POSTING",
+            "POSTED",
+            "REJECTED"
+          ]
         },
         {
           "fieldId": "ENT-LEDGER-TRANSACTION-F-OCCURRED-AT",
@@ -312,13 +335,17 @@
         {
           "fieldId": "ENT-LEDGER-ENTRY-F-DIRECTION",
           "name": "direction",
-          "type": "text",
+          "type": "enum",
           "nullable": false,
           "required": true,
           "lifecycle": "immutable",
           "classification": "FINANCIAL_METADATA",
           "apiExposure": "NONE",
-          "status": "CONTRACTED_NOT_VERIFIED"
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "allowedValues": [
+            "DEBIT",
+            "CREDIT"
+          ]
         },
         {
           "fieldId": "ENT-LEDGER-ENTRY-F-AMOUNT-MINOR",
