@@ -160,6 +160,80 @@ export async function createWalletAccount(
   } finally { client.release() }
 }
 
+export type WalletAccountStatus = 'ACTIVE' | 'FROZEN' | 'SUSPENDED' | 'CLOSED'
+export type WalletAccountStatusChangeInput = Readonly<{
+  accountId: string
+  expectedStatus: WalletAccountStatus
+  expectedVersion: number
+  nextStatus: WalletAccountStatus
+  reasonCode: string
+  auditReference: string
+}>
+export type WalletAccountStatusChangeResult =
+  | Readonly<{ outcome:'UPDATED' | 'ALREADY_APPLIED'; accountId:string; status:WalletAccountStatus; version:number }>
+  | Readonly<{ outcome:'ACCOUNT_NOT_FOUND'; accountId:string }>
+  | Readonly<{ outcome:'STATE_CONFLICT'; accountId:string; currentStatus:WalletAccountStatus; currentVersion:number }>
+
+const walletStatusTransitions: Readonly<Record<WalletAccountStatus, readonly WalletAccountStatus[]>> = {
+  ACTIVE:['FROZEN','SUSPENDED','CLOSED'],
+  FROZEN:['ACTIVE','SUSPENDED','CLOSED'],
+  SUSPENDED:['ACTIVE','CLOSED'],
+  CLOSED:[],
+}
+
+/**
+ * Changes only the controlled wallet-account state. The caller must first obtain
+ * a durable W06 audit receipt; its reference and reason code are persisted here.
+ * Posted ledger facts and balance projections are never modified by this operation.
+ */
+export async function changeWalletAccountStatus(
+  pool: W07WebhookPostgresPool, input: WalletAccountStatusChangeInput,
+): Promise<WalletAccountStatusChangeResult> {
+  const statuses: readonly string[] = ['ACTIVE','FROZEN','SUSPENDED','CLOSED']
+  if (!validText(input.accountId,128) || !statuses.includes(input.expectedStatus) ||
+      !statuses.includes(input.nextStatus) || !Number.isSafeInteger(input.expectedVersion) ||
+      input.expectedVersion < 1 || !validText(input.reasonCode,64) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(input.auditReference)) {
+    throw new TypeError('WALLET_ACCOUNT_STATUS_INPUT_INVALID')
+  }
+  if (input.expectedStatus === input.nextStatus ||
+      !walletStatusTransitions[input.expectedStatus].includes(input.nextStatus)) {
+    throw new TypeError('WALLET_ACCOUNT_STATUS_TRANSITION_INVALID')
+  }
+  const client=await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const selected=await client.query<{status:WalletAccountStatus;status_version:number;last_status_audit_ref:string|null}>(
+      'SELECT status,status_version,last_status_audit_ref FROM wallet_accounts WHERE account_id=$1 FOR UPDATE',
+      [input.accountId],
+    )
+    const current=selected.rows[0]
+    if(!current){
+      await client.query('ROLLBACK')
+      return {outcome:'ACCOUNT_NOT_FOUND',accountId:input.accountId}
+    }
+    if(current.status===input.nextStatus && current.last_status_audit_ref===input.auditReference &&
+       current.status_version===input.expectedVersion+1){
+      await client.query('COMMIT')
+      return {outcome:'ALREADY_APPLIED',accountId:input.accountId,status:current.status,version:current.status_version}
+    }
+    if(current.status!==input.expectedStatus || current.status_version!==input.expectedVersion){
+      await client.query('ROLLBACK')
+      return {outcome:'STATE_CONFLICT',accountId:input.accountId,currentStatus:current.status,currentVersion:current.status_version}
+    }
+    const updated=await client.query<{status:WalletAccountStatus;status_version:number}>(
+      'UPDATE wallet_accounts SET status=$2,status_version=status_version+1,last_status_audit_ref=$3,updated_at=GREATEST(clock_timestamp(),updated_at+interval \'1 microsecond\') WHERE account_id=$1 AND status=$4 AND status_version=$5 RETURNING status,status_version',
+      [input.accountId,input.nextStatus,input.auditReference,input.expectedStatus,input.expectedVersion],
+    )
+    if(updated.rows.length!==1) throw new Error('WALLET_ACCOUNT_STATUS_COMPARE_AND_SET_FAILED')
+    await client.query('COMMIT')
+    return {outcome:'UPDATED',accountId:input.accountId,status:updated.rows[0].status,version:updated.rows[0].status_version}
+  } catch(error) {
+    try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
+    throw error
+  } finally { client.release() }
+}
+
 export type WalletBalanceProjectionResult =
   | Readonly<{ outcome:'REBUILT'; accountId:string; currency:string; debitTotalMinor:string; creditTotalMinor:string; balanceMinor:string; version:string }>
   | Readonly<{ outcome:'ACCOUNT_NOT_FOUND'; accountId:string }>
