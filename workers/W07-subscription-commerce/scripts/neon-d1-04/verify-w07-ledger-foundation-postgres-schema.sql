@@ -106,8 +106,17 @@ END $$;
 -- Hold reserve/release and atomic capture are exercised against the same candidate schema.
 INSERT INTO wallet_accounts(account_id,owner_type,owner_id,account_code,currency,normal_balance,status,created_at,updated_at)
 VALUES ('pay006_test_hold','CREATOR','phase7-test','HOLD_SOURCE','USD','CREDIT','ACTIVE',now(),now());
+INSERT INTO ledger_transactions(transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at)
+VALUES ('pay006_tx_fund_hold','TEST_FUNDING','TEST','hold_fixture','pay006-fund-hold',repeat('6',64),'USD','POSTING',now(),now());
+INSERT INTO ledger_entries(entry_id,transaction_id,sequence_no,account_id,direction,amount_minor,currency,source_type,source_id,created_at)
+VALUES
+ ('pay006_fund_debit','pay006_tx_fund_hold',1,'pay006_test_debit','DEBIT',1000,'USD','TEST','hold_fixture',now()),
+ ('pay006_fund_credit','pay006_tx_fund_hold',2,'pay006_test_hold','CREDIT',1000,'USD','TEST','hold_fixture',now());
+UPDATE wallet_balance_projections SET debit_total_minor=debit_total_minor+1000,balance_minor=balance_minor+1000,version=version+1,rebuilt_at=clock_timestamp()
+WHERE account_id='pay006_test_debit';
 INSERT INTO wallet_balance_projections(account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at)
 VALUES ('pay006_test_hold','USD',0,1000,1000,1,clock_timestamp());
+UPDATE ledger_transactions SET status='POSTED',posted_at=clock_timestamp() WHERE transaction_id='pay006_tx_fund_hold';
 
 INSERT INTO wallet_holds(hold_id,account_id,source_type,source_id,idempotency_key,request_hash,amount_minor,currency,reason_code,status,status_version,created_at,updated_at)
 VALUES ('pay006_hold_release','pay006_test_hold','PAYOUT','payout_release','pay006-hold-release',repeat('d',64),100,'USD','PAYOUT_REVIEW','HELD',1,now(),now());
@@ -178,7 +187,7 @@ END $$;
 DO $$
 BEGIN
  IF (SELECT COUNT(*) FROM wallet_accounts WHERE account_id LIKE 'pay006_test_%')<>3 THEN RAISE EXCEPTION 'wallet account fixture missing'; END IF;
- IF (SELECT COUNT(*) FROM ledger_entries WHERE transaction_id LIKE 'pay006_tx_%')<>8 THEN RAISE EXCEPTION 'ledger entries fixture missing'; END IF;
+ IF (SELECT COUNT(*) FROM ledger_entries WHERE transaction_id LIKE 'pay006_tx_%')<>10 THEN RAISE EXCEPTION 'ledger entries fixture missing'; END IF;
  IF (SELECT COUNT(*) FROM pg_constraint WHERE conrelid IN ('wallet_accounts'::regclass,'ledger_transactions'::regclass,'ledger_entries'::regclass,'wallet_balance_projections'::regclass,'wallet_holds'::regclass) AND contype='f')<>0 THEN
    RAISE EXCEPTION 'D1-04 ledger candidate unexpectedly introduced foreign keys';
  END IF;
