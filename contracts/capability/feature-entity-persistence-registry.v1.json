@@ -155,6 +155,26 @@
         "contracts/persistence/ORDER-D1-04-persistence.v1.json",
         "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md"
       ]
+    },
+    {
+      "featureId": "PAY-006",
+      "domainId": "D1-04",
+      "entityIds": [
+        "ENT-WALLET-ACCOUNT",
+        "ENT-LEDGER-TRANSACTION",
+        "ENT-LEDGER-ENTRY",
+        "ENT-WALLET-BALANCE-PROJECTION"
+      ],
+      "persistenceMode": "MIXED",
+      "owner": "D1-04",
+      "status": "BLOCKED",
+      "evidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/LEDGER-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql"
+      ]
     }
   ]
 }
