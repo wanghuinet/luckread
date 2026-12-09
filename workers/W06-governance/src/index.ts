@@ -1386,12 +1386,13 @@ async function persistIdempotentWalletAccountStatusAudit(env: Env, event: AuditE
     store = getW06AuditEventStore(env)
     const existing = await findAuditEvent(store, event.eventId)
     if (existing) {
-      if (existing.reason !== event.reason || !matchesImmutableAuditEvent(existing, { ...event, occurredAt: existing.occurredAt })) {
+      if (existing.reason !== event.reason ||
+          !matchesImmutableAuditEvent(existing, { ...event, occurredAt: existing.occurredAt })) {
         return json({ error: 'AUDIT_EVENT_CONFLICT' }, 409)
       }
       return json({
         eventId: event.eventId, action: event.action, targetType: event.targetType,
-        targetId: event.targetId, occurredAt: raced.occurredAt, replayed: true,
+        targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
       }, 200)
     }
   } catch {
@@ -1406,10 +1407,11 @@ async function persistIdempotentWalletAccountStatusAudit(env: Env, event: AuditE
   } catch {
     try {
       const raced = await findAuditEvent(store, event.eventId)
-      if (raced && matchesImmutableAuditEvent(raced, { ...event, occurredAt: raced.occurredAt })) {
+      if (raced && raced.reason === event.reason &&
+          matchesImmutableAuditEvent(raced, { ...event, occurredAt: raced.occurredAt })) {
         return json({
           eventId: event.eventId, action: event.action, targetType: event.targetType,
-          targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
+          targetId: event.targetId, occurredAt: raced.occurredAt, replayed: true,
         }, 200)
       }
     } catch {
