@@ -1,4 +1,4 @@
-import type { W07WebhookPostgresPool, W07WebhookPostgresClient } from './payment-webhook-database-postgres.js'
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import {
   postBalancedLedgerTransaction,
   validateLedgerPosting,
@@ -54,9 +54,18 @@ export async function createWalletHold(pool:W07WebhookPostgresPool,input:WalletH
   if(available<BigInt(input.amountMinor)){
    await client.query('ROLLBACK');return {outcome:'INSUFFICIENT_AVAILABLE_BALANCE',holdId:input.holdId,availableMinor:available.toString()}
   }
-  await client.query(
-   "INSERT INTO wallet_holds(hold_id,account_id,source_type,source_id,idempotency_key,request_hash,amount_minor,currency,reason_code,status,status_version,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'HELD',1,now(),now())",
+  const inserted=await client.query<{hold_id:string}>(
+   "INSERT INTO wallet_holds(hold_id,account_id,source_type,source_id,idempotency_key,request_hash,amount_minor,currency,reason_code,status,status_version,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'HELD',1,now(),now()) ON CONFLICT(idempotency_key) DO NOTHING RETURNING hold_id",
    [input.holdId,input.accountId,input.sourceType,input.sourceId,input.idempotencyKey,input.requestHash,input.amountMinor,input.currency,input.reasonCode])
+  if(inserted.rows.length!==1){
+   const raced=await client.query<{hold_id:string;request_hash:string;amount_minor:string;currency:string;status:string}>(
+    'SELECT hold_id,request_hash,amount_minor::text,currency,status FROM wallet_holds WHERE idempotency_key=$1 FOR UPDATE',[input.idempotencyKey])
+   const found=raced.rows[0]
+   await client.query('ROLLBACK')
+   if(found&&found.hold_id===input.holdId&&found.request_hash===input.requestHash&&found.amount_minor===String(input.amountMinor)&&found.currency===input.currency&&found.status==='HELD')
+    return {outcome:'ALREADY_HELD',holdId:found.hold_id,amountMinor:found.amount_minor,currency:found.currency}
+   return {outcome:'IDEMPOTENCY_CONFLICT',holdId:found?.hold_id??input.holdId}
+  }
   await client.query('COMMIT')
   return {outcome:'HELD',holdId:input.holdId,amountMinor:String(input.amountMinor),currency:input.currency}
  }catch(error){try{await client.query('ROLLBACK')}catch{}throw error}finally{client.release()}
@@ -168,11 +177,22 @@ export async function reversePostedLedgerTransaction(
  const entries=await pool.query<{account_id:string;direction:LedgerDirection;amount_minor:string}>(
   'SELECT account_id,direction,amount_minor::text FROM ledger_entries WHERE transaction_id=$1 ORDER BY sequence_no',[originalTransactionId])
  if(entries.rows.length<2)throw new Error('LEDGER_REVERSAL_ORIGINAL_ENTRIES_MISSING')
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(originalTransactionId))
+ const reversalKey='reversal:'+Array.from(new Uint8Array(digest)).map(v=>v.toString(16).padStart(2,'0')).join('')
  const input:LedgerPostingInput={
   transactionId:reversalTransactionId,transactionType:'REVERSAL',sourceType:'LEDGER_TRANSACTION',
-  sourceId:originalTransactionId,idempotencyKey:'reversal:'+originalTransactionId,
+  sourceId:originalTransactionId,idempotencyKey:reversalKey,
   requestHash,currency:txn.currency,occurredAt,reversalOfTransactionId:originalTransactionId,
   lines:entries.rows.map(row=>({accountId:row.account_id,direction:row.direction==='DEBIT'?'CREDIT':'DEBIT',amountMinor:Number(row.amount_minor)})),
  }
- return postBalancedLedgerTransaction(pool,input)
+ try{return await postBalancedLedgerTransaction(pool,input)}
+ catch(error){
+  const raced=await pool.query<{transaction_id:string;request_hash:string;status:string}>(
+   'SELECT transaction_id,request_hash,status FROM ledger_transactions WHERE reversal_of_transaction_id=$1',[originalTransactionId])
+  const winner=raced.rows[0]
+  if(winner&&winner.transaction_id===reversalTransactionId&&winner.request_hash===requestHash&&winner.status==='POSTED')
+   return {outcome:'ALREADY_POSTED',transactionId:reversalTransactionId}
+  if(winner)return {outcome:'IDEMPOTENCY_CONFLICT',transactionId:winner.transaction_id}
+  throw error
+ }
 }
