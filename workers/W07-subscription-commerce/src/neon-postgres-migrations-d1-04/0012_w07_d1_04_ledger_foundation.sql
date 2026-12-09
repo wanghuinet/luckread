@@ -89,7 +89,7 @@ BEGIN
           AND (a.status='ACTIVE' OR EXISTS (
             SELECT 1 FROM public.ledger_transactions reversal
             WHERE reversal.transaction_id=NEW.transaction_id
-              AND reversal.reversal_of_transaction_id IS NOT NULL
+              AND reversal.transaction_type='REVERSAL'
           ))
       ) THEN
         RAISE EXCEPTION 'ledger entry requires active account unless it is an exact compensating reversal' USING ERRCODE='23514';
