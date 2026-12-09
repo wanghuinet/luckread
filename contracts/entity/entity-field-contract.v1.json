@@ -4951,7 +4951,7 @@
         {
           "fieldId": "ENT-WALLET-HOLD-F-AMOUNT-MINOR",
           "name": "amountMinor",
-          "type": "integer",
+          "type": "bigint",
           "nullable": false,
           "required": true,
           "unique": false,
@@ -5008,7 +5008,7 @@
         {
           "fieldId": "ENT-WALLET-HOLD-F-STATUS-VERSION",
           "name": "statusVersion",
-          "type": "integer",
+          "type": "bigint",
           "nullable": false,
           "required": true,
           "unique": false,
