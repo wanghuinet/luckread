@@ -1391,7 +1391,7 @@ async function persistIdempotentWalletAccountStatusAudit(env: Env, event: AuditE
       }
       return json({
         eventId: event.eventId, action: event.action, targetType: event.targetType,
-        targetId: event.targetId, occurredAt: existing.occurredAt, replayed: true,
+        targetId: event.targetId, occurredAt: raced.occurredAt, replayed: true,
       }, 200)
     }
   } catch {
