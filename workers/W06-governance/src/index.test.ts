@@ -1587,7 +1587,7 @@ describe('W06 dedicated wallet account status audit', () => {
     )
     expect(first.status).toBe(201)
     expect(retry.status).toBe(200)
-    expect(await retry.json()).toMatchObject({ eventId: walletAuditInput.eventId, replayed: true })
+    expect(await retry.json()).toMatchObject({ eventId: walletAuditInput.eventId, occurredAt: expect.any(String), replayed: true })
     expect(conflict.status).toBe(409)
     expect(rows.size).toBe(1)
     expect(append).toHaveBeenCalledOnce()
