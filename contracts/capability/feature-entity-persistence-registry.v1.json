@@ -163,7 +163,8 @@
         "ENT-WALLET-ACCOUNT",
         "ENT-LEDGER-TRANSACTION",
         "ENT-LEDGER-ENTRY",
-        "ENT-WALLET-BALANCE-PROJECTION"
+        "ENT-WALLET-BALANCE-PROJECTION",
+        "ENT-WALLET-HOLD"
       ],
       "persistenceMode": "MIXED",
       "owner": "D1-04",
@@ -173,7 +174,9 @@
         "contracts/persistence/LEDGER-D1-04-persistence.v1.json",
         "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
         "workers/W07-subscription-commerce/src/ledger-posting-postgres.ts",
-        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql"
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0012_w07_d1_04_ledger_foundation.sql",
+        "contracts/entity/entity-field-contract.v1.json",
+        "contracts/entity/entity-implementation-evidence.v1.json"
       ]
     }
   ]
