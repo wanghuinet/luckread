@@ -1526,7 +1526,7 @@ export default {
       if (marketEligibilityResponse) return marketEligibilityResponse
       const couponManagementResponse = await handleCouponManagementRequest(request, principal, runtimeEnv)
       if (couponManagementResponse) return couponManagementResponse
-      if (new URL(request.url).pathname.startsWith('/wallets/')) {
+      if (new URL(request.url).pathname === '/wallets' || new URL(request.url).pathname.startsWith('/wallets/')) {
         await enforceRateLimit(request, runtimeEnv, 'read')
         requireTransport(request, 'W01')
         const walletPrincipal = requirePrincipal(request)
