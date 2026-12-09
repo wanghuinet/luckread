@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createWalletAccount, postBalancedLedgerTransaction, rebuildWalletBalanceProjection, validateLedgerPosting, type LedgerPostingInput } from './ledger-posting-postgres.js'
+import { changeWalletAccountStatus, createWalletAccount, postBalancedLedgerTransaction, rebuildWalletBalanceProjection, validateLedgerPosting, type LedgerPostingInput } from './ledger-posting-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 
 const input: LedgerPostingInput = {
@@ -146,5 +146,63 @@ describe('W07 wallet account and balance projection lifecycle', () => {
     })
     expect(calls.some(sql=>sql.includes("t.status='POSTED'"))).toBe(true)
     expect(calls.at(-1)).toBe('COMMIT')
+  })
+})
+
+
+describe('W07 audited wallet account status lifecycle', () => {
+  const request = {
+    accountId:'acct_creator_001',expectedStatus:'ACTIVE' as const,expectedVersion:1,
+    nextStatus:'FROZEN' as const,reasonCode:'RISK_REVIEW',auditReference:'evt_wallet_frozen_001',
+  }
+
+  function statusPool(options:{row?:{status:'ACTIVE'|'FROZEN'|'SUSPENDED'|'CLOSED';status_version:number;last_status_audit_ref:string|null};failUpdate?:boolean}={}){
+    const calls:Array<{sql:string;values?:unknown[]}>=[]
+    const client={
+      async query<Row extends Record<string,unknown> = Record<string,unknown>>(sql:string,values?:unknown[]){
+        calls.push({sql,values})
+        if(sql.startsWith('SELECT status,status_version,last_status_audit_ref')){
+          return {rows:options.row?[options.row] as unknown as Row[]:[],rowCount:options.row?1:0}
+        }
+        if(sql.startsWith('UPDATE wallet_accounts')){
+          if(options.failUpdate) return {rows:[] as Row[],rowCount:0}
+          return {rows:[{status:'FROZEN',status_version:2}] as unknown as Row[],rowCount:1}
+        }
+        return {rows:[] as Row[],rowCount:1}
+      },
+      release:vi.fn(),
+    }
+    return {pool:{connect:async()=>client} as unknown as W07WebhookPostgresPool,calls,client}
+  }
+
+  it('applies a versioned status change only after receiving an audit reference',async()=>{
+    const f=statusPool({row:{status:'ACTIVE',status_version:1,last_status_audit_ref:null}})
+    await expect(changeWalletAccountStatus(f.pool,request)).resolves.toEqual({
+      outcome:'UPDATED',accountId:request.accountId,status:'FROZEN',version:2,
+    })
+    expect(f.calls.some(x=>x.sql.startsWith('UPDATE wallet_accounts') && x.values?.[2]===request.auditReference)).toBe(true)
+    expect(f.calls.at(-1)?.sql).toBe('COMMIT')
+  })
+
+  it('returns ALREADY_APPLIED for an exact retry with the same audit receipt',async()=>{
+    const f=statusPool({row:{status:'FROZEN',status_version:2,last_status_audit_ref:request.auditReference}})
+    await expect(changeWalletAccountStatus(f.pool,request)).resolves.toEqual({
+      outcome:'ALREADY_APPLIED',accountId:request.accountId,status:'FROZEN',version:2,
+    })
+    expect(f.calls.some(x=>x.sql.startsWith('UPDATE wallet_accounts'))).toBe(false)
+  })
+
+  it('fails closed on stale versions and terminal CLOSED accounts',async()=>{
+    const stale=statusPool({row:{status:'SUSPENDED',status_version:3,last_status_audit_ref:'evt_other'}})
+    await expect(changeWalletAccountStatus(stale.pool,request)).resolves.toMatchObject({outcome:'STATE_CONFLICT',currentVersion:3})
+    const closed=statusPool({row:{status:'CLOSED',status_version:4,last_status_audit_ref:'evt_closed'}})
+    await expect(changeWalletAccountStatus(closed.pool,{...request,expectedStatus:'CLOSED',expectedVersion:4,nextStatus:'ACTIVE'})).rejects.toThrow('WALLET_ACCOUNT_STATUS_TRANSITION_INVALID')
+  })
+
+  it('rejects transitions without reason/audit evidence and rolls back CAS failures',async()=>{
+    const f=statusPool({row:{status:'ACTIVE',status_version:1,last_status_audit_ref:null},failUpdate:true})
+    await expect(changeWalletAccountStatus(f.pool,{...request,auditReference:''})).rejects.toThrow('WALLET_ACCOUNT_STATUS_INPUT_INVALID')
+    await expect(changeWalletAccountStatus(f.pool,request)).rejects.toThrow('WALLET_ACCOUNT_STATUS_COMPARE_AND_SET_FAILED')
+    expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
   })
 })
