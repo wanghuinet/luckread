@@ -123,6 +123,28 @@
           ]
         },
         {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-STATUS-VERSION",
+          "name": "statusVersion",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-WALLET-ACCOUNT-F-LAST-STATUS-AUDIT-REF",
+          "name": "lastStatusAuditRef",
+          "type": "text",
+          "nullable": true,
+          "required": false,
+          "lifecycle": "controlled",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
           "fieldId": "ENT-WALLET-ACCOUNT-F-CREATED-AT",
           "name": "createdAt",
           "type": "datetime",
@@ -496,7 +518,8 @@
     "Each posted transaction has a single currency and equal debit/credit totals.",
     "Wallet balance is a rebuildable projection, not independent authority.",
     "All monetary values are integer minor units.",
-    "No direct client or Payload Core database access; W01 is the public API boundary."
+    "No direct client or Payload Core database access; W01 is the public API boundary.",
+    "Wallet account status transitions require a monotonic statusVersion and a durable W06 audit reference; CLOSED is terminal."
   ],
   "persistenceRef": "contracts/persistence/LEDGER-D1-04-persistence.v1.json"
 }
