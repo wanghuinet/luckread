@@ -315,9 +315,9 @@ export async function authorizePaymentReadPermission(
 
 /** W08 grants wallet reads only for the exact wallet owned by the authenticated principal. */
 export async function authorizeWalletReadPermission(
-  request: Request, principal: ContentPrincipal, walletId: string,
+  request: Request, principal: ContentPrincipal, walletId?: string,
 ): Promise<Response | null> {
-  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(walletId)) {
+  if (walletId !== undefined && !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(walletId)) {
     return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Wallet not found')
   }
   const headers = new Headers(request.headers)
@@ -328,7 +328,7 @@ export async function authorizeWalletReadPermission(
     method: 'POST', headers,
     body: JSON.stringify({
       action: 'wallet.read.own', resourceType: 'Wallet',
-      resourceAttributes: { id: walletId, ownerId: principal.userId },
+      resourceAttributes: walletId === undefined ? { ownerId: principal.userId } : { id: walletId, ownerId: principal.userId },
     }),
   })
   const response = await callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')

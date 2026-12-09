@@ -2285,6 +2285,19 @@
       "stateMachine": "none"
     },
     {
+      "operationId": "listOwnWallets",
+      "auth": {
+        "mode": "permission"
+      },
+      "permissions": [
+        "wallet.read.own"
+      ],
+      "auditRequired": false,
+      "optimisticLockRequired": false,
+      "idempotencyRequired": false,
+      "stateMachine": "none"
+    },
+    {
       "operationId": "listOwnWalletTransactions",
       "auth": {
         "mode": "permission"

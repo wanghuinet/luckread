@@ -3066,6 +3066,47 @@ paths:
         '4XX': { $ref: '#/components/responses/ClientError' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
+  /wallets:
+    get:
+      tags: [Commerce]
+      summary: List wallets owned by the current principal
+      operationId: listOwnWallets
+      responses:
+        '200':
+          description: USER wallets owned by the authenticated principal.
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [data, requestId]
+                properties:
+                  data:
+                    type: object
+                    additionalProperties: false
+                    required: [wallets]
+                    properties:
+                      wallets:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [walletId, currency, status, balanceMinor, version, createdAt, updatedAt]
+                          properties:
+                            walletId: { type: string }
+                            currency: { type: string, pattern: '^[A-Z]{3}$' }
+                            status: { type: string, enum: [ACTIVE, FROZEN, SUSPENDED, CLOSED] }
+                            balanceMinor: { type: string, pattern: '^-?\\d+$' }
+                            version: { type: integer, minimum: 1 }
+                            createdAt: { type: string, format: date-time }
+                            updatedAt: { type: string, format: date-time }
+                  requestId: { type: string }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
   /wallets/{walletId}:
     parameters:
       - name: walletId

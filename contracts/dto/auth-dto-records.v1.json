@@ -208,6 +208,15 @@
       "schemaRef": "#/paths/~1wallets~1{walletId}~1transactions/get/responses/200/content/application~1json/schema",
       "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
       "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
+    },
+    {
+      "dtoId": "DTO-PAY-006-WALLET-LIST-RESPONSE",
+      "kind": "response",
+      "featureId": "PAY-006",
+      "operationId": "listOwnWallets",
+      "schemaRef": "#/paths/~1wallets/get/responses/200/content/application~1json/schema",
+      "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
+      "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
     }
   ],
   "noBodyOperations": [

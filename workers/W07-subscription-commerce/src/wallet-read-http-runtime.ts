@@ -18,6 +18,18 @@ function decode(value:string|null):Cursor|null{
  }catch{throw new TypeError('WALLET_CURSOR_INVALID')}
 }
 
+/** List the authenticated user's USER wallets so clients can discover opaque wallet IDs. */
+export async function listOwnedWalletsPostgres(pool:W07WebhookPostgresPool,ownerId:string){
+ const result=await pool.query<WalletRow>(
+  "SELECT a.account_id,a.currency,a.status,a.status_version,p.balance_minor::text AS balance_minor,a.created_at,a.updated_at FROM wallet_accounts a INNER JOIN wallet_balance_projections p ON p.account_id=a.account_id WHERE a.owner_type='USER' AND a.owner_id=$1 ORDER BY a.currency ASC,a.account_id ASC",
+  [ownerId])
+ return result.rows.map(row=>{
+  const version=Number(row.status_version)
+  if(!Number.isSafeInteger(version)||version<1||!/^[A-Z]{3}$/.test(row.currency)||!['ACTIVE','FROZEN','SUSPENDED','CLOSED'].includes(row.status)||! /^-?\d+$/.test(row.balance_minor))throw new Error('WALLET_READ_RECORD_INVALID')
+  return {walletId:row.account_id,currency:row.currency,status:row.status,balanceMinor:row.balance_minor,version,createdAt:iso(row.created_at),updatedAt:iso(row.updated_at)}
+ })
+}
+
 /** Read only a USER wallet owned by the authenticated principal; walletId is never an ownership claim. */
 export async function getOwnedWalletPostgres(pool:W07WebhookPostgresPool,ownerId:string,walletId:string){
  const result=await pool.query<WalletRow>(
@@ -45,6 +57,15 @@ export async function listOwnedWalletTransactionsPostgres(pool:W07WebhookPostgre
 
 export async function handleWalletReadRequest(request:Request,ownerId:string,pool:W07WebhookPostgresPool):Promise<Response|null>{
  const pathname=new URL(request.url).pathname
+ if(pathname==='/wallets'){
+  if(request.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET'}})
+  try{
+   const wallets=await listOwnedWalletsPostgres(pool,ownerId)
+   return Response.json({data:{wallets},requestId:'req_'+crypto.randomUUID().replaceAll('-','')},{headers:{'cache-control':'no-store'}})
+  }catch{
+   return Response.json({error:{code:'SERVICE_UNAVAILABLE',message:'Wallet list unavailable',details:{}},requestId:'req_'+crypto.randomUUID().replaceAll('-','')},{status:503,headers:{'cache-control':'no-store'}})
+  }
+ }
  const match=/^\/wallets\/([A-Za-z0-9][A-Za-z0-9._:-]{0,127})(?:\/transactions)?$/.exec(pathname)
  if(!match)return null
  if(request.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET'}})

@@ -1,0 +1,16 @@
+import { authorizeWalletReadPermission, mapOrderAdapterError, orderAdapterError } from '../../../../commerce/w07-commerce-client.js'
+import { resolveCookieSubscriptionPrincipal, callW07Subscription, W07SubscriptionClientError } from '../../../../subscription/w07-subscription-client.js'
+import { W08CreatorClientError } from '../../../../auth/w08-creator-client.js'
+
+/** List only the authenticated user's wallets; W07 enforces ownership again in PostgreSQL. */
+export async function GET(request:Request):Promise<Response>{
+ try{
+  const principal=await resolveCookieSubscriptionPrincipal(request);if(principal instanceof Response)return principal
+  const denied=await authorizeWalletReadPermission(request,principal);if(denied)return denied
+  return await callW07Subscription({request,pathname:'/wallets',method:'GET',principal})
+ }catch(error){
+  if(error instanceof W07SubscriptionClientError)return orderAdapterError(error.status,error.code,error.message)
+  if(error instanceof W08CreatorClientError)return orderAdapterError(503,'AUTHORIZATION_UNAVAILABLE','Wallet authorization unavailable')
+  return mapOrderAdapterError(error)
+ }
+}
