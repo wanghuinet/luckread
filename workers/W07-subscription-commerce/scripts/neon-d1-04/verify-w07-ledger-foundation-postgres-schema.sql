@@ -65,7 +65,36 @@ BEGIN
  END;
 END $$;
 
-DO $$
+DO $
+BEGIN
+  UPDATE wallet_accounts
+    SET status='FROZEN',status_version=2,last_status_audit_ref='evt_pay006_freeze',updated_at=clock_timestamp()
+    WHERE account_id='pay006_test_credit' AND status='ACTIVE' AND status_version=1;
+  IF (SELECT status_version FROM wallet_accounts WHERE account_id='pay006_test_credit')<>2 THEN
+    RAISE EXCEPTION 'audited wallet freeze did not advance status version';
+  END IF;
+  UPDATE wallet_accounts
+    SET status='CLOSED',status_version=3,last_status_audit_ref='evt_pay006_close',updated_at=clock_timestamp()
+    WHERE account_id='pay006_test_credit' AND status='FROZEN' AND status_version=2;
+  BEGIN
+    UPDATE wallet_accounts
+      SET status='ACTIVE',status_version=4,last_status_audit_ref='evt_pay006_reopen',updated_at=clock_timestamp()
+      WHERE account_id='pay006_test_credit';
+    RAISE EXCEPTION 'closed wallet account unexpectedly reopened';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  IF (SELECT status FROM wallet_accounts WHERE account_id='pay006_test_credit')<>'CLOSED' THEN
+    RAISE EXCEPTION 'closed wallet status was not retained';
+  END IF;
+  BEGIN
+    UPDATE wallet_accounts SET status='FROZEN'
+      WHERE account_id='pay006_test_debit';
+    RAISE EXCEPTION 'wallet status mutation without version/audit unexpectedly succeeded';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+END $;
+
+DO $
 BEGIN
  IF (SELECT COUNT(*) FROM wallet_accounts WHERE account_id LIKE 'pay006_test_%')<>2 THEN RAISE EXCEPTION 'wallet account fixture missing'; END IF;
  IF (SELECT COUNT(*) FROM ledger_entries WHERE transaction_id LIKE 'pay006_tx_%')<>4 THEN RAISE EXCEPTION 'ledger entries fixture missing'; END IF;
