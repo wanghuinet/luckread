@@ -256,6 +256,62 @@
         "docs/318-PHASE5C-GIFT-MEMBERSHIP-IMPLEMENTATION-WORKPLAN-v1.0.md",
         "docs/316-PHASE5-RETENTION-PROMOTION-CONTRACT-v1.0.md"
       ]
+    },
+    {
+      "entityId": "ENT-WALLET-ACCOUNT",
+      "name": "WalletAccount",
+      "domainId": "D1-04",
+      "classification": "AUTHORITATIVE",
+      "status": "PROPOSED",
+      "implementationRef": "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/LEDGER-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md"
+      ]
+    },
+    {
+      "entityId": "ENT-LEDGER-TRANSACTION",
+      "name": "LedgerTransaction",
+      "domainId": "D1-04",
+      "classification": "AUTHORITATIVE",
+      "status": "PROPOSED",
+      "implementationRef": "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/LEDGER-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md"
+      ]
+    },
+    {
+      "entityId": "ENT-LEDGER-ENTRY",
+      "name": "LedgerEntry",
+      "domainId": "D1-04",
+      "classification": "AUTHORITATIVE",
+      "status": "PROPOSED",
+      "implementationRef": "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/LEDGER-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md"
+      ]
+    },
+    {
+      "entityId": "ENT-WALLET-BALANCE-PROJECTION",
+      "name": "WalletBalanceProjection",
+      "domainId": "D1-04",
+      "classification": "AUTHORITATIVE",
+      "status": "PROPOSED",
+      "implementationRef": "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/LEDGER-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/LEDGER-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-ledger-foundation-schema.v1.json",
+        "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md"
+      ]
     }
   ],
   "rules": {
