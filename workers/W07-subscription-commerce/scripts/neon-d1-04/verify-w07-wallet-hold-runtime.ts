@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
 import { captureWalletHold, createWalletHold, releaseWalletHold } from '../../src/wallet-holds-postgres.js'
+import { createWalletAccount, postBalancedLedgerTransaction } from '../../src/ledger-posting-postgres.js'
 import type { W07WebhookPostgresPool } from '../../src/payment-webhook-database-postgres.js'
 
 const connectionString = process.env.PGURL
@@ -14,15 +15,11 @@ const platformAccountId = `pay006_rt_platform_${suffix}`
 const sourceId = `pay006_rt_source_${suffix}`
 const now = new Date().toISOString()
 
-async function createAccount(accountId: string, ownerType: 'CREATOR' | 'PLATFORM', accountCode: string, balance: number) {
-  await pool.query(
-    'INSERT INTO wallet_accounts(account_id,owner_type,owner_id,account_code,currency,normal_balance,status,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,\'ACTIVE\',$7,$7)',
-    [accountId, ownerType, sourceId, accountCode, 'USD', 'CREDIT', now],
-  )
-  await pool.query(
-    'INSERT INTO wallet_balance_projections(account_id,currency,debit_total_minor,credit_total_minor,balance_minor,version,rebuilt_at) VALUES($1,\'USD\',0,$2,$2,1,clock_timestamp())',
-    [accountId, balance],
-  )
+async function createAccount(accountId: string, ownerType: 'CREATOR' | 'PLATFORM', accountCode: string, normalBalance: 'DEBIT' | 'CREDIT') {
+  const result = await createWalletAccount(pool as unknown as W07WebhookPostgresPool, {
+    accountId, ownerType, ownerId: sourceId, accountCode, currency: 'USD', normalBalance,
+  })
+  assert.equal(result.outcome, 'CREATED')
 }
 
 function makeHold(holdId: string, idempotencyKey: string, amountMinor: number, requestHash = 'a'.repeat(64)) {
@@ -33,8 +30,19 @@ function makeHold(holdId: string, idempotencyKey: string, amountMinor: number, r
 }
 
 async function main() {
-  await createAccount(creatorAccountId, 'CREATOR', 'CREATOR_PAYABLE', 1000)
-  await createAccount(platformAccountId, 'PLATFORM', 'PLATFORM_CLEARING', 0)
+  await createAccount(creatorAccountId, 'CREATOR', 'CREATOR_PAYABLE', 'CREDIT')
+  await createAccount(platformAccountId, 'PLATFORM', 'PLATFORM_CLEARING', 'DEBIT')
+  const opening = await postBalancedLedgerTransaction(pool as unknown as W07WebhookPostgresPool, {
+    transactionId: `ltx_opening_${suffix}`, transactionType: 'OPENING_BALANCE',
+    sourceType: 'PAY006_RUNTIME_REHEARSAL', sourceId,
+    idempotencyKey: `ledger-opening:${suffix}`, requestHash: '0'.repeat(64),
+    currency: 'USD', occurredAt: now,
+    lines: [
+      { accountId: platformAccountId, direction: 'DEBIT', amountMinor: 1000 },
+      { accountId: creatorAccountId, direction: 'CREDIT', amountMinor: 1000 },
+    ],
+  })
+  assert.equal(opening.outcome, 'POSTED')
 
   // Force both transactions to complete the initial empty idempotency lookup
   // before either can acquire the account/projection row lock.
