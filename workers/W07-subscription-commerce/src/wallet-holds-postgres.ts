@@ -183,36 +183,43 @@ export async function reversePostedLedgerTransaction(
  if(!validText(originalTransactionId,128)||!validText(reversalTransactionId,128)||! /^[0-9a-f]{64}$/.test(requestHash)||
   !Number.isFinite(Date.parse(occurredAt))||new Date(occurredAt).toISOString()!==occurredAt)
   throw new TypeError('LEDGER_REVERSAL_INPUT_INVALID')
- const original=await pool.query<{transaction_type:string;source_type:string;source_id:string;currency:string;status:string}>(
-  'SELECT transaction_type,source_type,source_id,currency,status FROM ledger_transactions WHERE transaction_id=$1',[originalTransactionId])
- const txn=original.rows[0]
- if(!txn||txn.status!=='POSTED')throw new Error('LEDGER_REVERSAL_ORIGINAL_NOT_POSTED')
- const prior=await pool.query<{transaction_id:string;request_hash:string;status:string}>(
-  'SELECT transaction_id,request_hash,status FROM ledger_transactions WHERE reversal_of_transaction_id=$1',[originalTransactionId])
- if(prior.rows[0]){
-  if(prior.rows[0].transaction_id===reversalTransactionId&&prior.rows[0].request_hash===requestHash&&prior.rows[0].status==='POSTED')
-   return {outcome:'ALREADY_POSTED',transactionId:reversalTransactionId}
-  return {outcome:'IDEMPOTENCY_CONFLICT',transactionId:prior.rows[0].transaction_id}
- }
- const entries=await pool.query<{account_id:string;direction:LedgerDirection;amount_minor:string}>(
-  'SELECT account_id,direction,amount_minor::text FROM ledger_entries WHERE transaction_id=$1 ORDER BY sequence_no',[originalTransactionId])
- if(entries.rows.length<2)throw new Error('LEDGER_REVERSAL_ORIGINAL_ENTRIES_MISSING')
- const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(originalTransactionId))
- const reversalKey='reversal:'+Array.from(new Uint8Array(digest)).map(v=>v.toString(16).padStart(2,'0')).join('')
- const input:LedgerPostingInput={
-  transactionId:reversalTransactionId,transactionType:'REVERSAL',sourceType:'LEDGER_TRANSACTION',
-  sourceId:originalTransactionId,idempotencyKey:reversalKey,
-  requestHash,currency:txn.currency,occurredAt,reversalOfTransactionId:originalTransactionId,
-  lines:entries.rows.map(row=>({accountId:row.account_id,direction:row.direction==='DEBIT'?'CREDIT':'DEBIT',amountMinor:Number(row.amount_minor)})),
- }
- try{return await postBalancedLedgerTransaction(pool,input)}
- catch(error){
-  const raced=await pool.query<{transaction_id:string;request_hash:string;status:string}>(
+
+ // Serialize every reversal attempt for one original fact before reading its lifecycle
+ // or checking for an existing reversal. A session advisory lock is held across the
+ // nested posting transaction, avoiding speculative-insert deadlocks on the partial
+ // unique reversal index while preserving the existing atomic ledger posting path.
+ const lockClient=await pool.connect()
+ let lockAcquired=false
+ try{
+  await lockClient.query('SELECT pg_advisory_lock(hashtextextended($1, 0))',[originalTransactionId])
+  lockAcquired=true
+  const original=await lockClient.query<{transaction_type:string;source_type:string;source_id:string;currency:string;status:string}>(
+   'SELECT transaction_type,source_type,source_id,currency,status FROM ledger_transactions WHERE transaction_id=$1',[originalTransactionId])
+  const txn=original.rows[0]
+  if(!txn||txn.status!=='POSTED')throw new Error('LEDGER_REVERSAL_ORIGINAL_NOT_POSTED')
+  const prior=await lockClient.query<{transaction_id:string;request_hash:string;status:string}>(
    'SELECT transaction_id,request_hash,status FROM ledger_transactions WHERE reversal_of_transaction_id=$1',[originalTransactionId])
-  const winner=raced.rows[0]
-  if(winner&&winner.transaction_id===reversalTransactionId&&winner.request_hash===requestHash&&winner.status==='POSTED')
-   return {outcome:'ALREADY_POSTED',transactionId:reversalTransactionId}
-  if(winner)return {outcome:'IDEMPOTENCY_CONFLICT',transactionId:winner.transaction_id}
-  throw error
+  if(prior.rows[0]){
+   if(prior.rows[0].transaction_id===reversalTransactionId&&prior.rows[0].request_hash===requestHash&&prior.rows[0].status==='POSTED')
+    return {outcome:'ALREADY_POSTED',transactionId:reversalTransactionId}
+   return {outcome:'IDEMPOTENCY_CONFLICT',transactionId:prior.rows[0].transaction_id}
+  }
+  const entries=await lockClient.query<{account_id:string;direction:LedgerDirection;amount_minor:string}>(
+   'SELECT account_id,direction,amount_minor::text FROM ledger_entries WHERE transaction_id=$1 ORDER BY sequence_no',[originalTransactionId])
+  if(entries.rows.length<2)throw new Error('LEDGER_REVERSAL_ORIGINAL_ENTRIES_MISSING')
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(originalTransactionId))
+  const reversalKey='reversal:'+Array.from(new Uint8Array(digest)).map(v=>v.toString(16).padStart(2,'0')).join('')
+  const input:LedgerPostingInput={
+   transactionId:reversalTransactionId,transactionType:'REVERSAL',sourceType:'LEDGER_TRANSACTION',
+   sourceId:originalTransactionId,idempotencyKey:reversalKey,
+   requestHash,currency:txn.currency,occurredAt,reversalOfTransactionId:originalTransactionId,
+   lines:entries.rows.map(row=>({accountId:row.account_id,direction:row.direction==='DEBIT'?'CREDIT':'DEBIT',amountMinor:Number(row.amount_minor)})),
+  }
+  return await postBalancedLedgerTransaction(pool,input)
+ }finally{
+  if(lockAcquired){
+   try{await lockClient.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))',[originalTransactionId])}
+   finally{lockClient.release()}
+  }else lockClient.release()
  }
 }
