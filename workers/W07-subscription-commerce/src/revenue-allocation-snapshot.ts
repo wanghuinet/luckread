@@ -152,8 +152,10 @@ export function validateRevenueAllocationSnapshot(
         !validText(participant.partyRef, 256) ||
         !validText(participant.shareType, 64) ||
         !validText(participant.basis, 512) ||
-        (validText(participant.shareRate, 128) ===
-          (isRecord(participant.fixedAmount) &&
+        (!validText(participant.shareRate, 128) && participant.fixedAmount === undefined) ||
+        (validText(participant.shareRate, 128) && participant.fixedAmount !== undefined) ||
+        (participant.fixedAmount !== undefined &&
+          !(isRecord(participant.fixedAmount) &&
             isMinorUnitString(participant.fixedAmount.amountMinor) &&
             participant.fixedAmount.currency === currency)) ||
         !isIsoTimestamp(participant.effectiveFrom) ||
