@@ -156,7 +156,11 @@ export function validateRevenueAllocationSnapshot(
   if (!validText(value.licenseVersion, 128)) issues.add('LICENSE_VERSION_INVALID')
   if (!validText(value.pricingVersion, 128)) issues.add('PRICING_VERSION_INVALID')
   if (!['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUAL', 'CUSTOM'].includes(String(value.reportingPeriod))) issues.add('REPORTING_PERIOD_INVALID')
-  if (!isRecord(value.basisSnapshot) || Object.keys(value.basisSnapshot).length === 0) issues.add('BASIS_SNAPSHOT_INVALID')
+  if (!isRecord(value.basisSnapshot) ||
+      Object.keys(value.basisSnapshot).length === 0 ||
+      !validText(value.basisSnapshot.basis, 128) ||
+      !validText(value.basisSnapshot.scope, 256) ||
+      !validText(value.basisSnapshot.sourceReference, 512)) issues.add('BASIS_SNAPSHOT_INVALID')
   if (!isRecord(value.rateSnapshot) || Object.keys(value.rateSnapshot).length === 0) issues.add('RATE_SNAPSHOT_INVALID')
   if (!Array.isArray(participantsSnapshot)) issues.add('PARTICIPANTS_SNAPSHOT_INVALID')
   if (!isIsoTimestamp(value.calculatedAt)) issues.add('CALCULATED_AT_INVALID')
