@@ -392,6 +392,22 @@
         "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts",
         "workers/W07-subscription-commerce/src/wallet-read-http-runtime.test.ts"
       ]
+    },
+    {
+      "featureId": "PAY-007",
+      "domainId": "D1-04",
+      "operationId": "recordCreatorRevenueAllocation",
+      "method": "POST",
+      "path": "/internal/creator-revenue-allocations",
+      "primaryWorker": "W07",
+      "status": "BLOCKED",
+      "evidenceRefs": [
+        "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql"
+      ]
     }
   ]
 }

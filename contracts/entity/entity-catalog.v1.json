@@ -329,6 +329,36 @@
         "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0013_w07_wallet_holds_and_reversals.sql",
         "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md"
       ]
+    },
+    {
+      "entityId": "ENT-CREATOR-REVENUE-ALLOCATION",
+      "name": "CreatorRevenueAllocation",
+      "domainId": "D1-04",
+      "classification": "AUTHORITATIVE",
+      "status": "PROPOSED",
+      "implementationRef": "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql"
+      ]
+    },
+    {
+      "entityId": "ENT-CREATOR-REVENUE-ALLOCATION-LINE",
+      "name": "CreatorRevenueAllocationLine",
+      "domainId": "D1-04",
+      "classification": "AUTHORITATIVE",
+      "status": "PROPOSED",
+      "implementationRef": "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql"
+      ]
     }
   ],
   "rules": {
