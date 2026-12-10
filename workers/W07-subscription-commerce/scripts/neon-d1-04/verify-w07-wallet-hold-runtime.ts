@@ -194,6 +194,65 @@ async function main() {
     new Date().toISOString(),
   )
   assert.deepEqual(reversalConflict, { outcome: 'IDEMPOTENCY_CONFLICT', transactionId: reversalTransactionId })
+  // Race two distinct reversal requests after both have observed no prior reversal.
+  // The unique original-link/idempotency constraints must leave exactly one posted winner.
+  const concurrentOriginalId = `ltx_concurrent_reversal_source_${suffix}`
+  const concurrentOriginal = await postBalancedLedgerTransaction(pool as unknown as W07WebhookPostgresPool, {
+    transactionId: concurrentOriginalId, transactionType: 'SALE',
+    sourceType: 'ORDER', sourceId: `pay006_concurrent_reversal_${suffix}`,
+    idempotencyKey: `ledger-concurrent-reversal-source:${suffix}`,
+    requestHash: '6'.repeat(64), currency: 'USD', occurredAt: new Date().toISOString(),
+    lines: [
+      { accountId: platformAccountId, direction: 'DEBIT', amountMinor: 25 },
+      { accountId: creatorAccountId, direction: 'CREDIT', amountMinor: 25 },
+    ],
+  })
+  assert.equal(concurrentOriginal.outcome, 'POSTED')
+  let originalReads = 0
+  let priorReads = 0
+  let releaseOriginalReads!: () => void
+  let releasePriorReads!: () => void
+  const bothOriginalReads = new Promise<void>(resolve => { releaseOriginalReads = resolve })
+  const bothPriorReads = new Promise<void>(resolve => { releasePriorReads = resolve })
+  const concurrentReversalPool = {
+    query: async (sql: string, values?: unknown[]) => {
+      const result = await pool.query(sql, values)
+      if (sql.startsWith('SELECT transaction_type,source_type,source_id,currency,status')) {
+        originalReads += 1
+        if (originalReads === 2) releaseOriginalReads()
+        await bothOriginalReads
+      }
+      if (sql.startsWith('SELECT transaction_id,request_hash,status FROM ledger_transactions WHERE reversal_of_transaction_id')) {
+        priorReads += 1
+        if (priorReads === 2) releasePriorReads()
+        await bothPriorReads
+      }
+      return result
+    },
+    connect: pool.connect.bind(pool),
+  } as unknown as W07WebhookPostgresPool
+  const concurrentReversals = await Promise.all([
+    reversePostedLedgerTransaction(
+      concurrentReversalPool, concurrentOriginalId, `ltx_concurrent_reversal_a_${suffix}`,
+      '7'.repeat(64), new Date().toISOString(),
+    ),
+    reversePostedLedgerTransaction(
+      concurrentReversalPool, concurrentOriginalId, `ltx_concurrent_reversal_b_${suffix}`,
+      '8'.repeat(64), new Date().toISOString(),
+    ),
+  ])
+  assert.equal(originalReads, 2, 'both concurrent reversal requests must read the same original')
+  assert.equal(priorReads, 2, 'both concurrent reversal requests must observe no prior reversal before posting')
+  assert.deepEqual(concurrentReversals.map(result => result.outcome).sort(), ['IDEMPOTENCY_CONFLICT', 'POSTED'])
+  const concurrentWinner = concurrentReversals.find(result => result.outcome === 'POSTED')
+  assert.ok(concurrentWinner, 'exactly one concurrent reversal must post')
+  const concurrentRows = await pool.query(
+    "SELECT transaction_id,status FROM ledger_transactions WHERE reversal_of_transaction_id=$1",
+    [concurrentOriginalId],
+  )
+  assert.equal(concurrentRows.rows.length, 1, 'one original transaction must have exactly one reversal')
+  assert.deepEqual(concurrentRows.rows[0], { transaction_id: concurrentWinner.transactionId, status: 'POSTED' })
+
   const restored = await pool.query(
     'SELECT account_id,balance_minor::text AS balance_minor FROM wallet_balance_projections WHERE account_id=ANY($1::text[]) ORDER BY account_id',
     [[creatorAccountId, platformAccountId]],
@@ -286,6 +345,7 @@ async function main() {
       'capture commits hold transition, balanced ledger facts and projection atomically',
       'actual W07 reversal runtime posts exact opposite immutable entries and preserves the original POSTED transaction',
       'reversal retry is idempotent and a competing reversal request is rejected',
+      'concurrent distinct reversal requests produce exactly one immutable posted winner',
       'compensating reversal restores both wallet projections to their pre-capture balances',
       'real W06 Worker persists wallet status AuditEvent through W09-owned PostgreSQL store before W07 CAS',
       'wallet status retry reuses one durable audit event and returns ALREADY_APPLIED',
