@@ -28,6 +28,7 @@ test('aligns GOV feature names and W06 moderation / appeal operations to Bluepri
   assert.equal(result.apiOperationsMapped, 6)
   assert.equal(result.appealFeatureId, 'GOV-005')
   assert.equal(result.appealImplementationStatus, 'UNRESOLVED')
+  assert.equal(result.appealContractSchemaRef, 'contracts/api/report-appeal.v1.json#/operations/1')
   assert.equal(result.capabilityRegistryStatus, 'NOT_GREEN')
   assert.equal(result.implementationStatusChanged, false)
 })
