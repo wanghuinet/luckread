@@ -9,7 +9,7 @@ const snapshot: RevenueAllocationSnapshot = {
   licenseVersion: 'license-v1',
   pricingVersion: 'pricing-v4',
   reportingPeriod: 'MONTHLY',
-  basisSnapshot: { payableBase: '10000', source: 'order:ord_001' },
+  basisSnapshot: { basis: 'NET_SETTLEMENT', scope: 'order:ord_001', sourceReference: 'order:ord_001' },
   rateSnapshot: { creator: '70/100', mcn: '20/100' },
   participantsSnapshot: [
     { partyRef: 'creator_001', shareType: 'PERCENTAGE', shareRate: '70/100', basis: 'Net payable base', effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo: null },
@@ -124,7 +124,7 @@ describe('versioned revenue allocation snapshot validation', () => {
       licenseVersion: 'license-large',
       pricingVersion: 'pricing-large',
       reportingPeriod: 'CUSTOM',
-      basisSnapshot: { source: 'order:ord_large' },
+      basisSnapshot: { basis: 'NET_SETTLEMENT', scope: 'order:ord_large', sourceReference: 'order:ord_large' },
       rateSnapshot: { creator: '100/100' },
       participantsSnapshot: [{
         partyRef: 'creator_large',
@@ -312,6 +312,16 @@ describe('versioned revenue allocation snapshot validation', () => {
     })
     expect(result).toMatchObject({ valid: false })
     if (!result.valid) expect(result.issues).toContain('PARTICIPANT_SNAPSHOT_INVALID')
+  })
+
+
+  it('requires a traceable settlement basis and explicit scope', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      basisSnapshot: { basis: 'NET_SETTLEMENT', scope: '', sourceReference: '' },
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('BASIS_SNAPSHOT_INVALID')
   })
 
   it('rejects malformed snapshot envelopes without throwing', () => {
