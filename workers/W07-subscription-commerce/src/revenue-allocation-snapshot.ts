@@ -28,6 +28,7 @@ export type RevenueShareParticipantSnapshot = Readonly<{
 }>
 
 export type RevenueAllocationSnapshot = Readonly<{
+  settlementCalculationId: string
   allocationVersion: string
   calculationVersion: string
   agreementVersion: string
@@ -46,6 +47,7 @@ export type RevenueAllocationSnapshot = Readonly<{
 
 export type RevenueAllocationIssue =
   | 'SNAPSHOT_INVALID'
+  | 'SETTLEMENT_CALCULATION_ID_INVALID'
   | 'ALLOCATION_VERSION_INVALID'
   | 'CALCULATION_VERSION_INVALID'
   | 'AGREEMENT_VERSION_INVALID'
@@ -118,6 +120,7 @@ export function validateRevenueAllocationSnapshot(
     return { valid: false, issues: ['SNAPSHOT_INVALID'] }
   }
 
+  const settlementCalculationId = value.settlementCalculationId
   const allocationVersion = value.allocationVersion
   const currency = value.currency
   const participantsSnapshot = value.participantsSnapshot
@@ -125,6 +128,7 @@ export function validateRevenueAllocationSnapshot(
   const allocations = value.allocations
   const retainedAmounts = value.retainedAmounts
 
+  if (!validText(settlementCalculationId, 128)) issues.add('SETTLEMENT_CALCULATION_ID_INVALID')
   if (!validText(allocationVersion, 128)) issues.add('ALLOCATION_VERSION_INVALID')
   if (!validText(value.calculationVersion, 128)) issues.add('CALCULATION_VERSION_INVALID')
   if (!validText(value.agreementVersion, 128)) issues.add('AGREEMENT_VERSION_INVALID')
