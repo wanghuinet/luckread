@@ -104,6 +104,17 @@ const isMinorUnitString = (value: unknown, allowZero = false): value is string =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+const settlementBasisValues = new Set([
+  'ORDER',
+  'PAYMENT',
+  'USAGE',
+  'SALES',
+  'CAMPAIGN',
+  'DISTRIBUTION',
+  'ROYALTY_REPORT',
+  'REVENUE_SHARE_REPORT',
+])
+
 const isIsoTimestamp = (value: unknown): value is string => {
   if (typeof value !== 'string') return false
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|([+-])(\d{2}):(\d{2}))$/.exec(value)
@@ -165,6 +176,7 @@ export function validateRevenueAllocationSnapshot(
   if (!isRecord(value.basisSnapshot) ||
       Object.keys(value.basisSnapshot).length === 0 ||
       !validText(value.basisSnapshot.basis, 128) ||
+      !settlementBasisValues.has(value.basisSnapshot.basis) ||
       !validText(value.basisSnapshot.scope, 256) ||
       !validText(value.basisSnapshot.sourceReference, 512)) issues.add('BASIS_SNAPSHOT_INVALID')
   if (!isRecord(value.rateSnapshot) ||
