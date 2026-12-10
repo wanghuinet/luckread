@@ -476,7 +476,7 @@ async function readActiveMandate(
   merchantId: string,
   customerId: string,
 ): Promise<ActiveMandateRow | null> {
-  // PAY-007 guard: the PostgreSQL adapter excludes any payment_method_revocation_requests
+  // W07-PAYMENT-METHOD-REVOCATION guard: the PostgreSQL adapter excludes any payment_method_revocation_requests
   // row where r.status <> 'COMPLETED' before returning an active off-session mandate.
   try {
     return await readActiveRenewalMandatePostgres(db, merchantId, customerId);
@@ -490,7 +490,7 @@ async function isExactMandateActive(
   cycle: RenewalCycleRow,
 ): Promise<boolean> {
   if (!cycle.mandate_record_id || !cycle.payment_method_id) return false;
-  // PAY-007 guard: exact-tuple revalidation also excludes payment_method_revocation_requests
+  // W07-PAYMENT-METHOD-REVOCATION guard: exact-tuple revalidation also excludes payment_method_revocation_requests
   // rows where r.status <> 'COMPLETED' immediately before MIT submission.
   try {
     return await isExactRenewalMandateActivePostgres(
