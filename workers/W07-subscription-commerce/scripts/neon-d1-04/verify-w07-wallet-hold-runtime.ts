@@ -224,6 +224,32 @@ async function main() {
   })
   assert.equal(concurrentOriginal.outcome, 'POSTED')
 
+  // A one-connection pool must be sufficient: reversal must reuse the session
+  // holding its advisory lock instead of waiting forever for a second client.
+  const singlePoolOriginalId = `ltx_single_pool_reversal_source_${suffix}`
+  const singlePoolOriginal = await postBalancedLedgerTransaction(pool as unknown as W07WebhookPostgresPool, {
+    transactionId: singlePoolOriginalId, transactionType: 'SALE',
+    sourceType: 'ORDER', sourceId: `pay006_single_pool_reversal_${suffix}`,
+    idempotencyKey: `ledger-single-pool-reversal-source:${suffix}`,
+    requestHash: '3'.repeat(64), currency: 'USD', occurredAt: new Date().toISOString(),
+    lines: [
+      { accountId: platformAccountId, direction: 'DEBIT', amountMinor: 10 },
+      { accountId: creatorAccountId, direction: 'CREDIT', amountMinor: 10 },
+    ],
+  })
+  assert.equal(singlePoolOriginal.outcome, 'POSTED')
+  const singleConnectionPool = new Pool({ connectionString, max: 1 })
+  try {
+    const singlePoolReversal = await reversePostedLedgerTransaction(
+      singleConnectionPool as unknown as W07WebhookPostgresPool,
+      singlePoolOriginalId, `ltx_single_pool_reversal_${suffix}`,
+      '2'.repeat(64), new Date().toISOString(),
+    )
+    assert.deepEqual(singlePoolReversal, { outcome: 'POSTED', transactionId: `ltx_single_pool_reversal_${suffix}` })
+  } finally {
+    await singleConnectionPool.end()
+  }
+
   // Release two independent callers into the per-original advisory lock together.
   // PostgreSQL must serialize them before either reads the existing reversal state.
   let lockAttempts = 0
