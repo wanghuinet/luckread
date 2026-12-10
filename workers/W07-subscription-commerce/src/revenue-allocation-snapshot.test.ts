@@ -288,6 +288,32 @@ describe('versioned revenue allocation snapshot validation', () => {
     }
   })
 
+
+  it('rejects impossible calendar dates and out-of-range clock times', () => {
+    const invalidDates = [
+      '2026-02-30T00:00:00Z',
+      '2026-13-01T00:00:00Z',
+      '2026-01-01T24:00:00Z',
+      '2026-01-01T00:60:00Z',
+    ]
+    for (const calculatedAt of invalidDates) {
+      const result = validateRevenueAllocationSnapshot({ ...snapshot, calculatedAt })
+      expect(result).toMatchObject({ valid: false })
+      if (!result.valid) expect(result.issues).toContain('CALCULATED_AT_INVALID')
+    }
+  })
+
+  it('rejects impossible participant effective dates', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      participantsSnapshot: snapshot.participantsSnapshot.map((p, index) =>
+        index === 0 ? { ...p, effectiveFrom: '2026-02-30T00:00:00Z' } : p,
+      ),
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('PARTICIPANT_SNAPSHOT_INVALID')
+  })
+
   it('rejects malformed snapshot envelopes without throwing', () => {
     expect(validateRevenueAllocationSnapshot(null)).toEqual({
       valid: false,
