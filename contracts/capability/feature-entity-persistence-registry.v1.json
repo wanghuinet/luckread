@@ -204,6 +204,33 @@
         "https://github.com/wanghuinet/luckread/actions/runs/48357366348/job/148494174072",
         "https://github.com/wanghuinet/luckread/pull/2546"
       ]
+    },
+    {
+      "featureId": "PAY-007",
+      "domainId": "D1-04",
+      "entityIds": [
+        "ENT-CREATOR-REVENUE-ALLOCATION",
+        "ENT-CREATOR-REVENUE-ALLOCATION-LINE"
+      ],
+      "persistenceMode": "MIXED",
+      "owner": "W07",
+      "status": "BLOCKED",
+      "evidenceRefs": [
+        "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+        "contracts/entity/entity-catalog.v1.json",
+        "contracts/entity/entity-field-contract.v1.json",
+        "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+        "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md",
+        "docs/215-L5-L6-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-INSTANCE-REGISTRY-v1.0.md",
+        "contracts/api/feature-api-operation-registry.v1.json",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-postgres-schema.sql",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-runtime.ts",
+        ".github/workflows/neon-d1-04-w07-creator-revenue-allocation-postgres-rehearsal.yml"
+      ]
     }
   ]
 }

@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+  "title": "LuckRead PAY-007 Creator Revenue Allocation D1-04 Persistence Candidate",
+  "version": "1.0.0",
+  "status": "CONTRACTED_NOT_VERIFIED",
+  "featureIds": [
+    "PAY-007"
+  ],
+  "entityIds": [
+    "ENT-CREATOR-REVENUE-ALLOCATION",
+    "ENT-CREATOR-REVENUE-ALLOCATION-LINE"
+  ],
+  "entityFieldContract": "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+  "authoritativeDomain": "D1-04",
+  "primaryWorker": "W07",
+  "physicalResource": {
+    "database": "luckread_finance",
+    "target": "Neon PostgreSQL 18",
+    "migrationDirectory": "src/neon-postgres-migrations-d1-04",
+    "migrationFile": "0014_w07_creator_revenue_allocations.sql",
+    "migrationId": "d1-04-w07-creator-revenue-allocations-v1",
+    "order": 1200,
+    "remoteApplied": false
+  },
+  "tables": {
+    "creator_revenue_allocations": "Immutable, idempotent snapshot of pre-calculated creator revenue allocation with agreement/license/pricing/rule versions and source evidence.",
+    "creator_revenue_allocation_lines": "Immutable beneficiary and retained amount lines belonging to one allocation snapshot."
+  },
+  "invariants": [
+    "No cross-domain foreign keys; one local FK from allocation lines to allocation header.",
+    "No floating-point monetary values; NUMERIC(38,0) integer minor units.",
+    "Allocation lines and retained amounts conserve the validated payable base.",
+    "No update/delete of allocation facts.",
+    "Idempotency key conflicts on changed request hash or allocation identity.",
+    "RECORDED snapshot does not imply earned, settled, paid or payout-ready.",
+    "No ledger posting, payment, payout, tax or FX calculation in this persistence operation.",
+    "No remote schema apply or production cutover is authorized."
+  ],
+  "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until PostgreSQL rehearsal, W07 API/authz mapping, negative tests, exact-head CI and Evidence Registry admission pass.",
+  "persistenceId": "PERSISTENCE-PAY-007-D1-04-CREATOR-REVENUE"
+}

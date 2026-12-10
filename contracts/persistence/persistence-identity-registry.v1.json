@@ -20,6 +20,15 @@
       "owner": "W07",
       "scope": "PAY-006 wallet accounts, immutable ledger, balance projections and wallet hold lifecycle",
       "status": "DRAFT"
+    },
+    {
+      "persistenceId": "PERSISTENCE-PAY-007-D1-04-CREATOR-REVENUE",
+      "resourceType": "PERSISTENCE",
+      "authority": "D1-04 existing Neon finance database",
+      "canonicalContractRef": "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+      "owner": "W07",
+      "scope": "PAY-007 immutable creator revenue allocation snapshots and beneficiary/retained lines only; no ledger posting or payout",
+      "status": "DRAFT"
     }
   ]
 }
