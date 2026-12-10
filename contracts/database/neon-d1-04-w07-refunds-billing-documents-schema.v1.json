@@ -253,5 +253,5 @@
       "productionCutoverAuthorized": false
     }
   },
-  "nextGate": "PAY-007 payment-method revocation PostgreSQL 18 local rehearsal only. Shared-ledger remote runner and Neon cutover remain unauthorized."
+  "nextGate": "W07-PAYMENT-METHOD-REVOCATION payment-method revocation PostgreSQL 18 local rehearsal only. Shared-ledger remote runner and Neon cutover remain unauthorized."
 }
