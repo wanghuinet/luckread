@@ -122,25 +122,32 @@ for (const collection of payload.records ?? []) {
   }
 }
 
-for (const operation of api.records ?? []) {
+export function buildApiOperationEvidence(operation, codeRefsByOperation, mappingPath) {
   const codeRefs = [...new Set(codeRefsByOperation.get(operation.operationId) ?? [])]
     .filter((ref) => typeof ref === 'string' && ref.startsWith('workers/'));
   const testRefs = codeRefs.filter((ref) => /\.(test|spec)\./.test(ref));
   const implementationRefs = codeRefs.filter((ref) => !testRefs.includes(ref));
   const implemented = implementationRefs.length > 0;
-  records.push({
+  return {
     evidenceId: `API_OPERATION:${operation.operationId}`,
     subjectType: 'API_OPERATION',
     subjectId: operation.operationId,
     implementationStatus: implemented ? 'IMPLEMENTED' : 'UNRESOLVED',
     implementationRefs,
     testRefs,
-    schemaEvidenceRefs: operation.schemaRef ? [operation.schemaRef] : [],
+    // An API operation's schemaRef is a contract locator, not executable
+    // persistence/schema evidence. Keep it in sourceRefs via the API inventory;
+    // schemaEvidenceRefs is reserved for independently verified schema artifacts.
+    schemaEvidenceRefs: [],
     sourceRefs: implemented
-      ? [...new Set([...(operation.sourceRefs ?? [apiPath]), mappingPath])]
-      : (operation.sourceRefs ?? [apiPath]),
+      ? [...new Set([...(operation.sourceRefs ?? ['contracts/alignment/api-inventory.v1.json']), mappingPath])]
+      : (operation.sourceRefs ?? ['contracts/alignment/api-inventory.v1.json']),
     blockers: implemented ? [] : ['Runtime API implementation evidence is not yet mechanically discovered'],
-  });
+  };
+}
+
+for (const operation of api.records ?? []) {
+  records.push(buildApiOperationEvidence(operation, codeRefsByOperation, mappingPath));
 }
 
 records.sort((a, b) => a.evidenceId.localeCompare(b.evidenceId));
