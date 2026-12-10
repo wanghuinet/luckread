@@ -11,7 +11,7 @@ const snapshot: RevenueAllocationSnapshot = {
   royaltyRuleVersion: 'royalty-v2',
   commissionRuleVersion: 'commission-v3',
   reportingPeriod: 'MONTHLY',
-  basisSnapshot: { basis: 'NET_SETTLEMENT', scope: 'order:ord_001', sourceReference: 'order:ord_001' },
+  basisSnapshot: { basis: 'ORDER', scope: 'order:ord_001', sourceReference: 'order:ord_001' },
   rateSnapshot: { royaltyRuleVersion: 'royalty-v2', commissionRuleVersion: 'commission-v3', creator: '70/100', mcn: '20/100' },
   participantsSnapshot: [
     { partyRef: 'creator_001', shareType: 'PERCENTAGE', shareRate: '70/100', basis: 'Net payable base', effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo: null },
@@ -128,7 +128,7 @@ describe('versioned revenue allocation snapshot validation', () => {
       royaltyRuleVersion: 'royalty-large',
       commissionRuleVersion: 'commission-large',
       reportingPeriod: 'CUSTOM',
-      basisSnapshot: { basis: 'NET_SETTLEMENT', scope: 'order:ord_large', sourceReference: 'order:ord_large' },
+      basisSnapshot: { basis: 'ORDER', scope: 'order:ord_large', sourceReference: 'order:ord_large' },
       rateSnapshot: { royaltyRuleVersion: 'royalty-large', commissionRuleVersion: 'commission-large', creator: '100/100' },
       participantsSnapshot: [{
         partyRef: 'creator_large',
@@ -322,7 +322,7 @@ describe('versioned revenue allocation snapshot validation', () => {
   it('requires a traceable settlement basis and explicit scope', () => {
     const result = validateRevenueAllocationSnapshot({
       ...snapshot,
-      basisSnapshot: { basis: 'NET_SETTLEMENT', scope: '', sourceReference: '' },
+      basisSnapshot: { basis: 'ORDER', scope: '', sourceReference: '' },
     })
     expect(result).toMatchObject({ valid: false })
     if (!result.valid) expect(result.issues).toContain('BASIS_SNAPSHOT_INVALID')
@@ -352,6 +352,16 @@ describe('versioned revenue allocation snapshot validation', () => {
       expect(result.issues).toContain('ROYALTY_RULE_VERSION_INVALID')
       expect(result.issues).toContain('COMMISSION_RULE_VERSION_INVALID')
     }
+  })
+
+
+  it('rejects settlement basis values outside the contract vocabulary', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      basisSnapshot: { basis: 'NET_SETTLEMENT', scope: 'order:ord_001', sourceReference: 'order:ord_001' },
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('BASIS_SNAPSHOT_INVALID')
   })
 
   it('rejects malformed snapshot envelopes without throwing', () => {
