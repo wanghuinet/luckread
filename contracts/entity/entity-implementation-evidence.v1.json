@@ -483,7 +483,7 @@
       "payloadNativeEvidenceRefs": [],
       "extensionEvidenceRefs": [],
       "blockers": [
-        "Ledger posting, immutable transaction facts, idempotency and compensating-reversal candidates are implemented; PostgreSQL 18.6 rehearsal covers balanced posting and hold capture, but does not prove every reversal lifecycle edge.",
+        "Ledger posting, immutable transaction facts, idempotency and compensating reversals are implemented. PostgreSQL 18.6 rehearsal covers successful exact reversal, idempotent retry, competing reversal conflict and projection restoration; W07 unit tests also reject non-POSTED originals and originals with fewer than two entries. Remote schema read-back and canonical Evidence Registry admission remain pending.",
         "W01 exposes only authenticated owned-wallet read paths; transaction mutation and financial execution remain internal to W07/W68.",
         "Canonical Evidence Registry admission, remote schema read-back and final Mapping 0 / Five-Way reconciliation remain pending."
       ],

@@ -300,6 +300,17 @@
           "classification": "FINANCIAL_METADATA",
           "apiExposure": "NONE",
           "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-LEDGER-TRANSACTION-F-REVERSAL-OF-TRANSACTION-ID",
+          "name": "reversalOfTransactionId",
+          "type": "text",
+          "nullable": true,
+          "required": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
         }
       ]
     },
