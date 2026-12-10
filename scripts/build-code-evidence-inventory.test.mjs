@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildApiOperationEvidence } from './build-code-evidence-inventory.mjs';
+import { buildApiOperationEvidence } from './code-evidence-classification.mjs';
 
 test('API schema contract locator is not promoted to schema evidence without implementation', () => {
   const operation = {
