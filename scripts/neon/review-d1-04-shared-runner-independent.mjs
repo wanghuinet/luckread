@@ -547,7 +547,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
         item.name === 'payment_provider_events_terminal_immutable' &&
         item.migration === 6) ||
       !finalTriggers.has('payment_provider_events_terminal_immutable')) {
-    fail('the final PAY-007 migration must replace exactly the existing payment-provider terminal-immutability trigger')
+    fail('the final W07-PAYMENT-METHOD-REVOCATION migration must replace exactly the existing payment-provider terminal-immutability trigger')
   }
   if (allInsertStatements.length !== 1 ||
       allInsertStatements[0].table !== seedTable ||
