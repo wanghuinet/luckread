@@ -253,6 +253,63 @@ async function main() {
   assert.equal(concurrentRows.rows.length, 1, 'one original transaction must have exactly one reversal')
   assert.deepEqual(concurrentRows.rows[0], { transaction_id: concurrentWinner.transactionId, status: 'POSTED' })
 
+  // Verify PostgreSQL rejects reversal links to a non-POSTED original, even if a caller bypasses W07.
+  const pendingOriginalClient = await pool.connect()
+  try {
+    await pendingOriginalClient.query('BEGIN')
+    const pendingOriginalId = `ltx_pending_reversal_source_${suffix}`
+    await pendingOriginalClient.query(
+      `INSERT INTO ledger_transactions
+        (transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at)
+       VALUES ($1,'SALE','ORDER',$2,$3,$4,'USD','POSTING',now(),now())`,
+      [pendingOriginalId, `pending_reversal_${suffix}`, `pending-source:${suffix}`, '1'.repeat(64)],
+    )
+    await assert.rejects(
+      pendingOriginalClient.query(
+        `INSERT INTO ledger_transactions
+          (transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at,reversal_of_transaction_id)
+         VALUES ($1,'REVERSAL','ORDER',$2,$3,$4,'USD','POSTING',now(),now(),$5)`,
+        [`ltx_bad_pending_reversal_${suffix}`, `pending_reversal_${suffix}`, `bad-pending-reversal:${suffix}`, '2'.repeat(64), pendingOriginalId],
+      ),
+      (error: unknown) => Boolean(error && typeof error === 'object' && 'code' in error && (error as { code?: string }).code === '23514'),
+    )
+  } finally {
+    await pendingOriginalClient.query('ROLLBACK')
+    pendingOriginalClient.release()
+  }
+
+  // Verify the database rejects a balanced but non-exact compensating transaction.
+  const mismatchedReversalClient = await pool.connect()
+  try {
+    await mismatchedReversalClient.query('BEGIN')
+    const mismatchedId = `ltx_mismatched_reversal_${suffix}`
+    await mismatchedReversalClient.query(
+      `INSERT INTO ledger_transactions
+        (transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at,reversal_of_transaction_id)
+       VALUES ($1,'REVERSAL','ORDER',$2,$3,$4,'USD','POSTING',now(),now(),$5)`,
+      [mismatchedId, `pay006_concurrent_reversal_${suffix}`, `bad-exact-reversal:${suffix}`, '3'.repeat(64), concurrentOriginalId],
+    )
+    await mismatchedReversalClient.query(
+      `INSERT INTO ledger_entries
+        (entry_id,transaction_id,sequence_no,account_id,direction,amount_minor,currency,source_type,source_id,created_at)
+       VALUES
+        ($1,$2,1,$3,'CREDIT',24,'USD','ORDER',$4,now()),
+        ($5,$2,2,$6,'DEBIT',24,'USD','ORDER',$4,now())`,
+      [`entry_bad_reversal_platform_${suffix}`, mismatchedId, platformAccountId,
+        `pay006_concurrent_reversal_${suffix}`, `entry_bad_reversal_creator_${suffix}`, creatorAccountId],
+    )
+    await assert.rejects(
+      mismatchedReversalClient.query(
+        "UPDATE ledger_transactions SET status='POSTED',posted_at=now() WHERE transaction_id=$1",
+        [mismatchedId],
+      ),
+      (error: unknown) => Boolean(error && typeof error === 'object' && 'code' in error && (error as { code?: string }).code === '23514'),
+    )
+  } finally {
+    await mismatchedReversalClient.query('ROLLBACK')
+    mismatchedReversalClient.release()
+  }
+
   const restored = await pool.query(
     'SELECT account_id,balance_minor::text AS balance_minor FROM wallet_balance_projections WHERE account_id=ANY($1::text[]) ORDER BY account_id',
     [[creatorAccountId, platformAccountId]],
@@ -346,6 +403,8 @@ async function main() {
       'actual W07 reversal runtime posts exact opposite immutable entries and preserves the original POSTED transaction',
       'reversal retry is idempotent and a competing reversal request is rejected',
       'concurrent distinct reversal requests produce exactly one immutable posted winner',
+      'database rejects reversal links to originals that are not POSTED, even when W07 is bypassed',
+      'database rejects balanced reversal entries that do not exactly negate the original immutable entries',
       'compensating reversal restores both wallet projections to their pre-capture balances',
       'real W06 Worker persists wallet status AuditEvent through W09-owned PostgreSQL store before W07 CAS',
       'wallet status retry reuses one durable audit event and returns ALREADY_APPLIED',
