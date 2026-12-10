@@ -41,6 +41,22 @@ function makeHold(holdId: string, idempotencyKey: string, amountMinor: number, r
 }
 
 async function main() {
+  const reversalColumn = await pool.query(
+    `SELECT data_type,is_nullable FROM information_schema.columns
+     WHERE table_schema=current_schema() AND table_name='ledger_transactions'
+       AND column_name='reversal_of_transaction_id'`,
+  )
+  assert.deepEqual(reversalColumn.rows, [{ data_type: 'text', is_nullable: 'YES' }],
+    'reversal relation must be nullable PostgreSQL TEXT as declared by the entity contract')
+  const reversalIndex = await pool.query(
+    `SELECT indexdef FROM pg_indexes
+     WHERE schemaname=current_schema() AND tablename='ledger_transactions'
+       AND indexname='uq_ledger_transactions_reversal_of'`,
+  )
+  assert.equal(reversalIndex.rows.length, 1, 'reversal relation must have its canonical unique index')
+  assert.match(reversalIndex.rows[0].indexdef, /UNIQUE INDEX .*\(reversal_of_transaction_id\) WHERE \(reversal_of_transaction_id IS NOT NULL\)/i,
+    'only one non-null reversal may link to an original transaction')
+
   await createAccount(creatorAccountId, 'CREATOR', 'CREATOR_PAYABLE', 'CREDIT')
   await createAccount(platformAccountId, 'PLATFORM', 'PLATFORM_CLEARING', 'DEBIT')
   const opening = await postBalancedLedgerTransaction(pool as unknown as W07WebhookPostgresPool, {
@@ -422,6 +438,7 @@ async function main() {
       'over-reservation is rejected using ledger-derived available balance',
       'release is terminal and idempotent',
       'capture commits hold transition, balanced ledger facts and projection atomically',
+      'PostgreSQL 18 schema read-back confirms nullable TEXT reversal field and unique partial index',
       'actual W07 reversal runtime posts exact opposite immutable entries and preserves the original POSTED transaction',
       'reversal retry is idempotent and a competing reversal request is rejected',
       'concurrent distinct reversal requests produce exactly one immutable posted winner',
