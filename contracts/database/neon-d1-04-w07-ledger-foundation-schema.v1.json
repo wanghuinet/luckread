@@ -128,7 +128,17 @@
           "nullable": true,
           "uniqueWhenPresent": true,
           "meaning": "Links one full compensating transaction to its immutable posted original."
-        }
+        },
+        "fields": [
+          {
+            "fieldId": "ENT-LEDGER-TRANSACTION-F-REVERSAL-OF-TRANSACTION-ID",
+            "column": "reversal_of_transaction_id",
+            "name": "reversalOfTransactionId",
+            "type": "TEXT",
+            "nullable": true,
+            "uniqueWhenPresent": true
+          }
+        ]
       },
       "ledger_entries": {
         "entityId": "ENT-LEDGER-ENTRY",

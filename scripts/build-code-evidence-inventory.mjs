@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { isTestEvidenceRef } from './code-evidence-classification.mjs';
+import { isTestEvidenceRef, buildApiOperationEvidence } from './code-evidence-classification.mjs';
 
 const root = process.cwd();
 const read = (p) => JSON.parse(fs.readFileSync(`${root}/${p}`, 'utf8'));
@@ -123,24 +123,7 @@ for (const collection of payload.records ?? []) {
 }
 
 for (const operation of api.records ?? []) {
-  const codeRefs = [...new Set(codeRefsByOperation.get(operation.operationId) ?? [])]
-    .filter((ref) => typeof ref === 'string' && ref.startsWith('workers/'));
-  const testRefs = codeRefs.filter((ref) => /\.(test|spec)\./.test(ref));
-  const implementationRefs = codeRefs.filter((ref) => !testRefs.includes(ref));
-  const implemented = implementationRefs.length > 0;
-  records.push({
-    evidenceId: `API_OPERATION:${operation.operationId}`,
-    subjectType: 'API_OPERATION',
-    subjectId: operation.operationId,
-    implementationStatus: implemented ? 'IMPLEMENTED' : 'UNRESOLVED',
-    implementationRefs,
-    testRefs,
-    schemaEvidenceRefs: operation.schemaRef ? [operation.schemaRef] : [],
-    sourceRefs: implemented
-      ? [...new Set([...(operation.sourceRefs ?? [apiPath]), mappingPath])]
-      : (operation.sourceRefs ?? [apiPath]),
-    blockers: implemented ? [] : ['Runtime API implementation evidence is not yet mechanically discovered'],
-  });
+  records.push(buildApiOperationEvidence(operation, codeRefsByOperation, mappingPath));
 }
 
 records.sort((a, b) => a.evidenceId.localeCompare(b.evidenceId));
