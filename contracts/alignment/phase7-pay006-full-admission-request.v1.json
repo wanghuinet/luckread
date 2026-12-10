@@ -1,0 +1,13 @@
+{
+  "version": "1.0",
+  "purpose": "Trigger the repository's FULL contract admission workflow for the PAY-006 candidate without changing its implementation claims.",
+  "feature": "PAY-006",
+  "pullRequest": 2548,
+  "candidateHead": "129459b748dee8bf11364660c6fe97bdfdd24717",
+  "admissionMode": "FULL",
+  "requiredGates": [
+    "Five-Way Alignment Admission Gate",
+    "Strict Downstream R4/Evidence/R5 Gate"
+  ],
+  "productionActivationAuthorized": false
+}
