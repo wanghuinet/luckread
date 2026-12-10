@@ -279,6 +279,19 @@ async function main() {
   }
 
   // Verify the database rejects a balanced but non-exact compensating transaction.
+  // Use a distinct original because the concurrency case above already has its one reversal.
+  const mismatchedOriginalId = `ltx_mismatched_reversal_source_${suffix}`
+  const mismatchedOriginal = await postBalancedLedgerTransaction(pool as unknown as W07WebhookPostgresPool, {
+    transactionId: mismatchedOriginalId, transactionType: 'SALE',
+    sourceType: 'ORDER', sourceId: `pay006_mismatched_reversal_${suffix}`,
+    idempotencyKey: `ledger-mismatched-reversal-source:${suffix}`,
+    requestHash: '5'.repeat(64), currency: 'USD', occurredAt: new Date().toISOString(),
+    lines: [
+      { accountId: platformAccountId, direction: 'DEBIT', amountMinor: 25 },
+      { accountId: creatorAccountId, direction: 'CREDIT', amountMinor: 25 },
+    ],
+  })
+  assert.equal(mismatchedOriginal.outcome, 'POSTED')
   const mismatchedReversalClient = await pool.connect()
   try {
     await mismatchedReversalClient.query('BEGIN')
@@ -287,7 +300,7 @@ async function main() {
       `INSERT INTO ledger_transactions
         (transaction_id,transaction_type,source_type,source_id,idempotency_key,request_hash,currency,status,occurred_at,created_at,reversal_of_transaction_id)
        VALUES ($1,'REVERSAL','ORDER',$2,$3,$4,'USD','POSTING',now(),now(),$5)`,
-      [mismatchedId, `pay006_concurrent_reversal_${suffix}`, `bad-exact-reversal:${suffix}`, '3'.repeat(64), concurrentOriginalId],
+      [mismatchedId, `pay006_mismatched_reversal_${suffix}`, `bad-exact-reversal:${suffix}`, '3'.repeat(64), mismatchedOriginalId],
     )
     await mismatchedReversalClient.query(
       `INSERT INTO ledger_entries
@@ -296,7 +309,7 @@ async function main() {
         ($1,$2,1,$3,'CREDIT',24,'USD','ORDER',$4,now()),
         ($5,$2,2,$6,'DEBIT',24,'USD','ORDER',$4,now())`,
       [`entry_bad_reversal_platform_${suffix}`, mismatchedId, platformAccountId,
-        `pay006_concurrent_reversal_${suffix}`, `entry_bad_reversal_creator_${suffix}`, creatorAccountId],
+        `pay006_mismatched_reversal_${suffix}`, `entry_bad_reversal_creator_${suffix}`, creatorAccountId],
     )
     await assert.rejects(
       mismatchedReversalClient.query(
@@ -309,6 +322,15 @@ async function main() {
     await mismatchedReversalClient.query('ROLLBACK')
     mismatchedReversalClient.release()
   }
+  const cleanupReversalId = `ltx_mismatched_reversal_cleanup_${suffix}`
+  const cleanupReversal = await reversePostedLedgerTransaction(
+    pool as unknown as W07WebhookPostgresPool,
+    mismatchedOriginalId,
+    cleanupReversalId,
+    '4'.repeat(64),
+    new Date().toISOString(),
+  )
+  assert.deepEqual(cleanupReversal, { outcome: 'POSTED', transactionId: cleanupReversalId })
 
   const restored = await pool.query(
     'SELECT account_id,balance_minor::text AS balance_minor FROM wallet_balance_projections WHERE account_id=ANY($1::text[]) ORDER BY account_id',
