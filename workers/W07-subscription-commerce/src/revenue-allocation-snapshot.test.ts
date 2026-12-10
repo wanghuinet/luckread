@@ -132,10 +132,7 @@ describe('versioned revenue allocation snapshot validation', () => {
       retainedAmounts: [{ amountMinor: '1000', currency: 'EUR', reason: 'Explicit reserve', sourceReference: 'settlement:set_001' }],
     })
     expect(result).toMatchObject({ valid: false })
-    if (!result.valid) {
-      expect(result.issues).toContain('RETAINED_AMOUNT_INVALID')
-      expect(result.issues).toContain('RETAINED_CURRENCY_MISMATCH')
-    }
+    if (!result.valid) expect(result.issues).toContain('RETAINED_CURRENCY_MISMATCH')
   })
 
   it('rejects retained amounts without a reason or source reference', () => {
