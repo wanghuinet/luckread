@@ -17,8 +17,27 @@ export type RevenueRetainedAmount = Readonly<{
   sourceReference: string
 }>
 
+export type RevenueShareParticipantSnapshot = Readonly<{
+  partyRef: string
+  shareType: string
+  basis: string
+  shareRate?: string
+  fixedAmount?: Readonly<{ amountMinor: string; currency: string }>
+  effectiveFrom: string
+  effectiveTo: string | null
+}>
+
 export type RevenueAllocationSnapshot = Readonly<{
   allocationVersion: string
+  calculationVersion: string
+  agreementVersion: string
+  licenseVersion: string
+  pricingVersion: string
+  reportingPeriod: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'CUSTOM'
+  basisSnapshot: Readonly<Record<string, unknown>>
+  rateSnapshot: Readonly<Record<string, unknown>>
+  participantsSnapshot: readonly RevenueShareParticipantSnapshot[]
+  calculatedAt: string
   currency: string
   payableBaseMinor: string
   allocations: readonly RevenueAllocationLine[]
@@ -28,6 +47,18 @@ export type RevenueAllocationSnapshot = Readonly<{
 export type RevenueAllocationIssue =
   | 'SNAPSHOT_INVALID'
   | 'ALLOCATION_VERSION_INVALID'
+  | 'CALCULATION_VERSION_INVALID'
+  | 'AGREEMENT_VERSION_INVALID'
+  | 'LICENSE_VERSION_INVALID'
+  | 'PRICING_VERSION_INVALID'
+  | 'REPORTING_PERIOD_INVALID'
+  | 'BASIS_SNAPSHOT_INVALID'
+  | 'RATE_SNAPSHOT_INVALID'
+  | 'PARTICIPANTS_SNAPSHOT_INVALID'
+  | 'PARTICIPANT_SNAPSHOT_INVALID'
+  | 'PARTICIPANT_EFFECTIVE_RANGE_INVALID'
+  | 'PARTICIPANT_REFERENCE_MISSING'
+  | 'CALCULATED_AT_INVALID'
   | 'CURRENCY_INVALID'
   | 'PAYABLE_BASE_INVALID'
   | 'ALLOCATIONS_INVALID'
@@ -67,6 +98,11 @@ const isMinorUnitString = (value: unknown, allowZero = false): value is string =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+const isIsoTimestamp = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value) &&
+  Number.isFinite(Date.parse(value))
+
 /**
  * Validates an immutable, already-calculated allocation snapshot.
  *
@@ -84,17 +120,49 @@ export function validateRevenueAllocationSnapshot(
 
   const allocationVersion = value.allocationVersion
   const currency = value.currency
+  const participantsSnapshot = value.participantsSnapshot
   const payableBaseMinor = value.payableBaseMinor
   const allocations = value.allocations
   const retainedAmounts = value.retainedAmounts
 
   if (!validText(allocationVersion, 128)) issues.add('ALLOCATION_VERSION_INVALID')
+  if (!validText(value.calculationVersion, 128)) issues.add('CALCULATION_VERSION_INVALID')
+  if (!validText(value.agreementVersion, 128)) issues.add('AGREEMENT_VERSION_INVALID')
+  if (!validText(value.licenseVersion, 128)) issues.add('LICENSE_VERSION_INVALID')
+  if (!validText(value.pricingVersion, 128)) issues.add('PRICING_VERSION_INVALID')
+  if (!['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUAL', 'CUSTOM'].includes(String(value.reportingPeriod))) issues.add('REPORTING_PERIOD_INVALID')
+  if (!isRecord(value.basisSnapshot)) issues.add('BASIS_SNAPSHOT_INVALID')
+  if (!isRecord(value.rateSnapshot)) issues.add('RATE_SNAPSHOT_INVALID')
+  if (!Array.isArray(participantsSnapshot)) issues.add('PARTICIPANTS_SNAPSHOT_INVALID')
+  if (!isIsoTimestamp(value.calculatedAt)) issues.add('CALCULATED_AT_INVALID')
   if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) issues.add('CURRENCY_INVALID')
   if (!isMinorUnitString(payableBaseMinor, true)) issues.add('PAYABLE_BASE_INVALID')
   if (!Array.isArray(allocations)) issues.add('ALLOCATIONS_INVALID')
   if (!Array.isArray(retainedAmounts)) issues.add('RETAINED_AMOUNTS_INVALID')
 
   if (issues.size > 0) return { valid: false, issues: [...issues] }
+
+  const participantRefs = new Set<string>()
+  for (const participant of participantsSnapshot as unknown[]) {
+    if (!isRecord(participant) ||
+        !validText(participant.partyRef, 256) ||
+        !validText(participant.shareType, 64) ||
+        !validText(participant.basis, 512) ||
+        (!validText(participant.shareRate, 128) &&
+          !(isRecord(participant.fixedAmount) &&
+            isMinorUnitString(participant.fixedAmount.amountMinor) &&
+            participant.fixedAmount.currency === currency)) ||
+        !isIsoTimestamp(participant.effectiveFrom) ||
+        !(participant.effectiveTo === null || isIsoTimestamp(participant.effectiveTo))) {
+      issues.add('PARTICIPANT_SNAPSHOT_INVALID')
+      continue
+    }
+    if (participant.effectiveTo !== null &&
+        Date.parse(participant.effectiveTo as string) <= Date.parse(participant.effectiveFrom as string)) {
+      issues.add('PARTICIPANT_EFFECTIVE_RANGE_INVALID')
+    }
+    participantRefs.add(participant.partyRef)
+  }
 
   let allocated = 0n
   let retained = 0n
@@ -116,6 +184,7 @@ export function validateRevenueAllocationSnapshot(
     if (allocationIds.has(candidate.allocationId)) issues.add('ALLOCATION_ID_DUPLICATE')
     allocationIds.add(candidate.allocationId)
     if (candidate.allocationVersion !== allocationVersion) issues.add('ALLOCATION_VERSION_MISMATCH')
+    if (!participantRefs.has(candidate.beneficiaryId)) issues.add('PARTICIPANT_REFERENCE_MISSING')
     if (candidate.currency !== currency) issues.add('ALLOCATION_CURRENCY_MISMATCH')
     if (!isMinorUnitString(candidate.amountMinor)) continue
     allocated += BigInt(candidate.amountMinor)
