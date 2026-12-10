@@ -1,0 +1,7 @@
+{
+  "purpose": "FULL admission trigger metadata; no runtime or contract status promotion",
+  "pullRequest": 2551,
+  "sourceHeadSha": "25dfe34e04012148000a8a666a5b49fddefce16e",
+  "admissionMode": "FULL",
+  "note": "The validation branch contains the PR source tree plus this metadata file only. Review all gate outputs against sourceHeadSha before using results for PR admission."
+}
