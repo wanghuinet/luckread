@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { validateRevenueAllocationSnapshot, type RevenueAllocationSnapshot } from './revenue-allocation-snapshot.js'
 
 const snapshot: RevenueAllocationSnapshot = {
+  settlementCalculationId: 'settlement-calculation-001',
   allocationVersion: 'alloc-v7',
   calculationVersion: 'calc-v3',
   agreementVersion: 'agreement-v2',
@@ -116,6 +117,7 @@ describe('versioned revenue allocation snapshot validation', () => {
 
   it('uses exact decimal-string arithmetic beyond JavaScript safe integer range', () => {
     const large: RevenueAllocationSnapshot = {
+      settlementCalculationId: 'settlement-calculation-large',
       allocationVersion: 'alloc-large',
       calculationVersion: 'calc-large',
       agreementVersion: 'agreement-large',
@@ -212,6 +214,41 @@ describe('versioned revenue allocation snapshot validation', () => {
     })
     expect(result).toMatchObject({ valid: false })
     if (!result.valid) expect(result.issues).toContain('PARTICIPANT_EFFECTIVE_RANGE_INVALID')
+  })
+
+
+  it('requires a stable settlement calculation identity', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      settlementCalculationId: '',
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('SETTLEMENT_CALCULATION_ID_INVALID')
+  })
+
+  it('accepts a fixed-amount participant snapshot with matching currency', () => {
+    const fixedAmountSnapshot: RevenueAllocationSnapshot = {
+      ...snapshot,
+      participantsSnapshot: [{
+        partyRef: 'creator_001',
+        shareType: 'FIXED_AMOUNT',
+        fixedAmount: { amountMinor: '7000', currency: 'USD' },
+        basis: 'Contractual fixed fee',
+        effectiveFrom: '2026-01-01T00:00:00Z',
+        effectiveTo: null,
+      }],
+      allocations: [{
+        ...snapshot.allocations[0],
+        beneficiaryId: 'creator_001',
+        amountMinor: '10000',
+      }],
+      retainedAmounts: [],
+      payableBaseMinor: '10000',
+    }
+    expect(validateRevenueAllocationSnapshot(fixedAmountSnapshot)).toMatchObject({
+      valid: true,
+      allocatedMinor: '10000',
+    })
   })
 
   it('rejects malformed snapshot envelopes without throwing', () => {
