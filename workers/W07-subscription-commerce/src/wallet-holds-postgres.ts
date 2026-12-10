@@ -215,7 +215,15 @@ export async function reversePostedLedgerTransaction(
    requestHash,currency:txn.currency,occurredAt,reversalOfTransactionId:originalTransactionId,
    lines:entries.rows.map(row=>({accountId:row.account_id,direction:row.direction==='DEBIT'?'CREDIT':'DEBIT',amountMinor:Number(row.amount_minor)})),
   }
-  return await postBalancedLedgerTransaction(pool,input)
+  // Reuse the advisory-lock session for the posting transaction. Acquiring a
+  // second pool connection here can deadlock a pool configured with max=1 and
+  // can starve small pools under concurrent reversal traffic. The lock is
+  // session-scoped, so it remains held across BEGIN/COMMIT on this same client.
+  const lockedSessionPool:W07WebhookPostgresPool={
+   query:(sql,values)=>lockClient.query(sql,values),
+   connect:async()=>({query:(sql,values)=>lockClient.query(sql,values),release:()=>undefined}),
+  }
+  return await postBalancedLedgerTransaction(lockedSessionPool,input)
  }finally{
   if(lockAcquired){
    try{await lockClient.query('SELECT pg_advisory_unlock(hashtextextended($1, 0))',[originalTransactionId])}
