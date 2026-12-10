@@ -144,4 +144,25 @@ describe('versioned revenue allocation snapshot validation', () => {
       issues: ['SNAPSHOT_INVALID'],
     })
   })
+  it('requires an authoritative rule/basis and a source reference for every beneficiary share', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      allocations: [{
+        ...snapshot.allocations[0],
+        ruleId: '',
+        basis: '',
+        sourceReference: '',
+      }, snapshot.allocations[1]],
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('ALLOCATION_LINE_INVALID')
+  })
+
+  it('fails closed when explicit retained/reserve records are omitted', () => {
+    const { retainedAmounts: _retainedAmounts, ...incomplete } = snapshot
+    const result = validateRevenueAllocationSnapshot(incomplete)
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('RETAINED_AMOUNTS_INVALID')
+  })
+
 })
