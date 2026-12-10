@@ -263,6 +263,18 @@ describe('versioned revenue allocation snapshot validation', () => {
     if (!result.valid) expect(result.issues).toContain('PARTICIPANT_SNAPSHOT_INVALID')
   })
 
+
+  it('rejects a malformed fixed amount even when a rate is also supplied', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      participantsSnapshot: snapshot.participantsSnapshot.map((p, index) =>
+        index === 0 ? { ...p, fixedAmount: { amountMinor: '-1', currency: 'USD' } } : p,
+      ),
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('PARTICIPANT_SNAPSHOT_INVALID')
+  })
+
   it('rejects empty basis and rate snapshots', () => {
     const result = validateRevenueAllocationSnapshot({
       ...snapshot,
