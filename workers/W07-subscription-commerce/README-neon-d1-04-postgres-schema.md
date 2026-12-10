@@ -138,6 +138,8 @@ W07-PAYMENT-METHOD-REVOCATION now has a separate PostgreSQL translation and loca
 
 ## W07-PAYMENT-METHOD-REVOCATION payment-method revocation — sixth D1-04 slice
 
+Feature identity is the W07-scoped internal key `W07-PAYMENT-METHOD-REVOCATION`; it is not a PAY feature number. Canonical `PAY-007` remains reserved for creator revenue.
+
 The PostgreSQL migration `0006_w07_d1_04_payment_method_revocation.sql` translates only source migration `0007_payment_method_revocation_requests.sql` and adds:
 
 - `payment_method_revocation_requests`: one durable, one-way request per saved payment method, with customer-scoped idempotency, immutable provider/customer/merchant/token identity, exact one-step version CAS, a guarded lifecycle and retained audit history.
