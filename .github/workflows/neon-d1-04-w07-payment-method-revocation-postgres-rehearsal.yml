@@ -57,7 +57,7 @@ jobs:
           python-version: '3.11'
       - name: Run complete offline D1-04 source migration regression suite
         run: python3 workers/W07-subscription-commerce/scripts/test_order_d1_04_migration.py
-      - name: Verify deterministic PostgreSQL generators through PAY-007
+      - name: Verify deterministic PostgreSQL generators through W07-PAYMENT-METHOD-REVOCATION
         run: |
           node workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.mjs
           node workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-saved-methods-mandates-postgres-migration.mjs
@@ -93,9 +93,9 @@ jobs:
         run: psql "$PGURL" -v ON_ERROR_STOP=1 --single-transaction -f workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0005_w07_d1_04_refunds_billing_documents.sql
       - name: Verify PAY-006 refunds and billing predecessor
         run: psql "$PGURL" -v ON_ERROR_STOP=1 --no-psqlrc -f workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-refunds-billing-documents-postgres-schema.sql
-      - name: Apply PAY-007 payment-method revocation
+      - name: Apply W07-PAYMENT-METHOD-REVOCATION payment-method revocation
         run: psql "$PGURL" -v ON_ERROR_STOP=1 --single-transaction -f workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0006_w07_d1_04_payment_method_revocation.sql
-      - name: Verify PAY-007 mandate replay, revocation completion and full rollback
+      - name: Verify W07-PAYMENT-METHOD-REVOCATION mandate replay, revocation completion and full rollback
         run: psql "$PGURL" -v ON_ERROR_STOP=1 --no-psqlrc -f workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-payment-method-revocation-postgres-schema.sql
 
       - name: Install W02 PostgreSQL driver and TS runner for W07 mandate runtime rehearsal

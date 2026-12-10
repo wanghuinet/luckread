@@ -18,7 +18,7 @@
   },
   "primaryOwner": {
     "worker": "W07",
-    "feature": "PAY-007",
+    "feature": "W07-PAYMENT-METHOD-REVOCATION",
     "entities": [
       "PaymentMethodRevocationRequest"
     ],

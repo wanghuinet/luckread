@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { buildW07D104PaymentMethodRevocationMigration } from './generate-w07-payment-method-revocation-postgres-migration.mjs'
 
-test('PAY-007 builds a deterministic PostgreSQL 18 translation with the full cumulative schema',()=>{
+test('W07-PAYMENT-METHOD-REVOCATION builds a deterministic PostgreSQL 18 translation with the full cumulative schema',()=>{
  const first=buildW07D104PaymentMethodRevocationMigration()
  const second=buildW07D104PaymentMethodRevocationMigration()
  assert.equal(first.migration,second.migration)
@@ -22,7 +22,7 @@ test('PAY-007 builds a deterministic PostgreSQL 18 translation with the full cum
  assert.doesNotMatch(first.migration,/\{\{[A-Z0-9_]+\}\}/)
 })
 
-test('PAY-007 fails closed if mandate receipt identity replay rules are weakened',()=>{
+test('W07-PAYMENT-METHOD-REVOCATION fails closed if mandate receipt identity replay rules are weakened',()=>{
  const sourcePath='workers/W07-subscription-commerce/migrations-d1-04/0007_payment_method_revocation_requests.sql'
  assert.throws(()=>buildW07D104PaymentMethodRevocationMigration({
   readSource(file){
@@ -32,7 +32,7 @@ test('PAY-007 fails closed if mandate receipt identity replay rules are weakened
  }),/mandate reconciliation replay source guard is incomplete/)
 })
 
-test('PAY-007 fails closed if either renewal read stops consulting pending revocations',()=>{
+test('W07-PAYMENT-METHOD-REVOCATION fails closed if either renewal read stops consulting pending revocations',()=>{
  const runtimePath='workers/W07-subscription-commerce/src/renewal-runtime.ts'
  assert.throws(()=>buildW07D104PaymentMethodRevocationMigration({
   readSource(file){

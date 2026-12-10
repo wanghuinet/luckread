@@ -1,5 +1,5 @@
 -- NEON_D1_04_W07_PAYMENT_METHOD_REVOCATION_SCHEMA_V1
--- Target: luckread_finance (D1-04), PostgreSQL 18; owner W07 / PAY-007.
+-- Target: luckread_finance (D1-04), PostgreSQL 18; owner W07 / W07-PAYMENT-METHOD-REVOCATION.
 -- Additive dependency: PAY-006 refunds/billing plus source migrations 0001-0006.
 -- Translates only migrations-d1-04/0007_payment_method_revocation_requests.sql.
 -- The saved-method owner relation is enforced by a trigger; no reference constraint is added.
