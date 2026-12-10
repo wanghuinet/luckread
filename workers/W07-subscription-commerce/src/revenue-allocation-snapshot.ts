@@ -34,6 +34,8 @@ export type RevenueAllocationSnapshot = Readonly<{
   agreementVersion: string
   licenseVersion: string
   pricingVersion: string
+  royaltyRuleVersion: string
+  commissionRuleVersion: string
   reportingPeriod: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'QUARTERLY' | 'ANNUAL' | 'CUSTOM'
   basisSnapshot: Readonly<Record<string, unknown>>
   rateSnapshot: Readonly<Record<string, unknown>>
@@ -53,6 +55,8 @@ export type RevenueAllocationIssue =
   | 'AGREEMENT_VERSION_INVALID'
   | 'LICENSE_VERSION_INVALID'
   | 'PRICING_VERSION_INVALID'
+  | 'ROYALTY_RULE_VERSION_INVALID'
+  | 'COMMISSION_RULE_VERSION_INVALID'
   | 'REPORTING_PERIOD_INVALID'
   | 'BASIS_SNAPSHOT_INVALID'
   | 'RATE_SNAPSHOT_INVALID'
@@ -155,13 +159,18 @@ export function validateRevenueAllocationSnapshot(
   if (!validText(value.agreementVersion, 128)) issues.add('AGREEMENT_VERSION_INVALID')
   if (!validText(value.licenseVersion, 128)) issues.add('LICENSE_VERSION_INVALID')
   if (!validText(value.pricingVersion, 128)) issues.add('PRICING_VERSION_INVALID')
+  if (!validText(value.royaltyRuleVersion, 128)) issues.add('ROYALTY_RULE_VERSION_INVALID')
+  if (!validText(value.commissionRuleVersion, 128)) issues.add('COMMISSION_RULE_VERSION_INVALID')
   if (!['DAILY', 'WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANNUAL', 'CUSTOM'].includes(String(value.reportingPeriod))) issues.add('REPORTING_PERIOD_INVALID')
   if (!isRecord(value.basisSnapshot) ||
       Object.keys(value.basisSnapshot).length === 0 ||
       !validText(value.basisSnapshot.basis, 128) ||
       !validText(value.basisSnapshot.scope, 256) ||
       !validText(value.basisSnapshot.sourceReference, 512)) issues.add('BASIS_SNAPSHOT_INVALID')
-  if (!isRecord(value.rateSnapshot) || Object.keys(value.rateSnapshot).length === 0) issues.add('RATE_SNAPSHOT_INVALID')
+  if (!isRecord(value.rateSnapshot) ||
+      Object.keys(value.rateSnapshot).length === 0 ||
+      value.rateSnapshot.royaltyRuleVersion !== value.royaltyRuleVersion ||
+      value.rateSnapshot.commissionRuleVersion !== value.commissionRuleVersion) issues.add('RATE_SNAPSHOT_INVALID')
   if (!Array.isArray(participantsSnapshot)) issues.add('PARTICIPANTS_SNAPSHOT_INVALID')
   if (!isIsoTimestamp(value.calculatedAt)) issues.add('CALCULATED_AT_INVALID')
   if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) issues.add('CURRENCY_INVALID')
