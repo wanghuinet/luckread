@@ -210,42 +210,27 @@ async function main() {
     new Date().toISOString(),
   )
   assert.deepEqual(reversalConflict, { outcome: 'IDEMPOTENCY_CONFLICT', transactionId: reversalTransactionId })
-  // Race two distinct reversal requests after both have observed no prior reversal.
-  // The unique original-link/idempotency constraints must leave exactly one posted winner.
-  const concurrentOriginalId = `ltx_concurrent_reversal_source_${suffix}`
-  const concurrentOriginal = await postBalancedLedgerTransaction(pool as unknown as W07WebhookPostgresPool, {
-    transactionId: concurrentOriginalId, transactionType: 'SALE',
-    sourceType: 'ORDER', sourceId: `pay006_concurrent_reversal_${suffix}`,
-    idempotencyKey: `ledger-concurrent-reversal-source:${suffix}`,
-    requestHash: '6'.repeat(64), currency: 'USD', occurredAt: new Date().toISOString(),
-    lines: [
-      { accountId: platformAccountId, direction: 'DEBIT', amountMinor: 25 },
-      { accountId: creatorAccountId, direction: 'CREDIT', amountMinor: 25 },
-    ],
-  })
-  assert.equal(concurrentOriginal.outcome, 'POSTED')
-  let originalReads = 0
-  let priorReads = 0
-  let releaseOriginalReads!: () => void
-  let releasePriorReads!: () => void
-  const bothOriginalReads = new Promise<void>(resolve => { releaseOriginalReads = resolve })
-  const bothPriorReads = new Promise<void>(resolve => { releasePriorReads = resolve })
+  // Release two independent callers into the per-original advisory lock together.
+  // PostgreSQL must serialize them before either reads the existing reversal state.
+  let lockAttempts = 0
+  let releaseLockAttempts!: () => void
+  const bothLockAttempts = new Promise<void>(resolve => { releaseLockAttempts = resolve })
   const concurrentReversalPool = {
-    query: async (sql: string, values?: unknown[]) => {
-      const result = await pool.query(sql, values)
-      if (sql.startsWith('SELECT transaction_type,source_type,source_id,currency,status')) {
-        originalReads += 1
-        if (originalReads === 2) releaseOriginalReads()
-        await bothOriginalReads
+    query: pool.query.bind(pool),
+    connect: async () => {
+      const client = await pool.connect()
+      return {
+        query: async (sql: string, values?: unknown[]) => {
+          if (sql.startsWith('SELECT pg_advisory_lock(hashtextextended')) {
+            lockAttempts += 1
+            if (lockAttempts === 2) releaseLockAttempts()
+            await bothLockAttempts
+          }
+          return client.query(sql, values)
+        },
+        release: () => client.release(),
       }
-      if (sql.startsWith('SELECT transaction_id,request_hash,status FROM ledger_transactions WHERE reversal_of_transaction_id')) {
-        priorReads += 1
-        if (priorReads === 2) releasePriorReads()
-        await bothPriorReads
-      }
-      return result
     },
-    connect: pool.connect.bind(pool),
   } as unknown as W07WebhookPostgresPool
   const concurrentReversals = await Promise.all([
     reversePostedLedgerTransaction(
@@ -257,8 +242,7 @@ async function main() {
       '8'.repeat(64), new Date().toISOString(),
     ),
   ])
-  assert.equal(originalReads, 2, 'both concurrent reversal requests must read the same original')
-  assert.equal(priorReads, 2, 'both concurrent reversal requests must observe no prior reversal before posting')
+  assert.equal(lockAttempts, 2, 'both concurrent reversal requests must contend on the same per-original advisory lock')
   assert.deepEqual(concurrentReversals.map(result => result.outcome).sort(), ['IDEMPOTENCY_CONFLICT', 'POSTED'])
   const concurrentWinner = concurrentReversals.find(result => result.outcome === 'POSTED')
   assert.ok(concurrentWinner, 'exactly one concurrent reversal must post')
@@ -441,7 +425,7 @@ async function main() {
       'PostgreSQL 18 schema read-back confirms nullable TEXT reversal field and unique partial index',
       'actual W07 reversal runtime posts exact opposite immutable entries and preserves the original POSTED transaction',
       'reversal retry is idempotent and a competing reversal request is rejected',
-      'concurrent distinct reversal requests produce exactly one immutable posted winner',
+      'concurrent distinct reversal requests serialize on the per-original advisory lock and produce exactly one immutable posted winner',
       'database rejects reversal links to originals that are not POSTED, even when W07 is bypassed',
       'database rejects balanced reversal entries that do not exactly negate the original immutable entries',
       'compensating reversal restores both wallet projections to their pre-capture balances',
