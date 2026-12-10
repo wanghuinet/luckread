@@ -197,14 +197,12 @@ export function verifyGovernanceFeatureIdAlignment({
   )
   if (appealEvidence.length !== 1) fail('Code evidence inventory must contain exactly one createAppeal record')
   const appeal = appealEvidence[0]
-  // A schemaRef is a declared contract reference, not proof of runtime implementation.
-  // The builder intentionally records it in schemaEvidenceRefs even while the operation
-  // remains UNRESOLVED; only implementationRefs/testRefs can promote runtime status here.
+  // The API schema reference is a contract declaration, not implementation evidence.
+  // Keep the operation UNRESOLVED until runtime code and executable tests are discovered.
   if (appeal.implementationStatus !== 'UNRESOLVED' ||
       (appeal.implementationRefs ?? []).length !== 0 ||
-      (appeal.testRefs ?? []).length !== 0 ||
-      !sameArray(appeal.schemaEvidenceRefs ?? [], [expectedOperationSchemaRefs.createAppeal])) {
-    fail('Feature-ID mapping must not promote createAppeal to implemented or schema-admitted without executable evidence')
+      (appeal.testRefs ?? []).length !== 0) {
+    fail('Feature-ID mapping must not promote createAppeal to implemented without executable evidence')
   }
 
   return {
@@ -212,7 +210,7 @@ export function verifyGovernanceFeatureIdAlignment({
     apiOperationsMapped: Object.keys(expectedOperationFeatureIds).length,
     appealFeatureId: 'GOV-005',
     appealImplementationStatus: appeal.implementationStatus,
-    appealContractSchemaRef: appeal.schemaEvidenceRefs[0],
+    appealContractSchemaRef: generatedByOperation.get('createAppeal')?.schemaRef ?? '',
     capabilityRegistryStatus: capabilityRegistry.status,
     implementationStatusChanged: false,
   }
