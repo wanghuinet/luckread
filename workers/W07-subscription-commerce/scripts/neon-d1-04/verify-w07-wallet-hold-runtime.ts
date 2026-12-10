@@ -210,6 +210,20 @@ async function main() {
     new Date().toISOString(),
   )
   assert.deepEqual(reversalConflict, { outcome: 'IDEMPOTENCY_CONFLICT', transactionId: reversalTransactionId })
+  // Prepare an independent posted source transaction for the concurrent reversal race.
+  const concurrentOriginalId = `ltx_concurrent_reversal_source_${suffix}`
+  const concurrentOriginal = await postBalancedLedgerTransaction(pool as unknown as W07WebhookPostgresPool, {
+    transactionId: concurrentOriginalId, transactionType: 'SALE',
+    sourceType: 'ORDER', sourceId: `pay006_concurrent_reversal_${suffix}`,
+    idempotencyKey: `ledger-concurrent-reversal-source:${suffix}`,
+    requestHash: '6'.repeat(64), currency: 'USD', occurredAt: new Date().toISOString(),
+    lines: [
+      { accountId: platformAccountId, direction: 'DEBIT', amountMinor: 25 },
+      { accountId: creatorAccountId, direction: 'CREDIT', amountMinor: 25 },
+    ],
+  })
+  assert.equal(concurrentOriginal.outcome, 'POSTED')
+
   // Release two independent callers into the per-original advisory lock together.
   // PostgreSQL must serialize them before either reads the existing reversal state.
   let lockAttempts = 0
