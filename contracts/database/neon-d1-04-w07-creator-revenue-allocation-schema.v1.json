@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/v1/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
   "title": "LuckRead D1-04 W07 PAY-007 Creator Revenue Allocation PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "LOCAL_REHEARSAL_PENDING",
+  "status": "LOCAL_REHEARSAL_PASSED",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -41,5 +41,17 @@
     "docs/20-D20-CREATOR-MCN-IP-CONTRACT-v1.0.md",
     "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md",
     "docs/215-L5-L6-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-INSTANCE-REGISTRY-v1.0.md"
-  ]
+  ],
+  "verification": {
+    "postgresImage": "postgres:18.6",
+    "postgresMajor": 18,
+    "workflowRunId": 48536503959,
+    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/48536503959",
+    "verifiedHeadSha": "9aa965d8b3e0a6be26c1954e39aa350cdde28839",
+    "schemaVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-postgres-schema.sql",
+    "runtimeVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-runtime.ts",
+    "remoteSchemaApplied": false,
+    "productionCutoverAuthorized": false,
+    "result": "PASSED"
+  }
 }
