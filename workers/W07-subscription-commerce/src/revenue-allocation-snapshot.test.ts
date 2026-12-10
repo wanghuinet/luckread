@@ -3,6 +3,18 @@ import { validateRevenueAllocationSnapshot, type RevenueAllocationSnapshot } fro
 
 const snapshot: RevenueAllocationSnapshot = {
   allocationVersion: 'alloc-v7',
+  calculationVersion: 'calc-v3',
+  agreementVersion: 'agreement-v2',
+  licenseVersion: 'license-v1',
+  pricingVersion: 'pricing-v4',
+  reportingPeriod: 'MONTHLY',
+  basisSnapshot: { payableBase: '10000', source: 'order:ord_001' },
+  rateSnapshot: { creator: '70/100', mcn: '20/100' },
+  participantsSnapshot: [
+    { partyRef: 'creator_001', shareType: 'PERCENTAGE', shareRate: '70/100', basis: 'Net payable base', effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo: null },
+    { partyRef: 'org_mcn_001', shareType: 'PERCENTAGE', shareRate: '20/100', basis: 'Net payable base', effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo: null },
+  ],
+  calculatedAt: '2026-12-10T00:00:00Z',
   currency: 'USD',
   payableBaseMinor: '10000',
   allocations: [
@@ -105,6 +117,22 @@ describe('versioned revenue allocation snapshot validation', () => {
   it('uses exact decimal-string arithmetic beyond JavaScript safe integer range', () => {
     const large: RevenueAllocationSnapshot = {
       allocationVersion: 'alloc-large',
+      calculationVersion: 'calc-large',
+      agreementVersion: 'agreement-large',
+      licenseVersion: 'license-large',
+      pricingVersion: 'pricing-large',
+      reportingPeriod: 'CUSTOM',
+      basisSnapshot: { source: 'order:ord_large' },
+      rateSnapshot: { creator: '100/100' },
+      participantsSnapshot: [{
+        partyRef: 'creator_large',
+        shareType: 'PERCENTAGE',
+        shareRate: '100/100',
+        basis: 'Net payable base',
+        effectiveFrom: '2026-01-01T00:00:00Z',
+        effectiveTo: null,
+      }],
+      calculatedAt: '2026-12-10T00:00:00Z',
       currency: 'JPY',
       payableBaseMinor: '900719925474099312345',
       allocations: [{
@@ -142,6 +170,48 @@ describe('versioned revenue allocation snapshot validation', () => {
     })
     expect(result).toMatchObject({ valid: false })
     if (!result.valid) expect(result.issues).toContain('RETAINED_AMOUNT_INVALID')
+  })
+
+
+  it('requires complete settlement calculation version snapshots', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      agreementVersion: '',
+      licenseVersion: '',
+      pricingVersion: '',
+      calculatedAt: 'not-a-timestamp',
+      basisSnapshot: null,
+      rateSnapshot: [],
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) {
+      expect(result.issues).toContain('AGREEMENT_VERSION_INVALID')
+      expect(result.issues).toContain('LICENSE_VERSION_INVALID')
+      expect(result.issues).toContain('PRICING_VERSION_INVALID')
+      expect(result.issues).toContain('CALCULATED_AT_INVALID')
+      expect(result.issues).toContain('BASIS_SNAPSHOT_INVALID')
+      expect(result.issues).toContain('RATE_SNAPSHOT_INVALID')
+    }
+  })
+
+  it('requires each allocation beneficiary to exist in the participant snapshot', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      participantsSnapshot: snapshot.participantsSnapshot.filter(p => p.partyRef !== 'org_mcn_001'),
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('PARTICIPANT_REFERENCE_MISSING')
+  })
+
+  it('rejects invalid or inverted participant effective dates', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      participantsSnapshot: snapshot.participantsSnapshot.map((p, index) =>
+        index === 0 ? { ...p, effectiveFrom: '2027-01-01T00:00:00Z', effectiveTo: '2026-01-01T00:00:00Z' } : p,
+      ),
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('PARTICIPANT_EFFECTIVE_RANGE_INVALID')
   })
 
   it('rejects malformed snapshot envelopes without throwing', () => {
