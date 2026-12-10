@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 
--- PAY-007 D1-04 W07 payment-method revocation PostgreSQL 18 cumulative postflight.
+-- W07-PAYMENT-METHOD-REVOCATION D1-04 W07 payment-method revocation PostgreSQL 18 cumulative postflight.
 -- Disposable local database only; no remote Neon or Cloudflare D1 connection.
 
 DO $$
