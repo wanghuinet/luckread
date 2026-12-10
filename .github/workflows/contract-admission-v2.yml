@@ -203,6 +203,21 @@ jobs:
       - run: node scripts/entity-field-contract-check.mjs
       - run: node scripts/entity-field-schema-contract-check.mjs
 
+  phase7-governance-unit-tests:
+    name: Phase 7 Governance Regression Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.CHECKOUT_REF }}
+      - uses: actions/setup-node@v4
+        with: {node-version: 24, cache: npm}
+      - run: npm ci
+      - name: Test API evidence classification regression
+        run: node --test scripts/build-code-evidence-inventory.test.mjs
+      - name: Test R5 operation-level registry alignment
+        run: node --test scripts/r5-foundation-contract.test.mjs
+
   capability-graph-strict-downstream:
     name: Strict Downstream R4/Evidence/R5 Gate
     if: ${{ inputs.admission_mode == 'FULL' || startsWith(github.head_ref, 'contract/full-admission/') || startsWith(github.ref_name, 'contract/full-admission/') }}
