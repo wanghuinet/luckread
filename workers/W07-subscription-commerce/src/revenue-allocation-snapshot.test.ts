@@ -8,9 +8,11 @@ const snapshot: RevenueAllocationSnapshot = {
   agreementVersion: 'agreement-v2',
   licenseVersion: 'license-v1',
   pricingVersion: 'pricing-v4',
+  royaltyRuleVersion: 'royalty-v2',
+  commissionRuleVersion: 'commission-v3',
   reportingPeriod: 'MONTHLY',
   basisSnapshot: { basis: 'NET_SETTLEMENT', scope: 'order:ord_001', sourceReference: 'order:ord_001' },
-  rateSnapshot: { creator: '70/100', mcn: '20/100' },
+  rateSnapshot: { royaltyRuleVersion: 'royalty-v2', commissionRuleVersion: 'commission-v3', creator: '70/100', mcn: '20/100' },
   participantsSnapshot: [
     { partyRef: 'creator_001', shareType: 'PERCENTAGE', shareRate: '70/100', basis: 'Net payable base', effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo: null },
     { partyRef: 'org_mcn_001', shareType: 'PERCENTAGE', shareRate: '20/100', basis: 'Net payable base', effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo: null },
@@ -123,9 +125,11 @@ describe('versioned revenue allocation snapshot validation', () => {
       agreementVersion: 'agreement-large',
       licenseVersion: 'license-large',
       pricingVersion: 'pricing-large',
+      royaltyRuleVersion: 'royalty-large',
+      commissionRuleVersion: 'commission-large',
       reportingPeriod: 'CUSTOM',
       basisSnapshot: { basis: 'NET_SETTLEMENT', scope: 'order:ord_large', sourceReference: 'order:ord_large' },
-      rateSnapshot: { creator: '100/100' },
+      rateSnapshot: { royaltyRuleVersion: 'royalty-large', commissionRuleVersion: 'commission-large', creator: '100/100' },
       participantsSnapshot: [{
         partyRef: 'creator_large',
         shareType: 'PERCENTAGE',
@@ -322,6 +326,32 @@ describe('versioned revenue allocation snapshot validation', () => {
     })
     expect(result).toMatchObject({ valid: false })
     if (!result.valid) expect(result.issues).toContain('BASIS_SNAPSHOT_INVALID')
+  })
+
+
+  it('requires royalty and commission rule versions to match the immutable rate snapshot', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      rateSnapshot: {
+        ...snapshot.rateSnapshot,
+        royaltyRuleVersion: 'royalty-v1',
+      },
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('RATE_SNAPSHOT_INVALID')
+  })
+
+  it('rejects missing royalty or commission rule versions', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      royaltyRuleVersion: '',
+      commissionRuleVersion: '',
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) {
+      expect(result.issues).toContain('ROYALTY_RULE_VERSION_INVALID')
+      expect(result.issues).toContain('COMMISSION_RULE_VERSION_INVALID')
+    }
   })
 
   it('rejects malformed snapshot envelopes without throwing', () => {
