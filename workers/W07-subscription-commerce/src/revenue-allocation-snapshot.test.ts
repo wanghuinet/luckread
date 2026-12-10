@@ -129,13 +129,22 @@ describe('versioned revenue allocation snapshot validation', () => {
   it('requires every retained amount to be explicit and in the snapshot currency', () => {
     const result = validateRevenueAllocationSnapshot({
       ...snapshot,
-      retainedAmounts: [{ amountMinor: '1000', currency: 'EUR', reason: '', sourceReference: '' }],
+      retainedAmounts: [{ amountMinor: '1000', currency: 'EUR', reason: 'Explicit reserve', sourceReference: 'settlement:set_001' }],
     })
     expect(result).toMatchObject({ valid: false })
     if (!result.valid) {
       expect(result.issues).toContain('RETAINED_AMOUNT_INVALID')
       expect(result.issues).toContain('RETAINED_CURRENCY_MISMATCH')
     }
+  })
+
+  it('rejects retained amounts without a reason or source reference', () => {
+    const result = validateRevenueAllocationSnapshot({
+      ...snapshot,
+      retainedAmounts: [{ amountMinor: '1000', currency: 'USD', reason: '', sourceReference: '' }],
+    })
+    expect(result).toMatchObject({ valid: false })
+    if (!result.valid) expect(result.issues).toContain('RETAINED_AMOUNT_INVALID')
   })
 
   it('rejects malformed snapshot envelopes without throwing', () => {
