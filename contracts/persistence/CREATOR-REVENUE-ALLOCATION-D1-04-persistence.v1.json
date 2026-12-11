@@ -9,7 +9,8 @@
   ],
   "entityIds": [
     "ENT-CREATOR-REVENUE-ALLOCATION",
-    "ENT-CREATOR-REVENUE-ALLOCATION-LINE"
+    "ENT-CREATOR-REVENUE-ALLOCATION-LINE",
+    "ENT-CREATOR-REVENUE-ALLOCATION-EVENT"
   ],
   "entityFieldContract": "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
   "authoritativeDomain": "D1-04",
@@ -25,7 +26,8 @@
   },
   "tables": {
     "creator_revenue_allocations": "Immutable, idempotent snapshot of pre-calculated creator revenue allocation with agreement/license/pricing/rule versions and source evidence.",
-    "creator_revenue_allocation_lines": "Immutable beneficiary and retained amount lines belonging to one allocation snapshot."
+    "creator_revenue_allocation_lines": "Immutable beneficiary and retained amount lines belonging to one allocation snapshot.",
+    "creator_revenue_allocation_events": "Append-only source lifecycle events. REVOKED marks an allocation inactive; REBUILT atomically links the immutable original snapshot to a new replacement snapshot."
   },
   "invariants": [
     "No cross-domain foreign keys; one local FK from allocation lines to allocation header.",
@@ -35,9 +37,12 @@
     "Idempotency key conflicts on changed request hash or allocation identity.",
     "RECORDED snapshot does not imply earned, settled, paid or payout-ready.",
     "No ledger posting, payment, payout, tax or FX calculation in this persistence operation.",
-    "No remote schema apply or production cutover is authorized."
+    "No remote schema apply or production cutover is authorized.",
+    "Source-level revoke/rebuild is represented by immutable lifecycle events; allocation headers and lines are never updated or deleted.",
+    "A rebuild creates a new allocation snapshot and atomically links it to the prior allocation with one REBUILT event.",
+    "One lifecycle event per original allocation; exact event idempotency replay returns the original result."
   ],
-  "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until current-head PostgreSQL 18 cumulative rehearsal, W01-W07 internal transport validation, trusted snapshot producer integration, negative tests, exact-head CI and Evidence Registry admission pass. The internal endpoint remains disabled unless CREATOR_REVENUE_ALLOCATION_ENABLED is explicitly enabled.",
+  "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until current-head PostgreSQL 18 isolated and cumulative rehearsal, W01-W07 internal transport validation, append-only source-level revoke/rebuild, idempotency and rollback tests, exact-head CI and Evidence Registry admission pass. The internal endpoints remain disabled unless CREATOR_REVENUE_ALLOCATION_ENABLED is explicitly enabled.",
   "persistenceId": "PERSISTENCE-PAY-007-D1-04-CREATOR-REVENUE",
   "runtimeOperation": {
     "operationId": "recordCreatorRevenueAllocation",
@@ -50,5 +55,25 @@
     "featureFlag": "CREATOR_REVENUE_ALLOCATION_ENABLED",
     "defaultEnabled": false,
     "behavior": "Persist only a pre-calculated, validated snapshot; exact idempotent replay returns the original result; changed payload conflicts. Does not calculate rates/tax/FX, post ledger entries, settle or pay out."
-  }
+  },
+  "lifecycleOperations": [
+    {
+      "operationId": "revokeCreatorRevenueAllocation",
+      "method": "POST",
+      "path": "/internal/creator-revenue-allocations/{allocationId}/revoke",
+      "caller": "W01 existing W07_SUBSCRIPTION Service Binding only",
+      "implementation": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.ts",
+      "test": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts",
+      "behavior": "Append a REVOKED lifecycle event; never update/delete the original allocation facts."
+    },
+    {
+      "operationId": "rebuildCreatorRevenueAllocation",
+      "method": "POST",
+      "path": "/internal/creator-revenue-allocations/{allocationId}/rebuild",
+      "caller": "W01 existing W07_SUBSCRIPTION Service Binding only",
+      "implementation": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.ts",
+      "test": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts",
+      "behavior": "Atomically persist a replacement snapshot and append one REBUILT event linking it to the original; never update/delete the original allocation facts."
+    }
+  ]
 }
