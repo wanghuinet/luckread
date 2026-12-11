@@ -62,6 +62,13 @@ const creatorRevenueContractFixture = (() => {
     fixtureRowsAfterRollback: 0, remoteNeonTouched: false, cloudflareD1Touched: false,
     businessDataImported: false, productionCutoverAuthorized: false,
   }
+  contract.verification.cumulativeLocalRehearsalEvidence = {
+    status: 'CUMULATIVE_D1_04_POSTGRES18_REHEARSAL_PASSED', postgresVersion: '18.6', workflowRunId: 123456792,
+    verifiedHeadSha: 'd'.repeat(40),
+    catalog: { tables: 26, explicitIndexes: 48, constraintIndexes: 45, triggers: 108, triggerFunctions: 11, foreignKeys: 1, businessRows: 0 },
+    fixtureRowsAfterRollback: 0, remoteNeonTouched: false, cloudflareD1Touched: false,
+    businessDataImported: false, productionCutoverAuthorized: false,
+  }
   return JSON.stringify(contract, null, 2) + '\n'
 })()
 const reviewFixture = (() => {
