@@ -292,7 +292,7 @@
     ]
   },
   "remoteApplyBlockers": [
-    "The eleven-entry W07 D1-04 shared manifest, including the PAY-007 creator revenue allocation slice, must pass disposable PostgreSQL 18.6 local rehearsal and exact source-pinned validation; remote schema release remains separately gated.",
+    "The eleven-entry W07 D1-04 shared manifest, including PAY-007 creator revenue allocation, has passed disposable PostgreSQL 18.6 cumulative rehearsal and exact source-pinned independent review; remote schema release remains separately gated and unauthorized.",
     "Remote Neon DDL for additive Merchant/Seller, jurisdiction-receipt, single-article and creator-revenue-allocation schema slices, business-data import and production cutover remain unauthorized."
   ],
   "safety": {
