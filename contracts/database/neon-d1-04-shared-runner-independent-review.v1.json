@@ -360,13 +360,13 @@
   "reviewChecks": [
     "D1-04 is W07-only under the canonical Worker-to-D1 access boundary and retains the exact physical UUID.",
     "W07 existing Wrangler D1_04 binding remains database_name unimportant, UUID 9bfb89a5-fbb5-45b1-a2ee-eab674b0d736, migrations_dir migrations-d1-04; this review makes no runtime binding change.",
-    "The shared manifest contains seven ordered W07 PostgreSQL artifacts: six translations of seven admitted D1 source migrations plus one separately contracted Merchant/Seller slice.",
-    "All seven schema contracts target luckread_finance PostgreSQL 18; the first six translate seven admitted D1 source migrations, while the Merchant/Seller slice is PostgreSQL-native and linked to contracts 116/118/121; each has local PG18 rehearsal evidence.",
-    "The final catalog contains exactly 23 tables, 43 explicit indexes, 103 final triggers, 8 functions and zero foreign keys.",
-    "The final W07 artifact drops and recreates exactly the existing payment_provider_events_terminal_immutable trigger; the final trigger count is calculated in manifest order.",
+    "The shared manifest contains eleven ordered W07 PostgreSQL artifacts: six translations of seven admitted D1 source migrations plus four separately contracted W07 PostgreSQL-native schema/constraint/function slices.",
+    "All eleven schema contracts target luckread_finance PostgreSQL 18; the first six translate seven admitted D1 source migrations, while the four native slices are each bound to their exact W07 source contracts and local PG18 rehearsal evidence.",
+    "The final catalog contains exactly 26 tables, 48 explicit indexes, 108 final triggers, 11 functions and one same-domain PAY-007 allocation header/line foreign key.",
+    "The W07 payment-method-revocation artifact drops and recreates exactly the existing payment_provider_events_terminal_immutable trigger; the final trigger count is calculated across all eleven manifest entries.",
     "Only the PAY-004 scheduler singleton is inserted. It is an exact schema-control metadata row, not business data; all fixture rows are rolled back and all other business tables remain empty.",
     "The shared runner remains local-only and refuses remote Neon execution.",
-    "The remote postflight manifest separately pins the exact 38 PostgreSQL primary-key/unique-constraint-backed index names; the 43 explicitly declared CREATE INDEX objects remain a distinct set.",
+    "The remote postflight manifest separately pins the exact 45 PostgreSQL primary-key/unique-constraint-backed index names; the 48 explicitly declared CREATE INDEX objects remain a distinct set.",
     "The Merchant/Seller slice is W07-owned, has no invented D1 source migration, and is admitted only from its separately pinned platform, data and permission/security contracts.",
     "PAY-007 adds two immutable W07-owned tables, four explicit indexes, four triggers, two trigger functions and one same-domain allocation-header/line foreign key; it does not post ledger entries or initiate payout."
   ],
