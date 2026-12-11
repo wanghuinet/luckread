@@ -64,7 +64,8 @@
       "caller": "W01 existing W07_SUBSCRIPTION Service Binding only",
       "implementation": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.ts",
       "test": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts",
-      "behavior": "Append a REVOKED lifecycle event; never update/delete the original allocation facts."
+      "behavior": "Append a REVOKED lifecycle event; never update/delete the original allocation facts.",
+      "persistenceTest": "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
     },
     {
       "operationId": "rebuildCreatorRevenueAllocation",
@@ -73,7 +74,8 @@
       "caller": "W01 existing W07_SUBSCRIPTION Service Binding only",
       "implementation": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.ts",
       "test": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts",
-      "behavior": "Atomically persist a replacement snapshot and append one REBUILT event linking it to the original; never update/delete the original allocation facts."
+      "behavior": "Atomically persist a replacement snapshot and append one REBUILT event linking it to the original; never update/delete the original allocation facts.",
+      "persistenceTest": "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
     }
   ]
 }
