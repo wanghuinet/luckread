@@ -145,7 +145,7 @@
       },
       {
         "path": "workers/W01-payload/src/moderation/w06-moderation-client.ts",
-        "gitBlobSha1": "a907d5a390613a190fc7475a20766232fe439f04"
+        "gitBlobSha1": "ccf14ac7c5531cf71051de54a853cf0700defe2c"
       },
       {
         "path": "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
