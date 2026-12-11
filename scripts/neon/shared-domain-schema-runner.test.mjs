@@ -129,7 +129,7 @@ test('D1-04 combines seven admitted source migrations and five native W07 schema
   assert.equal(plan.entries[10].effects.indexes.length, 4)
   assert.equal(plan.entries[10].effects.triggerOperations.length, 4)
   assert.equal(plan.entries[10].effects.functions.length, 2)
-  assert.deepEqual(plan.entries[10].effects.foreignKeys, ['creator_revenue_allocations'])
+  assert.deepEqual(plan.entries[10].effects.references, ['creator_revenue_allocations'])
   assert.equal(shape.sourceMigrationCount, 7)
   const missingNativeSources = structuredClone(manifest)
   missingNativeSources.entries[6].sourceContracts = []
