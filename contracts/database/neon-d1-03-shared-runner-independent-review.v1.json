@@ -45,7 +45,7 @@
       },
       {
         "path": "contracts/authz/permissions.json",
-        "gitBlobSha1": "40acb6a52d36aa5da89d733c00da1b2c7fd3ab77"
+        "gitBlobSha1": "6de1bbef63a83eaeff4c2e2562807e010e4bb158"
       },
       {
         "path": "contracts/database/neon-d1-03-remote-runner-review.v1.json",
