@@ -60,7 +60,8 @@ CREATE TABLE creator_revenue_allocation_events (
   source_reference TEXT NOT NULL CHECK (char_length(source_reference) BETWEEN 1 AND 512),
   reason TEXT NOT NULL CHECK (char_length(reason) BETWEEN 1 AND 512),
   idempotency_key TEXT NOT NULL UNIQUE CHECK (char_length(idempotency_key) BETWEEN 1 AND 160),
-  request_hash TEXT NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}RETURNS TRIGGER LANGUAGE plpgsql SET search_path=pg_catalog,public AS $pay007$
+  request_hash TEXT NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}CREATE FUNCTION w07_d104_creator_revenue_conservation()
+RETURNS TRIGGER LANGUAGE plpgsql SET search_path=pg_catalog,public AS $pay007$
 DECLARE
   allocation_key TEXT;
   expected NUMERIC;
