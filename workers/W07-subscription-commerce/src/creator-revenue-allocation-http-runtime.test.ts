@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { CreatorRevenueAllocationError } from './creator-revenue-allocation-postgres.js'
 import { handleCreatorRevenueAllocationRequest } from './creator-revenue-allocation-http-runtime.js'
-import type { CreatorRevenueAllocationCommand } from './creator-revenue-allocation-postgres.js'
+import type { CreatorRevenueAllocationCommand, CreatorRevenueAllocationLifecycleCommand, CreatorRevenueAllocationRebuildCommand } from './creator-revenue-allocation-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 
 const snapshot = {
@@ -27,10 +27,12 @@ const headers = {
   'X-LuckRead-Correlation-Id': 'corr_pay007_001',
   'Idempotency-Key': 'order:ord_001:allocation:v1',
 }
-const request = (body: unknown = command, overrides: Record<string,string> = {}) =>
-  new Request('https://luckread-w07.internal/internal/creator-revenue-allocations', {
+const requestAt = (path: string, body: unknown = command, overrides: Record<string,string> = {}) =>
+  new Request('https://luckread-w07.internal' + path, {
     method: 'POST', headers: { ...headers, ...overrides }, body: JSON.stringify(body),
   })
+const request = (body: unknown = command, overrides: Record<string,string> = {}) =>
+  requestAt('/internal/creator-revenue-allocations', body, overrides)
 const pool = {} as W07WebhookPostgresPool
 const deps = (overrides: Partial<Parameters<typeof handleCreatorRevenueAllocationRequest>[1]> = {}) => ({
   enabled: true,
@@ -106,6 +108,66 @@ describe('PAY-007 internal creator revenue allocation HTTP runtime', () => {
     const conflict = deps({ record: vi.fn(async () => { throw new CreatorRevenueAllocationError('IDEMPOTENCY_CONFLICT', 409) }) })
     const conflictResponse = await handleCreatorRevenueAllocationRequest(request(), conflict)
     expect(conflictResponse?.status).toBe(409)
+  })
+
+
+  it('appends an idempotent REVOKED lifecycle event without changing the allocation snapshot', async () => {
+    const revoke = vi.fn(async (_pool: W07WebhookPostgresPool, input: CreatorRevenueAllocationLifecycleCommand) => ({
+      allocationId: input.allocationId, relatedAllocationId: null, state: 'REVOKED' as const, replayed: false,
+    }))
+    const runtime = deps({ revoke })
+    const response = await handleCreatorRevenueAllocationRequest(
+      requestAt('/internal/creator-revenue-allocations/cra_001/revoke', { reason: 'source correction' }), runtime,
+    )
+    expect(response?.status).toBe(201)
+    expect(revoke).toHaveBeenCalledWith(pool, {
+      allocationId: 'cra_001', reason: 'source correction', idempotencyKey: 'order:ord_001:allocation:v1',
+    })
+    const replay = deps({ revoke: vi.fn(async () => ({
+      allocationId: 'cra_001', relatedAllocationId: null, state: 'REVOKED' as const, replayed: true,
+    })) })
+    const replayResponse = await handleCreatorRevenueAllocationRequest(
+      requestAt('/internal/creator-revenue-allocations/cra_001/revoke', { reason: 'source correction' }), replay,
+    )
+    expect(replayResponse?.status).toBe(200)
+  })
+
+  it('atomically requests a replacement snapshot through the REBUILT lifecycle operation', async () => {
+    const newAllocation = { allocationId: 'cra_002', sourceType: 'ORDER', sourceId: 'ord_001',
+      sourceReference: 'order:ord_001', snapshot }
+    const rebuild = vi.fn(async (_pool: W07WebhookPostgresPool, input: CreatorRevenueAllocationRebuildCommand) => ({
+      allocationId: input.allocationId, relatedAllocationId: input.newAllocation.allocationId,
+      state: 'REBUILT' as const, replayed: false,
+    }))
+    const runtime = deps({ rebuild })
+    const response = await handleCreatorRevenueAllocationRequest(
+      requestAt('/internal/creator-revenue-allocations/cra_001/rebuild', { reason: 'corrected source split', newAllocation }), runtime,
+    )
+    expect(response?.status).toBe(201)
+    expect(rebuild).toHaveBeenCalledWith(pool, {
+      allocationId: 'cra_001', reason: 'corrected source split',
+      idempotencyKey: 'order:ord_001:allocation:v1', newAllocation,
+    })
+  })
+
+  it('maps missing, already-lifecycled and source-mismatch errors to safe HTTP responses', async () => {
+    const notFound = deps({ revoke: vi.fn(async () => { throw new CreatorRevenueAllocationError('ALLOCATION_NOT_FOUND', 404) }) })
+    const missing = await handleCreatorRevenueAllocationRequest(
+      requestAt('/internal/creator-revenue-allocations/cra_missing/revoke', { reason: 'no source' }), notFound,
+    )
+    expect(missing?.status).toBe(404)
+    const already = deps({ revoke: vi.fn(async () => { throw new CreatorRevenueAllocationError('ALLOCATION_ALREADY_LIFECYCLED', 409) }) })
+    const conflict = await handleCreatorRevenueAllocationRequest(
+      requestAt('/internal/creator-revenue-allocations/cra_001/revoke', { reason: 'duplicate' }), already,
+    )
+    expect(conflict?.status).toBe(409)
+    const mismatch = deps({ rebuild: vi.fn(async () => { throw new CreatorRevenueAllocationError('SOURCE_MISMATCH', 409) }) })
+    const newAllocation = { allocationId: 'cra_002', sourceType: 'PAYMENT', sourceId: 'pay_002',
+      sourceReference: 'payment:pay_002', snapshot }
+    const sourceConflict = await handleCreatorRevenueAllocationRequest(
+      requestAt('/internal/creator-revenue-allocations/cra_001/rebuild', { reason: 'bad source', newAllocation }), mismatch,
+    )
+    expect(sourceConflict?.status).toBe(409)
   })
 
   it('maps persistence outages without leaking database errors', async () => {
