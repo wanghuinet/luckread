@@ -5821,6 +5821,252 @@
         "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
         "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql"
       ]
+    },
+    {
+      "entityId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT",
+      "status": "PROPOSED",
+      "fieldContractRef": "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+      "fields": [
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-EVENT-ID",
+          "name": "eventId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-ALLOCATION-ID",
+          "name": "allocationId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-RELATED-ALLOCATION-ID",
+          "name": "relatedAllocationId",
+          "type": "text",
+          "nullable": true,
+          "required": false,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-EVENT-TYPE",
+          "name": "eventType",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-SOURCE-TYPE",
+          "name": "sourceType",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-SOURCE-ID",
+          "name": "sourceId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-SOURCE-REFERENCE",
+          "name": "sourceReference",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-REASON",
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-IDEMPOTENCY-KEY",
+          "name": "idempotencyKey",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-REQUEST-HASH",
+          "name": "requestHash",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-CREATED-AT",
+          "name": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+            "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+          ]
+        }
+      ],
+      "evidenceRefs": [
+        "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+      ]
     }
   ],
   "rules": {
