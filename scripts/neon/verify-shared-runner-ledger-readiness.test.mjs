@@ -31,7 +31,7 @@ test('reconciles immutable five-database migration ledger with supplemental D1-0
   assert.deepEqual(result.remoteRunner.supportedDomains,['D1-01','D1-02'])
   assert.deepEqual(result.localSharedRunner.supportedDomains,['D1-03','D1-04','D1-05'])
   assert.equal(result.domains['D1-03'].localStatus,'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED')
-  assert.equal(result.domains['D1-04'].localStatus,'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED')
+  assert.equal(result.domains['D1-04'].localStatus,'LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED')
   assert.equal(result.domains['D1-04'].remoteSchemaEvidence.status,'REMOTE_SCHEMA_ONLY_APPLIED')
   assert.equal(result.domains['D1-04'].remoteSchemaEvidence.workflowRunId,42555900393)
   assert.equal(result.domains['D1-04'].remoteSchemaEvidence.verifiedLedgerRows,6)
