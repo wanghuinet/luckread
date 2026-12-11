@@ -95,11 +95,14 @@ function fixture(options: { failAt?: string } = {}) {
       return { rows: [], rowCount: 1 }
     }
     if (normalized.includes('INSERT INTO creator_revenue_allocation_events')) {
-      const [eventId, allocationId, relatedAllocationId, eventType, sourceType, sourceId, sourceReference,
-        reason, idempotencyKey, requestHash] = values
+      const isRevoke = normalized.includes("'REVOKED'")
+      const [eventId, allocationId, relatedAllocationId, sourceType, sourceId, sourceReference,
+        reason, idempotencyKey, requestHash] = isRevoke
+          ? [values[0], values[1], null, values[2], values[3], values[4], values[5], values[6], values[7]]
+          : values
       const row = { event_id: eventId, allocation_id: allocationId, related_allocation_id: relatedAllocationId,
-        event_type: eventType, source_type: sourceType, source_id: sourceId, source_reference: sourceReference,
-        reason, idempotency_key: idempotencyKey, request_hash: requestHash }
+        event_type: isRevoke ? 'REVOKED' : 'REBUILT', source_type: sourceType, source_id: sourceId,
+        source_reference: sourceReference, reason, idempotency_key: idempotencyKey, request_hash: requestHash }
       state.events.set(String(idempotencyKey), row)
       return { rows: [], rowCount: 1 }
     }
