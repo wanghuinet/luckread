@@ -60,69 +60,7 @@ CREATE TABLE creator_revenue_allocation_events (
   source_reference TEXT NOT NULL CHECK (char_length(source_reference) BETWEEN 1 AND 512),
   reason TEXT NOT NULL CHECK (char_length(reason) BETWEEN 1 AND 512),
   idempotency_key TEXT NOT NULL UNIQUE CHECK (char_length(idempotency_key) BETWEEN 1 AND 160),
-  request_hash TEXT NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}CREATE FUNCTION w07_d104_creator_revenue_conservation()
-RETURNS TRIGGER LANGUAGE plpgsql SET search_path=pg_catalog,public AS $pay007$
-DECLARE
-  allocation_key TEXT;
-  expected NUMERIC;
-  actual NUMERIC;
-  line_count BIGINT;
-  mismatch_count BIGINT;
-  source_ref TEXT;
-BEGIN
-  IF TG_TABLE_NAME='creator_revenue_allocations' THEN allocation_key := NEW.allocation_id;
-  ELSE allocation_key := NEW.allocation_id;
-  END IF;
-  SELECT payable_base_minor,source_reference INTO expected, source_ref
-    FROM public.creator_revenue_allocations WHERE allocation_id=allocation_key;
-  IF NOT FOUND THEN RAISE EXCEPTION 'creator revenue allocation header missing' USING ERRCODE='23514'; END IF;
-  SELECT COALESCE(SUM(l.amount_minor),0),COUNT(*),
-         COUNT(*) FILTER (WHERE l.currency<>(SELECT currency FROM public.creator_revenue_allocations WHERE allocation_id=allocation_key)
-                           OR l.source_reference<>source_ref
-                           OR (l.line_type='BENEFICIARY' AND NOT EXISTS (
-                             SELECT 1 FROM public.creator_revenue_allocations a,
-                               LATERAL jsonb_array_elements(a.participants_snapshot) participant
-                              WHERE a.allocation_id=allocation_key
-                                AND participant->>'partyRef'=l.beneficiary_id
-                           )))
-    INTO actual,line_count,mismatch_count
-    FROM public.creator_revenue_allocation_lines l WHERE l.allocation_id=allocation_key;
-  IF actual<>expected OR mismatch_count<>0 OR (expected>0 AND line_count=0) THEN
-    RAISE EXCEPTION 'creator revenue allocation lines must conserve the payable base and match source/currency' USING ERRCODE='23514';
-  END IF;
-  RETURN NULL;
-END;
-$pay007$;
-CREATE CONSTRAINT TRIGGER creator_revenue_allocation_header_conservation
-  AFTER INSERT ON creator_revenue_allocations DEFERRABLE INITIALLY DEFERRED
-  FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_revenue_conservation();
-CREATE CONSTRAINT TRIGGER creator_revenue_allocation_line_conservation
-  AFTER INSERT ON creator_revenue_allocation_lines DEFERRABLE INITIALLY DEFERRED
-  FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_revenue_conservation();
-
-CREATE FUNCTION w07_d104_creator_revenue_immutable()
-RETURNS TRIGGER LANGUAGE plpgsql SET search_path=pg_catalog,public AS $pay007$
-BEGIN
-  RAISE EXCEPTION 'creator revenue allocation facts are immutable and retained' USING ERRCODE='23514';
-END;
-$pay007$;
-CREATE TRIGGER creator_revenue_allocations_immutable
-  BEFORE UPDATE OR DELETE ON creator_revenue_allocations
-  FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_revenue_immutable();
-CREATE TRIGGER creator_revenue_allocation_lines_immutable
-  BEFORE UPDATE OR DELETE ON creator_revenue_allocation_lines
-  FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_revenue_immutable();
-CREATE TRIGGER creator_revenue_allocation_events_immutable
-  BEFORE UPDATE OR DELETE ON creator_revenue_allocation_events
-  FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_revenue_immutable();
-
-COMMENT ON TABLE creator_revenue_allocations IS
-  'PAY-007 immutable snapshot of an allocation calculated from authoritative versioned agreement/license/pricing/rule facts; recording does not post ledger or settle.';
-COMMENT ON TABLE creator_revenue_allocation_lines IS
-  'PAY-007 immutable beneficiary and retained allocation lines; exact integer minor-unit amounts, linked to one snapshot.';
-COMMENT ON TABLE creator_revenue_allocation_events IS
-  'PAY-007 append-only source lifecycle events; REVOKED preserves the original snapshot and REBUILT links it to a replacement snapshot.';
-),
+  request_hash TEXT NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}$'),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK ((event_type='REVOKED' AND related_allocation_id IS NULL)
       OR (event_type='REBUILT' AND related_allocation_id IS NOT NULL AND related_allocation_id<>allocation_id))
@@ -185,8 +123,13 @@ CREATE TRIGGER creator_revenue_allocations_immutable
 CREATE TRIGGER creator_revenue_allocation_lines_immutable
   BEFORE UPDATE OR DELETE ON creator_revenue_allocation_lines
   FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_revenue_immutable();
+CREATE TRIGGER creator_revenue_allocation_events_immutable
+  BEFORE UPDATE OR DELETE ON creator_revenue_allocation_events
+  FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_revenue_immutable();
 
 COMMENT ON TABLE creator_revenue_allocations IS
   'PAY-007 immutable snapshot of an allocation calculated from authoritative versioned agreement/license/pricing/rule facts; recording does not post ledger or settle.';
 COMMENT ON TABLE creator_revenue_allocation_lines IS
   'PAY-007 immutable beneficiary and retained allocation lines; exact integer minor-unit amounts, linked to one snapshot.';
+COMMENT ON TABLE creator_revenue_allocation_events IS
+  'PAY-007 append-only source lifecycle events; REVOKED preserves the original snapshot and REBUILT links it to a replacement snapshot.';
