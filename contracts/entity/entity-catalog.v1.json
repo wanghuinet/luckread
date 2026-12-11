@@ -372,7 +372,11 @@
         "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
         "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
         "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
-        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql"
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-postgres-schema.sql",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-runtime.ts"
       ]
     }
   ],
