@@ -225,7 +225,17 @@ export async function revokeCreatorRevenueAllocationPostgres(
       'SELECT event_id FROM creator_revenue_allocation_events WHERE allocation_id=$1 FOR UPDATE',
       [command.allocationId],
     )
-    if (lifecycle.rows.length) throw new CreatorRevenueAllocationError('ALLOCATION_ALREADY_LIFECYCLED', 409)
+    if (lifecycle.rows.length) {
+      const concurrentReplay = await client.query<Row>(
+        'SELECT event_id,allocation_id,related_allocation_id,event_type,request_hash FROM creator_revenue_allocation_events WHERE idempotency_key=$1 FOR UPDATE',
+        [command.idempotencyKey],
+      )
+      const row = concurrentReplay.rows[0]
+      if (row?.allocation_id === command.allocationId && row.event_type === 'REVOKED' && row.request_hash === requestHash) {
+        return { allocationId: command.allocationId, relatedAllocationId: null, state: 'REVOKED', replayed: true }
+      }
+      throw new CreatorRevenueAllocationError('ALLOCATION_ALREADY_LIFECYCLED', 409)
+    }
     await client.query(
       `INSERT INTO creator_revenue_allocation_events
         (event_id,allocation_id,related_allocation_id,event_type,source_type,source_id,source_reference,reason,idempotency_key,request_hash,created_at)
@@ -289,7 +299,19 @@ export async function rebuildCreatorRevenueAllocationPostgres(
       'SELECT event_id FROM creator_revenue_allocation_events WHERE allocation_id=$1 FOR UPDATE',
       [command.allocationId],
     )
-    if (lifecycle.rows.length) throw new CreatorRevenueAllocationError('ALLOCATION_ALREADY_LIFECYCLED', 409)
+    if (lifecycle.rows.length) {
+      const concurrentReplay = await client.query<Row>(
+        'SELECT event_id,allocation_id,related_allocation_id,event_type,request_hash FROM creator_revenue_allocation_events WHERE idempotency_key=$1 FOR UPDATE',
+        [command.idempotencyKey],
+      )
+      const row = concurrentReplay.rows[0]
+      if (row?.allocation_id === command.allocationId && row.event_type === 'REBUILT' &&
+          row.related_allocation_id === command.newAllocation.allocationId && row.request_hash === requestHash) {
+        return { allocationId: command.allocationId, relatedAllocationId: command.newAllocation.allocationId,
+          state: 'REBUILT', replayed: true }
+      }
+      throw new CreatorRevenueAllocationError('ALLOCATION_ALREADY_LIFECYCLED', 409)
+    }
     await persistAllocationWithClient(client, replacementCommand)
     await client.query(
       `INSERT INTO creator_revenue_allocation_events
