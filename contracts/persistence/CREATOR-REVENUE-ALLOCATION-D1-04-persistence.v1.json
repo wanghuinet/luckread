@@ -37,6 +37,18 @@
     "No ledger posting, payment, payout, tax or FX calculation in this persistence operation.",
     "No remote schema apply or production cutover is authorized."
   ],
-  "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until PostgreSQL rehearsal, W07 API/authz mapping, negative tests, exact-head CI and Evidence Registry admission pass.",
-  "persistenceId": "PERSISTENCE-PAY-007-D1-04-CREATOR-REVENUE"
+  "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until current-head PostgreSQL 18 cumulative rehearsal, W01-W07 internal transport validation, trusted snapshot producer integration, negative tests, exact-head CI and Evidence Registry admission pass. The internal endpoint remains disabled unless CREATOR_REVENUE_ALLOCATION_ENABLED is explicitly enabled.",
+  "persistenceId": "PERSISTENCE-PAY-007-D1-04-CREATOR-REVENUE",
+  "runtimeOperation": {
+    "operationId": "recordCreatorRevenueAllocation",
+    "method": "POST",
+    "path": "/internal/creator-revenue-allocations",
+    "caller": "W01 existing W07_SUBSCRIPTION Service Binding only; no public route and no user-controlled request body",
+    "implementation": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.ts",
+    "test": "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts",
+    "transportContract": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+    "featureFlag": "CREATOR_REVENUE_ALLOCATION_ENABLED",
+    "defaultEnabled": false,
+    "behavior": "Persist only a pre-calculated, validated snapshot; exact idempotent replay returns the original result; changed payload conflicts. Does not calculate rates/tax/FX, post ledger entries, settle or pay out."
+  }
 }
