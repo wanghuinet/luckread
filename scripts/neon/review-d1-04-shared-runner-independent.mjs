@@ -395,6 +395,19 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       admissionCatalog?.triggerFunctions === 2 && admissionCatalog?.foreignKeys === 1 &&
       admissionCatalog?.businessRows === 0 && sliceEvidence?.fixtureRowsAfterRollback === 0
     )
+    const cumulativeEvidence = contract.verification?.cumulativeLocalRehearsalEvidence
+    const creatorRevenueCumulativeEvidenceComplete = index !== 10 || (
+      cumulativeEvidence?.status === 'CUMULATIVE_D1_04_POSTGRES18_REHEARSAL_PASSED' &&
+      cumulativeEvidence?.postgresVersion === '18.6' &&
+      Number.isSafeInteger(cumulativeEvidence?.workflowRunId) &&
+      /^([0-9a-f]{40})$/.test(cumulativeEvidence?.verifiedHeadSha ?? '') &&
+      cumulativeEvidence?.catalog?.tables === 26 && cumulativeEvidence?.catalog?.explicitIndexes === 48 &&
+      cumulativeEvidence?.catalog?.constraintIndexes === 45 && cumulativeEvidence?.catalog?.triggers === 108 &&
+      cumulativeEvidence?.catalog?.triggerFunctions === 11 && cumulativeEvidence?.catalog?.foreignKeys === 1 &&
+      cumulativeEvidence?.catalog?.businessRows === 0 && cumulativeEvidence?.fixtureRowsAfterRollback === 0 &&
+      cumulativeEvidence?.remoteNeonTouched === false && cumulativeEvidence?.cloudflareD1Touched === false &&
+      cumulativeEvidence?.businessDataImported === false && cumulativeEvidence?.productionCutoverAuthorized === false
+    )
     const singleArticleEvidenceComplete = index !== 8 || (
       sliceEvidence?.status === 'LOCAL_POSTGRES18_REHEARSAL_PASSED' &&
       Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
@@ -411,6 +424,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
         !receiptEvidenceComplete ||
         !singleArticleEvidenceComplete ||
         !creatorRevenueEvidenceComplete ||
+        !creatorRevenueCumulativeEvidenceComplete ||
         !safetyDeclared ||
         sliceEvidence?.remoteNeonTouched === true ||
         sliceEvidence?.cloudflareD1Touched === true ||
