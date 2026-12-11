@@ -390,9 +390,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       sliceEvidence?.postgresVersion === '18.6' &&
       Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
       /^([0-9a-f]{40})$/.test(sliceEvidence?.verifiedHeadSha ?? '') &&
-      admissionCatalog?.tables === 2 && admissionCatalog?.explicitIndexes === 4 &&
-      admissionCatalog?.constraintIndexes === 4 && admissionCatalog?.triggers === 4 &&
-      admissionCatalog?.triggerFunctions === 2 && admissionCatalog?.foreignKeys === 1 &&
+      admissionCatalog?.tables === 3 && admissionCatalog?.explicitIndexes === 6 &&
+      admissionCatalog?.constraintIndexes === 7 && admissionCatalog?.triggers === 5 &&
+      admissionCatalog?.triggerFunctions === 2 && admissionCatalog?.foreignKeys === 3 &&
       admissionCatalog?.businessRows === 0 && sliceEvidence?.fixtureRowsAfterRollback === 0
     )
     const cumulativeEvidence = contract.verification?.cumulativeLocalRehearsalEvidence
@@ -401,9 +401,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       cumulativeEvidence?.postgresVersion === '18.6' &&
       Number.isSafeInteger(cumulativeEvidence?.workflowRunId) &&
       /^([0-9a-f]{40})$/.test(cumulativeEvidence?.verifiedHeadSha ?? '') &&
-      cumulativeEvidence?.catalog?.tables === 26 && cumulativeEvidence?.catalog?.explicitIndexes === 48 &&
-      cumulativeEvidence?.catalog?.constraintIndexes === 45 && cumulativeEvidence?.catalog?.triggers === 108 &&
-      cumulativeEvidence?.catalog?.triggerFunctions === 11 && cumulativeEvidence?.catalog?.foreignKeys === 1 &&
+      cumulativeEvidence?.catalog?.tables === 27 && cumulativeEvidence?.catalog?.explicitIndexes === 50 &&
+      cumulativeEvidence?.catalog?.constraintIndexes === 48 && cumulativeEvidence?.catalog?.triggers === 109 &&
+      cumulativeEvidence?.catalog?.triggerFunctions === 11 && cumulativeEvidence?.catalog?.foreignKeys === 3 &&
       cumulativeEvidence?.catalog?.businessRows === 0 && cumulativeEvidence?.fixtureRowsAfterRollback === 0 &&
       cumulativeEvidence?.remoteNeonTouched === false && cumulativeEvidence?.cloudflareD1Touched === false &&
       cumulativeEvidence?.businessDataImported === false && cumulativeEvidence?.productionCutoverAuthorized === false
@@ -515,7 +515,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
         !sql.includes("'DIGITAL_GOODS'") || !sql.includes("p.transaction_type='INITIAL'"))) {
       fail('D1-04 PAID_ARTICLE slice must replace only the W07 guard and require DIGITAL_GOODS plus current INITIAL policy')
     }
-    const expectedForeignKeys = index === 10 ? ['creator_revenue_allocations'] : []
+    const expectedForeignKeys = index === 10 ? ['creator_revenue_allocations','creator_revenue_allocations','creator_revenue_allocations'] : []
     if (!sameSet(effects.foreignKeys,expectedForeignKeys)) {
       fail('D1-04 W07 artifact foreign keys must remain empty except for the PAY-007 same-domain header/line FK: ' + entries[index].artifactPaths[0])
     }
@@ -561,14 +561,14 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables,...contracts[8].scope.includedTables,...contracts[9].scope.includedTables,...contracts[10].scope.includedTables]
-  if (allTables.length !== 26 ||
+  if (allTables.length !== 27 ||
       !sameSet(allTables,expectedFinalTables) ||
-      new Set(allIndexes).size !== 48 ||
-      finalTriggers.size !== 108 ||
+      new Set(allIndexes).size !== 50 ||
+      finalTriggers.size !== 109 ||
       allFunctions.length !== 11 ||
       new Set(allFunctions).size !== 11 ||
-      allReferences.length !== 1 || allReferences[0] !== 'creator_revenue_allocations') {
-    fail('D1-04 shared-runner SQL catalog differs from 26 tables / 48 indexes / 108 final triggers / 11 functions / one same-domain PAY-007 FK')
+      allReferences.length !== 3 || !allReferences.every((reference) => reference === 'creator_revenue_allocations')) {
+    fail('D1-04 shared-runner SQL catalog differs from 27 tables / 50 indexes / 109 final triggers / 11 functions / three same-domain PAY-007 FKs')
   }
   if (droppedTriggers.length !== 1 ||
       droppedTriggers[0].name !== 'payment_provider_events_terminal_immutable' ||
