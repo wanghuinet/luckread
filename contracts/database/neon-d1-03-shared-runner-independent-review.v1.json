@@ -133,7 +133,7 @@
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "fdaa294cb0c2f252e1ac4129ff9e55de56ac3d90"
+        "gitBlobSha1": "b3bfd89e3aa92f27ea201563b5b137086c1c3a2c"
       },
       {
         "path": "scripts/verify-d1-03-entity-owner-boundary.mjs",
