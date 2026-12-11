@@ -235,17 +235,20 @@
   ],
   "sourceMigrationCount": 7,
   "expected": {
-    "tables": 26,
-    "explicitIndexes": 48,
-    "triggers": 108,
+    "tables": 27,
+    "explicitIndexes": 50,
+    "triggers": 109,
     "triggerFunctions": 11,
-    "foreignKeys": 1,
+    "foreignKeys": 3,
     "businessRows": 0,
     "controlSeedRows": 1,
-    "constraintIndexes": 45,
+    "constraintIndexes": 48,
     "constraintIndexNames": [
       "billing_documents_pkey",
       "creator_merchant_associations_pkey",
+      "creator_revenue_allocation_events_allocation_id_key",
+      "creator_revenue_allocation_events_idempotency_key_key",
+      "creator_revenue_allocation_events_pkey",
       "creator_revenue_allocation_lines_pkey",
       "creator_revenue_allocations_idempotency_key_key",
       "creator_revenue_allocations_pkey",
@@ -292,7 +295,7 @@
     ]
   },
   "remoteApplyBlockers": [
-    "The eleven-entry W07 D1-04 shared manifest, including PAY-007 creator revenue allocation, has passed disposable PostgreSQL 18.6 cumulative rehearsal and exact source-pinned independent review; remote schema release remains separately gated and unauthorized.",
+    "The eleven-entry W07 D1-04 shared manifest, including PAY-007 append-only allocation lifecycle events, requires a fresh disposable PostgreSQL 18.6 isolated and cumulative rehearsal plus exact source-pinned independent review; remote schema release remains separately gated and unauthorized.",
     "Remote Neon DDL for additive Merchant/Seller, jurisdiction-receipt, single-article and creator-revenue-allocation schema slices, business-data import and production cutover remain unauthorized."
   ],
   "safety": {
