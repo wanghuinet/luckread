@@ -41,6 +41,7 @@ import { startSubscriptionTrialPostgres } from './subscription-trial-postgres.js
 import { acceptTrialTermsPostgres, createTrialTermsPostgres } from './subscription-trial-consent-postgres.js'
 import { listOwnedSavedPaymentMethods, revokeOwnedSavedPaymentMethod, PaymentMethodRuntimeError } from './payment-method-runtime.js'
 import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from './neon/payment-method-read-runtime.js'
+import { handleCreatorRevenueAllocationRequest } from './creator-revenue-allocation-http-runtime.js'
 import {
   getW07MembershipPostgresPool,
 } from './neon/membership-database-runtime.js'
@@ -55,6 +56,7 @@ import { consumeJurisdictionPolicyReviewApprovalPostgres, createJurisdictionPoli
 interface RateLimitBinding { limit(input: { key: string }): Promise<{ success: boolean }> }
 interface Env {
   W07_DATABASE_DRIVER?: string
+  CREATOR_REVENUE_ALLOCATION_ENABLED?: string
   HYPERDRIVE_FINANCE_DB?: { connectionString?: string }
   W07_MEMBERSHIP_DATABASE_DRIVER?: string
   HYPERDRIVE_MEMBERSHIP_DB?: { connectionString?: string }
@@ -224,6 +226,17 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
       const runtimeEnv = env
+      const creatorRevenueAllocationResponse = await handleCreatorRevenueAllocationRequest(request, {
+        enabled: runtimeEnv.CREATOR_REVENUE_ALLOCATION_ENABLED === 'true',
+        assertTransport: (incoming) => requireTransport(incoming, 'W01'),
+        applyRateLimit: async () => {
+          const limiter = runtimeEnv.SUBSCRIPTION_ORIGIN_GLOBAL_LIMITER
+          if (!limiter) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          await applyRateLimit(limiter, 'origin:creator-revenue-allocation')
+        },
+        getPool: () => getW07PaymentWebhookPostgresPool(runtimeEnv),
+      })
+      if (creatorRevenueAllocationResponse) return creatorRevenueAllocationResponse
       // W10 is the only admitted scheduler. This private service-binding
       // endpoint delegates all commerce and membership writes back to W07.
       if (new URL(request.url).pathname === '/internal/renewals/w10/scheduled-batch') {
