@@ -91,7 +91,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
-        "gitBlobSha1": "7ea45f94814da7f40d309fb9796ccf167d0b5819"
+        "gitBlobSha1": "242dd94647828f4540f7f6c34b4ea2bb7b1f3cbd"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
