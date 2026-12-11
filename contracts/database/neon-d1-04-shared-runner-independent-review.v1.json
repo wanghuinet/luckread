@@ -87,11 +87,11 @@
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "12fe5e6dd621ffebac76478e99459127fcc51e99"
+        "gitBlobSha1": "9ff6254c1fe85f4d68f5045e420326645084a778"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
-        "gitBlobSha1": "dfcf858b0159ec180b3c9025295740787d0d7332"
+        "gitBlobSha1": "1c76c7d12e5373e86bc8cfc33d5b16daa25b6bfe"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
@@ -155,11 +155,11 @@
       },
       {
         "path": "scripts/neon/review-d1-04-shared-runner-independent.mjs",
-        "gitBlobSha1": "4270dfc1ed08f1cc593b5ffa724ff222998f79d3"
+        "gitBlobSha1": "01857de935dfbca4a4dd44492db1756da33635f8"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "fdaa294cb0c2f252e1ac4129ff9e55de56ac3d90"
+        "gitBlobSha1": "b3bfd89e3aa92f27ea201563b5b137086c1c3a2c"
       },
       {
         "path": "workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql",
