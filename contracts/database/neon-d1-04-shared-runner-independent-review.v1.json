@@ -87,7 +87,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "9ff6254c1fe85f4d68f5045e420326645084a778"
+        "gitBlobSha1": "8b2cac7152ad4922245d8b433292e924351c3828"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
