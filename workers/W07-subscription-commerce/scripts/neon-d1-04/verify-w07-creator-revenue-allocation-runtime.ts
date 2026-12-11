@@ -86,6 +86,7 @@ try {
   const replacementSnapshot: RevenueAllocationSnapshot = {
     ...snapshot, settlementCalculationId: 'pay007_runtime_calc_002', allocationVersion: 'runtime-alloc-v2',
     calculationVersion: 'runtime-calc-v2',
+    participantsSnapshot: snapshot.participantsSnapshot.map((participant) => ({ ...participant, shareRate: '85/100' })),
     allocations: [{ ...snapshot.allocations[0]!, allocationId: 'pay007_runtime_line_002',
       allocationVersion: 'runtime-alloc-v2', amountMinor: '8500' }],
     retainedAmounts: [{ amountMinor: '1500', currency: 'USD', reason: 'revised retained amount', sourceReference }],
