@@ -6,7 +6,7 @@
   "status": "LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "Independent read-only review of W07 D1-04 ownership, seven existing D1 source-to-PG18 translations, Merchant/Seller, jurisdiction receipt, single-article and PAY-007 PostgreSQL-native schema slices, final trigger/catalog state, exact scheduler control metadata and shared-ledger local-only execution. PAY-007's isolated PostgreSQL 18.6 rehearsal passed on its pinned migration source; the eleven-entry cumulative D1-04 chain still requires current-head local rehearsal. This is not remote apply approval.",
+    "description": "Independent read-only review of W07 D1-04 ownership, seven existing D1 source-to-PG18 translations, Merchant/Seller, jurisdiction receipt, single-article, paid-article market admission and PAY-007 PostgreSQL-native schema slices, final trigger/catalog state, exact scheduler control metadata and shared-ledger local-only execution. PAY-007's isolated PostgreSQL 18.6 rehearsal passed on its pinned migration source; the eleven-entry cumulative D1-04 chain still requires current-head local rehearsal. This is not remote apply approval.",
     "reviewedMainCommit": "3d08f094ad263fe03ff6e122a9bfef2ffe62ad09",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -360,8 +360,8 @@
   "reviewChecks": [
     "D1-04 is W07-only under the canonical Worker-to-D1 access boundary and retains the exact physical UUID.",
     "W07 existing Wrangler D1_04 binding remains database_name unimportant, UUID 9bfb89a5-fbb5-45b1-a2ee-eab674b0d736, migrations_dir migrations-d1-04; this review makes no runtime binding change.",
-    "The shared manifest contains eleven ordered W07 PostgreSQL artifacts: six translations of seven admitted D1 source migrations plus four separately contracted W07 PostgreSQL-native schema/constraint/function slices.",
-    "All eleven schema contracts target luckread_finance PostgreSQL 18; the first six translate seven admitted D1 source migrations, while the four native slices are each bound to their exact W07 source contracts and local PG18 rehearsal evidence.",
+    "The shared manifest contains eleven ordered W07 PostgreSQL artifacts: six translations of seven admitted D1 source migrations plus five separately contracted W07 PostgreSQL-native schema/constraint/function slices.",
+    "All eleven schema contracts target luckread_finance PostgreSQL 18; the first six translate seven admitted D1 source migrations, while five native slices are each bound to exact W07 source contracts and local PG18 rehearsal evidence.",
     "The final catalog contains exactly 26 tables, 48 explicit indexes, 108 final triggers, 11 functions and one same-domain PAY-007 allocation header/line foreign key.",
     "The W07 payment-method-revocation artifact drops and recreates exactly the existing payment_provider_events_terminal_immutable trigger; the final trigger count is calculated across all eleven manifest entries.",
     "Only the PAY-004 scheduler singleton is inserted. It is an exact schema-control metadata row, not business data; all fixture rows are rolled back and all other business tables remain empty.",
@@ -386,6 +386,6 @@
   },
   "remoteApplyBlockers": [
     "The eleven-entry W07 D1-04 shared manifest, including PAY-007 creator revenue allocation, requires current-head disposable PostgreSQL 18.6 cumulative rehearsal and exact source-pinned independent review; remote schema release remains separately gated.",
-    "Remote Neon DDL for Merchant/Seller, jurisdiction-receipt, single-article and creator-revenue-allocation schema slices, business-data import and production cutover remain unauthorized."
+    "Remote Neon DDL for Merchant/Seller, jurisdiction-receipt, single-article, paid-article market-admission and creator-revenue-allocation schema slices, business-data import and production cutover remain unauthorized."
   ]
 }
