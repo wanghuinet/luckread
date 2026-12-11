@@ -400,7 +400,7 @@
       "method": "POST",
       "path": "/internal/creator-revenue-allocations",
       "primaryWorker": "W07",
-      "status": "BLOCKED",
+      "status": "MAPPED",
       "evidenceRefs": [
         "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
         "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
