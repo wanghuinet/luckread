@@ -58,14 +58,34 @@
     "localRehearsalEvidence": {
       "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
       "postgresVersion": "18.6",
-      "workflowRunId": 48536503959,
-      "verifiedHeadSha": "9aa965d8b3e0a6be26c1954e39aa350cdde28839",
+      "workflowRunId": 48752871367,
+      "verifiedHeadSha": "7dae704abdfb753e928a8c7c2ef9bf819b006763",
       "catalog": {
         "tables": 2,
         "explicitIndexes": 4,
         "constraintIndexes": 4,
         "triggers": 4,
         "triggerFunctions": 2,
+        "foreignKeys": 1,
+        "businessRows": 0
+      },
+      "fixtureRowsAfterRollback": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    },
+    "cumulativeLocalRehearsalEvidence": {
+      "status": "CUMULATIVE_D1_04_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 48752871520,
+      "verifiedHeadSha": "7dae704abdfb753e928a8c7c2ef9bf819b006763",
+      "catalog": {
+        "tables": 26,
+        "explicitIndexes": 48,
+        "constraintIndexes": 45,
+        "triggers": 108,
+        "triggerFunctions": 11,
         "foreignKeys": 1,
         "businessRows": 0
       },
