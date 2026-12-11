@@ -3,10 +3,10 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
   "title": "LuckRead D1-04 Shared Schema Runner Independent Review",
   "version": "1.0.0",
-  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
+  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "Independent read-only review of W07 D1-04 ownership, seven existing D1 source-to-PG18 translations, the additive Merchant/Seller PostgreSQL-native slice, final trigger/catalog state, exact scheduler control metadata and shared-ledger local-only execution. This is not remote apply approval. The single-article PAID_ARTICLE market-admission function replacement passed disposable PostgreSQL 18.6 rehearsal on 2026-12-04 (28 tables, 49 explicit indexes, 50 constraint indexes, 110 triggers, 10 trigger functions, zero foreign keys, zero business rows; fixtures rolled back). No remote Neon, D1, business-data import or production cutover was performed.",
+    "description": "Independent read-only review of W07 D1-04 ownership, seven existing D1 source-to-PG18 translations, Merchant/Seller, jurisdiction receipt, single-article and PAY-007 PostgreSQL-native schema slices, final trigger/catalog state, exact scheduler control metadata and shared-ledger local-only execution. PAY-007's isolated PostgreSQL 18.6 rehearsal passed on its pinned migration source; the eleven-entry cumulative D1-04 chain still requires current-head local rehearsal. This is not remote apply approval.",
     "reviewedMainCommit": "3d08f094ad263fe03ff6e122a9bfef2ffe62ad09",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -88,6 +88,10 @@
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
         "gitBlobSha1": "12fe5e6dd621ffebac76478e99459127fcc51e99"
+      },
+      {
+        "path": "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+        "gitBlobSha1": "dfcf858b0159ec180b3c9025295740787d0d7332"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
@@ -314,6 +318,10 @@
         "gitBlobSha1": "04ca9e9f98012594635b0d1d21226c84e399dcb9"
       },
       {
+        "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+        "gitBlobSha1": "299744200f9f9490e702c038e3dcb3802ed0c2d2"
+      },
+      {
         "path": "workers/W07-subscription-commerce/wrangler.jsonc",
         "gitBlobSha1": "758baa37ae4b9c36b82ef06400cdb346c01bfcea"
       }
@@ -347,7 +355,7 @@
       "remoteNeonTouched": false,
       "remoteApplyReady": false
     },
-    "pendingSchemaMigrationId": "d1-04-w07-paid-article-market-admission-v1"
+    "pendingSchemaMigrationId": "d1-04-w07-creator-revenue-allocations-v1"
   },
   "reviewChecks": [
     "D1-04 is W07-only under the canonical Worker-to-D1 access boundary and retains the exact physical UUID.",
@@ -359,7 +367,8 @@
     "Only the PAY-004 scheduler singleton is inserted. It is an exact schema-control metadata row, not business data; all fixture rows are rolled back and all other business tables remain empty.",
     "The shared runner remains local-only and refuses remote Neon execution.",
     "The remote postflight manifest separately pins the exact 38 PostgreSQL primary-key/unique-constraint-backed index names; the 43 explicitly declared CREATE INDEX objects remain a distinct set.",
-    "The Merchant/Seller slice is W07-owned, has no invented D1 source migration, and is admitted only from its separately pinned platform, data and permission/security contracts."
+    "The Merchant/Seller slice is W07-owned, has no invented D1 source migration, and is admitted only from its separately pinned platform, data and permission/security contracts.",
+    "PAY-007 adds two immutable W07-owned tables, four explicit indexes, four triggers, two trigger functions and one same-domain allocation-header/line foreign key; it does not post ledger entries or initiate payout."
   ],
   "remoteApplyReady": false,
   "businessDataImport": false,
@@ -376,7 +385,7 @@
     "productionCutoverAuthorized": false
   },
   "remoteApplyBlockers": [
-    "The nine-entry W07 D1-04 shared manifest, including the single-article order-line constraint slice, has completed disposable PostgreSQL 18.6 local rehearsals; remote schema release remains separately gated and requires exact source-pinned validation.",
-    "Remote Neon DDL for additive Merchant/Seller, jurisdiction-receipt and single-article schema slices, business-data import and production cutover remain unauthorized."
+    "The eleven-entry W07 D1-04 shared manifest, including PAY-007 creator revenue allocation, requires current-head disposable PostgreSQL 18.6 cumulative rehearsal and exact source-pinned independent review; remote schema release remains separately gated.",
+    "Remote Neon DDL for Merchant/Seller, jurisdiction-receipt, single-article and creator-revenue-allocation schema slices, business-data import and production cutover remain unauthorized."
   ]
 }
