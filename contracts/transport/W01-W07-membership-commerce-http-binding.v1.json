@@ -1125,6 +1125,61 @@
         "actor": "W02 session principal resolved by W01",
         "workspace": "W08-authorized exact organization"
       }
+    },
+    {
+      "operationId": "recordCreatorRevenueAllocation",
+      "method": "POST",
+      "publicPath": "INTERNAL_ONLY",
+      "internalPath": "/internal/creator-revenue-allocations",
+      "principalRequired": false,
+      "permission": "W01_SERVICE_BINDING_ONLY",
+      "minimumGlobalLayer": "SERVICE_BINDING_ONLY",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 65536,
+      "requestFields": [
+        "allocationId",
+        "sourceType",
+        "sourceId",
+        "sourceReference",
+        "snapshot"
+      ],
+      "sourceTypeValues": [
+        "ORDER",
+        "PAYMENT",
+        "USAGE",
+        "SALES",
+        "CAMPAIGN",
+        "DISTRIBUTION",
+        "ROYALTY_REPORT",
+        "REVENUE_SHARE_REPORT"
+      ],
+      "serverControlledFields": [
+        "state",
+        "requestHash",
+        "createdAt",
+        "settlementCalculationId"
+      ],
+      "successRule": "W07 accepts only a W01 Service Binding request, validates the complete pre-calculated RevenueAllocationSnapshot and source identity, then atomically records the immutable allocation header and beneficiary/retained lines in the existing D1-04 Neon PostgreSQL database. New writes return 201; exact idempotent replay returns 200; changed payload under the same key returns 409. This operation does not calculate rates, tax or FX, post ledger entries, settle, or initiate payout.",
+      "trustedServerContext": {
+        "caller": "W01 Service Binding only; W07 workers_dev is disabled and no public route is exposed.",
+        "snapshot": "The snapshot must already be calculated by an authorized internal producer. W01 must never accept the snapshot from a browser body or derive rates, amounts, beneficiaries, tax or FX.",
+        "featureFlag": "CREATOR_REVENUE_ALLOCATION_ENABLED must be explicitly set to true; absent/false keeps the endpoint disabled."
+      },
+      "failurePolicy": {
+        "missingOrInvalidServiceBinding": "403",
+        "missingOrInvalidIdempotencyKey": "428",
+        "invalidSnapshotOrSourceReference": "400",
+        "sameKeyDifferentPayload": "409",
+        "featureDisabledOrDatabaseUnavailable": "503"
+      },
+      "cache": "NO_STORE",
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
     }
   ],
   "trustBoundary": {
