@@ -101,7 +101,7 @@
       },
       {
         "path": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
-        "gitBlobSha1": "23b8dcb44fb9c3d3e6f74b86429e7134719fd558"
+        "gitBlobSha1": "bcca8185499d1ceb91df97f6e63aa73884f77b45"
       },
       {
         "path": "contracts/transport/W05-W09-notification-push-delivery.v1.json",
