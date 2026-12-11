@@ -12,6 +12,9 @@ on:
       - 'contracts/persistence/persistence-identity-registry.v1.json'
       - 'workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts'
       - 'workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.test.ts'
+      - 'workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.ts'
+      - 'workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts'
+      - 'workers/W07-subscription-commerce/src/index.ts'
       - 'workers/W07-subscription-commerce/src/revenue-allocation-snapshot.ts'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql'
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-postgres-schema.sql'
@@ -79,6 +82,6 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm install --prefix workers/W07-subscription-commerce --ignore-scripts --no-audit --no-fund --no-package-lock
       - name: Run PAY-007 allocation persistence unit tests
-        run: npx vitest run workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.test.ts workers/W07-subscription-commerce/src/revenue-allocation-snapshot.test.ts
+        run: npx vitest run workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.test.ts workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts workers/W07-subscription-commerce/src/revenue-allocation-snapshot.test.ts
       - name: Run PAY-007 allocation persistence against disposable PostgreSQL 18
         run: npx tsx workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-runtime.ts
