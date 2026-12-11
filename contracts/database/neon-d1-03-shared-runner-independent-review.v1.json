@@ -149,7 +149,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
-        "gitBlobSha1": "7e488ee523f20a347ca3eea629430c30cba1872b"
+        "gitBlobSha1": "b4f92b6f0c19fa8dfb68e5f025c11338467ee164"
       },
       {
         "path": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
