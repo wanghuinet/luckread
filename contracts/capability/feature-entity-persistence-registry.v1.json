@@ -210,7 +210,8 @@
       "domainId": "D1-04",
       "entityIds": [
         "ENT-CREATOR-REVENUE-ALLOCATION",
-        "ENT-CREATOR-REVENUE-ALLOCATION-LINE"
+        "ENT-CREATOR-REVENUE-ALLOCATION-LINE",
+        "ENT-CREATOR-REVENUE-ALLOCATION-EVENT"
       ],
       "persistenceMode": "MIXED",
       "owner": "W07",
@@ -237,7 +238,8 @@
         "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
         "scripts/neon/shared-domain-schema-runner.mjs",
         "scripts/neon/d1-04/schema-only-runner.test.mjs",
-        "contracts/database/neon-d1-04-shared-runner-independent-review.v1.json"
+        "contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
       ]
     }
   ]
