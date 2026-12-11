@@ -181,7 +181,7 @@
       },
       {
         "path": "workers/W06-governance/src/index.ts",
-        "gitBlobSha1": "85cc7ba08cbc96c5b271f32a136c927a0de22352"
+        "gitBlobSha1": "0317a4416ea521d6852bdb4fa7924dfe29b712bb"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql",
