@@ -30,7 +30,8 @@
       "creator_revenue_allocation_events"
     ],
     "tableCount": 3,
-    "migrationKind": "NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION"
+    "migrationKind": "NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION",
+    "description": "Persist immutable pre-calculated creator revenue allocation snapshots, beneficiary/retained lines, and append-only source-level revoke/rebuild lifecycle events; no ledger posting, settlement, payout, tax or FX calculation."
   },
   "invariants": [
     "Immutable append-only snapshot and lines.",
@@ -50,9 +51,9 @@
   "verification": {
     "postgresImage": "postgres:18.6",
     "postgresMajor": 18,
-    "workflowRunId": 48536503959,
-    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/48536503959",
-    "verifiedHeadSha": "9aa965d8b3e0a6be26c1954e39aa350cdde28839",
+    "workflowRunId": null,
+    "workflowUrl": null,
+    "verifiedHeadSha": null,
     "schemaVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-postgres-schema.sql",
     "runtimeVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-runtime.ts",
     "remoteSchemaApplied": false,
