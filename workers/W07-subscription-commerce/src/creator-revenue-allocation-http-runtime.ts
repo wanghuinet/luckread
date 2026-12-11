@@ -101,9 +101,6 @@ export async function handleCreatorRevenueAllocationRequest(
     }
     const input = await readBoundedJson(request)
     if (!isRecord(input)) throw new HttpError('VALIDATION_FAILED', 400)
-    await dependencies.applyRateLimit()
-    const pool = dependencies.getPool()
-
     if (isCreate) {
       if (!hasExactKeys(input, ['allocationId','sourceType','sourceId','sourceReference','snapshot']) ||
           typeof input.allocationId !== 'string' || typeof input.sourceId !== 'string' ||
@@ -111,6 +108,8 @@ export async function handleCreatorRevenueAllocationRequest(
           !SOURCE_TYPES.includes(input.sourceType as typeof SOURCE_TYPES[number]) || !isRecord(input.snapshot)) {
         throw new HttpError('VALIDATION_FAILED', 400)
       }
+      await dependencies.applyRateLimit()
+      const pool = dependencies.getPool()
       const command: CreatorRevenueAllocationCommand = {
         allocationId: input.allocationId, sourceType: input.sourceType as CreatorRevenueAllocationCommand['sourceType'],
         sourceId: input.sourceId, sourceReference: input.sourceReference, idempotencyKey,
@@ -131,6 +130,8 @@ export async function handleCreatorRevenueAllocationRequest(
       if (!hasExactKeys(input, ['reason']) || typeof input.reason !== 'string') {
         throw new HttpError('VALIDATION_FAILED', 400)
       }
+      await dependencies.applyRateLimit()
+      const pool = dependencies.getPool()
       const command: CreatorRevenueAllocationLifecycleCommand = { allocationId, reason: input.reason, idempotencyKey }
       const result = await (dependencies.revoke ?? revokeCreatorRevenueAllocationPostgres)(pool, command)
       return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
@@ -147,6 +148,8 @@ export async function handleCreatorRevenueAllocationRequest(
         !isRecord(input.newAllocation.snapshot)) {
       throw new HttpError('VALIDATION_FAILED', 400)
     }
+    await dependencies.applyRateLimit()
+    const pool = dependencies.getPool()
     const command: CreatorRevenueAllocationRebuildCommand = {
       allocationId, reason: input.reason, idempotencyKey,
       newAllocation: {
