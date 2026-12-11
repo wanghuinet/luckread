@@ -98,8 +98,8 @@ export function validatePay002D104SchemaEvidence({
   }
 
   const currentManifestExpected = {
-    tables: 26, explicitIndexes: 48, constraintIndexes: 45, triggers: 108,
-    triggerFunctions: 11, foreignKeys: 1, businessRows: 0, controlSeedRows: 1,
+    tables: 27, explicitIndexes: 50, constraintIndexes: 48, triggers: 109,
+    triggerFunctions: 11, foreignKeys: 3, businessRows: 0, controlSeedRows: 1,
   }
   for (const [key, value] of Object.entries(currentManifestExpected)) {
     if (!isCount(expected[key], value)) fail('current eleven-entry D1-04 manifest catalog mismatch for ' + key)
