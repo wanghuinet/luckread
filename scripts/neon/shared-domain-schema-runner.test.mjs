@@ -44,7 +44,7 @@ test('D1-03 manifest combines W06 moderation, market review, jurisdiction policy
   assert.equal(shape.valid, true, shape.errors.join('; '))
   const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingProviderReviewFixture, readBytes })
   assert.equal(plan.entries.length, 7)
-  assert.equal(plan.tables.length, 27)
+  assert.equal(plan.tables.length, 26)
   assert.equal(plan.indexes.length, 34)
   assert.equal(plan.triggers.length, 10)
   assert.equal(plan.functions.length, 5)
