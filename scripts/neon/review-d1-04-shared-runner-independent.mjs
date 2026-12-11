@@ -517,7 +517,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     }
     const expectedForeignKeys = index === 10 ? ['creator_revenue_allocations','creator_revenue_allocations','creator_revenue_allocations'] : []
     if (!sameSet(effects.foreignKeys,expectedForeignKeys)) {
-      fail('D1-04 W07 artifact foreign keys must remain empty except for the PAY-007 same-domain header/line FK: ' + entries[index].artifactPaths[0])
+      fail('D1-04 W07 artifact foreign keys must remain empty except for the PAY-007 same-domain header, line and lifecycle-event FKs: ' + entries[index].artifactPaths[0])
     }
     if (effects.tables.length === 0 && !constraintOnlySlice) fail('W07 PostgreSQL artifact declares no tables: ' + entries[index].artifactPaths[0])
     for (const name of effects.tables) {
