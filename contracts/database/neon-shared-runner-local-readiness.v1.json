@@ -50,13 +50,13 @@
       ]
     },
     "D1-04": {
-      "localStatus": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
+      "localStatus": "LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED",
       "reviewEvidenceRef": "contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
       "sharedPostflightRunId": 46159151653,
       "remoteApplyReady": false,
       "remoteApplyBlockers": [
-        "The eleven-entry W07 D1-04 shared manifest and PAY-007 creator revenue allocation have passed disposable PostgreSQL 18.6 local rehearsal and exact source-pinned independent review; remote schema release remains separately gated.",
-        "Remote Neon DDL for Merchant/Seller, jurisdiction-receipt, single-article, paid-article market-admission and creator-revenue-allocation schema slices, business-data import and production cutover remain unauthorized."
+        "The PAY-007 lifecycle-event schema extension requires fresh isolated and cumulative disposable PostgreSQL 18.6 rehearsal plus exact source-pinned independent review; remote schema release remains separately gated.",
+        "Remote Neon DDL, business-data import and production cutover remain unauthorized."
       ],
       "remoteSchemaEvidence": {
         "status": "REMOTE_SCHEMA_ONLY_APPLIED",
