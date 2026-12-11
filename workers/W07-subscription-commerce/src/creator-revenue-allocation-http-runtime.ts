@@ -1,12 +1,16 @@
 import {
   CreatorRevenueAllocationError,
   recordCreatorRevenueAllocationPostgres,
+  revokeCreatorRevenueAllocationPostgres,
+  rebuildCreatorRevenueAllocationPostgres,
   type CreatorRevenueAllocationCommand,
+  type CreatorRevenueAllocationLifecycleCommand,
+  type CreatorRevenueAllocationRebuildCommand,
 } from './creator-revenue-allocation-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import type { RevenueAllocationSnapshot } from './revenue-allocation-snapshot.js'
 
-const PATH = '/internal/creator-revenue-allocations'
+const BASE_PATH = '/internal/creator-revenue-allocations'
 const SOURCE_TYPES = [
   'ORDER', 'PAYMENT', 'USAGE', 'SALES', 'CAMPAIGN', 'DISTRIBUTION',
   'ROYALTY_REPORT', 'REVENUE_SHARE_REPORT',
@@ -18,6 +22,8 @@ type Dependencies = Readonly<{
   applyRateLimit: () => Promise<void>
   getPool: () => W07WebhookPostgresPool
   record?: typeof recordCreatorRevenueAllocationPostgres
+  revoke?: typeof revokeCreatorRevenueAllocationPostgres
+  rebuild?: typeof rebuildCreatorRevenueAllocationPostgres
 }>
 
 class HttpError extends Error {
@@ -28,7 +34,8 @@ class HttpError extends Error {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
-
+const hasExactKeys = (value: Record<string, unknown>, keys: readonly string[]): boolean =>
+  Object.keys(value).length === keys.length && Object.keys(value).every((key) => keys.includes(key))
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), {
   status,
   headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
@@ -36,9 +43,7 @@ const json = (body: unknown, status = 200): Response => new Response(JSON.string
 
 async function readBoundedJson(request: Request): Promise<unknown> {
   const declaredLength = Number(request.headers.get('content-length') ?? '0')
-  if (Number.isFinite(declaredLength) && declaredLength > 65_536) {
-    throw new HttpError('VALIDATION_FAILED', 400)
-  }
+  if (Number.isFinite(declaredLength) && declaredLength > 65_536) throw new HttpError('VALIDATION_FAILED', 400)
   if (!request.body) throw new HttpError('VALIDATION_FAILED', 400)
   const reader = request.body.getReader()
   const chunks: Uint8Array[] = []
@@ -60,27 +65,25 @@ async function readBoundedJson(request: Request): Promise<unknown> {
   }
   const bytes = new Uint8Array(length)
   let offset = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  try {
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown
-  } catch {
-    throw new HttpError('VALIDATION_FAILED', 400)
-  }
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength }
+  try { return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown }
+  catch { throw new HttpError('VALIDATION_FAILED', 400) }
 }
 
 /**
- * W01-service-binding-only write endpoint for an already-calculated PAY-007
- * snapshot. It does not calculate rates, create ledger facts or initiate payout.
- * The feature flag is off unless explicitly enabled in a later approved rollout.
+ * W01-Service-Binding-only PAY-007 runtime. All writes accept already-calculated
+ * snapshots or lifecycle reasons; no rates, tax, FX, ledger or payout are computed.
+ * The feature flag is off unless explicitly enabled in an approved rollout.
  */
 export async function handleCreatorRevenueAllocationRequest(
   request: Request,
   dependencies: Dependencies,
 ): Promise<Response | null> {
-  if (new URL(request.url).pathname !== PATH) return null
+  const pathname = new URL(request.url).pathname
+  const revokeMatch = /^\/internal\/creator-revenue-allocations\/([^/]+)\/revoke$/.exec(pathname)
+  const rebuildMatch = /^\/internal\/creator-revenue-allocations\/([^/]+)\/rebuild$/.exec(pathname)
+  const isCreate = pathname === BASE_PATH
+  if (!isCreate && !revokeMatch && !rebuildMatch) return null
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
 
   try {
@@ -90,9 +93,7 @@ export async function handleCreatorRevenueAllocationRequest(
       throw new HttpError('PERMISSION_DENIED', 403)
     }
     const contentType = request.headers.get('content-type') ?? ''
-    if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
-      throw new HttpError('VALIDATION_FAILED', 400)
-    }
+    if (!/^application\/json(?:\s*;|$)/i.test(contentType)) throw new HttpError('VALIDATION_FAILED', 400)
     const rawIdempotencyKey = request.headers.get('Idempotency-Key') ?? ''
     const idempotencyKey = rawIdempotencyKey.trim()
     if (rawIdempotencyKey !== idempotencyKey || !/^[A-Za-z0-9:_-]{1,160}$/.test(idempotencyKey)) {
@@ -100,29 +101,63 @@ export async function handleCreatorRevenueAllocationRequest(
     }
     const input = await readBoundedJson(request)
     if (!isRecord(input)) throw new HttpError('VALIDATION_FAILED', 400)
-    const allowed = new Set(['allocationId', 'sourceType', 'sourceId', 'sourceReference', 'snapshot'])
-    if (Object.keys(input).length !== allowed.size || Object.keys(input).some((key) => !allowed.has(key)) ||
-        typeof input.allocationId !== 'string' ||
-        typeof input.sourceId !== 'string' ||
-        typeof input.sourceReference !== 'string' ||
-        typeof input.sourceType !== 'string' ||
-        !SOURCE_TYPES.includes(input.sourceType as typeof SOURCE_TYPES[number]) ||
-        !isRecord(input.snapshot)) {
+    await dependencies.applyRateLimit()
+    const pool = dependencies.getPool()
+
+    if (isCreate) {
+      if (!hasExactKeys(input, ['allocationId','sourceType','sourceId','sourceReference','snapshot']) ||
+          typeof input.allocationId !== 'string' || typeof input.sourceId !== 'string' ||
+          typeof input.sourceReference !== 'string' || typeof input.sourceType !== 'string' ||
+          !SOURCE_TYPES.includes(input.sourceType as typeof SOURCE_TYPES[number]) || !isRecord(input.snapshot)) {
+        throw new HttpError('VALIDATION_FAILED', 400)
+      }
+      const command: CreatorRevenueAllocationCommand = {
+        allocationId: input.allocationId, sourceType: input.sourceType as CreatorRevenueAllocationCommand['sourceType'],
+        sourceId: input.sourceId, sourceReference: input.sourceReference, idempotencyKey,
+        snapshot: input.snapshot as unknown as RevenueAllocationSnapshot,
+      }
+      const result = await (dependencies.record ?? recordCreatorRevenueAllocationPostgres)(pool, command)
+      return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
+    }
+
+    let allocationId: string
+    try { allocationId = decodeURIComponent((revokeMatch ?? rebuildMatch)![1]!) }
+    catch { throw new HttpError('VALIDATION_FAILED', 400) }
+    if (!allocationId || allocationId.length > 128 || /[\u0000-\u001f\u007f]/.test(allocationId)) {
       throw new HttpError('VALIDATION_FAILED', 400)
     }
-    await dependencies.applyRateLimit()
-    const command: CreatorRevenueAllocationCommand = {
-      allocationId: input.allocationId,
-      sourceType: input.sourceType as CreatorRevenueAllocationCommand['sourceType'],
-      sourceId: input.sourceId,
-      sourceReference: input.sourceReference,
-      idempotencyKey,
-      snapshot: input.snapshot as unknown as RevenueAllocationSnapshot,
+
+    if (revokeMatch) {
+      if (!hasExactKeys(input, ['reason']) || typeof input.reason !== 'string') {
+        throw new HttpError('VALIDATION_FAILED', 400)
+      }
+      const command: CreatorRevenueAllocationLifecycleCommand = { allocationId, reason: input.reason, idempotencyKey }
+      const result = await (dependencies.revoke ?? revokeCreatorRevenueAllocationPostgres)(pool, command)
+      return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
     }
-    const result = await (dependencies.record ?? recordCreatorRevenueAllocationPostgres)(
-      dependencies.getPool(),
-      command,
-    )
+
+    if (!hasExactKeys(input, ['reason','newAllocation']) || typeof input.reason !== 'string' ||
+        !isRecord(input.newAllocation) ||
+        !hasExactKeys(input.newAllocation, ['allocationId','sourceType','sourceId','sourceReference','snapshot']) ||
+        typeof input.newAllocation.allocationId !== 'string' ||
+        typeof input.newAllocation.sourceType !== 'string' ||
+        !SOURCE_TYPES.includes(input.newAllocation.sourceType as typeof SOURCE_TYPES[number]) ||
+        typeof input.newAllocation.sourceId !== 'string' ||
+        typeof input.newAllocation.sourceReference !== 'string' ||
+        !isRecord(input.newAllocation.snapshot)) {
+      throw new HttpError('VALIDATION_FAILED', 400)
+    }
+    const command: CreatorRevenueAllocationRebuildCommand = {
+      allocationId, reason: input.reason, idempotencyKey,
+      newAllocation: {
+        allocationId: input.newAllocation.allocationId,
+        sourceType: input.newAllocation.sourceType as CreatorRevenueAllocationCommand['sourceType'],
+        sourceId: input.newAllocation.sourceId,
+        sourceReference: input.newAllocation.sourceReference,
+        snapshot: input.newAllocation.snapshot as unknown as RevenueAllocationSnapshot,
+      },
+    }
+    const result = await (dependencies.rebuild ?? rebuildCreatorRevenueAllocationPostgres)(pool, command)
     return json({ data: result, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201)
   } catch (error) {
     if (error instanceof HttpError) {
@@ -132,9 +167,16 @@ export async function handleCreatorRevenueAllocationRequest(
       return json({ error: { code: error.code, message, details: {} }, requestId: crypto.randomUUID() }, error.status)
     }
     if (error instanceof CreatorRevenueAllocationError) {
-      const message = error.code === 'IDEMPOTENCY_CONFLICT' ? 'creator revenue allocation conflicts with an existing immutable record' :
-        error.code === 'PERSISTENCE_FAILED' ? 'creator revenue allocation service unavailable' : 'validation failed'
-      return json({ error: { code: error.code, message, details: {} }, requestId: crypto.randomUUID() }, error.status)
+      const messages: Record<CreatorRevenueAllocationError['code'], string> = {
+        VALIDATION_FAILED: 'validation failed',
+        IDEMPOTENCY_CONFLICT: 'creator revenue allocation idempotency conflict',
+        PERSISTENCE_FAILED: 'creator revenue allocation service unavailable',
+        ALLOCATION_NOT_FOUND: 'creator revenue allocation not found',
+        ALLOCATION_ALREADY_LIFECYCLED: 'creator revenue allocation already has a terminal lifecycle event',
+        SOURCE_MISMATCH: 'replacement allocation must retain the original source identity',
+      }
+      return json({ error: { code: error.code, message: messages[error.code], details: {} },
+        requestId: crypto.randomUUID() }, error.status)
     }
     throw error
   }
