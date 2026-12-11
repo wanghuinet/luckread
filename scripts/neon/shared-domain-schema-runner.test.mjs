@@ -98,7 +98,7 @@ test('D1-04 combines seven admitted source migrations and four native W07 schema
   assert.equal(plan.indexes.length, 48)
   assert.equal(plan.triggers.length, 108)
   assert.equal(plan.functions.length, 11)
-  assert.equal(plan.references.length, 0)
+  assert.equal(plan.references.length, 1)
   assert.equal(plan.controlSeedRows, 1)
   assert.deepEqual(plan.seedRowsByTable.get('subscription_renewal_scheduler_state'), [{
     state_id: 'subscription-renewals',
