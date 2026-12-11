@@ -7,12 +7,12 @@
   "caller": {
     "logicalWorker": "W01",
     "role": "Public API / Gateway",
-    "authority": "Public HTTP ingress only"
+    "authority": "Public HTTP ingress plus trusted server-side orchestration through the existing W07 service binding; browser-controlled creator-revenue snapshots are never forwarded."
   },
   "callee": {
     "logicalWorker": "W07",
     "role": "Subscription and Commerce",
-    "authority": "MembershipPlan and subscription commerce runtime"
+    "authority": "MembershipPlan, subscription commerce, and immutable creator revenue allocation runtime."
   },
   "transport": {
     "kind": "Cloudflare Worker Service Binding HTTP",
