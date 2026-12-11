@@ -58,14 +58,14 @@ const creatorRevenueContractFixture = (() => {
   contract.verification.localRehearsalEvidence = {
     status: 'LOCAL_POSTGRES18_REHEARSAL_PASSED', postgresVersion: '18.6', workflowRunId: 123456791,
     verifiedHeadSha: 'c'.repeat(40),
-    catalog: { tables: 2, explicitIndexes: 4, constraintIndexes: 4, triggers: 4, triggerFunctions: 2, foreignKeys: 1, businessRows: 0 },
+    catalog: { tables: 3, explicitIndexes: 6, constraintIndexes: 7, triggers: 5, triggerFunctions: 2, foreignKeys: 3, businessRows: 0 },
     fixtureRowsAfterRollback: 0, remoteNeonTouched: false, cloudflareD1Touched: false,
     businessDataImported: false, productionCutoverAuthorized: false,
   }
   contract.verification.cumulativeLocalRehearsalEvidence = {
     status: 'CUMULATIVE_D1_04_POSTGRES18_REHEARSAL_PASSED', postgresVersion: '18.6', workflowRunId: 123456792,
     verifiedHeadSha: 'd'.repeat(40),
-    catalog: { tables: 26, explicitIndexes: 48, constraintIndexes: 45, triggers: 108, triggerFunctions: 11, foreignKeys: 1, businessRows: 0 },
+    catalog: { tables: 27, explicitIndexes: 50, constraintIndexes: 48, triggers: 109, triggerFunctions: 11, foreignKeys: 3, businessRows: 0 },
     fixtureRowsAfterRollback: 0, remoteNeonTouched: false, cloudflareD1Touched: false,
     businessDataImported: false, productionCutoverAuthorized: false,
   }
@@ -117,11 +117,11 @@ test('independently verifies W07 D1-04 owners, seven source migrations, eleven P
   assert.equal(result.status, 'D1_04_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
   assert.deepEqual(result.physicalTablesByWorker, { W07: 26 })
   assert.deepEqual(result.catalog, {
-    tables: 26,
-    explicitIndexes: 48,
+    tables: 27,
+    explicitIndexes: 50,
     finalTriggers: 108,
     triggerFunctions: 11,
-    foreignKeys: 1,
+    foreignKeys: 3,
     controlSeedRows: 1,
     businessRows: 0,
   })
