@@ -229,7 +229,7 @@ test('fails closed if a cross-domain foreign key is added', () => {
   )
   assert.throws(
     () => verifyD104SharedRunnerReview({ readSource: source }),
-    /must not create any foreign keys/,
+    /foreign keys must remain empty except for the PAY-007 same-domain header\/line FK/,
   )
 })
 
