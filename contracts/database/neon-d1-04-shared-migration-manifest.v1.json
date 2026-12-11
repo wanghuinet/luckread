@@ -230,7 +230,7 @@
         "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md",
         "docs/215-L5-L6-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-INSTANCE-REGISTRY-v1.0.md"
       ],
-      "scope": "Persist immutable, pre-calculated creator revenue allocation snapshots and beneficiary/retained lines; no ledger posting, settlement, payout, tax or FX calculation."
+      "scope": "Persist immutable pre-calculated creator revenue allocation snapshots and beneficiary/retained lines, plus append-only source-level revoke/rebuild lifecycle events; no ledger posting, settlement, payout, tax or FX calculation."
     }
   ],
   "sourceMigrationCount": 7,
