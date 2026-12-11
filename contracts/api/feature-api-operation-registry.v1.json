@@ -418,6 +418,60 @@
         "contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
         ".github/workflows/neon-d1-04-w07-creator-revenue-allocation-postgres-rehearsal.yml"
       ]
+    },
+    {
+      "featureId": "PAY-007",
+      "domainId": "D1-04",
+      "operationId": "revokeCreatorRevenueAllocation",
+      "method": "POST",
+      "path": "/internal/creator-revenue-allocations/{allocationId}/revoke",
+      "primaryWorker": "W07",
+      "status": "BLOCKED",
+      "evidenceRefs": [
+        "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+        "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
+        "scripts/neon/shared-domain-schema-runner.mjs",
+        "scripts/neon/shared-domain-schema-runner.test.mjs",
+        "scripts/neon/d1-04/schema-only-runner.test.mjs",
+        "contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
+        ".github/workflows/neon-d1-04-w07-creator-revenue-allocation-postgres-rehearsal.yml",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+      ]
+    },
+    {
+      "featureId": "PAY-007",
+      "domainId": "D1-04",
+      "operationId": "rebuildCreatorRevenueAllocation",
+      "method": "POST",
+      "path": "/internal/creator-revenue-allocations/{allocationId}/rebuild",
+      "primaryWorker": "W07",
+      "status": "BLOCKED",
+      "evidenceRefs": [
+        "contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/CREATOR-REVENUE-ALLOCATION-D1-04-persistence.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.ts",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
+        "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts",
+        "workers/W07-subscription-commerce/src/index.ts",
+        "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
+        "scripts/neon/shared-domain-schema-runner.mjs",
+        "scripts/neon/shared-domain-schema-runner.test.mjs",
+        "scripts/neon/d1-04/schema-only-runner.test.mjs",
+        "contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
+        ".github/workflows/neon-d1-04-w07-creator-revenue-allocation-postgres-rehearsal.yml",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+      ]
     }
   ]
 }
