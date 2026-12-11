@@ -87,7 +87,7 @@ test('D1-03 shared schema executor refuses a pending W06 provider capability rev
     /source schema contract does not record a completed local rehearsal/)
 })
 
-test('D1-04 combines seven admitted source migrations and four native W07 schema slices in eleven ordered PostgreSQL artifacts', () => {
+test('D1-04 combines seven admitted source migrations and five native W07 schema slices in eleven ordered PostgreSQL artifacts', () => {
   const manifest = loadManifest('D1-04')
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
