@@ -164,10 +164,18 @@ describe('PAY-007 append-only allocation source lifecycle', () => {
 
   it('rejects a source mismatch and rolls back replacement facts if lifecycle append fails', async () => {
     const mismatch = fixture()
+    const mismatchedSource = {
+      ...rebuildCommand.newAllocation, sourceId: 'ord_002', sourceReference: 'order:ord_002',
+      snapshot: {
+        ...rebuildCommand.newAllocation.snapshot,
+        basisSnapshot: { ...rebuildCommand.newAllocation.snapshot.basisSnapshot, scope: 'order:ord_002', sourceReference: 'order:ord_002' },
+        allocations: rebuildCommand.newAllocation.snapshot.allocations.map((line) => ({ ...line, sourceReference: 'order:ord_002' })),
+        retainedAmounts: rebuildCommand.newAllocation.snapshot.retainedAmounts.map((line) => ({ ...line, sourceReference: 'order:ord_002' })),
+      },
+    }
     await expect(rebuildCreatorRevenueAllocationPostgres(mismatch.pool, {
-      ...rebuildCommand, newAllocation: { ...rebuildCommand.newAllocation, sourceType: 'PAYMENT' as const,
-        sourceId: 'pay_001', sourceReference: 'payment:pay_001' },
-    })).rejects.toBeInstanceOf(CreatorRevenueAllocationError)
+      ...rebuildCommand, newAllocation: mismatchedSource,
+    })).rejects.toMatchObject({ code: 'SOURCE_MISMATCH' })
     expect(mismatch.state.allocations.size).toBe(1)
     expect(mismatch.state.events.size).toBe(0)
 
