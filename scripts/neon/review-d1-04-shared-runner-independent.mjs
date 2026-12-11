@@ -546,7 +546,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     })
   }
 
-  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables,...contracts[8].scope.includedTables,...contracts[9].scope.includedTables]
+  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables,...contracts[8].scope.includedTables,...contracts[9].scope.includedTables,...contracts[10].scope.includedTables]
   if (allTables.length !== 26 ||
       !sameSet(allTables,expectedFinalTables) ||
       new Set(allIndexes).size !== 48 ||
