@@ -7,7 +7,7 @@ const command = (): Pay007CalculationCommand => ({
   allocationId: 'alloc-001', sourceType: 'ORDER', sourceId: 'order-001',
   sourceReference: 'order:order-001', payableBaseMinor: '10001', currency: 'USD',
   allocationVersion: 'allocation-v1', calculationVersion: 'calc-v1',
-  agreementVersion: 'agreement-v1', pricingVersion: 'price-v1',
+  agreementVersion: 'agreement-v1', licenseVersion: 'license-v1', pricingVersion: 'price-v1',
   royaltyRuleVersion: 'royalty-v1', commissionRuleVersion: 'commission-v1',
   reportingPeriod: 'MONTHLY', calculatedAt: '2026-06-01T00:00:00.000Z',
   requestedScope: { territory: 'US', channel: 'WEB', workType: 'ARTICLE' },

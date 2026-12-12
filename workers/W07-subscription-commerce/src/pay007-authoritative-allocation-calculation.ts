@@ -48,8 +48,7 @@ export type Pay007AuthorityBundle = Readonly<{
 
 export type Pay007CalculationCommand = Readonly<{
   allocationId: string
-  sourceType: RevenueAllocationSnapshot['basisSnapshot'] extends never ? never :
-    'ORDER' | 'PAYMENT' | 'USAGE' | 'SALES' | 'CAMPAIGN' | 'DISTRIBUTION' | 'ROYALTY_REPORT' | 'REVENUE_SHARE_REPORT'
+  sourceType: 'ORDER' | 'PAYMENT' | 'USAGE' | 'SALES' | 'CAMPAIGN' | 'DISTRIBUTION' | 'ROYALTY_REPORT' | 'REVENUE_SHARE_REPORT'
   sourceId: string
   sourceReference: string
   payableBaseMinor: string
@@ -57,6 +56,7 @@ export type Pay007CalculationCommand = Readonly<{
   allocationVersion: string
   calculationVersion: string
   agreementVersion: string
+  licenseVersion: string
   pricingVersion: string
   royaltyRuleVersion: string
   commissionRuleVersion: string
@@ -101,6 +101,7 @@ const effective = (from: string, to: string | null, at: number): boolean =>
   Date.parse(from) <= at && (to === null || Date.parse(to) > at)
 const validMinor = (value: string): boolean => /^(0|[1-9][0-9]*)$/.test(value)
 const safeId = (value: string): boolean => text(value) && value.length <= 128
+const safeAllocationId = (value: string): boolean => text(value) && value.length <= 60
 
 /**
  * Converts versioned D20 authority facts into an immutable W07 allocation snapshot.
@@ -108,11 +109,11 @@ const safeId = (value: string): boolean => text(value) && value.length <= 128
  * their owning domains. No tax, FX, payment, ledger posting or payout is performed.
  */
 export function calculatePay007Allocation(command: Pay007CalculationCommand): RevenueAllocationSnapshot {
-  if (!command || !safeId(command.allocationId) || !safeId(command.sourceId) ||
+  if (!command || !safeAllocationId(command.allocationId) || !safeId(command.sourceId) ||
       !text(command.sourceReference) || !validMinor(command.payableBaseMinor) ||
       !/^[A-Z]{3}$/.test(command.currency) || !timestamp(command.calculatedAt) ||
       !safeId(command.allocationVersion) || !safeId(command.calculationVersion) ||
-      !safeId(command.agreementVersion) || !safeId(command.pricingVersion) ||
+      !safeId(command.agreementVersion) || !safeId(command.licenseVersion) || !safeId(command.pricingVersion) ||
       !safeId(command.royaltyRuleVersion) || !safeId(command.commissionRuleVersion) ||
       !text(command.creatorId) || !command.authority || !command.requestedScope ||
       !text(command.requestedScope.territory) || !text(command.requestedScope.channel) ||
@@ -122,25 +123,26 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
   const facts = command.authority
   const representation = facts.representation
   if (representation.creatorId !== command.creatorId) fail('CREATOR_MISMATCH')
+  if (representation.mcnId !== null && !safeId(representation.mcnId)) fail('INVALID_INPUT')
   if (representation.status !== 'ACTIVE' ||
       !effective(representation.effectiveFrom, representation.effectiveTo, at) ||
       !text(representation.evidenceRef) || !safeId(representation.agreementVersion)) {
     fail('REPRESENTATION_NOT_EFFECTIVE')
   }
   if (representation.agreementVersion !== command.agreementVersion) fail('AGREEMENT_VERSION_MISMATCH')
-  if (facts.ip.state !== 'ACTIVE' || facts.disputeOpen) fail('IP_NOT_COMMERCIALLY_CLEAR')
+  if (!safeId(facts.ip.ipId) || facts.ip.state !== 'ACTIVE' || facts.disputeOpen) fail('IP_NOT_COMMERCIALLY_CLEAR')
   if (!facts.ip.owners.some(owner =>
-      owner.state === 'ACTIVE' && owner.beneficiaryId.length > 0 &&
+      owner.state === 'ACTIVE' && text(owner.beneficiaryId) &&
       text(owner.evidenceRef) && effective(owner.effectiveFrom, owner.effectiveTo, at))) {
     fail('IP_OWNER_NOT_EFFECTIVE')
   }
 
   const license = facts.license
-  if (license.state !== 'ACTIVE' || license.version !== command.authority.license.version ||
+  if (!safeId(license.licenseId) || license.state !== 'ACTIVE' ||
       !effective(license.effectiveFrom, license.effectiveTo, at) || !text(license.evidenceRef)) {
     fail('LICENSE_NOT_EFFECTIVE')
   }
-  if (license.version !== command.authority.license.version) fail('LICENSE_VERSION_MISMATCH')
+  if (license.version !== command.licenseVersion) fail('LICENSE_VERSION_MISMATCH')
   if (license.territory !== command.requestedScope.territory ||
       license.channel !== command.requestedScope.channel ||
       license.workType !== command.requestedScope.workType) fail('LICENSE_SCOPE_MISMATCH')
@@ -156,17 +158,14 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
   const seen = new Set<string>()
   let totalBps = 0
   for (const rule of rules) {
-    if (!safeId(rule.ruleId) || !text(rule.beneficiaryId) || !text(rule.evidenceRef) ||
-        !text(rule.basis) || !Number.isInteger(rule.shareBps) || rule.shareBps < 0 ||
+    if (!safeId(rule.ruleId) || rule.ruleId.length > 60 || !text(rule.beneficiaryId) || !text(rule.evidenceRef) ||
+        !text(rule.basis) || !['ROYALTY', 'REVENUE_SHARE', 'COMMISSION'].includes(rule.kind) || !Number.isInteger(rule.shareBps) || rule.shareBps < 0 ||
         rule.shareBps > 10_000 || !effective(rule.effectiveFrom, rule.effectiveTo, at)) {
       fail('ALLOCATION_RULE_NOT_EFFECTIVE')
     }
     if (seen.has(rule.ruleId)) fail('ALLOCATION_RULE_DUPLICATE')
     seen.add(rule.ruleId)
     if (!authorized.has(rule.beneficiaryId)) fail('ALLOCATION_BENEFICIARY_UNAUTHORIZED')
-    if (rule.beneficiaryId === representation.mcnId && !representation.mcnId) {
-      fail('ALLOCATION_BENEFICIARY_UNAUTHORIZED')
-    }
     totalBps += rule.shareBps
   }
   if (totalBps > 10_000) fail('ALLOCATION_RULE_TOTAL_EXCEEDED')
@@ -217,7 +216,7 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
     allocationVersion: command.allocationVersion,
     calculationVersion: command.calculationVersion,
     agreementVersion: command.agreementVersion,
-    licenseVersion: license.version,
+    licenseVersion: command.licenseVersion,
     pricingVersion: command.pricingVersion,
     royaltyRuleVersion: command.royaltyRuleVersion,
     commissionRuleVersion: command.commissionRuleVersion,
