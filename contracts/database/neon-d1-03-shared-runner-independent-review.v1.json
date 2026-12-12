@@ -245,7 +245,7 @@
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
-        "gitBlobSha1": "8d477a2433cdab3fb2525e6ea77b4572b01f2f8f"
+        "gitBlobSha1": "b459d3ea7f60a6607c78ed41c9a3343482aa9e78"
       },
       {
         "path": "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql",
