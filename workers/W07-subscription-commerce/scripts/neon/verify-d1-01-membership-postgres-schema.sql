@@ -67,6 +67,8 @@ DECLARE
     'creator_applications',
     'creators',
     'creator_authorization_audit',
+    'creator_representation_events',
+    'creator_representations',
     'group_workspace_invitations',
     'organization_memberships',
     'organizations',

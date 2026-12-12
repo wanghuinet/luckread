@@ -82,6 +82,16 @@ if (!owner?.neonPostgresMigrations?.includes('0003_group_workspace_invitations.s
   fail('GROUP_WORKSPACE invitation migration must be registered and persist only token digests')
 }
 
+const creatorRepresentationMigration = resolve(workerRoot, 'src/neon-postgres-migrations/0004_creator_mcn_representation.sql')
+const creatorRepresentationSql = readFileSync(creatorRepresentationMigration, 'utf8')
+if (!owner?.neonPostgresMigrations?.includes('0004_creator_mcn_representation.sql') ||
+    !creatorRepresentationSql.includes('CREATE TABLE creator_representations') ||
+    !creatorRepresentationSql.includes('CREATE TABLE creator_representation_events') ||
+    !creatorRepresentationSql.includes('creator_representation_events_no_update') ||
+    !creatorRepresentationSql.includes('creator_representation_events_no_delete')) {
+  fail('D20 Creator-MCN representation migration must be registered and preserve append-only lifecycle evidence')
+}
+
 const sourceTables = [
   ['creator_applications', [
     'application_id', 'user_id', 'creator_type', 'statement', 'status',

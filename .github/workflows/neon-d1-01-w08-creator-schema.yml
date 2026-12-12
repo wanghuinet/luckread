@@ -13,6 +13,8 @@ on:
       - 'workers/W08-creator/src/creator-store.ts'
       - 'workers/W08-creator/src/group-workspace-store.ts'
       - 'workers/W08-creator/src/group-workspace-store.test.ts'
+      - 'workers/W08-creator/src/creator-representation-store.ts'
+      - 'workers/W08-creator/src/creator-representation-store.test.ts'
       - 'workers/W08-creator/src/group-workspace-invitation-store.ts'
       - 'workers/W08-creator/src/group-workspace-invitation-store.test.ts'
       - 'workers/W08-creator/src/neon/**'
@@ -89,6 +91,20 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file workers/W08-creator/src/neon-postgres-migrations/0003_group_workspace_invitations.sql
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --file workers/W08-creator/src/neon-postgres-migrations/0004_creator_mcn_representation.sql
+
+      - name: Verify D20 representation tables and append-only lifecycle triggers
+        env:
+          PGPASSWORD: schema_generator_local_only
+        run: |
+          set -euo pipefail
+          tables=$(psql -A -t -q --host 127.0.0.1 --port 5432 --username schema_generator --dbname luckread_schema -c "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_name IN ('creator_representations','creator_representation_events')")
+          triggers=$(psql -A -t -q --host 127.0.0.1 --port 5432 --username schema_generator --dbname luckread_schema -c "SELECT count(*) FROM pg_trigger WHERE NOT tgisinternal AND tgrelid IN ('creator_representation_events'::regclass) AND tgname IN ('creator_representation_events_no_update','creator_representation_events_no_delete')")
+          test "$tables" = "2"
+          test "$triggers" = "2"
+          echo "W08_D20_REPRESENTATION_SCHEMA=PASS"
 
       - name: Verify W08 constraints, indexes, authority boundaries, rollback and empty tables
         env:
