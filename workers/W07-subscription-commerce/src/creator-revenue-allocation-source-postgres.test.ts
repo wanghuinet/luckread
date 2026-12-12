@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { listCreatorRevenueAllocationOrderSources } from './creator-revenue-allocation-source-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 const item={sourceType:'SINGLE_CONTENT_PURCHASE',offerId:'offer-1',offerVersion:2,contentId:'content-1',creatorId:'creator-1',sellerRole:'CREATOR',sellerId:'creator-1',priceMinor:1000,currency:'USD',rightsDecisionId:'rights-1',rightsDecisionVersion:2,priceDecisionRef:null,territoryCodes:['SG'],territory:'SG'}
-const row=(overrides:Record<string,unknown>={})=>({order_id:'ord_1',order_status:'CONFIRMED',currency:'USD',confirmed_at:'2026-12-01T10:00:00Z',order_line_id:'line-1',item_type:'SINGLE_ARTICLE',item_ref:'offer-1',item_version:'2',quantity:1,unit_amount_minor:1000,line_subtotal_minor:1000,line_discount_minor:100,line_tax_minor:90,line_total_minor:990,item_snapshot_json:JSON.stringify(item),...overrides})
+const row=(overrides:Record<string,unknown>={})=>({order_id:'ord_1',order_status:'CONFIRMED',currency:'USD',confirmed_at:'2026-12-01T10:00:00Z',order_line_id:'line-1',item_type:'CONTENT',item_ref:'offer-1',item_version:'2',quantity:1,unit_amount_minor:1000,line_subtotal_minor:1000,line_discount_minor:100,line_tax_minor:90,line_total_minor:990,item_snapshot_json:JSON.stringify(item),...overrides})
 const pool=(rows:Record<string,unknown>[])=>({query:async()=>({rows})} as unknown as W07WebhookPostgresPool)
 describe('listCreatorRevenueAllocationOrderSources',()=>{
  it('resolves a confirmed creator-owned article line using integer net sales and purchase territory',async()=>{

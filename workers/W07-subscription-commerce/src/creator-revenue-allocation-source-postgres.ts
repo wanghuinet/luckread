@@ -27,7 +27,7 @@ export async function listCreatorRevenueAllocationOrderSources(pool:W07WebhookPo
   const confirmedAt=new Date(String(header.confirmed_at)).toISOString()
   const sources:CreatorRevenueAllocationOrderSource[]=[]
   for(const row of result.rows){
-   if(row.item_type!=='SINGLE_ARTICLE')continue
+   if(row.item_type!=='CONTENT')continue
    const item=snapshot(row.item_snapshot_json)
    if(!item||item.creatorId!==creatorId)continue
    if(item.sourceType!=='SINGLE_CONTENT_PURCHASE'||item.sellerRole!=='CREATOR'||!clean(item.creatorId,256)||
