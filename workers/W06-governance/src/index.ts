@@ -1660,7 +1660,8 @@ export default {
     const d20IfMatch = (expectedVersion:number) => {
       const value=request.headers.get('If-Match')?.trim()??''
       if(!value)throw new ModerationRuntimeError('PRECONDITION_REQUIRED',428)
-      if(!new RegExp('^(?:W/)?["]?v?'+expectedVersion+'["]?
+      const accepted = new Set(['"v'+expectedVersion+'"','v'+expectedVersion,String(expectedVersion),'"'+expectedVersion+'"','W/"v'+expectedVersion+'"'])
+      if(!accepted.has(value))throw new ModerationRuntimeError('PRECONDITION_FAILED',412)
       try {
         const transport = requireW07Transport(request)
         if (transport.userId === 'W07') throw new ModerationRuntimeError('PERMISSION_DENIED',403)

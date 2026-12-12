@@ -21,7 +21,7 @@
       "IpRightsDispute",
       "IpRightsEvent"
     ],
-    "postgresArtifact": "workers/W06-governance/src/neon-postgres-migrations/0007_w06_d20_ip_rights_authority.sql"
+    "postgresArtifact": "workers/W06-governance/src/d20-ip-rights-migrations/0001_w06_d20_ip_rights_authority.sql"
   },
   "authority": {
     "rights": "W06",

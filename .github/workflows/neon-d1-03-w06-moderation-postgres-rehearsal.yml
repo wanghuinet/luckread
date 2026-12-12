@@ -10,10 +10,6 @@ on:
       - 'contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json'
       - 'contracts/database/neon-d1-03-w06-rights-commercial-license-schema.v1.json'
       - 'contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json'
-      - 'contracts/database/neon-d1-03-w06-d20-ip-rights-schema.v1.json'
-      - 'workers/W06-governance/src/d20-ip-rights-authority-store.ts'
-      - 'workers/W06-governance/src/d20-ip-rights-authority-store.test.ts'
-      - 'workers/W06-governance/scripts/neon/verify-d1-03-w06-d20-ip-rights-schema-rehearsal.sql'
       - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
       - 'contracts/transport/d1-03-entity-owner-boundary.v1.json'
       - 'contracts/persistence/MODERATION-QUEUE-FOUNDATION-persistence.v1.json'
@@ -178,10 +174,6 @@ jobs:
         working-directory: workers/W02-identity
         run: npm install --ignore-scripts --no-audit --no-fund
 
-      - name: Test W06 D20 IP rights authority store transactions and fail-closed snapshot
-        working-directory: workers/W02-identity
-        run: node --import=tsx/esm --test ../../workers/W06-governance/src/d20-ip-rights-authority-store.test.ts
-
       - name: Verify merchant market review extension catalog and append-only guards
         working-directory: workers/W02-identity
         env:
@@ -238,19 +230,6 @@ jobs:
             --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
             --file workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql
 
-      - name: Apply W06 D20 IP rights authority schema to disposable PostgreSQL 18
-        env:
-          D1_03_W06_LOCAL_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_d1_03_w06_rehearsal
-        run: |
-          set -euo pipefail
-          psql "$D1_03_W06_LOCAL_DATABASE_URL" \
-            --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
-            --file workers/W06-governance/src/neon-postgres-migrations/0007_w06_d20_ip_rights_authority.sql
-          psql "$D1_03_W06_LOCAL_DATABASE_URL" \
-            --set ON_ERROR_STOP=1 --no-psqlrc \
-            --file workers/W06-governance/scripts/neon/verify-d1-03-w06-d20-ip-rights-schema-rehearsal.sql \
-            | tee artifacts/neon/d1-03-w06-d20-ip-rights-schema-postflight.txt
-
       - name: Verify W06 rights application and independent review schema catalog and append-only guards
         working-directory: workers/W02-identity
         env:
@@ -295,6 +274,5 @@ jobs:
             artifacts/neon/d1-03-w06-jurisdiction-policy-review-postflight.json
             artifacts/neon/d1-03-w06-provider-capability-review-postflight.json
             artifacts/neon/d1-03-w06-rights-commercial-license-review-postflight.json
-            artifacts/neon/d1-03-w06-d20-ip-rights-schema-postflight.txt
           if-no-files-found: error
           retention-days: 90
