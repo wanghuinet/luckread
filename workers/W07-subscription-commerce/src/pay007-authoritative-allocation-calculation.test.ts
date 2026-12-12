@@ -7,25 +7,26 @@ const command = (): Pay007CalculationCommand => ({
   allocationId: 'alloc-001', sourceType: 'ORDER', sourceId: 'order-001',
   sourceReference: 'order:order-001', payableBaseMinor: '10001', currency: 'USD',
   allocationVersion: 'allocation-v1', calculationVersion: 'calc-v1',
-  agreementVersion: 'agreement-v1', licenseVersion: 'license-v1', pricingVersion: 'price-v1',
+  agreementVersion: 'agreement-v1', licenseVersion: 'license-v1', licenseAgreementVersion: 'license-agreement-v1', pricingVersion: 'price-v1',
   royaltyRuleVersion: 'royalty-v1', commissionRuleVersion: 'commission-v1',
   reportingPeriod: 'MONTHLY', calculatedAt: '2026-06-01T00:00:00.000Z',
   requestedScope: { territory: 'US', channel: 'WEB', workType: 'ARTICLE' },
   creatorId: 'creator-1',
   authority: {
+    creatorId: 'creator-1',
     representation: { status: 'ACTIVE', creatorId: 'creator-1', mcnId: 'mcn-1',
       agreementVersion: 'agreement-v1', effectiveFrom: active, effectiveTo: null, evidenceRef: 'contract:evidence-1' },
     ip: { ipId: 'ip-1', state: 'ACTIVE', owners: [
       { beneficiaryId: 'creator-1', state: 'ACTIVE', effectiveFrom: active, effectiveTo: null, evidenceRef: 'ownership:evidence-1' },
     ] },
-    license: { licenseId: 'license-1', state: 'ACTIVE', version: 'license-v1',
+    license: { licenseId: 'license-1', state: 'ACTIVE', version: 'license-v1', agreementVersion: 'license-agreement-v1',
       effectiveFrom: active, effectiveTo: null, territory: 'US', channel: 'WEB',
       workType: 'ARTICLE', evidenceRef: 'license:evidence-1' },
     disputeOpen: false,
     allocationRules: [
-      { ruleId: 'creator-share', beneficiaryId: 'creator-1', kind: 'ROYALTY', basis: 'NET_SALES',
+      { ruleId: 'creator-share', ruleVersion: 1, agreementVersion: 'license-agreement-v1', beneficiaryId: 'creator-1', kind: 'ROYALTY', basis: 'NET_SALES',
         shareBps: 7000, effectiveFrom: active, effectiveTo: null, evidenceRef: 'rule:evidence-1' },
-      { ruleId: 'mcn-commission', beneficiaryId: 'mcn-1', kind: 'COMMISSION', basis: 'NET_SALES',
+      { ruleId: 'mcn-commission', ruleVersion: 1, agreementVersion: 'license-agreement-v1', beneficiaryId: 'mcn-1', kind: 'COMMISSION', basis: 'NET_SALES',
         shareBps: 2000, effectiveFrom: active, effectiveTo: null, evidenceRef: 'rule:evidence-2' },
     ],
   },
@@ -37,6 +38,38 @@ describe('calculatePay007Allocation', () => {
     expect(snapshot.allocations.map(x => x.amountMinor)).toEqual(['7000', '2000'])
     expect(snapshot.retainedAmounts[0]?.amountMinor).toBe('1001')
     expect(validateRevenueAllocationSnapshot(snapshot).valid).toBe(true)
+  })
+
+  it('supports creator-owned IP without an MCN representation and preserves distinct license agreement versions', () => {
+    const input = command()
+    const selfOwned = { ...input, agreementVersion: 'SELF', authority: {
+      ...input.authority, representation: null,
+      allocationRules: [input.authority.allocationRules[0]!],
+    } }
+    const snapshot = calculatePay007Allocation(selfOwned)
+    expect(snapshot.agreementVersion).toBe('SELF')
+    expect(snapshot.basisSnapshot).toMatchObject({
+      representationEvidenceRef: null,
+      representationAgreementVersion: null,
+      licenseAgreementVersion: 'license-agreement-v1',
+    })
+    expect(snapshot.allocations).toHaveLength(1)
+  })
+
+  it('rejects allocation rules from another agreement version or unsupported basis', () => {
+    const input = command()
+    const mismatched = { ...input, authority: { ...input.authority, allocationRules: [
+      { ...input.authority.allocationRules[0]!, agreementVersion: 'older-agreement' },
+    ] } }
+    expect(() => calculatePay007Allocation(mismatched)).toThrowError(
+      expect.objectContaining({ code: 'ALLOCATION_RULE_AGREEMENT_MISMATCH' }),
+    )
+    const unsupported = { ...input, authority: { ...input.authority, allocationRules: [
+      { ...input.authority.allocationRules[0]!, basis: 'GROSS_SALES' },
+    ] } }
+    expect(() => calculatePay007Allocation(unsupported)).toThrowError(
+      expect.objectContaining({ code: 'ALLOCATION_RULE_BASIS_UNSUPPORTED' }),
+    )
   })
 
   it('rejects expired and terminated MCN representation', () => {

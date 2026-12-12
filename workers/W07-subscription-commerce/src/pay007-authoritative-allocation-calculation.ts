@@ -10,7 +10,7 @@ export type Pay007AuthorityBundle = Readonly<{
     effectiveFrom: string
     effectiveTo: string | null
     evidenceRef: string
-  }>
+  }> | null
   ip: Readonly<{
     ipId: string
     state: 'ACTIVE' | 'RESTRICTED' | 'DISPUTED' | 'SUSPENDED' | 'CLOSED'
@@ -26,6 +26,7 @@ export type Pay007AuthorityBundle = Readonly<{
     licenseId: string
     state: 'ACTIVE' | 'DRAFT' | 'PENDING' | 'EXPIRED' | 'REVOKED' | 'TERMINATED' | 'DISPUTED'
     version: string
+    agreementVersion: string
     effectiveFrom: string
     effectiveTo: string | null
     territory: string
@@ -36,6 +37,8 @@ export type Pay007AuthorityBundle = Readonly<{
   disputeOpen: boolean
   allocationRules: readonly Readonly<{
     ruleId: string
+    ruleVersion: number
+    agreementVersion: string
     beneficiaryId: string
     kind: 'ROYALTY' | 'REVENUE_SHARE' | 'COMMISSION'
     basis: string
@@ -57,6 +60,7 @@ export type Pay007CalculationCommand = Readonly<{
   calculationVersion: string
   agreementVersion: string
   licenseVersion: string
+  licenseAgreementVersion: string
   pricingVersion: string
   royaltyRuleVersion: string
   commissionRuleVersion: string
@@ -76,7 +80,10 @@ export type Pay007CalculationErrorCode =
   | 'LICENSE_SCOPE_MISMATCH'
   | 'AGREEMENT_VERSION_MISMATCH'
   | 'LICENSE_VERSION_MISMATCH'
+  | 'LICENSE_AGREEMENT_VERSION_MISMATCH'
   | 'ALLOCATION_RULE_NOT_EFFECTIVE'
+  | 'ALLOCATION_RULE_AGREEMENT_MISMATCH'
+  | 'ALLOCATION_RULE_BASIS_UNSUPPORTED'
   | 'ALLOCATION_BENEFICIARY_UNAUTHORIZED'
   | 'ALLOCATION_RULE_TOTAL_EXCEEDED'
   | 'ALLOCATION_RULE_DUPLICATE'
@@ -113,7 +120,7 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
       !text(command.sourceReference) || !validMinor(command.payableBaseMinor) ||
       !/^[A-Z]{3}$/.test(command.currency) || !timestamp(command.calculatedAt) ||
       !safeId(command.allocationVersion) || !safeId(command.calculationVersion) ||
-      !safeId(command.agreementVersion) || !safeId(command.licenseVersion) || !safeId(command.pricingVersion) ||
+      !safeId(command.agreementVersion) || !safeId(command.licenseVersion) || !safeId(command.licenseAgreementVersion) || !safeId(command.pricingVersion) ||
       !safeId(command.royaltyRuleVersion) || !safeId(command.commissionRuleVersion) ||
       !text(command.creatorId) || !command.authority || !command.requestedScope ||
       !text(command.requestedScope.territory) || !text(command.requestedScope.channel) ||
@@ -122,14 +129,19 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
   const at = Date.parse(command.calculatedAt)
   const facts = command.authority
   const representation = facts.representation
-  if (representation.creatorId !== command.creatorId) fail('CREATOR_MISMATCH')
-  if (representation.mcnId !== null && !safeId(representation.mcnId)) fail('INVALID_INPUT')
-  if (representation.status !== 'ACTIVE' ||
-      !effective(representation.effectiveFrom, representation.effectiveTo, at) ||
-      !text(representation.evidenceRef) || !safeId(representation.agreementVersion)) {
-    fail('REPRESENTATION_NOT_EFFECTIVE')
+  if (facts.creatorId !== command.creatorId) fail('CREATOR_MISMATCH')
+  if (representation) {
+    if (representation.creatorId !== command.creatorId) fail('CREATOR_MISMATCH')
+    if (representation.mcnId !== null && !safeId(representation.mcnId)) fail('INVALID_INPUT')
+    if (representation.status !== 'ACTIVE' ||
+        !effective(representation.effectiveFrom, representation.effectiveTo, at) ||
+        !text(representation.evidenceRef) || !safeId(representation.agreementVersion)) {
+      fail('REPRESENTATION_NOT_EFFECTIVE')
+    }
+    if (representation.agreementVersion !== command.agreementVersion) fail('AGREEMENT_VERSION_MISMATCH')
+  } else if (command.agreementVersion !== 'SELF') {
+    fail('AGREEMENT_VERSION_MISMATCH')
   }
-  if (representation.agreementVersion !== command.agreementVersion) fail('AGREEMENT_VERSION_MISMATCH')
   if (!safeId(facts.ip.ipId) || facts.ip.state !== 'ACTIVE' || facts.disputeOpen) fail('IP_NOT_COMMERCIALLY_CLEAR')
   if (!facts.ip.owners.some(owner =>
       owner.state === 'ACTIVE' && text(owner.beneficiaryId) &&
@@ -143,6 +155,7 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
     fail('LICENSE_NOT_EFFECTIVE')
   }
   if (license.version !== command.licenseVersion) fail('LICENSE_VERSION_MISMATCH')
+  if (!safeId(license.agreementVersion) || license.agreementVersion !== command.licenseAgreementVersion) fail('LICENSE_AGREEMENT_VERSION_MISMATCH')
   if (license.territory !== command.requestedScope.territory ||
       license.channel !== command.requestedScope.channel ||
       license.workType !== command.requestedScope.workType) fail('LICENSE_SCOPE_MISMATCH')
@@ -151,14 +164,16 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
     .filter(owner => owner.state === 'ACTIVE' && effective(owner.effectiveFrom, owner.effectiveTo, at))
     .map(owner => owner.beneficiaryId))
   const authorized = new Set<string>([command.creatorId, ...ownerIds])
-  if (representation.mcnId) authorized.add(representation.mcnId)
+  if (representation?.mcnId) authorized.add(representation.mcnId)
 
   const rules = facts.allocationRules
   if (!Array.isArray(rules) || rules.length === 0) fail('INVALID_INPUT')
   const seen = new Set<string>()
   let totalBps = 0
   for (const rule of rules) {
-    if (!safeId(rule.ruleId) || rule.ruleId.length > 60 || !text(rule.beneficiaryId) || !text(rule.evidenceRef) ||
+    if (rule.agreementVersion !== license.agreementVersion) fail('ALLOCATION_RULE_AGREEMENT_MISMATCH')
+    if (!safeId(rule.ruleId) || rule.ruleId.length > 60 || !Number.isSafeInteger(rule.ruleVersion) || rule.ruleVersion < 1 ||
+        !text(rule.beneficiaryId) || !text(rule.evidenceRef) ||
         !text(rule.basis) || !['ROYALTY', 'REVENUE_SHARE', 'COMMISSION'].includes(rule.kind) || !Number.isInteger(rule.shareBps) || rule.shareBps < 0 ||
         rule.shareBps > 10_000 || !effective(rule.effectiveFrom, rule.effectiveTo, at)) {
       fail('ALLOCATION_RULE_NOT_EFFECTIVE')
@@ -169,6 +184,7 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
     totalBps += rule.shareBps
   }
   if (totalBps > 10_000) fail('ALLOCATION_RULE_TOTAL_EXCEEDED')
+  if (new Set(rules.map(rule => rule.basis)).size !== 1 || rules[0]?.basis !== 'NET_SALES') fail('ALLOCATION_RULE_BASIS_UNSUPPORTED')
 
   const base = BigInt(command.payableBaseMinor)
   const weighted = rules.map(rule => {
@@ -226,7 +242,9 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
       scope: `${facts.ip.ipId}:${command.requestedScope.territory}:${command.requestedScope.channel}:${command.requestedScope.workType}`,
       sourceReference: command.sourceReference,
       creatorId: command.creatorId,
-      representationEvidenceRef: representation.evidenceRef,
+      representationEvidenceRef: representation?.evidenceRef ?? null,
+      representationAgreementVersion: representation?.agreementVersion ?? null,
+      licenseAgreementVersion: license.agreementVersion,
       ipId: facts.ip.ipId,
       licenseId: license.licenseId,
       licenseEvidenceRef: license.evidenceRef,
@@ -236,7 +254,8 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
       royaltyRuleVersion: command.royaltyRuleVersion,
       commissionRuleVersion: command.commissionRuleVersion,
       allocationRules: rules.map(rule => ({
-        ruleId: rule.ruleId, beneficiaryId: rule.beneficiaryId, kind: rule.kind,
+        ruleId: rule.ruleId, ruleVersion: rule.ruleVersion, agreementVersion: rule.agreementVersion,
+        beneficiaryId: rule.beneficiaryId, kind: rule.kind,
         shareBps: rule.shareBps, evidenceRef: rule.evidenceRef,
       })),
     },
