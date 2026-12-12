@@ -104,7 +104,10 @@ export function createD20IpRightsAuthorityStore(pool:W06ModerationPostgresPool){
    if(!id(input.ruleId)||!Number.isSafeInteger(input.ruleVersion)||input.ruleVersion<1||!id(input.actorRef)||!text(input.reason,128)||!stamp(input.now))throw new D20IpAuthorityStoreError('VALIDATION_FAILED',400)
    const db=await pool.connect();let open=false
    try{await db.query('BEGIN');open=true
-    const r=await db.query<Record<string,unknown>>("UPDATE ip_revenue_allocation_rules SET state='ACTIVE',updated_at=$1 WHERE rule_id=$2 AND rule_version=$3 AND state='PENDING' AND effective_from<=$1 AND (effective_to IS NULL OR effective_to>$1) AND EXISTS(SELECT 1 FROM ip_rights_records i WHERE i.ip_id=ip_revenue_allocation_rules.ip_id AND i.state='ACTIVE') AND EXISTS(SELECT 1 FROM ip_commercial_licenses l WHERE l.license_id=ip_revenue_allocation_rules.license_id AND l.state='ACTIVE' AND l.agreement_version=ip_revenue_allocation_rules.agreement_version AND l.effective_from<=$1 AND (l.effective_to IS NULL OR l.effective_to>$1)) RETURNING ip_id,rule_version,evidence_ref",[input.now,input.ruleId,input.ruleVersion])
+    const current=await db.query<Record<string,unknown>>('SELECT license_id FROM ip_revenue_allocation_rules WHERE rule_id=$1 AND rule_version=$2 FOR UPDATE',[input.ruleId,input.ruleVersion])
+    if(!current.rows[0])throw new D20IpAuthorityStoreError('CONFLICT',409)
+    await db.query('SELECT license_id FROM ip_commercial_licenses WHERE license_id=$1 FOR UPDATE',[current.rows[0].license_id])
+    const r=await db.query<Record<string,unknown>>("UPDATE ip_revenue_allocation_rules SET state='ACTIVE',updated_at=$1 WHERE rule_id=$2 AND rule_version=$3 AND state='PENDING' AND effective_from<=$1 AND (effective_to IS NULL OR effective_to>$1) AND (SELECT COALESCE(sum(share_bps),0) FROM ip_revenue_allocation_rules active_rules WHERE active_rules.license_id=ip_revenue_allocation_rules.license_id AND active_rules.state='ACTIVE')+share_bps<=10000 AND EXISTS(SELECT 1 FROM ip_rights_records i WHERE i.ip_id=ip_revenue_allocation_rules.ip_id AND i.state='ACTIVE') AND EXISTS(SELECT 1 FROM ip_commercial_licenses l WHERE l.license_id=ip_revenue_allocation_rules.license_id AND l.state='ACTIVE' AND l.agreement_version=ip_revenue_allocation_rules.agreement_version AND l.effective_from<=$1 AND (l.effective_to IS NULL OR l.effective_to>$1)) RETURNING ip_id,rule_version,evidence_ref",[input.now,input.ruleId,input.ruleVersion])
     const row=r.rows[0];if(!row)throw new D20IpAuthorityStoreError('CONFLICT',409)
     await db.query(eventSql,[eventId(),String(row.ip_id),'ALLOCATION_RULE',input.ruleId,'ALLOCATION_RULE_ACTIVATED',input.actorRef,'PENDING','ACTIVE',Number(row.rule_version),input.reason,String(row.evidence_ref),input.now])
     await db.query('COMMIT');open=false;return {ruleId:input.ruleId,ruleVersion:input.ruleVersion,state:'ACTIVE'}
@@ -154,7 +157,7 @@ export function createD20IpRightsAuthorityStore(pool:W06ModerationPostgresPool){
       agreementVersion:String(selected.row.agreement_version),territory:input.territory,channel:input.channel,workType:input.workType,
       effectiveFrom:new Date(String(selected.row.effective_from)).toISOString(),
       effectiveTo:selected.row.effective_to===null?null:new Date(String(selected.row.effective_to)).toISOString(),
-      evidenceRef:(JSON.parse(String(selected.row.evidence_refs_json)) as string[])[0]??''
+      evidenceRef:((typeof selected.row.evidence_refs_json==='string'?JSON.parse(selected.row.evidence_refs_json):selected.row.evidence_refs_json) as string[])[0]??''
     }:null
     const rules=license?await pool.query<Record<string,unknown>>("SELECT DISTINCT ON(rule_id) rule_id,beneficiary_ref,rule_kind,basis,share_bps,effective_from,effective_to,evidence_ref FROM ip_revenue_allocation_rules WHERE ip_id=$1 AND license_id=$2 AND agreement_version=$3 AND state='ACTIVE' AND effective_from<=$4 AND (effective_to IS NULL OR effective_to>$4) ORDER BY rule_id,rule_version DESC",[input.ipId,license.licenseId,license.agreementVersion,input.at]):{rows:[]}
     const disputes=await pool.query<{open_count:number}>("SELECT count(*)::int AS open_count FROM ip_rights_disputes WHERE ip_id=$1 AND status IN ('OPEN','UNDER_REVIEW','EVIDENCE_REQUIRED','ESCALATED')",[input.ipId])
@@ -164,7 +167,7 @@ export function createD20IpRightsAuthorityStore(pool:W06ModerationPostgresPool){
       allocationRules:rules.rows.map(r=>({ruleId:String(r.rule_id),beneficiaryId:String(r.beneficiary_ref),kind:String(r.rule_kind) as 'ROYALTY'|'REVENUE_SHARE'|'COMMISSION',basis:String(r.basis),shareBps:Number(r.share_bps),effectiveFrom:new Date(String(r.effective_from)).toISOString(),effectiveTo:r.effective_to===null?null:new Date(String(r.effective_to)).toISOString(),evidenceRef:String(r.evidence_ref)})),
       disputeOpen:Number(disputes.rows[0]?.open_count??0)>0
     }
-   }catch(e){mapError(e)}
+   }catch(e){return mapError(e)}
   }
  }
 }

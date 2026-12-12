@@ -125,10 +125,11 @@ export async function handleD20IpRightsRequest(request:Request,deps:D20IpRightsH
   }
   return null
  }catch(error){
-  if(error instanceof Error&&error.message==='D20_IP_RIGHTS_VALIDATION_FAILED')return deps.errorResponse({code:'VALIDATION_FAILED',status:400},request.headers.get('X-LuckRead-Request-Id')?.trim())
-  if(error instanceof Error&&error.message==='D20_IP_RIGHTS_PRECONDITION_REQUIRED')return deps.errorResponse({code:'PRECONDITION_REQUIRED',status:428},request.headers.get('X-LuckRead-Request-Id')?.trim())
-  if(error instanceof Error&&error.message==='D20_IP_RIGHTS_PRECONDITION_FAILED')return deps.errorResponse({code:'PRECONDITION_FAILED',status:412},request.headers.get('X-LuckRead-Request-Id')?.trim())
-  if(error instanceof Error&&error.message==='D20_IP_RIGHTS_PERMISSION_DENIED')return deps.errorResponse({code:'PERMISSION_DENIED',status:403},request.headers.get('X-LuckRead-Request-Id')?.trim())
+  const requestId=request.headers.get('X-LuckRead-Request-Id')?.trim()||'req_unknown'
+  if(error instanceof Error&&error.message==='D20_IP_RIGHTS_VALIDATION_FAILED')return deps.json({error:{code:'VALIDATION_FAILED',message:'Invalid IP rights request',details:{}},requestId},400)
+  if(error instanceof Error&&error.message==='D20_IP_RIGHTS_PRECONDITION_REQUIRED')return deps.json({error:{code:'PRECONDITION_REQUIRED',message:'If-Match or Idempotency-Key is required',details:{}},requestId},428)
+  if(error instanceof Error&&error.message==='D20_IP_RIGHTS_PRECONDITION_FAILED')return deps.json({error:{code:'PRECONDITION_FAILED',message:'IP rights version has changed',details:{}},requestId},412)
+  if(error instanceof Error&&error.message==='D20_IP_RIGHTS_PERMISSION_DENIED')return deps.json({error:{code:'PERMISSION_DENIED',message:'Permission denied',details:{}},requestId},403)
   return failure(deps,error,request)
  }
 }

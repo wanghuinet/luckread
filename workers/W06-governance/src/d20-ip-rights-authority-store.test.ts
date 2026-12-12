@@ -43,7 +43,7 @@ test('creates an IP record as DRAFT and commits its domain event atomically',asy
  const p=pool();const result=await createD20IpRightsAuthorityStore(p as unknown as W06ModerationPostgresPool).createIpRecord({...base,ipType:'NOVEL',evidenceRefs:['evidence:ip']})
  assert.deepEqual(result,{ipId:'ip-1',state:'DRAFT',version:1})
  assert.equal(p.client.calls[0]?.sql,'BEGIN')
- assert.ok(p.client.calls.some(x=>x.sql.includes('IP_CREATED')))
+ assert.ok(p.client.calls.some(x=>x.values?.includes('IP_CREATED')))
  assert.equal(p.client.calls.at(-1)?.sql,'COMMIT')
 })
 test('activation uses compare-and-set and checks ownership share cap under an IP row lock',async()=>{
@@ -61,7 +61,7 @@ test('creates a license only for an active IP and active licensor owner',async()
  })
  assert.deepEqual(result,{licenseId:'license-1',state:'PENDING',version:1})
  assert.ok(p.client.calls.some(x=>x.sql.includes("beneficiary_ref=$3 AND state='ACTIVE'")))
- assert.ok(p.client.calls.some(x=>x.sql.includes('LICENSE_RECORDED')))
+ assert.ok(p.client.calls.some(x=>x.values?.includes('LICENSE_RECORDED')))
 })
 test('blocks allocation-rule activation if the active shares would exceed 10000 bps',async()=>{
  const p=pool();const store=createD20IpRightsAuthorityStore(p as unknown as W06ModerationPostgresPool)
