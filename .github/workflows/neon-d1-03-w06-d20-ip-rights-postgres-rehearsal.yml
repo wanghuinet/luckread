@@ -9,6 +9,8 @@ on:
       - 'workers/W06-governance/src/d20-ip-rights-migrations/**'
       - 'workers/W06-governance/src/d20-ip-rights-authority-store.ts'
       - 'workers/W06-governance/src/d20-ip-rights-authority-store.test.ts'
+      - 'workers/W06-governance/src/d20-ip-rights-http-runtime.ts'
+      - 'workers/W06-governance/src/d20-ip-rights-http-runtime.test.ts'
       - 'workers/W06-governance/src/neon/moderation-database-runtime.ts'
       - 'workers/W06-governance/src/neon/moderation-database-runtime.test.ts'
       - 'workers/W06-governance/src/index.ts'
@@ -76,7 +78,7 @@ jobs:
             | tee artifacts/neon/d1-03-w06-d20-ip-rights-schema-postflight.txt
       - name: Test W06 IP rights transactions, caps, disputes and authority snapshot
         working-directory: workers/W02-identity
-        run: node --import=tsx/esm --test ../../workers/W06-governance/src/d20-ip-rights-authority-store.test.ts
+        run: node --import=tsx/esm --test ../../workers/W06-governance/src/d20-ip-rights-authority-store.test.ts ../../workers/W06-governance/src/d20-ip-rights-http-runtime.test.ts
       - name: Upload sanitized local rehearsal evidence
         if: always()
         uses: actions/upload-artifact@v4
