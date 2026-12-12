@@ -1,0 +1,60 @@
+import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
+type Row=Record<string,unknown>
+export type CreatorRevenueAllocationOrderSource=Readonly<{
+ orderId:string;orderLineId:string;sourceType:'ORDER';sourceId:string;sourceReference:string
+ allocationId:string;idempotencyKey:string;creatorId:string;contentId:string;offerId:string
+ pricingVersion:string;currency:string;payableBaseMinor:string;grossSalesMinor:string
+ discountMinor:string;taxMinor:string;orderTotalMinor:string;quantity:number
+ rightsDecisionId:string;rightsDecisionVersion:number;priceDecisionRef:string|null
+ territoryCodes:readonly string[];territory:string;orderStatus:string;confirmedAt:string;reportingPeriod:'MONTHLY'
+}>
+export class CreatorRevenueAllocationSourceError extends Error{
+ constructor(readonly code:'VALIDATION_FAILED'|'SOURCE_NOT_FOUND'|'SOURCE_MISMATCH'|'PERSISTENCE_FAILED',readonly status:number){super(code);this.name='CreatorRevenueAllocationSourceError'}
+}
+const clean=(v:unknown,max=255):v is string=>typeof v==='string'&&v.length>0&&v.length<=max&&v.trim()===v&&!/[\u0000-\u001f\u007f]/.test(v)
+const minor=(v:unknown):bigint|null=>{try{const s=String(v);if(!/^(0|[1-9][0-9]*)$/.test(s))return null;const n=BigInt(s);return n<=9007199254740991n?n:null}catch{return null}}
+async function digest(value:string):Promise<string>{const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function snapshot(value:unknown):Record<string,unknown>|null{try{const parsed=typeof value==='string'?JSON.parse(value):value;return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?parsed as Record<string,unknown>:null}catch{return null}}
+/** Resolves only confirmed single-article lines belonging to the verified creator. */
+export async function listCreatorRevenueAllocationOrderSources(pool:W07WebhookPostgresPool,creatorId:string,orderId:string):Promise<readonly CreatorRevenueAllocationOrderSource[]>{
+ if(!clean(creatorId,256)||!clean(orderId))throw new CreatorRevenueAllocationSourceError('VALIDATION_FAILED',400)
+ try{
+  const result=await pool.query<Row>('SELECT o.order_id,o.status AS order_status,o.currency,o.confirmed_at,l.order_line_id,l.item_type,l.item_ref,l.item_version,l.quantity,l.unit_amount_minor,l.line_subtotal_minor,l.line_discount_minor,l.line_tax_minor,l.line_total_minor,l.item_snapshot_json FROM orders o JOIN order_lines l ON l.order_id=o.order_id WHERE o.order_id=$1 ORDER BY l.order_line_id',[orderId])
+  if(!result.rows.length)throw new CreatorRevenueAllocationSourceError('SOURCE_NOT_FOUND',404)
+  const header=result.rows[0]!
+  if(!['CONFIRMED','COMPLETED'].includes(String(header.order_status))||!header.confirmed_at)throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
+  const currency=String(header.currency);if(!/^[A-Z]{3}$/.test(currency))throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
+  const confirmedAt=new Date(String(header.confirmed_at)).toISOString()
+  const sources:CreatorRevenueAllocationOrderSource[]=[]
+  for(const row of result.rows){
+   if(row.item_type!=='SINGLE_ARTICLE')continue
+   const item=snapshot(row.item_snapshot_json)
+   if(!item||item.creatorId!==creatorId)continue
+   if(item.sourceType!=='SINGLE_CONTENT_PURCHASE'||item.sellerRole!=='CREATOR'||!clean(item.creatorId,256)||
+      !clean(item.contentId)||!clean(item.offerId)||item.offerId!==row.item_ref||String(item.offerVersion)!==String(row.item_version)||
+      (item.priceDecisionRef!==null&&!clean(item.priceDecisionRef,512))||!clean(item.rightsDecisionId,255)||
+      !Number.isSafeInteger(Number(item.rightsDecisionVersion))||Number(item.rightsDecisionVersion)<1||
+      !Array.isArray(item.territoryCodes)||item.territoryCodes.length===0||item.territoryCodes.some(x=>!clean(x,32))||
+      !clean(item.territory,32)||(!item.territoryCodes.includes(item.territory)&&!item.territoryCodes.includes('WORLDWIDE'))||
+      !clean(item.currency,3)||item.currency!==currency||String(item.priceMinor)!==String(row.unit_amount_minor)||
+      item.sellerId!==item.creatorId)throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
+   const subtotal=minor(row.line_subtotal_minor),discount=minor(row.line_discount_minor),tax=minor(row.line_tax_minor),total=minor(row.line_total_minor)
+   const quantity=Number(row.quantity)
+   if(subtotal===null||discount===null||tax===null||total===null||quantity!==1||subtotal<discount||subtotal-discount+tax!==total)
+    throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
+   const orderLineId=String(row.order_line_id),sourceId=orderId+':'+orderLineId
+   if(sourceId.length>255)throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
+   const hash=await digest(sourceId)
+   sources.push({orderId,orderLineId,sourceType:'ORDER',sourceId,sourceReference:'order:'+sourceId,
+    allocationId:'alloc_'+hash.slice(0,48),idempotencyKey:'pay007:order:'+hash.slice(0,48),creatorId,
+    contentId:String(item.contentId),offerId:String(item.offerId),pricingVersion:String(item.offerVersion),
+    currency,payableBaseMinor:(subtotal-discount).toString(),grossSalesMinor:subtotal.toString(),
+    discountMinor:discount.toString(),taxMinor:tax.toString(),orderTotalMinor:total.toString(),quantity,
+    rightsDecisionId:String(item.rightsDecisionId),rightsDecisionVersion:Number(item.rightsDecisionVersion),
+    priceDecisionRef:item.priceDecisionRef as string|null,territoryCodes:item.territoryCodes as string[],
+    territory:String(item.territory),orderStatus:String(header.order_status),confirmedAt,reportingPeriod:'MONTHLY'})
+  }
+  if(!sources.length)throw new CreatorRevenueAllocationSourceError('SOURCE_NOT_FOUND',404)
+  return sources
+ }catch(error){if(error instanceof CreatorRevenueAllocationSourceError)throw error;throw new CreatorRevenueAllocationSourceError('PERSISTENCE_FAILED',503)}
+}

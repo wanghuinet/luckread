@@ -163,7 +163,7 @@ describe('PAY-002 single-article offer resolution', () => {
       offerId, offerVersion: 3, contentId: 'content_article_01', contentVersion: '12',
       creatorId: 'creator_123', sellerRole: 'CREATOR', sellerId: 'creator_123',
       entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
-      priceMinor: 1200, currency: 'USD', territoryCodes: ['SG', 'US'],
+      priceMinor: 1200, currency: 'USD', territoryCodes: ['SG', 'US'], territory: 'SG',
       rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 4, priceDecisionRef: null,
     });
     expect(queries).toHaveLength(1);
