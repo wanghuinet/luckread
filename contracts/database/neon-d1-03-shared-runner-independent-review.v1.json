@@ -217,7 +217,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/index.ts",
-        "gitBlobSha1": "da7ba40da6d892d814e85f19d87998d37da8a716"
+        "gitBlobSha1": "9898d0c8c3cd0970f1b9c1f841017df792e956ad"
       },
       {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
