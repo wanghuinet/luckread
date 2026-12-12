@@ -4,7 +4,7 @@ export type D20IpScope = Readonly<{territories:readonly string[];channels:readon
 export type D20IpAuthoritySnapshot = Readonly<{
   ip: Readonly<{ipId:string;state:string;owners:readonly Readonly<{beneficiaryId:string;state:'ACTIVE';effectiveFrom:string;effectiveTo:string|null;evidenceRef:string}>[]}>
   license: Readonly<{licenseId:string;state:string;version:string;agreementVersion:string;territory:string;channel:string;workType:string;effectiveFrom:string;effectiveTo:string|null;evidenceRef:string}> | null
-  allocationRules: readonly Readonly<{ruleId:string;beneficiaryId:string;kind:'ROYALTY'|'REVENUE_SHARE'|'COMMISSION';basis:string;shareBps:number;effectiveFrom:string;effectiveTo:string|null;evidenceRef:string}>[]
+  allocationRules: readonly Readonly<{ruleId:string;ruleVersion:number;agreementVersion:string;beneficiaryId:string;kind:'ROYALTY'|'REVENUE_SHARE'|'COMMISSION';basis:string;shareBps:number;effectiveFrom:string;effectiveTo:string|null;evidenceRef:string}>[]
   disputeOpen:boolean
 }>
 export type D20IpAuthorityStoreErrorCode='VALIDATION_FAILED'|'NOT_FOUND'|'CONFLICT'|'SERVICE_UNAVAILABLE'
@@ -159,12 +159,12 @@ export function createD20IpRightsAuthorityStore(pool:W06ModerationPostgresPool){
       effectiveTo:selected.row.effective_to===null?null:new Date(String(selected.row.effective_to)).toISOString(),
       evidenceRef:((typeof selected.row.evidence_refs_json==='string'?JSON.parse(selected.row.evidence_refs_json):selected.row.evidence_refs_json) as string[])[0]??''
     }:null
-    const rules=license?await pool.query<Record<string,unknown>>("SELECT DISTINCT ON(rule_id) rule_id,beneficiary_ref,rule_kind,basis,share_bps,effective_from,effective_to,evidence_ref FROM ip_revenue_allocation_rules WHERE ip_id=$1 AND license_id=$2 AND agreement_version=$3 AND state='ACTIVE' AND effective_from<=$4 AND (effective_to IS NULL OR effective_to>$4) ORDER BY rule_id,rule_version DESC",[input.ipId,license.licenseId,license.agreementVersion,input.at]):{rows:[]}
+    const rules=license?await pool.query<Record<string,unknown>>("SELECT DISTINCT ON(rule_id) rule_id,rule_version,agreement_version,beneficiary_ref,rule_kind,basis,share_bps,effective_from,effective_to,evidence_ref FROM ip_revenue_allocation_rules WHERE ip_id=$1 AND license_id=$2 AND agreement_version=$3 AND state='ACTIVE' AND effective_from<=$4 AND (effective_to IS NULL OR effective_to>$4) ORDER BY rule_id,rule_version DESC",[input.ipId,license.licenseId,license.agreementVersion,input.at]):{rows:[]}
     const disputes=await pool.query<{open_count:number}>("SELECT count(*)::int AS open_count FROM ip_rights_disputes WHERE ip_id=$1 AND status IN ('OPEN','UNDER_REVIEW','EVIDENCE_REQUIRED','ESCALATED')",[input.ipId])
     return {
       ip:{ipId:String(ip.ip_id),state:String(ip.state),owners:owners.rows.map(o=>({beneficiaryId:String(o.beneficiary_ref),state:'ACTIVE' as const,effectiveFrom:new Date(String(o.effective_from)).toISOString(),effectiveTo:o.effective_to===null?null:new Date(String(o.effective_to)).toISOString(),evidenceRef:String(o.evidence_ref)}))},
       license,
-      allocationRules:rules.rows.map(r=>({ruleId:String(r.rule_id),beneficiaryId:String(r.beneficiary_ref),kind:String(r.rule_kind) as 'ROYALTY'|'REVENUE_SHARE'|'COMMISSION',basis:String(r.basis),shareBps:Number(r.share_bps),effectiveFrom:new Date(String(r.effective_from)).toISOString(),effectiveTo:r.effective_to===null?null:new Date(String(r.effective_to)).toISOString(),evidenceRef:String(r.evidence_ref)})),
+      allocationRules:rules.rows.map(r=>({ruleId:String(r.rule_id),ruleVersion:Number(r.rule_version),agreementVersion:String(r.agreement_version),beneficiaryId:String(r.beneficiary_ref),kind:String(r.rule_kind) as 'ROYALTY'|'REVENUE_SHARE'|'COMMISSION',basis:String(r.basis),shareBps:Number(r.share_bps),effectiveFrom:new Date(String(r.effective_from)).toISOString(),effectiveTo:r.effective_to===null?null:new Date(String(r.effective_to)).toISOString(),evidenceRef:String(r.evidence_ref)})),
       disputeOpen:Number(disputes.rows[0]?.open_count??0)>0
     }
    }catch(e){return mapError(e)}

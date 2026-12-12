@@ -42,6 +42,7 @@ import { acceptTrialTermsPostgres, createTrialTermsPostgres } from './subscripti
 import { listOwnedSavedPaymentMethods, revokeOwnedSavedPaymentMethod, PaymentMethodRuntimeError } from './payment-method-runtime.js'
 import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from './neon/payment-method-read-runtime.js'
 import { handleCreatorRevenueAllocationRequest } from './creator-revenue-allocation-http-runtime.js'
+import { handleCreatorRevenueAllocationSourceRequest } from './creator-revenue-allocation-source-http-runtime.js'
 import {
   getW07MembershipPostgresPool,
 } from './neon/membership-database-runtime.js'
@@ -226,6 +227,25 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
       const runtimeEnv = env
+      const creatorRevenueAllocationSourceResponse = await handleCreatorRevenueAllocationSourceRequest(request, {
+        enabled: runtimeEnv.CREATOR_REVENUE_ALLOCATION_ENABLED === 'true',
+        assertTransport: (incoming) => requireTransport(incoming, 'W01'),
+        requirePrincipal,
+        requireVerifiedCreatorId: (incoming) => {
+          const creatorId = incoming.headers.get('X-LuckRead-Verified-Creator-Id')?.trim() ?? ''
+          if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$/.test(creatorId)) {
+            throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+          }
+          return creatorId
+        },
+        applyRateLimit: async () => {
+          const limiter = runtimeEnv.SUBSCRIPTION_ORIGIN_GLOBAL_LIMITER
+          if (!limiter) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          await applyRateLimit(limiter, 'origin:creator-revenue-allocation-source')
+        },
+        getPool: () => getW07PaymentWebhookPostgresPool(runtimeEnv),
+      })
+      if (creatorRevenueAllocationSourceResponse) return creatorRevenueAllocationSourceResponse
       const creatorRevenueAllocationResponse = await handleCreatorRevenueAllocationRequest(request, {
         enabled: runtimeEnv.CREATOR_REVENUE_ALLOCATION_ENABLED === 'true',
         assertTransport: (incoming) => requireTransport(incoming, 'W01'),

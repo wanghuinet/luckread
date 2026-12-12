@@ -136,6 +136,7 @@ export async function resolveCommerceOrderItems(
       priceMinor: price,
       currency: row.currency,
       territoryCodes: [...territories as string[]].sort(),
+      ...(buyerMarketCode ? { territory: buyerMarketCode } : {}),
       rightsDecisionId: row.rights_decision_id,
       rightsDecisionVersion: Number(row.rights_decision_version),
       priceDecisionRef: row.price_decision_ref,

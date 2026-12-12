@@ -32,7 +32,7 @@ class FakePool {
     if(sql.includes('FROM ip_rights_records WHERE ip_id=$1'))return{rows:[{ip_id:'ip-1',state:'ACTIVE'}],rowCount:1}
     if(sql.includes('FROM ip_ownership_records WHERE ip_id=$1'))return{rows:[{beneficiary_ref:'creator-1',effective_from:'2026-01-01T00:00:00Z',effective_to:null,evidence_ref:'evidence:owner'}],rowCount:1}
     if(sql.includes('FROM ip_commercial_licenses WHERE ip_id=$1'))return{rows:[{license_id:'license-1',state:'ACTIVE',version:3,agreement_version:'agreement-v2',scope_json:{territories:['SG'],channels:['WEB'],workTypes:['ARTICLE']},effective_from:'2026-01-01T00:00:00Z',effective_to:null,evidence_refs_json:['evidence:license']}],rowCount:1}
-    if(sql.includes('FROM ip_revenue_allocation_rules'))return{rows:[{rule_id:'rule-1',beneficiary_ref:'creator-1',rule_kind:'ROYALTY',basis:'NET_SALES',share_bps:8000,effective_from:'2026-01-01T00:00:00Z',effective_to:null,evidence_ref:'evidence:rule'}],rowCount:1}
+    if(sql.includes('FROM ip_revenue_allocation_rules'))return{rows:[{rule_id:'rule-1',rule_version:2,agreement_version:'agreement-v2',beneficiary_ref:'creator-1',rule_kind:'ROYALTY',basis:'NET_SALES',share_bps:8000,effective_from:'2026-01-01T00:00:00Z',effective_to:null,evidence_ref:'evidence:rule'}],rowCount:1}
     if(sql.includes('FROM ip_rights_disputes'))return{rows:[{open_count:0}],rowCount:1}
     return{rows:[],rowCount:1}
   }
@@ -83,6 +83,6 @@ test('builds a fail-closed authority snapshot with effective ownership, license 
  })
  assert.deepEqual(result?.ip,{ipId:'ip-1',state:'ACTIVE',owners:[{beneficiaryId:'creator-1',state:'ACTIVE',effectiveFrom:'2026-01-01T00:00:00.000Z',effectiveTo:null,evidenceRef:'evidence:owner'}]})
  assert.deepEqual(result?.license,{licenseId:'license-1',state:'ACTIVE',version:'3',agreementVersion:'agreement-v2',territory:'SG',channel:'WEB',workType:'ARTICLE',effectiveFrom:'2026-01-01T00:00:00.000Z',effectiveTo:null,evidenceRef:'evidence:license'})
- assert.equal(result?.allocationRules[0]?.shareBps,8000)
+ assert.deepEqual(result?.allocationRules[0],{ruleId:'rule-1',ruleVersion:2,agreementVersion:'agreement-v2',beneficiaryId:'creator-1',kind:'ROYALTY',basis:'NET_SALES',shareBps:8000,effectiveFrom:'2026-01-01T00:00:00.000Z',effectiveTo:null,evidenceRef:'evidence:rule'})
  assert.equal(result?.disputeOpen,false)
 })
