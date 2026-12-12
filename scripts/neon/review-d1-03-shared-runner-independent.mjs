@@ -156,9 +156,9 @@ export function verifyD103SharedRunnerReview({ readSource = readText } = {}) {
   if (!w07Index.includes("const allowedKeys = new Set(['entitlementKey', 'resourceScopeType', 'resourceScopeId', 'resourceOwnerId'])") ||
       !w07Index.includes("typeof (input as { resourceOwnerId?: unknown }).resourceOwnerId !== 'string'") ||
       !w07Index.includes("Object.hasOwn(input as object, 'resourceOwnerId')") ||
-      !w07Index.includes("const resourceOwnerId = body.resourceScopeType === 'CONTENT' ? validatePrincipal(body.resourceOwnerId!) : undefined") ||
+      !w07Index.includes("const resourceOwnerId = body.resourceScopeType === 'CONTENT' || body.resourceScopeType === 'GLOBAL'") ||
       !w07Index.includes("...(resourceOwnerId ? { resourceOwnerId } : {})")) {
-    fail('W07 content entitlement decision must require the canonical owner only for exact CONTENT scope')
+    fail('W07 entitlement access must bind CONTENT to its creator owner and GLOBAL to the canonical platform owner')
   }
 
   if (manifest.domainId !== 'D1-03' ||
