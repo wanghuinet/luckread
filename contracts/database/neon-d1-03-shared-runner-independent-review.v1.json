@@ -261,7 +261,7 @@
       },
       {
         "path": "workers/W10-async/wrangler.jsonc",
-        "gitBlobSha1": "04d060a1040fa3b7ea5be24157feddf7b6668447"
+        "gitBlobSha1": "4b5f21686965323ec0fdd2106ed4abff01412eb5"
       },
       {
         "path": "workers/W11-growth-campaign-analytics-operations/wrangler.jsonc",
@@ -293,7 +293,7 @@
       },
       {
         "path": "workers/W06-governance/src/index.test.ts",
-        "gitBlobSha1": "a68cd9924c8c01a7265f2cbda43b2769657e2657"
+        "gitBlobSha1": "7ed3699a9be70c5c4f15b98922b53d7a1c9dfa2c"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json",
