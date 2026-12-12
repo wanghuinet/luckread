@@ -69,7 +69,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifacts/neon
-          psql "$D20_IP_RIGHTS_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc --single-transaction \
+          psql "$D20_IP_RIGHTS_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W06-governance/src/d20-ip-rights-migrations/0001_w06_d20_ip_rights_authority.sql
           psql "$D20_IP_RIGHTS_DATABASE_URL" --set ON_ERROR_STOP=1 --no-psqlrc \
             --file workers/W06-governance/scripts/d20/verify-ip-rights-schema-rehearsal.sql \

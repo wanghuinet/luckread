@@ -62,7 +62,8 @@ export function createD20IpRightsAuthorityStore(pool:W06ModerationPostgresPool){
    try{await db.query('BEGIN');open=true
     const q=await db.query<Record<string,unknown>>('SELECT ip_id,beneficiary_ref,ownership_bps,effective_from,effective_to FROM ip_ownership_records WHERE ownership_id=$1 AND state=$2 AND version=$3 FOR UPDATE',[input.ownershipId,'PENDING',input.expectedVersion])
     const row=q.rows[0];if(!row)throw new D20IpAuthorityStoreError('CONFLICT',409)
-    await db.query('SELECT ip_id FROM ip_rights_records WHERE ip_id=$1 FOR UPDATE',[row.ip_id])
+    const ipLock=await db.query<Record<string,unknown>>('SELECT state FROM ip_rights_records WHERE ip_id=$1 FOR UPDATE',[row.ip_id])
+    if(ipLock.rows[0]?.state!=='ACTIVE')throw new D20IpAuthorityStoreError('CONFLICT',409)
     const at=Date.parse(input.now);if(Date.parse(String(row.effective_from))>at||(row.effective_to!==null&&Date.parse(String(row.effective_to))<=at))throw new D20IpAuthorityStoreError('CONFLICT',409)
     const total=await db.query<{total:number}>("SELECT COALESCE(sum(ownership_bps),0)::int AS total FROM ip_ownership_records WHERE ip_id=$1 AND state='ACTIVE' AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2)",[row.ip_id,input.now])
     if(Number(total.rows[0]?.total??0)+Number(row.ownership_bps)>10000)throw new D20IpAuthorityStoreError('CONFLICT',409)
@@ -103,7 +104,7 @@ export function createD20IpRightsAuthorityStore(pool:W06ModerationPostgresPool){
    if(!id(input.ruleId)||!Number.isSafeInteger(input.ruleVersion)||input.ruleVersion<1||!id(input.actorRef)||!text(input.reason,128)||!stamp(input.now))throw new D20IpAuthorityStoreError('VALIDATION_FAILED',400)
    const db=await pool.connect();let open=false
    try{await db.query('BEGIN');open=true
-    const r=await db.query<Record<string,unknown>>("UPDATE ip_revenue_allocation_rules SET state='ACTIVE',updated_at=$1 WHERE rule_id=$2 AND rule_version=$3 AND state='PENDING' AND effective_from<=$1 AND (effective_to IS NULL OR effective_to>$1) AND EXISTS(SELECT 1 FROM ip_commercial_licenses l WHERE l.license_id=ip_revenue_allocation_rules.license_id AND l.state='ACTIVE' AND l.agreement_version=ip_revenue_allocation_rules.agreement_version AND l.effective_from<=$1 AND (l.effective_to IS NULL OR l.effective_to>$1)) RETURNING ip_id,rule_version,evidence_ref",[input.now,input.ruleId,input.ruleVersion])
+    const r=await db.query<Record<string,unknown>>("UPDATE ip_revenue_allocation_rules SET state='ACTIVE',updated_at=$1 WHERE rule_id=$2 AND rule_version=$3 AND state='PENDING' AND effective_from<=$1 AND (effective_to IS NULL OR effective_to>$1) AND EXISTS(SELECT 1 FROM ip_rights_records i WHERE i.ip_id=ip_revenue_allocation_rules.ip_id AND i.state='ACTIVE') AND EXISTS(SELECT 1 FROM ip_commercial_licenses l WHERE l.license_id=ip_revenue_allocation_rules.license_id AND l.state='ACTIVE' AND l.agreement_version=ip_revenue_allocation_rules.agreement_version AND l.effective_from<=$1 AND (l.effective_to IS NULL OR l.effective_to>$1)) RETURNING ip_id,rule_version,evidence_ref",[input.now,input.ruleId,input.ruleVersion])
     const row=r.rows[0];if(!row)throw new D20IpAuthorityStoreError('CONFLICT',409)
     await db.query(eventSql,[eventId(),String(row.ip_id),'ALLOCATION_RULE',input.ruleId,'ALLOCATION_RULE_ACTIVATED',input.actorRef,'PENDING','ACTIVE',Number(row.rule_version),input.reason,String(row.evidence_ref),input.now])
     await db.query('COMMIT');open=false;return {ruleId:input.ruleId,ruleVersion:input.ruleVersion,state:'ACTIVE'}
