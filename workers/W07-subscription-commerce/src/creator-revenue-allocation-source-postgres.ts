@@ -35,7 +35,7 @@ export async function listCreatorRevenueAllocationOrderSources(pool:W07WebhookPo
       (item.priceDecisionRef!==null&&!clean(item.priceDecisionRef,512))||!clean(item.rightsDecisionId,255)||
       !Number.isSafeInteger(Number(item.rightsDecisionVersion))||Number(item.rightsDecisionVersion)<1||
       !Array.isArray(item.territoryCodes)||item.territoryCodes.length===0||item.territoryCodes.some(x=>!clean(x,32))||
-      !clean(item.territory,32)||(!item.territoryCodes.includes(item.territory)&&!item.territoryCodes.includes('WORLDWIDE'))||
+      !clean(item.territory,32)||(!item.territoryCodes.includes(item.territory)&&!item.territoryCodes.includes(item.territory.split('-')[0]!)&&!item.territoryCodes.includes('WORLDWIDE'))||
       !clean(item.currency,3)||item.currency!==currency||String(item.priceMinor)!==String(row.unit_amount_minor)||
       item.sellerId!==item.creatorId)throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
    const subtotal=minor(row.line_subtotal_minor),discount=minor(row.line_discount_minor),tax=minor(row.line_tax_minor),total=minor(row.line_total_minor)

@@ -14,6 +14,10 @@ describe('listCreatorRevenueAllocationOrderSources',()=>{
   const other={...item,creatorId:'creator-2',sellerId:'creator-2'}
   await expect(listCreatorRevenueAllocationOrderSources(pool([row({item_snapshot_json:JSON.stringify(other)})]),'creator-1','ord_1')).rejects.toMatchObject({code:'SOURCE_NOT_FOUND'})
  })
+ it('accepts a sub-jurisdiction buyer market covered by its country-level territory grant',async()=>{
+  const [source]=await listCreatorRevenueAllocationOrderSources(pool([row({item_snapshot_json:JSON.stringify({...item,territoryCodes:['US'],territory:'US-CA'})})]),'creator-1','ord_1')
+  expect(source?.territory).toBe('US-CA')
+ })
  it('rejects unpaid, unconfirmed and invalid source snapshots',async()=>{
   await expect(listCreatorRevenueAllocationOrderSources(pool([row({order_status:'PENDING_PAYMENT'})]),'creator-1','ord_1')).rejects.toMatchObject({code:'SOURCE_MISMATCH'})
   await expect(listCreatorRevenueAllocationOrderSources(pool([row({confirmed_at:null})]),'creator-1','ord_1')).rejects.toMatchObject({code:'SOURCE_MISMATCH'})
