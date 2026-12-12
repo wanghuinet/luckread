@@ -20,6 +20,8 @@ import { JurisdictionPolicyReviewError, createPostgresJurisdictionPolicyReviewSt
 import { ProviderCapabilityReviewError, createPostgresProviderCapabilityReviewStore, type ProviderCapabilityTuple, type ProviderCapabilityOutcome } from './provider-capability-review-store-postgres.js'
 import { RightsLicenseLifecycleError } from './rights-commercial-license-lifecycle-store-postgres.js'
 import { RightsCommercialLicenseStoreError } from './rights-commercial-license-store-postgres.js'
+import { D20IpAuthorityStoreError } from './d20-ip-rights-authority-store.js'
+import { handleD20IpRightsRequest } from './d20-ip-rights-http-runtime.js'
 import {
   getW06AuditEventStore,
   getW06ModerationQueueReadStore,
@@ -28,6 +30,7 @@ import {
   getW06ModerationDecisionWriteStore,
   getW06ModerationPostgresPool,
   getW06RightsLicenseLifecycleStore,
+  getW06D20IpRightsAuthorityStore,
   type W06ModerationDatabaseRuntimeEnv,
 } from './neon/moderation-database-runtime.js'
 
@@ -320,6 +323,13 @@ const errorResponse = (error: unknown, requestId?: string): Response => {
   if (error instanceof MerchantMarketReviewStoreError) {
     const code = canonicalErrorCode(error.code)
     const message = error.code === 'NOT_FOUND' ? 'Market review request not found' : error.code === 'PERMISSION_DENIED' ? 'Permission denied' : error.code === 'VALIDATION_FAILED' ? 'Invalid market qualification request' : error.code === 'CONFLICT' ? 'A different market qualification request already exists' : error.code === 'PRECONDITION_FAILED' ? 'Market review request has changed' : error.code === 'INVALID_STATE' ? 'Market review request is not pending' : error.code === 'IDEMPOTENCY_KEY_REUSE_CONFLICT' ? 'Idempotency-Key cannot be reused with different input' : 'Market review service unavailable'
+    return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, error.status)
+  }
+  if (error instanceof D20IpAuthorityStoreError) {
+    const code = canonicalErrorCode(error.code)
+    const message = error.code === 'NOT_FOUND' ? 'IP rights resource not found' :
+      error.code === 'CONFLICT' ? 'IP rights state or version conflict' :
+      error.code === 'VALIDATION_FAILED' ? 'Invalid IP rights request' : 'IP rights service unavailable'
     return json({ error: { code, message, details: {} }, requestId: canonicalRequestId(requestId) }, error.status)
   }
   if (error instanceof RightsLicenseLifecycleError) {
@@ -1463,6 +1473,22 @@ export default {
       throw error
     }
     const url = new URL(request.url)
+
+    const d20Response = await handleD20IpRightsRequest(request, {
+      requireW01Transport,
+      requireW07Transport,
+      authorizeAdmin: (principal, currentRequest) => {
+        requireModerationPermission('reviewRightsCommercialLicense',principal,currentRequest)
+        if (currentRequest.headers.get('X-LuckRead-Authz-Resource-Scope') !== 'platform') {
+          throw new ModerationRuntimeError('PERMISSION_DENIED',403)
+        }
+      },
+      readBoundedJson: readBoundedAuditJson,
+      json,
+      errorResponse,
+      store: () => getW06D20IpRightsAuthorityStore(env),
+    })
+    if (d20Response) return d20Response
 
     if (url.pathname === '/health' && request.method === 'GET') {
       return json({ service: 'W06', status: 'ok', auditPersistence: 'enabled', moderationRuntime: 'enabled' })

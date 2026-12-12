@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-d1-03-w06-d20-ip-rights-schema.v1.json",
+  "title": "LuckRead D1-03 W06 D20 IP Rights Authority PostgreSQL Schema",
+  "version": "1.0.0",
+  "status": "LOCAL_POSTGRESQL_18_REHEARSAL_ONLY_REMOTE_APPLY_NOT_AUTHORIZED",
+  "target": {
+    "domainId": "D1-03",
+    "databaseName": "luckread_governance",
+    "postgresMajor": 18,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "primaryOwner": {
+    "worker": "W06",
+    "entities": [
+      "IpRightsRecord",
+      "IpOwnershipRecord",
+      "IpCommercialLicense",
+      "IpRevenueAllocationRule",
+      "IpRightsDispute",
+      "IpRightsEvent"
+    ],
+    "postgresArtifact": "workers/W06-governance/src/d20-ip-rights-migrations/0001_w06_d20_ip_rights_authority.sql"
+  },
+  "authority": {
+    "rights": "W06",
+    "creatorRepresentation": "W08",
+    "organizationIdentity": "D03",
+    "content": "W03",
+    "commerce": "W07",
+    "audit": "W09"
+  },
+  "scope": {
+    "includedTables": [
+      "ip_rights_records",
+      "ip_ownership_records",
+      "ip_commercial_licenses",
+      "ip_revenue_allocation_rules",
+      "ip_rights_disputes",
+      "ip_rights_events"
+    ],
+    "crossDomainForeignKeys": false,
+    "sharedD103ManifestAdmission": false,
+    "remoteApplyAuthorized": false
+  },
+  "invariants": [
+    "Only ACTIVE IP, ownership, license and allocation rule facts can authorize a PAY-007 calculation.",
+    "Ownership share totals must not exceed 10000 basis points at activation time.",
+    "License scope explicitly includes territory, channel and work type.",
+    "Allocation rules are versioned and reference the exact agreement and license version.",
+    "OPEN, UNDER_REVIEW, EVIDENCE_REQUIRED or ESCALATED disputes block commercial authorization.",
+    "W06 stores opaque Creator/Organization references and does not assert W08/D03 identity authority.",
+    "W07 remains the only owner of financial allocation snapshots and settlement calculation."
+  ],
+  "tables": {
+    "ip_rights_records": {
+      "columns": [
+        "ip_id",
+        "ip_type",
+        "state",
+        "evidence_refs_json",
+        "version",
+        "created_by",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "ip_ownership_records": {
+      "columns": [
+        "ownership_id",
+        "ip_id",
+        "beneficiary_ref",
+        "beneficiary_type",
+        "ownership_bps",
+        "state",
+        "effective_from",
+        "effective_to",
+        "evidence_ref",
+        "version",
+        "idempotency_key",
+        "created_by",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "ip_commercial_licenses": {
+      "columns": [
+        "license_id",
+        "ip_id",
+        "licensor_ref",
+        "licensee_ref",
+        "contract_ref",
+        "agreement_version",
+        "scope_json",
+        "state",
+        "effective_from",
+        "effective_to",
+        "evidence_refs_json",
+        "version",
+        "idempotency_key",
+        "created_by",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "ip_revenue_allocation_rules": {
+      "columns": [
+        "rule_id",
+        "rule_version",
+        "ip_id",
+        "license_id",
+        "agreement_version",
+        "beneficiary_ref",
+        "beneficiary_type",
+        "rule_kind",
+        "basis",
+        "share_bps",
+        "state",
+        "effective_from",
+        "effective_to",
+        "evidence_ref",
+        "idempotency_key",
+        "created_by",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "ip_rights_disputes": {
+      "columns": [
+        "dispute_id",
+        "ip_id",
+        "subject_type",
+        "subject_ref",
+        "previous_state",
+        "status",
+        "reason_code",
+        "evidence_refs_json",
+        "opened_by",
+        "resolved_by",
+        "version",
+        "idempotency_key",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "ip_rights_events": {
+      "columns": [
+        "event_id",
+        "ip_id",
+        "entity_type",
+        "entity_ref",
+        "event_type",
+        "actor_ref",
+        "from_state",
+        "to_state",
+        "version",
+        "reason_code",
+        "evidence_ref",
+        "occurred_at"
+      ]
+    }
+  },
+  "totals": {
+    "tables": 6,
+    "explicitIndexes": 9,
+    "triggers": 2,
+    "triggerFunctions": 1,
+    "foreignKeys": 0
+  },
+  "verification": {
+    "status": "NOT_RUN",
+    "postgresMajor": 18,
+    "remoteNeonTouched": false,
+    "cloudflareD1Touched": false,
+    "businessRows": 0,
+    "productionCutoverAuthorized": false
+  }
+}
