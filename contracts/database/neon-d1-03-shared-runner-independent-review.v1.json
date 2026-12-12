@@ -241,7 +241,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
-        "gitBlobSha1": "9882df5fb0b5f5bdf87dd7d420129309376cf376"
+        "gitBlobSha1": "0c2c469304b6e748581c647a18a9ec10d071c378"
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
