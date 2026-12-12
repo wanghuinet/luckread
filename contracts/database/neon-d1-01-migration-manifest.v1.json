@@ -643,6 +643,30 @@
       }
     },
     {
+      "order": 650,
+      "ownerWorker": "W08",
+      "migrationId": "D1-01-W08-CREATOR-MCN-REPRESENTATION-0004",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W08-creator/src/neon-postgres-migrations/0004_creator_mcn_representation.sql"
+      ],
+      "sourcePaths": [
+        "workers/W08-creator/src/creator-representation-store.ts",
+        "workers/W08-creator/src/creator-representation-store.test.ts",
+        "workers/W08-creator/src/neon-postgres-migrations/0004_creator_mcn_representation.sql",
+        "contracts/database/neon-d1-01-schema-sources.v1.json"
+      ],
+      "dependsOn": [
+        "D1-01-W08-CREATOR-AUTHORIZATION-0001"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W08-creator",
+        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
+      }
+    },
+    {
       "order": 700,
       "ownerWorker": "W01",
       "migrationId": "D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001",

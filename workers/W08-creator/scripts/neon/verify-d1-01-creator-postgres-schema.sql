@@ -8,6 +8,8 @@ DECLARE
   expected_tables TEXT[] := ARRAY[
     'creator_applications',
     'creator_authorization_audit',
+    'creator_representation_events',
+    'creator_representations',
     'creators',
     'group_workspace_invitations',
     'organization_memberships',
@@ -74,6 +76,8 @@ DECLARE
     'creator_applications',
     'creator_authorization_audit',
     'creators',
+    'creator_representation_events',
+    'creator_representations',
     'group_workspace_invitations',
     'organization_memberships',
     'organizations',
@@ -95,7 +99,7 @@ BEGIN
       AND table_type = 'BASE TABLE'
       AND table_name = ANY(expected_tables);
   IF actual_names IS DISTINCT FROM expected_tables THEN
-    RAISE EXCEPTION 'W08 expected exactly its six owner tables; found %', actual_names;
+    RAISE EXCEPTION 'W08 expected exactly its eight owner tables; found %', actual_names;
   END IF;
 
   SELECT array_agg(table_name ORDER BY table_name) INTO unexpected_tables
@@ -119,7 +123,11 @@ BEGIN
      OR (SELECT COUNT(*) FROM information_schema.columns
       WHERE table_schema = 'public' AND table_name = 'organization_memberships') <> 10
      OR (SELECT COUNT(*) FROM information_schema.columns
-      WHERE table_schema = 'public' AND table_name = 'group_workspace_invitations') <> 15 THEN
+      WHERE table_schema = 'public' AND table_name = 'group_workspace_invitations') <> 15
+     OR (SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'creator_representations') <> 18
+     OR (SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'creator_representation_events') <> 10 THEN
     RAISE EXCEPTION 'W08 exact table column counts drifted';
   END IF;
 
@@ -162,6 +170,27 @@ BEGIN
   END IF;
 
   expected_names := ARRAY[
+    'activated_by','contract_ref','contract_version','created_at','created_by','creator_id',
+    'effective_from','effective_to','evidence_ref','idempotency_key','organization_ref',
+    'representation_id','representation_type','scope_json','status','terminated_by','updated_at','version'
+  ];
+  SELECT array_agg(column_name ORDER BY column_name) INTO actual_names
+    FROM information_schema.columns WHERE table_schema='public' AND table_name='creator_representations';
+  IF actual_names IS DISTINCT FROM expected_names THEN
+    RAISE EXCEPTION 'creator_representations field contract drift: %', actual_names;
+  END IF;
+
+  expected_names := ARRAY[
+    'actor_id','event_id','event_type','evidence_ref','from_state','occurred_at',
+    'reason','representation_id','to_state','version'
+  ];
+  SELECT array_agg(column_name ORDER BY column_name) INTO actual_names
+    FROM information_schema.columns WHERE table_schema='public' AND table_name='creator_representation_events';
+  IF actual_names IS DISTINCT FROM expected_names THEN
+    RAISE EXCEPTION 'creator_representation_events field contract drift: %', actual_names;
+  END IF;
+
+  expected_names := ARRAY[
     'accepted_at', 'created_at', 'expires_at', 'idempotency_key', 'invitation_id',
     'invited_by_subject_id', 'invitee_subject_id', 'membership_id', 'organization_id',
     'revoked_at', 'role', 'status', 'token_digest', 'updated_at', 'version'
@@ -181,8 +210,10 @@ BEGIN
           OR (table_name = 'creators' AND column_name IN ('created_at', 'updated_at'))
           OR (table_name = 'creator_authorization_audit' AND column_name = 'occurred_at')
           OR (table_name = 'group_workspace_invitations' AND column_name IN ('created_at','updated_at','expires_at','accepted_at','revoked_at'))
-        )) <> 11 THEN
-    RAISE EXCEPTION 'All eleven D1 UTC timestamp fields must map to PostgreSQL TIMESTAMPTZ';
+          OR (table_name = 'creator_representations' AND column_name IN ('created_at','updated_at','effective_from','effective_to'))
+          OR (table_name = 'creator_representation_events' AND column_name = 'occurred_at')
+        )) <> 16 THEN
+    RAISE EXCEPTION 'All sixteen D1 UTC timestamp fields must map to PostgreSQL TIMESTAMPTZ';
   END IF;
 
   IF (SELECT data_type FROM information_schema.columns
@@ -223,13 +254,19 @@ BEGIN
         'organizations_type_status_created_idx',
         'organization_memberships_current_subject_unique',
         'organization_memberships_subject_status_idx',
-        'organization_memberships_org_status_role_idx'
+        'organization_memberships_org_status_role_idx',
+        'creator_representation_creator_effective_idx',
+        'creator_representation_org_status_idx',
+        'creator_representation_events_history_idx'
       );
   expected_names := ARRAY[
     'creator_applications_one_pending_per_user',
     'creator_applications_status_created_idx',
     'creator_authorization_audit_resource_time_idx',
     'creator_authorization_audit_subject_time_idx',
+    'creator_representation_creator_effective_idx',
+    'creator_representation_events_history_idx',
+    'creator_representation_org_status_idx',
     'creators_status_idx',
     'group_workspace_invitation_expiry_idx',
     'group_workspace_invitation_org_status_created_idx',
@@ -257,9 +294,12 @@ BEGIN
         'organizations_type_status_created_idx',
         'organization_memberships_current_subject_unique',
         'organization_memberships_subject_status_idx',
-        'organization_memberships_org_status_role_idx'
-      )) <> 13 THEN
-    RAISE EXCEPTION 'W08 must have exactly thirteen explicit source indexes';
+        'organization_memberships_org_status_role_idx',
+        'creator_representation_creator_effective_idx',
+        'creator_representation_org_status_idx',
+        'creator_representation_events_history_idx'
+      )) <> 16 THEN
+    RAISE EXCEPTION 'W08 must have exactly sixteen explicit source indexes';
   END IF;
 
   IF (SELECT COUNT(*) FROM pg_constraint
@@ -269,16 +309,17 @@ BEGIN
         'creator_authorization_audit'::regclass,
         'organizations'::regclass,
         'organization_memberships'::regclass,
-        'group_workspace_invitations'::regclass
+        'group_workspace_invitations'::regclass,
+        'creator_representations'::regclass,
+        'creator_representation_events'::regclass
       ) AND contype = 'f') <> 0 THEN
     RAISE EXCEPTION 'W08 creator schema must not introduce cross-domain foreign keys';
   END IF;
-  IF (SELECT COUNT(*) FROM pg_trigger t
-      JOIN pg_class c ON c.oid = t.tgrelid
-      JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE n.nspname = 'public' AND NOT t.tgisinternal
-        AND c.relname = ANY(expected_tables)) <> 0 THEN
-    RAISE EXCEPTION 'W08 source migration defines no table triggers';
+  IF (SELECT COUNT(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='public' AND NOT t.tgisinternal AND c.relname=ANY(expected_tables)) <> 2
+     OR (SELECT COUNT(*) FROM pg_trigger WHERE NOT tgisinternal AND tgrelid='creator_representation_events'::regclass
+       AND tgname IN ('creator_representation_events_no_update','creator_representation_events_no_delete')) <> 2 THEN
+    RAISE EXCEPTION 'W08 append-only representation event triggers drifted';
   END IF;
 
   IF (SELECT COUNT(*) FROM pg_constraint
@@ -293,6 +334,9 @@ BEGIN
       WHERE conrelid = 'creators'::regclass AND contype = 'u') <> 2
      OR (SELECT COUNT(*) FROM pg_constraint
       WHERE conrelid = 'creator_authorization_audit'::regclass AND contype = 'u') <> 1
+     OR (SELECT COUNT(*) FROM pg_constraint WHERE conrelid = 'creator_representations'::regclass AND contype = 'p') <> 1
+     OR (SELECT COUNT(*) FROM pg_constraint WHERE conrelid = 'creator_representations'::regclass AND contype = 'u') <> 1
+     OR (SELECT COUNT(*) FROM pg_constraint WHERE conrelid = 'creator_representation_events'::regclass AND contype = 'p') <> 1
      OR (SELECT COUNT(*) FROM pg_constraint
       WHERE conrelid = 'group_workspace_invitations'::regclass AND contype = 'p') <> 1
      OR (SELECT COUNT(*) FROM pg_constraint
@@ -490,21 +534,23 @@ ROLLBACK;
 SELECT jsonb_build_object(
   'status', 'W08_D1_01_CREATOR_POSTGRES_SCHEMA_PASS',
   'postgresMajor', 18,
-  'tablesVerified', 5,
-  'explicitIndexesVerified', 10,
-  'primaryConstraintsVerified', 3,
-  'uniqueConstraintsVerified', 4,
+  'tablesVerified', 8,
+  'explicitIndexesVerified', 16,
+  'primaryConstraintsVerified', 5,
+  'uniqueConstraintsVerified', 5,
   'foreignKeys', 0,
-  'triggers', 0,
+  'triggers', 2,
   'checks', jsonb_build_array(
-    'exact 14/8/13 source columns',
-    'six D1 UTC timestamp fields mapped to TIMESTAMPTZ',
+    'exact 14/8/13 source columns plus 18/10 representation lifecycle columns',
+    'sixteen D1 UTC timestamp fields mapped to TIMESTAMPTZ',
     'user_id and audit resource_id remain opaque W02 references',
     'one pending creator application per user',
     'user-scoped application idempotency uniqueness',
     'one creator per user and one creator record per application',
     'source-defined creator/audit state vocabularies',
     'audit event_key idempotency and role_assignment audit label',
+    'versioned Creator-MCN representation agreement and scoped authority facts',
+    'representation lifecycle events are append-only',
     'details_json remains TEXT with {} default',
     'no W02 RoleAssignment, user, W07 subscription or D1-04 financial table',
     'all synthetic rows rolled back'
@@ -513,6 +559,8 @@ SELECT jsonb_build_object(
     'creator_applications', (SELECT COUNT(*) FROM creator_applications),
     'creators', (SELECT COUNT(*) FROM creators),
     'creator_authorization_audit', (SELECT COUNT(*) FROM creator_authorization_audit),
+    'creator_representations', (SELECT COUNT(*) FROM creator_representations),
+    'creator_representation_events', (SELECT COUNT(*) FROM creator_representation_events),
     'organizations', (SELECT COUNT(*) FROM organizations),
     'organization_memberships', (SELECT COUNT(*) FROM organization_memberships)
   ),

@@ -194,10 +194,10 @@ function validateManifest(checksums) {
        ledgerContract.execution?.runnerStatus === 'NOT_IMPLEMENTED'))
   const releaseEnabled = isRemoteApplyReleased(manifest, ledgerContract)
   if (manifest.domainId !== 'D1-01' || manifest.databaseName !== 'luckread' ||
-      manifest.postgresMajor !== 18 || manifest.entries?.length !== 28 ||
+      manifest.postgresMajor !== 18 || manifest.entries?.length !== 29 ||
       manifest.businessDataImport !== false || manifest.productionCutoverAuthorized !== false ||
       (!releaseBlocked && !releaseEnabled)) {
-    fail('D1-01 manifest must remain the 28-entry schema-only contract with a consistent remote release gate')
+    fail('D1-01 manifest must remain the 29-entry schema-only contract with a consistent remote release gate')
   }
   if (!Array.isArray(checksums) || checksums.length !== manifest.entries.length) {
     fail('canonical checksums must cover every manifest entry')
