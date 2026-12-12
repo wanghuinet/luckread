@@ -50,9 +50,9 @@ const text = (v: unknown, max=512): v is string => typeof v === 'string' && v.tr
 const iso = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v))
 const scopeValid = (scope: CreatorRepresentationScope): boolean =>
   !!scope && Array.isArray(scope.contentTypes) && scope.contentTypes.length > 0 &&
-  scope.contentTypes.length <= 32 && scope.contentTypes.every(v => text(v,64)) &&
+  scope.contentTypes.length <= 32 && scope.contentTypes.every(v => text(v,64)) && new Set(scope.contentTypes).size === scope.contentTypes.length &&
   Array.isArray(scope.territoryCodes) && scope.territoryCodes.length > 0 &&
-  scope.territoryCodes.length <= 250 && scope.territoryCodes.every(v => v === 'WORLDWIDE' || /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(v)) &&
+  scope.territoryCodes.length <= 250 && scope.territoryCodes.every(v => v === 'WORLDWIDE' || /^[A-Z]{2}(?:-[A-Z0-9]{1,8})?$/.test(v)) && new Set(scope.territoryCodes).size === scope.territoryCodes.length &&
   Array.isArray(scope.permissions) && scope.permissions.length > 0 &&
   scope.permissions.every(v => ['CONTENT_MANAGEMENT','LICENSING','REVENUE_REPORTING','REVENUE_ALLOCATION'].includes(v)) &&
   new Set(scope.permissions).size === scope.permissions.length
@@ -62,6 +62,13 @@ async function transaction<T>(pool: Pool, fn: (client: PoolClient) => Promise<T>
   try { await client.query('BEGIN'); open=true; const result=await fn(client); await client.query('COMMIT'); open=false; return result }
   catch(error){ if(open) await client.query('ROLLBACK').catch(()=>undefined); throw error }
   finally { client.release() }
+}
+function canonicalScope(value: CreatorRepresentationScope): string {
+  return JSON.stringify({contentTypes:[...value.contentTypes].sort(),territoryCodes:[...value.territoryCodes].sort(),permissions:[...value.permissions].sort()})
+}
+function sameInstant(left: unknown, right: string | null): boolean {
+  if (right === null) return left === null || left === undefined
+  return typeof left === 'string' && Number.isFinite(Date.parse(left)) && Date.parse(left) === Date.parse(right)
 }
 function mapRow(row: Record<string, unknown>): CreatorRepresentationRow {
   const scope=typeof row.scope_json === 'string' ? JSON.parse(row.scope_json) : row.scope_json
@@ -89,11 +96,13 @@ export function createW08CreatorRepresentationStore(pool: Pool): W08CreatorRepre
         if (!row) {
           const existing=await client.query<Record<string,unknown>>('SELECT '+cols+',idempotency_key FROM creator_representations WHERE idempotency_key=$1 FOR UPDATE',[input.idempotencyKey])
           row=existing.rows[0]
+          const storedScope = row?.scope_json ? (typeof row.scope_json==='string'?JSON.parse(row.scope_json):row.scope_json) as CreatorRepresentationScope : null
           if (!row || row.representation_id!==input.representationId || row.creator_id!==input.creatorId ||
               row.contract_ref!==input.contractRef || row.contract_version!==input.contractVersion ||
               row.organization_ref!==input.organizationRef || row.representation_type!==input.representationType ||
-              row.evidence_ref!==input.evidenceRef || row.effective_from?.toString()!==input.effectiveFrom ||
-              JSON.stringify(typeof row.scope_json==='string'?JSON.parse(row.scope_json):row.scope_json)!==JSON.stringify(input.scope)) {
+              row.evidence_ref!==input.evidenceRef || row.created_by!==input.actorId ||
+              !sameInstant(row.effective_from,input.effectiveFrom) || !sameInstant(row.effective_to,input.effectiveTo) ||
+              !storedScope || canonicalScope(storedScope)!==canonicalScope(input.scope)) {
             throw new Error('CREATOR_REPRESENTATION_IDEMPOTENCY_CONFLICT')
           }
         } else {

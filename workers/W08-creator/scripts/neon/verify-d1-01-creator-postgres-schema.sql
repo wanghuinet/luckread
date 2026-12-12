@@ -255,8 +255,8 @@ BEGIN
         'organization_memberships_current_subject_unique',
         'organization_memberships_subject_status_idx',
         'organization_memberships_org_status_role_idx',
-        'creator_representation_creator_effective_idx',
-        'creator_representation_org_status_idx',
+        'creator_representations_creator_effective_idx',
+        'creator_representations_org_status_idx',
         'creator_representation_events_history_idx'
       );
   expected_names := ARRAY[
@@ -264,9 +264,9 @@ BEGIN
     'creator_applications_status_created_idx',
     'creator_authorization_audit_resource_time_idx',
     'creator_authorization_audit_subject_time_idx',
-    'creator_representation_creator_effective_idx',
+    'creator_representations_creator_effective_idx',
     'creator_representation_events_history_idx',
-    'creator_representation_org_status_idx',
+    'creator_representations_org_status_idx',
     'creators_status_idx',
     'group_workspace_invitation_expiry_idx',
     'group_workspace_invitation_org_status_created_idx',
@@ -295,8 +295,8 @@ BEGIN
         'organization_memberships_current_subject_unique',
         'organization_memberships_subject_status_idx',
         'organization_memberships_org_status_role_idx',
-        'creator_representation_creator_effective_idx',
-        'creator_representation_org_status_idx',
+        'creator_representations_creator_effective_idx',
+        'creator_representations_org_status_idx',
         'creator_representation_events_history_idx'
       )) <> 16 THEN
     RAISE EXCEPTION 'W08 must have exactly sixteen explicit source indexes';

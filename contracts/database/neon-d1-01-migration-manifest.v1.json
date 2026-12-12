@@ -654,8 +654,7 @@
       "sourcePaths": [
         "workers/W08-creator/src/creator-representation-store.ts",
         "workers/W08-creator/src/creator-representation-store.test.ts",
-        "workers/W08-creator/src/neon-postgres-migrations/0004_creator_mcn_representation.sql",
-        "contracts/database/neon-d1-01-schema-sources.v1.json"
+        "workers/W08-creator/src/neon-postgres-migrations/0004_creator_mcn_representation.sql"
       ],
       "dependsOn": [
         "D1-01-W08-CREATOR-AUTHORIZATION-0001"
