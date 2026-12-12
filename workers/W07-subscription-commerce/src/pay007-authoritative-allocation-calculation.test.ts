@@ -102,6 +102,24 @@ describe('calculatePay007Allocation', () => {
     )
   })
 
+  it('accepts a country-level license for a covered sub-jurisdiction', () => {
+    const input = command()
+    const covered = { ...input, requestedScope: { ...input.requestedScope, territory: 'US-CA' } }
+    expect(calculatePay007Allocation(covered).basisSnapshot.scope).toContain(':US-CA:')
+  })
+
+  it('accepts a worldwide license for a country and rejects an unrelated territory', () => {
+    const input = command()
+    const worldwide = { ...input, authority: { ...input.authority, license: {
+      ...input.authority.license, territory: 'WORLDWIDE',
+    } } }
+    expect(calculatePay007Allocation(worldwide).basisSnapshot.scope).toContain(':US:')
+    const unrelated = { ...input, requestedScope: { ...input.requestedScope, territory: 'CA' } }
+    expect(() => calculatePay007Allocation(unrelated)).toThrowError(
+      expect.objectContaining({ code: 'LICENSE_SCOPE_MISMATCH' }),
+    )
+  })
+
   it('blocks disputed IP and unauthorized beneficiaries', () => {
     const input = command()
     const disputed = { ...input, authority: { ...input.authority, disputeOpen: true } }

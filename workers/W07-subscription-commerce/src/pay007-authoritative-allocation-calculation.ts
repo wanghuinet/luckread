@@ -156,8 +156,11 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
   }
   if (license.version !== command.licenseVersion) fail('LICENSE_VERSION_MISMATCH')
   if (!safeId(license.agreementVersion) || license.agreementVersion !== command.licenseAgreementVersion) fail('LICENSE_AGREEMENT_VERSION_MISMATCH')
-  if (license.territory !== command.requestedScope.territory ||
-      license.channel !== command.requestedScope.channel ||
+  const licenseTerritory = license.territory
+  const requestedTerritory = command.requestedScope.territory
+  const territoryCovered = licenseTerritory === 'WORLDWIDE' || licenseTerritory === requestedTerritory ||
+    (requestedTerritory.startsWith(licenseTerritory + '-') && /^[A-Z]{2}$/.test(licenseTerritory))
+  if (!territoryCovered || license.channel !== command.requestedScope.channel ||
       license.workType !== command.requestedScope.workType) fail('LICENSE_SCOPE_MISMATCH')
 
   const ownerIds = new Set(facts.ip.owners
