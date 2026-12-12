@@ -95,7 +95,7 @@ jobs:
           NODE
 
       - name: Test W08 Neon runtime selection and PostgreSQL store transactions
-        run: npx --yes vitest@3.2.4 run workers/W08-creator/src/neon/runtime.test.ts workers/W08-creator/src/creator-store.test.ts workers/W08-creator/src/creator-representation-store.test.ts
+        run: npx --yes vitest@3.2.4 run workers/W08-creator/src/neon/runtime.test.ts workers/W08-creator/src/creator-store.test.ts workers/W08-creator/src/creator-representation-store.test.ts workers/W08-creator/src/creator-representation-http-runtime.test.ts
 
       - name: Bundle W08 Worker with the PostgreSQL runtime dependency
         working-directory: workers/W08-creator

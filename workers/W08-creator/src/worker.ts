@@ -3,7 +3,9 @@ import { evaluateCreatorApplicationPermission } from './authz/creator-applicatio
 import { handlePermissionCheck } from './authz/handler.js'
 import { handleScheduledPublishPermission } from './authz/scheduled-publish.js'
 import { evaluateCaslPermission, type LayerId } from './authz/casl-policy.js'
-import { getW08CreatorStore, getW08GroupWorkspaceStore, getW08GroupWorkspaceInvitationStore, type W08RuntimeEnv } from './neon/runtime.js'
+import { getW08CreatorStore, getW08GroupWorkspaceStore, getW08GroupWorkspaceInvitationStore, getW08CreatorRepresentationStore, type W08RuntimeEnv } from './neon/runtime.js'
+import { handleCreatorRepresentationRequest } from './creator-representation-http-runtime.js'
+import type { W08CreatorRepresentationStore } from './creator-representation-store.js'
 import type { W08GroupWorkspaceStore } from './group-workspace-store.js'
 import type { W08GroupWorkspaceInvitationStore } from './group-workspace-invitation-store.js'
 import type { CreatorApplicationRow, W08CreatorStore } from './creator-store.js'
@@ -614,6 +616,7 @@ export type W08CreatorWorkerDependencies = Readonly<{
   getCreatorStore?: (env: W08Env) => W08CreatorStore
   getGroupWorkspaceStore?: (env: W08Env) => W08GroupWorkspaceStore
   getGroupWorkspaceInvitationStore?: (env: W08Env) => W08GroupWorkspaceInvitationStore
+  getCreatorRepresentationStore?: (env: W08Env) => W08CreatorRepresentationStore
   authorizeGroupWorkspaceAction?: GroupWorkspaceActionAuthorizer
 }>
 
@@ -621,6 +624,7 @@ export function createW08CreatorWorker(dependencies: W08CreatorWorkerDependencie
   const getCreatorStore = dependencies.getCreatorStore ?? getW08CreatorStore
   const getGroupWorkspaceStore = dependencies.getGroupWorkspaceStore ?? getW08GroupWorkspaceStore
   const getGroupWorkspaceInvitationStore = dependencies.getGroupWorkspaceInvitationStore ?? getW08GroupWorkspaceInvitationStore
+  const getCreatorRepresentationStore = dependencies.getCreatorRepresentationStore ?? getW08CreatorRepresentationStore
   const authorize = dependencies.authorizeGroupWorkspaceAction ?? authorizeGroupWorkspaceAction
 
   return {
@@ -638,7 +642,8 @@ export function createW08CreatorWorker(dependencies: W08CreatorWorkerDependencie
 
     async fetch(request: Request, env: W08Env): Promise<Response> {
       const url = new URL(request.url)
-
+      const representationResponse = await handleCreatorRepresentationRequest(request, () => getCreatorRepresentationStore(env))
+      if (representationResponse) return representationResponse
 
       if (request.method === 'POST' && url.pathname === '/api/v1/group-workspaces') {
         try { return await handleGroupWorkspaceCreate(env, request, getGroupWorkspaceStore(env)) }
