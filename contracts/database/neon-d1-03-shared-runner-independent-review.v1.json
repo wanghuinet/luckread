@@ -41,11 +41,11 @@
       },
       {
         "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
-        "gitBlobSha1": "e7344e9b2710645417a445161e1155036e5cd0ac"
+        "gitBlobSha1": "b2f7df8e20b43f1f690eafa3455974421ef30635"
       },
       {
         "path": "contracts/authz/permissions.json",
-        "gitBlobSha1": "40acb6a52d36aa5da89d733c00da1b2c7fd3ab77"
+        "gitBlobSha1": "6de1bbef63a83eaeff4c2e2562807e010e4bb158"
       },
       {
         "path": "contracts/database/neon-d1-03-remote-runner-review.v1.json",
@@ -97,11 +97,11 @@
       },
       {
         "path": "contracts/transport/W01-W06-moderation-http-binding.v1.json",
-        "gitBlobSha1": "04680600cf9e8461e85d832a0bacf94ed7fee536"
+        "gitBlobSha1": "2b0073634e84fe364288bb928526c420be66efa8"
       },
       {
         "path": "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
-        "gitBlobSha1": "23b8dcb44fb9c3d3e6f74b86429e7134719fd558"
+        "gitBlobSha1": "bcca8185499d1ceb91df97f6e63aa73884f77b45"
       },
       {
         "path": "contracts/transport/W05-W09-notification-push-delivery.v1.json",
@@ -133,7 +133,7 @@
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "fdaa294cb0c2f252e1ac4129ff9e55de56ac3d90"
+        "gitBlobSha1": "b3bfd89e3aa92f27ea201563b5b137086c1c3a2c"
       },
       {
         "path": "scripts/verify-d1-03-entity-owner-boundary.mjs",
@@ -145,11 +145,11 @@
       },
       {
         "path": "workers/W01-payload/src/moderation/w06-moderation-client.ts",
-        "gitBlobSha1": "a907d5a390613a190fc7475a20766232fe439f04"
+        "gitBlobSha1": "ccf14ac7c5531cf71051de54a853cf0700defe2c"
       },
       {
         "path": "workers/W01-payload/tests/int/commerce-order-v1-adapter.int.spec.ts",
-        "gitBlobSha1": "7e488ee523f20a347ca3eea629430c30cba1872b"
+        "gitBlobSha1": "b4f92b6f0c19fa8dfb68e5f025c11338467ee164"
       },
       {
         "path": "workers/W06-governance/migrations/0004_merchant_market_review_v1.sql",
@@ -181,7 +181,7 @@
       },
       {
         "path": "workers/W06-governance/src/index.ts",
-        "gitBlobSha1": "85cc7ba08cbc96c5b271f32a136c927a0de22352"
+        "gitBlobSha1": "0317a4416ea521d6852bdb4fa7924dfe29b712bb"
       },
       {
         "path": "workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql",
@@ -217,7 +217,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/index.ts",
-        "gitBlobSha1": "da7ba40da6d892d814e85f19d87998d37da8a716"
+        "gitBlobSha1": "9898d0c8c3cd0970f1b9c1f841017df792e956ad"
       },
       {
         "path": "workers/W07-subscription-commerce/src/jurisdiction-policy-registry-postgres.test.ts",
@@ -237,15 +237,15 @@
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.test.ts",
-        "gitBlobSha1": "efbd4cf6fefae6fc0c11885206575638a01a11bd"
+        "gitBlobSha1": "e820fe776a780da2830a23e250ae271634538a32"
       },
       {
         "path": "workers/W07-subscription-commerce/src/order-http-runtime.ts",
-        "gitBlobSha1": "9882df5fb0b5f5bdf87dd7d420129309376cf376"
+        "gitBlobSha1": "0c2c469304b6e748581c647a18a9ec10d071c378"
       },
       {
         "path": "workers/W08-creator/src/authz/casl-policy.ts",
-        "gitBlobSha1": "8d477a2433cdab3fb2525e6ea77b4572b01f2f8f"
+        "gitBlobSha1": "b459d3ea7f60a6607c78ed41c9a3343482aa9e78"
       },
       {
         "path": "workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql",
@@ -261,7 +261,7 @@
       },
       {
         "path": "workers/W10-async/wrangler.jsonc",
-        "gitBlobSha1": "04d060a1040fa3b7ea5be24157feddf7b6668447"
+        "gitBlobSha1": "4b5f21686965323ec0fdd2106ed4abff01412eb5"
       },
       {
         "path": "workers/W11-growth-campaign-analytics-operations/wrangler.jsonc",
@@ -293,7 +293,7 @@
       },
       {
         "path": "workers/W06-governance/src/index.test.ts",
-        "gitBlobSha1": "a68cd9924c8c01a7265f2cbda43b2769657e2657"
+        "gitBlobSha1": "7ed3699a9be70c5c4f15b98922b53d7a1c9dfa2c"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-rights-commercial-license-review-schema.v1.json",

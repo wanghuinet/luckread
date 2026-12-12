@@ -491,6 +491,158 @@
           "status": "CONTRACTED_NOT_VERIFIED"
         }
       ]
+    },
+    {
+      "entityId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT",
+      "name": "CreatorRevenueAllocationEvent",
+      "table": "creator_revenue_allocation_events",
+      "domainId": "D1-04",
+      "classification": "FINANCIAL",
+      "fields": [
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-EVENT-ID",
+          "name": "eventId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-ALLOCATION-ID",
+          "name": "allocationId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-RELATED-ALLOCATION-ID",
+          "name": "relatedAllocationId",
+          "type": "text",
+          "nullable": true,
+          "required": false,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-EVENT-TYPE",
+          "name": "eventType",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-SOURCE-TYPE",
+          "name": "sourceType",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-SOURCE-ID",
+          "name": "sourceId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-SOURCE-REFERENCE",
+          "name": "sourceReference",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-REASON",
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-IDEMPOTENCY-KEY",
+          "name": "idempotencyKey",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-REQUEST-HASH",
+          "name": "requestHash",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        },
+        {
+          "fieldId": "ENT-CREATOR-REVENUE-ALLOCATION-EVENT-F-CREATED-AT",
+          "name": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_METADATA",
+          "apiExposure": "NONE",
+          "status": "CONTRACTED_NOT_VERIFIED"
+        }
+      ]
     }
   ],
   "invariants": [
@@ -501,6 +653,8 @@
     "Idempotency key replay with an identical request returns the original result; changed payload conflicts.",
     "Allocation header and lines are immutable and retained.",
     "RECORDED is not EARNED, SETTLED, PAID or PAYOUT_READY.",
-    "This persistence path never posts ledger entries or initiates payout."
+    "This persistence path never posts ledger entries or initiates payout.",
+    "Lifecycle events are append-only: REVOKED marks an allocation inactive; REBUILT links an immutable original allocation to a replacement allocation.",
+    "No lifecycle event updates or deletes an allocation header or line; a replacement is a new allocation snapshot."
   ]
 }

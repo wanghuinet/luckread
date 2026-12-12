@@ -31,20 +31,24 @@ const url = (overrides = '') =>
   'postgresql://neondb_owner:local-test-only@' + host +
   '/luckread_finance?sslmode=require&channel_binding=require' + overrides
 
-test('D1-04 plan includes ten ordered W07 migration slices including PAID_ARTICLE market admission', () => {
+test('D1-04 plan includes eleven ordered W07 migration slices including PAY-007 creator revenue allocation', () => {
   assert.equal(manifest.domainId, 'D1-04')
   assert.equal(manifest.databaseName, 'luckread_finance')
   assert.equal(manifest.cloudflareD1DatabaseUuid, '9bfb89a5-fbb5-45b1-a2ee-eab674b0d736')
-  assert.equal(plan.entries.length, 10)
+  assert.equal(plan.entries.length, 11)
   assert.ok(plan.entries.every((item) => item.entry.ownerWorker === 'W07'))
-  assert.equal(plan.tables.length, 24)
-  assert.equal(plan.indexes.length, 44)
-  assert.equal(manifest.expected.constraintIndexes, 41)
+  assert.equal(plan.tables.length, 27)
+  assert.equal(plan.indexes.length, 50)
+  assert.equal(manifest.expected.constraintIndexes, 48)
   assert.equal(manifest.expected.constraintIndexNames.length, manifest.expected.constraintIndexes)
-  assert.equal(plan.triggers.length, 104)
-  assert.equal(plan.functions.length, 9)
+  assert.equal(plan.triggers.length, 109)
+  assert.equal(plan.functions.length, 11)
   assert.deepEqual(plan.entries[6].entry.sourceMigrations, [])
-  assert.equal(plan.references.length, 0)
+  assert.deepEqual(plan.references, ['creator_revenue_allocations','creator_revenue_allocations','creator_revenue_allocations'])
+  assert.equal(manifest.expected.foreignKeys, 3)
+  assert.equal(manifest.entries[10].migrationId, 'd1-04-w07-creator-revenue-allocations-v1')
+  assert.equal(manifest.entries[10].order, 1200)
+  assert.deepEqual(manifest.entries[10].dependsOn, ['d1-04-w07-paid-article-market-admission-v1'])
   assert.equal(plan.controlSeedRows, 1)
   assert.equal(manifest.expected.businessRows, 0)
   assert.equal(manifest.remoteApplyReady, false)
@@ -135,7 +139,7 @@ function ledgerRow(index) {
 test('D1-04 ledger accepts only an exact ordered manifest prefix', () => {
   assert.equal(assertD104LedgerRows(manifest, plan, []).length, 0)
   assert.equal(assertD104LedgerRows(manifest, plan, [ledgerRow(0)]).length, 1)
-  assert.equal(assertD104LedgerRows(manifest, plan, manifest.entries.map((_, index) => ledgerRow(index))).length, 10)
+  assert.equal(assertD104LedgerRows(manifest, plan, manifest.entries.map((_, index) => ledgerRow(index))).length, 11)
 })
 
 test('D1-04 ledger rejects domain contamination, wrong order, owner drift and checksum drift', () => {
@@ -170,8 +174,8 @@ test('D1-04 final catalog separates explicit indexes from PostgreSQL constraint-
     ...manifest.expected.constraintIndexNames.map((indexname) => ({ indexname, constraint_backed: true })),
   ]
   assert.deepEqual(assertD104IndexCatalog(manifest, plan, catalogRows), {
-    explicitIndexes: 44,
-    constraintIndexes: 41,
+    explicitIndexes: 50,
+    constraintIndexes: 48,
   })
   assert.throws(
     () => assertD104IndexCatalog(manifest, plan, [

@@ -334,10 +334,14 @@ export function validateSharedRunnerLedgerReadiness({ledger,readiness,reviews,d1
     const review = reviews?.[domain]
     const expectedReviewPath = reviewPaths[domain]
     const reviewStatus = domain === 'D1-04'
-      ? 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED'
+      ? review?.status
       : domain === 'D1-05'
         ? 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_ADMISSION_BLOCKED'
         : 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED'
+    if (domain === 'D1-04' &&
+        !['LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED','LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED'].includes(reviewStatus)) {
+      fail('D1-04 independent review status must remain a recognized local-only, remote-blocked state')
+    }
 
     if (entry?.localStatus !== reviewStatus ||
         entry?.reviewEvidenceRef !== expectedReviewPath ||

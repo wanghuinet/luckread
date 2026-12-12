@@ -210,24 +210,52 @@
         "docs/314-PHASE4-SINGLE-ARTICLE-COMMERCE-CONTRACT-v1.0.md"
       ],
       "scope": "Replace the existing W07-owned market admission guard to admit PAID_ARTICLE only with DIGITAL_GOODS qualification and current W06-approved INITIAL policy receipts; no new tables, triggers, indexes or cross-domain references."
+    },
+    {
+      "migrationId": "d1-04-w07-creator-revenue-allocations-v1",
+      "order": 1200,
+      "ownerWorker": "W07",
+      "logicalOwnerWorker": "W07",
+      "kind": "POSTGRESQL_SQL",
+      "artifactPaths": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql"
+      ],
+      "dependsOn": [
+        "d1-04-w07-paid-article-market-admission-v1"
+      ],
+      "schemaContract": "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
+      "sourceMigrations": [],
+      "sourceContracts": [
+        "docs/20-D20-CREATOR-MCN-IP-CONTRACT-v1.0.md",
+        "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md",
+        "docs/215-L5-L6-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-INSTANCE-REGISTRY-v1.0.md"
+      ],
+      "scope": "Persist immutable pre-calculated creator revenue allocation snapshots and beneficiary/retained lines, plus append-only source-level revoke/rebuild lifecycle events; no ledger posting, settlement, payout, tax or FX calculation."
     }
   ],
   "sourceMigrationCount": 7,
   "expected": {
-    "tables": 24,
-    "explicitIndexes": 44,
-    "triggers": 104,
-    "triggerFunctions": 9,
-    "foreignKeys": 0,
+    "tables": 27,
+    "explicitIndexes": 50,
+    "triggers": 109,
+    "triggerFunctions": 11,
+    "foreignKeys": 3,
     "businessRows": 0,
     "controlSeedRows": 1,
-    "constraintIndexes": 41,
+    "constraintIndexes": 48,
     "constraintIndexNames": [
       "billing_documents_pkey",
       "creator_merchant_associations_pkey",
+      "creator_revenue_allocation_events_allocation_id_key",
+      "creator_revenue_allocation_events_idempotency_key_key",
+      "creator_revenue_allocation_events_pkey",
+      "creator_revenue_allocation_lines_pkey",
+      "creator_revenue_allocations_idempotency_key_key",
+      "creator_revenue_allocations_pkey",
+      "creator_revenue_allocations_settlement_calculation_id_key",
       "jurisdiction_policy_admission_receipts_pkey",
-      "jurisdiction_policy_admission_receipts_policy_id_policy_version_key",
       "jurisdiction_policy_admission_receipts_policy_id_idempotency_key_key",
+      "jurisdiction_policy_admission_receipts_policy_id_policy_version_key",
       "jurisdiction_policy_versions_pkey",
       "merchant_market_admissions_pkey",
       "merchant_profiles_pkey",
@@ -267,8 +295,8 @@
     ]
   },
   "remoteApplyBlockers": [
-    "The nine-entry W07 D1-04 shared manifest, including the single-article order-line constraint slice, has completed disposable PostgreSQL 18.6 local rehearsals; remote schema release remains separately gated and requires exact source-pinned validation.",
-    "Remote Neon DDL for additive Merchant/Seller, jurisdiction-receipt and single-article schema slices, business-data import and production cutover remain unauthorized."
+    "The eleven-entry W07 D1-04 shared manifest, including PAY-007 append-only allocation lifecycle events, requires a fresh disposable PostgreSQL 18.6 isolated and cumulative rehearsal plus exact source-pinned independent review; remote schema release remains separately gated and unauthorized.",
+    "Remote Neon DDL for additive Merchant/Seller, jurisdiction-receipt, single-article and creator-revenue-allocation schema slices, business-data import and production cutover remain unauthorized."
   ],
   "safety": {
     "newWorkers": 0,

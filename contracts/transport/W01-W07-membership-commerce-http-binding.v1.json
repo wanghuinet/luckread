@@ -7,12 +7,12 @@
   "caller": {
     "logicalWorker": "W01",
     "role": "Public API / Gateway",
-    "authority": "Public HTTP ingress only"
+    "authority": "Public HTTP ingress plus trusted server-side orchestration through the existing W07 service binding; browser-controlled creator-revenue snapshots are never forwarded."
   },
   "callee": {
     "logicalWorker": "W07",
     "role": "Subscription and Commerce",
-    "authority": "MembershipPlan and subscription commerce runtime"
+    "authority": "MembershipPlan, subscription commerce, and immutable creator revenue allocation runtime."
   },
   "transport": {
     "kind": "Cloudflare Worker Service Binding HTTP",
@@ -1124,6 +1124,148 @@
         "membership": "Both source and target are W08-authoritative active memberships; target subject ID is never client supplied",
         "actor": "W02 session principal resolved by W01",
         "workspace": "W08-authorized exact organization"
+      }
+    },
+    {
+      "operationId": "recordCreatorRevenueAllocation",
+      "method": "POST",
+      "publicPath": "INTERNAL_ONLY",
+      "internalPath": "/internal/creator-revenue-allocations",
+      "principalRequired": false,
+      "permission": "W01_SERVICE_BINDING_ONLY",
+      "minimumGlobalLayer": "SERVICE_BINDING_ONLY",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 65536,
+      "requestFields": [
+        "allocationId",
+        "sourceType",
+        "sourceId",
+        "sourceReference",
+        "snapshot"
+      ],
+      "sourceTypeValues": [
+        "ORDER",
+        "PAYMENT",
+        "USAGE",
+        "SALES",
+        "CAMPAIGN",
+        "DISTRIBUTION",
+        "ROYALTY_REPORT",
+        "REVENUE_SHARE_REPORT"
+      ],
+      "serverControlledFields": [
+        "state",
+        "requestHash",
+        "createdAt",
+        "settlementCalculationId"
+      ],
+      "successRule": "W07 accepts only a W01 Service Binding request, validates the complete pre-calculated RevenueAllocationSnapshot and source identity, then atomically records the immutable allocation header and beneficiary/retained lines in the existing D1-04 Neon PostgreSQL database. New writes return 201; exact idempotent replay returns 200; changed payload under the same key returns 409. This operation does not calculate rates, tax or FX, post ledger entries, settle, or initiate payout.",
+      "trustedServerContext": {
+        "caller": "W01 Service Binding only; W07 workers_dev is disabled and no public route is exposed.",
+        "snapshot": "The snapshot must already be calculated by an authorized internal producer. W01 must never accept the snapshot from a browser body or derive rates, amounts, beneficiaries, tax or FX.",
+        "featureFlag": "CREATOR_REVENUE_ALLOCATION_ENABLED must be explicitly set to true; absent/false keeps the endpoint disabled."
+      },
+      "failurePolicy": {
+        "missingOrInvalidServiceBinding": "403",
+        "missingOrInvalidIdempotencyKey": "428",
+        "invalidSnapshotOrSourceReference": "400",
+        "sameKeyDifferentPayload": "409",
+        "featureDisabledOrDatabaseUnavailable": "503"
+      },
+      "cache": "NO_STORE",
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "revokeCreatorRevenueAllocation",
+      "method": "POST",
+      "publicPath": "INTERNAL_ONLY",
+      "internalPath": "/internal/creator-revenue-allocations/{allocationId}/revoke",
+      "principalRequired": false,
+      "permission": "W01_SERVICE_BINDING_ONLY",
+      "minimumGlobalLayer": "SERVICE_BINDING_ONLY",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 16384,
+      "requestFields": [
+        "reason"
+      ],
+      "serverControlledFields": [
+        "eventId",
+        "requestHash",
+        "createdAt",
+        "state"
+      ],
+      "successRule": "W07 appends one immutable REVOKED event for the source allocation. Exact replay returns 200; a new event returns 201; a second lifecycle event conflicts. Original allocation header and lines remain unchanged.",
+      "trustedServerContext": {
+        "caller": "W01 existing W07_SUBSCRIPTION Service Binding only; no public route and no user principal.",
+        "immutableFacts": "W07 appends lifecycle events; it never updates or deletes allocation headers or lines.",
+        "featureFlag": "CREATOR_REVENUE_ALLOCATION_ENABLED must be explicitly true; absent/false keeps the endpoint disabled."
+      },
+      "failurePolicy": {
+        "missingOrInvalidServiceBinding": "403",
+        "missingOrInvalidIdempotencyKey": "428",
+        "invalidRequest": "400",
+        "sameKeyDifferentPayload": "409",
+        "alreadyRevokedOrRebuilt": "409",
+        "allocationNotFound": "404",
+        "featureDisabledOrDatabaseUnavailable": "503"
+      },
+      "cache": "NO_STORE",
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
+      }
+    },
+    {
+      "operationId": "rebuildCreatorRevenueAllocation",
+      "method": "POST",
+      "publicPath": "INTERNAL_ONLY",
+      "internalPath": "/internal/creator-revenue-allocations/{allocationId}/rebuild",
+      "principalRequired": false,
+      "permission": "W01_SERVICE_BINDING_ONLY",
+      "minimumGlobalLayer": "SERVICE_BINDING_ONLY",
+      "idempotency": "Idempotency-Key",
+      "maximumBodyBytes": 65536,
+      "requestFields": [
+        "reason",
+        "newAllocation"
+      ],
+      "serverControlledFields": [
+        "eventId",
+        "requestHash",
+        "createdAt",
+        "state"
+      ],
+      "successRule": "W07 atomically persists a replacement immutable allocation snapshot and appends one REBUILT event linking the original to the replacement. Exact replay returns 200; a new rebuild returns 201; source identity mismatch or an already-lifecycled source conflicts. No rates, tax, FX, ledger, settlement or payout are calculated.",
+      "trustedServerContext": {
+        "caller": "W01 existing W07_SUBSCRIPTION Service Binding only; no public route and no user principal.",
+        "immutableFacts": "W07 appends lifecycle events; it never updates or deletes allocation headers or lines.",
+        "featureFlag": "CREATOR_REVENUE_ALLOCATION_ENABLED must be explicitly true; absent/false keeps the endpoint disabled."
+      },
+      "failurePolicy": {
+        "missingOrInvalidServiceBinding": "403",
+        "missingOrInvalidIdempotencyKey": "428",
+        "invalidRequest": "400",
+        "sameKeyDifferentPayload": "409",
+        "alreadyRevokedOrRebuilt": "409",
+        "allocationNotFound": "404",
+        "featureDisabledOrDatabaseUnavailable": "503"
+      },
+      "cache": "NO_STORE",
+      "topologyConstraints": {
+        "newWorker": false,
+        "newDatabase": false,
+        "newQueue": false,
+        "newServiceBinding": false,
+        "crossD1Transactions": 0
       }
     }
   ],

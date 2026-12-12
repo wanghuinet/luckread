@@ -17,6 +17,10 @@ INSERT INTO creator_revenue_allocation_lines
 VALUES
 ('pay007_test_line_1','pay007_test_allocation','BENEFICIARY','creator_pay007','rule-v1','agreement basis',9000,'USD','creator share','order:pay007_order',now()),
 ('pay007_test_line_2','pay007_test_allocation','RETAINED',NULL,NULL,NULL,1000,'USD','explicit retained amount','order:pay007_order',now());
+INSERT INTO creator_revenue_allocation_events
+(event_id,allocation_id,related_allocation_id,event_type,source_type,source_id,source_reference,reason,idempotency_key,request_hash,created_at)
+VALUES ('pay007_test_event','pay007_test_allocation',NULL,'REVOKED','ORDER','pay007_order','order:pay007_order',
+ 'schema verifier lifecycle event','pay007_test_event_idem',repeat('c',64),now());
 SET CONSTRAINTS ALL IMMEDIATE;
 DO $pay007$
 DECLARE allocated NUMERIC; retained NUMERIC;
@@ -32,6 +36,24 @@ BEGIN
   UPDATE creator_revenue_allocations SET state='CHANGED' WHERE allocation_id='pay007_test_allocation';
   RAISE EXCEPTION 'PAY-007 allocation header mutation unexpectedly succeeded';
  EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+  UPDATE creator_revenue_allocation_events SET reason='changed' WHERE event_id='pay007_test_event';
+  RAISE EXCEPTION 'PAY-007 lifecycle event mutation unexpectedly succeeded';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+  DELETE FROM creator_revenue_allocation_events WHERE event_id='pay007_test_event';
+  RAISE EXCEPTION 'PAY-007 lifecycle event deletion unexpectedly succeeded';
+ EXCEPTION WHEN check_violation THEN NULL;
+ END;
+ BEGIN
+  INSERT INTO creator_revenue_allocation_events
+  (event_id,allocation_id,related_allocation_id,event_type,source_type,source_id,source_reference,reason,idempotency_key,request_hash,created_at)
+  VALUES ('pay007_test_event_duplicate','pay007_test_allocation',NULL,'REVOKED','ORDER','pay007_order','order:pay007_order',
+   'duplicate lifecycle event','pay007_test_event_duplicate_idem',repeat('d',64),now());
+  RAISE EXCEPTION 'PAY-007 second lifecycle event unexpectedly succeeded';
+ EXCEPTION WHEN unique_violation THEN NULL;
  END;
  BEGIN
   DELETE FROM creator_revenue_allocation_lines WHERE allocation_line_id='pay007_test_line_1';
@@ -57,7 +79,8 @@ ROLLBACK;
 DO $pay007$
 BEGIN
  IF EXISTS(SELECT 1 FROM creator_revenue_allocations WHERE allocation_id='pay007_test_allocation')
- OR EXISTS(SELECT 1 FROM creator_revenue_allocation_lines WHERE allocation_id='pay007_test_allocation') THEN
+ OR EXISTS(SELECT 1 FROM creator_revenue_allocation_lines WHERE allocation_id='pay007_test_allocation')
+ OR EXISTS(SELECT 1 FROM creator_revenue_allocation_events WHERE allocation_id='pay007_test_allocation') THEN
   RAISE EXCEPTION 'PAY-007 rehearsal fixture escaped rollback';
  END IF;
 END $pay007$;

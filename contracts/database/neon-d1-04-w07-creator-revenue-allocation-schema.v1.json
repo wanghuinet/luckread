@@ -3,30 +3,35 @@
   "$id": "https://luckread.com/contracts/v1/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
   "title": "LuckRead D1-04 W07 PAY-007 Creator Revenue Allocation PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "LOCAL_REHEARSAL_PASSED",
+  "status": "W07_CREATOR_REVENUE_ALLOCATION_POSTGRES18_REHEARSAL_PASSED",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
     "postgresMajor": 18,
     "businessDataImport": false,
     "productionCutoverAuthorized": false,
-    "remoteSchemaApplied": false
+    "remoteSchemaApplied": false,
+    "cloudflareD1DatabaseUuid": "9bfb89a5-fbb5-45b1-a2ee-eab674b0d736"
   },
   "primaryOwner": {
     "worker": "W07",
     "feature": "PAY-007",
     "entities": [
       "ENT-CREATOR-REVENUE-ALLOCATION",
-      "ENT-CREATOR-REVENUE-ALLOCATION-LINE"
+      "ENT-CREATOR-REVENUE-ALLOCATION-LINE",
+      "ENT-CREATOR-REVENUE-ALLOCATION-EVENT"
     ],
     "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql"
   },
   "scope": {
     "includedTables": [
       "creator_revenue_allocations",
-      "creator_revenue_allocation_lines"
+      "creator_revenue_allocation_lines",
+      "creator_revenue_allocation_events"
     ],
-    "tableCount": 2
+    "tableCount": 3,
+    "migrationKind": "NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION",
+    "description": "Persist immutable pre-calculated creator revenue allocation snapshots, beneficiary/retained lines, and append-only source-level revoke/rebuild lifecycle events; no ledger posting, settlement, payout, tax or FX calculation."
   },
   "invariants": [
     "Immutable append-only snapshot and lines.",
@@ -35,7 +40,8 @@
     "Allocation and retained line totals conserve payable base before persistence.",
     "Idempotency conflict on changed payload.",
     "No financial finality implied by RECORDED.",
-    "No ledger posting or production schema apply."
+    "No ledger posting or production schema apply.",
+    "Source-level revoke and rebuild are append-only lifecycle events; original allocation facts are never updated or deleted."
   ],
   "sourceContracts": [
     "docs/20-D20-CREATOR-MCN-IP-CONTRACT-v1.0.md",
@@ -45,13 +51,67 @@
   "verification": {
     "postgresImage": "postgres:18.6",
     "postgresMajor": 18,
-    "workflowRunId": 48536503959,
-    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/48536503959",
-    "verifiedHeadSha": "9aa965d8b3e0a6be26c1954e39aa350cdde28839",
+    "workflowRunId": 48757260011,
+    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/48757260011",
+    "verifiedHeadSha": "769f5b555432126a3e6ffaf87a5905cfb5e80bc1",
     "schemaVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-postgres-schema.sql",
     "runtimeVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-runtime.ts",
     "remoteSchemaApplied": false,
     "productionCutoverAuthorized": false,
-    "result": "PASSED"
+    "result": "LOCAL_AND_CUMULATIVE_POSTGRES18_REHEARSALS_PASSED",
+    "localRehearsalEvidence": {
+      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 48757260011,
+      "verifiedHeadSha": "769f5b555432126a3e6ffaf87a5905cfb5e80bc1",
+      "catalog": {
+        "tables": 3,
+        "explicitIndexes": 6,
+        "constraintIndexes": 7,
+        "triggers": 5,
+        "triggerFunctions": 2,
+        "foreignKeys": 3,
+        "businessRows": 0
+      },
+      "fixtureRowsAfterRollback": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    },
+    "cumulativeLocalRehearsalEvidence": {
+      "status": "CUMULATIVE_D1_04_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 48757260954,
+      "verifiedHeadSha": "769f5b555432126a3e6ffaf87a5905cfb5e80bc1",
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/48757260954",
+      "catalog": {
+        "tables": 27,
+        "explicitIndexes": 50,
+        "constraintIndexes": 48,
+        "triggers": 109,
+        "triggerFunctions": 11,
+        "foreignKeys": 3,
+        "businessRows": 0
+      },
+      "fixtureRowsAfterRollback": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    }
+  },
+  "schema": {
+    "tables": {
+      "creator_revenue_allocations": {},
+      "creator_revenue_allocation_lines": {},
+      "creator_revenue_allocation_events": {}
+    }
+  },
+  "safety": {
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
   }
 }

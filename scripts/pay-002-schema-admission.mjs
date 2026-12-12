@@ -98,15 +98,15 @@ export function validatePay002D104SchemaEvidence({
   }
 
   const currentManifestExpected = {
-    tables: 24, explicitIndexes: 44, constraintIndexes: 41, triggers: 104,
-    triggerFunctions: 9, foreignKeys: 0, businessRows: 0, controlSeedRows: 1,
+    tables: 27, explicitIndexes: 50, constraintIndexes: 48, triggers: 109,
+    triggerFunctions: 11, foreignKeys: 3, businessRows: 0, controlSeedRows: 1,
   }
   for (const [key, value] of Object.entries(currentManifestExpected)) {
-    if (!isCount(expected[key], value)) fail('current eight-slice D1-04 manifest catalog mismatch for ' + key)
+    if (!isCount(expected[key], value)) fail('current eleven-entry D1-04 manifest catalog mismatch for ' + key)
   }
   // Keep the prior independent-review snapshot immutable. It records the
-  // 20-table catalog that was actually rehearsed at that time; the three-table
-  // creator-market extension must have its own exact-commit rehearsal record.
+  // 20-table catalog that was actually rehearsed at that time; later native
+  // schema slices retain their own exact-commit rehearsal records.
   const reviewedHistorical = sharedRunnerReview?.review?.d1Postflight ?? {}
   if (!isCount(reviewedHistorical.migrations, 7) || !isCount(reviewedHistorical.sourceMigrations, 7) ||
       !isCount(reviewedHistorical.tables, 20) || !isCount(reviewedHistorical.explicitIndexes, 39) ||
@@ -164,7 +164,7 @@ export function validatePay002D104SchemaEvidence({
     fail('D1-04 migration manifest must retain the finance PostgreSQL 18 scope and blocked shared-runner/production boundary')
   }
 
-  if (sharedRunnerReview?.status !== 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED' ||
+  if (!['LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED','LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED'].includes(sharedRunnerReview?.status) ||
       sharedRunnerReview?.remoteApplyReady !== false ||
       sharedRunnerReview?.businessDataImport !== false ||
       sharedRunnerReview?.productionCutoverAuthorized !== false) {

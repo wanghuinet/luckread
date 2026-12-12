@@ -25,6 +25,7 @@ const contractPaths = [
   'contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json',
   'contracts/database/neon-d1-04-w07-single-article-order-line-type-schema.v1.json',
   'contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json',
+  'contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json',
 ]
 const sourcePaths = [
   'workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql',
@@ -46,6 +47,7 @@ const artifactPaths = [
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0009_w07_d1_04_jurisdiction_policy_admission_receipts.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0010_w07_d1_04_single_article_order_line_type.sql',
   'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0011_w07_d1_04_paid_article_market_admission.sql',
+  'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql',
 ]
 const generatorPaths = [
   'workers/W07-subscription-commerce/scripts/neon-d1-04/generate-w07-order-payment-postgres-migration.mjs',
@@ -95,6 +97,7 @@ function reviewedPinnedSource(pin, source) {
   }
   return source
 }
+const expectedOrders = [100,200,300,400,500,600,700,800,900,1000,1200]
 const expectedIds = [
   'd1-04-w07-order-payment-schema-v1',
   'd1-04-w07-saved-methods-mandates-v1',
@@ -106,6 +109,7 @@ const expectedIds = [
   'd1-04-w07-jurisdiction-policy-admission-receipts-v1',
   'd1-04-w07-single-article-order-line-type-v1',
   'd1-04-w07-paid-article-market-admission-v1',
+  'd1-04-w07-creator-revenue-allocations-v1',
 ]
 const seedTable = 'subscription_renewal_scheduler_state'
 const expectedSeed = {
@@ -195,7 +199,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   const contracts = contractPaths.map((path) => readJson(path,readSource))
   const runner = readSource(paths.sharedRunner)
 
-  if (!['LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED','LOCAL_SHARED_SCHEMA_REVIEW_PENDING_REHEARSAL_REMOTE_APPLY_BLOCKED','LOCAL_SHARED_SCHEMA_REVIEW_PENDING_SINGLE_ARTICLE_REHEARSAL_REMOTE_APPLY_BLOCKED'].includes(review.status) ||
+  if (!['LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED','LOCAL_SHARED_SCHEMA_REVIEW_PENDING_REHEARSAL_REMOTE_APPLY_BLOCKED','LOCAL_SHARED_SCHEMA_REVIEW_PENDING_SINGLE_ARTICLE_REHEARSAL_REMOTE_APPLY_BLOCKED','LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED'].includes(review.status) ||
       review.review?.reviewKind !== 'AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW' ||
       review.review?.sharedExecutorPullRequest !== 1660 ||
       review.review?.sharedExecutorHeadCommit !== '5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de' ||
@@ -217,7 +221,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const pins = review.review?.reviewedSourcePins
-  if (!Array.isArray(pins) || pins.length !== 59) fail('review must pin all W07 contracts, seven D1 sources, ten PG artifacts, generators, tests, templates and supporting schema/runtime sources')
+  if (!Array.isArray(pins) || pins.length !== 61) fail('review must pin all W07 contracts, seven D1 sources, eleven PG artifacts, generators, tests, templates and supporting schema/runtime sources')
   const pinnedPaths = new Set()
   for (const pin of pins) {
     if (!pin || typeof pin.path !== 'string' || pinnedPaths.has(pin.path) ||
@@ -255,9 +259,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     fail('D1-04 must retain the independent review and remote release blockers')
   }
   if (!sameSet(manifest.entries?.map((entry) => entry.migrationId),expectedIds) ||
-      manifest.entries.length !== 10 ||
+      manifest.entries.length !== 11 ||
       manifest.sourceMigrationCount !== 7) {
-    fail('D1-04 must contain ten ordered PG artifacts: seven source translations plus two W07 PostgreSQL-native schema slices, one W07 PostgreSQL-native constraint-only slice and one W07 PostgreSQL-native function replacement')
+    fail('D1-04 must contain eleven ordered PG artifacts: seven source translations plus three W07 PostgreSQL-native schema slices, one W07 PostgreSQL-native constraint-only slice and one W07 PostgreSQL-native function replacement')
   }
   if (!Array.isArray(manifest.seedRows) || manifest.seedRows.length !== 1) {
     fail('D1-04 must admit exactly one explicit scheduler control seed')
@@ -299,7 +303,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     const contract = contracts[index]
     const expectedArtifact = artifactPaths[index]
     if (entry.migrationId !== expectedIds[index] ||
-        entry.order !== (index + 1) * 100 ||
+        entry.order !== expectedOrders[index] ||
         entry.ownerWorker !== 'W07' ||
         entry.logicalOwnerWorker !== 'W07' ||
         entry.kind !== 'POSTGRESQL_SQL' ||
@@ -325,7 +329,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       if (!sameSet(entrySources,sourcePaths.slice(0,2))) {
         fail('W07 initial order/payment artifact must map to source migrations 0001 and 0002')
       }
-    } else if (index === 6 || index === 7 || index === 8 || index === 9) {
+    } else if (index === 6 || index === 7 || index === 8 || index === 9 || index === 10) {
       if (entrySources.length !== 0 ||
           !sameSet(entry.sourceContracts ?? [],merchantSourceContractsForReview(contract)) ||
           contract.scope?.migrationKind !== (index === 8 ? 'NEW_W07_POSTGRESQL_CONSTRAINT_ONLY_SCHEMA_SLICE' : index === 9 ? 'NEW_W07_POSTGRESQL_FUNCTION_REPLACEMENT_SCHEMA_SLICE' : 'NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION')) {
@@ -381,6 +385,29 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       admissionCatalog?.businessRows === 0 &&
       sliceEvidence?.fixtureRowsAfterRollback === 0
     )
+    const creatorRevenueEvidenceComplete = index !== 10 || (
+      sliceEvidence?.status === 'LOCAL_POSTGRES18_REHEARSAL_PASSED' &&
+      sliceEvidence?.postgresVersion === '18.6' &&
+      Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
+      /^([0-9a-f]{40})$/.test(sliceEvidence?.verifiedHeadSha ?? '') &&
+      admissionCatalog?.tables === 3 && admissionCatalog?.explicitIndexes === 6 &&
+      admissionCatalog?.constraintIndexes === 7 && admissionCatalog?.triggers === 5 &&
+      admissionCatalog?.triggerFunctions === 2 && admissionCatalog?.foreignKeys === 3 &&
+      admissionCatalog?.businessRows === 0 && sliceEvidence?.fixtureRowsAfterRollback === 0
+    )
+    const cumulativeEvidence = contract.verification?.cumulativeLocalRehearsalEvidence
+    const creatorRevenueCumulativeEvidenceComplete = index !== 10 || (
+      cumulativeEvidence?.status === 'CUMULATIVE_D1_04_POSTGRES18_REHEARSAL_PASSED' &&
+      cumulativeEvidence?.postgresVersion === '18.6' &&
+      Number.isSafeInteger(cumulativeEvidence?.workflowRunId) &&
+      /^([0-9a-f]{40})$/.test(cumulativeEvidence?.verifiedHeadSha ?? '') &&
+      cumulativeEvidence?.catalog?.tables === 27 && cumulativeEvidence?.catalog?.explicitIndexes === 50 &&
+      cumulativeEvidence?.catalog?.constraintIndexes === 48 && cumulativeEvidence?.catalog?.triggers === 109 &&
+      cumulativeEvidence?.catalog?.triggerFunctions === 11 && cumulativeEvidence?.catalog?.foreignKeys === 3 &&
+      cumulativeEvidence?.catalog?.businessRows === 0 && cumulativeEvidence?.fixtureRowsAfterRollback === 0 &&
+      cumulativeEvidence?.remoteNeonTouched === false && cumulativeEvidence?.cloudflareD1Touched === false &&
+      cumulativeEvidence?.businessDataImported === false && cumulativeEvidence?.productionCutoverAuthorized === false
+    )
     const singleArticleEvidenceComplete = index !== 8 || (
       sliceEvidence?.status === 'LOCAL_POSTGRES18_REHEARSAL_PASSED' &&
       Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
@@ -396,6 +423,8 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
         !admissionEvidenceComplete ||
         !receiptEvidenceComplete ||
         !singleArticleEvidenceComplete ||
+        !creatorRevenueEvidenceComplete ||
+        !creatorRevenueCumulativeEvidenceComplete ||
         !safetyDeclared ||
         sliceEvidence?.remoteNeonTouched === true ||
         sliceEvidence?.cloudflareD1Touched === true ||
@@ -486,8 +515,9 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
         !sql.includes("'DIGITAL_GOODS'") || !sql.includes("p.transaction_type='INITIAL'"))) {
       fail('D1-04 PAID_ARTICLE slice must replace only the W07 guard and require DIGITAL_GOODS plus current INITIAL policy')
     }
-    if (effects.foreignKeys.length !== 0) {
-      fail('D1-04 W07 artifact must not create any foreign keys: ' + entries[index].artifactPaths[0])
+    const expectedForeignKeys = index === 10 ? ['creator_revenue_allocations','creator_revenue_allocations','creator_revenue_allocations'] : []
+    if (!sameSet(effects.foreignKeys,expectedForeignKeys)) {
+      fail('D1-04 W07 artifact foreign keys must remain empty except for the PAY-007 same-domain header, line and lifecycle-event FKs: ' + entries[index].artifactPaths[0])
     }
     if (effects.tables.length === 0 && !constraintOnlySlice) fail('W07 PostgreSQL artifact declares no tables: ' + entries[index].artifactPaths[0])
     for (const name of effects.tables) {
@@ -530,15 +560,15 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     })
   }
 
-  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables,...contracts[8].scope.includedTables,...contracts[9].scope.includedTables]
-  if (allTables.length !== 24 ||
+  const expectedFinalTables = [...baseContract.scope.includedTables,...contracts[6].scope.includedTables,...contracts[7].scope.includedTables,...contracts[8].scope.includedTables,...contracts[9].scope.includedTables,...contracts[10].scope.includedTables]
+  if (allTables.length !== 27 ||
       !sameSet(allTables,expectedFinalTables) ||
-      new Set(allIndexes).size !== 44 ||
-      finalTriggers.size !== 104 ||
-      allFunctions.length !== 9 ||
-      new Set(allFunctions).size !== 9 ||
-      allReferences.length !== 0) {
-    fail('D1-04 shared-runner SQL catalog differs from 24 tables / 44 indexes / 104 final triggers / 9 functions / zero FKs')
+      new Set(allIndexes).size !== 50 ||
+      finalTriggers.size !== 109 ||
+      allFunctions.length !== 11 ||
+      new Set(allFunctions).size !== 11 ||
+      allReferences.length !== 3 || !allReferences.every((reference) => reference === 'creator_revenue_allocations')) {
+    fail('D1-04 shared-runner SQL catalog differs from 27 tables / 50 indexes / 109 final triggers / 11 functions / three same-domain PAY-007 FKs')
   }
   if (droppedTriggers.length !== 1 ||
       droppedTriggers[0].name !== 'payment_provider_events_terminal_immutable' ||

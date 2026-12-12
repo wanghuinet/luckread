@@ -50,6 +50,27 @@ CREATE TABLE creator_revenue_allocation_lines (
 CREATE INDEX ix_creator_revenue_allocation_lines_parent ON creator_revenue_allocation_lines(allocation_id,allocation_line_id);
 CREATE INDEX ix_creator_revenue_allocation_lines_beneficiary ON creator_revenue_allocation_lines(beneficiary_id,created_at) WHERE beneficiary_id IS NOT NULL;
 
+CREATE TABLE creator_revenue_allocation_events (
+  event_id TEXT PRIMARY KEY NOT NULL CHECK (char_length(event_id) BETWEEN 1 AND 128),
+  allocation_id TEXT NOT NULL UNIQUE REFERENCES creator_revenue_allocations(allocation_id),
+  related_allocation_id TEXT REFERENCES creator_revenue_allocations(allocation_id),
+  event_type TEXT NOT NULL CHECK (event_type IN ('REVOKED','REBUILT')),
+  source_type TEXT NOT NULL CHECK (source_type IN ('ORDER','PAYMENT','USAGE','SALES','CAMPAIGN','DISTRIBUTION','ROYALTY_REPORT','REVENUE_SHARE_REPORT')),
+  source_id TEXT NOT NULL CHECK (char_length(source_id) BETWEEN 1 AND 255),
+  source_reference TEXT NOT NULL CHECK (char_length(source_reference) BETWEEN 1 AND 512),
+  reason TEXT NOT NULL CHECK (char_length(reason) BETWEEN 1 AND 512),
+  idempotency_key TEXT NOT NULL UNIQUE CHECK (char_length(idempotency_key) BETWEEN 1 AND 160),
+  request_hash TEXT NOT NULL CHECK (request_hash ~ '^[0-9a-f]{64}$'),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CHECK ((event_type='REVOKED' AND related_allocation_id IS NULL)
+      OR (event_type='REBUILT' AND related_allocation_id IS NOT NULL AND related_allocation_id<>allocation_id))
+);
+CREATE INDEX ix_creator_revenue_allocation_events_source
+  ON creator_revenue_allocation_events(source_type,source_id,created_at);
+CREATE INDEX ix_creator_revenue_allocation_events_related
+  ON creator_revenue_allocation_events(related_allocation_id,created_at)
+  WHERE related_allocation_id IS NOT NULL;
+
 CREATE FUNCTION w07_d104_creator_revenue_conservation()
 RETURNS TRIGGER LANGUAGE plpgsql SET search_path=pg_catalog,public AS $pay007$
 DECLARE
@@ -102,8 +123,13 @@ CREATE TRIGGER creator_revenue_allocations_immutable
 CREATE TRIGGER creator_revenue_allocation_lines_immutable
   BEFORE UPDATE OR DELETE ON creator_revenue_allocation_lines
   FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_revenue_immutable();
+CREATE TRIGGER creator_revenue_allocation_events_immutable
+  BEFORE UPDATE OR DELETE ON creator_revenue_allocation_events
+  FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_revenue_immutable();
 
 COMMENT ON TABLE creator_revenue_allocations IS
   'PAY-007 immutable snapshot of an allocation calculated from authoritative versioned agreement/license/pricing/rule facts; recording does not post ledger or settle.';
 COMMENT ON TABLE creator_revenue_allocation_lines IS
   'PAY-007 immutable beneficiary and retained allocation lines; exact integer minor-unit amounts, linked to one snapshot.';
+COMMENT ON TABLE creator_revenue_allocation_events IS
+  'PAY-007 append-only source lifecycle events; REVOKED preserves the original snapshot and REBUILT links it to a replacement snapshot.';

@@ -51,8 +51,31 @@ const singleArticleContractFixture = (() => {
   }
   return JSON.stringify(contract, null, 2) + '\n'
 })()
+const creatorRevenueContractPath = 'contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json'
+const creatorRevenueContractFixture = (() => {
+  const contract = JSON.parse(readRawSource(creatorRevenueContractPath))
+  contract.status = 'W07_CREATOR_REVENUE_ALLOCATION_POSTGRES18_REHEARSAL_PASSED_TEST_FIXTURE'
+  contract.verification.localRehearsalEvidence = {
+    status: 'LOCAL_POSTGRES18_REHEARSAL_PASSED', postgresVersion: '18.6', workflowRunId: 123456791,
+    verifiedHeadSha: 'c'.repeat(40),
+    catalog: { tables: 3, explicitIndexes: 6, constraintIndexes: 7, triggers: 5, triggerFunctions: 2, foreignKeys: 3, businessRows: 0 },
+    fixtureRowsAfterRollback: 0, remoteNeonTouched: false, cloudflareD1Touched: false,
+    businessDataImported: false, productionCutoverAuthorized: false,
+  }
+  contract.verification.cumulativeLocalRehearsalEvidence = {
+    status: 'CUMULATIVE_D1_04_POSTGRES18_REHEARSAL_PASSED', postgresVersion: '18.6', workflowRunId: 123456792,
+    verifiedHeadSha: 'd'.repeat(40),
+    catalog: { tables: 27, explicitIndexes: 50, constraintIndexes: 48, triggers: 109, triggerFunctions: 11, foreignKeys: 3, businessRows: 0 },
+    fixtureRowsAfterRollback: 0, remoteNeonTouched: false, cloudflareD1Touched: false,
+    businessDataImported: false, productionCutoverAuthorized: false,
+  }
+  return JSON.stringify(contract, null, 2) + '\n'
+})()
 const reviewFixture = (() => {
   const review = JSON.parse(readRawSource(reviewPath))
+  const creatorPin = review.review.reviewedSourcePins.find((item) => item.path === creatorRevenueContractPath)
+  if (!creatorPin) throw new Error('creator revenue schema contract must be pinned')
+  creatorPin.gitBlobSha1 = gitBlobSha1(creatorRevenueContractFixture)
   const pin = review.review.reviewedSourcePins.find((item) => item.path === receiptContractPath)
   if (!pin) throw new Error('receipt schema contract must be pinned')
   pin.gitBlobSha1 = gitBlobSha1(receiptContractFixture)
@@ -61,9 +84,11 @@ const reviewFixture = (() => {
   singleArticlePin.gitBlobSha1 = gitBlobSha1(singleArticleContractFixture)
   return JSON.stringify(review, null, 2) + '\n'
 })()
-const readSource = (relativePath) => relativePath === receiptContractPath
-  ? receiptContractFixture
-  : relativePath === singleArticleContractPath
+const readSource = (relativePath) => relativePath === creatorRevenueContractPath
+  ? creatorRevenueContractFixture
+  : relativePath === receiptContractPath
+    ? receiptContractFixture
+    : relativePath === singleArticleContractPath
     ? singleArticleContractFixture
     : relativePath === reviewPath
       ? reviewFixture
@@ -87,16 +112,16 @@ function overrideSource(pathToChange, mutate, updatePin = true) {
     : readSource(relativePath)
 }
 
-test('independently verifies W07 D1-04 owners, seven source migrations, nine PG artifacts and PG18 evidence', () => {
+test('independently verifies W07 D1-04 owners, seven source migrations, eleven PG artifacts and PG18 evidence', () => {
   const result = verifyD104SharedRunnerReview({ readSource })
   assert.equal(result.status, 'D1_04_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
-  assert.deepEqual(result.physicalTablesByWorker, { W07: 24 })
+  assert.deepEqual(result.physicalTablesByWorker, { W07: 27 })
   assert.deepEqual(result.catalog, {
-    tables: 24,
-    explicitIndexes: 44,
-    finalTriggers: 104,
-    triggerFunctions: 9,
-    foreignKeys: 0,
+    tables: 27,
+    explicitIndexes: 50,
+    finalTriggers: 109,
+    triggerFunctions: 11,
+    foreignKeys: 3,
     controlSeedRows: 1,
     businessRows: 0,
   })
@@ -211,7 +236,7 @@ test('fails closed if a cross-domain foreign key is added', () => {
   )
   assert.throws(
     () => verifyD104SharedRunnerReview({ readSource: source }),
-    /must not create any foreign keys/,
+    /foreign keys must remain empty except for the PAY-007 same-domain header, line and lifecycle-event FKs/,
   )
 })
 

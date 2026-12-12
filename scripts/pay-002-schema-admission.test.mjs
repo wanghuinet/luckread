@@ -60,10 +60,10 @@ function validFixture() {
     remoteApplyReady: false,
     businessDataImport: false,
     productionCutoverAuthorized: false,
-    expected: { ...catalog, tables: 24, explicitIndexes: 44, constraintIndexes: 41, triggers: 104, triggerFunctions: 9 },
+    expected: { ...catalog, tables: 27, explicitIndexes: 50, constraintIndexes: 48, triggers: 109, triggerFunctions: 11, foreignKeys: 3 },
   }
   const sharedRunnerReview = {
-    status: 'LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED',
+    status: 'LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED',
     remoteApplyReady: false,
     businessDataImport: false,
     productionCutoverAuthorized: false,
