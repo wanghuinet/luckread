@@ -882,9 +882,9 @@ export default {
             typeof (input as { entitlementKey?: unknown }).entitlementKey !== 'string' ||
             typeof (input as { resourceScopeType?: unknown }).resourceScopeType !== 'string' ||
             typeof (input as { resourceScopeId?: unknown }).resourceScopeId !== 'string' ||
-            (['CONTENT'].includes(String((input as { resourceScopeType?: unknown }).resourceScopeType)) &&
+            (['CONTENT', 'GLOBAL'].includes(String((input as { resourceScopeType?: unknown }).resourceScopeType)) &&
               typeof (input as { resourceOwnerId?: unknown }).resourceOwnerId !== 'string') ||
-            (!['CONTENT'].includes(String((input as { resourceScopeType?: unknown }).resourceScopeType)) &&
+            (!['CONTENT', 'GLOBAL'].includes(String((input as { resourceScopeType?: unknown }).resourceScopeType)) &&
               Object.hasOwn(input as object, 'resourceOwnerId'))) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
@@ -896,7 +896,7 @@ export default {
         const resourceScopeId = validatePrincipal(body.resourceScopeId)
         const membershipStore = getW07MembershipPostgresPool(runtimeEnv)
         const now = new Date().toISOString()
-        const resourceOwnerId = body.resourceScopeType === 'CONTENT'
+        const resourceOwnerId = body.resourceScopeType === 'CONTENT' || body.resourceScopeType === 'GLOBAL'
           ? validatePrincipal(body.resourceOwnerId!)
           : undefined
         const decision = await decideEntitlementGrantAccess(membershipStore, {
