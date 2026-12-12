@@ -16,6 +16,7 @@ import {
 } from '../moderation-case-detail-read-store-postgres.js'
 import { createPostgresModerationDecisionWriteStore } from '../moderation-decision-write-store-postgres.js'
 import { createPostgresRightsLicenseLifecycleStore } from '../rights-commercial-license-lifecycle-store-postgres.js'
+import { createD20IpRightsAuthorityStore } from '../d20-ip-rights-authority-store.js'
 import type { ModerationDecisionWriteStore } from '../moderation-decision-write-store-postgres.js'
 
 export type W06ModerationDatabaseRuntimeEnv = Readonly<{
@@ -30,6 +31,7 @@ const auditEventStores = new WeakMap<object, AuditEventStore>()
 const caseDetailStores = new WeakMap<object, ModerationCaseDetailReadStore>()
 const decisionWriteStores = new WeakMap<object, ModerationDecisionWriteStore>()
 const rightsLicenseLifecycleStores = new WeakMap<object, ReturnType<typeof createPostgresRightsLicenseLifecycleStore>>()
+const d20IpRightsAuthorityStores = new WeakMap<object, ReturnType<typeof createD20IpRightsAuthorityStore>>()
 
 function validateHyperdriveConnectionString(value: unknown): string {
   if (typeof value !== 'string' || value.length === 0 || value.length > 4096) {
@@ -226,6 +228,8 @@ export async function closeW06ModerationPostgresRuntimeForTest(
   auditEventStores.delete(binding)
   caseDetailStores.delete(binding)
   decisionWriteStores.delete(binding)
+  rightsLicenseLifecycleStores.delete(binding)
+  d20IpRightsAuthorityStores.delete(binding)
 
   const pool = await pending
   await pool.end()
@@ -242,5 +246,17 @@ export function getW06RightsLicenseLifecycleStore(env: W06ModerationDatabaseRunt
   if (cached) return cached
   const store = createPostgresRightsLicenseLifecycleStore(getW06ModerationPostgresPool(env))
   rightsLicenseLifecycleStores.set(binding, store)
+  return store
+}
+
+/** D20 IP ownership, licensing, allocation and dispute facts are W06-owned and reuse the existing D1-03 Neon pool. */
+export function getW06D20IpRightsAuthorityStore(env: W06ModerationDatabaseRuntimeEnv) {
+  const pool = getW06ModerationPostgresPool(env)
+  const binding = env.HYPERDRIVE_NEON_GOVERNANCE
+  if (!binding || typeof binding !== 'object') throw new Error('W06_HYPERDRIVE_NEON_GOVERNANCE_BINDING_REQUIRED')
+  const cached = d20IpRightsAuthorityStores.get(binding)
+  if (cached) return cached
+  const store = createD20IpRightsAuthorityStore(pool)
+  d20IpRightsAuthorityStores.set(binding, store)
   return store
 }

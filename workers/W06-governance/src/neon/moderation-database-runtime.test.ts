@@ -8,6 +8,7 @@ import {
   getW06AuditEventStore,
   getW06ModerationCaseDetailReadStore,
   getW06ModerationDecisionWriteStore,
+  getW06D20IpRightsAuthorityStore,
 } from './moderation-database-runtime.js'
 
 describe('W06 moderation database runtime admission', () => {
@@ -55,6 +56,7 @@ describe('W06 moderation database runtime admission', () => {
     expect(getW06AuditEventStore(env)).toBe(getW06AuditEventStore(env))
     expect(getW06ModerationCaseDetailReadStore(env)).toBe(getW06ModerationCaseDetailReadStore(env))
     expect(getW06ModerationDecisionWriteStore(env)).toBe(getW06ModerationDecisionWriteStore(env))
+    expect(getW06D20IpRightsAuthorityStore(env)).toBe(getW06D20IpRightsAuthorityStore(env))
   })
 
   it('rejects a Hyperdrive connection string for a different logical database', () => {
