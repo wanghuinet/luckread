@@ -29,9 +29,14 @@ export async function callW08Creator(request: Request, path: string, method: 'GE
     '/api/v1/admin/creator-applications/decision',
     '/internal/creator/self',
     '/internal/authz/check-permission',
+    '/internal/creator-representations',
+    '/internal/creator-representations/effective',
   ])
   const pathParts = pathname.split('/')
   const validPathId = (value: string | undefined) => !!value && /^[A-Za-z0-9_-]{1,128}$/.test(value)
+  const representationPath = pathParts.length === 5 && pathParts[1] === 'internal' && pathParts[2] === 'creator-representations' &&
+    !!pathParts[3] && /^[A-Za-z0-9:_-]{1,128}$/.test(pathParts[3]) &&
+    (pathParts[4] === 'activate' || pathParts[4] === 'terminate')
   const groupWorkspacePath =
     (pathParts.length === 4 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces') ||
     (pathParts.length === 6 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
@@ -46,7 +51,7 @@ export async function callW08Creator(request: Request, path: string, method: 'GE
       validPathId(pathParts[4]) && pathParts[5] === 'members' && validPathId(pathParts[6])) ||
     (pathParts.length === 8 && pathParts[1] === 'api' && pathParts[2] === 'v1' && pathParts[3] === 'group-workspaces' &&
       validPathId(pathParts[4]) && pathParts[5] === 'members' && validPathId(pathParts[6]) && pathParts[7] === 'role')
-  if (!allowedPaths.has(pathname) && !groupWorkspacePath) {
+  if (!allowedPaths.has(pathname) && !groupWorkspacePath && !representationPath) {
     throw new W08CreatorClientError(400, 'invalid creator service path')
   }
   const service = await getW08Service()
