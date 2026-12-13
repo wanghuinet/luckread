@@ -123,13 +123,14 @@ export async function handlePay007IpAuthorityRequest(
     const body: unknown = await readBoundedJson(request)
     if (!body || typeof body !== 'object' || Array.isArray(body)) return fail(400, 'VALIDATION_FAILED')
     const input = body as Record<string, unknown>
-    const allowed = ['ipId', 'territory', 'channel', 'workType', 'at']
-    if (Object.keys(input).length !== allowed.length || Object.keys(input).some((key) => !allowed.includes(key)) ||
+    const allowed = ['ipId', 'territory', 'channel', 'workType', 'at', 'purpose']
+    if (Object.keys(input).length < 5 || Object.keys(input).length > 6 || Object.keys(input).some((key) => !allowed.includes(key)) ||
         !validId(input.ipId) || typeof input.territory !== 'string' ||
         !/^(WORLDWIDE|[A-Z]{2}(?:-[A-Z0-9]{1,8})?)$/.test(input.territory) ||
         typeof input.channel !== 'string' || !/^[A-Z][A-Z0-9_-]{0,63}$/.test(input.channel) ||
         typeof input.workType !== 'string' || !/^[A-Z][A-Z0-9_-]{0,63}$/.test(input.workType) ||
-        !validStamp(input.at)) return fail(400, 'VALIDATION_FAILED')
+        !validStamp(input.at) ||
+        (input.purpose !== undefined && !['OWNERSHIP_ASSOCIATION', 'COMMERCIAL_USE'].includes(String(input.purpose)))) return fail(400, 'VALIDATION_FAILED')
 
     const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID()
     const response = await deps.w06.fetch(new Request(
@@ -168,20 +169,22 @@ export async function handlePay007IpAuthorityRequest(
       Number.isSafeInteger(candidate.version) && candidate.version > 0 &&
       isActiveAt(candidate.effectiveFrom, candidate.effectiveTo, input.at as string),
     )
+    const purpose = input.purpose === 'OWNERSHIP_ASSOCIATION' ? 'OWNERSHIP_ASSOCIATION' : 'COMMERCIAL_USE'
     const license = snapshot.license
-    const validLicense = license.state === 'ACTIVE' &&
+    const validLicense = !!license && license.state === 'ACTIVE' &&
       license.licensorId === creatorId &&
       validId(license.licenseeId) &&
       license.territory === input.territory &&
       license.channel === input.channel &&
       license.workType === input.workType &&
-      isActiveAt(license.effectiveFrom, license.effectiveTo, input.at as string)
+      isActiveAt(license.effectiveFrom, license.effectiveTo, input.at as string) &&
+      !!license.version && !!license.agreementVersion
     if (snapshot.ip.ipId !== input.ipId || snapshot.ip.state !== 'ACTIVE' ||
         !Number.isSafeInteger(snapshot.ip.version) || snapshot.ip.version < 1 ||
-        !owner || !validLicense || !license.version || !license.agreementVersion ||
+        !owner || (purpose === 'COMMERCIAL_USE' && !validLicense) ||
         snapshot.disputeOpen !== false) return fail(409, 'CONFLICT')
 
-    return json({ data: { verified: true, creatorId, snapshot } })
+    return json({ data: { verified: true, purpose, creatorId, snapshot } })
   } catch (error) {
     const status = typeof error === 'object' && error !== null && 'status' in error
       ? Number((error as { status: unknown }).status)
