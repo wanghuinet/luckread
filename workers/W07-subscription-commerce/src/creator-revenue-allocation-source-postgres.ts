@@ -1,5 +1,5 @@
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
-import { fetchPay007D20CommercialSnapshot, type Pay007D20AuthorityFetcher, type Pay007D20AuthoritySnapshot } from './pay007-d20-commercial-snapshot.js'
+import { Pay007D20CommercialAuthorityError, fetchPay007D20CommercialSnapshot, type Pay007D20AuthorityFetcher, type Pay007D20AuthoritySnapshot } from './pay007-d20-commercial-snapshot.js'
 type Row=Record<string,unknown>
 export type CreatorRevenueAllocationOrderSource=Readonly<{
  orderId:string;orderLineId:string;sourceType:'ORDER';sourceId:string;sourceReference:string
@@ -53,7 +53,11 @@ export async function listCreatorRevenueAllocationOrderSources(pool:W07WebhookPo
    let currentAuthority:Pay007D20AuthoritySnapshot
    try{
     currentAuthority=await fetchPay007D20CommercialSnapshot(w06,{ipId:item.ipId,creatorId,territory:String((authorityTerritory as Record<string,unknown>).territory),at:confirmedAt,correlationId:'pay007:'+orderId})
-   }catch{throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)}
+   }catch(error){
+    if(error instanceof Pay007D20CommercialAuthorityError&&error.code==='SERVICE_UNAVAILABLE')
+     throw new CreatorRevenueAllocationSourceError('PERSISTENCE_FAILED',503)
+    throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
+   }
    const ownerAtSale=storedAuthority.ip.owners.find(owner=>owner.beneficiaryId===creatorId)
    const ownerCurrent=currentAuthority.ip.owners.find(owner=>owner.beneficiaryId===creatorId)
    const storedRules=storedAuthority.allocationRules.map(rule=>[rule.ruleId,rule.ruleVersion,rule.agreementVersion,rule.beneficiaryId,rule.kind,rule.basis,rule.shareBps]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))
