@@ -247,14 +247,12 @@ export function createPostgresContentMutationStore(
         })
         const content = input.content
         const updated = await client.query<{ id: string }>(
-          'UPDATE contents SET creator_id = $1, ip_id = $2, ip_authority_snapshot_json = $3, title = $4, body_ref = $5, media_refs_json = $6, ' +
-          'cover_ref = $7, media_warning = $8, access_mode = $9, version = $10, revision = $11, ' +
-          'etag = $12, updated_at = $13::timestamptz ' +
-          'WHERE id = $14 AND owner_user_id = $15 AND version = $16 AND etag = $17 RETURNING id',
+          'UPDATE contents SET creator_id = $1, title = $2, body_ref = $3, media_refs_json = $4, ' +
+          'cover_ref = $5, media_warning = $6, access_mode = $7, version = $8, revision = $9, ' +
+          'etag = $10, updated_at = $11::timestamptz, ip_id = $16, ip_authority_snapshot_json = $17 ' +
+          'WHERE id = $12 AND owner_user_id = $13 AND version = $14 AND etag = $15 RETURNING id',
           [
             content.creatorId,
-            content.ipId,
-            content.ipAuthoritySnapshotJson ?? null,
             content.title,
             content.bodyRef,
             JSON.stringify(content.mediaRefs),
@@ -269,6 +267,8 @@ export function createPostgresContentMutationStore(
             input.ownerUserId,
             input.expectedVersion,
             input.expectedEtag,
+            content.ipId,
+            content.ipAuthoritySnapshotJson ?? null,
           ],
         )
         if (updated.rows.length !== 1) {
@@ -330,6 +330,8 @@ export function createPostgresContentMutationStore(
             input.ownerUserId,
             input.expectedVersion,
             input.expectedEtag,
+            content.ipId,
+            content.ipAuthoritySnapshotJson ?? null,
           ],
         )
         if (updated.rows.length !== 1) {
@@ -442,13 +444,11 @@ export function createPostgresContentMutationStore(
         })
         const content = input.content
         const updated = await client.query<{ id: string }>(
-          'UPDATE contents SET ip_id = $1, ip_authority_snapshot_json = $2, title = $3, body_ref = $4, media_refs_json = $5, cover_ref = $6, ' +
-          'media_warning = $7, access_mode = $8, version = $9, revision = $10, etag = $11, ' +
-          'updated_at = $12::timestamptz ' +
-          'WHERE id = $13 AND owner_user_id = $14 AND version = $15 AND etag = $16 RETURNING id',
+          'UPDATE contents SET title = $1, body_ref = $2, media_refs_json = $3, cover_ref = $4, ' +
+          'media_warning = $5, access_mode = $6, version = $7, revision = $8, etag = $9, ' +
+          'updated_at = $10::timestamptz, ip_id = $15, ip_authority_snapshot_json = $16 ' +
+          'WHERE id = $11 AND owner_user_id = $12 AND version = $13 AND etag = $14 RETURNING id',
           [
-            content.ipId,
-            content.ipAuthoritySnapshotJson ?? null,
             content.title,
             content.bodyRef,
             JSON.stringify(content.mediaRefs),
