@@ -643,6 +643,30 @@
       }
     },
     {
+      "order": 645,
+      "ownerWorker": "W07",
+      "migrationId": "D1-01-W07-ARTICLE-OFFER-IP-AUTHORITY-SNAPSHOTS-0014",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0014_w07_pay007_article_offer_ip_authority_snapshots.sql"
+      ],
+      "sourcePaths": [
+        "workers/W07-subscription-commerce/src/pay007-d20-commercial-snapshot.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.ts",
+        "workers/W07-subscription-commerce/src/article-offer-postgres.test.ts",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0014_w07_pay007_article_offer_ip_authority_snapshots.sql"
+      ],
+      "dependsOn": [
+        "D1-01-W07-SINGLE-ARTICLE-OFFERS-0008"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W07-subscription-commerce",
+        "transactionPolicy": "RUNNER_MUST_STRIP_EXACT_OUTER_BEGIN_COMMIT_AND_OWN_TRANSACTION"
+      }
+    },
+    {
       "order": 650,
       "ownerWorker": "W08",
       "migrationId": "D1-01-W08-CREATOR-MCN-REPRESENTATION-0004",
