@@ -648,8 +648,6 @@ export default {
               ipId: (input as Record<string, unknown>).ipId as string,
               ipAuthoritySnapshotsJson: JSON.stringify(ipAuthoritySnapshots),
               contentVersion: (input as Record<string, unknown>).contentVersion as string,
-              ipId: (input as Record<string, unknown>).ipId as string,
-              ipAuthoritySnapshotsJson: JSON.stringify(ipAuthoritySnapshots),
               priceMinor: Number((input as Record<string, unknown>).priceMinor),
               currency: (input as Record<string, unknown>).currency as string,
               territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
