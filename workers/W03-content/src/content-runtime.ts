@@ -93,6 +93,7 @@ export interface ContentRow {
   owner_user_id: string
   creator_id: string | null
   ip_id: string | null
+  ip_authority_snapshot_json?: string | null
   state: ContentState
   scheduled_at: string | null
   access_mode?: ContentAccessMode
