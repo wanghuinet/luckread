@@ -11,6 +11,12 @@ export type Pay007D20AuthoritySnapshot = Readonly<{
   disputeOpen: boolean
 }>
 export type Pay007D20AuthorityFetcher = Readonly<{ fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> }>
+export class Pay007D20CommercialAuthorityError extends Error {
+  constructor(readonly code: 'SERVICE_UNAVAILABLE' | 'AUTHORITY_INVALID') {
+    super(code)
+    this.name = 'Pay007D20CommercialAuthorityError'
+  }
+}
 
 const activeAt = (from: string, to: string | null, at: string): boolean =>
   Date.parse(from) <= Date.parse(at) && (to === null || Date.parse(to) > Date.parse(at))
@@ -20,8 +26,10 @@ export async function fetchPay007D20CommercialSnapshot(
   w06: Pay007D20AuthorityFetcher | undefined,
   input: Readonly<{ ipId: string; creatorId: string; territory: string; at: string; correlationId: string }>,
 ): Promise<Pay007D20AuthoritySnapshot> {
-  if (!w06) throw new Error('D20 authority service unavailable')
-  const response = await w06.fetch(new Request('https://luckread-w06.internal/internal/ip-rights/authority-snapshot', {
+  if (!w06) throw new Pay007D20CommercialAuthorityError('SERVICE_UNAVAILABLE')
+  let response: Response
+  try {
+    response = await w06.fetch(new Request('https://luckread-w06.internal/internal/ip-rights/authority-snapshot', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -33,15 +41,23 @@ export async function fetchPay007D20CommercialSnapshot(
       'X-LuckRead-Request-Id': 'req_' + crypto.randomUUID().replaceAll('-', ''),
     },
     body: JSON.stringify({ ipId: input.ipId, territory: input.territory, channel: 'WEB', workType: 'ARTICLE', at: input.at }),
-  }))
-  if (!response.ok) throw new Error('D20 authority verification failed')
+    }))
+  } catch {
+    throw new Pay007D20CommercialAuthorityError('SERVICE_UNAVAILABLE')
+  }
+  if (!response.ok) {
+    if (response.status === 400 || response.status === 403 || response.status === 404 || response.status === 409) {
+      throw new Pay007D20CommercialAuthorityError('AUTHORITY_INVALID')
+    }
+    throw new Pay007D20CommercialAuthorityError('SERVICE_UNAVAILABLE')
+  }
   const envelope: unknown = await response.json().catch(() => null)
   const snapshot = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
     ? (envelope as Record<string, unknown>).data as Pay007D20AuthoritySnapshot | null : null
   if (!snapshot || !snapshot.ip || snapshot.ip.ipId !== input.ipId || snapshot.ip.state !== 'ACTIVE' ||
       !Number.isSafeInteger(snapshot.ip.version) || snapshot.ip.version < 1 ||
       !Array.isArray(snapshot.ip.owners) || !Array.isArray(snapshot.allocationRules) ||
-      typeof snapshot.disputeOpen !== 'boolean') throw new Error('D20 authority snapshot is invalid')
+      typeof snapshot.disputeOpen !== 'boolean') throw new Pay007D20CommercialAuthorityError('SERVICE_UNAVAILABLE')
   const owner = snapshot.ip.owners.some(item => item.beneficiaryId === input.creatorId && item.state === 'ACTIVE' &&
     Number.isSafeInteger(item.version) && item.version > 0 && activeAt(item.effectiveFrom, item.effectiveTo, input.at))
   const license = snapshot.license
@@ -49,7 +65,7 @@ export async function fetchPay007D20CommercialSnapshot(
       !license.licenseeId || license.territory !== input.territory || license.channel !== 'WEB' ||
       license.workType !== 'ARTICLE' || !license.version || !license.agreementVersion ||
       !activeAt(license.effectiveFrom, license.effectiveTo, input.at) || snapshot.disputeOpen) {
-    throw new Error('D20 commercial authority is not active for this creator and territory')
+    throw new Pay007D20CommercialAuthorityError('AUTHORITY_INVALID')
   }
   return snapshot
 }
