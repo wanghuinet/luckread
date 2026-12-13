@@ -255,8 +255,6 @@ export function createPostgresContentMutationStore(
             content.creatorId,
             content.ipId,
             content.ipAuthoritySnapshotJson ?? null,
-            content.ipId,
-            content.ipAuthoritySnapshotJson ?? null,
             content.title,
             content.bodyRef,
             JSON.stringify(content.mediaRefs),
@@ -449,6 +447,8 @@ export function createPostgresContentMutationStore(
           'updated_at = $12::timestamptz ' +
           'WHERE id = $13 AND owner_user_id = $14 AND version = $15 AND etag = $16 RETURNING id',
           [
+            content.ipId,
+            content.ipAuthoritySnapshotJson ?? null,
             content.title,
             content.bodyRef,
             JSON.stringify(content.mediaRefs),
