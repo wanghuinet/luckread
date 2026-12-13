@@ -18,6 +18,7 @@ const snapshot = {
 const makeDeps = (data: unknown = snapshot) => ({
   w06: { fetch: vi.fn(async () => Response.json({ data })) },
   assertW03Transport: vi.fn(),
+  applyRateLimit: vi.fn(async () => undefined),
   getVerifiedCreatorId: vi.fn(() => 'creator-1'),
 })
 const makeRequest = (body: unknown = {
@@ -35,6 +36,7 @@ describe('PAY-007 W07 D20 authority bridge', () => {
     expect(response?.status).toBe(200)
     expect(body.data).toMatchObject({ verified: true, creatorId: 'creator-1', snapshot: { ip: { version: 3 }, disputeOpen: false } })
     expect(deps.w06.fetch).toHaveBeenCalledOnce()
+    expect(deps.applyRateLimit).toHaveBeenCalledOnce()
     const forwarded = (deps.w06.fetch as any).mock.calls[0][0] as Request
     expect(forwarded.headers.get('X-LuckRead-Caller')).toBe('W07')
     expect(forwarded.url).toContain('/internal/ip-rights/authority-snapshot')
@@ -57,6 +59,14 @@ describe('PAY-007 W07 D20 authority bridge', () => {
     const deps = makeDeps()
     const response = await handlePay007IpAuthorityRequest(makeRequest({ ipId: 'ip-1', territory: 'sg', channel: 'WEB', workType: 'ARTICLE', at: '2026-12-13T00:00:00Z' }), deps)
     expect(response?.status).toBe(400)
+    expect(deps.w06.fetch).not.toHaveBeenCalled()
+  })
+
+  it('rejects callers that fail W03 service transport validation', async () => {
+    const deps = makeDeps()
+    deps.assertW03Transport.mockImplementation(() => { throw Object.assign(new Error('denied'), { status: 403 }) })
+    const response = await handlePay007IpAuthorityRequest(makeRequest(), deps)
+    expect(response?.status).toBe(403)
     expect(deps.w06.fetch).not.toHaveBeenCalled()
   })
 
