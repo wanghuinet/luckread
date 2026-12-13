@@ -54,7 +54,7 @@ async function authorizeUpdate(request: Request, ownerId: string, layer: string)
 }
 
 async function readCanonicalArticle(request: Request, principal: { userId: string; layer: string | null; verified?: boolean },
-  creatorId: string, contentId: string, expectedCreatorId: string): Promise<{ version: string } | Response> {
+  creatorId: string, contentId: string, expectedCreatorId: string): Promise<{ version: string; ipId: string } | Response> {
   const response = await callW03Content({
     request, pathname: `/internal/content/contents/${encodeURIComponent(contentId)}`,
     method: 'GET', principal, verifiedCreatorId: creatorId,
@@ -65,10 +65,11 @@ async function readCanonicalArticle(request: Request, principal: { userId: strin
   if (!data || data.id !== contentId || data.ownerUserId !== principal.userId ||
       data.creatorId !== expectedCreatorId || data.contentType !== 'article' ||
       data.state !== 'PUBLISHED' || data.accessMode !== 'MEMBERS_ONLY' ||
+      typeof data.ipId !== 'string' || !data.ipId.trim() ||
       !Number.isSafeInteger(data.version) || Number(data.version) < 1) {
     return errorResponse(412, 'CONTENT_NOT_ELIGIBLE', 'The canonical article is no longer eligible for a single-purchase offer')
   }
-  return { version: String(data.version) }
+  return { version: String(data.version), ipId: data.ipId as string }
 }
 
 /** Public buyer read exposes only an active offer and its server-priced terms. */
@@ -124,7 +125,7 @@ export async function PATCH(request: Request, context: RouteContext): Promise<Re
     return await callW07Subscription({
       request, pathname: `/internal/article-offers/${encodeURIComponent(offerId)}`,
       method: 'PUT', principal, verifiedCreatorId: creatorId,
-      body: { contentVersion: canonical.version, priceMinor: input.priceMinor,
+      body: { contentVersion: canonical.version, ipId: canonical.ipId, priceMinor: input.priceMinor,
         currency: input.currency, territoryCodes: input.territoryCodes },
     })
   } catch (error) {
