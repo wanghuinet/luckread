@@ -142,7 +142,7 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
     const result = await reviseArticleOfferPostgres(f.pool, {
       actorId: 'operator_user_01', verifiedCreatorId: 'creator_user_01',
       offerId: 'aof_test', expectedVersion: 1,
-      input: { contentVersion: 'content-v2', priceMinor: 599, currency: 'USD', territoryCodes: ['US'] },
+      input: { contentVersion: 'content-v2', ipId: 'ip_01', ipAuthoritySnapshotsJson: command.input.ipAuthoritySnapshotsJson, priceMinor: 599, currency: 'USD', territoryCodes: ['US'] },
       now: '2026-12-04T11:00:00.000Z', requestId: 'request_02', correlationId: 'correlation_02',
     })
     expect(result).toMatchObject({
