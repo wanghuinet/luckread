@@ -1535,13 +1535,14 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
       if (request.method === 'POST' && path.id === undefined) {
         const body = await parseBody(request)
         const membersOnly = body.accessMode === 'MEMBERS_ONLY'
-        const principal = membersOnly
+        const requestedIpId = typeof body.ipId === 'string' ? body.ipId.trim() : null
+        const hasIpAssociation = !!requestedIpId
+        const principal = membersOnly || hasIpAssociation
           ? requiredCreatorPrincipal(request)
           : body.contentType === 'post'
             ? requiredSocialPostPrincipal(request)
             : requiredCreatorPrincipal(request)
-        const requestedIpId = typeof body.ipId === 'string' ? body.ipId.trim() : null
-        const verifiedCreatorId = membersOnly || requestedIpId ? requireVerifiedCreatorId(request) : undefined
+        const verifiedCreatorId = membersOnly || hasIpAssociation ? requireVerifiedCreatorId(request) : undefined
         const verifiedIpAuthority = requestedIpId
           ? { ipId: requestedIpId, snapshotJson: await verifyIpAuthorityForContent(request, env, verifiedCreatorId!, requestedIpId, body.contentType === 'post' || body.contentType === 'video' ? body.contentType : 'article') }
           : undefined
@@ -1666,12 +1667,12 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
         const body = await parseBody(request)
         const explicitlyChangesAccessMode = Object.hasOwn(body, 'accessMode')
         const explicitlyChangesIpId = Object.hasOwn(body, 'ipId')
-        const principal = explicitlyChangesAccessMode || (explicitlyChangesIpId && body.ipId !== null)
+        const principal = explicitlyChangesAccessMode || explicitlyChangesIpId
           ? requiredCreatorPrincipal(request)
           : body.contentType === 'post'
             ? requiredSocialPostPrincipal(request)
             : requiredCreatorPrincipal(request)
-        const verifiedCreatorId = explicitlyChangesAccessMode || (explicitlyChangesIpId && body.ipId !== null) ? requireVerifiedCreatorId(request) : undefined
+        const verifiedCreatorId = explicitlyChangesAccessMode || explicitlyChangesIpId ? requireVerifiedCreatorId(request) : undefined
         const requestedIpId = typeof body.ipId === 'string' ? body.ipId.trim() : null
         const verifiedIpAuthority = requestedIpId
           ? { ipId: requestedIpId, snapshotJson: await verifyIpAuthorityForContent(request, env, verifiedCreatorId!, requestedIpId, body.contentType === 'post' || body.contentType === 'video' ? body.contentType : 'article') }
