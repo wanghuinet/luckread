@@ -9,7 +9,7 @@ const pool=(rows:Record<string,unknown>[])=>({query:async()=>({rows})} as unknow
 describe('listCreatorRevenueAllocationOrderSources',()=>{
  it('resolves a confirmed creator-owned article line using integer net sales and purchase territory',async()=>{
   const [source]=await listCreatorRevenueAllocationOrderSources(pool([row()]),'creator-1','ord_1',w06())
-  expect(source).toMatchObject({sourceType:'ORDER',sourceId:'ord_1:line-1',creatorId:'creator-1',contentId:'content-1',territory:'SG',currency:'USD',payableBaseMinor:'900',grossSalesMinor:'1000',discountMinor:'100',taxMinor:'90',orderTotalMinor:'990',reportingPeriod:'MONTHLY'})
+  expect(source).toMatchObject({sourceType:'ORDER',sourceId:'ord_1:line-1',creatorId:'creator-1',contentId:'content-1',territory:'SG',currency:'USD',payableBaseMinor:'900',grossSalesMinor:'1000',discountMinor:'100',taxMinor:'90',orderTotalMinor:'990',reportingPeriod:'MONTHLY',ipId:'ip-1',ipAuthoritySnapshot:{ip:{version:4}}})
   expect(source?.idempotencyKey).toContain('pay007:order:')
  })
  it('does not reveal another creator order line',async()=>{
@@ -24,6 +24,10 @@ describe('listCreatorRevenueAllocationOrderSources',()=>{
   await expect(listCreatorRevenueAllocationOrderSources(pool([row({order_status:'PENDING_PAYMENT'})]),'creator-1','ord_1',w06())).rejects.toMatchObject({code:'SOURCE_MISMATCH'})
   await expect(listCreatorRevenueAllocationOrderSources(pool([row({confirmed_at:null})]),'creator-1','ord_1',w06())).rejects.toMatchObject({code:'SOURCE_MISMATCH'})
   await expect(listCreatorRevenueAllocationOrderSources(pool([row({item_snapshot_json:JSON.stringify({...item,territory:'GB'})})]),'creator-1','ord_1',w06())).rejects.toMatchObject({code:'SOURCE_MISMATCH'})
+ })
+ it('blocks allocation when D20 authority versions have changed since the immutable order snapshot',async()=>{
+  const changed={fetch:async()=>new Response(JSON.stringify({data:{...authority('SG'),ip:{...authority('SG').ip,version:5}}}),{status:200})}
+  await expect(listCreatorRevenueAllocationOrderSources(pool([row()]),'creator-1','ord_1',changed)).rejects.toMatchObject({code:'SOURCE_MISMATCH',status:409})
  })
  it('rejects inconsistent minor-unit totals and quantities',async()=>{
   await expect(listCreatorRevenueAllocationOrderSources(pool([row({line_total_minor:1001})]),'creator-1','ord_1',w06())).rejects.toMatchObject({code:'SOURCE_MISMATCH'})
