@@ -130,7 +130,7 @@ describe('PAY-002 single-article offer resolution', () => {
   const articleRow = {
     offer_id: offerId, content_id: 'content_article_01', creator_id: 'creator_123',
     current_version: 3, status: 'ACTIVE', offer_version: 3, content_version: '12',
-    price_minor: 1200, currency: 'USD', territory_codes_json: '["SG","US"]',
+    price_minor: 1200, currency: 'USD', territory_codes_json: '["SG","US"]', ip_id: 'ip_01', ip_authority_snapshots_json: "[{\"territory\":\"SG\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}},{\"territory\":\"US\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}}]",
     rights_decision_id: 'rights_decision_01', rights_decision_version: 4,
     price_decision_ref: null,
   };
@@ -163,7 +163,7 @@ describe('PAY-002 single-article offer resolution', () => {
       offerId, offerVersion: 3, contentId: 'content_article_01', contentVersion: '12',
       creatorId: 'creator_123', sellerRole: 'CREATOR', sellerId: 'creator_123',
       entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
-      priceMinor: 1200, currency: 'USD', territoryCodes: ['SG', 'US'], territory: 'SG',
+      priceMinor: 1200, currency: 'USD', territoryCodes: ['SG', 'US'], territory: 'SG', ipId: 'ip_01', ipAuthoritySnapshots: [{"territory":"SG","snapshot":{"ip":{"ipId":"ip_01"},"disputeOpen":false}},{"territory":"US","snapshot":{"ip":{"ipId":"ip_01"},"disputeOpen":false}}],
       rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 4, priceDecisionRef: null,
     });
     expect(queries).toHaveLength(1);
