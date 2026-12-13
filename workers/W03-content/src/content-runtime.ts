@@ -32,6 +32,7 @@ export interface ContentInput {
   coverRef: string | null
   accessMode?: ContentAccessMode
   mediaWarning?: ContentMediaWarning | null
+  ipId?: string | null
 }
 
 export interface ContentRecord {
@@ -40,6 +41,7 @@ export interface ContentRecord {
   ownerUserId: string
   creatorId: string | null
   ipId: string | null
+  ipAuthoritySnapshotJson?: string | null
   state: ContentState
   scheduledAt?: string | null
   accessMode?: ContentAccessMode
@@ -69,6 +71,8 @@ export interface ContentRevision {
   actorUserId: string
   sourceRevision: number | null
   operation: ContentRevisionOperation
+  ipId?: string | null
+  ipAuthoritySnapshotJson?: string | null
   state: ContentState
   accessMode?: ContentAccessMode
   slug: string
@@ -541,7 +545,7 @@ export const validateInput = (input: unknown): ContentInput => {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new ContentRuntimeError('VALIDATION_FAILED', 400)
   }
-  const candidate = input as { contentType?: unknown; title?: unknown; bodyRef?: unknown; mediaRefs?: unknown; coverRef?: unknown; accessMode?: unknown; mediaWarning?: unknown }
+  const candidate = input as { contentType?: unknown; title?: unknown; bodyRef?: unknown; mediaRefs?: unknown; coverRef?: unknown; accessMode?: unknown; mediaWarning?: unknown; ipId?: unknown }
   const contentType = candidate.contentType === undefined ? 'article' : candidate.contentType
   const mediaRefs = candidate.mediaRefs === undefined ? [] : candidate.mediaRefs
   // Keep omission backward-compatible in the canonical idempotency hash.
@@ -560,13 +564,14 @@ export const validateInput = (input: unknown): ContentInput => {
     typeof candidate.title !== 'string' ||
     candidate.title.trim().length === 0 ||
     candidate.title.length > 512 ||
+    (candidate.ipId !== undefined && candidate.ipId !== null && (typeof candidate.ipId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9:_-]{0,127}$/.test(candidate.ipId))) ||
     typeof candidate.bodyRef !== 'string' ||
     candidate.bodyRef.trim().length === 0 ||
     candidate.bodyRef.length > 2048
   ) {
     throw new ContentRuntimeError('VALIDATION_FAILED', 400)
   }
-  return { contentType: contentType as ContentType, title: candidate.title.trim(), bodyRef: candidate.bodyRef.trim(), mediaRefs: mediaRefs.map(ref => ref.trim()), coverRef: candidate.coverRef === undefined || candidate.coverRef === null ? null : candidate.coverRef.trim(), accessMode: accessMode as ContentAccessMode | undefined, mediaWarning: mediaWarning as ContentMediaWarning | null | undefined }
+  return { contentType: contentType as ContentType, title: candidate.title.trim(), bodyRef: candidate.bodyRef.trim(), mediaRefs: mediaRefs.map(ref => ref.trim()), coverRef: candidate.coverRef === undefined || candidate.coverRef === null ? null : candidate.coverRef.trim(), accessMode: accessMode as ContentAccessMode | undefined, mediaWarning: mediaWarning as ContentMediaWarning | null | undefined, ipId: candidate.ipId === undefined ? undefined : candidate.ipId as string | null }
 }
 
 const canonicalize = (value: unknown): unknown => {
@@ -967,6 +972,7 @@ export async function createContent(
   correlationId = 'runtime',
   verifiedCreatorId: string | undefined,
   mutationStore: ContentCreateStore,
+  verifiedIpAuthority?: Readonly<{ ipId: string; snapshotJson: string }>,
 ): Promise<ContentRecord> {
   assertResourceId(ownerUserId)
   if (!idempotencyKey || idempotencyKey.length > 256) {
@@ -980,6 +986,9 @@ export async function createContent(
     assertResourceId(verifiedCreatorId)
     creatorId = verifiedCreatorId
   }
+  const ipId = normalized.ipId ?? null
+  if (ipId !== null && (!verifiedIpAuthority || verifiedIpAuthority.ipId !== ipId)) throw new ContentRuntimeError('PERMISSION_DENIED', 403)
+  const ipAuthoritySnapshotJson = ipId === null ? null : verifiedIpAuthority!.snapshotJson
   const operationId = 'createContent'
   // Keep old public-create idempotency material byte-for-byte compatible. A
   // paid creator offer additionally binds the verified W08 creator identity.
@@ -1003,7 +1012,8 @@ export async function createContent(
       !['article', 'post', 'video'].includes(String(parsed.contentType)) ||
       parsed.ownerUserId !== ownerUserId ||
       parsed.creatorId !== creatorId ||
-      parsed.ipId !== null ||
+      parsed.ipId !== ipId ||
+      (ipId !== null && (typeof parsed.ipAuthoritySnapshotJson !== 'string' || parsed.ipAuthoritySnapshotJson.length === 0)) ||
       !isState(parsed.state) ||
       typeof parsed.version !== 'number' ||
       parsed.version < 1 ||
@@ -1042,7 +1052,8 @@ export async function createContent(
     contentType: normalized.contentType,
     ownerUserId,
     creatorId,
-    ipId: null,
+    ipId,
+    ipAuthoritySnapshotJson,
     state: 'DRAFT',
     scheduledAt: null,
     accessMode: normalized.accessMode ?? 'PUBLIC',
@@ -1068,6 +1079,8 @@ export async function createContent(
     actorUserId: ownerUserId,
     sourceRevision: null,
     operation: 'CREATE',
+    ipId,
+    ipAuthoritySnapshotJson,
     state: 'DRAFT',
     accessMode: createdContent.accessMode,
     slug,
@@ -1108,12 +1121,16 @@ export async function updateContent(
   correlationId = 'runtime',
   principalLayer?: string,
   verifiedCreatorId?: string,
+  verifiedIpAuthority?: Readonly<{ ipId: string; snapshotJson: string }>,
 ): Promise<ContentRecord> {
   assertResourceId(principalUserId)
   assertResourceId(contentId)
   if (!ifMatch || !idempotencyKey) throw new ContentRuntimeError('PRECONDITION_REQUIRED', 428)
 
   const normalized = validateInput(input)
+  const nextIpId = normalized.ipId === undefined ? undefined : normalized.ipId
+  if (nextIpId !== undefined && nextIpId !== null && (!verifiedIpAuthority || verifiedIpAuthority.ipId !== nextIpId)) throw new ContentRuntimeError('PERMISSION_DENIED', 403)
+  const nextIpAuthoritySnapshotJson = nextIpId === undefined ? undefined : nextIpId === null ? null : verifiedIpAuthority!.snapshotJson
   const operationId = 'updateContent'
   const hash = await requestHash(operationId, { contentId, input: normalized, ifMatch: normalizeEtag(ifMatch) })
   const { content, idempotency } = await mutationStore.loadMutation(
@@ -1170,6 +1187,8 @@ export async function updateContent(
   const updated: ContentRecord = {
     ...content,
     creatorId: nextCreatorId,
+    ipId: nextIpId === undefined ? content.ipId : nextIpId,
+    ipAuthoritySnapshotJson: nextIpAuthoritySnapshotJson === undefined ? content.ipAuthoritySnapshotJson ?? null : nextIpAuthoritySnapshotJson,
     scheduledAt: content.scheduledAt,
     accessMode: nextAccessMode,
     accessGranted: true,
@@ -1194,6 +1213,8 @@ export async function updateContent(
     actorUserId: principalUserId,
     sourceRevision: content.revision,
     operation: 'UPDATE',
+    ipId: updated.ipId,
+    ipAuthoritySnapshotJson: updated.ipAuthoritySnapshotJson ?? null,
     state: content.state,
     accessMode: updated.accessMode,
     slug: updated.slug,
@@ -1282,6 +1303,8 @@ export async function rollbackContentRevision(
   const updated: ContentRecord = {
     ...content,
     scheduledAt: null,
+    ipId: source.ipId ?? null,
+    ipAuthoritySnapshotJson: source.ipAuthoritySnapshotJson ?? null,
     accessMode: sourceAccessMode,
     accessGranted: true,
     slug: source.slug,
@@ -1305,6 +1328,8 @@ export async function rollbackContentRevision(
     actorUserId: principalUserId,
     sourceRevision: source.revision,
     operation: 'ROLLBACK',
+    ipId: updated.ipId,
+    ipAuthoritySnapshotJson: updated.ipAuthoritySnapshotJson ?? null,
     state: content.state,
     accessMode: updated.accessMode,
     slug: updated.slug,
