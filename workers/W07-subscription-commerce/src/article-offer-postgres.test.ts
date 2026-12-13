@@ -98,7 +98,8 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
       if (sql.includes('FROM article_offer_idempotency_receipts')) {
         return { rows: [{ request_fingerprint: await (async () => {
           const bytes = new TextEncoder().encode(JSON.stringify({
-            contentId: 'content_01', creatorId: 'creator_user_01', contentVersion: 'content-v1',
+            contentId: 'content_01', creatorId: 'creator_user_01', ipId: 'ip_01',
+            ipAuthoritySnapshotsJson: command.input.ipAuthoritySnapshotsJson, contentVersion: 'content-v1',
             priceMinor: 499, currency: 'USD', territoryCodes: ['SG', 'US'],
           }))
           const digest = await crypto.subtle.digest('SHA-256', bytes)
