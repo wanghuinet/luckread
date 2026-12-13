@@ -141,7 +141,14 @@ describe('PAY-002 single-article offer resolution', () => {
         queries.push({ sql, values });
         if (readError) throw readError;
         if (!sql.includes('FROM article_offers o JOIN article_offer_versions v')) throw new Error('unexpected article resolver query');
-        return { rows: row ? [{ ...row }] as Row[] : [], rowCount: row ? 1 : 0 };
+        const resolvedRow = row ? { ...row } : null;
+        if (resolvedRow && resolvedRow.ip_id && resolvedRow.ip_authority_snapshots_json !== null) {
+          const territoryCodes = JSON.parse(String(resolvedRow.territory_codes_json)) as string[];
+          resolvedRow.ip_authority_snapshots_json = JSON.stringify(territoryCodes.map(territory => ({
+            territory, snapshot: { ip: { ipId: resolvedRow.ip_id }, disputeOpen: false },
+          })));
+        }
+        return { rows: resolvedRow ? [resolvedRow] as Row[] : [], rowCount: resolvedRow ? 1 : 0 };
       },
       async connect() { throw new Error('article offer resolution is read-only'); },
     };
