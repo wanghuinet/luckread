@@ -1520,7 +1520,7 @@ export default {
             }
             const authorityTerritory = String((authorityEntry as Record<string, unknown>).territory)
             const authorityVerifiedAt = new Date().toISOString()
-            let confirmedIpAuthority
+            let confirmedIpAuthority: Awaited<ReturnType<typeof fetchPay007D20CommercialSnapshot>>
             try {
               confirmedIpAuthority = await fetchPay007D20CommercialSnapshot(w06, {
                 ipId: commercialSnapshot.ipId,
