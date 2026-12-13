@@ -112,7 +112,7 @@ jobs:
           node --test ../../scripts/neon/d1-01/verify-combined-local-rehearsal.test.mjs
           node --test ../../scripts/neon/run-schema-migrations.test.mjs
 
-      - name: Validate the complete twenty-nine-entry D1-01 manifest before DDL
+      - name: Validate the complete thirty-entry D1-01 manifest before DDL
         env:
           PGPASSWORD: postgres_local_only
         run: |
