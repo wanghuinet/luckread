@@ -16,8 +16,6 @@ const required = [
   'article_offer_audit_no_update_delete',
   'article_offer_audit_no_truncate',
   'territory_codes_json',
-  'ip_id',
-  'ip_authority_snapshots_json',
   'rights_decision_id',
   'price_decision_ref',
 ]
