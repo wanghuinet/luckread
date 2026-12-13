@@ -116,8 +116,15 @@ export async function resolveCommerceOrderItems(
         typeof row.content_version !== 'string' || !row.content_version.trim() ||
         typeof row.ip_id !== 'string' || !row.ip_id.trim() ||
         !Array.isArray(ipAuthoritySnapshots) || ipAuthoritySnapshots.length !== (Array.isArray(territories) ? territories.length : -1) ||
-        !ipAuthoritySnapshots.every((entry: any) => entry && typeof entry === 'object' && typeof entry.territory === 'string' &&
-          entry.snapshot && typeof entry.snapshot === 'object' && entry.snapshot.ip?.ipId === row.ip_id && entry.snapshot.disputeOpen === false) ||
+        !ipAuthoritySnapshots.every((entry: unknown) => {
+          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+          const item = entry as Record<string, unknown>;
+          if (typeof item.territory !== 'string' || !item.snapshot || typeof item.snapshot !== 'object' || Array.isArray(item.snapshot)) return false;
+          const snapshot = item.snapshot as Record<string, unknown>;
+          const ip = snapshot.ip;
+          return !!ip && typeof ip === 'object' && !Array.isArray(ip) &&
+            (ip as Record<string, unknown>).ipId === row.ip_id && snapshot.disputeOpen === false;
+        }) ||
         !Number.isSafeInteger(row.price_minor) || Number(row.price_minor) < 1 || Number(row.price_minor) > 2_147_483_647 ||
         typeof row.currency !== 'string' || !/^[A-Z]{3}$/.test(row.currency) ||
         !Array.isArray(territories) || territories.length < 1 || territories.length > 50 ||
