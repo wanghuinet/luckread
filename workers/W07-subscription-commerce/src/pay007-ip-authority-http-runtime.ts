@@ -2,14 +2,6 @@ export type W07IpAuthorityFetcher = Readonly<{
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
 }>
 
-type AuthorityRequest = Readonly<{
-  ipId: string
-  territory: string
-  channel: string
-  workType: string
-  at: string
-}>
-
 type AuthoritySnapshot = Readonly<{
   ip: Readonly<{
     ipId: string
@@ -159,7 +151,11 @@ export async function handlePay007IpAuthorityRequest(
   } catch (error) {
     const status = typeof error === 'object' && error !== null && 'status' in error
       ? Number((error as { status: unknown }).status)
-      : 403
-    return fail(Number.isInteger(status) && status >= 400 && status <= 599 ? status : 403, 'PERMISSION_DENIED')
+      : 503
+    if (status === 400) return fail(400, 'VALIDATION_FAILED')
+    if (status === 403) return fail(403, 'PERMISSION_DENIED')
+    if (status === 404) return fail(404, 'NOT_FOUND')
+    if (status === 409 || status === 412) return fail(409, 'CONFLICT')
+    return fail(503, 'SERVICE_UNAVAILABLE')
   }
 }
