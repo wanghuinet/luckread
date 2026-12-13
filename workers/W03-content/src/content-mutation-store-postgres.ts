@@ -255,6 +255,8 @@ export function createPostgresContentMutationStore(
             content.creatorId,
             content.ipId,
             content.ipAuthoritySnapshotJson ?? null,
+            content.ipId,
+            content.ipAuthoritySnapshotJson ?? null,
             content.title,
             content.bodyRef,
             JSON.stringify(content.mediaRefs),
@@ -442,10 +444,10 @@ export function createPostgresContentMutationStore(
         })
         const content = input.content
         const updated = await client.query<{ id: string }>(
-          'UPDATE contents SET title = $1, body_ref = $2, media_refs_json = $3, cover_ref = $4, ' +
-          'media_warning = $5, access_mode = $6, version = $7, revision = $8, etag = $9, ' +
-          'updated_at = $10::timestamptz ' +
-          'WHERE id = $11 AND owner_user_id = $12 AND version = $13 AND etag = $14 RETURNING id',
+          'UPDATE contents SET ip_id = $1, ip_authority_snapshot_json = $2, title = $3, body_ref = $4, media_refs_json = $5, cover_ref = $6, ' +
+          'media_warning = $7, access_mode = $8, version = $9, revision = $10, etag = $11, ' +
+          'updated_at = $12::timestamptz ' +
+          'WHERE id = $13 AND owner_user_id = $14 AND version = $15 AND etag = $16 RETURNING id',
           [
             content.title,
             content.bodyRef,
@@ -469,8 +471,8 @@ export function createPostgresContentMutationStore(
         const revision = input.revision
         await client.query(
           'INSERT INTO content_revisions ' +
-          '(id, content_id, revision, content_version, actor_user_id, source_revision, operation, state, access_mode, slug, title, body_ref, media_refs_json, cover_ref, media_warning, etag, reason, correlation_id, created_at) ' +
-          'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19::timestamptz)',
+          '(id, content_id, revision, content_version, actor_user_id, source_revision, operation, state, ip_id, ip_authority_snapshot_json, access_mode, slug, title, body_ref, media_refs_json, cover_ref, media_warning, etag, reason, correlation_id, created_at) ' +
+          'VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21::timestamptz)',
           [
             revision.id,
             revision.contentId,
@@ -480,6 +482,8 @@ export function createPostgresContentMutationStore(
             revision.sourceRevision,
             revision.operation,
             revision.state,
+            revision.ipId ?? null,
+            revision.ipAuthoritySnapshotJson ?? null,
             revision.accessMode ?? 'PUBLIC',
             revision.slug,
             revision.title,
