@@ -2,8 +2,8 @@ import type { W06ModerationPostgresPool } from './moderation-postgres-pool.js'
 
 export type D20IpScope = Readonly<{territories:readonly string[];channels:readonly string[];workTypes:readonly string[]}>
 export type D20IpAuthoritySnapshot = Readonly<{
-  ip: Readonly<{ipId:string;state:string;owners:readonly Readonly<{beneficiaryId:string;state:'ACTIVE';effectiveFrom:string;effectiveTo:string|null;evidenceRef:string}>[]}>
-  license: Readonly<{licenseId:string;state:string;version:string;agreementVersion:string;territory:string;channel:string;workType:string;effectiveFrom:string;effectiveTo:string|null;evidenceRef:string}> | null
+  ip: Readonly<{ipId:string;state:string;version:number;owners:readonly Readonly<{beneficiaryId:string;state:'ACTIVE';version:number;effectiveFrom:string;effectiveTo:string|null;evidenceRef:string}>[]}>
+  license: Readonly<{licenseId:string;state:string;version:string;licensorId:string;licenseeId:string;agreementVersion:string;territory:string;channel:string;workType:string;effectiveFrom:string;effectiveTo:string|null;evidenceRef:string}> | null
   allocationRules: readonly Readonly<{ruleId:string;ruleVersion:number;agreementVersion:string;beneficiaryId:string;kind:'ROYALTY'|'REVENUE_SHARE'|'COMMISSION';basis:string;shareBps:number;effectiveFrom:string;effectiveTo:string|null;evidenceRef:string}>[]
   disputeOpen:boolean
 }>
@@ -147,13 +147,13 @@ export function createD20IpRightsAuthorityStore(pool:W06ModerationPostgresPool){
   async getAuthoritySnapshot(input:{ipId:string;territory:string;channel:string;workType:string;at:string}):Promise<D20IpAuthoritySnapshot|null>{
    if(!id(input.ipId)||!territory(input.territory)||!text(input.channel,64)||!text(input.workType,64)||!stamp(input.at))throw new D20IpAuthorityStoreError('VALIDATION_FAILED',400)
    try{
-    const ipResult=await pool.query<Record<string,unknown>>('SELECT ip_id,state FROM ip_rights_records WHERE ip_id=$1',[input.ipId])
+    const ipResult=await pool.query<Record<string,unknown>>('SELECT ip_id,state,version FROM ip_rights_records WHERE ip_id=$1',[input.ipId])
     const ip=ipResult.rows[0];if(!ip)return null
-    const owners=await pool.query<Record<string,unknown>>("SELECT beneficiary_ref,effective_from,effective_to,evidence_ref FROM ip_ownership_records WHERE ip_id=$1 AND state='ACTIVE' AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2) ORDER BY beneficiary_ref,ownership_id",[input.ipId,input.at])
-    const licenses=await pool.query<Record<string,unknown>>("SELECT license_id,state,version,agreement_version,scope_json,effective_from,effective_to,evidence_refs_json FROM ip_commercial_licenses WHERE ip_id=$1 AND state IN ('ACTIVE','EXPIRED','REVOKED','TERMINATED','DISPUTED') AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2) ORDER BY version DESC,license_id",[input.ipId,input.at])
+    const owners=await pool.query<Record<string,unknown>>("SELECT beneficiary_ref,version,effective_from,effective_to,evidence_ref FROM ip_ownership_records WHERE ip_id=$1 AND state='ACTIVE' AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2) ORDER BY beneficiary_ref,ownership_id",[input.ipId,input.at])
+    const licenses=await pool.query<Record<string,unknown>>("SELECT license_id,state,version,licensor_ref,licensee_ref,agreement_version,scope_json,effective_from,effective_to,evidence_refs_json FROM ip_commercial_licenses WHERE ip_id=$1 AND state IN ('ACTIVE','EXPIRED','REVOKED','TERMINATED','DISPUTED') AND effective_from<=$2 AND (effective_to IS NULL OR effective_to>$2) ORDER BY version DESC,license_id",[input.ipId,input.at])
     const selected=licenses.rows.map(row=>({row,scope:typeof row.scope_json==='string'?JSON.parse(row.scope_json):row.scope_json as D20IpScope})).find(x=>x.scope.territories.includes(input.territory)||x.scope.territories.includes('WORLDWIDE') ? x.scope.channels.includes(input.channel)&&x.scope.workTypes.includes(input.workType) : false)
     const license=selected?{
-      licenseId:String(selected.row.license_id),state:String(selected.row.state),version:String(selected.row.version),
+      licenseId:String(selected.row.license_id),state:String(selected.row.state),version:String(selected.row.version),licensorId:String(selected.row.licensor_ref),licenseeId:String(selected.row.licensee_ref),
       agreementVersion:String(selected.row.agreement_version),territory:input.territory,channel:input.channel,workType:input.workType,
       effectiveFrom:new Date(String(selected.row.effective_from)).toISOString(),
       effectiveTo:selected.row.effective_to===null?null:new Date(String(selected.row.effective_to)).toISOString(),
@@ -162,7 +162,7 @@ export function createD20IpRightsAuthorityStore(pool:W06ModerationPostgresPool){
     const rules=license?await pool.query<Record<string,unknown>>("SELECT DISTINCT ON(rule_id) rule_id,rule_version,agreement_version,beneficiary_ref,rule_kind,basis,share_bps,effective_from,effective_to,evidence_ref FROM ip_revenue_allocation_rules WHERE ip_id=$1 AND license_id=$2 AND agreement_version=$3 AND state='ACTIVE' AND effective_from<=$4 AND (effective_to IS NULL OR effective_to>$4) ORDER BY rule_id,rule_version DESC",[input.ipId,license.licenseId,license.agreementVersion,input.at]):{rows:[]}
     const disputes=await pool.query<{open_count:number}>("SELECT count(*)::int AS open_count FROM ip_rights_disputes WHERE ip_id=$1 AND status IN ('OPEN','UNDER_REVIEW','EVIDENCE_REQUIRED','ESCALATED')",[input.ipId])
     return {
-      ip:{ipId:String(ip.ip_id),state:String(ip.state),owners:owners.rows.map(o=>({beneficiaryId:String(o.beneficiary_ref),state:'ACTIVE' as const,effectiveFrom:new Date(String(o.effective_from)).toISOString(),effectiveTo:o.effective_to===null?null:new Date(String(o.effective_to)).toISOString(),evidenceRef:String(o.evidence_ref)}))},
+      ip:{ipId:String(ip.ip_id),state:String(ip.state),version:Number(ip.version),owners:owners.rows.map(o=>({beneficiaryId:String(o.beneficiary_ref),state:'ACTIVE' as const,version:Number(o.version),effectiveFrom:new Date(String(o.effective_from)).toISOString(),effectiveTo:o.effective_to===null?null:new Date(String(o.effective_to)).toISOString(),evidenceRef:String(o.evidence_ref)}))},
       license,
       allocationRules:rules.rows.map(r=>({ruleId:String(r.rule_id),ruleVersion:Number(r.rule_version),agreementVersion:String(r.agreement_version),beneficiaryId:String(r.beneficiary_ref),kind:String(r.rule_kind) as 'ROYALTY'|'REVENUE_SHARE'|'COMMISSION',basis:String(r.basis),shareBps:Number(r.share_bps),effectiveFrom:new Date(String(r.effective_from)).toISOString(),effectiveTo:r.effective_to===null?null:new Date(String(r.effective_to)).toISOString(),evidenceRef:String(r.evidence_ref)})),
       disputeOpen:Number(disputes.rows[0]?.open_count??0)>0
