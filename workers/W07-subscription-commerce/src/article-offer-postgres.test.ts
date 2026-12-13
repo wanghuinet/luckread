@@ -11,7 +11,7 @@ const command: ArticleOfferCommand = {
   verifiedCreatorId: 'creator_user_01',
   idempotencyKey: 'article-offer-create-01',
   input: {
-    contentId: 'content_01', creatorId: 'creator_user_01', contentVersion: 'content-v1',
+    contentId: 'content_01', creatorId: 'creator_user_01', ipId: 'ip_01', ipAuthoritySnapshotsJson: "[{\"territory\":\"SG\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}},{\"territory\":\"US\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}}]", contentVersion: 'content-v1',
     priceMinor: 499, currency: 'USD', territoryCodes: ['US', 'SG'],
   },
   now: '2026-12-04T10:00:00.000Z',
@@ -20,7 +20,7 @@ const command: ArticleOfferCommand = {
 
 const storedVersion = (overrides: Record<string, unknown> = {}) => ({
   offer_id: 'aof_test', offer_version: 1, content_id: 'content_01', creator_id: 'creator_user_01',
-  content_version: 'content-v1', price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
+  content_version: 'content-v1', ip_id: 'ip_01', ip_authority_snapshots_json: "[{\"territory\":\"SG\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}},{\"territory\":\"US\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}}]", price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
   rights_decision_id: null, rights_decision_version: null, price_decision_ref: null,
   created_by: 'creator_user_01', created_at: '2026-12-04T10:00:00.000Z', ...overrides,
 })
@@ -244,7 +244,7 @@ describe('W07 ArticleOffer rights-pending and suspension lifecycle', () => {
 describe('W07 ArticleOffer rights-gated publication', () => {
   const publishDraft = {
     offer_id: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', offer_version: 1, content_id: 'content_01', creator_id: 'creator_user_01',
-    content_version: '7', price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
+    content_version: '7', ip_id: 'ip_01', ip_authority_snapshots_json: "[{\"territory\":\"SG\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}},{\"territory\":\"US\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}}]", price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
     rights_decision_id: null, rights_decision_version: null, price_decision_ref: null,
     created_by: 'creator_user_01', created_at: '2026-12-04T10:00:00.000Z',
   }
