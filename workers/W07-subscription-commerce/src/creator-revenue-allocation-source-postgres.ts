@@ -49,7 +49,13 @@ export async function listCreatorRevenueAllocationOrderSources(pool:W07WebhookPo
    })
    if(!authorityTerritory||typeof authorityTerritory!=='object'||Array.isArray(authorityTerritory))throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
    const storedAuthority=(authorityTerritory as Record<string,unknown>).snapshot as Pay007D20AuthoritySnapshot|undefined
-   if(!storedAuthority||!w06)throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
+   const confirmation=snapshot(item.ipAuthorityConfirmation)
+   const confirmedAuthorityAt=confirmation?.verifiedAt
+   if(!storedAuthority||!w06||!confirmation||confirmation.buyerTerritory!==item.territory||
+      confirmation.authorityTerritory!==(authorityTerritory as Record<string,unknown>).territory||
+      !clean(confirmedAuthorityAt,64)||!Number.isFinite(Date.parse(confirmedAuthorityAt))||
+      Date.parse(confirmedAuthorityAt)>Date.parse(confirmedAt))
+    throw new CreatorRevenueAllocationSourceError('SOURCE_MISMATCH',409)
    let currentAuthority:Pay007D20AuthoritySnapshot
    try{
     currentAuthority=await fetchPay007D20CommercialSnapshot(w06,{ipId:item.ipId,creatorId,territory:String((authorityTerritory as Record<string,unknown>).territory),at:confirmedAt,correlationId:'pay007:'+orderId})
