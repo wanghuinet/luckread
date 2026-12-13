@@ -14,6 +14,8 @@ type RevisionPostgresRow = Readonly<{
   operation: ContentRevision['operation']
   state: ContentRevision['state']
   access_mode?: ContentRevision['accessMode']
+  ip_id?: string | null
+  ip_authority_snapshot_json?: string | null
   slug: string
   title: string
   body_ref: string
@@ -35,7 +37,7 @@ export interface ContentRevisionPostgresQueryExecutor {
 
 const REVISION_COLUMNS = `
   r.id, r.content_id, r.revision, r.content_version, r.actor_user_id,
-  r.source_revision, r.operation, r.state, r.access_mode, r.slug, r.title, r.body_ref,
+  r.source_revision, r.operation, r.state, r.access_mode, r.ip_id, r.ip_authority_snapshot_json, r.slug, r.title, r.body_ref,
   r.media_refs_json, r.cover_ref, r.media_warning, r.etag, r.reason, r.correlation_id, r.created_at
 `
 
@@ -55,6 +57,8 @@ const toRevision = (row: RevisionPostgresRow): ContentRevision => ({
   operation: row.operation,
   state: row.state,
   accessMode: row.access_mode === 'MEMBERS_ONLY' ? 'MEMBERS_ONLY' : 'PUBLIC',
+  ipId: row.ip_id ?? null,
+  ipAuthoritySnapshotJson: row.ip_authority_snapshot_json ?? null,
   slug: row.slug,
   title: row.title,
   bodyRef: row.body_ref,
