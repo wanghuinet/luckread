@@ -45,7 +45,7 @@ import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from '
 import { handleCreatorRevenueAllocationRequest } from './creator-revenue-allocation-http-runtime.js'
 import { handleCreatorRevenueAllocationSourceRequest } from './creator-revenue-allocation-source-http-runtime.js'
 import { handlePay007IpAuthorityRequest } from './pay007-ip-authority-http-runtime.js'
-import { fetchPay007D20CommercialSnapshot, fetchPay007D20CommercialSnapshots } from './pay007-d20-commercial-snapshot.js'
+import { Pay007D20CommercialAuthorityError, fetchPay007D20CommercialSnapshot, fetchPay007D20CommercialSnapshots } from './pay007-d20-commercial-snapshot.js'
 import {
   getW07MembershipPostgresPool,
 } from './neon/membership-database-runtime.js'
@@ -653,7 +653,10 @@ export default {
               territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
               at: now, correlationId,
             })
-          } catch {
+          } catch (error) {
+            if (error instanceof Pay007D20CommercialAuthorityError && error.code === 'AUTHORITY_INVALID') {
+              throw new ArticleOfferError('CONFLICT', 409)
+            }
             throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
           }
           const result = await createArticleOfferDraftPostgres(getW07MembershipPostgresPool(runtimeEnv), {
@@ -1549,7 +1552,10 @@ export default {
                 at: authorityVerifiedAt,
                 correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID(),
               })
-            } catch {
+            } catch (error) {
+              if (error instanceof Pay007D20CommercialAuthorityError && error.code === 'SERVICE_UNAVAILABLE') {
+                throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+              }
               throw new SubscriptionRuntimeError('INVALID_STATE', 409)
             }
             const updatedAuthoritySnapshots = commercialSnapshot.ipAuthoritySnapshots.map((entry: unknown) => {
