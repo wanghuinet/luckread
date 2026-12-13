@@ -693,7 +693,7 @@ export async function publishArticleOfferPostgres(
     }
     const versionResult = await client.query<Row>(
       `SELECT v.offer_id, v.offer_version, o.content_id, o.creator_id, v.content_version,
-              v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
+              v.ip_id, v.ip_authority_snapshots_json, v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
               v.rights_decision_version, v.price_decision_ref, v.created_by,
               to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
          FROM article_offer_versions v JOIN article_offers o ON o.offer_id=v.offer_id
