@@ -231,6 +231,11 @@ export default {
       const pay007IpAuthorityResponse = await handlePay007IpAuthorityRequest(request, {
         w06: runtimeEnv.W06_GOVERNANCE,
         assertW03Transport: (incoming) => requireTransport(incoming, 'W03'),
+        applyRateLimit: async () => {
+          const limiter = runtimeEnv.SUBSCRIPTION_ORIGIN_GLOBAL_LIMITER
+          if (!limiter) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+          await applyRateLimit(limiter, 'origin:pay007-ip-authority')
+        },
         getVerifiedCreatorId: (incoming) => {
           const creatorId = incoming.headers.get('X-LuckRead-Verified-Creator-Id')?.trim() ?? ''
           if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$/.test(creatorId)) {
