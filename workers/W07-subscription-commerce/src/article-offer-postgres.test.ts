@@ -163,7 +163,7 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
     await expect(reviseArticleOfferPostgres(f.pool, {
       actorId: 'operator_user_01', verifiedCreatorId: 'creator_user_01',
       offerId: 'aof_test', expectedVersion: 1,
-      input: { contentVersion: 'content-v2', priceMinor: 599, currency: 'USD', territoryCodes: ['US'] },
+      input: { contentVersion: 'content-v2', ipId: 'ip_01', ipAuthoritySnapshotsJson: command.input.ipAuthoritySnapshotsJson, priceMinor: 599, currency: 'USD', territoryCodes: ['US'] },
       now: '2026-12-04T11:00:00.000Z', requestId: 'request_02', correlationId: 'correlation_02',
     })).rejects.toMatchObject({ code: 'PRECONDITION_FAILED', status: 412 })
     expect(f.calls.some(x => x.sql.includes('INSERT INTO article_offer_versions'))).toBe(false)
