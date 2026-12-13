@@ -103,6 +103,68 @@ interface Env extends W03PublishedMediaReferenceRuntimeEnv {
   CONTENT_ORIGIN_GLOBAL_LIMITER?: RateLimitBinding
 }
 
+const verifyIpAuthorityForContent = async (
+  request: Request,
+  env: Env,
+  creatorId: string,
+  ipId: string,
+  contentType: 'article' | 'post' | 'video',
+): Promise<string> => {
+  const service = env.W07_SUBSCRIPTION
+  if (!service) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim()
+  if (!correlationId) throw new ContentRuntimeError('UNAUTHENTICATED', 401)
+  let response: Response
+  try {
+    response = await service.fetch(new Request('https://luckread-w07.internal/internal/pay007/ip-authority/verify', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'X-LuckRead-Caller': 'W03',
+        'X-LuckRead-Transport-Version': '1.0',
+        'X-LuckRead-Correlation-Id': correlationId,
+        'X-LuckRead-Principal-User-Id': creatorId,
+        'X-LuckRead-Principal-Layer': 'L7',
+        'X-LuckRead-Verified-Creator-Id': creatorId,
+      },
+      body: JSON.stringify({
+        ipId,
+        territory: 'WORLDWIDE',
+        channel: 'WEB',
+        workType: contentType.toUpperCase(),
+        at: new Date().toISOString(),
+        purpose: 'OWNERSHIP_ASSOCIATION',
+      }),
+    }))
+  } catch {
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  if (!response.ok) {
+    if (response.status === 400) throw new ContentRuntimeError('VALIDATION_FAILED', 400)
+    if (response.status === 403) throw new ContentRuntimeError('PERMISSION_DENIED', 403)
+    if (response.status === 404) throw new ContentRuntimeError('NOT_FOUND', 404)
+    if (response.status === 409 || response.status === 412) throw new ContentRuntimeError('CONFLICT', 409)
+    throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
+  }
+  const envelope: unknown = await response.json().catch(() => null)
+  const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+    ? (envelope as Record<string, unknown>).data as Record<string, unknown> | undefined
+    : undefined
+  const snapshot = data?.snapshot as { ip?: { ipId?: unknown; state?: unknown; version?: unknown; owners?: unknown[] }; disputeOpen?: unknown } | undefined
+  const validOwner = snapshot?.ip?.owners?.some((owner) =>
+    !!owner && typeof owner === 'object' &&
+    (owner as Record<string, unknown>).beneficiaryId === creatorId &&
+    (owner as Record<string, unknown>).state === 'ACTIVE',
+  )
+  if (data?.verified !== true || data.creatorId !== creatorId ||
+      snapshot?.ip?.ipId !== ipId || snapshot.ip.state !== 'ACTIVE' ||
+      !Number.isSafeInteger(snapshot.ip.version) || !validOwner ||
+      snapshot.disputeOpen !== false) {
+    throw new ContentRuntimeError('CONFLICT', 409)
+  }
+  return JSON.stringify(snapshot)
+}
+
 const getRateKey = (request: Request): string => {
   const supplied = request.headers.get('X-LuckRead-Rate-Key')?.trim()
   if (supplied) return supplied
@@ -1478,7 +1540,11 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
           : body.contentType === 'post'
             ? requiredSocialPostPrincipal(request)
             : requiredCreatorPrincipal(request)
-        const verifiedCreatorId = membersOnly ? requireVerifiedCreatorId(request) : undefined
+        const requestedIpId = typeof body.ipId === 'string' ? body.ipId.trim() : null
+        const verifiedCreatorId = membersOnly || requestedIpId ? requireVerifiedCreatorId(request) : undefined
+        const verifiedIpAuthority = requestedIpId
+          ? { ipId: requestedIpId, snapshotJson: await verifyIpAuthorityForContent(request, env, verifiedCreatorId!, requestedIpId, body.contentType === 'post' || body.contentType === 'video' ? body.contentType : 'article') }
+          : undefined
         const contentCreateStore = dependencies.contentCreateStoreProvider?.(env)
         if (!contentCreateStore) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
         const content = await createContent(
@@ -1489,6 +1555,7 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
           request.headers.get('X-LuckRead-Correlation-Id')?.trim() || 'runtime',
           verifiedCreatorId,
           contentCreateStore,
+          verifiedIpAuthority,
         )
         return json({
           id: content.id,
@@ -1598,12 +1665,17 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
       if (request.method === 'PATCH' && path.id) {
         const body = await parseBody(request)
         const explicitlyChangesAccessMode = Object.hasOwn(body, 'accessMode')
-        const principal = explicitlyChangesAccessMode
+        const explicitlyChangesIpId = Object.hasOwn(body, 'ipId')
+        const principal = explicitlyChangesAccessMode || (explicitlyChangesIpId && body.ipId !== null)
           ? requiredCreatorPrincipal(request)
           : body.contentType === 'post'
             ? requiredSocialPostPrincipal(request)
             : requiredCreatorPrincipal(request)
-        const verifiedCreatorId = explicitlyChangesAccessMode ? requireVerifiedCreatorId(request) : undefined
+        const verifiedCreatorId = explicitlyChangesAccessMode || (explicitlyChangesIpId && body.ipId !== null) ? requireVerifiedCreatorId(request) : undefined
+        const requestedIpId = typeof body.ipId === 'string' ? body.ipId.trim() : null
+        const verifiedIpAuthority = requestedIpId
+          ? { ipId: requestedIpId, snapshotJson: await verifyIpAuthorityForContent(request, env, verifiedCreatorId!, requestedIpId, body.contentType === 'post' || body.contentType === 'video' ? body.contentType : 'article') }
+          : undefined
         const mutationStore = dependencies.contentMutationStoreProvider?.(env)
         if (!mutationStore) throw new ContentRuntimeError('SERVICE_UNAVAILABLE', 503)
         const content = await updateContent(
@@ -1617,6 +1689,7 @@ export function createW03ContentWorker(dependencies: W03ContentWorkerDependencie
           request.headers.get('X-LuckRead-Correlation-Id')?.trim() || 'runtime',
           principal.layer,
           verifiedCreatorId,
+          verifiedIpAuthority,
         )
         return json({
           id: content.id,
