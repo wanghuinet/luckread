@@ -126,7 +126,6 @@ const readVersion = async (pool: Pick<W07WebhookPostgresPool, 'query'>, offerId:
     offerId: String(row.offer_id), version: Number(row.offer_version),
     contentId: String(row.content_id), creatorId: String(row.creator_id),
     ipId: String(row.ip_id), ipAuthoritySnapshotsJson: String(row.ip_authority_snapshots_json),
-    ipId: String(row.ip_id), ipAuthoritySnapshotsJson: String(row.ip_authority_snapshots_json),
     contentVersion: String(row.content_version), priceMinor: Number(row.price_minor),
     currency: String(row.currency), territoryCodes: territories as string[],
     rightsDecisionId: row.rights_decision_id === null ? null : String(row.rights_decision_id),
@@ -255,6 +254,7 @@ async function readVersionFromRow(row: Row): Promise<ArticleOfferVersion> {
   return {
     offerId: String(row.offer_id), version: Number(row.offer_version),
     contentId: String(row.content_id), creatorId: String(row.creator_id),
+    ipId: String(row.ip_id), ipAuthoritySnapshotsJson: String(row.ip_authority_snapshots_json),
     contentVersion: String(row.content_version), priceMinor: Number(row.price_minor),
     currency: String(row.currency), territoryCodes: territories as string[],
     rightsDecisionId: row.rights_decision_id === null ? null : String(row.rights_decision_id),
