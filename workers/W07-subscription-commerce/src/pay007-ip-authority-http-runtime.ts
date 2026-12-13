@@ -48,6 +48,7 @@ type AuthoritySnapshot = Readonly<{
 type Dependencies = Readonly<{
   w06: W07IpAuthorityFetcher | undefined
   assertW03Transport: (request: Request) => void
+  applyRateLimit: () => Promise<void>
   getVerifiedCreatorId: (request: Request) => string
 }>
 
@@ -110,6 +111,7 @@ export async function handlePay007IpAuthorityRequest(
 
   try {
     deps.assertW03Transport(request)
+    await deps.applyRateLimit()
     if (request.headers.has('authorization') || request.headers.has('cookie')) return fail(403, 'PERMISSION_DENIED')
     if (!deps.w06) return fail(503, 'SERVICE_UNAVAILABLE')
 
