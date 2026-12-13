@@ -9,6 +9,7 @@ import { handleWalletReadRequest } from './wallet-read-http-runtime.js'
 import { resolveCommerceOrderItems, type ResolvedCommerceOrderItems } from './order-item-resolution.js'
 import {
   ArticleOfferError,
+  type ArticleOfferVersion,
   createArticleOfferDraftPostgres,
   getOwnedArticleOfferPostgres,
   getPublicArticleOfferPostgres,
@@ -133,6 +134,15 @@ const enforceRateLimit = async (request: Request, env: Env, operationOverride?: 
 }
 
 const json = (body: unknown, status = 200, etag?: string) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...(etag ? { ETag: etag } : {}) } })
+
+// D20 authority snapshots stay inside W07 and are never returned to creator clients.
+const toArticleOfferVersionResponse = (offer: ArticleOfferVersion) => ({
+  offerId: offer.offerId, version: offer.version, contentId: offer.contentId, creatorId: offer.creatorId,
+  ipId: offer.ipId, contentVersion: offer.contentVersion, priceMinor: offer.priceMinor,
+  currency: offer.currency, territoryCodes: offer.territoryCodes,
+  rightsDecisionId: offer.rightsDecisionId, rightsDecisionVersion: offer.rightsDecisionVersion,
+  priceDecisionRef: offer.priceDecisionRef, createdBy: offer.createdBy, createdAt: offer.createdAt,
+})
 
 const requireTransport = (request: Request, expectedCaller = 'W01'): void => {
   if (request.headers.get('X-LuckRead-Caller') !== expectedCaller || request.headers.get('X-LuckRead-Transport-Version') !== '1.0' || !request.headers.get('X-LuckRead-Correlation-Id')?.trim()) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
@@ -665,7 +675,7 @@ export default {
           return json({ data: {
             offerId: result.offerId, contentId: result.contentId, creatorId: result.creatorId,
             status: result.status, version: result.version, currentVersion: result.currentVersion,
-            offer: result.offer, replayed: result.replayed,
+            offer: toArticleOfferVersionResponse(result.offer), replayed: result.replayed,
           }, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201, '"lr-offer-v' + result.version + '"')
         } catch (error) {
           if (error instanceof ArticleOfferError) return json({
