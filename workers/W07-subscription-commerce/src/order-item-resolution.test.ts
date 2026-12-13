@@ -177,6 +177,7 @@ describe('PAY-002 single-article offer resolution', () => {
       articleRow,
       { ...articleRow, rights_decision_id: null, rights_decision_version: null },
       { ...articleRow, offer_version: 2 },
+      { ...articleRow, ip_id: null, ip_authority_snapshots_json: null },
     ]) {
       const { db } = articleDb(row);
       await expectRuntimeError(
