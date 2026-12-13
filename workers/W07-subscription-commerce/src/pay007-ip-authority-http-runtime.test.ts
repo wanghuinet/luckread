@@ -48,6 +48,17 @@ describe('PAY-007 W07 D20 authority bridge', () => {
     expect(response?.status).toBe(409)
   })
 
+  it('supports ownership-only association without treating a missing commercial license as valid for sale', async () => {
+    const deps = makeDeps({ ...snapshot, license: null })
+    const response = await handlePay007IpAuthorityRequest(makeRequest({
+      ipId: 'ip-1', territory: 'WORLDWIDE', channel: 'WEB', workType: 'ARTICLE',
+      at: '2026-12-13T00:00:00.000Z', purpose: 'OWNERSHIP_ASSOCIATION',
+    }), deps)
+    const body = await response!.json() as any
+    expect(response?.status).toBe(200)
+    expect(body.data).toMatchObject({ verified: true, purpose: 'OWNERSHIP_ASSOCIATION', snapshot: { license: null } })
+  })
+
   it('fails closed for inactive license or open dispute', async () => {
     const inactive = makeDeps({ ...snapshot, license: { ...snapshot.license, state: 'REVOKED' } })
     expect((await handlePay007IpAuthorityRequest(makeRequest(), inactive))?.status).toBe(409)
