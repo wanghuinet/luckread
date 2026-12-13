@@ -635,12 +635,17 @@ export default {
         try {
           const now = new Date().toISOString()
           const correlationId = request.headers.get('X-LuckRead-Correlation-Id')!.trim()
-          const ipAuthoritySnapshots = await fetchPay007D20CommercialSnapshots(runtimeEnv.W06_GOVERNANCE, {
-            ipId: (input as Record<string, unknown>).ipId as string,
-            creatorId: verifiedCreatorId,
-            territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
-            at: now, correlationId,
-          })
+          let ipAuthoritySnapshots: Awaited<ReturnType<typeof fetchPay007D20CommercialSnapshots>>
+          try {
+            ipAuthoritySnapshots = await fetchPay007D20CommercialSnapshots(runtimeEnv.W06_GOVERNANCE, {
+              ipId: (input as Record<string, unknown>).ipId as string,
+              creatorId: verifiedCreatorId,
+              territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
+              at: now, correlationId,
+            })
+          } catch {
+            throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+          }
           const result = await createArticleOfferDraftPostgres(getW07MembershipPostgresPool(runtimeEnv), {
             actorId, verifiedCreatorId, idempotencyKey,
             input: {
@@ -757,12 +762,17 @@ export default {
         try {
           const now = new Date().toISOString()
           const correlationId = request.headers.get('X-LuckRead-Correlation-Id')!.trim()
-          const ipAuthoritySnapshots = await fetchPay007D20CommercialSnapshots(runtimeEnv.W06_GOVERNANCE, {
-            ipId: (input as Record<string, unknown>).ipId as string,
-            creatorId: verifiedCreatorId,
-            territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
-            at: now, correlationId,
-          })
+          let ipAuthoritySnapshots: Awaited<ReturnType<typeof fetchPay007D20CommercialSnapshots>>
+          try {
+            ipAuthoritySnapshots = await fetchPay007D20CommercialSnapshots(runtimeEnv.W06_GOVERNANCE, {
+              ipId: (input as Record<string, unknown>).ipId as string,
+              creatorId: verifiedCreatorId,
+              territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
+              at: now, correlationId,
+            })
+          } catch {
+            throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+          }
           const result = await reviseArticleOfferPostgres(getW07MembershipPostgresPool(runtimeEnv), {
             actorId, verifiedCreatorId, offerId: decodeURIComponent(articleOfferRevision[1]!),
             expectedVersion: Number(match[1]),
