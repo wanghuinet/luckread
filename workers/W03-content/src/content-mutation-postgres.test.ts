@@ -227,7 +227,7 @@ describe('W03 Neon content mutation store', () => {
     expect(sql[3]).toContain('version = $14 AND etag = $15')
     expect(sql[4]).toContain('INSERT INTO content_revisions')
     expect(sql[5]).toBe('COMMIT')
-    expect(fake.transactionQueries[3]?.values?.slice(11, 15)).toEqual([
+    expect(fake.transactionQueries[3]?.values?.slice(12, 15)).toEqual([
       'user_123', 4, 'W/"4"',
     ])
     expect(fake.released()).toBe(true)
