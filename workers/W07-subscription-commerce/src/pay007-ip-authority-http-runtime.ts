@@ -161,7 +161,8 @@ export async function handlePay007IpAuthorityRequest(
       ? (envelope as Record<string, unknown>).data as AuthoritySnapshot | null
       : null
     if (!snapshot || typeof snapshot !== 'object' || !snapshot.ip || !Array.isArray(snapshot.ip.owners) ||
-        !snapshot.license || !Array.isArray(snapshot.allocationRules)) return fail(409, 'CONFLICT')
+        (snapshot.license !== null && (typeof snapshot.license !== 'object' || Array.isArray(snapshot.license))) ||
+        !Array.isArray(snapshot.allocationRules)) return fail(409, 'CONFLICT')
 
     const owner = snapshot.ip.owners.find((candidate) =>
       candidate.beneficiaryId === creatorId &&
