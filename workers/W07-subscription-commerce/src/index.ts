@@ -43,6 +43,7 @@ import { listOwnedSavedPaymentMethods, revokeOwnedSavedPaymentMethod, PaymentMet
 import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from './neon/payment-method-read-runtime.js'
 import { handleCreatorRevenueAllocationRequest } from './creator-revenue-allocation-http-runtime.js'
 import { handleCreatorRevenueAllocationSourceRequest } from './creator-revenue-allocation-source-http-runtime.js'
+import { handlePay007IpAuthorityRequest } from './pay007-ip-authority-http-runtime.js'
 import {
   getW07MembershipPostgresPool,
 } from './neon/membership-database-runtime.js'
@@ -227,6 +228,18 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
       const runtimeEnv = env
+      const pay007IpAuthorityResponse = await handlePay007IpAuthorityRequest(request, {
+        w06: runtimeEnv.W06_GOVERNANCE,
+        assertW03Transport: (incoming) => requireTransport(incoming, 'W03'),
+        getVerifiedCreatorId: (incoming) => {
+          const creatorId = incoming.headers.get('X-LuckRead-Verified-Creator-Id')?.trim() ?? ''
+          if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,255}$/.test(creatorId)) {
+            throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
+          }
+          return creatorId
+        },
+      })
+      if (pay007IpAuthorityResponse) return pay007IpAuthorityResponse
       const creatorRevenueAllocationSourceResponse = await handleCreatorRevenueAllocationSourceRequest(request, {
         enabled: runtimeEnv.CREATOR_REVENUE_ALLOCATION_ENABLED === 'true',
         assertTransport: (incoming) => requireTransport(incoming, 'W01'),
