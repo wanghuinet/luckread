@@ -463,6 +463,8 @@ export function createPostgresContentMutationStore(
             input.ownerUserId,
             input.expectedVersion,
             input.expectedEtag,
+            content.ipId,
+            content.ipAuthoritySnapshotJson ?? null,
           ],
         )
         if (updated.rows.length !== 1) {
