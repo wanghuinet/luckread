@@ -11,9 +11,21 @@ const authority = {
     effectiveFrom: '2026-01-01T00:00:00.000Z', effectiveTo: null, evidenceRef: 'license-evidence' },
   allocationRules: [], disputeOpen: false,
 }
-const fetcher = (payload: unknown = authority) => ({
-  fetch: vi.fn(async (_request: Request) => new Response(JSON.stringify({ data: payload }), { status: 200 })),
-})
+const fetcher = (payload: unknown = authority) => {
+  const calls: Request[] = []
+  return {
+    calls,
+    fetch: vi.fn(async (input: RequestInfo | URL) => {
+      const request = input as Request
+      calls.push(request.clone())
+      const body = await request.json() as Record<string, unknown>
+      const responsePayload = payload === authority
+        ? { ...authority, license: { ...authority.license, territory: String(body.territory) } }
+        : payload
+      return new Response(JSON.stringify({ data: responsePayload }), { status: 200 })
+    }),
+  }
+}
 
 describe('PAY-007 W07 D20 commercial authority snapshot', () => {
   it('uses the existing W06 binding and checks creator, license scope and dispute state', async () => {
@@ -23,7 +35,7 @@ describe('PAY-007 W07 D20 commercial authority snapshot', () => {
     })
     expect(result.ip.version).toBe(4)
     expect(w06.fetch).toHaveBeenCalledOnce()
-    const request = w06.fetch.mock.calls[0]![0] as Request
+    const request = w06.calls[0]!
     expect(request.headers.get('X-LuckRead-Caller')).toBe('W07')
     const body = await request.json() as Record<string, unknown>
     expect(body).toMatchObject({ ipId: 'ip-1', territory: 'SG', channel: 'WEB', workType: 'ARTICLE', at })
