@@ -930,9 +930,9 @@ export default {
             offerId: (input as Record<string, unknown>).offerId as string,
             expectedVersion: Number((input as Record<string, unknown>).expectedVersion),
             idempotencyKey,
-            now,
+            now: new Date().toISOString(),
             requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
-            correlationId,
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID(),
           })
           return json({ data: {
             offerId: result.offerId, status: result.status, version: result.version,
