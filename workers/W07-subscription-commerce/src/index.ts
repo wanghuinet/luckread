@@ -263,6 +263,7 @@ export default {
           await applyRateLimit(limiter, 'origin:creator-revenue-allocation-source')
         },
         getPool: () => getW07PaymentWebhookPostgresPool(runtimeEnv),
+        w06: runtimeEnv.W06_GOVERNANCE,
       })
       if (creatorRevenueAllocationSourceResponse) return creatorRevenueAllocationSourceResponse
       const creatorRevenueAllocationResponse = await handleCreatorRevenueAllocationRequest(request, {
