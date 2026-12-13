@@ -365,7 +365,7 @@ export async function reviseArticleOfferPostgres(
     const creatorId = input.creatorId ?? String(current.creator_id)
     if (contentId !== String(current.content_id) || creatorId !== String(current.creator_id) ||
         !clean(input.ipId) || typeof input.ipAuthoritySnapshotsJson !== 'string' || input.ipAuthoritySnapshotsJson.length < 2 || input.ipAuthoritySnapshotsJson.length > 32768 ||
-        !Array.isArray(JSON.parse(input.ipAuthoritySnapshotsJson)) || !clean(input.contentVersion) || !Number.isSafeInteger(input.priceMinor) ||
+        !isJsonArray(input.ipAuthoritySnapshotsJson) || !clean(input.contentVersion) || !Number.isSafeInteger(input.priceMinor) ||
         input.priceMinor < 1 || input.priceMinor > 2_147_483_647 ||
         typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
         !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 ||
