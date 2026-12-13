@@ -17,6 +17,7 @@ CREATE TABLE contents (
   owner_user_id TEXT NOT NULL,
   creator_id TEXT,
   ip_id TEXT,
+  ip_authority_snapshot_json TEXT,
   state TEXT NOT NULL CHECK (state IN (
     'DRAFT', 'PENDING_REVIEW', 'REJECTED', 'APPROVED', 'SCHEDULED',
     'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED', 'DELETED', 'RESTORED'
@@ -76,6 +77,8 @@ CREATE TABLE content_revisions (
   actor_user_id TEXT NOT NULL,
   source_revision INTEGER,
   operation TEXT NOT NULL CHECK (operation IN ('CREATE', 'UPDATE', 'ROLLBACK')),
+  ip_id TEXT,
+  ip_authority_snapshot_json TEXT,
   state TEXT NOT NULL CHECK (state IN (
     'DRAFT', 'PENDING_REVIEW', 'REJECTED', 'APPROVED', 'SCHEDULED',
     'PUBLISHED', 'UNPUBLISHED', 'ARCHIVED', 'DELETED', 'RESTORED'
