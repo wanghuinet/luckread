@@ -44,7 +44,7 @@ import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from '
 import { handleCreatorRevenueAllocationRequest } from './creator-revenue-allocation-http-runtime.js'
 import { handleCreatorRevenueAllocationSourceRequest } from './creator-revenue-allocation-source-http-runtime.js'
 import { handlePay007IpAuthorityRequest } from './pay007-ip-authority-http-runtime.js'
-import { fetchPay007D20CommercialSnapshots } from './pay007-d20-commercial-snapshot.js'
+import { fetchPay007D20CommercialSnapshot, fetchPay007D20CommercialSnapshots } from './pay007-d20-commercial-snapshot.js'
 import {
   getW07MembershipPostgresPool,
 } from './neon/membership-database-runtime.js'
@@ -1443,7 +1443,7 @@ export default {
           const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
           const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
           if (!membershipPool || !financePool) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
-          const resolved = await resolveCommerceOrderItems(membershipPool, financePool, input, marketCode)
+          let resolved = await resolveCommerceOrderItems(membershipPool, financePool, input, marketCode)
           if (resolved.items.length !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
           let snapshot: unknown
           try { snapshot = JSON.parse(resolved.items[0]!.itemSnapshotJson) as unknown }
@@ -1505,6 +1505,57 @@ export default {
                 currentRights.useCase !== 'SINGLE_ARTICLE_SALE' ||
                 currentRights.territoryCode !== marketCode) {
               throw new SubscriptionRuntimeError('INVALID_STATE', 409)
+            }
+            if (typeof commercialSnapshot.ipId !== 'string' || !Array.isArray(commercialSnapshot.ipAuthoritySnapshots)) {
+              throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+            }
+            const authorityEntry = commercialSnapshot.ipAuthoritySnapshots.find((entry: unknown) => {
+              if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false
+              const value = entry as Record<string, unknown>
+              return value.territory === marketCode || value.territory === marketCode.split('-')[0] || value.territory === 'WORLDWIDE'
+            })
+            if (!authorityEntry || typeof authorityEntry !== 'object' || Array.isArray(authorityEntry) ||
+                typeof (authorityEntry as Record<string, unknown>).territory !== 'string') {
+              throw new SubscriptionRuntimeError('INVALID_STATE', 409)
+            }
+            const authorityTerritory = String((authorityEntry as Record<string, unknown>).territory)
+            const authorityVerifiedAt = new Date().toISOString()
+            let confirmedIpAuthority
+            try {
+              confirmedIpAuthority = await fetchPay007D20CommercialSnapshot(w06, {
+                ipId: commercialSnapshot.ipId,
+                creatorId: commercialSnapshot.creatorId,
+                territory: authorityTerritory,
+                at: authorityVerifiedAt,
+                correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID(),
+              })
+            } catch {
+              throw new SubscriptionRuntimeError('INVALID_STATE', 409)
+            }
+            const updatedAuthoritySnapshots = commercialSnapshot.ipAuthoritySnapshots.map((entry: unknown) => {
+              if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry
+              const value = entry as Record<string, unknown>
+              return value.territory === authorityTerritory ? { ...value, snapshot: confirmedIpAuthority } : value
+            })
+            const confirmedSnapshot = {
+              ...commercialSnapshot,
+              ipAuthoritySnapshots: updatedAuthoritySnapshots,
+              ipAuthorityConfirmation: {
+                buyerTerritory: marketCode,
+                authorityTerritory,
+                verifiedAt: authorityVerifiedAt,
+                ipVersion: confirmedIpAuthority.ip.version,
+                licenseId: confirmedIpAuthority.license?.licenseId ?? null,
+                licenseVersion: confirmedIpAuthority.license?.version ?? null,
+              },
+            }
+            const confirmedItemSnapshotJson = JSON.stringify(confirmedSnapshot)
+            if (new TextEncoder().encode(confirmedItemSnapshotJson).byteLength > 65_536) {
+              throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+            }
+            resolved = {
+              ...resolved,
+              items: resolved.items.map((item, index) => index === 0 ? { ...item, itemSnapshotJson: confirmedItemSnapshotJson } : item),
             }
           }
           const admission = await resolveActiveCreatorMarketAdmission(
