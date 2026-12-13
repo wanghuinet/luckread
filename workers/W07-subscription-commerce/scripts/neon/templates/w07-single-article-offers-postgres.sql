@@ -38,6 +38,12 @@ CREATE TABLE article_offer_versions (
   offer_version INTEGER NOT NULL CHECK (offer_version > 0),
   content_version TEXT NOT NULL
     CHECK (length(content_version) BETWEEN 1 AND 256),
+  ip_id TEXT CHECK (ip_id IS NULL OR length(ip_id) BETWEEN 1 AND 256),
+  ip_authority_snapshots_json TEXT
+    CHECK (ip_authority_snapshots_json IS NULL OR
+      (length(ip_authority_snapshots_json) BETWEEN 2 AND 32768
+       AND jsonb_typeof(ip_authority_snapshots_json::jsonb) = 'array'
+       AND jsonb_array_length(ip_authority_snapshots_json::jsonb) > 0)),
   price_minor INTEGER NOT NULL
     CHECK (price_minor BETWEEN 1 AND 2147483647),
   currency TEXT NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
@@ -56,6 +62,10 @@ CREATE TABLE article_offer_versions (
   PRIMARY KEY (offer_id, offer_version),
   CONSTRAINT article_offer_versions_offer_fkey
     FOREIGN KEY (offer_id) REFERENCES article_offers(offer_id) ON DELETE RESTRICT,
+  CONSTRAINT article_offer_versions_ip_authority_pair_check CHECK (
+    (ip_id IS NULL AND ip_authority_snapshots_json IS NULL)
+    OR (ip_id IS NOT NULL AND ip_authority_snapshots_json IS NOT NULL)
+  ),
   CONSTRAINT article_offer_versions_rights_pair_check CHECK (
     (rights_decision_id IS NULL AND rights_decision_version IS NULL)
     OR (rights_decision_id IS NOT NULL AND rights_decision_version IS NOT NULL)
