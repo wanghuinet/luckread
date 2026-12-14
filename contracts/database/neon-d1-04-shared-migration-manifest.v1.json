@@ -321,8 +321,8 @@
     ]
   },
   "remoteApplyBlockers": [
-    "The twelve-entry W07 D1-04 shared manifest, including PAY-007 immutable creator settlement statements and reconciliation records, requires exact source-pinned independent review and fresh isolated/cumulative PostgreSQL 18.6 rehearsal; remote schema release remains separately gated.",
-    "Remote Neon DDL, business-data import, payout activation and production cutover remain unauthorized."
+    "Remote Neon DDL, production cutover and business-data import remain unauthorized; the local PostgreSQL 18 rehearsal and independent review do not authorize remote schema changes.",
+    "Payment execution, tax filing, settlement transfer and creator payout remain outside this persistence feature and require separate explicit authorization."
   ],
   "safety": {
     "newWorkers": 0,
