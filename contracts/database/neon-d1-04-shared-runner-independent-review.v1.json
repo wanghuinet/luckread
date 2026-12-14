@@ -175,7 +175,7 @@
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.test.mjs",
-        "gitBlobSha1": "71328f4dda018da317cf573e287fb486b86c9f7c"
+        "gitBlobSha1": "790e2f55cf5f094d999e556efa5980b40fa68261"
       },
       {
         "path": "workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql",
