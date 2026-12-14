@@ -138,3 +138,19 @@ test('every Neon production deployment workflow continues to enforce the matchin
   assert.ok(legacyW03.includes("github.ref_protected == true"))
   assert.ok(legacyW03.includes('git merge-base --is-ancestor "$SOURCE_SHA" origin/main'))
 })
+
+test('repository contracts admit only fully verified D1-01, D1-02 and D1-04 for empty-baseline cutover', () => {
+  const bootstrap = JSON.parse(fs.readFileSync('contracts/database/neon-five-domain-schema-bootstrap.v1.json', 'utf8'))
+  const evidence = JSON.parse(fs.readFileSync('contracts/database/neon-five-database-remote-schema-evidence.v1.json', 'utf8'))
+  const authorization = JSON.parse(fs.readFileSync('contracts/database/neon-production-cutover-authorization.v1.json', 'utf8'))
+  for (const domainId of ['D1-01', 'D1-02', 'D1-04']) {
+    assert.doesNotThrow(() => assertProductionCutoverAuthorized({
+      bootstrap, evidence, authorization, domainIds: [domainId],
+    }), domainId + ' should pass the committed schema and authorization contracts')
+  }
+  for (const domainId of ['D1-03', 'D1-05']) {
+    assert.throws(() => assertProductionCutoverAuthorized({
+      bootstrap, evidence, authorization, domainIds: [domainId],
+    }), domainId + ' must remain blocked')
+  }
+})
