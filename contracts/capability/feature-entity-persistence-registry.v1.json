@@ -211,7 +211,9 @@
       "entityIds": [
         "ENT-CREATOR-REVENUE-ALLOCATION",
         "ENT-CREATOR-REVENUE-ALLOCATION-LINE",
-        "ENT-CREATOR-REVENUE-ALLOCATION-EVENT"
+        "ENT-CREATOR-REVENUE-ALLOCATION-EVENT",
+        "ENT-CREATOR-SETTLEMENT-STATEMENT",
+        "ENT-CREATOR-SETTLEMENT-RECONCILIATION"
       ],
       "persistenceMode": "MIXED",
       "owner": "W07",
@@ -239,7 +241,12 @@
         "scripts/neon/shared-domain-schema-runner.mjs",
         "scripts/neon/d1-04/schema-only-runner.test.mjs",
         "contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
-        "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts",
+        "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql",
+        "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql"
       ]
     }
   ]
