@@ -1,4 +1,5 @@
 -- NEON_D1_04_W07_CREATOR_SETTLEMENT_RECORDS_V1
+-- PAY-007 immutable commercial evidence only; no Ledger posting or settlement transfer.
 -- Target: existing luckread_finance / D1-04; logical owner W07 / PAY-007.
 -- Candidate additive migration only. No remote apply, production cutover, Ledger posting or payout.
 
