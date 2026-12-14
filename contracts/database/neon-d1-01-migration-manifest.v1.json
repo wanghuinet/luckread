@@ -725,7 +725,11 @@
         "workers/W07-subscription-commerce/scripts/neon/templates/w07-renewal-cycle-applications-postgres.sql"
       ],
       "dependsOn": [
-        "D1-01-W07-MEMBERSHIP-SCHEMA-0001"
+        "D1-01-W07-MEMBERSHIP-SCHEMA-0001",
+        "D1-01-W07-SUBSCRIPTION-LIFECYCLE-0002",
+        "D1-01-W07-ENTITLEMENT-GRANTS-0005",
+        "D1-01-W07-ENTITLEMENT-GRANT-PERIOD-REVISIONS-0006",
+        "D1-01-W07-TRIAL-CONSENT-SNAPSHOTS-0009"
       ],
       "execution": {
         "executor": "POSTGRESQL_SQL_EXECUTOR",
