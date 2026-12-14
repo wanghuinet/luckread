@@ -144,13 +144,15 @@ export function createPostgresContentCreateStore(
         const content: ContentRecord = input.content
         await client.query(
           'INSERT INTO contents ' +
-          '(id, content_type, owner_user_id, creator_id, ip_id, state, scheduled_at, access_mode, version, revision, slug, title, body_ref, media_refs_json, cover_ref, media_warning, etag, created_at, updated_at) ' +
-          "VALUES ($1, $2, $3, $4, NULL, 'DRAFT', NULL, $5, 1, 1, $6, $7, $8, $9, $10, $11, $12, $13::timestamptz, $14::timestamptz)",
+          '(id, content_type, owner_user_id, creator_id, ip_id, ip_authority_snapshot_json, state, scheduled_at, access_mode, version, revision, slug, title, body_ref, media_refs_json, cover_ref, media_warning, etag, created_at, updated_at) ' +
+          "VALUES ($1, $2, $3, $4, $5, $6, 'DRAFT', NULL, $7, 1, 1, $8, $9, $10, $11, $12, $13, $14, $15::timestamptz, $16::timestamptz)",
           [
             content.id,
             content.contentType,
             content.ownerUserId,
             content.creatorId,
+            content.ipId,
+            content.ipAuthoritySnapshotJson ?? null,
             content.accessMode ?? 'PUBLIC',
             content.slug,
             content.title,
@@ -167,12 +169,14 @@ export function createPostgresContentCreateStore(
         const revision: ContentRevision = input.revision
         await client.query(
           'INSERT INTO content_revisions ' +
-          '(id, content_id, revision, content_version, actor_user_id, source_revision, operation, state, access_mode, slug, title, body_ref, media_refs_json, cover_ref, media_warning, etag, reason, correlation_id, created_at) ' +
-          "VALUES ($1, $2, 1, 1, $3, NULL, 'CREATE', 'DRAFT', $4, $5, $6, $7, $8, $9, $10, $11, NULL, $12, $13::timestamptz)",
+          '(id, content_id, revision, content_version, actor_user_id, source_revision, operation, state, ip_id, ip_authority_snapshot_json, access_mode, slug, title, body_ref, media_refs_json, cover_ref, media_warning, etag, reason, correlation_id, created_at) ' +
+          "VALUES ($1, $2, 1, 1, $3, NULL, 'CREATE', 'DRAFT', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NULL, $14, $15::timestamptz)",
           [
             revision.id,
             revision.contentId,
             revision.actorUserId,
+            revision.ipId ?? null,
+            revision.ipAuthoritySnapshotJson ?? null,
             revision.accessMode ?? 'PUBLIC',
             revision.slug,
             revision.title,
