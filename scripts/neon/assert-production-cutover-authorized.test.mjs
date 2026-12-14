@@ -3,79 +3,118 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { assertProductionCutoverAuthorized } from './assert-production-cutover-authorized.mjs'
 
-function fixture() {
+function fixture(domainId = 'D1-01') {
+  const databaseNames = {
+    'D1-01': 'luckread',
+    'D1-02': 'luckreadpro',
+    'D1-03': 'luckread_governance',
+    'D1-04': 'luckread_finance',
+    'D1-05': 'allluck',
+  }
   return {
     bootstrap: {
       domains: [{
-        domainId: 'D1-02',
-        databaseName: 'luckreadpro',
-        remoteSchemaApplied: true,
-        businessDataImported: true,
-        productionCutoverAuthorized: true,
+        domainId,
+        databaseName: databaseNames[domainId],
+        remoteSchemaApplied: domainId !== 'D1-03',
+        partialRemoteSchemaApplied: domainId === 'D1-03',
       }],
     },
     evidence: {
-      productionCutoverAuthorized: true,
+      businessDataImportAuthorized: false,
       domains: {
-        'D1-02': {
-          businessDataImported: true,
-          productionCutoverAuthorized: true,
+        [domainId]: {
+          databaseName: databaseNames[domainId],
+          schemaStatus: domainId === 'D1-03' ? 'REMOTE_PARTIAL_SCHEMA_APPLIED' : 'REMOTE_SCHEMA_APPLIED',
+          businessDataImported: false,
+          productionCutoverAuthorized: false,
+        },
+      },
+    },
+    authorization: {
+      status: 'APPROVED_FOR_EMPTY_DATA_BASELINE_CUTOVER',
+      productionCutoverAuthorized: true,
+      businessDataImportRequired: false,
+      legacyD1BusinessDataImportAuthorized: false,
+      domains: {
+        [domainId]: {
+          databaseName: databaseNames[domainId],
+          productionCutoverAuthorized: domainId !== 'D1-03' && domainId !== 'D1-05',
         },
       },
     },
   }
 }
 
-test('admits only a domain with imported business data and explicit cutover authorization in both records', () => {
-  const input = fixture()
+test('authorizes a fully verified domain without importing legacy D1 business data', () => {
+  const input = fixture('D1-01')
   assert.deepEqual(
-    assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-02'] }),
+    assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-01'] }),
     [{
-      domainId: 'D1-02',
-      databaseName: 'luckreadpro',
-      businessDataImported: true,
+      domainId: 'D1-01',
+      databaseName: 'luckread',
+      businessDataImportRequired: false,
+      businessDataImported: false,
       productionCutoverAuthorized: true,
+      authorizationRef: 'contracts/database/neon-production-cutover-authorization.v1.json',
     }],
   )
 })
 
-test('rejects schema-only initialization without business data import', () => {
+test('rejects absent explicit empty-data-baseline production authorization', () => {
   const input = fixture()
-  input.bootstrap.domains[0].businessDataImported = false
-  input.evidence.domains['D1-02'].businessDataImported = false
+  input.authorization.productionCutoverAuthorized = false
   assert.throws(
-    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-02'] }),
-    /business data import is not verified/,
+    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-01'] }),
+    /Explicit empty-data-baseline production cutover authorization is absent/,
   )
 })
 
-test('rejects missing explicit production cutover approval', () => {
+test('rejects authorization that permits legacy D1 business-data import', () => {
   const input = fixture()
-  input.bootstrap.domains[0].productionCutoverAuthorized = false
-  input.evidence.domains['D1-02'].productionCutoverAuthorized = false
+  input.authorization.legacyD1BusinessDataImportAuthorized = true
   assert.throws(
-    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-02'] }),
-    /domain production cutover authorization is absent/,
+    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-01'] }),
+    /must explicitly prohibit legacy D1 business-data import/,
   )
 })
 
-test('rejects a domain when the global cutover record remains closed', () => {
-  const input = fixture()
-  input.evidence.productionCutoverAuthorized = false
+test('rejects a partial governance schema even if someone flips its domain approval', () => {
+  const input = fixture('D1-03')
+  input.authorization.domains['D1-03'].productionCutoverAuthorized = true
   assert.throws(
-    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-02'] }),
-    /Global production cutover authorization is absent/,
+    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-03'] }),
+    /complete remote Neon schema is not verified/,
   )
 })
 
-test('accepts the explicitly recorded partial schema state only after data import and cutover authorization', () => {
-  const input = fixture()
-  input.bootstrap.domains[0].remoteSchemaApplied = false
-  input.bootstrap.domains[0].partialRemoteSchemaApplied = true
-  assert.doesNotThrow(() => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-02'] }))
+test('rejects analytics runtime while its domain authorization remains closed', () => {
+  const input = fixture('D1-05')
+  assert.throws(
+    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-05'] }),
+    /domain production cutover is not explicitly authorized/,
+  )
 })
 
-test('every Neon production deployment workflow enforces the matching domain cutover gate', () => {
+test('rejects mismatched database identity', () => {
+  const input = fixture()
+  input.authorization.domains['D1-01'].databaseName = 'wrong_database'
+  assert.throws(
+    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-01'] }),
+    /database identity does not match/,
+  )
+})
+
+test('rejects historical evidence that claims business data was imported or cutover was previously authorized', () => {
+  const input = fixture()
+  input.evidence.domains['D1-01'].businessDataImported = true
+  assert.throws(
+    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-01'] }),
+    /unexpected legacy business-data import state/,
+  )
+})
+
+test('every Neon production deployment workflow continues to enforce the matching domain gate', () => {
   const workflows = new Map([
     ['.github/workflows/w01-payload-app-deploy.yml', 'D1-01'],
     ['.github/workflows/w02-deploy.yml', 'D1-01'],
@@ -98,4 +137,20 @@ test('every Neon production deployment workflow enforces the matching domain cut
   assert.ok(legacyW03.includes("github.ref == 'refs/heads/main'"))
   assert.ok(legacyW03.includes("github.ref_protected == true"))
   assert.ok(legacyW03.includes('git merge-base --is-ancestor "$SOURCE_SHA" origin/main'))
+})
+
+test('repository contracts admit only fully verified D1-01, D1-02 and D1-04 for empty-baseline cutover', () => {
+  const bootstrap = JSON.parse(fs.readFileSync('contracts/database/neon-five-domain-schema-bootstrap.v1.json', 'utf8'))
+  const evidence = JSON.parse(fs.readFileSync('contracts/database/neon-five-database-remote-schema-evidence.v1.json', 'utf8'))
+  const authorization = JSON.parse(fs.readFileSync('contracts/database/neon-production-cutover-authorization.v1.json', 'utf8'))
+  for (const domainId of ['D1-01', 'D1-02', 'D1-04']) {
+    assert.doesNotThrow(() => assertProductionCutoverAuthorized({
+      bootstrap, evidence, authorization, domainIds: [domainId],
+    }), domainId + ' should pass the committed schema and authorization contracts')
+  }
+  for (const domainId of ['D1-03', 'D1-05']) {
+    assert.throws(() => assertProductionCutoverAuthorized({
+      bootstrap, evidence, authorization, domainIds: [domainId],
+    }), domainId + ' must remain blocked')
+  }
 })
