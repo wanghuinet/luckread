@@ -23,7 +23,20 @@
     "D1-01": {
       "databaseName": "luckread",
       "productionCutoverAuthorized": true,
-      "scope": "W01, W02, W07 and W08 only after each owner's Neon runtime and end-to-end postflight passes."
+      "scope": "W01, W02, W07 and W08 only after each owner's Neon runtime and end-to-end postflight passes.",
+      "legacyD1SourceIdentity": {
+        "databaseName": "luckread",
+        "databaseId": "2f80471e-3756-49f9-8db1-7707a433ad64",
+        "historicalWorkerBindings": {
+          "W01": "D1",
+          "W02": "D1_01"
+        },
+        "purpose": "Immutable historical source identity only; never reintroduced into Neon production Wrangler configs.",
+        "sourceEvidence": [
+          "Historical W01 D1-01 mapping recorded in docs/change-control/CC-MAPPING-0-AUTH-002-REMOTE-EVIDENCE-AUTOMATION-2026-09-20.md",
+          "Historical W02 D1-01 mapping recorded in docs/change-control/CC-MAPPING-0-AUTH-003-PHYSICAL-RUNTIME-TARGET-RECONCILIATION-2026-09-27.md"
+        ]
+      }
     },
     "D1-02": {
       "databaseName": "luckreadpro",
