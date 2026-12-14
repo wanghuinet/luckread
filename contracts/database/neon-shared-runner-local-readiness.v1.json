@@ -55,8 +55,8 @@
       "sharedPostflightRunId": 46159151653,
       "remoteApplyReady": false,
       "remoteApplyBlockers": [
-        "The PAY-007 lifecycle-event schema extension requires fresh isolated and cumulative disposable PostgreSQL 18.6 rehearsal plus exact source-pinned independent review; remote schema release remains separately gated.",
-        "Remote Neon DDL, business-data import and production cutover remain unauthorized."
+        "Remote Neon DDL, production cutover and business-data import remain unauthorized; the local PostgreSQL 18 rehearsal and independent review do not authorize remote schema changes.",
+        "Payment execution, tax filing, settlement transfer and creator payout remain outside this persistence feature and require separate explicit authorization."
       ],
       "remoteSchemaEvidence": {
         "status": "REMOTE_SCHEMA_ONLY_APPLIED",
