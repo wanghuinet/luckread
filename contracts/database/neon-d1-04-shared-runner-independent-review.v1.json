@@ -6,7 +6,7 @@
   "status": "LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "Independent read-only review of W07 D1-04 ownership and the twelve-entry migration chain, including PAY-007 immutable creator settlement statements and reconciliation records. Fresh cumulative PostgreSQL 18.6 evidence and exact source-pinned independent review are required; this is not remote apply approval.",
+    "description": "Independent read-only review of W07 D1-04 ownership and the twelve-entry migration chain, including PAY-007 immutable creator settlement statements and reconciliation records. Exact source pins, isolated and cumulative PostgreSQL 18.6 rehearsals have passed. Remote schema release remains separately gated and unauthorized.",
     "reviewedMainCommit": "3d08f094ad263fe03ff6e122a9bfef2ffe62ad09",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -87,7 +87,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "e5115958dfea2cb5d23e09b4602f50ade150f39e"
+        "gitBlobSha1": "5bcb48840782852e99a43e8ea4f25b17d5dd42cc"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
@@ -95,7 +95,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
-        "gitBlobSha1": "8ab8b50fcf4003a9a09729e715e5e3932cc69e1d"
+        "gitBlobSha1": "61c1f448fb72a6aef36a86de68698965bd589255"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
@@ -143,7 +143,7 @@
       },
       {
         "path": "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
-        "gitBlobSha1": "681a6b8c2dc5a3d265bec31caa587bc539314203"
+        "gitBlobSha1": "d91693ee43229c3a7b688b9fdd0615ea477a2b51"
       },
       {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
@@ -421,7 +421,7 @@
     "productionCutoverAuthorized": false
   },
   "remoteApplyBlockers": [
-    "The PAY-007 lifecycle-event schema extension requires fresh isolated and cumulative disposable PostgreSQL 18.6 rehearsal plus exact source-pinned independent review; remote schema release remains separately gated.",
-    "Remote Neon DDL, business-data import and production cutover remain unauthorized."
+    "Remote Neon DDL, production cutover and business-data import remain unauthorized; the local PostgreSQL 18 rehearsal and independent review do not authorize remote schema changes.",
+    "Payment execution, tax filing, settlement transfer and creator payout remain outside this persistence feature and require separate explicit authorization."
   ]
 }
