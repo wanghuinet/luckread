@@ -81,6 +81,12 @@ describe('PAY-007 immutable creator settlement records',()=>{
     })
     expect(f.calls[1]).toContain('INSERT INTO creator_settlement_reconciliations')
   })
+  it('rejects a MATCHED result without Allocation and Ledger evidence references',async()=>{ 
+    const f=fixture()
+    await expect(recordCreatorSettlementReconciliationPostgres(f.pool,{...reconciliation,allocationRefs:[],ledgerTransactionRefs:[]}))
+      .rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+    expect(f.calls).toEqual([])
+  })
   it('rejects a MATCHED result with differing amounts',async()=>{
     const f=fixture()
     await expect(recordCreatorSettlementReconciliationPostgres(f.pool,{...reconciliation,observedAmountMinor:'9249'}))
