@@ -232,7 +232,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
 
   const pins = review.review?.reviewedSourcePins
-  if (!Array.isArray(pins) || pins.length !== 69) fail('review must pin all W07 contracts, seven D1 sources, eleven PG artifacts, generators, tests, templates and supporting schema/runtime sources')
+  if (!Array.isArray(pins) || pins.length !== 70) fail('review must pin all W07 contracts, seven D1 sources, eleven PG artifacts, generators, tests, templates and supporting schema/runtime sources')
   const pinnedPaths = new Set()
   for (const pin of pins) {
     if (!pin || typeof pin.path !== 'string' || pinnedPaths.has(pin.path) ||
@@ -247,6 +247,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
   }
   for (const requiredPath of [
     paths.sharedRunner,paths.manifest,paths.accessBoundary,paths.wrangler,
+    'scripts/neon/shared-domain-schema-runner.test.mjs',
     ...contractPaths,...sourcePaths,...artifactPaths,...generatorPaths,...testPaths,...templatePaths,...merchantSellerSupportingPaths,...settlementSupportingPaths,
   ]) {
     if (!pinnedPaths.has(requiredPath)) fail('review does not pin required source: ' + requiredPath)
