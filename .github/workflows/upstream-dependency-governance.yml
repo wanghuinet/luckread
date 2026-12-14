@@ -1,0 +1,46 @@
+name: Upstream Dependency Governance
+
+on:
+  pull_request:
+    paths:
+      - '**/package.json'
+      - '**/pnpm-lock.yaml'
+      - '**/package-lock.json'
+      - '**/yarn.lock'
+      - '**/npm-shrinkwrap.json'
+      - 'contracts/dependencies/**'
+      - 'contracts/payload/upstream-product-immutability.v1.json'
+      - 'scripts/upstream-*-check.mjs'
+      - 'scripts/upstream-governance-check.mjs'
+      - '.github/workflows/upstream-dependency-governance.yml'
+  push:
+    branches: [main]
+    paths:
+      - '**/package.json'
+      - '**/pnpm-lock.yaml'
+      - '**/package-lock.json'
+      - '**/yarn.lock'
+      - '**/npm-shrinkwrap.json'
+      - 'contracts/dependencies/**'
+      - 'contracts/payload/upstream-product-immutability.v1.json'
+      - 'scripts/upstream-*-check.mjs'
+      - 'scripts/upstream-governance-check.mjs'
+      - '.github/workflows/upstream-dependency-governance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  upstream-dependency-governance:
+    name: upstream-dependency-governance
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate upstream dependency governance
+        run: npm run upstream:immutability:ci
