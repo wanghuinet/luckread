@@ -317,7 +317,7 @@
       }
     },
     {
-      "order": 510,
+      "order": 630,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-SUBSCRIPTION-LIFECYCLE-0002",
       "kind": "POSTGRESQL_SQL",
@@ -340,7 +340,7 @@
       }
     },
     {
-      "order": 520,
+      "order": 640,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-FLEXIBLE-OFFER-PRICING-0003",
       "kind": "POSTGRESQL_SQL",
@@ -363,7 +363,7 @@
       }
     },
     {
-      "order": 530,
+      "order": 650,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-FOUNDING-OFFER-RESERVATIONS-0004",
       "kind": "POSTGRESQL_SQL",
@@ -386,7 +386,7 @@
       }
     },
     {
-      "order": 540,
+      "order": 660,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-ENTITLEMENT-GRANTS-0005",
       "kind": "POSTGRESQL_SQL",
@@ -409,7 +409,7 @@
       }
     },
     {
-      "order": 550,
+      "order": 670,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-ENTITLEMENT-GRANT-PERIOD-REVISIONS-0006",
       "kind": "POSTGRESQL_SQL",
@@ -432,7 +432,7 @@
       }
     },
     {
-      "order": 560,
+      "order": 680,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-SUBSCRIPTION-EXPIRY-AUDIT-0007",
       "kind": "POSTGRESQL_SQL",
@@ -457,7 +457,7 @@
       }
     },
     {
-      "order": 570,
+      "order": 690,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-SINGLE-ARTICLE-OFFERS-0008",
       "kind": "POSTGRESQL_SQL",
@@ -480,7 +480,7 @@
       }
     },
     {
-      "order": 580,
+      "order": 700,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-TRIAL-CONSENT-SNAPSHOTS-0009",
       "kind": "POSTGRESQL_SQL",
@@ -504,7 +504,7 @@
       }
     },
     {
-      "order": 590,
+      "order": 710,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-COUPON-DEFINITIONS-RESERVATIONS-0010",
       "kind": "POSTGRESQL_SQL",
@@ -594,7 +594,7 @@
       }
     },
     {
-      "order": 630,
+      "order": 720,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-GROUP-SEAT-POOLS-0011",
       "kind": "POSTGRESQL_SQL",
@@ -619,7 +619,7 @@
       }
     },
     {
-      "order": 640,
+      "order": 730,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-GROUP-SEAT-TRANSFER-0012",
       "kind": "POSTGRESQL_SQL",
@@ -643,7 +643,7 @@
       }
     },
     {
-      "order": 645,
+      "order": 740,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-ARTICLE-OFFER-IP-AUTHORITY-SNAPSHOTS-0014",
       "kind": "POSTGRESQL_SQL",
@@ -667,7 +667,7 @@
       }
     },
     {
-      "order": 650,
+      "order": 750,
       "ownerWorker": "W08",
       "migrationId": "D1-01-W08-CREATOR-MCN-REPRESENTATION-0004",
       "kind": "POSTGRESQL_SQL",
@@ -690,7 +690,7 @@
       }
     },
     {
-      "order": 700,
+      "order": 760,
       "ownerWorker": "W01",
       "migrationId": "D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001",
       "kind": "POSTGRESQL_SQL",
@@ -726,5 +726,63 @@
     "reviewEvidenceRef": "contracts/database/neon-d1-01-remote-runner-review.v1.json",
     "lockExpression": "pg_advisory_xact_lock(hashtextextended('luckread:neon-schema-migration:' || current_database(), 0))",
     "remoteApplyReady": false
-  }
+  },
+  "historicalAppliedPrefix": [
+    {
+      "order": 100,
+      "migrationId": "D1-01-W01-PAYLOAD-BASELINE-20261107"
+    },
+    {
+      "order": 200,
+      "migrationId": "D1-01-W02-BETTER-AUTH-CORE-1.7.8"
+    },
+    {
+      "order": 210,
+      "migrationId": "D1-01-W02-0001_ROLE_ASSIGNMENTS"
+    },
+    {
+      "order": 220,
+      "migrationId": "D1-01-W02-0002_ROLE_AUTHORIZATION_VERSIONS"
+    },
+    {
+      "order": 230,
+      "migrationId": "D1-01-W02-0003_AUTH_003_CREDENTIALS"
+    },
+    {
+      "order": 240,
+      "migrationId": "D1-01-W02-0004_AUTH_013_PUBLICATION_JOURNAL"
+    },
+    {
+      "order": 250,
+      "migrationId": "D1-01-W02-0005_AUTH_015_LIFECYCLE_WINDOWS"
+    },
+    {
+      "order": 260,
+      "migrationId": "D1-01-W02-0006_AUTH_010_SESSION_REVOCATION_JOURNAL"
+    },
+    {
+      "order": 270,
+      "migrationId": "D1-01-W02-0007_AUTH_007_MFA_LIFECYCLE"
+    },
+    {
+      "order": 280,
+      "migrationId": "D1-01-W02-0008_AUTH_USERNAME_CHANGE_STATE"
+    },
+    {
+      "order": 290,
+      "migrationId": "D1-01-W02-0009_AUTH_007_MFA_PUBLICATION_JOURNAL"
+    },
+    {
+      "order": 300,
+      "migrationId": "D1-01-W02-0010_AUTH_007_MFA_OPERATION_RECEIPTS"
+    },
+    {
+      "order": 500,
+      "migrationId": "D1-01-W07-MEMBERSHIP-SCHEMA-0001"
+    },
+    {
+      "order": 600,
+      "migrationId": "D1-01-W08-CREATOR-AUTHORIZATION-0001"
+    }
+  ]
 }
