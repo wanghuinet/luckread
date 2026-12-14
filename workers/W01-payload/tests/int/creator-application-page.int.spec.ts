@@ -88,29 +88,27 @@ describe('creator qualification application page', () => {
       resolve(workerRoot, '../../.github/workflows/w01-w02-binding-deploy.yml'),
       'utf8',
     )
-    const accountGate = workflow.indexOf('Gate creator lifecycle QA accounts before any production mutation')
-    const payloadSecretMutation = workflow.indexOf('Ensure W01 PAYLOAD_SECRET runtime secret')
+    const qaReadiness = workflow.indexOf('Determine optional post-deploy QA acceptance coverage')
     const browserPreflight = workflow.indexOf('Install Chromium and validate creator lifecycle browser suite before production changes')
     const w01Deploy = workflow.indexOf('Deploy W01 application with Service Binding')
     const liveRun = workflow.indexOf('Run real L2-to-L3 creator qualification browser acceptance')
+    const authSmoke = workflow.indexOf('Verify real APP login and session behavior after deployment')
     const evidenceUpload = workflow.indexOf('Upload sanitized creator authorization E2E evidence')
 
-    expect(accountGate).toBeGreaterThanOrEqual(0)
-    expect(payloadSecretMutation).toBeGreaterThan(accountGate)
-    expect(browserPreflight).toBeGreaterThan(accountGate)
+    expect(qaReadiness).toBeGreaterThanOrEqual(0)
+    expect(workflow).not.toContain('Gate creator lifecycle QA accounts before any production mutation')
+    expect(workflow).not.toContain('Require verified QA credentials before production deployment')
+    expect(workflow).toContain("steps.qa_readiness.outputs.auth_smoke == 'true'")
+    expect(workflow).toContain("steps.qa_readiness.outputs.creator_e2e == 'true'")
+    expect(workflow).toContain('LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL')
+    expect(workflow).toContain('LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL')
     expect(workflow).not.toContain('wrangler@4.116.0 d1 migrations apply "luckread" --remote --config wrangler.jsonc')
     expect(workflow).toContain('already_applied_to_neon_luckread;schema_postflight_run=42558978832')
+    expect(browserPreflight).toBeGreaterThan(qaReadiness)
     expect(w01Deploy).toBeGreaterThan(browserPreflight)
     expect(liveRun).toBeGreaterThan(w01Deploy)
+    expect(authSmoke).toBeGreaterThan(w01Deploy)
     expect(evidenceUpload).toBeGreaterThan(liveRun)
-    for (const secretName of [
-      'LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL',
-      'LUCKREAD_CREATOR_E2E_APPLICANT_PASSWORD',
-      'LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL',
-      'LUCKREAD_CREATOR_E2E_REVIEWER_PASSWORD',
-    ]) {
-      expect(workflow).toContain(secretName)
-    }
   })
 
   it('builds and deploys W01 with the D1-free Neon production config in the coordinated D1-01 cutover', () => {

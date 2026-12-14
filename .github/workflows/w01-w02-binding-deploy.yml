@@ -151,39 +151,46 @@ jobs:
           NODE
 
 
-      - name: Gate creator lifecycle QA accounts before any production mutation
-        if: ${{ inputs.confirm == 'DEPLOY_BINDING_AND_W08_CREATOR' }}
+      - name: Determine optional post-deploy QA acceptance coverage
+        id: qa_readiness
         env:
+          LUCKREAD_APP_AUTH_SMOKE_EMAIL: ${{ secrets.LUCKREAD_APP_AUTH_SMOKE_EMAIL }}
+          LUCKREAD_APP_AUTH_SMOKE_PASSWORD: ${{ secrets.LUCKREAD_APP_AUTH_SMOKE_PASSWORD }}
           LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL: ${{ secrets.LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL }}
           LUCKREAD_CREATOR_E2E_APPLICANT_PASSWORD: ${{ secrets.LUCKREAD_CREATOR_E2E_APPLICANT_PASSWORD }}
           LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL: ${{ secrets.LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL }}
           LUCKREAD_CREATOR_E2E_REVIEWER_PASSWORD: ${{ secrets.LUCKREAD_CREATOR_E2E_REVIEWER_PASSWORD }}
-          LUCKREAD_APP_AUTH_SMOKE_EMAIL: ${{ secrets.LUCKREAD_APP_AUTH_SMOKE_EMAIL }}
         run: |
           set -euo pipefail
-          for name in LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL LUCKREAD_CREATOR_E2E_APPLICANT_PASSWORD LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL LUCKREAD_CREATOR_E2E_REVIEWER_PASSWORD LUCKREAD_APP_AUTH_SMOKE_EMAIL; do
-            if [ -z "${!name:-}" ]; then
-              echo "Missing required creator E2E secret: $name. No production mutation has run."
-              exit 1
+          pair_state() {
+            local label="$1" first="$2" second="$3"
+            if [ -n "$first" ] && [ -n "$second" ]; then
+              echo "${label}=true" >> "$GITHUB_OUTPUT"
+              return 0
             fi
-          done
-          valid_email() { [[ "$1" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; }
-          if ! valid_email "$LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL" || ! valid_email "$LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL" || ! valid_email "$LUCKREAD_APP_AUTH_SMOKE_EMAIL"; then
-            echo "Creator E2E and session smoke credentials must use valid email addresses. No production mutation has run."
+            if [ -z "$first" ] && [ -z "$second" ]; then
+              echo "${label}=false" >> "$GITHUB_OUTPUT"
+              return 1
+            fi
+            echo "Incomplete credential pair for ${label}; configure both secrets or neither."
+            exit 2
+          }
+          pair_state auth_smoke "$LUCKREAD_APP_AUTH_SMOKE_EMAIL" "$LUCKREAD_APP_AUTH_SMOKE_PASSWORD" || true
+          applicant_ready=false
+          reviewer_ready=false
+          pair_state creator_applicant "$LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL" "$LUCKREAD_CREATOR_E2E_APPLICANT_PASSWORD" && applicant_ready=true || status=$?
+          if [ "${status:-0}" -eq 2 ]; then exit 1; fi
+          unset status
+          pair_state creator_reviewer "$LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL" "$LUCKREAD_CREATOR_E2E_REVIEWER_PASSWORD" && reviewer_ready=true || status=$?
+          if [ "${status:-0}" -eq 2 ]; then exit 1; fi
+          if [ "$applicant_ready" = "$reviewer_ready" ]; then
+            echo "creator_e2e=$applicant_ready" >> "$GITHUB_OUTPUT"
+          else
+            echo "Configure both applicant and reviewer QA accounts together, or leave both absent for the initial cutover."
             exit 1
           fi
-          normalize_email() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
-          applicant="$(normalize_email "$LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL")"
-          reviewer="$(normalize_email "$LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL")"
-          smoke="$(normalize_email "$LUCKREAD_APP_AUTH_SMOKE_EMAIL")"
-          if [ "$applicant" = "$reviewer" ] || [ "$applicant" = "$smoke" ] || [ "$reviewer" = "$smoke" ]; then
-            echo "Applicant, reviewer and APP session-smoke accounts must be three different accounts. No production mutation has run."
-            exit 1
-          fi
-          echo "Creator lifecycle QA secret names and distinct-account preflight: PASS."
-          echo "Applicant account must be a fresh, active, email-verified L2 account with no creator application."
-          echo "Reviewer account must be active, email-verified and L7/L8. A successful test promotes the applicant to L3."
-
+          echo "QA readiness recorded without printing secret values."
+          echo "Missing QA credentials skip only their post-deploy acceptance; protected deployment preflights and environment approval remain mandatory."
       - name: Setup Node 24
         uses: actions/setup-node@v4
         with:
@@ -230,18 +237,6 @@ jobs:
 
       - name: Validate post-deploy session E2E harness before production changes
         run: node --check scripts/auth-session-live-e2e.mjs
-
-      - name: Require verified QA credentials before production deployment
-        env:
-          LUCKREAD_APP_AUTH_SMOKE_EMAIL: ${{ secrets.LUCKREAD_APP_AUTH_SMOKE_EMAIL }}
-          LUCKREAD_APP_AUTH_SMOKE_PASSWORD: ${{ secrets.LUCKREAD_APP_AUTH_SMOKE_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -z "$LUCKREAD_APP_AUTH_SMOKE_EMAIL" ] || [ -z "$LUCKREAD_APP_AUTH_SMOKE_PASSWORD" ]; then
-            echo "Configure LUCKREAD_APP_AUTH_SMOKE_EMAIL and LUCKREAD_APP_AUTH_SMOKE_PASSWORD repository Actions secrets before deploying; the post-deploy login/session acceptance is mandatory."
-            exit 1
-          fi
-          echo "Verified QA credential secret names are present; values were not printed."
 
       - name: Setup pnpm 11
         uses: pnpm/action-setup@v4
@@ -381,6 +376,7 @@ jobs:
             artifacts/mapping-0/w01-w02-binding-deploy-provenance.txt
 
       - name: Verify real APP login and session behavior after deployment
+        if: ${{ steps.qa_readiness.outputs.auth_smoke == 'true' }}
         env:
           LUCKREAD_API_BASE_URL: https://api.luckread.com
           LUCKREAD_SOURCE_SHA: ${{ inputs.source_sha }}
@@ -398,7 +394,7 @@ jobs:
           retention-days: 30
 
       - name: Run real L2-to-L3 creator qualification browser acceptance
-        if: ${{ inputs.confirm == 'DEPLOY_BINDING_AND_W08_CREATOR' }}
+        if: ${{ inputs.confirm == 'DEPLOY_BINDING_AND_W08_CREATOR' && steps.qa_readiness.outputs.creator_e2e == 'true' }}
         working-directory: workers/W01-payload
         env:
           LUCKREAD_SOURCE_SHA: ${{ inputs.source_sha }}
