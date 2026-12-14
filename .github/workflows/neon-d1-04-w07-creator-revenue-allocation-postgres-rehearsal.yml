@@ -76,7 +76,8 @@ jobs:
             0011_w07_d1_04_paid_article_market_admission.sql \
             0012_w07_d1_04_ledger_foundation.sql \
             0013_w07_wallet_holds_and_reversals.sql \
-            0014_w07_creator_revenue_allocations.sql \\\n            0015_w07_d1_04_creator_settlement_records.sql; do
+            0014_w07_creator_revenue_allocations.sql \
+            0015_w07_d1_04_creator_settlement_records.sql; do
             psql "$PGURL" -v ON_ERROR_STOP=1 --single-transaction \
               -f "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/$migration"
           done
