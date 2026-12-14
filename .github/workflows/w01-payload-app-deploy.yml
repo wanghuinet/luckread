@@ -66,10 +66,10 @@ jobs:
           {
             echo "### W01 production application deployment"
             echo
-            echo "- Source commit: `$source_sha`"
-            echo "- Target Worker: `luckread-w01-payload`"
-            echo "- Production route includes: `mp.luckread.com`"
-            echo "- Runtime database: Neon D1-01 (`luckread`)"
+            echo "- Source commit: $source_sha"
+            echo "- Target Worker: luckread-w01-payload"
+            echo "- Production route includes: mp.luckread.com"
+            echo "- Runtime database: Neon D1-01 (luckread)"
             echo "- Production database bindings: Neon Hyperdrive only (zero D1 bindings)"
             echo "- D1 migrations: not run"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -86,7 +86,7 @@ jobs:
         working-directory: workers/W01-payload
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Require imported business data and explicit Neon production cutover approval
+      - name: Require explicit empty-baseline Neon production cutover approval
         run: node scripts/neon/assert-production-cutover-authorized.mjs D1-01
 
       - name: Verify D1-free Neon production Worker config
@@ -103,6 +103,37 @@ jobs:
             throw new Error('W01 must bind the verified D1-01 Neon Hyperdrive resource')
           }
           console.log('W01_PRODUCTION_DATABASE=NEON_D1_01; PRODUCTION_D1_BINDINGS=NONE; HYPERDRIVE=VERIFIED')
+          NODE
+
+      - name: Verify applied Neon D1-01 shared schema and W01 owner postflight
+        working-directory: workers/W01-payload
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const bootstrap = JSON.parse(fs.readFileSync('../../contracts/database/neon-five-domain-schema-bootstrap.v1.json', 'utf8'))
+          const domain = (bootstrap.domains || []).find((item) => item.domainId === 'D1-01')
+          const owners = domain?.completedSchemaOwners || []
+          const expectedOwners = ['W01-Payload', 'W02-Better-Auth-and-custom-identity', 'W07-D1-01-subscriptions', 'W08-Creator']
+          if (domain?.databaseName !== 'luckread' || domain?.remoteSchemaApplied !== true ||
+              domain?.status !== 'D1_01_SCHEMA_ONLY_REMOTE_APPLIED_ALL_OWNER_POSTFLIGHT_PASSED') {
+            throw new Error('W01 deployment requires the already applied Neon D1-01 shared schema')
+          }
+          for (const owner of expectedOwners) if (!owners.includes(owner)) {
+            throw new Error('Neon D1-01 schema owner postflight is missing: ' + owner)
+          }
+          const postflight = domain?.remoteSchemaApplicationEvidence?.ownerPostflight
+          if (postflight?.W01?.status !== 'W01_PAYLOAD_NEON_SCHEMA_PASS') {
+            throw new Error('W01 Payload PostgreSQL schema postflight must already pass')
+          }
+          if (postflight?.W02?.status !== 'BETTER_AUTH_CORE_AND_ALL_CUSTOM_POSTFLIGHTS_PASS') {
+            throw new Error('W02 Better Auth PostgreSQL schema postflight must already pass')
+          }
+          const config = JSON.parse(fs.readFileSync('wrangler.neon.jsonc', 'utf8'))
+          if ((config.d1_databases || []).length !== 0 || config.vars?.PAYLOAD_DATABASE_DRIVER !== 'neon') {
+            throw new Error('W01 runtime config must be Neon-only before deployment')
+          }
+          console.log('W01_NEON_D1_01_SCHEMA_EVIDENCE=PASS; ALL_OWNER_POSTFLIGHTS=PASS')
           NODE
 
       - name: Typecheck W01

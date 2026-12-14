@@ -59,7 +59,7 @@ jobs:
       - name: Install W02 runtime dependencies
         working-directory: workers/W02-identity
         run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Require imported business data and explicit Neon production cutover approval
+      - name: Require explicit empty-baseline Neon production cutover approval
         run: node scripts/neon/assert-production-cutover-authorized.mjs D1-01
 
       - name: Verify Better Auth 1.7.8 package and runtime import
@@ -127,7 +127,7 @@ jobs:
           for (const owner of expectedOwners) if (!owners.includes(owner)) {
             throw new Error('Neon D1-01 schema owner postflight is missing: ' + owner)
           }
-          if (domain?.ownerPostflight?.W02?.status !== 'BETTER_AUTH_CORE_AND_ALL_CUSTOM_POSTFLIGHTS_PASS') {
+          if (domain?.remoteSchemaApplicationEvidence?.ownerPostflight?.W02?.status !== 'BETTER_AUTH_CORE_AND_ALL_CUSTOM_POSTFLIGHTS_PASS') {
             throw new Error('W02 Better Auth and custom PostgreSQL schema postflight must already pass')
           }
           const config = JSON.parse(fs.readFileSync('wrangler.neon.jsonc', 'utf8'))
