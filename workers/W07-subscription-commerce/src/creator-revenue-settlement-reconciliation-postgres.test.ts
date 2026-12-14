@@ -72,7 +72,7 @@ describe('PAY-007 creator allocation statement and ledger reconciliation',()=>{
     expect(result.statement.ledgerAssociations[0]?.status).toBe('MISSING_ACCOUNT')
     expect(result.statement.reconciliationStatus).toBe('RECONCILIATION_REQUIRED')
     expect(f.calls[0]).toBe('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
-    expect(f.calls.some(sql=>/^(INSERT|UPDATE|DELETE)\\s/i.test(sql))).toBe(false)
+    expect(f.calls.some(sql=>/^(INSERT|UPDATE|DELETE)\s/i.test(sql))).toBe(false)
     expect(f.calls.at(-1)).toBe('COMMIT')
   })
 
