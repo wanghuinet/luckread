@@ -104,4 +104,31 @@ describe('PAY-007 creator allocation statement and ledger reconciliation',()=>{
       .rejects.toThrow('CREATOR_ALLOCATION_STATEMENT_CONSERVATION_FAILED')
     expect(f.calls.at(-1)).toBe('ROLLBACK')
   })
+
+  it('reports a posted ledger amount mismatch without coercing it into a settled state',async()=>{
+    const f=fixture({associations:[{
+      beneficiary_id:'creator_001',currency:'USD',allocation_amount_minor:'850',account_id:'acct_creator_001',
+      account_status:'ACTIVE',ledger_net_amount_minor:'849',ledger_transaction_ids:['ltx_001'],
+    }]})
+    const result=await getCreatorAllocationStatementPostgres(f.pool,'alloc_001')
+    expect(result.outcome).toBe('FOUND')
+    if(result.outcome!=='FOUND') throw new Error('expected statement')
+    expect(result.statement.ledgerAssociations[0]?.status).toBe('AMOUNT_MISMATCH')
+    expect(result.statement.reconciliationStatus).toBe('RECONCILIATION_REQUIRED')
+    expect(result.statement.financialStatus).toBe('NOT_SETTLED')
+    expect(f.calls.some(sql=>sql.includes('e.source_type=$2 AND e.source_id=$3'))).toBe(true)
+  })
+
+  it('distinguishes an existing creator payable account with no posted ledger facts',async()=>{
+    const f=fixture({associations:[{
+      beneficiary_id:'creator_001',currency:'USD',allocation_amount_minor:'850',account_id:'acct_creator_001',
+      account_status:'ACTIVE',ledger_net_amount_minor:'0',ledger_transaction_ids:[],
+    }]})
+    const result=await getCreatorAllocationStatementPostgres(f.pool,'alloc_001')
+    expect(result.outcome).toBe('FOUND')
+    if(result.outcome!=='FOUND') throw new Error('expected statement')
+    expect(result.statement.ledgerAssociations[0]?.status).toBe('NOT_POSTED')
+    expect(result.statement.reconciliationStatus).toBe('RECONCILIATION_REQUIRED')
+  })
+
 })
