@@ -1,0 +1,82 @@
+{
+  "version": "1.0.0",
+  "status": "BASELINE_RECORDED",
+  "policy": "Do not upgrade a runtime family independently until its compatibility row has green build, typecheck, tests and deployment rehearsal.",
+  "runtimes": [
+    {
+      "id": "root-web",
+      "manifest": "package.json",
+      "node": ">=24",
+      "typescript": "5.9.3",
+      "payload": "3.90.2",
+      "next": "16.3.3",
+      "react": "19.2.6",
+      "validation": [
+        "install",
+        "typecheck",
+        "unit",
+        "Payload build",
+        "Worker integration"
+      ]
+    },
+    {
+      "id": "W01-payload",
+      "manifest": "workers/W01-payload/package.json",
+      "node": ">=24.15.0",
+      "pnpm": "^9 || ^10 || ^11",
+      "typescript": "5.7.3",
+      "payload": "3.90.2",
+      "next": "16.3.3",
+      "react": "19.2.6",
+      "wrangler": "~4.116.0",
+      "validation": [
+        "isolated install",
+        "typecheck",
+        "Payload schema generation/check",
+        "Vitest",
+        "Playwright",
+        "OpenNext preview"
+      ]
+    },
+    {
+      "id": "W02-identity",
+      "manifest": "workers/W02-identity/package.json",
+      "node": ">=24",
+      "betterAuth": "1.7.8",
+      "pg": "8.20.0",
+      "validation": [
+        "isolated install",
+        "Better Auth schema check",
+        "identity unit tests",
+        "Neon disposable-branch runtime rehearsal"
+      ]
+    },
+    {
+      "id": "app-native",
+      "manifest": "app/package.json",
+      "runtime": "Bun + Expo",
+      "expo": "~58.1.1",
+      "reactNative": "0.88.1",
+      "react": "19.3.0",
+      "typescript": "~6.0.3",
+      "nativeTypescript": "7.0.2",
+      "hyperswitch": "1.3.6",
+      "validation": [
+        "Bun install",
+        "Expo install --check",
+        "TS 6 typecheck",
+        "TS native typecheck",
+        "Android native build",
+        "iOS native build",
+        "payment sandbox smoke test",
+        "OTA/runtime compatibility test"
+      ]
+    }
+  ],
+  "notes": [
+    "Values are the repository baseline observed on 2026-12-14, not a declaration that these versions are the latest upstream releases.",
+    "Independent runtimes may retain different Node, TypeScript and React versions where required by their build targets.",
+    "Do not upgrade Payload 3.x to 4.x in the same change as a security/minor update; perform a separate migration rehearsal.",
+    "Do not modify Payload CMS or Better Auth core source."
+  ]
+}
