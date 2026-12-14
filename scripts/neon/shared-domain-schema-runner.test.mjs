@@ -130,6 +130,13 @@ test('D1-04 combines seven admitted source migrations and five native W07 schema
   assert.equal(plan.entries[10].effects.triggerOperations.length, 5)
   assert.equal(plan.entries[10].effects.functions.length, 2)
   assert.deepEqual(plan.entries[10].effects.references, ['creator_revenue_allocations','creator_revenue_allocations','creator_revenue_allocations'])
+  assert.equal(plan.entries[11].entry.migrationId, 'd1-04-w07-creator-settlement-records-v1')
+  assert.equal(plan.entries[11].entry.order, 1300)
+  assert.deepEqual(plan.entries[11].effects.tables, ['creator_settlement_statements','creator_settlement_reconciliations'])
+  assert.equal(plan.entries[11].effects.indexes.length, 4)
+  assert.equal(plan.entries[11].effects.triggerOperations.length, 3)
+  assert.equal(plan.entries[11].effects.functions.length, 2)
+  assert.deepEqual(plan.entries[11].effects.references, ['creator_settlement_statements'])
   assert.equal(shape.sourceMigrationCount, 7)
   const missingNativeSources = structuredClone(manifest)
   missingNativeSources.entries[6].sourceContracts = []
@@ -197,6 +204,19 @@ test('shared schema executor refuses a pending paid-article market admission fun
     if (relativePath !== 'contracts/database/neon-d1-04-w07-paid-article-market-admission-schema.v1.json') return readSourceWithPendingAdmissionFixture(relativePath)
     const contract = JSON.parse(readSource(relativePath))
     contract.status = 'W07_PAID_ARTICLE_MARKET_ADMISSION_POSTGRES18_REHEARSAL_PENDING'
+    return JSON.stringify(contract)
+  }
+  assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
+    /source schema contract does not record a completed local rehearsal/)
+})
+
+
+test('shared schema executor refuses a pending creator settlement records rehearsal contract', () => {
+  const manifest = loadManifest('D1-04')
+  const readPendingContract = (relativePath) => {
+    if (relativePath !== 'contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json') return readSource(relativePath)
+    const contract = JSON.parse(readSource(relativePath))
+    contract.status = 'W07_CREATOR_SETTLEMENT_RECORDS_POSTGRES18_REHEARSAL_PENDING'
     return JSON.stringify(contract)
   }
   assert.throws(() => buildDomainPlan(manifest, { readSource: readPendingContract, readBytes }),
