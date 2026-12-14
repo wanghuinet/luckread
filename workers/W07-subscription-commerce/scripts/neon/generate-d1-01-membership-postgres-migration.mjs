@@ -62,7 +62,7 @@ const expectedAdditionalTables = [
 ]
 if (JSON.stringify((persistence.additionalTables ?? []).map((table) => table.name).sort()) !==
     JSON.stringify(expectedAdditionalTables.sort())) {
-  fail('upgrade-attempt and scheduled-plan-change tables must both remain in scope')
+  fail('the three contracted W07 additional tables must remain in scope')
 }
 if (bootstrap.authorization?.productionCutoverAuthorized !== false ||
     bootstrap.authorization?.businessDataImportAuthorized !== false ||
@@ -185,7 +185,7 @@ for (const column of renewalCycleTable.columns) {
 for (const index of renewalCycleTable.indexes) {
   if (!renewalSql.includes(index.name)) fail('renewal-cycle migration is missing contract index: ' + index.name)
 }
-if (/PRAGMA|AUTOINCREMENT|strftime|julianday|RAISE\\s*\\(\\s*ABORT|GLOB/i.test(renewalSql)) {
+if (/PRAGMA|AUTOINCREMENT|strftime|julianday|RAISE\s*\(\s*ABORT|GLOB/i.test(renewalSql)) {
   fail('renewal-cycle PostgreSQL SQL contains SQLite-only syntax')
 }
 
@@ -205,6 +205,6 @@ const renewalHeader = [
   '-- See scripts/neon/templates/w07-renewal-cycle-applications-postgres.sql for the checked incremental migration.',
   '-- Source of truth is the W07 Subscription persistence contract and renewal outcome store.',
   '',
-].join('\\n')
-writeFileSync(renewalOutputPath, renewalHeader + '\\n' + renewalSql)
+].join('\n')
+writeFileSync(renewalOutputPath, renewalHeader + '\n' + renewalSql)
 console.log('W07_D1_01_MEMBERSHIP_AND_RENEWAL_CYCLE_POSTGRES_MIGRATION_GENERATION_PASS')
