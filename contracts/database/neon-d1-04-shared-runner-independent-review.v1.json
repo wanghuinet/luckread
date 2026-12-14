@@ -3,10 +3,10 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-04-shared-runner-independent-review.v1.json",
   "title": "LuckRead D1-04 Shared Schema Runner Independent Review",
   "version": "1.0.0",
-  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PENDING_CREATOR_REVENUE_REHEARSAL_REMOTE_APPLY_BLOCKED",
+  "status": "LOCAL_SHARED_SCHEMA_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
   "review": {
     "reviewKind": "AUTOMATED_INDEPENDENT_READ_ONLY_CODE_PATH_REVIEW",
-    "description": "Independent read-only review of W07 D1-04 ownership and the eleven-entry migration chain. PAY-007 now includes an append-only lifecycle-event table for source-level REVOKED and atomic REBUILT events; fresh isolated and cumulative PostgreSQL 18.6 rehearsal plus source-pin refresh are pending. This is not remote apply approval.",
+    "description": "Independent read-only review of W07 D1-04 ownership and the twelve-entry migration chain, including PAY-007 immutable creator settlement statements and reconciliation records. Exact source pins, isolated and cumulative PostgreSQL 18.6 rehearsals have passed. Remote schema release remains separately gated and unauthorized.",
     "reviewedMainCommit": "3d08f094ad263fe03ff6e122a9bfef2ffe62ad09",
     "sharedExecutorPullRequest": 1660,
     "sharedExecutorHeadCommit": "5e8bfaf7bd26fe8669c08de1e062d998c4f4c6de",
@@ -87,11 +87,15 @@
       },
       {
         "path": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "7c75ff25ac58b6f39878bdff10308f45da62beaf"
+        "gitBlobSha1": "5bcb48840782852e99a43e8ea4f25b17d5dd42cc"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json",
         "gitBlobSha1": "9fe311eeaa3e2b153bfc63e8f7c3cea8c0250d06"
+      },
+      {
+        "path": "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+        "gitBlobSha1": "92dfe057a5027e5ecff7b3772f97a614841eebbb"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
@@ -134,6 +138,14 @@
         "gitBlobSha1": "7aab52dbcb81f9e1eeb8c328df87920cb1818caf"
       },
       {
+        "path": "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+        "gitBlobSha1": "9029d79c6b2721d52f7a1a3832822ef578301488"
+      },
+      {
+        "path": "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+        "gitBlobSha1": "d91693ee43229c3a7b688b9fdd0615ea477a2b51"
+      },
+      {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
         "gitBlobSha1": "fb269371ba3f3d6952f019b7b6c47ad1315e0c7d"
       },
@@ -155,11 +167,15 @@
       },
       {
         "path": "scripts/neon/review-d1-04-shared-runner-independent.mjs",
-        "gitBlobSha1": "206c5e6fd6991ad6fdbc9363a2ed9270fb395ea8"
+        "gitBlobSha1": "054cbfc7e9142e6a898d2b4df384f8c778a7dc52"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "b3bfd89e3aa92f27ea201563b5b137086c1c3a2c"
+        "gitBlobSha1": "bb9263bd9a672f0b6d19960f466ae35dc5f49e20"
+      },
+      {
+        "path": "scripts/neon/shared-domain-schema-runner.test.mjs",
+        "gitBlobSha1": "790e2f55cf5f094d999e556efa5980b40fa68261"
       },
       {
         "path": "workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql",
@@ -262,12 +278,28 @@
         "gitBlobSha1": "0b9edf5d1cabd6b84e065f30c98b6fcb17a94949"
       },
       {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql",
+        "gitBlobSha1": "76eea123ed34b54f79e449ac22e4e42a9474e205"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-runtime.ts",
+        "gitBlobSha1": "6215248ccf82d95e7f0140a612f286aa0ec110fc"
+      },
+      {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-merchant-seller-postgres-schema.sql",
         "gitBlobSha1": "a545037682fa38e14b1b38ed0d57c4bf1338150c"
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-single-article-order-line-type.sql",
         "gitBlobSha1": "025f2966166fe8983630aa37999439bc9a771dee"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/creator-settlement-records-postgres.test.ts",
+        "gitBlobSha1": "93a23edf25a64f93ab27769590ac63b49090a114"
+      },
+      {
+        "path": "workers/W07-subscription-commerce/src/creator-settlement-records-postgres.ts",
+        "gitBlobSha1": "e24746d78336646bae8eb609e9e8bf41f8617639"
       },
       {
         "path": "workers/W07-subscription-commerce/src/merchant-market-admission-postgres.test.ts",
@@ -322,6 +354,10 @@
         "gitBlobSha1": "124a8a70357db5b44e1bb69c13a9d9b50f5bd178"
       },
       {
+        "path": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql",
+        "gitBlobSha1": "e31b10034cc880b88e555249bd667137d8a6679b"
+      },
+      {
         "path": "workers/W07-subscription-commerce/wrangler.jsonc",
         "gitBlobSha1": "758baa37ae4b9c36b82ef06400cdb346c01bfcea"
       }
@@ -347,15 +383,19 @@
     },
     "localReviewEvidence": {
       "status": "D1_04_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS",
-      "workflowRunId": 47358572664,
-      "jobId": 145136122865,
-      "artifactId": 15853369028,
-      "reviewedCommit": "55ca8e53535e63fa60079ebfd5200cd64dae0b1f",
-      "localPostgres18SchemaRehearsalRunId": 47358572850,
+      "workflowRunId": 49267526316,
+      "jobId": 151577027708,
+      "artifactId": 16740604419,
+      "artifactSha256": "sha256:96f42c7a828184ad13e8f55800d48aae0beff6201d6a15e9753a699746def925",
+      "reviewedCommit": "007a30c64d986f59f90b0c18d782b012a71073cb",
+      "reviewedSources": 70,
+      "ledgerMigrations": 12,
+      "sourceMigrations": 7,
+      "localPostgres18SchemaRehearsalRunId": 49267184173,
       "remoteNeonTouched": false,
       "remoteApplyReady": false
     },
-    "pendingSchemaMigrationId": "d1-04-w07-creator-revenue-allocations-v1"
+    "pendingSchemaMigrationId": "d1-04-w07-creator-settlement-records-v1"
   },
   "reviewChecks": [
     "D1-04 is W07-only under the canonical Worker-to-D1 access boundary and retains the exact physical UUID.",
@@ -385,7 +425,7 @@
     "productionCutoverAuthorized": false
   },
   "remoteApplyBlockers": [
-    "The PAY-007 lifecycle-event schema extension requires fresh isolated and cumulative disposable PostgreSQL 18.6 rehearsal plus exact source-pinned independent review; remote schema release remains separately gated.",
-    "Remote Neon DDL, business-data import and production cutover remain unauthorized."
+    "Remote Neon DDL, production cutover and business-data import remain unauthorized; the local PostgreSQL 18 rehearsal and independent review do not authorize remote schema changes.",
+    "Payment execution, tax filing, settlement transfer and creator payout remain outside this persistence feature and require separate explicit authorization."
   ]
 }

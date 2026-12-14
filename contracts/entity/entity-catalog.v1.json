@@ -378,6 +378,36 @@
         "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-postgres-schema.sql",
         "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-runtime.ts"
       ]
+    },
+    {
+      "entityId": "ENT-CREATOR-SETTLEMENT-STATEMENT",
+      "name": "CreatorSettlementStatement",
+      "domainId": "D1-04",
+      "classification": "FINANCIAL",
+      "status": "PROPOSED",
+      "implementationRef": "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql",
+        "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md"
+      ]
+    },
+    {
+      "entityId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION",
+      "name": "CreatorSettlementReconciliation",
+      "domainId": "D1-04",
+      "classification": "FINANCIAL",
+      "status": "PROPOSED",
+      "implementationRef": "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+        "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+        "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql",
+        "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md"
+      ]
     }
   ],
   "rules": {

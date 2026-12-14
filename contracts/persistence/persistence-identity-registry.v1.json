@@ -29,6 +29,15 @@
       "owner": "W07",
       "scope": "PAY-007 immutable creator revenue allocation snapshots and beneficiary/retained lines only; no ledger posting or payout",
       "status": "DRAFT"
+    },
+    {
+      "persistenceId": "PERSISTENCE-PAY-007-D1-04-CREATOR-SETTLEMENT",
+      "resourceType": "PERSISTENCE",
+      "authority": "D1-04 existing Neon finance database",
+      "canonicalContractRef": "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+      "owner": "W07",
+      "scope": "PAY-007 immutable creator settlement statement snapshots and immutable reconciliation records; no Ledger posting, payout or settlement transfer",
+      "status": "DRAFT"
     }
   ]
 }

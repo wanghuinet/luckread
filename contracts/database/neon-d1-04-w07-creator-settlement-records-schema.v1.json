@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+  "title": "LuckRead D1-04 W07 PAY-007 Creator Settlement Records PostgreSQL Schema Slice",
+  "version": "1.0.0",
+  "status": "W07_CREATOR_SETTLEMENT_RECORDS_LOCAL_AND_CUMULATIVE_POSTGRES18_REHEARSAL_PASSED_SHARED_RUNNER_ADMITTED_REMOTE_APPLY_BLOCKED",
+  "target": {
+    "domainId": "D1-04",
+    "databaseName": "luckread_finance",
+    "postgresMajor": 18,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false,
+    "remoteSchemaApplied": false,
+    "cloudflareD1DatabaseUuid": "9bfb89a5-fbb5-45b1-a2ee-eab674b0d736"
+  },
+  "primaryOwner": {
+    "worker": "W07",
+    "feature": "PAY-007",
+    "entities": [
+      "ENT-CREATOR-SETTLEMENT-STATEMENT",
+      "ENT-CREATOR-SETTLEMENT-RECONCILIATION"
+    ],
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+  },
+  "scope": {
+    "includedTables": [
+      "creator_settlement_statements",
+      "creator_settlement_reconciliations"
+    ],
+    "tableCount": 2,
+    "migrationKind": "NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION",
+    "description": "Persist immutable commercial statement snapshots and immutable reconciliation outcomes; no ledger posting or settlement transfer."
+  },
+  "invariants": [
+    "No cross-domain foreign keys; no distributed transaction.",
+    "No floating-point monetary values; BIGINT/NUMERIC integer minor units only.",
+    "Statement and reconciliation records are append-only and immutable.",
+    "Idempotency keys are unique; changed request hashes conflict.",
+    "Statement amount components and provenance are captured without inventing tax, FX or calculation rules.",
+    "Reconciliation result is limited to MATCHED, VARIANCE, REVIEW_REQUIRED or BLOCKED.",
+    "No Ledger writes, payment, payout, tax filing, settlement transfer or production schema apply.",
+    "No statement or reconciliation record implies SETTLED or PAID."
+  ],
+  "sourceContracts": [
+    "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md",
+    "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md",
+    "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+    "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json"
+  ],
+  "verification": {
+    "postgresImage": "postgres:18.6",
+    "postgresMajor": 18,
+    "workflowRunId": 49267183786,
+    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49267183786",
+    "verifiedHeadSha": "7d074d35d0a48b43a447ed219ea1b38805bb97d2",
+    "schemaVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql",
+    "runtimeVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-runtime.ts",
+    "remoteSchemaApplied": false,
+    "productionCutoverAuthorized": false,
+    "result": "LOCAL_POSTGRES18_SCHEMA_AND_RUNTIME_REHEARSAL_PASSED_SHARED_RUNNER_ADMITTED_REMOTE_APPLY_BLOCKED",
+    "localRehearsalEvidence": {
+      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 49267183786,
+      "verifiedHeadSha": "7d074d35d0a48b43a447ed219ea1b38805bb97d2",
+      "assertions": [
+        "migration chain applies cleanly",
+        "immutable statement and reconciliation constraints enforced",
+        "W07 statement create and exact idempotent replay",
+        "changed payload under same idempotency key conflicts",
+        "reconciliation create and exact idempotent replay",
+        "statement-version foreign key enforced",
+        "database-level MATCHED amount, reference and variance invariants enforced",
+        "database-level reconciliation currency and expected amount guards enforced"
+      ],
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    },
+    "sharedRunnerAdmission": "LOCAL_SHARED_RUNNER_INDEPENDENT_REVIEW_PASSED_REMOTE_APPLY_BLOCKED",
+    "cumulativeLocalRehearsalEvidence": {
+      "status": "CUMULATIVE_D1_04_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 49267184173,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49267184173",
+      "verifiedHeadSha": "7d074d35d0a48b43a447ed219ea1b38805bb97d2",
+      "artifactId": 16741586032,
+      "artifactZipSha256": "sha256:55597b353bab289aa683187d88766a8a7cad828973dead9cc51799e2119395cb",
+      "catalog": {
+        "tables": 29,
+        "explicitIndexes": 54,
+        "constraintIndexes": 52,
+        "triggers": 112,
+        "triggerFunctions": 13,
+        "foreignKeys": 4,
+        "businessRows": 0
+      },
+      "fixtureRowsAfterRollback": 0,
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    }
+  },
+  "schema": {
+    "tables": {
+      "creator_settlement_statements": {},
+      "creator_settlement_reconciliations": {}
+    }
+  },
+  "safety": {
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  }
+}

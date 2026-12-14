@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+  "title": "LuckRead PAY-007 Creator Settlement Statement and Reconciliation D1-04 Persistence Contract",
+  "version": "1.0.0",
+  "status": "LOCAL_POSTGRES18_SHARED_RUNNER_ADMITTED_REMOTE_APPLY_BLOCKED",
+  "featureIds": [
+    "PAY-007"
+  ],
+  "entityIds": [
+    "ENT-CREATOR-SETTLEMENT-STATEMENT",
+    "ENT-CREATOR-SETTLEMENT-RECONCILIATION"
+  ],
+  "entityFieldContract": "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+  "authoritativeDomain": "D1-04",
+  "primaryWorker": "W07",
+  "persistenceId": "PERSISTENCE-PAY-007-D1-04-CREATOR-SETTLEMENT",
+  "physicalResource": {
+    "database": "luckread_finance",
+    "target": "Neon PostgreSQL 18",
+    "migrationDirectory": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04",
+    "migrationFile": "0015_w07_d1_04_creator_settlement_records.sql",
+    "migrationId": "d1-04-w07-creator-settlement-records-v1",
+    "order": 1300,
+    "remoteApplied": false,
+    "sharedRunnerAdmission": "PENDING_INDEPENDENT_D1_04_REVIEW"
+  },
+  "tables": {
+    "creator_settlement_statements": "Immutable versioned commercial settlement statement snapshots; not ledger entries or payment/payout records.",
+    "creator_settlement_reconciliations": "Immutable reconciliation outcomes linking one exact statement version to Allocation and Ledger references."
+  },
+  "invariants": [
+    "No cross-domain foreign keys; no distributed transaction.",
+    "No floating-point monetary values; BIGINT/NUMERIC integer minor units only.",
+    "Statement and reconciliation records are append-only and immutable.",
+    "Idempotency keys are unique; changed request hashes conflict.",
+    "Statement amount components and provenance are captured without inventing tax, FX or calculation rules.",
+    "Reconciliation result is limited to MATCHED, VARIANCE, REVIEW_REQUIRED or BLOCKED.",
+    "No Ledger writes, payment, payout, tax filing, settlement transfer or production schema apply.",
+    "No statement or reconciliation record implies SETTLED or PAID.",
+    "Statement identity is unique by the composite key (statementId, statementVersion); statementId alone may have multiple immutable versions."
+  ],
+  "promotionRule": "Local PostgreSQL 18.6 isolated and cumulative rehearsal, append-only/idempotency/reconciliation tests, W07 runtime tests and exact source-pinned D1-04 shared-runner independent review have passed. This is local schema admission only; remote Neon DDL, business-data import, production cutover, Ledger posting, payment execution, tax filing, settlement transfer and creator payout remain unauthorized.",
+  "runtimeOperations": [],
+  "safety": {
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  }
+}

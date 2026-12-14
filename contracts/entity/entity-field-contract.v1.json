@@ -6067,6 +6067,799 @@
         "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0014_w07_creator_revenue_allocations.sql",
         "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
       ]
+    },
+    {
+      "entityId": "ENT-CREATOR-SETTLEMENT-STATEMENT",
+      "status": "PROPOSED",
+      "fieldContractRef": "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+      "fields": [
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-STATEMENT-ID",
+          "name": "statementId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_IDENTIFIER",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-STATEMENT-VERSION",
+          "name": "statementVersion",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "VERSION_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-LICENSE-ID",
+          "name": "licenseId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-PERIOD-START",
+          "name": "periodStart",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "PERIOD_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-PERIOD-END",
+          "name": "periodEnd",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "PERIOD_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-REPORTING-PERIOD",
+          "name": "reportingPeriod",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "PERIOD_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-REPORT-REFS",
+          "name": "reportRefs",
+          "type": "jsonb",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_PROVENANCE",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-CALCULATION-REFS",
+          "name": "calculationRefs",
+          "type": "jsonb",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_PROVENANCE",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-ALLOCATION-REFS",
+          "name": "allocationRefs",
+          "type": "jsonb",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_PROVENANCE",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-CURRENCY",
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "CURRENCY",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-GROSS-AMOUNT-MINOR",
+          "name": "grossAmountMinor",
+          "type": "integer_minor",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-ROYALTY-AMOUNT-MINOR",
+          "name": "royaltyAmountMinor",
+          "type": "integer_minor",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-COMMISSION-AMOUNT-MINOR",
+          "name": "commissionAmountMinor",
+          "type": "integer_minor",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-SERVICE-FEE-AMOUNT-MINOR",
+          "name": "serviceFeeAmountMinor",
+          "type": "integer_minor",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-TAX-REFERENCE",
+          "name": "taxReference",
+          "type": "jsonb",
+          "nullable": true,
+          "required": false,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "TAX_REFERENCE",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-ADJUSTMENT-AMOUNT-MINOR",
+          "name": "adjustmentAmountMinor",
+          "type": "integer_minor",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-NET-AMOUNT-MINOR",
+          "name": "netAmountMinor",
+          "type": "integer_minor",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-COMPONENTS-SNAPSHOT",
+          "name": "componentsSnapshot",
+          "type": "jsonb",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_SNAPSHOT",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-AGREEMENT-VERSION",
+          "name": "agreementVersion",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "VERSION_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-LICENSE-VERSION",
+          "name": "licenseVersion",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "VERSION_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-PRICING-VERSION",
+          "name": "pricingVersion",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "VERSION_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-CALCULATION-VERSION",
+          "name": "calculationVersion",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "VERSION_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-IDEMPOTENCY-KEY",
+          "name": "idempotencyKey",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "IDEMPOTENCY",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-REQUEST-HASH",
+          "name": "requestHash",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "INTEGRITY",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-CALCULATED-AT",
+          "name": "calculatedAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "AUDIT_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-STATEMENT-F-CREATED-AT",
+          "name": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "AUDIT_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        }
+      ]
+    },
+    {
+      "entityId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION",
+      "status": "PROPOSED",
+      "fieldContractRef": "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+      "fields": [
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-RECONCILIATION-ID",
+          "name": "reconciliationId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_IDENTIFIER",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-STATEMENT-ID",
+          "name": "statementId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_RELATION",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-STATEMENT-VERSION",
+          "name": "statementVersion",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "VERSION_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-ALLOCATION-REFS",
+          "name": "allocationRefs",
+          "type": "jsonb",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_PROVENANCE",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-LEDGER-TRANSACTION-REFS",
+          "name": "ledgerTransactionRefs",
+          "type": "jsonb",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_PROVENANCE",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-RESULT",
+          "name": "result",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "RECONCILIATION_STATE",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-VARIANCES",
+          "name": "variances",
+          "type": "jsonb",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "RECONCILIATION_EVIDENCE",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-EXPECTED-AMOUNT-MINOR",
+          "name": "expectedAmountMinor",
+          "type": "integer_minor",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-OBSERVED-AMOUNT-MINOR",
+          "name": "observedAmountMinor",
+          "type": "integer_minor",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "FINANCIAL_AMOUNT",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-CURRENCY",
+          "name": "currency",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "CURRENCY",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-ALGORITHM-VERSION",
+          "name": "algorithmVersion",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "VERSION_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-IDEMPOTENCY-KEY",
+          "name": "idempotencyKey",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "IDEMPOTENCY",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-REQUEST-HASH",
+          "name": "requestHash",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "INTEGRITY",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-RECONCILED-AT",
+          "name": "reconciledAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "AUDIT_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-CREATOR-SETTLEMENT-RECONCILIATION-F-CREATED-AT",
+          "name": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "AUDIT_METADATA",
+          "apiExposure": "NONE",
+          "status": "PROPOSED",
+          "evidenceRefs": [
+            "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+            "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json",
+            "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+            "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+          ]
+        }
+      ]
     }
   ],
   "rules": {

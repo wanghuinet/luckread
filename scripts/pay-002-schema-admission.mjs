@@ -98,11 +98,11 @@ export function validatePay002D104SchemaEvidence({
   }
 
   const currentManifestExpected = {
-    tables: 27, explicitIndexes: 50, constraintIndexes: 48, triggers: 109,
-    triggerFunctions: 11, foreignKeys: 3, businessRows: 0, controlSeedRows: 1,
+    tables: 29, explicitIndexes: 54, constraintIndexes: 52, triggers: 112,
+    triggerFunctions: 13, foreignKeys: 4, businessRows: 0, controlSeedRows: 1,
   }
   for (const [key, value] of Object.entries(currentManifestExpected)) {
-    if (!isCount(expected[key], value)) fail('current eleven-entry D1-04 manifest catalog mismatch for ' + key)
+    if (!isCount(expected[key], value)) fail('current twelve-entry D1-04 manifest catalog mismatch for ' + key)
   }
   // Keep the prior independent-review snapshot immutable. It records the
   // 20-table catalog that was actually rehearsed at that time; later native
