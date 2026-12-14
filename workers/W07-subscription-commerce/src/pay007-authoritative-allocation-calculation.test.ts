@@ -172,7 +172,7 @@ describe('calculatePay007Allocation', () => {
   it('creates a distinct adjustment snapshot without mutating the original on refund', () => {
     const original = calculatePay007Allocation(command())
     const adjusted = calculatePay007Allocation({ ...command(), allocationId: 'alloc-refund-1',
-      sourceType: 'PAYMENT', sourceId: 'refund-001', sourceReference: 'refund:refund-001',
+      sourceType: 'PAYMENT', sourceId: 'refund-001', sourceReference: 'payment:refund-001',
       payableBaseMinor: '5000' })
     expect(original.payableBaseMinor).toBe('10001')
     expect(adjusted.payableBaseMinor).toBe('5000')
