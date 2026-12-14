@@ -20,12 +20,13 @@ const snapshot: RevenueAllocationSnapshot = {
 const command = { allocationId: 'cra_001', sourceType: 'ORDER' as const, sourceId: 'ord_001',
   sourceReference: 'order:ord_001', idempotencyKey: 'order:ord_001:allocation:v1', snapshot }
 
-function fixture(options: { inserted?: boolean; existing?: Record<string, unknown>; failAt?: string } = {}) {
+function fixture(options: { inserted?: boolean; existing?: Record<string, unknown>; sourceRows?: Record<string, unknown>[]; failAt?: string } = {}) {
   const calls: Array<{sql:string;values?:unknown[]}> = []
   const client = {
     async query<Row extends Record<string,unknown> = Record<string,unknown>>(sql:string, values?:unknown[]) {
       calls.push({sql,values})
       if (options.failAt && sql.includes(options.failAt)) throw new Error('db failed')
+      if (sql.includes('FROM creator_revenue_allocations a LEFT JOIN creator_revenue_allocation_events')) return { rows: (options.sourceRows ?? []) as unknown as Row[], rowCount: options.sourceRows?.length ?? 0 }
       if (sql.includes('INSERT INTO creator_revenue_allocations')) return { rows: options.inserted === false ? [] : [{allocation_id:'cra_001'}] as unknown as Row[], rowCount: 1 }
       if (sql.includes('SELECT allocation_id,settlement_calculation_id,request_hash,state')) return { rows: options.existing ? [options.existing] as unknown as Row[] : [], rowCount: options.existing ? 1 : 0 }
       return { rows: [], rowCount: 1 }
@@ -59,6 +60,16 @@ describe('PAY-007 immutable creator revenue allocation persistence', () => {
     })
     expect(replay.calls.at(-1)?.sql).toBe('COMMIT')
     expect(replay.calls.some(x => x.sql.includes('INSERT INTO creator_revenue_allocation_lines'))).toBe(false)
+  })
+
+  it('rejects a second allocation for the same source even when its idempotency key differs', async () => {
+    const f = fixture({ sourceRows: [{ allocation_id: 'cra_existing', event_type: null }] })
+    await expect(recordCreatorRevenueAllocationPostgres(f.pool, {
+      ...command, allocationId: 'cra_duplicate', idempotencyKey: 'different-idempotency-key',
+    })).rejects.toMatchObject({ code: 'SOURCE_ALREADY_ALLOCATED', status: 409 })
+    expect(f.calls.some(call => call.sql.includes('pg_advisory_xact_lock'))).toBe(true)
+    expect(f.calls.at(-1)?.sql).toBe('ROLLBACK')
+    expect(f.calls.some(call => call.sql.includes('INSERT INTO creator_revenue_allocation_lines'))).toBe(false)
   })
 
   it('rejects invalid allocation conservation before opening a database transaction', async () => {

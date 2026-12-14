@@ -177,6 +177,7 @@ export async function handleCreatorRevenueAllocationRequest(
         ALLOCATION_NOT_FOUND: 'creator revenue allocation not found',
         ALLOCATION_ALREADY_LIFECYCLED: 'creator revenue allocation already has a terminal lifecycle event',
         SOURCE_MISMATCH: 'replacement allocation must retain the original source identity',
+        SOURCE_ALREADY_ALLOCATED: 'creator revenue source already has an allocation',
       }
       return json({ error: { code: error.code, message: messages[error.code], details: {} },
         requestId: crypto.randomUUID() }, error.status)
