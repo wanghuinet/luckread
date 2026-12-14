@@ -96,7 +96,7 @@ function validReconciliation(command: CreatorSettlementReconciliationCommand): b
     x.variances.every(v=>v!==null && typeof v==='object' && !Array.isArray(v)) &&
     minor(x.expectedAmountMinor) && minor(x.observedAmountMinor) && /^[A-Z]{3}$/.test(x.currency) &&
     clean(x.algorithmVersion,128) && clean(x.idempotencyKey,160) && iso(x.reconciledAt) &&
-    (x.result!=='MATCHED' || (x.variances.length===0 && x.expectedAmountMinor===x.observedAmountMinor))
+    (x.result!=='MATCHED' || (x.allocationRefs.length>0 && x.ledgerTransactionRefs.length>0 && x.variances.length===0 && x.expectedAmountMinor===x.observedAmountMinor))
 }
 export async function recordCreatorSettlementStatementPostgres(
   pool: W07WebhookPostgresPool, command: CreatorSettlementStatementCommand,
