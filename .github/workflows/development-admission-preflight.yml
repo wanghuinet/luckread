@@ -41,6 +41,7 @@ jobs:
             core.info(`PR #${prNumber}: base=${current.base.sha} head=${current.head.sha}`);
             core.info(`Changed paths (${paths.length}):\n${paths.map(p => '- ' + p).join('\n') || '(none)'}`);
 
+            let missingAdmissionFields = [];
             if (implementationFiles.length) {
               const required = [
                 'Canonical feature/capability ID:',
@@ -53,15 +54,11 @@ jobs:
                 'Exact intended source paths:',
                 'Tests and validators added/updated:'
               ];
-              const missing = required.filter(label => {
+              missingAdmissionFields = required.filter(label => {
                 const line = body.split('\n').find(x => x.trimStart().startsWith('- ' + label));
-                return !line || !line.slice(line.indexOf(label) + label.length).trim() ||
-                  /^(-|n\/a|todo|tbd|\[.*\])$/i.test(line.slice(line.indexOf(label) + label.length).trim());
+                const value = line ? line.slice(line.indexOf(label) + label.length).trim() : '';
+                return !value || /^(-|n\/a|todo|tbd|\[.*\])$/i.test(value);
               });
-              if (missing.length) {
-                core.setFailed('Implementation PR is missing admission fields:\n' + missing.map(x => '- ' + x).join('\n'));
-                return;
-              }
             } else {
               core.info('Documentation/config-only change: implementation admission fields are not enforced.');
             }
@@ -107,4 +104,17 @@ jobs:
             }
 
             await core.summary.addRaw(`\nChecked base SHA: ${current.base.sha}\nChecked head SHA: ${current.head.sha}\nChanged implementation files: ${implementationFiles.length}\nCompared PR candidates: ${candidates.length}\n`);
+            if (missingAdmissionFields.length) {
+              await core.summary.addHeading('Admission record incomplete — merge must remain blocked');
+              await core.summary.addRaw(missingAdmissionFields.map(x => `- Missing: ${x}`).join('\n') + '\n');
+            } else if (implementationFiles.length) {
+              await core.summary.addRaw('Implementation admission fields are complete.\n');
+            }
             await core.summary.write();
+
+            // Do not return before overlap analysis: admission failure and overlap
+            // reporting are independent checks and both must be visible on the PR.
+            if (missingAdmissionFields.length) {
+              core.setFailed('Implementation PR is missing admission fields:\n' +
+                missingAdmissionFields.map(x => '- ' + x).join('\n'));
+            }
