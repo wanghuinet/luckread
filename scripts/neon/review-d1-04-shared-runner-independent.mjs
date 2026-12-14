@@ -425,7 +425,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
       sliceEvidence?.postgresVersion === '18.6' &&
       Number.isSafeInteger(sliceEvidence?.workflowRunId) &&
       /^([0-9a-f]{40})$/.test(sliceEvidence?.verifiedHeadSha ?? '') &&
-      (sliceEvidence?.assertions ?? []).includes('database-level reconciliation currency and expected amount guards')
+      (sliceEvidence?.assertions ?? []).includes('database-level reconciliation currency and expected amount guards enforced')
     )
     const cumulativeSettlementEvidence = contract.verification?.cumulativeLocalRehearsalEvidence
     const creatorSettlementCumulativeEvidenceComplete = index !== 11 || (
@@ -557,7 +557,7 @@ export function verifyD104SharedRunnerReview({ readSource = readText } = {}) {
     }
     const expectedForeignKeys = index === 10 ? ['creator_revenue_allocations','creator_revenue_allocations','creator_revenue_allocations'] : index === 11 ? ['creator_settlement_statements'] : []
     if (!sameSet(effects.foreignKeys,expectedForeignKeys)) {
-      fail('D1-04 W07 artifact foreign keys must remain empty except for the PAY-007 same-domain header, line and lifecycle-event FKs: ' + entries[index].artifactPaths[0])
+      fail('D1-04 W07 artifact foreign keys must remain empty except for PAY-007 allocation self-references and the settlement statement-version reference: ' + entries[index].artifactPaths[0])
     }
     if (effects.tables.length === 0 && !constraintOnlySlice) fail('W07 PostgreSQL artifact declares no tables: ' + entries[index].artifactPaths[0])
     for (const name of effects.tables) {
