@@ -152,6 +152,23 @@ const historicalAppliedPrefix = [
   [500, 'D1-01-W07-MEMBERSHIP-SCHEMA-0001'],
   [600, 'D1-01-W08-CREATOR-AUTHORIZATION-0001'],
 ]
+const historicalAppliedArtifactSha256 = new Map([
+  ['D1-01-W01-PAYLOAD-BASELINE-20261107', '273284357aebf797b7edf06942947a6a296efee1d17be30e8d2c5a5eae616fc0'],
+  ['D1-01-W02-BETTER-AUTH-CORE-1.7.8', 'd1f195f039c19f8d471eeee4c9f7f4cb6e257a964ab25fed2963ed571f2ac83f'],
+  ['D1-01-W02-0001_ROLE_ASSIGNMENTS', 'fce1ffd40f4538876831f93c5daf7a8289ce453ae7e50a0d356caf3881c33243'],
+  ['D1-01-W02-0002_ROLE_AUTHORIZATION_VERSIONS', 'bf971f08a64540e39e28626cf04423d466485d4f9cbbd116d0f60b2d4a8e696e'],
+  ['D1-01-W02-0003_AUTH_003_CREDENTIALS', '69bf26e91895c6aeab655e7fd55548a713bffe3db016cc577ee764ba6ca97117'],
+  ['D1-01-W02-0004_AUTH_013_PUBLICATION_JOURNAL', 'fa105038aa47fb7f8cc1e1f400f487cb6bdfebd433e4672b6900938194c9226c'],
+  ['D1-01-W02-0005_AUTH_015_LIFECYCLE_WINDOWS', 'daf6b0edac1667ccd8f60e2776506228ca49e1ea91ea7249415b3acc0d27ba19'],
+  ['D1-01-W02-0006_AUTH_010_SESSION_REVOCATION_JOURNAL', '51855eccbe267c313b7dc552820c4aa8328885965e18611383128b13d663486c'],
+  ['D1-01-W02-0007_AUTH_007_MFA_LIFECYCLE', 'ce7cfae4f65a8beed1472c1120df889389ffb75ebd37a73d095a47575f946605'],
+  ['D1-01-W02-0008_AUTH_USERNAME_CHANGE_STATE', '114db02e536145d131ca9a4ae7cb1c80683a4e1c4f40e6ece0d6b3cf59d3d4b7'],
+  ['D1-01-W02-0009_AUTH_007_MFA_PUBLICATION_JOURNAL', '5f35dfa29c55cd7836d1173b9adb50a88a5c45fcdf9043e2922caf70782e02ce'],
+  ['D1-01-W02-0010_AUTH_007_MFA_OPERATION_RECEIPTS', 'e28e994c9eee69163c68266ecf65bf06390d7837f43a45d5e5d424ee38a98554'],
+  ['D1-01-W07-MEMBERSHIP-SCHEMA-0001', '91bc0da704edba98f88444c05f55c9faed01c5af4828dcfef4a007a1a169ccce'],
+  ['D1-01-W08-CREATOR-AUTHORIZATION-0001', '6c953b02765a2e15ebe5c8d424f310d4794ed33ef1250609729f8a86e31125ac'],
+])
+
 if (JSON.stringify(manifest.historicalAppliedPrefix) !==
     JSON.stringify(historicalAppliedPrefix.map(([order, migrationId]) => ({ order, migrationId })))) {
   fail('historical applied prefix must remain immutable; append new migrations after order 600')
@@ -266,6 +283,10 @@ for (const entry of manifest.entries) {
     const digestReverse = hashArtifactBundle([...entry.artifactPaths].reverse())
     if (!validHex(digestForward, 64) || digestForward !== digestReverse) {
       fail('artifact bundle SHA-256 framing is not deterministic: ' + entry.migrationId)
+    }
+    const immutableDigest = historicalAppliedArtifactSha256.get(entry.migrationId)
+    if (immutableDigest && digestForward !== immutableDigest) {
+      fail('historically applied migration artifact is immutable; append a new migration instead: ' + entry.migrationId)
     }
   }
 }

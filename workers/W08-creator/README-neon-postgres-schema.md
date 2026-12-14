@@ -14,6 +14,10 @@ This is the PostgreSQL 18 translation and staged runtime adapter for the canonic
 - W08's three creator tables and its read-only creator authorization lookups use the existing Neon D1-01 database through the W08 Hyperdrive binding. W02 identity and RoleAssignment writes remain behind the existing W02 Service Binding. The production Wrangler config has no Cloudflare D1 binding.
 - The remote D1-01 schema was applied by GitHub Actions run `42558978832` on 2026-11-09. The shared runner reported `D1_01_SHARED_REMOTE_SCHEMA_RUNNER_PASS`; W08's owner-specific schema probe then completed successfully. This runtime cutover change does not deploy the Worker or switch production traffic.
 
+## Applied migration immutability
+
+The D1-01 W08 order-600 migration `D1-01-W08-CREATOR-AUTHORIZATION-0001` is already recorded in the production migration ledger. Its SQL artifact is immutable and is pinned by the repository migration-manifest validator to the exact applied SHA-256. The generator must reproduce that historical artifact byte-for-byte. Do not edit or regenerate this migration to reflect later runtime cutover state; record runtime state in this README and add any future schema changes as a new, higher-order migration.
+
 ## Source mapping
 
 The generator reads workers/W08-creator/migrations/0001_creator_authorization.sql and verifies the W08 owner entry in contracts/database/neon-d1-01-schema-sources.v1.json, the D1-01 owner map in contracts/database/neon-five-domain-schema-bootstrap.v1.json, and the W02/W08 authority boundary change control.
