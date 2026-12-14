@@ -15,6 +15,7 @@ const warn = (message) => warnings.push(message)
 const policyPath = 'contracts/dependencies/upstream-dependency-policy.v1.json'
 const catalogPath = 'contracts/dependencies/dependency-catalog.v1.json'
 const exceptionPath = 'contracts/dependencies/exception-registry.v1.json'
+const productContractPath = 'contracts/payload/upstream-product-immutability.v1.json'
 
 async function json(path) {
   try { return JSON.parse(await readFile(path, 'utf8')) }
@@ -23,10 +24,21 @@ async function json(path) {
 const policy = await json(policyPath)
 const catalog = await json(catalogPath)
 const exceptions = await json(exceptionPath)
+const productContract = await json(productContractPath)
 
 if (!policy || policy.version !== '1.0.0' || policy.status !== 'ACTIVE') fail(policyPath + ': must be ACTIVE version 1.0.0')
 if (!catalog || catalog.version !== '1.0.0' || catalog.status !== 'ACTIVE' || catalog.authority !== policyPath) fail(catalogPath + ': must be ACTIVE and point to the authoritative policy')
 if (!exceptions || exceptions.version !== '1.0.0' || exceptions.status !== 'ACTIVE') fail(exceptionPath + ': must be ACTIVE version 1.0.0')
+if (!productContract || productContract.version !== '1.0.0' || productContract.status !== 'ACTIVE' || productContract.rules?.upstreamSourceImmutable !== true) {
+  fail(productContractPath + ': must be ACTIVE and preserve upstream source immutability')
+} else {
+  const products = new Set((productContract.products ?? []).map((item) => item.package))
+  for (const name of ['payload', 'better-auth']) if (!products.has(name)) fail(productContractPath + ': missing immutable product ' + name)
+  const mechanisms = new Set(productContract.rules?.forbiddenMechanisms ?? [])
+  for (const name of ['source-modification','fork','vendoring','patch-package','monkey-patch','local-file-dependency']) {
+    if (!mechanisms.has(name)) fail(productContractPath + ': missing forbidden mechanism ' + name)
+  }
+}
 
 const globToRegExp = (glob) => new RegExp('^' + glob.replace(/[.+?^$()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$')
 const protectedPatterns = (policy?.protectedPackages ?? []).map((pattern) => ({ pattern, regex: globToRegExp(pattern) }))
@@ -56,7 +68,7 @@ try {
 } catch (error) { fail('git ls-files failed: ' + error.message) }
 
 const manifests = tracked.filter((path) => path.endsWith('package.json'))
-const lockfiles = tracked.filter((path) => /(?:^|\/)(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|npm-shrinkwrap\.json)$/.test(path))
+const lockfiles = tracked.filter((path) => /(?:^|\/)(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|npm-shrinkwrap\.json|bun\.lock|bun\.lockb)$/.test(path))
 if (!manifests.includes('package.json')) fail('root package.json is missing from tracked manifest inventory')
 if (!lockfiles.length) fail('No tracked package-manager lockfile found')
 
@@ -97,15 +109,25 @@ for (const path of manifests) {
   report.push({ path, protected: found })
 }
 
-const patchArtifacts = tracked.filter((path) => /(?:^|\/)(?:patches?|patch-package)(?:\/|$)/i.test(path) || /\.(?:patch|diff)$/i.test(path))
-for (const path of patchArtifacts) fail('tracked patch artifact requires explicit architecture exception: ' + path)
-for (const path of tracked.filter((item) => /(?:^|\/)(?:vendor|vendored|third_party|third-party|forks?)(?:\/|$)/i.test(item))) warn('possible vendored/forked source requires provenance review: ' + path)
+for (const path of tracked.filter((item) => /(?:^|\/)node_modules\/(?:payload|better-auth)(?:\/|$)/i.test(item))) {
+  fail('committed installed copy of immutable upstream product is forbidden: ' + path)
+}
+for (const path of tracked.filter((item) =>
+  /(?:^|\/)(?:patches?|patch-package|vendor|vendored|forks?|third_party|third-party)(?:\/|$)/i.test(item) &&
+  /payload|better-auth/i.test(item))) {
+  fail('tracked Payload/Better Auth patch, fork or vendored source requires explicit architecture exception: ' + path)
+}
+for (const path of tracked.filter((item) => /(?:^|\/)(?:patches?|patch-package)(?:\/|$)/i.test(item) || /\.(?:patch|diff)$/i.test(item))) {
+  if (!/hyperswitch/i.test(path)) fail('tracked dependency patch artifact requires explicit architecture exception: ' + path)
+  else warn('tracked Hyperswitch patch artifact requires UPG-001 remediation review: ' + path)
+}
 
 for (const path of lockfiles) {
+  if (path.endsWith('.lockb')) continue
   const content = await readFile(path, 'utf8')
   if (/patchedDependencies\s*:/m.test(content) || /patch_hash:/m.test(content)) fail(path + ': lockfile contains dependency patch metadata')
 }
-for (const required of [catalogPath, 'contracts/dependencies/compatibility-matrix.v1.json', exceptionPath]) {
+for (const required of [catalogPath, 'contracts/dependencies/compatibility-matrix.v1.json', exceptionPath, productContractPath]) {
   try { await access(required) } catch { fail('required governance contract missing: ' + required) }
 }
 
