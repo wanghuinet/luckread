@@ -138,9 +138,13 @@ export async function getCreatorAllocationStatementPostgres(
       const allocationAmountMinor = String(row.allocation_amount_minor)
       const ledgerNetAmountMinor = String(row.ledger_net_amount_minor)
       const accountId = row.account_id == null ? null : String(row.account_id)
+      const ledgerTransactionIds = Array.isArray(row.ledger_transaction_ids)
+        ? row.ledger_transaction_ids.map(String) : []
+      // A zero net balance is not proof that no ledger posting exists: posted
+      // entries can offset each other. Only an empty transaction set is NOT_POSTED.
       const status: CreatorAllocationLedgerAssociation['status'] =
         accountId === null ? 'MISSING_ACCOUNT' :
-        BigInt(ledgerNetAmountMinor) === 0n ? 'NOT_POSTED' :
+        ledgerTransactionIds.length === 0 ? 'NOT_POSTED' :
         BigInt(ledgerNetAmountMinor) === BigInt(allocationAmountMinor) ? 'MATCHED' : 'AMOUNT_MISMATCH'
       return {
         beneficiaryId: String(row.beneficiary_id),
@@ -149,8 +153,7 @@ export async function getCreatorAllocationStatementPostgres(
         currency: String(row.currency),
         allocationAmountMinor,
         ledgerNetAmountMinor,
-        ledgerTransactionIds: Array.isArray(row.ledger_transaction_ids)
-          ? row.ledger_transaction_ids.map(String) : [],
+        ledgerTransactionIds,
         status,
       }
     })

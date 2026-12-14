@@ -131,4 +131,21 @@ describe('PAY-007 creator allocation statement and ledger reconciliation',()=>{
     expect(result.statement.reconciliationStatus).toBe('RECONCILIATION_REQUIRED')
   })
 
+  it('reports zero-net posted ledger transactions as a mismatch, not as unposted',async()=>{
+    const f=fixture({associations:[{
+      beneficiary_id:'creator_001',currency:'USD',allocation_amount_minor:'850',account_id:'acct_creator_001',
+      account_status:'ACTIVE',ledger_net_amount_minor:'0',ledger_transaction_ids:['ltx_credit','ltx_reversal'],
+    }]})
+    const result=await getCreatorAllocationStatementPostgres(f.pool,'alloc_001')
+    expect(result.outcome).toBe('FOUND')
+    if(result.outcome!=='FOUND') throw new Error('expected statement')
+    expect(result.statement.ledgerAssociations[0]).toMatchObject({
+      ledgerNetAmountMinor:'0',
+      ledgerTransactionIds:['ltx_credit','ltx_reversal'],
+      status:'AMOUNT_MISMATCH',
+    })
+    expect(result.statement.reconciliationStatus).toBe('RECONCILIATION_REQUIRED')
+    expect(result.statement.financialStatus).toBe('NOT_SETTLED')
+  })
+
 })
