@@ -15,7 +15,7 @@ test('accepts the refreshed D1-01 review for the current source and evidence', (
 
 test('rejects malformed ISO review dates', () => {
   const malformed = structuredClone(review)
-  malformed.review.reviewedAt = '2026-11-15'
+  malformed.review.reviewedAt = '2026-12-15T00:00:00Z'
   const result = validateRemoteRunnerReview({ review: malformed })
   assert.equal(result.valid, false)
   assert.ok(result.errors.some((message) => message.includes('reviewer, commit provenance')))
