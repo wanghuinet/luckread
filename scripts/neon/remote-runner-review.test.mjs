@@ -8,10 +8,17 @@ const review = JSON.parse(readFileSync(
   'utf8',
 ))
 
-test('rejects the historical D1-01 review after the lifecycle manifest and runner sources change', () => {
+test('accepts the refreshed D1-01 review for the current source and evidence', () => {
   const result = validateRemoteRunnerReview({ review })
+  assert.equal(result.valid, true, result.errors.join('; '))
+})
+
+test('rejects malformed ISO review dates', () => {
+  const malformed = structuredClone(review)
+  malformed.review.reviewedAt = '2026-11-15'
+  const result = validateRemoteRunnerReview({ review: malformed })
   assert.equal(result.valid, false)
-  assert.ok(result.errors.some((message) => message.includes('invalidates the review')))
+  assert.ok(result.errors.some((message) => message.includes('reviewer, commit provenance')))
 })
 
 test('rejects any changed runner or ledger source after the review', () => {
