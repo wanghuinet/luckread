@@ -11,6 +11,7 @@ on:
       - 'workers/W07-subscription-commerce/src/creator-settlement-records-postgres.ts'
       - 'workers/W07-subscription-commerce/src/creator-settlement-records-postgres.test.ts'
       - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql'
+      - 'workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-runtime.ts'
       - 'workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql'
       - 'contracts/database/neon-d1-04-w07-creator-revenue-allocation-schema.v1.json'
       - 'contracts/entity/CREATOR-REVENUE-ALLOCATION-ENTITY-CONTRACT.v1.json'
@@ -97,3 +98,5 @@ jobs:
         run: npx vitest run workers/W07-subscription-commerce/src/creator-revenue-allocation-postgres.test.ts workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.test.ts workers/W07-subscription-commerce/src/revenue-allocation-snapshot.test.ts workers/W07-subscription-commerce/src/creator-settlement-records-postgres.test.ts
       - name: Run PAY-007 allocation persistence against disposable PostgreSQL 18
         run: npx tsx workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-revenue-allocation-runtime.ts
+      - name: Run PAY-007 settlement statement and reconciliation persistence against disposable PostgreSQL 18
+        run: npx tsx workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-runtime.ts
