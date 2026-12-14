@@ -1,4 +1,4 @@
-name: Neon D1-04 W07 PAY-007 Creator Revenue Allocation PostgreSQL 18 Rehearsal
+name: Neon D1-04 W07 PAY-007 Creator Revenue Allocation and Settlement Records PostgreSQL 18 Rehearsal
 
 on:
   pull_request:
