@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "status": "ACTIVE",
+  "rule": "An entry documents an exception; PENDING_REMEDIATION is not an approval to expand or change the patch.",
+  "exceptions": [
+    {
+      "id": "UPG-001-HYPERSWITCH-RN088",
+      "package": "@juspay-tech/react-native-hyperswitch",
+      "version": "1.3.6",
+      "manifest": "app/package.json",
+      "mechanism": "postinstall source edits inside node_modules",
+      "implementation": "app/scripts/apply-hyperswitch-rn88-compat.mjs",
+      "status": "PENDING_REMEDIATION",
+      "approval": "NOT_GRANTED",
+      "reason": "Current RN 0.88 compatibility shim changes four upstream Android/iOS source files after install.",
+      "scope": [
+        "HyperModule.kt: currentActivity -> getCurrentActivity() (6 occurrences)",
+        "HyperFragment.kt: rootViewTag -> getRootViewTag() (1 occurrence)",
+        "RNHeadlessManager.swift: remove bridgelessEnabled override",
+        "RNViewManager.swift: remove bridgelessEnabled override"
+      ],
+      "constraints": [
+        "Do not add more files or transformations without a separate architecture review.",
+        "Do not change the pinned upstream version without reviewing the exact upstream diff and native build results.",
+        "Prefer an upstream vendor fix; remove this shim as soon as a compatible release is verified."
+      ],
+      "exitCriteria": [
+        "Upstream package release supports the repository's RN version without local source edits.",
+        "Android and iOS native builds pass without the postinstall script.",
+        "Hyperswitch payment sandbox regression tests pass.",
+        "Remove postinstall and this exception entry in the same PR."
+      ]
+    }
+  ]
+}
