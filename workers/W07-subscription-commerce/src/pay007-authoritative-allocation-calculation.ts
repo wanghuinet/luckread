@@ -88,7 +88,6 @@ export type Pay007CalculationErrorCode =
   | 'ALLOCATION_RULE_TOTAL_EXCEEDED'
   | 'ALLOCATION_RULE_DUPLICATE'
   | 'ALLOCATION_ARITHMETIC_INVALID'
-  | 'SOURCE_IDENTITY_MISMATCH'
 
 export class Pay007CalculationError extends Error {
   constructor(readonly code: Pay007CalculationErrorCode) {
