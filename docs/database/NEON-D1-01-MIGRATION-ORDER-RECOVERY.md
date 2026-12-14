@@ -21,3 +21,12 @@ The current production ledger contains those exact 14 entries, including their o
 The existing D1-01 ledger was inspected read-only. It has 14 rows, from order 100 through 600, all stamped with source commit `fc2172e3eced7cb1bca318f775469678a021af2a` and execution ID `github-42466398715-1`. The 14 IDs match the historical manifest at that exact commit. This is the basis for the immutable prefix in `neon-d1-01-migration-manifest.v1.json`.
 
 No production DDL, data writes, import, or ledger mutation is part of this recovery change.
+
+## Current-source release review — 2026-12-15
+
+- PR #2578 restores the already-applied order-500 W07 artifact and appends the renewal-cycle receipt table as order 770; the production migration ledger is not rewritten.
+- PR #2579 completes the 31-entry disposable PostgreSQL 18 rehearsal workflow.
+- PR #2580 refreshes the D1-01 shared-runner review evidence and source blob pins, and enables only the protected, manually dispatched D1-01 schema-only workflow.
+- PR validation must assert that the reviewed D1-01 runner is ready while keeping the remote apply job skipped. A ready-state CI assertion is not a remote database execution.
+- D1-01 release remains schema-only: no business-data import and no production application-runtime cutover. The shared ledger's global remoteApplyReady remains false; D1-03, D1-04 and D1-05 remain blocked.
+- Remote Neon DDL requires the protected main workflow_dispatch input `APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD`. Production postflight must be inspected before any Worker binding/runtime cutover.
