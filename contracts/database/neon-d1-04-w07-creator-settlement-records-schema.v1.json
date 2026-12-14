@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/v1/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
   "title": "LuckRead D1-04 W07 PAY-007 Creator Settlement Records PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "W07_CREATOR_SETTLEMENT_RECORDS_POSTGRES18_REHEARSAL_PASSED",
+  "status": "W07_CREATOR_SETTLEMENT_RECORDS_LOCAL_POSTGRES18_REHEARSAL_PASSED_NOT_SHARED_RUNNER_ADMITTED",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -57,7 +57,7 @@
     "runtimeVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-runtime.ts",
     "remoteSchemaApplied": false,
     "productionCutoverAuthorized": false,
-    "result": "LOCAL_POSTGRES18_SCHEMA_AND_RUNTIME_REHEARSAL_PASSED",
+    "result": "LOCAL_POSTGRES18_SCHEMA_AND_RUNTIME_REHEARSAL_PASSED_NOT_SHARED_RUNNER_ADMITTED",
     "localRehearsalEvidence": {
       "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
       "postgresVersion": "18.6",
@@ -75,7 +75,8 @@
       "cloudflareD1Touched": false,
       "businessDataImported": false,
       "productionCutoverAuthorized": false
-    }
+    },
+    "sharedRunnerAdmission": "PENDING_INDEPENDENT_D1_04_REVIEW"
   },
   "schema": {
     "tables": {
