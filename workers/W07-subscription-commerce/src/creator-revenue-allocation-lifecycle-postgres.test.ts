@@ -173,6 +173,11 @@ describe('PAY-007 append-only allocation source lifecycle', () => {
     expect(f.state.lineCount).toBe(2)
     expect(f.calls.some((call) => call.sql === 'BEGIN')).toBe(true)
     expect(f.calls.some((call) => call.sql === 'COMMIT')).toBe(true)
+    const sourceLockIndex = f.calls.findIndex((call) => call.sql.includes('pg_advisory_xact_lock'))
+    const allocationRowLockIndex = f.calls.findIndex((call) =>
+      call.sql.includes('SELECT source_type,source_id,source_reference') && call.sql.includes('FOR UPDATE'))
+    expect(sourceLockIndex).toBeGreaterThanOrEqual(0)
+    expect(sourceLockIndex).toBeLessThan(allocationRowLockIndex)
     expect(f.calls.some((call) => /\b(UPDATE|DELETE)\s+creator_revenue_allocation_(allocations|lines)/i.test(call.sql))).toBe(false)
   })
 
