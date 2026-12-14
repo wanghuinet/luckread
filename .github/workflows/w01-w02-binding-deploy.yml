@@ -166,35 +166,31 @@ jobs:
             local label="$1" first="$2" second="$3"
             if [ -n "$first" ] && [ -n "$second" ]; then
               echo "${label}=true" >> "$GITHUB_OUTPUT"
-            elif [ -z "$first" ] && [ -z "$second" ]; then
-              echo "${label}=false" >> "$GITHUB_OUTPUT"
-            else
-              echo "Incomplete credential pair for ${label}; configure both secrets or neither."
-              exit 1
+              return 0
             fi
+            if [ -z "$first" ] && [ -z "$second" ]; then
+              echo "${label}=false" >> "$GITHUB_OUTPUT"
+              return 1
+            fi
+            echo "Incomplete credential pair for ${label}; configure both secrets or neither."
+            exit 2
           }
-          pair_state auth_smoke "$LUCKREAD_APP_AUTH_SMOKE_EMAIL" "$LUCKREAD_APP_AUTH_SMOKE_PASSWORD"
-          pair_state creator_e2e "$LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL" "$LUCKREAD_CREATOR_E2E_APPLICANT_PASSWORD"
-          if [ -n "$LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL" ] && [ -n "$LUCKREAD_CREATOR_E2E_REVIEWER_PASSWORD" ]; then
-            reviewer_ready=true
-          elif [ -z "$LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL" ] && [ -z "$LUCKREAD_CREATOR_E2E_REVIEWER_PASSWORD" ]; then
-            reviewer_ready=false
+          pair_state auth_smoke "$LUCKREAD_APP_AUTH_SMOKE_EMAIL" "$LUCKREAD_APP_AUTH_SMOKE_PASSWORD" || true
+          applicant_ready=false
+          reviewer_ready=false
+          pair_state creator_applicant "$LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL" "$LUCKREAD_CREATOR_E2E_APPLICANT_PASSWORD" && applicant_ready=true || status=$?
+          if [ "${status:-0}" -eq 2 ]; then exit 1; fi
+          unset status
+          pair_state creator_reviewer "$LUCKREAD_CREATOR_E2E_REVIEWER_EMAIL" "$LUCKREAD_CREATOR_E2E_REVIEWER_PASSWORD" && reviewer_ready=true || status=$?
+          if [ "${status:-0}" -eq 2 ]; then exit 1; fi
+          if [ "$applicant_ready" = "$reviewer_ready" ]; then
+            echo "creator_e2e=$applicant_ready" >> "$GITHUB_OUTPUT"
           else
-            echo "Incomplete reviewer credential pair; configure both reviewer secrets or neither."
+            echo "Configure both applicant and reviewer QA accounts together, or leave both absent for the initial cutover."
             exit 1
           fi
-          if [ "${{ steps.qa_readiness.outputs.creator_e2e }}" = "true" ] && [ "$reviewer_ready" = "false" ]; then
-            echo "Applicant and reviewer credentials must be configured together."
-            exit 1
-          fi
-          if [ "$reviewer_ready" = "true" ] && [ "$LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL" = "" ]; then
-            echo "Creator applicant credentials are required when reviewer credentials are configured."
-            exit 1
-          fi
-          if [ "$reviewer_ready" = "true" ]; then echo "creator_e2e=true" >> "$GITHUB_OUTPUT"; fi
-          if [ "$reviewer_ready" = "false" ] && [ -z "$LUCKREAD_CREATOR_E2E_APPLICANT_EMAIL" ]; then echo "creator_e2e=false" >> "$GITHUB_OUTPUT"; fi
           echo "QA readiness recorded without printing secret values."
-          echo "Missing QA credentials will skip only the corresponding post-deploy acceptance; deployment preflights and protected environment approval remain mandatory."
+          echo "Missing QA credentials skip only their post-deploy acceptance; protected deployment preflights and environment approval remain mandatory."
       - name: Setup Node 24
         uses: actions/setup-node@v4
         with:
