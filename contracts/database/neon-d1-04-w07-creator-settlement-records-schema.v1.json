@@ -50,9 +50,9 @@
   "verification": {
     "postgresImage": "postgres:18.6",
     "postgresMajor": 18,
-    "workflowRunId": 49266725333,
-    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49266725333",
-    "verifiedHeadSha": "be8c76c525b306cdb1edb727b5bbe2d56ecb5253",
+    "workflowRunId": 49267183786,
+    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49267183786",
+    "verifiedHeadSha": "7d074d35d0a48b43a447ed219ea1b38805bb97d2",
     "schemaVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql",
     "runtimeVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-runtime.ts",
     "remoteSchemaApplied": false,
@@ -61,8 +61,8 @@
     "localRehearsalEvidence": {
       "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
       "postgresVersion": "18.6",
-      "workflowRunId": 49266725333,
-      "verifiedHeadSha": "be8c76c525b306cdb1edb727b5bbe2d56ecb5253",
+      "workflowRunId": 49267183786,
+      "verifiedHeadSha": "7d074d35d0a48b43a447ed219ea1b38805bb97d2",
       "assertions": [
         "migration chain applies cleanly",
         "immutable statement and reconciliation constraints enforced",
@@ -82,11 +82,11 @@
     "cumulativeLocalRehearsalEvidence": {
       "status": "CUMULATIVE_D1_04_POSTGRES18_REHEARSAL_PASSED",
       "postgresVersion": "18.6",
-      "workflowRunId": 49266725324,
-      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49266725324",
-      "verifiedHeadSha": "be8c76c525b306cdb1edb727b5bbe2d56ecb5253",
-      "artifactId": 16740292206,
-      "artifactZipSha256": "sha256:ede2157db1eae474f81c35d3bee7db21c89dc64c22b0212493eadd843261343a",
+      "workflowRunId": 49267184173,
+      "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49267184173",
+      "verifiedHeadSha": "7d074d35d0a48b43a447ed219ea1b38805bb97d2",
+      "artifactId": 16741586032,
+      "artifactZipSha256": "sha256:55597b353bab289aa683187d88766a8a7cad828973dead9cc51799e2119395cb",
       "catalog": {
         "tables": 29,
         "explicitIndexes": 54,
