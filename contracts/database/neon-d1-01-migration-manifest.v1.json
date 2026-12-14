@@ -720,7 +720,6 @@
         "workers/W07-subscription-commerce/src/neon-postgres-migrations/0015_w07_renewal_cycle_applications.sql"
       ],
       "sourcePaths": [
-        "contracts/persistence/SUBSCRIPTION-D1-01-persistence.v1.json",
         "workers/W07-subscription-commerce/src/subscription-renewal-outcome-postgres.ts",
         "workers/W07-subscription-commerce/scripts/neon/generate-d1-01-membership-postgres-migration.mjs",
         "workers/W07-subscription-commerce/scripts/neon/templates/w07-renewal-cycle-applications-postgres.sql"
