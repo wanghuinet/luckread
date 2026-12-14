@@ -140,6 +140,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
         canonical.contentType !== 'article' ||
         canonical.state !== 'PUBLISHED' ||
         canonical.accessMode !== 'MEMBERS_ONLY' ||
+        typeof canonical.ipId !== 'string' || !canonical.ipId.trim() ||
         !Number.isSafeInteger(canonical.version) || Number(canonical.version) < 1) {
       return errorResponse(412, 'CONTENT_NOT_ELIGIBLE', 'Only the creator-owned published member article can be offered for single purchase')
     }
@@ -153,6 +154,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
       body: {
         contentId,
         contentVersion: String(canonical.version),
+        ipId: canonical.ipId,
         priceMinor: Number(input.priceMinor),
         currency: input.currency,
         territoryCodes: input.territoryCodes,

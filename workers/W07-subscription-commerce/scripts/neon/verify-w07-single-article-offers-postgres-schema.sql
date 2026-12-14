@@ -29,6 +29,13 @@ BEGIN
     FROM information_schema.columns WHERE table_schema='public' AND table_name='article_offers';
   IF actual IS DISTINCT FROM expected THEN RAISE EXCEPTION 'article_offers columns drift: %', actual; END IF;
 
+  expected := ARRAY['content_version','created_at','created_by','currency','ip_authority_snapshots_json',
+    'ip_id','offer_id','offer_version','price_decision_ref','price_minor','rights_decision_id',
+    'rights_decision_version','territory_codes_json'];
+  SELECT array_agg(column_name ORDER BY column_name) INTO actual
+    FROM information_schema.columns WHERE table_schema='public' AND table_name='article_offer_versions';
+  IF actual IS DISTINCT FROM expected THEN RAISE EXCEPTION 'article_offer_versions columns drift: %', actual; END IF;
+
   IF (SELECT COUNT(*) FROM pg_constraint
        WHERE conrelid='article_offer_versions'::regclass AND contype='f') <> 1
      OR (SELECT COUNT(*) FROM pg_constraint
@@ -63,10 +70,10 @@ INSERT INTO article_offers (
   'creator_rehearsal', TIMESTAMPTZ '2026-12-04 00:00:00+00', TIMESTAMPTZ '2026-12-04 00:00:00+00'
 );
 INSERT INTO article_offer_versions (
-  offer_id, offer_version, content_version, price_minor, currency, territory_codes_json,
+  offer_id, offer_version, content_version, ip_id, ip_authority_snapshots_json, price_minor, currency, territory_codes_json,
   rights_decision_id, rights_decision_version, price_decision_ref, created_by, created_at
 ) VALUES (
-  'offer_rehearsal', 1, 'content-v1', 499, 'USD', '["US","SG"]',
+  'offer_rehearsal', 1, 'content-v1', 'ip_rehearsal', '[{"territory":"US","snapshot":{"ip":{"ipId":"ip_rehearsal"},"disputeOpen":false}}]', 499, 'USD', '["US","SG"]',
   'rights-decision-v1', 1, 'price-decision-v1', 'creator_rehearsal',
   TIMESTAMPTZ '2026-12-04 00:00:00+00'
 );

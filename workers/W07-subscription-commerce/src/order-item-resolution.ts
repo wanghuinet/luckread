@@ -91,7 +91,7 @@ export async function resolveCommerceOrderItems(
       result = await membershipDb.query<Record<string, unknown>>(
       'SELECT o.offer_id, o.content_id, o.creator_id, o.current_version, o.status, ' +
       'v.offer_version, v.content_version, v.price_minor::double precision AS price_minor, ' +
-      'v.currency, v.territory_codes_json, v.rights_decision_id, v.rights_decision_version, v.price_decision_ref ' +
+      'v.currency, v.territory_codes_json, v.ip_id, v.ip_authority_snapshots_json, v.rights_decision_id, v.rights_decision_version, v.price_decision_ref ' +
       'FROM article_offers o JOIN article_offer_versions v ' +
       'ON v.offer_id=o.offer_id AND v.offer_version=o.current_version ' +
       'WHERE o.offer_id=$1 AND o.status=\'ACTIVE\' LIMIT 2',
@@ -103,14 +103,28 @@ export async function resolveCommerceOrderItems(
     if (result.rows.length !== 1) invalidItemReference();
     const row = result.rows[0]!;
     let territories: unknown;
-    try { territories = JSON.parse(String(row.territory_codes_json)) as unknown; }
-    catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500); }
+    let ipAuthoritySnapshots: unknown;
+    try {
+      territories = JSON.parse(String(row.territory_codes_json)) as unknown;
+      ipAuthoritySnapshots = JSON.parse(String(row.ip_authority_snapshots_json)) as unknown;
+    } catch { throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500); }
     if (typeof row.offer_id !== 'string' || row.offer_id !== firstItem.itemRef ||
         typeof row.content_id !== 'string' || !row.content_id.trim() ||
         typeof row.creator_id !== 'string' || !row.creator_id.trim() ||
         !Number.isSafeInteger(row.current_version) || Number(row.current_version) < 1 ||
         Number(row.offer_version) !== Number(row.current_version) ||
         typeof row.content_version !== 'string' || !row.content_version.trim() ||
+        typeof row.ip_id !== 'string' || !row.ip_id.trim() ||
+        !Array.isArray(ipAuthoritySnapshots) || ipAuthoritySnapshots.length !== (Array.isArray(territories) ? territories.length : -1) ||
+        !ipAuthoritySnapshots.every((entry: unknown) => {
+          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
+          const item = entry as Record<string, unknown>;
+          if (typeof item.territory !== 'string' || !item.snapshot || typeof item.snapshot !== 'object' || Array.isArray(item.snapshot)) return false;
+          const snapshot = item.snapshot as Record<string, unknown>;
+          const ip = snapshot.ip;
+          return !!ip && typeof ip === 'object' && !Array.isArray(ip) &&
+            (ip as Record<string, unknown>).ipId === row.ip_id && snapshot.disputeOpen === false;
+        }) ||
         !Number.isSafeInteger(row.price_minor) || Number(row.price_minor) < 1 || Number(row.price_minor) > 2_147_483_647 ||
         typeof row.currency !== 'string' || !/^[A-Z]{3}$/.test(row.currency) ||
         !Array.isArray(territories) || territories.length < 1 || territories.length > 50 ||
@@ -129,6 +143,8 @@ export async function resolveCommerceOrderItems(
       contentId: row.content_id,
       contentVersion: row.content_version,
       creatorId: row.creator_id,
+      ipId: row.ip_id,
+      ipAuthoritySnapshots,
       sellerRole: 'CREATOR',
       sellerId: row.creator_id,
       entitlementKey: 'content.purchase',

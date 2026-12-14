@@ -11,6 +11,8 @@ export class ArticleOfferError extends Error {
 export type ArticleOfferDraftInput = Readonly<{
   contentId: string
   creatorId: string
+  ipId: string
+  ipAuthoritySnapshotsJson: string
   contentVersion: string
   priceMinor: number
   currency: string
@@ -33,6 +35,8 @@ export type ArticleOfferVersion = Readonly<{
   version: number
   contentId: string
   creatorId: string
+  ipId: string
+  ipAuthoritySnapshotsJson: string
   contentVersion: string
   priceMinor: number
   currency: string
@@ -67,6 +71,10 @@ const clean = (value: unknown): value is string =>
 const iso = (value: unknown): value is string =>
   typeof value === 'string' && Number.isFinite(Date.parse(value)) &&
   new Date(value).toISOString() === value
+const isJsonArray = (value: unknown): boolean => {
+  if (typeof value !== 'string') return false
+  try { return Array.isArray(JSON.parse(value)) } catch { return false }
+}
 
 function validateCommand(command: ArticleOfferCommand): void {
   const input = command.input
@@ -74,7 +82,9 @@ function validateCommand(command: ArticleOfferCommand): void {
       command.verifiedCreatorId !== input.creatorId || !clean(command.idempotencyKey) ||
       !/^[A-Za-z0-9_-]{1,128}$/.test(command.idempotencyKey) ||
       !clean(command.requestId) || !clean(command.correlationId) || !iso(command.now) ||
-      !input || !clean(input.contentId) || !clean(input.creatorId) || !clean(input.contentVersion) ||
+      !input || !clean(input.contentId) || !clean(input.creatorId) || !clean(input.ipId) ||
+      typeof input.ipAuthoritySnapshotsJson !== 'string' || input.ipAuthoritySnapshotsJson.length < 2 || input.ipAuthoritySnapshotsJson.length > 32768 ||
+      !isJsonArray(input.ipAuthoritySnapshotsJson) || !clean(input.contentVersion) ||
       !Number.isSafeInteger(input.priceMinor) || input.priceMinor < 1 || input.priceMinor > 2_147_483_647 ||
       typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
       !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 ||
@@ -95,7 +105,7 @@ const digest = async (value: string): Promise<string> => {
 const readVersion = async (pool: Pick<W07WebhookPostgresPool, 'query'>, offerId: string, version: number): Promise<ArticleOfferVersion> => {
   const result = await pool.query<Row>(
     `SELECT v.offer_id, v.offer_version, o.content_id, o.creator_id, v.content_version,
-            v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
+            v.ip_id, v.ip_authority_snapshots_json, v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
             v.rights_decision_version, v.price_decision_ref, v.created_by,
             to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
        FROM article_offer_versions v
@@ -115,6 +125,7 @@ const readVersion = async (pool: Pick<W07WebhookPostgresPool, 'query'>, offerId:
   return {
     offerId: String(row.offer_id), version: Number(row.offer_version),
     contentId: String(row.content_id), creatorId: String(row.creator_id),
+    ipId: String(row.ip_id), ipAuthoritySnapshotsJson: String(row.ip_authority_snapshots_json),
     contentVersion: String(row.content_version), priceMinor: Number(row.price_minor),
     currency: String(row.currency), territoryCodes: territories as string[],
     rightsDecisionId: row.rights_decision_id === null ? null : String(row.rights_decision_id),
@@ -131,7 +142,7 @@ export async function createArticleOfferDraftPostgres(
   validateCommand(command)
   const input = command.input
   const canonicalInput = JSON.stringify({
-    contentId: input.contentId, creatorId: input.creatorId, contentVersion: input.contentVersion,
+    contentId: input.contentId, creatorId: input.creatorId, ipId: input.ipId, ipAuthoritySnapshotsJson: input.ipAuthoritySnapshotsJson, contentVersion: input.contentVersion,
     priceMinor: input.priceMinor, currency: input.currency, territoryCodes: [...input.territoryCodes].sort(),
   })
   const fingerprint = await digest(canonicalInput)
@@ -164,7 +175,7 @@ export async function createArticleOfferDraftPostgres(
       if (!offer) throw new ArticleOfferError('INTEGRITY_VIOLATION', 500)
       const versionResult = await client.query<Row>(
         `SELECT offer_id, offer_version, $2::text AS content_id, $3::text AS creator_id,
-                content_version, price_minor, currency, territory_codes_json, rights_decision_id,
+                content_version, ip_id, ip_authority_snapshots_json, price_minor, currency, territory_codes_json, rights_decision_id,
                 rights_decision_version, price_decision_ref, created_by,
                 to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
            FROM article_offer_versions WHERE offer_id=$1 AND offer_version=$4`,
@@ -188,10 +199,10 @@ export async function createArticleOfferDraftPostgres(
     )
     await client.query(
       `INSERT INTO article_offer_versions
-        (offer_id, offer_version, content_version, price_minor, currency, territory_codes_json,
+        (offer_id, offer_version, content_version, ip_id, ip_authority_snapshots_json, price_minor, currency, territory_codes_json,
          created_by, created_at)
-       VALUES ($1,1,$2,$3,$4,$5,$6,$7::timestamptz)`,
-      [offerId, input.contentVersion, input.priceMinor, input.currency,
+       VALUES ($1,1,$2,$3,$4,$5,$6,$7,$8,$9::timestamptz)`,
+      [offerId, input.contentVersion, input.ipId, input.ipAuthoritySnapshotsJson, input.priceMinor, input.currency,
         JSON.stringify([...input.territoryCodes].sort()), command.actorId, command.now],
     )
     await client.query(
@@ -216,6 +227,7 @@ export async function createArticleOfferDraftPostgres(
       status: 'DRAFT', version: 1, createdBy: command.actorId, createdAt: command.now,
       updatedAt: command.now,
       offer: { offerId, version: 1, contentId: input.contentId, creatorId: input.creatorId,
+        ipId: input.ipId, ipAuthoritySnapshotsJson: input.ipAuthoritySnapshotsJson,
         contentVersion: input.contentVersion, priceMinor: input.priceMinor, currency: input.currency,
         territoryCodes: [...input.territoryCodes].sort(), rightsDecisionId: null,
         rightsDecisionVersion: null, priceDecisionRef: null, createdBy: command.actorId, createdAt: command.now },
@@ -242,6 +254,7 @@ async function readVersionFromRow(row: Row): Promise<ArticleOfferVersion> {
   return {
     offerId: String(row.offer_id), version: Number(row.offer_version),
     contentId: String(row.content_id), creatorId: String(row.creator_id),
+    ipId: String(row.ip_id), ipAuthoritySnapshotsJson: String(row.ip_authority_snapshots_json),
     contentVersion: String(row.content_version), priceMinor: Number(row.price_minor),
     currency: String(row.currency), territoryCodes: territories as string[],
     rightsDecisionId: row.rights_decision_id === null ? null : String(row.rights_decision_id),
@@ -352,7 +365,8 @@ export async function reviseArticleOfferPostgres(
     const contentId = input.contentId ?? String(current.content_id)
     const creatorId = input.creatorId ?? String(current.creator_id)
     if (contentId !== String(current.content_id) || creatorId !== String(current.creator_id) ||
-        !clean(input.contentVersion) || !Number.isSafeInteger(input.priceMinor) ||
+        !clean(input.ipId) || typeof input.ipAuthoritySnapshotsJson !== 'string' || input.ipAuthoritySnapshotsJson.length < 2 || input.ipAuthoritySnapshotsJson.length > 32768 ||
+        !isJsonArray(input.ipAuthoritySnapshotsJson) || !clean(input.contentVersion) || !Number.isSafeInteger(input.priceMinor) ||
         input.priceMinor < 1 || input.priceMinor > 2_147_483_647 ||
         typeof input.currency !== 'string' || !/^[A-Z]{3}$/.test(input.currency) ||
         !Array.isArray(input.territoryCodes) || input.territoryCodes.length < 1 ||
@@ -364,10 +378,10 @@ export async function reviseArticleOfferPostgres(
     const nextAggregateVersion = Number(current.version) + 1
     await client.query(
       `INSERT INTO article_offer_versions
-        (offer_id, offer_version, content_version, price_minor, currency, territory_codes_json,
+        (offer_id, offer_version, content_version, ip_id, ip_authority_snapshots_json, price_minor, currency, territory_codes_json,
          created_by, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::timestamptz)`,
-      [command.offerId, nextVersion, input.contentVersion, input.priceMinor, input.currency,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::timestamptz)`,
+      [command.offerId, nextVersion, input.contentVersion, input.ipId, input.ipAuthoritySnapshotsJson, input.priceMinor, input.currency,
         JSON.stringify([...input.territoryCodes].sort()), command.actorId, command.now],
     )
     await client.query(
@@ -387,7 +401,7 @@ export async function reviseArticleOfferPostgres(
     )
     const versionRow = await client.query<Row>(
       `SELECT v.offer_id, v.offer_version, o.content_id, o.creator_id, v.content_version,
-              v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
+              v.ip_id, v.ip_authority_snapshots_json, v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
               v.rights_decision_version, v.price_decision_ref, v.created_by,
               to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
          FROM article_offer_versions v JOIN article_offers o ON o.offer_id=v.offer_id
@@ -680,7 +694,7 @@ export async function publishArticleOfferPostgres(
     }
     const versionResult = await client.query<Row>(
       `SELECT v.offer_id, v.offer_version, o.content_id, o.creator_id, v.content_version,
-              v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
+              v.ip_id, v.ip_authority_snapshots_json, v.price_minor, v.currency, v.territory_codes_json, v.rights_decision_id,
               v.rights_decision_version, v.price_decision_ref, v.created_by,
               to_char(v.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS created_at
          FROM article_offer_versions v JOIN article_offers o ON o.offer_id=v.offer_id
@@ -761,11 +775,11 @@ export async function publishArticleOfferPostgres(
     const nextAggregateVersion = readyAggregateVersion + 1
     await client.query(
       `INSERT INTO article_offer_versions
-        (offer_id, offer_version, content_version, price_minor, currency, territory_codes_json,
+        (offer_id, offer_version, content_version, ip_id, ip_authority_snapshots_json, price_minor, currency, territory_codes_json,
          rights_decision_id, rights_decision_version, price_decision_ref, created_by, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::timestamptz)`,
-      [command.offerId, nextVersion, draft.contentVersion, draft.priceMinor, draft.currency,
-        JSON.stringify([...draft.territoryCodes].sort()), approvedDecisionId,
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::timestamptz)`,
+      [command.offerId, nextVersion, draft.contentVersion, draft.ipId, draft.ipAuthoritySnapshotsJson,
+        draft.priceMinor, draft.currency, JSON.stringify([...draft.territoryCodes].sort()), approvedDecisionId,
         approvedDecisionVersion, draft.priceDecisionRef, command.actorId, command.now],
     )
     if (rightsPending) {

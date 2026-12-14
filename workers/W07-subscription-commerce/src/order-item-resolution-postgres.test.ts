@@ -48,7 +48,7 @@ const articleOfferId = 'aof_' + 'c'.repeat(64)
 const articleOfferRow = {
   offer_id: articleOfferId, content_id: 'content_article_01', creator_id: 'creator_01',
   current_version: 2, status: 'ACTIVE', offer_version: 2, content_version: '17',
-  price_minor: 799, currency: 'USD', territory_codes_json: JSON.stringify(['SG', 'US']),
+  price_minor: 799, currency: 'USD', territory_codes_json: JSON.stringify(['SG', 'US']), ip_id: 'ip_01', ip_authority_snapshots_json: "[{\"territory\":\"SG\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}},{\"territory\":\"US\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}}]",
   rights_decision_id: 'rld_approved_123456', rights_decision_version: 3, price_decision_ref: null,
 }
 
@@ -69,7 +69,7 @@ describe('PAY-002 native PostgreSQL single-article offer resolution', () => {
       contentVersion: '17', creatorId: 'creator_01', sellerRole: 'CREATOR',
       sellerId: 'creator_01', entitlementKey: 'content.purchase',
       sourceType: 'SINGLE_CONTENT_PURCHASE', rightsDecisionId: 'rld_approved_123456',
-      rightsDecisionVersion: 3, territoryCodes: ['SG', 'US'],
+      rightsDecisionVersion: 3, territoryCodes: ['SG', 'US'], ipId: 'ip_01', ipAuthoritySnapshots: [{"territory":"SG","snapshot":{"ip":{"ipId":"ip_01"},"disputeOpen":false}},{"territory":"US","snapshot":{"ip":{"ipId":"ip_01"},"disputeOpen":false}}],
     })
     expect(catalog.calls).toHaveLength(1)
     expect(catalog.calls[0]!.sql).toContain("o.status='ACTIVE'")

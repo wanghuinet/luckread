@@ -130,7 +130,7 @@ describe('PAY-002 single-article offer resolution', () => {
   const articleRow = {
     offer_id: offerId, content_id: 'content_article_01', creator_id: 'creator_123',
     current_version: 3, status: 'ACTIVE', offer_version: 3, content_version: '12',
-    price_minor: 1200, currency: 'USD', territory_codes_json: '["SG","US"]',
+    price_minor: 1200, currency: 'USD', territory_codes_json: '["SG","US"]', ip_id: 'ip_01', ip_authority_snapshots_json: "[{\"territory\":\"SG\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}},{\"territory\":\"US\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}}]",
     rights_decision_id: 'rights_decision_01', rights_decision_version: 4,
     price_decision_ref: null,
   };
@@ -141,7 +141,14 @@ describe('PAY-002 single-article offer resolution', () => {
         queries.push({ sql, values });
         if (readError) throw readError;
         if (!sql.includes('FROM article_offers o JOIN article_offer_versions v')) throw new Error('unexpected article resolver query');
-        return { rows: row ? [{ ...row }] as Row[] : [], rowCount: row ? 1 : 0 };
+        const resolvedRow = row ? { ...row } : null;
+        if (resolvedRow && resolvedRow.ip_id && resolvedRow.ip_authority_snapshots_json !== null) {
+          const territoryCodes = JSON.parse(String(resolvedRow.territory_codes_json)) as string[];
+          resolvedRow.ip_authority_snapshots_json = JSON.stringify(territoryCodes.map(territory => ({
+            territory, snapshot: { ip: { ipId: resolvedRow.ip_id }, disputeOpen: false },
+          })));
+        }
+        return { rows: resolvedRow ? [resolvedRow] as Row[] : [], rowCount: resolvedRow ? 1 : 0 };
       },
       async connect() { throw new Error('article offer resolution is read-only'); },
     };
@@ -163,7 +170,7 @@ describe('PAY-002 single-article offer resolution', () => {
       offerId, offerVersion: 3, contentId: 'content_article_01', contentVersion: '12',
       creatorId: 'creator_123', sellerRole: 'CREATOR', sellerId: 'creator_123',
       entitlementKey: 'content.purchase', sourceType: 'SINGLE_CONTENT_PURCHASE',
-      priceMinor: 1200, currency: 'USD', territoryCodes: ['SG', 'US'], territory: 'SG',
+      priceMinor: 1200, currency: 'USD', territoryCodes: ['SG', 'US'], territory: 'SG', ipId: 'ip_01', ipAuthoritySnapshots: [{"territory":"SG","snapshot":{"ip":{"ipId":"ip_01"},"disputeOpen":false}},{"territory":"US","snapshot":{"ip":{"ipId":"ip_01"},"disputeOpen":false}}],
       rightsDecisionId: 'rights_decision_01', rightsDecisionVersion: 4, priceDecisionRef: null,
     });
     expect(queries).toHaveLength(1);
@@ -177,6 +184,7 @@ describe('PAY-002 single-article offer resolution', () => {
       articleRow,
       { ...articleRow, rights_decision_id: null, rights_decision_version: null },
       { ...articleRow, offer_version: 2 },
+      { ...articleRow, ip_id: null, ip_authority_snapshots_json: null },
     ]) {
       const { db } = articleDb(row);
       await expectRuntimeError(

@@ -11,7 +11,7 @@ const command: ArticleOfferCommand = {
   verifiedCreatorId: 'creator_user_01',
   idempotencyKey: 'article-offer-create-01',
   input: {
-    contentId: 'content_01', creatorId: 'creator_user_01', contentVersion: 'content-v1',
+    contentId: 'content_01', creatorId: 'creator_user_01', ipId: 'ip_01', ipAuthoritySnapshotsJson: "[{\"territory\":\"SG\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}},{\"territory\":\"US\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}}]", contentVersion: 'content-v1',
     priceMinor: 499, currency: 'USD', territoryCodes: ['US', 'SG'],
   },
   now: '2026-12-04T10:00:00.000Z',
@@ -20,7 +20,7 @@ const command: ArticleOfferCommand = {
 
 const storedVersion = (overrides: Record<string, unknown> = {}) => ({
   offer_id: 'aof_test', offer_version: 1, content_id: 'content_01', creator_id: 'creator_user_01',
-  content_version: 'content-v1', price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
+  content_version: 'content-v1', ip_id: 'ip_01', ip_authority_snapshots_json: "[{\"territory\":\"SG\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}},{\"territory\":\"US\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}}]", price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
   rights_decision_id: null, rights_decision_version: null, price_decision_ref: null,
   created_by: 'creator_user_01', created_at: '2026-12-04T10:00:00.000Z', ...overrides,
 })
@@ -98,7 +98,8 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
       if (sql.includes('FROM article_offer_idempotency_receipts')) {
         return { rows: [{ request_fingerprint: await (async () => {
           const bytes = new TextEncoder().encode(JSON.stringify({
-            contentId: 'content_01', creatorId: 'creator_user_01', contentVersion: 'content-v1',
+            contentId: 'content_01', creatorId: 'creator_user_01', ipId: 'ip_01',
+            ipAuthoritySnapshotsJson: command.input.ipAuthoritySnapshotsJson, contentVersion: 'content-v1',
             priceMinor: 499, currency: 'USD', territoryCodes: ['SG', 'US'],
           }))
           const digest = await crypto.subtle.digest('SHA-256', bytes)
@@ -142,7 +143,7 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
     const result = await reviseArticleOfferPostgres(f.pool, {
       actorId: 'operator_user_01', verifiedCreatorId: 'creator_user_01',
       offerId: 'aof_test', expectedVersion: 1,
-      input: { contentVersion: 'content-v2', priceMinor: 599, currency: 'USD', territoryCodes: ['US'] },
+      input: { contentVersion: 'content-v2', ipId: 'ip_01', ipAuthoritySnapshotsJson: command.input.ipAuthoritySnapshotsJson, priceMinor: 599, currency: 'USD', territoryCodes: ['US'] },
       now: '2026-12-04T11:00:00.000Z', requestId: 'request_02', correlationId: 'correlation_02',
     })
     expect(result).toMatchObject({
@@ -163,7 +164,7 @@ describe('W07 ArticleOffer PostgreSQL store', () => {
     await expect(reviseArticleOfferPostgres(f.pool, {
       actorId: 'operator_user_01', verifiedCreatorId: 'creator_user_01',
       offerId: 'aof_test', expectedVersion: 1,
-      input: { contentVersion: 'content-v2', priceMinor: 599, currency: 'USD', territoryCodes: ['US'] },
+      input: { contentVersion: 'content-v2', ipId: 'ip_01', ipAuthoritySnapshotsJson: command.input.ipAuthoritySnapshotsJson, priceMinor: 599, currency: 'USD', territoryCodes: ['US'] },
       now: '2026-12-04T11:00:00.000Z', requestId: 'request_02', correlationId: 'correlation_02',
     })).rejects.toMatchObject({ code: 'PRECONDITION_FAILED', status: 412 })
     expect(f.calls.some(x => x.sql.includes('INSERT INTO article_offer_versions'))).toBe(false)
@@ -244,7 +245,7 @@ describe('W07 ArticleOffer rights-pending and suspension lifecycle', () => {
 describe('W07 ArticleOffer rights-gated publication', () => {
   const publishDraft = {
     offer_id: 'aof_ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff', offer_version: 1, content_id: 'content_01', creator_id: 'creator_user_01',
-    content_version: '7', price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
+    content_version: '7', ip_id: 'ip_01', ip_authority_snapshots_json: "[{\"territory\":\"SG\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}},{\"territory\":\"US\",\"snapshot\":{\"ip\":{\"ipId\":\"ip_01\"},\"disputeOpen\":false}}]", price_minor: 499, currency: 'USD', territory_codes_json: '["SG","US"]',
     rights_decision_id: null, rights_decision_version: null, price_decision_ref: null,
     created_by: 'creator_user_01', created_at: '2026-12-04T10:00:00.000Z',
   }

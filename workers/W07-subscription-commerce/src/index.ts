@@ -9,6 +9,7 @@ import { handleWalletReadRequest } from './wallet-read-http-runtime.js'
 import { resolveCommerceOrderItems, type ResolvedCommerceOrderItems } from './order-item-resolution.js'
 import {
   ArticleOfferError,
+  type ArticleOfferVersion,
   createArticleOfferDraftPostgres,
   getOwnedArticleOfferPostgres,
   getPublicArticleOfferPostgres,
@@ -44,6 +45,7 @@ import { getW07PaymentMethodReadStore, getW07PaymentWebhookPostgresPool } from '
 import { handleCreatorRevenueAllocationRequest } from './creator-revenue-allocation-http-runtime.js'
 import { handleCreatorRevenueAllocationSourceRequest } from './creator-revenue-allocation-source-http-runtime.js'
 import { handlePay007IpAuthorityRequest } from './pay007-ip-authority-http-runtime.js'
+import { Pay007D20CommercialAuthorityError, fetchPay007D20CommercialSnapshot, fetchPay007D20CommercialSnapshots } from './pay007-d20-commercial-snapshot.js'
 import {
   getW07MembershipPostgresPool,
 } from './neon/membership-database-runtime.js'
@@ -132,6 +134,15 @@ const enforceRateLimit = async (request: Request, env: Env, operationOverride?: 
 }
 
 const json = (body: unknown, status = 200, etag?: string) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...(etag ? { ETag: etag } : {}) } })
+
+// D20 authority snapshots stay inside W07 and are never returned to creator clients.
+const toArticleOfferVersionResponse = (offer: ArticleOfferVersion) => ({
+  offerId: offer.offerId, version: offer.version, contentId: offer.contentId, creatorId: offer.creatorId,
+  ipId: offer.ipId, contentVersion: offer.contentVersion, priceMinor: offer.priceMinor,
+  currency: offer.currency, territoryCodes: offer.territoryCodes,
+  rightsDecisionId: offer.rightsDecisionId, rightsDecisionVersion: offer.rightsDecisionVersion,
+  priceDecisionRef: offer.priceDecisionRef, createdBy: offer.createdBy, createdAt: offer.createdAt,
+})
 
 const requireTransport = (request: Request, expectedCaller = 'W01'): void => {
   if (request.headers.get('X-LuckRead-Caller') !== expectedCaller || request.headers.get('X-LuckRead-Transport-Version') !== '1.0' || !request.headers.get('X-LuckRead-Correlation-Id')?.trim()) throw new SubscriptionRuntimeError('PERMISSION_DENIED', 403)
@@ -262,6 +273,7 @@ export default {
           await applyRateLimit(limiter, 'origin:creator-revenue-allocation-source')
         },
         getPool: () => getW07PaymentWebhookPostgresPool(runtimeEnv),
+        w06: runtimeEnv.W06_GOVERNANCE,
       })
       if (creatorRevenueAllocationSourceResponse) return creatorRevenueAllocationSourceResponse
       const creatorRevenueAllocationResponse = await handleCreatorRevenueAllocationRequest(request, {
@@ -618,36 +630,55 @@ export default {
           throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED', 428)
         }
         const input = await readJsonBody(request)
-        const allowed = new Set(['contentId', 'contentVersion', 'priceMinor', 'currency', 'territoryCodes'])
+        const allowed = new Set(['contentId', 'contentVersion', 'ipId', 'priceMinor', 'currency', 'territoryCodes'])
         if (!input || typeof input !== 'object' || Array.isArray(input) ||
             Object.keys(input as Record<string, unknown>).length !== allowed.size ||
             Object.keys(input as Record<string, unknown>).some(key => !allowed.has(key)) ||
             typeof (input as Record<string, unknown>).contentId !== 'string' ||
             typeof (input as Record<string, unknown>).contentVersion !== 'string' ||
+            typeof (input as Record<string, unknown>).ipId !== 'string' ||
             !Number.isSafeInteger((input as Record<string, unknown>).priceMinor) ||
             typeof (input as Record<string, unknown>).currency !== 'string' ||
             !Array.isArray((input as Record<string, unknown>).territoryCodes)) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
         try {
+          const now = new Date().toISOString()
+          const correlationId = request.headers.get('X-LuckRead-Correlation-Id')!.trim()
+          let ipAuthoritySnapshots: Awaited<ReturnType<typeof fetchPay007D20CommercialSnapshots>>
+          try {
+            ipAuthoritySnapshots = await fetchPay007D20CommercialSnapshots(runtimeEnv.W06_GOVERNANCE, {
+              ipId: (input as Record<string, unknown>).ipId as string,
+              creatorId: verifiedCreatorId,
+              territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
+              at: now, correlationId,
+            })
+          } catch (error) {
+            if (error instanceof Pay007D20CommercialAuthorityError && error.code === 'AUTHORITY_INVALID') {
+              throw new ArticleOfferError('CONFLICT', 409)
+            }
+            throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+          }
           const result = await createArticleOfferDraftPostgres(getW07MembershipPostgresPool(runtimeEnv), {
             actorId, verifiedCreatorId, idempotencyKey,
             input: {
               contentId: (input as Record<string, unknown>).contentId as string,
               creatorId: verifiedCreatorId,
+              ipId: (input as Record<string, unknown>).ipId as string,
+              ipAuthoritySnapshotsJson: JSON.stringify(ipAuthoritySnapshots),
               contentVersion: (input as Record<string, unknown>).contentVersion as string,
               priceMinor: Number((input as Record<string, unknown>).priceMinor),
               currency: (input as Record<string, unknown>).currency as string,
               territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
             },
-            now: new Date().toISOString(),
+            now,
             requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
-            correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
+            correlationId,
           })
           return json({ data: {
             offerId: result.offerId, contentId: result.contentId, creatorId: result.creatorId,
             status: result.status, version: result.version, currentVersion: result.currentVersion,
-            offer: result.offer, replayed: result.replayed,
+            offer: toArticleOfferVersionResponse(result.offer), replayed: result.replayed,
           }, requestId: crypto.randomUUID() }, result.replayed ? 200 : 201, '"lr-offer-v' + result.version + '"')
         } catch (error) {
           if (error instanceof ArticleOfferError) return json({
@@ -730,29 +761,45 @@ export default {
         const match = /^"lr-offer-v([1-9][0-9]*)"$/.exec(request.headers.get('If-Match') ?? '')
         if (!match) throw new SubscriptionRuntimeError('PRECONDITION_REQUIRED', 428)
         const input = await readJsonBody(request)
-        const allowed = new Set(['contentVersion', 'priceMinor', 'currency', 'territoryCodes'])
+        const allowed = new Set(['contentVersion', 'ipId', 'priceMinor', 'currency', 'territoryCodes'])
         if (!input || typeof input !== 'object' || Array.isArray(input) ||
             Object.keys(input as Record<string, unknown>).length !== allowed.size ||
             Object.keys(input as Record<string, unknown>).some(key => !allowed.has(key)) ||
             typeof (input as Record<string, unknown>).contentVersion !== 'string' ||
+            typeof (input as Record<string, unknown>).ipId !== 'string' ||
             !Number.isSafeInteger((input as Record<string, unknown>).priceMinor) ||
             typeof (input as Record<string, unknown>).currency !== 'string' ||
             !Array.isArray((input as Record<string, unknown>).territoryCodes)) {
           throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
         }
         try {
+          const now = new Date().toISOString()
+          const correlationId = request.headers.get('X-LuckRead-Correlation-Id')!.trim()
+          let ipAuthoritySnapshots: Awaited<ReturnType<typeof fetchPay007D20CommercialSnapshots>>
+          try {
+            ipAuthoritySnapshots = await fetchPay007D20CommercialSnapshots(runtimeEnv.W06_GOVERNANCE, {
+              ipId: (input as Record<string, unknown>).ipId as string,
+              creatorId: verifiedCreatorId,
+              territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
+              at: now, correlationId,
+            })
+          } catch {
+            throw new ArticleOfferError('SERVICE_UNAVAILABLE', 503)
+          }
           const result = await reviseArticleOfferPostgres(getW07MembershipPostgresPool(runtimeEnv), {
             actorId, verifiedCreatorId, offerId: decodeURIComponent(articleOfferRevision[1]!),
             expectedVersion: Number(match[1]),
             input: {
               contentVersion: (input as Record<string, unknown>).contentVersion as string,
+              ipId: (input as Record<string, unknown>).ipId as string,
+              ipAuthoritySnapshotsJson: JSON.stringify(ipAuthoritySnapshots),
               priceMinor: Number((input as Record<string, unknown>).priceMinor),
               currency: (input as Record<string, unknown>).currency as string,
               territoryCodes: (input as Record<string, unknown>).territoryCodes as string[],
             },
-            now: new Date().toISOString(),
+            now,
             requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
-            correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
+            correlationId,
           })
           return json({ data: {
             offerId: result.offerId, contentId: result.contentId, creatorId: result.creatorId,
@@ -885,7 +932,7 @@ export default {
             idempotencyKey,
             now: new Date().toISOString(),
             requestId: request.headers.get('X-LuckRead-Request-Id')?.trim() || 'req_' + crypto.randomUUID().replaceAll('-', ''),
-            correlationId: request.headers.get('X-LuckRead-Correlation-Id')!.trim(),
+            correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID(),
           })
           return json({ data: {
             offerId: result.offerId, status: result.status, version: result.version,
@@ -1419,7 +1466,7 @@ export default {
           const membershipPool = getW07MembershipPostgresPool(runtimeEnv)
           const financePool = getW07PaymentWebhookPostgresPool(runtimeEnv)
           if (!membershipPool || !financePool) throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
-          const resolved = await resolveCommerceOrderItems(membershipPool, financePool, input, marketCode)
+          let resolved = await resolveCommerceOrderItems(membershipPool, financePool, input, marketCode)
           if (resolved.items.length !== 1) throw new SubscriptionRuntimeError('VALIDATION_FAILED', 400)
           let snapshot: unknown
           try { snapshot = JSON.parse(resolved.items[0]!.itemSnapshotJson) as unknown }
@@ -1481,6 +1528,60 @@ export default {
                 currentRights.useCase !== 'SINGLE_ARTICLE_SALE' ||
                 currentRights.territoryCode !== marketCode) {
               throw new SubscriptionRuntimeError('INVALID_STATE', 409)
+            }
+            if (typeof commercialSnapshot.ipId !== 'string' || !Array.isArray(commercialSnapshot.ipAuthoritySnapshots)) {
+              throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+            }
+            const authorityEntry = commercialSnapshot.ipAuthoritySnapshots.find((entry: unknown) => {
+              if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return false
+              const value = entry as Record<string, unknown>
+              return value.territory === marketCode || value.territory === marketCode.split('-')[0] || value.territory === 'WORLDWIDE'
+            })
+            if (!authorityEntry || typeof authorityEntry !== 'object' || Array.isArray(authorityEntry) ||
+                typeof (authorityEntry as Record<string, unknown>).territory !== 'string') {
+              throw new SubscriptionRuntimeError('INVALID_STATE', 409)
+            }
+            const authorityTerritory = String((authorityEntry as Record<string, unknown>).territory)
+            const authorityVerifiedAt = new Date().toISOString()
+            let confirmedIpAuthority: Awaited<ReturnType<typeof fetchPay007D20CommercialSnapshot>>
+            try {
+              confirmedIpAuthority = await fetchPay007D20CommercialSnapshot(w06, {
+                ipId: commercialSnapshot.ipId,
+                creatorId: commercialSnapshot.creatorId,
+                territory: authorityTerritory,
+                at: authorityVerifiedAt,
+                correlationId: request.headers.get('X-LuckRead-Correlation-Id')?.trim() || crypto.randomUUID(),
+              })
+            } catch (error) {
+              if (error instanceof Pay007D20CommercialAuthorityError && error.code === 'SERVICE_UNAVAILABLE') {
+                throw new SubscriptionRuntimeError('SERVICE_UNAVAILABLE', 503)
+              }
+              throw new SubscriptionRuntimeError('INVALID_STATE', 409)
+            }
+            const updatedAuthoritySnapshots = commercialSnapshot.ipAuthoritySnapshots.map((entry: unknown) => {
+              if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return entry
+              const value = entry as Record<string, unknown>
+              return value.territory === authorityTerritory ? { ...value, snapshot: confirmedIpAuthority } : value
+            })
+            const confirmedSnapshot = {
+              ...commercialSnapshot,
+              ipAuthoritySnapshots: updatedAuthoritySnapshots,
+              ipAuthorityConfirmation: {
+                buyerTerritory: marketCode,
+                authorityTerritory,
+                verifiedAt: authorityVerifiedAt,
+                ipVersion: confirmedIpAuthority.ip.version,
+                licenseId: confirmedIpAuthority.license?.licenseId ?? null,
+                licenseVersion: confirmedIpAuthority.license?.version ?? null,
+              },
+            }
+            const confirmedItemSnapshotJson = JSON.stringify(confirmedSnapshot)
+            if (new TextEncoder().encode(confirmedItemSnapshotJson).byteLength > 65_536) {
+              throw new SubscriptionRuntimeError('INTEGRITY_VIOLATION', 500)
+            }
+            resolved = {
+              ...resolved,
+              items: resolved.items.map((item, index) => index === 0 ? { ...item, itemSnapshotJson: confirmedItemSnapshotJson } : item),
             }
           }
           const admission = await resolveActiveCreatorMarketAdmission(
