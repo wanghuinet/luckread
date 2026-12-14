@@ -6079,7 +6079,7 @@
           "type": "text",
           "nullable": false,
           "required": true,
-          "unique": true,
+          "unique": false,
           "indexed": true,
           "lifecycle": "immutable",
           "classification": "INTERNAL_IDENTIFIER",
