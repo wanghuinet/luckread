@@ -44,7 +44,7 @@ test('D1-04 plan includes twelve ordered W07 migration slices including PAY-007 
   assert.equal(plan.triggers.length, 111)
   assert.equal(plan.functions.length, 12)
   assert.deepEqual(plan.entries[6].entry.sourceMigrations, [])
-  assert.deepEqual(plan.references, ['creator_revenue_allocations','creator_revenue_allocations','creator_revenue_allocations'])
+  assert.deepEqual(plan.references, ['creator_revenue_allocations','creator_revenue_allocations','creator_revenue_allocations','creator_settlement_statements'])
   assert.equal(manifest.expected.foreignKeys, 4)
   assert.equal(manifest.entries[10].migrationId, 'd1-04-w07-creator-revenue-allocations-v1')
   assert.equal(manifest.entries[10].order, 1200)
