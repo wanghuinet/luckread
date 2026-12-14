@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/v1/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
   "title": "LuckRead D1-04 W07 PAY-007 Creator Settlement Records PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "W07_CREATOR_SETTLEMENT_RECORDS_LOCAL_POSTGRES18_REHEARSAL_PASSED_NOT_SHARED_RUNNER_ADMITTED",
+  "status": "W07_CREATOR_SETTLEMENT_RECORDS_LOCAL_POSTGRES18_REHEARSAL_PASSED_SHARED_RUNNER_REVIEW_PENDING",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -50,9 +50,9 @@
   "verification": {
     "postgresImage": "postgres:18.6",
     "postgresMajor": 18,
-    "workflowRunId": 49242651449,
-    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49242651449",
-    "verifiedHeadSha": "777a9c46c8806246f27040220567f2174202ad08",
+    "workflowRunId": 49262363921,
+    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49262363921",
+    "verifiedHeadSha": "8ecc93f836e4c023ed3da7fe1dfd743855f78fc7",
     "schemaVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql",
     "runtimeVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-runtime.ts",
     "remoteSchemaApplied": false,
@@ -61,15 +61,16 @@
     "localRehearsalEvidence": {
       "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
       "postgresVersion": "18.6",
-      "workflowRunId": 49242651449,
-      "verifiedHeadSha": "777a9c46c8806246f27040220567f2174202ad08",
+      "workflowRunId": 49262363921,
+      "verifiedHeadSha": "8ecc93f836e4c023ed3da7fe1dfd743855f78fc7",
       "assertions": [
         "migration chain applies cleanly",
         "immutable statement and reconciliation constraints enforced",
         "W07 statement create and exact idempotent replay",
         "changed payload under same idempotency key conflicts",
         "reconciliation create and exact idempotent replay",
-        "statement-version foreign key enforced"
+        "statement-version foreign key enforced",
+        "database-level reconciliation currency and expected amount guards"
       ],
       "remoteNeonTouched": false,
       "cloudflareD1Touched": false,
