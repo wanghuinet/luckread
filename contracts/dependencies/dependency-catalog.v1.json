@@ -1,0 +1,63 @@
+{
+  "version": "1.0.0",
+  "status": "ACTIVE",
+  "authority": "contracts/dependencies/upstream-dependency-policy.v1.json",
+  "discovery": {
+    "method": "git-tracked package.json scan",
+    "scope": [
+      "root",
+      "app",
+      "workers/**"
+    ],
+    "includeSections": [
+      "dependencies",
+      "devDependencies",
+      "peerDependencies",
+      "optionalDependencies"
+    ],
+    "lockfiles": [
+      "pnpm-lock.yaml",
+      "package-lock.json",
+      "yarn.lock",
+      "npm-shrinkwrap.json"
+    ]
+  },
+  "ownership": [
+    {
+      "area": "web-cms",
+      "manifests": [
+        "package.json",
+        "workers/W01-payload/package.json"
+      ],
+      "owner": "W01 / Payload runtime"
+    },
+    {
+      "area": "identity",
+      "manifests": [
+        "workers/W02-identity/package.json"
+      ],
+      "owner": "W02 / Better Auth runtime"
+    },
+    {
+      "area": "mobile",
+      "manifests": [
+        "app/package.json"
+      ],
+      "owner": "App / React Native + Expo"
+    },
+    {
+      "area": "workers",
+      "manifests": [
+        "workers/**/package.json"
+      ],
+      "owner": "Owning Worker; each Worker retains its isolated runtime"
+    }
+  ],
+  "rules": {
+    "everyDirectDependencyMustBeDiscovered": true,
+    "lockfilesMustBeTracked": true,
+    "versionsMustBePinnedForProtectedPackages": true,
+    "toolchainVersionsMayDifferByRuntime": true,
+    "doNotForceOneTypescriptVersionAcrossIndependentBuildTargets": true
+  }
+}
