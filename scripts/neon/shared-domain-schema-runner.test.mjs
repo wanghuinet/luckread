@@ -94,7 +94,7 @@ test('D1-04 combines seven admitted source migrations and six native W07 schema 
   const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingAdmissionFixture, readBytes })
   assert.equal(shape.sourceMigrationCount, 7)
   assert.equal(plan.entries.length, 12)
-  assert.equal(plan.tables.length, 27)
+  assert.equal(plan.tables.length, 29)
   assert.equal(plan.indexes.length, 54)
   assert.equal(plan.triggers.length, 111)
   assert.equal(plan.functions.length, 12)
