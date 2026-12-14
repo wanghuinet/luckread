@@ -24,7 +24,7 @@ function fixture(options:{insertRows?:Record<string,unknown>[];priorRows?:Record
   }
   return {pool:{connect:async()=>client} as unknown as W07WebhookPostgresPool,calls,client}
 }
-const statement={
+async function requestHash(value:unknown):Promise<string>{\n  const canonical=(v:unknown):string=>v===undefined?'null':v===null||typeof v!=='object'?(JSON.stringify(v)??'null'):Array.isArray(v)?'['+v.map(canonical).join(',')+']':'{'+Object.keys(v as object).sort().map(k=>JSON.stringify(k)+':'+canonical((v as Record<string,unknown>)[k])).join(',')+'}'\n  const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(value))))\n  return Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')\n}\nconst statement={
   statementId:'statement_001',statementVersion:1,licenseId:'license_001',
   periodStart:'2026-11-01T00:00:00.000Z',periodEnd:'2026-12-01T00:00:00.000Z',reportingPeriod:'MONTHLY' as const,
   reportRefs:['report_001'],calculationRefs:['calc_001'],allocationRefs:['alloc_001'],currency:'USD',
