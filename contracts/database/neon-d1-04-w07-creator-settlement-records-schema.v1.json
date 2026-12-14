@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/v1/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
   "title": "LuckRead D1-04 W07 PAY-007 Creator Settlement Records PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "CONTRACTED_NOT_VERIFIED",
+  "status": "W07_CREATOR_SETTLEMENT_RECORDS_POSTGRES18_REHEARSAL_PASSED",
   "target": {
     "domainId": "D1-04",
     "databaseName": "luckread_finance",
@@ -48,11 +48,34 @@
     "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json"
   ],
   "verification": {
+    "postgresImage": "postgres:18.6",
     "postgresMajor": 18,
+    "workflowRunId": 49242651449,
+    "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49242651449",
+    "verifiedHeadSha": "777a9c46c8806246f27040220567f2174202ad08",
+    "schemaVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql",
+    "runtimeVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-runtime.ts",
     "remoteSchemaApplied": false,
     "productionCutoverAuthorized": false,
-    "result": "NOT_RUN",
-    "schemaVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql"
+    "result": "LOCAL_POSTGRES18_SCHEMA_AND_RUNTIME_REHEARSAL_PASSED",
+    "localRehearsalEvidence": {
+      "status": "LOCAL_POSTGRES18_REHEARSAL_PASSED",
+      "postgresVersion": "18.6",
+      "workflowRunId": 49242651449,
+      "verifiedHeadSha": "777a9c46c8806246f27040220567f2174202ad08",
+      "assertions": [
+        "migration chain applies cleanly",
+        "immutable statement and reconciliation constraints enforced",
+        "W07 statement create and exact idempotent replay",
+        "changed payload under same idempotency key conflicts",
+        "reconciliation create and exact idempotent replay",
+        "statement-version foreign key enforced"
+      ],
+      "remoteNeonTouched": false,
+      "cloudflareD1Touched": false,
+      "businessDataImported": false,
+      "productionCutoverAuthorized": false
+    }
   },
   "schema": {
     "tables": {
