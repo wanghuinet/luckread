@@ -66,10 +66,10 @@ jobs:
           {
             echo "### W01 production application deployment"
             echo
-            echo "- Source commit: `$source_sha`"
-            echo "- Target Worker: `luckread-w01-payload`"
-            echo "- Production route includes: `mp.luckread.com`"
-            echo "- Runtime database: Neon D1-01 (`luckread`)"
+            echo "- Source commit: $source_sha"
+            echo "- Target Worker: luckread-w01-payload"
+            echo "- Production route includes: mp.luckread.com"
+            echo "- Runtime database: Neon D1-01 (luckread)"
             echo "- Production database bindings: Neon Hyperdrive only (zero D1 bindings)"
             echo "- D1 migrations: not run"
           } >> "$GITHUB_STEP_SUMMARY"
