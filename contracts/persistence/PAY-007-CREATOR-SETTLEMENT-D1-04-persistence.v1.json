@@ -40,7 +40,7 @@
     "No statement or reconciliation record implies SETTLED or PAID.",
     "Statement identity is unique by the composite key (statementId, statementVersion); statementId alone may have multiple immutable versions."
   ],
-  "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until exact-head PostgreSQL 18 local and cumulative rehearsal, append-only/idempotency/conservation/reconciliation tests, W07 runtime tests, independent D1-04 shared-runner review, current-head CI and Evidence Registry admission pass. Candidate migration is not registered in the shared runner in this PR.",
+  "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until exact-head PostgreSQL 18 local and cumulative rehearsal, append-only/idempotency/conservation/reconciliation tests, W07 runtime tests, independent D1-04 shared-runner review, current-head CI and Evidence Registry admission pass. Candidate migration is registered as the twelfth W07-owned D1-04 shared-runner entry; admission remains pending exact source-pinned independent review and cumulative rehearsal.",
   "runtimeOperations": [],
   "safety": {
     "remoteNeonDdlExecuted": false,
