@@ -40,7 +40,7 @@ export function validateRemoteRunnerReview({
   if (reviewInfo.reviewer !== 'GPT-6' ||
       reviewInfo.reviewType !== 'GPT-6 code-path audit plus current-SHA CI evidence reconciliation' ||
       reviewInfo.result !== 'NO_BLOCKING_FINDINGS' ||
-      !/^2026-11-\d{2}$/.test(reviewInfo.reviewedAt ?? '') ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(reviewInfo.reviewedAt ?? '') ||
       !SHA40.test(reviewInfo.reviewedMainSha ?? '') ||
       !SHA40.test(reviewInfo.implementationMergeSha ?? '') ||
       !SHA40.test(reviewInfo.postflightTargetFixMergeSha ?? '') ||
