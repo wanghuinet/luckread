@@ -42,6 +42,33 @@ BEGIN
     RAISE EXCEPTION 'PAY-007 duplicate idempotency key unexpectedly succeeded';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
+  BEGIN
+    INSERT INTO creator_settlement_reconciliations
+    (reconciliation_id,statement_id,statement_version,allocation_refs,ledger_transaction_refs,result,variances,
+     expected_amount_minor,observed_amount_minor,currency,algorithm_version,idempotency_key,request_hash,reconciled_at)
+    VALUES ('pay007_recon_mismatch','pay007_statement_rehearsal',1,'["allocation_rehearsal"]','["ledger_rehearsal"]',
+     'MATCHED','[]',9250,9249,'USD','reconcile-v1','pay007_recon_mismatch_idem',repeat('d',64),now());
+    RAISE EXCEPTION 'PAY-007 MATCHED amount mismatch unexpectedly succeeded';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO creator_settlement_reconciliations
+    (reconciliation_id,statement_id,statement_version,allocation_refs,ledger_transaction_refs,result,variances,
+     expected_amount_minor,observed_amount_minor,currency,algorithm_version,idempotency_key,request_hash,reconciled_at)
+    VALUES ('pay007_recon_currency_mismatch','pay007_statement_rehearsal',1,'["allocation_rehearsal"]','["ledger_rehearsal"]',
+     'VARIANCE','[]',9250,9249,'EUR','reconcile-v1','pay007_recon_currency_mismatch_idem',repeat('e',64),now());
+    RAISE EXCEPTION 'PAY-007 statement currency mismatch unexpectedly succeeded';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    INSERT INTO creator_settlement_reconciliations
+    (reconciliation_id,statement_id,statement_version,allocation_refs,ledger_transaction_refs,result,variances,
+     expected_amount_minor,observed_amount_minor,currency,algorithm_version,idempotency_key,request_hash,reconciled_at)
+    VALUES ('pay007_recon_expected_mismatch','pay007_statement_rehearsal',1,'["allocation_rehearsal"]','["ledger_rehearsal"]',
+     'VARIANCE','[]',9251,9251,'USD','reconcile-v1','pay007_recon_expected_mismatch_idem',repeat('f',64),now());
+    RAISE EXCEPTION 'PAY-007 statement net amount mismatch unexpectedly succeeded';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
 END $pay007$;
 ROLLBACK;
 DO $pay007$
