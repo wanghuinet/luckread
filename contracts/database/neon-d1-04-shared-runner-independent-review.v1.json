@@ -95,7 +95,7 @@
       },
       {
         "path": "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
-        "gitBlobSha1": "61c1f448fb72a6aef36a86de68698965bd589255"
+        "gitBlobSha1": "92dfe057a5027e5ecff7b3772f97a614841eebbb"
       },
       {
         "path": "contracts/database/neon-d1-04-w07-jurisdiction-policy-admission-receipts-schema.v1.json",
