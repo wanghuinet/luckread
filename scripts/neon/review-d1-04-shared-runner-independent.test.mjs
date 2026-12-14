@@ -117,11 +117,11 @@ test('independently verifies W07 D1-04 owners, seven source migrations, twelve P
   assert.equal(result.status, 'D1_04_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
   assert.deepEqual(result.physicalTablesByWorker, { W07: 29 })
   assert.deepEqual(result.catalog, {
-    tables: 27,
-    explicitIndexes: 50,
-    finalTriggers: 109,
-    triggerFunctions: 11,
-    foreignKeys: 3,
+    tables: 29,
+    explicitIndexes: 54,
+    finalTriggers: 112,
+    triggerFunctions: 13,
+    foreignKeys: 4,
     controlSeedRows: 1,
     businessRows: 0,
   })
