@@ -16,6 +16,7 @@ function fixture(options:{insertRows?:Record<string,unknown>[];priorRows?:Record
         const rows=options.insertRows??[{statement_id:'statement_001',reconciliation_id:'reconciliation_001'}]
         return {rows:rows as unknown as Row[],rowCount:rows.length}
       }
+      if(sql.startsWith('SELECT currency,net_amount_minor FROM creator_settlement_statements')) return {rows:[{currency:'USD',net_amount_minor:'9250'}] as unknown as Row[],rowCount:1}
       if(sql.startsWith('SELECT statement_id,statement_version,request_hash')) return {rows:(options.priorRows??[]) as unknown as Row[],rowCount:(options.priorRows??[]).length}
       if(sql.startsWith('SELECT reconciliation_id,request_hash')) return {rows:(options.priorRows??[]) as unknown as Row[],rowCount:(options.priorRows??[]).length}
       return {rows:[] as Row[],rowCount:0}
@@ -86,6 +87,18 @@ describe('PAY-007 immutable creator settlement records',()=>{
     await expect(recordCreatorSettlementReconciliationPostgres(f.pool,{...reconciliation,allocationRefs:[],ledgerTransactionRefs:[]}))
       .rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
     expect(f.calls).toEqual([])
+  })
+  it('rejects reconciliation when its currency differs from the statement',async()=>{
+    const f=fixture()
+    await expect(recordCreatorSettlementReconciliationPostgres(f.pool,{...reconciliation,currency:'EUR'}))
+      .rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+    expect(f.calls).toContain('ROLLBACK')
+  })
+  it('rejects reconciliation when expected amount differs from statement net amount',async()=>{
+    const f=fixture()
+    await expect(recordCreatorSettlementReconciliationPostgres(f.pool,{...reconciliation,expectedAmountMinor:'9000'}))
+      .rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+    expect(f.calls).toContain('ROLLBACK')
   })
   it('rejects a MATCHED result with differing amounts',async()=>{
     const f=fixture()
