@@ -28,7 +28,7 @@
     "auth:session:migration:admission": "node scripts/auth-002-migration-generation-admission.mjs",
     "feature:inventory": "node scripts/build-feature-inventory.mjs",
     "feature:inventory:verify": "node scripts/build-feature-inventory.mjs && git diff --exit-code -- contracts/alignment/feature-inventory.v1.json",
-    "upstream:immutability:ci": "node scripts/upstream-product-immutability-check.mjs",
+    "upstream:immutability:ci": "node scripts/upstream-governance-check.mjs && node scripts/upstream-dependency-integrity-check.mjs && node scripts/upstream-product-immutability-check.mjs",
     "data:authority:ci": "node scripts/verify-logical-data-authority.mjs",
     "three-client:contract": "node scripts/verify-three-client-development-contract.mjs",
     "unified-cl:preflight": "node scripts/unified-cl-preflight.mjs",
