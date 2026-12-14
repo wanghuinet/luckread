@@ -167,11 +167,15 @@
       },
       {
         "path": "scripts/neon/review-d1-04-shared-runner-independent.mjs",
-        "gitBlobSha1": "125b43c6df6bab87a4f6589b2543458bff438945"
+        "gitBlobSha1": "94af50425a4e0ea4caed273345bec909d12a6b48"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "b3bfd89e3aa92f27ea201563b5b137086c1c3a2c"
+        "gitBlobSha1": "bb9263bd9a672f0b6d19960f466ae35dc5f49e20"
+      },
+      {
+        "path": "scripts/neon/shared-domain-schema-runner.test.mjs",
+        "gitBlobSha1": "da6b731c8c2ef56e9f5ed1fccd1618a8f7025a57"
       },
       {
         "path": "workers/W07-subscription-commerce/migrations-d1-04/0001_order_commerce.sql",
