@@ -134,6 +134,24 @@ describe('calculatePay007Allocation', () => {
     )
   })
 
+  it('requires the attributed creator to be an effective IP owner', () => {
+    const input = command()
+    const notOwner = { ...input, authority: { ...input.authority, ip: { ...input.authority.ip, owners: [
+      { beneficiaryId: 'another-owner', state: 'ACTIVE' as const, effectiveFrom: active, effectiveTo: null,
+        evidenceRef: 'ownership:evidence-2' },
+    ] } } }
+    expect(() => calculatePay007Allocation(notOwner)).toThrowError(
+      expect.objectContaining({ code: 'IP_OWNER_NOT_EFFECTIVE' }),
+    )
+  })
+
+  it('rejects source references that do not identify the declared source event', () => {
+    const input = command()
+    expect(() => calculatePay007Allocation({ ...input, sourceReference: 'payment:order-001' })).toThrowError(
+      expect.objectContaining({ code: 'INVALID_INPUT' }),
+    )
+  })
+
   it('rejects over-allocated rules and duplicate rule ids', () => {
     const input = command()
     const over = { ...input, authority: { ...input.authority, allocationRules: [
