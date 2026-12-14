@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
+  "title": "LuckRead D1-04 W07 PAY-007 Creator Settlement Records PostgreSQL Schema Slice",
+  "version": "1.0.0",
+  "status": "CONTRACTED_NOT_VERIFIED",
+  "target": {
+    "domainId": "D1-04",
+    "databaseName": "luckread_finance",
+    "postgresMajor": 18,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false,
+    "remoteSchemaApplied": false,
+    "cloudflareD1DatabaseUuid": "9bfb89a5-fbb5-45b1-a2ee-eab674b0d736"
+  },
+  "primaryOwner": {
+    "worker": "W07",
+    "feature": "PAY-007",
+    "entities": [
+      "ENT-CREATOR-SETTLEMENT-STATEMENT",
+      "ENT-CREATOR-SETTLEMENT-RECONCILIATION"
+    ],
+    "migrationArtifact": "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
+  },
+  "scope": {
+    "includedTables": [
+      "creator_settlement_statements",
+      "creator_settlement_reconciliations"
+    ],
+    "tableCount": 2,
+    "migrationKind": "NEW_W07_POSTGRESQL_SCHEMA_SLICE_NO_D1_SOURCE_MIGRATION",
+    "description": "Persist immutable commercial statement snapshots and immutable reconciliation outcomes; no ledger posting or settlement transfer."
+  },
+  "invariants": [
+    "No cross-domain foreign keys; no distributed transaction.",
+    "No floating-point monetary values; BIGINT/NUMERIC integer minor units only.",
+    "Statement and reconciliation records are append-only and immutable.",
+    "Idempotency keys are unique; changed request hashes conflict.",
+    "Statement amount components and provenance are captured without inventing tax, FX or calculation rules.",
+    "Reconciliation result is limited to MATCHED, VARIANCE, REVIEW_REQUIRED or BLOCKED.",
+    "No Ledger writes, payment, payout, tax filing, settlement transfer or production schema apply.",
+    "No statement or reconciliation record implies SETTLED or PAID."
+  ],
+  "sourceContracts": [
+    "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md",
+    "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md",
+    "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
+    "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json"
+  ],
+  "verification": {
+    "postgresMajor": 18,
+    "remoteSchemaApplied": false,
+    "productionCutoverAuthorized": false,
+    "result": "NOT_RUN"
+  },
+  "schema": {
+    "tables": {
+      "creator_settlement_statements": {},
+      "creator_settlement_reconciliations": {}
+    }
+  },
+  "safety": {
+    "remoteNeonDdlExecuted": false,
+    "cloudflareD1Touched": false,
+    "businessDataImported": false,
+    "productionCutoverAuthorized": false
+  }
+}
