@@ -51,7 +51,8 @@
     "postgresMajor": 18,
     "remoteSchemaApplied": false,
     "productionCutoverAuthorized": false,
-    "result": "NOT_RUN"
+    "result": "NOT_RUN",
+    "schemaVerifier": "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql"
   },
   "schema": {
     "tables": {
