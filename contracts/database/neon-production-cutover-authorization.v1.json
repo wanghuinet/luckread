@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-production-cutover-authorization.v1.json",
+  "title": "LuckRead Neon Empty-Data-Baseline Production Cutover Authorization",
+  "version": "1.0.0",
+  "status": "APPROVED_FOR_EMPTY_DATA_BASELINE_CUTOVER",
+  "authorizationBasis": "The project is not yet live. The user explicitly directed that production should switch to the already provisioned Neon databases without importing legacy D1 business data, while preserving and verifying existing Neon schema and migration history.",
+  "productionCutoverAuthorized": true,
+  "businessDataImportRequired": false,
+  "legacyD1BusinessDataImportAuthorized": false,
+  "legacyD1BusinessDataImport": "PROHIBITED",
+  "existingNeonDataPolicy": "PRESERVE; never truncate, reset, recreate, overwrite or replay already-applied migrations. Reconcile migration IDs, owners, order and checksums before any schema change.",
+  "historicalEvidencePolicy": "Do not rewrite prior schema-application evidence. Historical records must continue to state businessDataImported=false and productionCutoverAuthorized=false; this separate authorization is the only cutover approval record.",
+  "runtimeSafety": {
+    "singleAuthoritativeDatabasePerDomain": true,
+    "dualAuthoritativeWrites": false,
+    "rollbackRequiresVerifiedNeonReadiness": true,
+    "removeD1BindingsOnlyAfterNeonRuntimePostflight": true,
+    "payloadCoreModifications": false,
+    "betterAuthCoreModifications": false
+  },
+  "domains": {
+    "D1-01": {
+      "databaseName": "luckread",
+      "productionCutoverAuthorized": true,
+      "scope": "W01, W02, W07 and W08 only after each owner's Neon runtime and end-to-end postflight passes."
+    },
+    "D1-02": {
+      "databaseName": "luckreadpro",
+      "productionCutoverAuthorized": true,
+      "scope": "W03 and W05 only after each owner's Neon runtime and end-to-end postflight passes."
+    },
+    "D1-03": {
+      "databaseName": "luckread_governance",
+      "productionCutoverAuthorized": false,
+      "reason": "Only a partial schema is admitted. Complete the missing owner contracts and schema before runtime cutover."
+    },
+    "D1-04": {
+      "databaseName": "luckread_finance",
+      "productionCutoverAuthorized": true,
+      "scope": "W07 finance domain only after Neon runtime and end-to-end postflight passes."
+    },
+    "D1-05": {
+      "databaseName": "allluck",
+      "productionCutoverAuthorized": false,
+      "reason": "Analytics runtime ingestion remains blocked pending retention, deletion/privacy, consent and lawful-purpose policies."
+    }
+  },
+  "approvalControls": {
+    "protectedMainRequired": true,
+    "workflowDispatchRequired": true,
+    "environmentApprovalRequired": true,
+    "immutableSourceShaRequired": true,
+    "schemaEvidenceRequired": true,
+    "runtimePostflightRequired": true,
+    "authorizationDoesNotBypassCI": true
+  }
+}
