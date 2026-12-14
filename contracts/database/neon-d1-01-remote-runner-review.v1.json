@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/database/neon-d1-01-remote-runner-review.v1.json",
   "version": "1.0.0",
-  "status": "STALE_INVALIDATED_BY_D1_01_W07_LIFECYCLE_MIGRATION",
+  "status": "AI_REVIEW_PASS_NO_BLOCKING_FINDINGS",
   "repository": "wanghuinet/luckread",
   "target": {
     "domainId": "D1-01",
@@ -15,23 +15,23 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-11-23",
-    "reviewedMainSha": "65f9ed3cad935cb1a77c4b175930c7a379721d0f",
-    "implementationMergeSha": "62e2a8264cc0c6c128a2290e281dba16a8257d6e",
-    "postflightTargetFixMergeSha": "c57fe841bb861c9310c361266396f9ffe6a00de1",
+    "reviewedAt": "2026-12-15",
+    "reviewedMainSha": "d74a8c582621074b8b0f430289639cb20b598182",
+    "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
+    "postflightTargetFixMergeSha": "d74a8c582621074b8b0f430289639cb20b598182",
     "result": "NO_BLOCKING_FINDINGS",
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "0c118fed0b9d94ad86346122edf0fb651ef9cc12"
+        "gitBlobSha1": "4f96dacd27fd111f73868fe09f34bfd4ffa07a04"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "a014ec0480c23471707f61361e62f6b58456e90a"
+        "gitBlobSha1": "90bff35d4433ba9670e62c250297c7dd2fef9ee7"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "00d4acb8ac2bb26c3248caebcdfef550a5075a6a"
+        "gitBlobSha1": "74267f41c6d14bf90bb41cdd0e29adba25d85166"
       },
       {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
@@ -39,11 +39,11 @@
       },
       {
         "path": ".github/workflows/w01-auth-me-import-verification.yml",
-        "gitBlobSha1": "1b14e7a1ba11e8b47296cb4c2f76beb223bbcdb7"
+        "gitBlobSha1": "542d0889f2f31227e3bbd167a75f599326639d55"
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "71ad261a25671cbc6b050cb0b29c4f38c8adf348"
+        "gitBlobSha1": "abbbc4caa1a5250aea4825d452c63e8cfbe8f18a"
       },
       {
         "path": "contracts/database/neon-schema-migration-ledger.v1.json",
@@ -51,11 +51,11 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-migration-ledger-ready.mjs",
-        "gitBlobSha1": "9079276205d81fe1e9224a7e04602908822c057c"
+        "gitBlobSha1": "7ec25ce794259d473ac50f8fab609b2719be7628"
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "28d509d18669dd6d2da143df58e8949bbcb87191"
+        "gitBlobSha1": "d6176034a4a4fd9afeaf6e98b832084493e0873a"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -63,11 +63,11 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "b002a89f6e8f9dafc67bb7e74b9ef408719b7c7f"
+        "gitBlobSha1": "96e7c745cef16cd3c2cb17c41d044c44200d33d6"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
-        "gitBlobSha1": "651e318e744d5b8ec513e9ad4e6f010273e94e07"
+        "gitBlobSha1": "5a1b1dd4793adbfd13685d91fcba244d8430ae98"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.test.mjs",
@@ -75,15 +75,15 @@
       },
       {
         "path": "scripts/neon/remote-runner-review.mjs",
-        "gitBlobSha1": "149fc4b626d89b553c451513f1a7892ed84ca045"
+        "gitBlobSha1": "d8f5fc54c14924ec56095b821d341dec3dd7392d"
       },
       {
         "path": "scripts/neon/remote-runner-review.test.mjs",
-        "gitBlobSha1": "2adc585ff515c961af10810c258955b0585be4a7"
+        "gitBlobSha1": "8862a061c4c66bf979ce0fa61c8cac124d882d37"
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "8c1f1efef8a5789e8ab1103352a2b6223b9c63bc"
+        "gitBlobSha1": "6e9e0ef47abde2c7b00d15ff049a17dcce918824"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -158,38 +158,39 @@
       "PR #1629 and PR #1630 have no submitted GitHub review records; this is a GPT-6 code review record, not a human approval or GitHub APPROVE review.",
       "The same GPT-6 agent authored the D1-01 release-gate patch and performed this review; this is not an independent third-party review.",
       "Remote Neon DDL has not been executed. Remote apply remains a separate manually dispatched action and must produce fresh postflight evidence.",
-      "The remote runner has only been exercised against disposable PostgreSQL 18 in CI; no claim of remote Neon execution success is made."
+      "The remote runner has only been exercised against disposable PostgreSQL 18 in CI; no claim of remote Neon execution success is made.",
+      "Review scope includes the appended W07 order-770 renewal receipt migration, restored immutable order-500 artifact, 31-entry manifest and checksums, shared transaction runner, target/TLS/ledger guards, owner-specific postflight verifiers, and the Group Seat pool/slot lock correction."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
-      "reviewedAt": "2026-11-25",
-      "scope": "Follow-up source audit on the current PR head for the narrowly scoped W01 registration password-length change. Reviewed the exact diff: the route now counts password Unicode code points through the shared password-policy helper; registration persistence, idempotency reservation/commit, rollback, Payload profile projection, W02 identity confirmation, SQL migrations, and D1-01 migration artifacts are unchanged. Reconciled the reviewed registration route pin to its exact current Git blob SHA. This updates the source-integrity pin only after review; it does not alter migration authorization, runner behavior, database schema, business data, or production cutover permissions. Re-run the full disposable PostgreSQL 18 rehearsal and shared migration-ledger CI on this exact PR head; remote Neon DDL remains unexecuted.",
+      "reviewedAt": "2026-12-15",
+      "scope": "Current-source review after PR #2578 and PR #2579. Reconciled all 29 reviewed source Git blob pins against the exact merged main tree. Reviewed the append-only W07 order-770 renewal-cycle migration and restored order-500 artifact, the 31-entry manifest and runner checks, PostgreSQL 18 full rehearsal, remote target/TLS/transaction/ledger guards, and CI proof that PR validation skips remote Neon DDL. Group Seat allocation now locks the pool compatibly and SKIP LOCKED only on seat slots. No production Neon DDL or business data changes were performed.",
       "result": "NO_NEW_BLOCKING_FINDINGS",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "Narrow GPT-6 source audit and exact Git blob reconciliation for the registration password-length check, not a human GitHub approval or independent third-party review. No remote Neon DDL, business data import, or production cutover was executed or authorized. Full local PostgreSQL 18 and shared migration-ledger workflows must pass on the current PR head."
+      "limitations": "GPT-6 review only; no formal human GitHub approval or independent third-party review. Remote Neon DDL remains unexecuted; manual protected workflow dispatch and exact confirmation remain required."
     }
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
-      "runId": 44272534619,
+      "runId": 49372936273,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/44272534619"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49372936273"
     },
     "w02BetterAuthPostgres18": {
-      "runId": 42458291621,
+      "runId": 49370027880,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/42458291621"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49370027880"
     },
     "remoteRunnerGuardsNoCredentials": {
-      "runId": 44272534820,
+      "runId": 49370028652,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/44272534820",
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49370028652",
       "remoteApplyJob": "skipped"
     },
     "contractAdmission": {
-      "runId": 42458291617,
+      "runId": 49370027974,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/42458291617"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49370027974"
     },
     "mapping0StructuralGate": {
       "runId": 42458291520,
@@ -217,9 +218,9 @@
     "The AUTH-001 PostgreSQL migration is staged in the D1-01 shared manifest and has local PostgreSQL 18 evidence only; remote Neon application and production Worker cutover are not performed by PR validation."
   ],
   "supersession": {
-    "status": "PENDING_REVIEW",
-    "reason": "The D1-01 manifest, shared runner, migration rehearsal, and W07 schema artifacts changed to add D1-01-W07-SUBSCRIPTION-LIFECYCLE-0002. The reviewedFiles blob pins no longer describe the current source. This historical record is not valid release evidence for the incremental migration.",
-    "remoteApplyReady": false,
+    "status": "RESOLVED_BY_CURRENT_SOURCE_REVIEW",
+    "reason": "All reviewed source blob pins were refreshed against the merged 31-entry main source after PR #2578 and PR #2579. The current-source PostgreSQL 18 rehearsal and remote-runner guard CI evidence are recorded above.",
+    "remoteApplyReady": true,
     "remoteNeonDdlExecuted": false
   }
 }

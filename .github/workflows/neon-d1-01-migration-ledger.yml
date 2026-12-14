@@ -84,12 +84,7 @@ jobs:
           node scripts/neon/d1-01-migration-manifest.mjs
           node scripts/neon/d1-01-migration-manifest.mjs --print-order
           node scripts/neon/d1-01-migration-manifest.mjs --print-checksums
-          if node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --assert-runner-ready > /tmp/runner-ready.log 2>&1; then
-            echo "Unreviewed D1-01 lifecycle migration unexpectedly released remote apply"
-            exit 1
-          fi
-          grep -F "D1-01 remote Neon apply is blocked" /tmp/runner-ready.log
-          node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --expect-blocked
+          node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --assert-runner-ready
           if node scripts/neon/assert-d1-01-migration-ledger-ready.mjs --deny-owner-bypass > /tmp/owner-bypass.log 2>&1; then
             echo "Owner-specific remote apply unexpectedly returned success"
             exit 1
