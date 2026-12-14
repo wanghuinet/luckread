@@ -55,8 +55,41 @@ CREATE TABLE creator_settlement_reconciliations (
   reconciled_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   FOREIGN KEY (statement_id, statement_version)
-    REFERENCES creator_settlement_statements(statement_id, statement_version)
+    REFERENCES creator_settlement_statements(statement_id, statement_version),
+  CHECK (
+    result <> 'MATCHED' OR (
+      jsonb_array_length(allocation_refs) > 0 AND
+      jsonb_array_length(ledger_transaction_refs) > 0 AND
+      jsonb_array_length(variances) = 0 AND
+      expected_amount_minor = observed_amount_minor
+    )
+  )
 );
+
+CREATE FUNCTION w07_d104_creator_settlement_reconciliation_statement_guard()
+RETURNS TRIGGER LANGUAGE plpgsql SET search_path=pg_catalog,public AS $pay007$
+DECLARE
+  statement_currency TEXT;
+  statement_net_amount NUMERIC(38,0);
+BEGIN
+  SELECT currency, net_amount_minor
+    INTO statement_currency, statement_net_amount
+    FROM creator_settlement_statements
+    WHERE statement_id=NEW.statement_id AND statement_version=NEW.statement_version;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'creator settlement statement version does not exist'
+      USING ERRCODE='23503';
+  END IF;
+  IF NEW.currency <> statement_currency OR NEW.expected_amount_minor <> statement_net_amount THEN
+    RAISE EXCEPTION 'reconciliation currency and expected amount must match the immutable statement'
+      USING ERRCODE='23514';
+  END IF;
+  RETURN NEW;
+END;
+$pay007$;
+CREATE TRIGGER creator_settlement_reconciliations_statement_guard
+  BEFORE INSERT ON creator_settlement_reconciliations
+  FOR EACH ROW EXECUTE FUNCTION w07_d104_creator_settlement_reconciliation_statement_guard();
 CREATE INDEX ix_creator_settlement_reconciliations_statement
   ON creator_settlement_reconciliations(statement_id, statement_version, reconciled_at);
 CREATE INDEX ix_creator_settlement_reconciliations_result
