@@ -95,8 +95,8 @@ function assertManifestAndChecksums(checksums) {
   if (manifest.domainId !== 'D1-01' || manifest.databaseName !== 'luckread' ||
       manifest.postgresMajor !== 18 || manifest.businessDataImport !== false ||
       manifest.productionCutoverAuthorized !== false ||
-      manifest.entries.length !== 30) {
-    fail('manifest target, schema-only authorization or 30-entry contract drifted')
+      manifest.entries.length !== 31) {
+    fail('manifest target, schema-only authorization or 31-entry contract drifted')
   }
   if (!Array.isArray(checksums) || checksums.length !== manifest.entries.length) {
     fail('exactly one verified artifact/manifest checksum is required per entry')
