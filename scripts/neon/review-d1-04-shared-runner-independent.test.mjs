@@ -112,7 +112,7 @@ function overrideSource(pathToChange, mutate, updatePin = true) {
     : readSource(relativePath)
 }
 
-test('independently verifies W07 D1-04 owners, seven source migrations, eleven PG artifacts and PG18 evidence', () => {
+test('independently verifies W07 D1-04 owners, seven source migrations, twelve PG artifacts and PG18 evidence', () => {
   const result = verifyD104SharedRunnerReview({ readSource })
   assert.equal(result.status, 'D1_04_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
   assert.deepEqual(result.physicalTablesByWorker, { W07: 27 })
@@ -236,7 +236,7 @@ test('fails closed if a cross-domain foreign key is added', () => {
   )
   assert.throws(
     () => verifyD104SharedRunnerReview({ readSource: source }),
-    /foreign keys must remain empty except for the PAY-007 same-domain header, line and lifecycle-event FKs/,
+    /foreign keys must remain empty except for PAY-007 allocation self-references and the settlement statement-version reference/,
   )
 })
 
