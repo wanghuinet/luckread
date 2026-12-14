@@ -58,7 +58,7 @@ export type CreatorAllocationStatementResult =
 
 const validId = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0 && value.length <= 128 &&
-  value.trim() === value && !/[\\u0000-\\u001f\\u007f]/.test(value)
+  value.trim() === value && !/[\x00-\x1f\x7f]/.test(value)
 
 /**
  * Builds a stable commercial allocation statement from immutable PAY-007 facts.
