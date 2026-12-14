@@ -36,7 +36,7 @@ export function assertProductionCutoverAuthorized({ bootstrap, evidence, authori
         remote.schemaStatus !== 'REMOTE_SCHEMA_APPLIED' || remote.fullDomainSchemaComplete === false) {
       throw new Error(domainId + ': complete remote Neon schema is not verified; partial schemas cannot cut over')
     }
-    if (domain.businessDataImported !== false || remote.businessDataImported !== false) {
+    if (domain.businessDataImported === true || remote.businessDataImported !== false) {
       throw new Error(domainId + ': unexpected legacy business-data import state; manual reconciliation required')
     }
     if (domain.productionCutoverAuthorized !== false || remote.productionCutoverAuthorized !== false) {
