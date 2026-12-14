@@ -140,6 +140,23 @@ test('every Neon production deployment workflow continues to enforce the matchin
   const w02 = fs.readFileSync('.github/workflows/w02-deploy.yml', 'utf8')
   assert.ok(w02.includes('domain?.remoteSchemaApplicationEvidence?.ownerPostflight?.W02?.status'))
   assert.ok(!w02.includes('domain?.ownerPostflight?.W02?.status'))
+  const coordinated = fs.readFileSync('.github/workflows/w01-w02-binding-deploy.yml', 'utf8')
+  assert.ok(coordinated.includes("read('contracts/database/neon-production-cutover-authorization.v1.json')"))
+  assert.ok(coordinated.includes("legacyD101?.historicalWorkerBindings?.W01 !== 'D1'"))
+  assert.ok(coordinated.includes("legacyD101?.historicalWorkerBindings?.W02 !== 'D1_01'"))
+  assert.ok(!coordinated.includes("read('workers/W01-payload/wrangler.jsonc')"))
+  assert.ok(!coordinated.includes("read('workers/W02-identity/wrangler.jsonc')"))
+  const cutoverAuthorization = JSON.parse(fs.readFileSync('contracts/database/neon-production-cutover-authorization.v1.json', 'utf8'))
+  assert.deepEqual(cutoverAuthorization.domains['D1-01'].legacyD1SourceIdentity, {
+    databaseName: 'luckread',
+    databaseId: '2f80471e-3756-49f9-8db1-7707a433ad64',
+    historicalWorkerBindings: { W01: 'D1', W02: 'D1_01' },
+    purpose: 'Immutable historical source identity only; never reintroduced into Neon production Wrangler configs.',
+    sourceEvidence: [
+      'Historical W01 D1-01 mapping recorded in docs/change-control/CC-MAPPING-0-AUTH-002-REMOTE-EVIDENCE-AUTOMATION-2026-09-20.md',
+      'Historical W02 D1-01 mapping recorded in docs/change-control/CC-MAPPING-0-AUTH-003-PHYSICAL-RUNTIME-TARGET-RECONCILIATION-2026-09-27.md',
+    ],
+  })
   const legacyW03 = fs.readFileSync('.github/workflows/w03-content-runtime-deploy.yml', 'utf8')
   assert.ok(legacyW03.includes("github.ref == 'refs/heads/main'"))
   assert.ok(legacyW03.includes("github.ref_protected == true"))
