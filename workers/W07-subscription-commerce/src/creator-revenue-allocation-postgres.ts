@@ -325,6 +325,13 @@ export async function rebuildCreatorRevenueAllocationPostgres(
       return { allocationId: command.allocationId, relatedAllocationId: command.newAllocation.allocationId,
         state: 'REBUILT', replayed: true }
     }
+    const sourceIdentity = await client.query<Row>(
+      'SELECT source_type,source_id FROM creator_revenue_allocations WHERE allocation_id=$1',
+      [command.allocationId],
+    )
+    const identity = sourceIdentity.rows[0]
+    if (!identity) throw new CreatorRevenueAllocationError('ALLOCATION_NOT_FOUND', 404)
+    await lockAllocationSource(client, String(identity.source_type) as CreatorRevenueAllocationSourceType, String(identity.source_id))
     const header = await client.query<Row>(
       'SELECT source_type,source_id,source_reference FROM creator_revenue_allocations WHERE allocation_id=$1 FOR UPDATE',
       [command.allocationId],
