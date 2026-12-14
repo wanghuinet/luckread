@@ -118,7 +118,7 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0010_w07_coupons.sql
-          psql --host 127.0.0.1 --port 5432 --username schema_generator \\
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 \\
             --file workers/W07-subscription-commerce/src/neon-postgres-migrations/0015_w07_renewal_cycle_applications.sql
 
