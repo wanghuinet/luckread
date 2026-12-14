@@ -44,7 +44,7 @@ test('D1-03 manifest combines W06 moderation, market review, jurisdiction policy
   assert.equal(shape.valid, true, shape.errors.join('; '))
   const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingProviderReviewFixture, readBytes })
   assert.equal(plan.entries.length, 7)
-  assert.equal(plan.tables.length, 27)
+  assert.equal(plan.tables.length, 29)
   assert.equal(plan.indexes.length, 34)
   assert.equal(plan.triggers.length, 10)
   assert.equal(plan.functions.length, 5)
@@ -87,18 +87,18 @@ test('D1-03 shared schema executor refuses a pending W06 provider capability rev
     /source schema contract does not record a completed local rehearsal/)
 })
 
-test('D1-04 combines seven admitted source migrations and five native W07 schema slices in eleven ordered PostgreSQL artifacts', () => {
+test('D1-04 combines seven admitted source migrations and six native W07 schema slices in twelve ordered PostgreSQL artifacts', () => {
   const manifest = loadManifest('D1-04')
   const shape = validateManifestShape(manifest)
   assert.equal(shape.valid, true, shape.errors.join('; '))
   const plan = buildDomainPlan(manifest, { readSource: readSourceWithPendingAdmissionFixture, readBytes })
   assert.equal(shape.sourceMigrationCount, 7)
-  assert.equal(plan.entries.length, 11)
+  assert.equal(plan.entries.length, 12)
   assert.equal(plan.tables.length, 27)
-  assert.equal(plan.indexes.length, 50)
-  assert.equal(plan.triggers.length, 109)
-  assert.equal(plan.functions.length, 11)
-  assert.equal(plan.references.length, 3)
+  assert.equal(plan.indexes.length, 54)
+  assert.equal(plan.triggers.length, 112)
+  assert.equal(plan.functions.length, 13)
+  assert.equal(plan.references.length, 4)
   assert.equal(plan.controlSeedRows, 1)
   assert.deepEqual(plan.seedRowsByTable.get('subscription_renewal_scheduler_state'), [{
     state_id: 'subscription-renewals',
