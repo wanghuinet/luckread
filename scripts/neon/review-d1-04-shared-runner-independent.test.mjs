@@ -115,7 +115,7 @@ function overrideSource(pathToChange, mutate, updatePin = true) {
 test('independently verifies W07 D1-04 owners, seven source migrations, twelve PG artifacts and PG18 evidence', () => {
   const result = verifyD104SharedRunnerReview({ readSource })
   assert.equal(result.status, 'D1_04_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
-  assert.deepEqual(result.physicalTablesByWorker, { W07: 27 })
+  assert.deepEqual(result.physicalTablesByWorker, { W07: 29 })
   assert.deepEqual(result.catalog, {
     tables: 27,
     explicitIndexes: 50,
