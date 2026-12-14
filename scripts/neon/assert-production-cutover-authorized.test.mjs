@@ -133,6 +133,13 @@ test('every Neon production deployment workflow continues to enforce the matchin
       path + ' must gate deployment on ' + domains,
     )
   }
+  const w01 = fs.readFileSync('.github/workflows/w01-payload-app-deploy.yml', 'utf8')
+  assert.ok(w01.includes('domain?.remoteSchemaApplicationEvidence?.ownerPostflight'))
+  assert.ok(w01.includes("postflight?.W01?.status !== 'W01_PAYLOAD_NEON_SCHEMA_PASS'"))
+  assert.ok(w01.includes("postflight?.W02?.status !== 'BETTER_AUTH_CORE_AND_ALL_CUSTOM_POSTFLIGHTS_PASS'"))
+  const w02 = fs.readFileSync('.github/workflows/w02-deploy.yml', 'utf8')
+  assert.ok(w02.includes('domain?.remoteSchemaApplicationEvidence?.ownerPostflight?.W02?.status'))
+  assert.ok(!w02.includes('domain?.ownerPostflight?.W02?.status'))
   const legacyW03 = fs.readFileSync('.github/workflows/w03-content-runtime-deploy.yml', 'utf8')
   assert.ok(legacyW03.includes("github.ref == 'refs/heads/main'"))
   assert.ok(legacyW03.includes("github.ref_protected == true"))
