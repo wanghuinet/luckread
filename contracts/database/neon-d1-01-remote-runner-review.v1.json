@@ -16,9 +16,9 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-15",
-    "reviewedMainSha": "d74a8c582621074b8b0f430289639cb20b598182",
+    "reviewedMainSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
-    "postflightTargetFixMergeSha": "d74a8c582621074b8b0f430289639cb20b598182",
+    "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
     "reviewedFiles": [
       {
@@ -55,7 +55,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "d6176034a4a4fd9afeaf6e98b832084493e0873a"
+        "gitBlobSha1": "006e1e4b2e008d0efb931afb19e33e3907c8518d"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -102,6 +102,10 @@
         "gitBlobSha1": "b85586869de551121ec5f37e84fa2eed01139452"
       },
       {
+        "path": "workers/W01-payload/src/auth/w02-session-client.ts",
+        "gitBlobSha1": "3ef07386cc4ca6a4b787369a938b3e644328bc12"
+      },
+      {
         "path": "workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts",
         "gitBlobSha1": "77ae87a7ecb6275d64c149b02347d1e4464491cc"
       },
@@ -114,12 +118,12 @@
         "gitBlobSha1": "6f47e0a98cbc16ab0584ed9ebba18fd67f709b92"
       },
       {
-        "path": "workers/W01-payload/src/auth/w02-session-client.ts",
-        "gitBlobSha1": "3ef07386cc4ca6a4b787369a938b3e644328bc12"
-      },
-      {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
         "gitBlobSha1": "86885de99023038a1055e048317eadcf843d4088"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
+        "gitBlobSha1": "b9661f2b48f1f7c8cc5adab49c31756e2b195bff"
       },
       {
         "path": "workers/W02-identity/src/index.ts",
@@ -134,8 +138,20 @@
         "gitBlobSha1": "b696cce0f890b017b3f28862154bfd4a41d3f2c7"
       },
       {
-        "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
-        "gitBlobSha1": "b9661f2b48f1f7c8cc5adab49c31756e2b195bff"
+        "path": "workers/W08-creator/README-neon-postgres-schema.md",
+        "gitBlobSha1": "d8b334eced64a3b8435f5c8748bca19bcd1f7482"
+      },
+      {
+        "path": "workers/W08-creator/scripts/neon/generate-d1-01-creator-postgres-migration.mjs",
+        "gitBlobSha1": "cde677a45cfac73af62cf9803486756c6f024372"
+      },
+      {
+        "path": "workers/W08-creator/scripts/neon/templates/d1-01-creator-postgres.sql",
+        "gitBlobSha1": "9a2d5d808e35169619f8e95a023e43bdc72e3179"
+      },
+      {
+        "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
+        "gitBlobSha1": "ef682b09266b70a6c4be6c53e03adbb888938581"
       }
     ],
     "controlsChecked": [
@@ -164,10 +180,10 @@
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
       "reviewedAt": "2026-12-15",
-      "scope": "Current-source review after PR #2578 and PR #2579. Reconciled all 29 reviewed source Git blob pins against the exact merged main tree. Reviewed the append-only W07 order-770 renewal-cycle migration and restored order-500 artifact, the 31-entry manifest and runner checks, PostgreSQL 18 full rehearsal, remote target/TLS/transaction/ledger guards, and CI proof that PR validation skips remote Neon DDL. Group Seat allocation now locks the pool compatibly and SKIP LOCKED only on seat slots. No production Neon DDL or business data changes were performed.",
-      "result": "NO_NEW_BLOCKING_FINDINGS",
+      "scope": "Audited the D1-01 production ledger against the ordered manifest after workflow run 49376830653. Confirmed W08 order-600 manifest-entry SHA remained exact while its SQL artifact SHA drifted due to post-application comment edits. Restored the artifact, template, and generator output to the exact historical bytes recorded in Neon; pinned all 14 already-applied artifact hashes; verified order-600 artifact SHA 6c953b02765a2e15ebe5c8d424f310d4794ed33ef1250609729f8a86e31125ac. No production SQL or data was changed.",
+      "result": "NO_BLOCKING_FINDINGS",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "GPT-6 review only; no formal human GitHub approval or independent third-party review. Remote Neon DDL remains unexecuted; manual protected workflow dispatch and exact confirmation remain required."
+      "limitations": "GPT-6 source audit only; no formal human GitHub approval or independent third-party review. CI must pass on this exact PR head. Production Neon DDL remains unexecuted."
     }
   },
   "verificationEvidence": {
