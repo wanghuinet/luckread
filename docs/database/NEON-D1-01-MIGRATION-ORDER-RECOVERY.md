@@ -1,0 +1,23 @@
+# D1-01 append-only migration order recovery
+
+## Finding
+
+The production `luckread` database records its original D1-01 schema application under source commit `fc2172e3eced7cb1bca318f775469678a021af2a`. That commit's manifest contained 14 ordered entries, ending with `D1-01-W08-CREATOR-AUTHORIZATION-0001` at order 600.
+
+The current production ledger contains those exact 14 entries, including their original artifact checksums, manifest-entry checksums, source commit and execution ID. Later migrations were subsequently inserted into the manifest at orders 510–590. That changed the historical ordered prefix even though those older migrations had already been applied. The shared runner correctly rejects a ledger that is no longer an exact manifest prefix.
+
+## Recovery rule
+
+- Keep the first 14 applied entries and their orders immutable: 100–600.
+- Append every migration introduced after the original production run at an order greater than 600.
+- Preserve each migration ID, owner, artifact, checksum source, and dependency edge. Only the manifest order of the later, not-yet-applied entries changes.
+- The resulting order is: W08 group workspace and invitations (610–620), W07 subscription and offer chain (630–710), W07 group-seat and ArticleOffer authority migrations (720–740), W08 MCN representation (750), and W01 AUTH-001 registration (760).
+- Keep the shared runner's exact-prefix validation. Do not weaken it to accept gaps or out-of-order ledger rows.
+- Do not edit, delete, backfill, or rewrite production ledger rows. Do not drop, recreate, truncate, or replay existing schema.
+- Keep remote apply blocked until the full current-source review, local PostgreSQL 18 rehearsal, and required CI evidence are regenerated on the exact merged main commit.
+
+## Production evidence
+
+The existing D1-01 ledger was inspected read-only. It has 14 rows, from order 100 through 600, all stamped with source commit `fc2172e3eced7cb1bca318f775469678a021af2a` and execution ID `github-42466398715-1`. The 14 IDs match the historical manifest at that exact commit. This is the basis for the immutable prefix in `neon-d1-01-migration-manifest.v1.json`.
+
+No production DDL, data writes, import, or ledger mutation is part of this recovery change.
