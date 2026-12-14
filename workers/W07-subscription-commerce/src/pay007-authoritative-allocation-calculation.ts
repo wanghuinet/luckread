@@ -117,7 +117,8 @@ const safeAllocationId = (value: string): boolean => text(value) && value.length
  */
 export function calculatePay007Allocation(command: Pay007CalculationCommand): RevenueAllocationSnapshot {
   if (!command || !safeAllocationId(command.allocationId) || !safeId(command.sourceId) ||
-      !text(command.sourceReference) || !validMinor(command.payableBaseMinor) ||
+      !text(command.sourceReference) || command.sourceReference !== command.sourceType.toLowerCase() + ':' + command.sourceId ||
+      !validMinor(command.payableBaseMinor) ||
       !/^[A-Z]{3}$/.test(command.currency) || !timestamp(command.calculatedAt) ||
       !safeId(command.allocationVersion) || !safeId(command.calculationVersion) ||
       !safeId(command.agreementVersion) || !safeId(command.licenseVersion) || !safeId(command.licenseAgreementVersion) || !safeId(command.pricingVersion) ||
@@ -143,9 +144,10 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
     fail('AGREEMENT_VERSION_MISMATCH')
   }
   if (!safeId(facts.ip.ipId) || facts.ip.state !== 'ACTIVE' || facts.disputeOpen) fail('IP_NOT_COMMERCIALLY_CLEAR')
-  if (!facts.ip.owners.some(owner =>
-      owner.state === 'ACTIVE' && text(owner.beneficiaryId) &&
-      text(owner.evidenceRef) && effective(owner.effectiveFrom, owner.effectiveTo, at))) {
+  const effectiveOwners = facts.ip.owners.filter(owner =>
+    owner.state === 'ACTIVE' && text(owner.beneficiaryId) &&
+    text(owner.evidenceRef) && effective(owner.effectiveFrom, owner.effectiveTo, at))
+  if (!effectiveOwners.some(owner => owner.beneficiaryId === command.creatorId)) {
     fail('IP_OWNER_NOT_EFFECTIVE')
   }
 
@@ -163,10 +165,8 @@ export function calculatePay007Allocation(command: Pay007CalculationCommand): Re
   if (!territoryCovered || license.channel !== command.requestedScope.channel ||
       license.workType !== command.requestedScope.workType) fail('LICENSE_SCOPE_MISMATCH')
 
-  const ownerIds = new Set(facts.ip.owners
-    .filter(owner => owner.state === 'ACTIVE' && effective(owner.effectiveFrom, owner.effectiveTo, at))
-    .map(owner => owner.beneficiaryId))
-  const authorized = new Set<string>([command.creatorId, ...ownerIds])
+  const ownerIds = new Set(effectiveOwners.map(owner => owner.beneficiaryId))
+  const authorized = new Set<string>(ownerIds)
   if (representation?.mcnId) authorized.add(representation.mcnId)
 
   const rules = facts.allocationRules
