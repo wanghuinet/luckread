@@ -137,7 +137,7 @@ export async function assignPaidGroupSeat(
       's.w08_membership_id,s.beneficiary_user_id,s.entitlement_grant_id ' +
       'FROM group_seat_slots s JOIN group_seat_pools p ON p.pool_id=s.pool_id ' +
       "WHERE p.group_workspace_id=$1 AND p.state='ACTIVE' AND p.effective_at<=$2::timestamptz AND p.expires_at>$2::timestamptz AND s.state='AVAILABLE' " +
-      'ORDER BY p.expires_at ASC,p.created_at ASC,s.slot_number ASC FOR UPDATE OF p,s SKIP LOCKED LIMIT 1',
+      'ORDER BY p.expires_at ASC,p.created_at ASC,s.slot_number ASC FOR SHARE OF p FOR UPDATE OF s SKIP LOCKED LIMIT 1',
       [input.groupWorkspaceId,input.now],
     )
     const seat = selected.rows[0]

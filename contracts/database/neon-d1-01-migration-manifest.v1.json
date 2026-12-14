@@ -709,6 +709,34 @@
         "packageDirectory": "workers/W01-payload",
         "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
       }
+    },
+    {
+      "order": 770,
+      "ownerWorker": "W07",
+      "migrationId": "D1-01-W07-RENEWAL-CYCLE-APPLICATIONS-0015",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W07-subscription-commerce/src/neon-postgres-migrations/0015_w07_renewal_cycle_applications.sql"
+      ],
+      "sourcePaths": [
+        "workers/W07-subscription-commerce/src/subscription-renewal-outcome-postgres.ts",
+        "workers/W07-subscription-commerce/scripts/neon/generate-d1-01-membership-postgres-migration.mjs",
+        "workers/W07-subscription-commerce/scripts/neon/templates/w07-renewal-cycle-applications-postgres.sql"
+      ],
+      "dependsOn": [
+        "D1-01-W07-MEMBERSHIP-SCHEMA-0001",
+        "D1-01-W07-SUBSCRIPTION-LIFECYCLE-0002",
+        "D1-01-W07-ENTITLEMENT-GRANTS-0005",
+        "D1-01-W07-ENTITLEMENT-GRANT-PERIOD-REVISIONS-0006",
+        "D1-01-W07-TRIAL-CONSENT-SNAPSHOTS-0009"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W07-subscription-commerce",
+        "generatorFamily": "w07-renewal-cycle-applications-generator",
+        "transactionPolicy": "RUNNER_MUST_STRIP_EXACT_OUTER_BEGIN_COMMIT_AND_OWN_TRANSACTION"
+      }
     }
   ],
   "ownerBoundaries": {

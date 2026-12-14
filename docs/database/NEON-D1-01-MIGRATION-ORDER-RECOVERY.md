@@ -11,7 +11,7 @@ The current production ledger contains those exact 14 entries, including their o
 - Keep the first 14 applied entries and their orders immutable: 100–600.
 - Append every migration introduced after the original production run at an order greater than 600.
 - Preserve each migration ID, owner, artifact, checksum source, and dependency edge. Only the manifest order of the later, not-yet-applied entries changes.
-- The resulting order is: W08 group workspace and invitations (610–620), W07 subscription and offer chain (630–710), W07 group-seat and ArticleOffer authority migrations (720–740), W08 MCN representation (750), and W01 AUTH-001 registration (760).
+- The resulting order is: W08 group workspace and invitations (610–620), W07 subscription and offer chain (630–710), W07 group-seat and ArticleOffer authority migrations (720–740), W08 MCN representation (750), W01 AUTH-001 registration (760), and the later W07 renewal-cycle receipt table (770). The renewal-cycle table was found missing because its DDL had been inserted into the already-applied order-500 artifact; it is now a separate additive migration.
 - Keep the shared runner's exact-prefix validation. Do not weaken it to accept gaps or out-of-order ledger rows.
 - Do not edit, delete, backfill, or rewrite production ledger rows. Do not drop, recreate, truncate, or replay existing schema.
 - Keep remote apply blocked until the full current-source review, local PostgreSQL 18 rehearsal, and required CI evidence are regenerated on the exact merged main commit.

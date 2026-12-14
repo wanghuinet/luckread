@@ -119,7 +119,7 @@ jobs:
           mkdir -p artifacts/neon
           node scripts/neon/d1-01-migration-manifest.mjs
           node scripts/neon/plan-d1-01-schema-migrations.mjs > /tmp/d1-01-plan.json
-          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('/tmp/d1-01-plan.json','utf8')); if (p.summary.migrationCount !== 30 || p.readiness.generatedArtifactCount !== 0 || p.readiness.executable !== false || p.safety.remoteConnectionAttempted !== false) throw new Error('D1-01 manifest plan guard failed'); console.log('D1_01_MANIFEST_READY entries=' + p.summary.migrationCount)"
+          node --input-type=module -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('/tmp/d1-01-plan.json','utf8')); if (p.summary.migrationCount !== 31 || p.readiness.generatedArtifactCount !== 0 || p.readiness.executable !== false || p.safety.remoteConnectionAttempted !== false) throw new Error('D1-01 manifest plan guard failed'); console.log('D1_01_MANIFEST_READY entries=' + p.summary.migrationCount)"
           node scripts/neon/d1-01-migration-manifest.mjs --print-checksums > artifacts/neon/d1-01-manifest-checksums.json
 
       - name: Re-generate Better Auth core twice and compare with committed artifact
@@ -170,7 +170,7 @@ jobs:
             node scripts/neon/generate-w07-founding-offer-reservations-postgres-migration.mjs
             node scripts/neon/generate-w07-trial-consent-migration.mjs
             node scripts/neon/generate-w07-coupons-postgres-migration.mjs
-            git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql src/neon-postgres-migrations/0009_w07_trial_consent_snapshots.sql src/neon-postgres-migrations/0010_w07_coupons.sql src/neon-postgres-migrations/0012_w07_group_seat_pools.sql
+            git diff --exit-code -- src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql src/neon-postgres-migrations/0002_w07_subscription_lifecycle.sql src/neon-postgres-migrations/0003_w07_flexible_offer_pricing.sql src/neon-postgres-migrations/0004_w07_founding_offer_reservations.sql src/neon-postgres-migrations/0009_w07_trial_consent_snapshots.sql src/neon-postgres-migrations/0010_w07_coupons.sql src/neon-postgres-migrations/0012_w07_group_seat_pools.sql src/neon-postgres-migrations/0015_w07_renewal_cycle_applications.sql
           )
           (
             cd workers/W08-creator
@@ -259,7 +259,7 @@ jobs:
             --file workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql \
             > workers/W08-creator/artifacts/neon/w08-d1-01-creator-postgres-schema-postflight.json
 
-      - name: Verify combined table ownership, foreign-key boundaries, empty business data and all thirty ledger entries
+      - name: Verify combined table ownership, foreign-key boundaries, empty business data and all thirty-one ledger entries
         working-directory: workers/W02-identity
         env:
           W02_SCHEMA_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_schema

@@ -7,6 +7,8 @@ const workerRoot = resolve(scriptDirectory, '../..')
 const repositoryRoot = resolve(workerRoot, '../..')
 const outputPath = resolve(workerRoot, 'src/neon-postgres-migrations/0001_w07_d1_01_membership_schema.sql')
 const templatePath = resolve(scriptDirectory, 'templates/d1-01-membership-postgres.sql')
+const renewalTemplatePath = resolve(scriptDirectory, 'templates/w07-renewal-cycle-applications-postgres.sql')
+const renewalOutputPath = resolve(workerRoot, 'src/neon-postgres-migrations/0015_w07_renewal_cycle_applications.sql')
 const persistencePath = resolve(repositoryRoot, 'contracts/persistence/SUBSCRIPTION-D1-01-persistence.v1.json')
 const entityPath = resolve(repositoryRoot, 'contracts/entity/SUBSCRIPTION-ENTITY-CONTRACT.v1.json')
 const bootstrapPath = resolve(repositoryRoot, 'contracts/database/neon-five-domain-schema-bootstrap.v1.json')
@@ -60,7 +62,7 @@ const expectedAdditionalTables = [
 ]
 if (JSON.stringify((persistence.additionalTables ?? []).map((table) => table.name).sort()) !==
     JSON.stringify(expectedAdditionalTables.sort())) {
-  fail('upgrade-attempt and scheduled-plan-change tables must both remain in scope')
+  fail('the three contracted W07 additional tables must remain in scope')
 }
 if (bootstrap.authorization?.productionCutoverAuthorized !== false ||
     bootstrap.authorization?.businessDataImportAuthorized !== false ||
@@ -124,8 +126,6 @@ const requiredSqlTokens = [
   'CREATE TABLE membership_revenuecat_product_bindings',
   'CREATE TABLE membership_subscription_plan_change_attempts',
   'CREATE TABLE membership_subscription_scheduled_plan_changes',
-  'CREATE TABLE membership_subscription_renewal_cycle_applications',
-  'ix_membership_renewal_cycle_applications_subscription',
   'CREATE UNIQUE INDEX ux_membership_subscriptions_trial_per_subscriber_creator',
   'CREATE UNIQUE INDEX ux_membership_plan_change_attempts_idempotency',
   'CREATE UNIQUE INDEX ux_membership_plan_change_attempts_pending_subscription',
@@ -140,16 +140,19 @@ const requiredSqlTokens = [
 for (const token of requiredSqlTokens) {
   if (!sql.includes(token)) fail('generated PostgreSQL template missing: ' + token)
 }
+const renewalCycleTable = persistence.additionalTables.find((table) => table.name === 'membership_subscription_renewal_cycle_applications')
+if (!renewalCycleTable) fail('renewal-cycle receipt table must remain in the Subscription persistence contract')
+const baseAdditionalTables = persistence.additionalTables.filter((table) => table.name !== renewalCycleTable.name)
 const contractFields = [
   ...persistence.table.columns.map((column) => column.name),
-  ...persistence.additionalTables.flatMap((table) => table.columns.map((column) => column.name)),
+  ...baseAdditionalTables.flatMap((table) => table.columns.map((column) => column.name)),
 ]
 for (const fieldName of contractFields) {
   if (!sql.includes(fieldName)) fail('PostgreSQL DDL is missing contract field: ' + fieldName)
 }
 const contractIndexes = [
   ...persistence.table.indexes.map((index) => index.name),
-  ...persistence.additionalTables.flatMap((table) => table.indexes.map((index) => index.name)),
+  ...baseAdditionalTables.flatMap((table) => table.indexes.map((index) => index.name)),
 ]
 for (const indexName of contractIndexes) {
   if (!sql.includes(indexName)) fail('PostgreSQL DDL is missing contract index: ' + indexName)
@@ -167,14 +170,41 @@ if (/PRAGMA|AUTOINCREMENT|strftime|julianday|RAISE\s*\(\s*ABORT|GLOB/i.test(sql)
   fail('generated PostgreSQL SQL contains SQLite-only syntax')
 }
 
+const renewalSql = readFileSync(renewalTemplatePath, 'utf8')
+for (const token of [
+  'BEGIN;',
+  'COMMIT;',
+  'CREATE TABLE membership_subscription_renewal_cycle_applications',
+  'CREATE INDEX ix_membership_renewal_cycle_applications_subscription',
+]) {
+  if (!renewalSql.includes(token)) fail('renewal-cycle PostgreSQL migration template missing: ' + token)
+}
+for (const column of renewalCycleTable.columns) {
+  if (!renewalSql.includes(column.name)) fail('renewal-cycle migration is missing contract field: ' + column.name)
+}
+for (const index of renewalCycleTable.indexes) {
+  if (!renewalSql.includes(index.name)) fail('renewal-cycle migration is missing contract index: ' + index.name)
+}
+if (/PRAGMA|AUTOINCREMENT|strftime|julianday|RAISE\s*\(\s*ABORT|GLOB/i.test(renewalSql)) {
+  fail('renewal-cycle PostgreSQL SQL contains SQLite-only syntax')
+}
+
 mkdirSync(dirname(outputPath), { recursive: true })
 const generatedHeader = [
   '-- GENERATED FILE. Do not hand-edit.',
   '-- Regenerate with scripts/neon/generate-d1-01-membership-postgres-migration.mjs.',
   '-- See scripts/neon/templates/d1-01-membership-postgres.sql for the checked schema template.',
   '-- Source of truth remains migrations/0001..0008 and the W07 Subscription contracts.',
-  '-- Generated from historical D1-01 sources; W07 runtime uses Neon PostgreSQL membership stores.',
+  '-- This file is schema-only; runtime remains on Cloudflare D1 pending a separate cutover gate.',
   '',
 ].join('\n')
 writeFileSync(outputPath, generatedHeader + '\n' + sql)
-console.log('W07_D1_01_MEMBERSHIP_POSTGRES_MIGRATION_GENERATION_PASS')
+const renewalHeader = [
+  '-- GENERATED FILE. Do not hand-edit.',
+  '-- Regenerate with scripts/neon/generate-d1-01-membership-postgres-migration.mjs.',
+  '-- See scripts/neon/templates/w07-renewal-cycle-applications-postgres.sql for the checked incremental migration.',
+  '-- Source of truth is the W07 Subscription persistence contract and renewal outcome store.',
+  '',
+].join('\n')
+writeFileSync(renewalOutputPath, renewalHeader + '\n' + renewalSql)
+console.log('W07_D1_01_MEMBERSHIP_AND_RENEWAL_CYCLE_POSTGRES_MIGRATION_GENERATION_PASS')
