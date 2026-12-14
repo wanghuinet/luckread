@@ -72,6 +72,13 @@ async function sha256(value: string): Promise<string> {
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
+async function lockAllocationSource(client: Client, sourceType: CreatorRevenueAllocationSourceType, sourceId: string): Promise<void> {
+  await client.query(
+    'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+    ['creator-revenue-allocation:' + sourceType + ':' + sourceId],
+  )
+}
+
 async function validateCommand(command: CreatorRevenueAllocationCommand): Promise<{
   requestHash: string
   snapshot: RevenueAllocationSnapshot
@@ -105,6 +112,7 @@ async function persistAllocationWithClient(
 ): Promise<CreatorRevenueAllocationResult> {
   const validated = await validateCommand(command)
   const snapshot = validated.snapshot
+  await lockAllocationSource(client, command.sourceType, command.sourceId)
   const inserted = await client.query<Row>(
     `INSERT INTO creator_revenue_allocations
       (allocation_id,settlement_calculation_id,source_type,source_id,source_reference,idempotency_key,request_hash,
@@ -124,10 +132,6 @@ async function persistAllocationWithClient(
   if (inserted.rows.length > 0) {
     // Serialize writes for one source identity; idempotency keys alone do not
     // prevent two callers from creating different allocations for the same sale.
-    await client.query(
-      'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
-      ['creator-revenue-allocation:' + command.sourceType + ':' + command.sourceId],
-    )
     const priorSources = await client.query<Row>(
       'SELECT a.allocation_id,e.event_type FROM creator_revenue_allocations a ' +
         'LEFT JOIN creator_revenue_allocation_events e ON e.allocation_id=a.allocation_id ' +
@@ -245,6 +249,13 @@ export async function revokeCreatorRevenueAllocationPostgres(
       }
       return { allocationId: command.allocationId, relatedAllocationId: null, state: 'REVOKED', replayed: true }
     }
+    const sourceIdentity = await client.query<Row>(
+      'SELECT source_type,source_id FROM creator_revenue_allocations WHERE allocation_id=$1',
+      [command.allocationId],
+    )
+    const identity = sourceIdentity.rows[0]
+    if (!identity) throw new CreatorRevenueAllocationError('ALLOCATION_NOT_FOUND', 404)
+    await lockAllocationSource(client, String(identity.source_type) as CreatorRevenueAllocationSourceType, String(identity.source_id))
     const header = await client.query<Row>(
       'SELECT source_type,source_id,source_reference FROM creator_revenue_allocations WHERE allocation_id=$1 FOR UPDATE',
       [command.allocationId],
