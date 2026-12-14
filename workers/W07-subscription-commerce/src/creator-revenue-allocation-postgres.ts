@@ -45,7 +45,7 @@ export type CreatorRevenueAllocationLifecycleState = Readonly<{
 export class CreatorRevenueAllocationError extends Error {
   constructor(
     readonly code: 'VALIDATION_FAILED' | 'IDEMPOTENCY_CONFLICT' | 'PERSISTENCE_FAILED' |
-      'ALLOCATION_NOT_FOUND' | 'ALLOCATION_ALREADY_LIFECYCLED' | 'SOURCE_MISMATCH',
+      'ALLOCATION_NOT_FOUND' | 'ALLOCATION_ALREADY_LIFECYCLED' | 'SOURCE_MISMATCH' | 'SOURCE_ALREADY_ALLOCATED',
     readonly status: number,
   ) { super(code) }
 }
@@ -101,6 +101,7 @@ async function validateCommand(command: CreatorRevenueAllocationCommand): Promis
 async function persistAllocationWithClient(
   client: Client,
   command: CreatorRevenueAllocationCommand,
+  options: Readonly<{ replacementOfAllocationId?: string }> = {},
 ): Promise<CreatorRevenueAllocationResult> {
   const validated = await validateCommand(command)
   const snapshot = validated.snapshot
@@ -120,6 +121,35 @@ async function persistAllocationWithClient(
      JSON.stringify(snapshot.participantsSnapshot),snapshot.calculatedAt,snapshot.currency,snapshot.payableBaseMinor,
      JSON.stringify(snapshot)],
   )
+  if (inserted.rows.length > 0) {
+    // Serialize writes for one source identity; idempotency keys alone do not
+    // prevent two callers from creating different allocations for the same sale.
+    await client.query(
+      'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+      ['creator-revenue-allocation:' + command.sourceType + ':' + command.sourceId],
+    )
+    const priorSources = await client.query<Row>(
+      'SELECT a.allocation_id,e.event_type FROM creator_revenue_allocations a ' +
+        'LEFT JOIN creator_revenue_allocation_events e ON e.allocation_id=a.allocation_id ' +
+        'WHERE a.source_type=$1 AND a.source_id=$2 AND a.allocation_id<>$3 FOR UPDATE OF a',
+      [command.sourceType, command.sourceId, command.allocationId],
+    )
+    if (options.replacementOfAllocationId) {
+      const replacementSource = priorSources.rows.find(
+        row => row.allocation_id === options.replacementOfAllocationId,
+      )
+      const activeSources = priorSources.rows.filter(row => row.event_type == null)
+      const invalidHistory = priorSources.rows.some(
+        row => row.event_type != null && row.event_type !== 'REBUILT',
+      )
+      if (!replacementSource || activeSources.length !== 1 ||
+          activeSources[0]?.allocation_id !== options.replacementOfAllocationId || invalidHistory) {
+        throw new CreatorRevenueAllocationError('SOURCE_ALREADY_ALLOCATED', 409)
+      }
+    } else if (priorSources.rows.length > 0) {
+      throw new CreatorRevenueAllocationError('SOURCE_ALREADY_ALLOCATED', 409)
+    }
+  }
   if (inserted.rows.length === 0) {
     const existing = await client.query<Row>(
       'SELECT allocation_id,settlement_calculation_id,request_hash,state FROM creator_revenue_allocations WHERE idempotency_key=$1 FOR UPDATE',
@@ -312,7 +342,7 @@ export async function rebuildCreatorRevenueAllocationPostgres(
       }
       throw new CreatorRevenueAllocationError('ALLOCATION_ALREADY_LIFECYCLED', 409)
     }
-    await persistAllocationWithClient(client, replacementCommand)
+    await persistAllocationWithClient(client, replacementCommand, { replacementOfAllocationId: command.allocationId })
     await client.query(
       `INSERT INTO creator_revenue_allocation_events
         (event_id,allocation_id,related_allocation_id,event_type,source_type,source_id,source_reference,reason,idempotency_key,request_hash,created_at)
