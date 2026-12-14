@@ -36,7 +36,8 @@
     "Statement amount components and provenance are captured without inventing tax, FX or calculation rules.",
     "Reconciliation result is limited to MATCHED, VARIANCE, REVIEW_REQUIRED or BLOCKED.",
     "No Ledger writes, payment, payout, tax filing, settlement transfer or production schema apply.",
-    "No statement or reconciliation record implies SETTLED or PAID."
+    "No statement or reconciliation record implies SETTLED or PAID.",
+    "Statement identity is unique by the composite key (statementId, statementVersion); statementId alone may have multiple immutable versions."
   ],
   "promotionRule": "Remain CONTRACTED_NOT_VERIFIED until exact-head PostgreSQL 18 local and cumulative rehearsal, append-only/idempotency/conservation/reconciliation tests, W07 runtime tests, current-head CI and Evidence Registry admission pass.",
   "runtimeOperations": [],
