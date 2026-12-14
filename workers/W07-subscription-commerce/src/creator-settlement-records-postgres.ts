@@ -146,6 +146,14 @@ export async function recordCreatorSettlementReconciliationPostgres(
   const client=await pool.connect()
   try {
     await client.query('BEGIN')
+    const statementResult=await client.query<Row>(
+      'SELECT currency,net_amount_minor FROM creator_settlement_statements WHERE statement_id=$1 AND statement_version=$2 FOR SHARE',
+      [command.statementId,command.statementVersion],
+    )
+    const statementRow=statementResult.rows[0]
+    if(!statementRow) throw new CreatorSettlementRecordError('STATEMENT_NOT_FOUND',404)
+    if(statementRow.currency!==command.currency || String(statementRow.net_amount_minor)!==command.expectedAmountMinor)
+      throw new CreatorSettlementRecordError('VALIDATION_FAILED',400)
     const inserted=await client.query<Row>(
       `INSERT INTO creator_settlement_reconciliations
        (reconciliation_id,statement_id,statement_version,allocation_refs,ledger_transaction_refs,result,variances,
