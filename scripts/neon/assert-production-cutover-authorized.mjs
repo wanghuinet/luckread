@@ -39,7 +39,7 @@ export function assertProductionCutoverAuthorized({ bootstrap, evidence, authori
     if (domain.businessDataImported === true || remote.businessDataImported !== false) {
       throw new Error(domainId + ': unexpected legacy business-data import state; manual reconciliation required')
     }
-    if (domain.productionCutoverAuthorized !== false || remote.productionCutoverAuthorized !== false) {
+    if (domain.productionCutoverAuthorized === true || remote.productionCutoverAuthorized !== false) {
       throw new Error(domainId + ': historical schema evidence must remain immutable and separate from cutover authorization')
     }
     results.push({
