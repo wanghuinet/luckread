@@ -75,6 +75,17 @@ function fixture(options: { failAt?: string } = {}) {
       }
       return { rows: allocation ? [{ allocation_id: allocation.allocationId }] as unknown as Row[] : [], rowCount: allocation ? 1 : 0 }
     }
+    if (normalized.includes('FROM creator_revenue_allocations a LEFT JOIN creator_revenue_allocation_events')) {
+      const [sourceType, sourceId, excludedAllocationId] = values
+      const rows = [...state.allocations.values()]
+        .filter((allocation) => allocation.sourceType === sourceType && allocation.sourceId === sourceId &&
+          allocation.allocationId !== excludedAllocationId)
+        .map((allocation) => ({
+          allocation_id: allocation.allocationId,
+          event_type: [...state.events.values()].find((event) => event.allocation_id === allocation.allocationId)?.event_type ?? null,
+        }))
+      return { rows: rows as unknown as Row[], rowCount: rows.length }
+    }
     if (normalized.includes('INSERT INTO creator_revenue_allocations')) {
       const allocationId = String(values[0])
       const idempotencyKey = String(values[5])
