@@ -231,40 +231,18 @@
         "docs/215-L5-L6-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-INSTANCE-REGISTRY-v1.0.md"
       ],
       "scope": "Persist immutable pre-calculated creator revenue allocation snapshots and beneficiary/retained lines, plus append-only source-level revoke/rebuild lifecycle events; no ledger posting, settlement, payout, tax or FX calculation."
-    },
-    {
-      "migrationId": "d1-04-w07-creator-settlement-records-v1",
-      "order": 1300,
-      "ownerWorker": "W07",
-      "logicalOwnerWorker": "W07",
-      "kind": "POSTGRESQL_SQL",
-      "artifactPaths": [
-        "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql"
-      ],
-      "dependsOn": [
-        "d1-04-w07-creator-revenue-allocations-v1"
-      ],
-      "schemaContract": "contracts/database/neon-d1-04-w07-creator-settlement-records-schema.v1.json",
-      "sourceMigrations": [],
-      "sourceContracts": [
-        "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md",
-        "docs/68-WALLET-LEDGER-AND-SETTLEMENT-CONTRACT-v1.0.md",
-        "contracts/entity/PAY-007-SETTLEMENT-STATEMENT-RECONCILIATION-ENTITY-CONTRACT.v1.json",
-        "contracts/persistence/PAY-007-CREATOR-SETTLEMENT-D1-04-persistence.v1.json"
-      ],
-      "scope": "Persist immutable creator commercial settlement statement snapshots and immutable reconciliation outcomes linked to existing Allocation and Ledger references; no ledger posting, payout, tax calculation or FX conversion."
     }
   ],
   "sourceMigrationCount": 7,
   "expected": {
-    "tables": 29,
-    "explicitIndexes": 54,
-    "triggers": 111,
-    "triggerFunctions": 12,
-    "foreignKeys": 4,
+    "tables": 27,
+    "explicitIndexes": 50,
+    "triggers": 109,
+    "triggerFunctions": 11,
+    "foreignKeys": 3,
     "businessRows": 0,
     "controlSeedRows": 1,
-    "constraintIndexes": 52,
+    "constraintIndexes": 48,
     "constraintIndexNames": [
       "billing_documents_pkey",
       "creator_merchant_associations_pkey",
@@ -313,17 +291,12 @@
       "uq_refunds_customer_idempotency",
       "uq_refunds_provider_merchant_refund",
       "uq_revenuecat_webhook_event_conflicts_payload",
-      "uq_revenuecat_webhook_events_app_event",
-      "creator_settlement_statements_pkey",
-      "creator_settlement_statements_idempotency_key_key",
-      "creator_settlement_reconciliations_pkey",
-      "creator_settlement_reconciliations_idempotency_key_key"
+      "uq_revenuecat_webhook_events_app_event"
     ]
   },
   "remoteApplyBlockers": [
     "The eleven-entry W07 D1-04 shared manifest, including PAY-007 append-only allocation lifecycle events, requires a fresh disposable PostgreSQL 18.6 isolated and cumulative rehearsal plus exact source-pinned independent review; remote schema release remains separately gated and unauthorized.",
-    "Remote Neon DDL for additive Merchant/Seller, jurisdiction-receipt, single-article and creator-revenue-allocation schema slices, business-data import and production cutover remain unauthorized.",
-    "Remote Neon DDL for PAY-007 settlement statement and reconciliation records, business-data import and production cutover remain unauthorized."
+    "Remote Neon DDL for additive Merchant/Seller, jurisdiction-receipt, single-article and creator-revenue-allocation schema slices, business-data import and production cutover remain unauthorized."
   ],
   "safety": {
     "newWorkers": 0,
