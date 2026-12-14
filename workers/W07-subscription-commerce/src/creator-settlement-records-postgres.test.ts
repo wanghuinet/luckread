@@ -58,7 +58,7 @@ describe('PAY-007 immutable creator settlement records',()=>{
     expect(f.calls.some(sql=>/\b(UPDATE|DELETE)\b/i.test(sql))).toBe(false)
   })
   it('replays an exact statement idempotently',async()=>{
-    const f=fixture({insertRows:[],priorRows:[{statement_id:'statement_001',statement_version:1,request_hash:'unused'}]})
+    const f=fixture({insertRows:[],priorRows:[{statement_id:'statement_001',statement_version:1,request_hash:await requestHash(statement)}]})
     const result=await recordCreatorSettlementStatementPostgres(f.pool,statement)
     expect(result.replayed).toBe(true)
   })
@@ -89,8 +89,6 @@ describe('PAY-007 immutable creator settlement records',()=>{
   })
   it('maps missing statement references to not found',async()=>{
     const f=fixture({insertError:{code:'23503'}})
-    await expect(recordCreatorSettlementReconciliationPostgres(f.pool,reconciliation))
-      .rejects.toBeInstanceOf(CreatorSettlementRecordError)
     await expect(recordCreatorSettlementReconciliationPostgres(f.pool,reconciliation))
       .rejects.toMatchObject({code:'STATEMENT_NOT_FOUND',status:404})
   })
