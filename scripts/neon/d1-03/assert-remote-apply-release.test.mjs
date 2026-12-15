@@ -28,7 +28,7 @@ const baseline = {
   businessDataImport: false,
   productionCutoverAuthorized: false,
   currentTarget,
-  runtimeRole: { name: 'luckread_governance_runtime' },
+  runtimeRole: { name: 'luckread_governance_runtime', leastPrivilege: { tablePrivileges: { select: 28, insert: 27, update: 27, delete: 27, ledgerWrite: false } } },
   expected: { tables: 27, explicitIndexes: 34, triggers: 10, triggerFunctions: 5, foreignKeys: 2, businessRows: 0, controlSeedRows: 0 },
   entries: migrationIds.map(migrationId => ({ migrationId })),
 }
