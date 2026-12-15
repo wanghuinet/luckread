@@ -160,13 +160,13 @@
     "controlSeedRows": 0
   },
   "remoteApplyBlockers": [
-    "W06 Appeal has no admitted persistence contract or source migration; no Appeal table is inferred.",
-    "D1-03 W11 Campaign/GrowthOperation remains logical-only and no W11 physical D1-03 table or runtime binding is admitted.",
-    "W06 jurisdiction policy and merchant market review remain schema-only local rehearsals; no remote Neon DDL or production cutover is authorized.",
-    "D1-03 still requires the independent shared-runner review and separate release authorization.",
-    "W06 jurisdiction-policy review schema admission is local-only; separate remote release authorization remains required.",
-    "W06 provider capability review schema is pending local PostgreSQL 18 rehearsal and independent review; no remote Neon DDL or production market activation is authorized.",
-    "W06 single-article rights review schema passed disposable PostgreSQL 18 local rehearsal and is registered in the local shared manifest; independent review and separate remote release authorization remain required. No remote Neon DDL or production market activation is authorized."
+    "The current luckread_governance Neon target is empty (zero public tables and no migration ledger); this manifest is a schema-only plan, not evidence of remote application.",
+    "The partial seven-entry schema does not complete the D1-03 domain. Appeal, PlatformRuntime, ReconciliationOperation and RecoveryOperation remain excluded pending their owning W06 persistence contracts and migrations.",
+    "Campaign and GrowthOperation remain W11 logical-only entities and are not admitted to D1-03 physical schema or runtime bindings.",
+    "The current D1-03 remote runner review is pending. Remote DDL requires a fresh source-pinned review bound to the exact current Neon project, branch, host and Hyperdrive.",
+    "Remote schema application requires an explicit user-triggered workflow_dispatch with the new D1-03 V2 confirmation token. This PR does not authorize or execute remote DDL.",
+    "The runtime role luckread_governance_runtime exists but currently has no table privileges because the current target is empty; the runner must grant and verify least-privilege access after schema creation.",
+    "Full-domain schema completeness and production cutover remain false; no W05/W06 production deployment is authorized by this partial schema plan."
   ],
   "safety": {
     "newWorkers": 0,
@@ -179,5 +179,35 @@
     "businessDataImported": false,
     "productionCutoverAuthorized": false
   },
-  "seedRows": []
+  "seedRows": [],
+  "currentTarget": {
+    "auditRef": "contracts/database/neon-five-database-current-target-audit.v1.json",
+    "databaseName": "luckread_governance",
+    "neonProjectId": "green-breeze-99154276",
+    "branchId": "br-holy-base-bik2d9ym",
+    "neonHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech",
+    "hyperdriveConfigId": "c631df6c907b4664ab7863dbb31e5314"
+  },
+  "runtimeRole": {
+    "name": "luckread_governance_runtime",
+    "loginRequired": true,
+    "leastPrivilege": {
+      "superuser": false,
+      "createRole": false,
+      "createDatabase": false,
+      "replication": false,
+      "bypassRls": false,
+      "memberOfNeonDbOwner": false,
+      "publicSchemaUsage": true,
+      "publicSchemaCreate": false,
+      "tablePrivileges": {
+        "select": 28,
+        "insert": 27,
+        "update": 27,
+        "delete": 27,
+        "ledgerWrite": false
+      },
+      "sequencePrivileges": "USAGE_AND_SELECT_ON_ALL_PUBLIC_SEQUENCES"
+    }
+  }
 }
