@@ -127,11 +127,12 @@ jobs:
           import fs from 'node:fs'
           const source = JSON.parse(fs.readFileSync('wrangler.jsonc', 'utf8'))
           const config = JSON.parse(fs.readFileSync('wrangler.neon.jsonc', 'utf8'))
-          const sourceD1 = (source.d1_databases || []).find((item) => item.binding === 'D1_03')
-          if (!sourceD1 || sourceD1.database_name !== 'secondary' ||
-              sourceD1.database_id !== 'bda1d247-a371-4244-91ae-aef96034db7f' ||
-              sourceD1.migrations_dir !== 'migrations') {
-            throw new Error('W06 historical D1-03 migration source mapping drifted')
+          if ((source.d1_databases || []).length !== 0) {
+            throw new Error('W06 current source config must not bind Cloudflare D1')
+          }
+          const sourceHyperdrive = (source.hyperdrive || []).find((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE')
+          if (!sourceHyperdrive || sourceHyperdrive.id !== 'c631df6c907b4664ab7863dbb31e5314') {
+            throw new Error('W06 source config must use the least-privilege Governance Hyperdrive')
           }
           if ((config.d1_databases || []).length !== 0) throw new Error('W06 production Neon config must not bind Cloudflare D1')
           const hyperdrive = (config.hyperdrive || []).find((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE')
@@ -175,7 +176,7 @@ jobs:
           console.log('W06_NEON_D1_03_RUNTIME_CONFIG=PASS')
           console.log('W06_PRODUCTION_D1_BINDINGS=NONE')
           console.log('W06_EXISTING_QUEUE_SERVICE_BINDINGS=PRESERVED')
-          console.log('W06_REMOTE_SCHEMA_ADMISSION=PASS')
+          console.log(currentSchemaReady ? 'W06_REMOTE_SCHEMA_ADMISSION=PASS' : 'W06_REMOTE_SCHEMA_ADMISSION=BLOCKED_CURRENT_TARGET_EMPTY')
           NODE
 
       - name: Install repository dependencies
