@@ -13,6 +13,10 @@ function readJson(base, path) {
 export function validateD103PartialReleaseState({ manifest, review } = {}) {
   const expectedIds = [
     'd1-03-w06-moderation-schema-v1',
+    'd1-03-w06-merchant-market-review-v1',
+    'd1-03-w06-jurisdiction-policy-review-v1',
+    'd1-03-w06-provider-capability-review-v1',
+    'd1-03-w06-rights-commercial-license-review-v1',
     'd1-03-w09-platform-schema-v1',
     'd1-03-w10-async-execution-schema-v1',
   ]
@@ -28,10 +32,10 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     manifest?.remoteApplyReady === false &&
     manifest?.businessDataImport === false &&
     manifest?.productionCutoverAuthorized === false &&
-    manifest?.expected?.tables === 15 &&
-    manifest?.expected?.explicitIndexes === 22 &&
-    manifest?.expected?.triggers === 2 &&
-    manifest?.expected?.triggerFunctions === 1 &&
+    manifest?.expected?.tables === 27 &&
+    manifest?.expected?.explicitIndexes === 34 &&
+    manifest?.expected?.triggers === 10 &&
+    manifest?.expected?.triggerFunctions === 5 &&
     manifest?.expected?.foreignKeys === 2 &&
     manifest?.expected?.businessRows === 0 &&
     manifest?.expected?.controlSeedRows === 0 &&
@@ -39,9 +43,18 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     review?.target?.domainId === 'D1-03' &&
     review?.target?.databaseName === 'luckread_governance' &&
     review?.target?.scope === 'schema-only' &&
+    review?.target?.neonProjectId === manifest?.currentTarget?.neonProjectId &&
+    review?.target?.branchId === manifest?.currentTarget?.branchId &&
+    review?.target?.neonHost === manifest?.currentTarget?.neonHost &&
+    review?.target?.hyperdriveConfigId === manifest?.currentTarget?.hyperdriveConfigId &&
+    review?.target?.runtimeRole === manifest?.runtimeRole?.name &&
     review?.scope?.kind === 'ADMITTED_MANIFEST_ENTRIES_ONLY' &&
-    review?.scope?.migrationCount === 3 &&
-    review?.scope?.tables === 15 &&
+    review?.scope?.migrationCount === 7 &&
+    review?.scope?.tables === 27 &&
+    review?.scope?.explicitIndexes === 34 &&
+    review?.scope?.triggers === 10 &&
+    review?.scope?.triggerFunctions === 5 &&
+    review?.scope?.foreignKeys === 2 &&
     review?.scope?.fullDomainSchemaComplete === false &&
     review?.scope?.omittedEntitiesRemainUnadmitted === true &&
     JSON.stringify(omitted) === JSON.stringify(expectedOmitted) &&
@@ -80,7 +93,7 @@ export function assertD103RemoteApplyReady({ repositoryRoot = root, currentHead 
   const manifest = readJson(repositoryRoot, 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json')
   const currentTargetAudit = readJson(repositoryRoot, 'contracts/database/neon-five-database-current-target-audit.v1.json')
   if (!validateD103PartialReleaseState({ manifest, review })) {
-    fail('D1-03 manifest/release record do not bind the exact three-entry partial schema scope')
+    fail('D1-03 manifest/release record do not bind the exact seven-entry partial schema scope and current target identity')
   }
   const sourceReview = validateD103RemoteRunnerReview({
     root: repositoryRoot,
@@ -98,7 +111,11 @@ export function assertD103RemoteApplyReady({ repositoryRoot = root, currentHead 
     ready: true,
     partialRemoteApplyReady: true,
     remoteApplyReady: false,
-    migrationCount: 3,
+    migrationCount: 7,
+    tables: 27,
+    explicitIndexes: 34,
+    triggers: 10,
+    triggerFunctions: 5,
     fullDomainSchemaComplete: false,
     remoteNeonDdlExecuted: false,
   }
@@ -135,7 +152,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     if (!validateD103PartialReleaseState({ manifest, review })) {
       console.log('D1_03_PARTIAL_REMOTE_SCHEMA_APPLY_BLOCKED_PENDING_SCOPE_RECERTIFICATION ' + JSON.stringify({
         blocked: true, remoteNeonDdlExecuted: false,
-        reason: 'candidate manifest no longer matches the previously reviewed three-entry partial schema scope',
+        reason: 'candidate manifest or current-target release record does not match the seven-entry partial schema scope',
       }))
     } else if (!validateD103CurrentTargetIdentity({ review, currentTargetAudit }).valid) {
       const targetIdentity = validateD103CurrentTargetIdentity({ review, currentTargetAudit })
