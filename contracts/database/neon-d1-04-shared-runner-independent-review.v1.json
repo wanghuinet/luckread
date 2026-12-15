@@ -359,7 +359,7 @@
       },
       {
         "path": "workers/W07-subscription-commerce/wrangler.jsonc",
-        "gitBlobSha1": "758baa37ae4b9c36b82ef06400cdb346c01bfcea"
+        "gitBlobSha1": "0ee8de8170c7874a80d8e7beae2406053470b8ee"
       }
     ],
     "policyAdmissionReceiptRehearsal": {
