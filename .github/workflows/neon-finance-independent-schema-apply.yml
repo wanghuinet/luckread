@@ -1,0 +1,57 @@
+name: Neon Finance Independent Schema Apply
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type APPLY_REVIEWED_SCHEMA_D1_04_FINANCE_ISOLATED to authorize this one-time schema-only run
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-finance-independent-schema-apply
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Apply reviewed schema to the isolated Finance Neon project
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: neon-finance-schema-apply
+    steps:
+      - name: Checkout exact reviewed main commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install existing PostgreSQL driver
+        working-directory: workers/W02-identity
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Validate independent Finance target and migration guards
+        run: |
+          set -euo pipefail
+          node scripts/neon/d1-04-independent/independent-target-contract.mjs
+          node --test \
+            scripts/neon/d1-04-independent/independent-target-contract.test.mjs \
+            scripts/neon/d1-04-independent/independent-finance-schema-runner.test.mjs
+      - name: Apply schema-only migrations to isolated Finance Neon
+        env:
+          NEON_DATABASE_URL_FINANCE_ISOLATED: ${{ secrets.NEON_DATABASE_URL_FINANCE_ISOLATED }}
+          D1_04_ISOLATED_REMOTE_APPLY_CONFIRMATION: ${{ inputs.confirmation }}
+        run: node scripts/neon/d1-04-independent/independent-finance-schema-runner.mjs --remote-neon
+      - name: Upload sanitized remote schema postflight evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: finance-independent-remote-schema-postflight-${{ github.run_id }}
+          path: artifacts/neon/d1-04-independent-finance-schema-runner-remote-postflight.json
+          if-no-files-found: warn
+          retention-days: 90
