@@ -43,6 +43,23 @@ function fixture(domainId = 'D1-01') {
         },
       },
     },
+    currentTargetAudit: {
+      domains: {
+        [domainId]: {
+          databaseName: databaseNames[domainId],
+          neonProjectId: 'project-' + domainId,
+          branchId: 'branch-' + domainId,
+          schemaStatus: domainId === 'D1-03' || domainId === 'D1-05' ? 'EMPTY_CURRENT_TARGET_SCHEMA_NOT_APPLIED' : 'SCHEMA_PRESENT_LEDGER_VERIFIED',
+          publicBaseTables: domainId === 'D1-03' || domainId === 'D1-05' ? 0 : 1,
+          migrationLedgerPresent: domainId !== 'D1-03' && domainId !== 'D1-05',
+          migrationLedgerRows: domainId === 'D1-03' || domainId === 'D1-05' ? 0 : 1,
+          runtimeRole: 'runtime_' + domainId,
+          runtimeRoleCanLogin: true,
+          runtimeRoleConnectionCheck: 'PASS',
+          hyperdriveConfigId: 'hyperdrive-' + domainId,
+        },
+      },
+    },
   }
 }
 
@@ -57,6 +74,7 @@ test('authorizes a fully verified domain without importing legacy D1 business da
       businessDataImported: false,
       productionCutoverAuthorized: true,
       authorizationRef: 'contracts/database/neon-production-cutover-authorization.v1.json',
+      currentTargetAuditRef: 'contracts/database/neon-five-database-current-target-audit.v1.json',
     }],
   )
 })
@@ -93,6 +111,20 @@ test('rejects analytics runtime while its domain authorization remains closed', 
   assert.throws(
     () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-05'] }),
     /domain production cutover is not explicitly authorized/,
+  )
+})
+
+test('rejects historical schema evidence when the current Neon target is empty', () => {
+  const input = fixture('D1-01')
+  Object.assign(input.currentTargetAudit.domains['D1-01'], {
+    schemaStatus: 'EMPTY_CURRENT_TARGET_SCHEMA_NOT_APPLIED',
+    publicBaseTables: 0,
+    migrationLedgerPresent: false,
+    migrationLedgerRows: 0,
+  })
+  assert.throws(
+    () => assertProductionCutoverAuthorized({ ...input, domainIds: ['D1-01'] }),
+    /current Neon target schema, migration ledger, runtime role or Hyperdrive identity is not verified/,
   )
 })
 
@@ -167,14 +199,15 @@ test('repository contracts admit only fully verified D1-01, D1-02 and D1-04 for 
   const bootstrap = JSON.parse(fs.readFileSync('contracts/database/neon-five-domain-schema-bootstrap.v1.json', 'utf8'))
   const evidence = JSON.parse(fs.readFileSync('contracts/database/neon-five-database-remote-schema-evidence.v1.json', 'utf8'))
   const authorization = JSON.parse(fs.readFileSync('contracts/database/neon-production-cutover-authorization.v1.json', 'utf8'))
+  const currentTargetAudit = JSON.parse(fs.readFileSync('contracts/database/neon-five-database-current-target-audit.v1.json', 'utf8'))
   for (const domainId of ['D1-01', 'D1-02', 'D1-04']) {
     assert.doesNotThrow(() => assertProductionCutoverAuthorized({
-      bootstrap, evidence, authorization, domainIds: [domainId],
+      bootstrap, evidence, authorization, currentTargetAudit, domainIds: [domainId],
     }), domainId + ' should pass the committed schema and authorization contracts')
   }
   for (const domainId of ['D1-03', 'D1-05']) {
     assert.throws(() => assertProductionCutoverAuthorized({
-      bootstrap, evidence, authorization, domainIds: [domainId],
+      bootstrap, evidence, authorization, currentTargetAudit, domainIds: [domainId],
     }), domainId + ' must remain blocked')
   }
 })
