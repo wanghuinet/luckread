@@ -29,6 +29,13 @@ export function assertProductionCutoverAuthorized({ bootstrap, evidence, authori
     if (approved.productionCutoverAuthorized !== true) {
       throw new Error(domainId + ': domain production cutover is not explicitly authorized')
     }
+    if (approved.databaseName !== domain.databaseName || remote.databaseName !== domain.databaseName) {
+      throw new Error(domainId + ': database identity does not match across authorization and schema evidence')
+    }
+    if (domain.remoteSchemaApplied !== true || domain.partialRemoteSchemaApplied === true ||
+        remote.schemaStatus !== 'REMOTE_SCHEMA_APPLIED' || remote.fullDomainSchemaComplete === false) {
+      throw new Error(domainId + ': complete remote Neon schema is not verified; partial schemas cannot cut over')
+    }
     const currentTarget = currentTargetAudit?.domains?.[domainId]
     if (!currentTarget) {
       throw new Error(domainId + ': current Neon target audit is missing')
@@ -50,13 +57,6 @@ export function assertProductionCutoverAuthorized({ bootstrap, evidence, authori
       typeof currentTarget.neonHost !== 'string' || currentTarget.neonHost.length === 0
     ) {
       throw new Error(domainId + ': current Neon target schema, migration ledger, runtime role or Hyperdrive identity is not verified')
-    }
-    if (approved.databaseName !== domain.databaseName || remote.databaseName !== domain.databaseName) {
-      throw new Error(domainId + ': database identity does not match across authorization and schema evidence')
-    }
-    if (domain.remoteSchemaApplied !== true || domain.partialRemoteSchemaApplied === true ||
-        remote.schemaStatus !== 'REMOTE_SCHEMA_APPLIED' || remote.fullDomainSchemaComplete === false) {
-      throw new Error(domainId + ': complete remote Neon schema is not verified; partial schemas cannot cut over')
     }
     if (domain.businessDataImported === true || remote.businessDataImported !== false) {
       throw new Error(domainId + ': unexpected legacy business-data import state; manual reconciliation required')
