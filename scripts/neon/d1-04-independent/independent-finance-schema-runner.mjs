@@ -62,10 +62,11 @@ export function enforceVerifiedNeonConnectionString(connectionString) {
   return parsed.toString()
 }
 
-export function validateRemoteApplyContext({ githubActions, githubRef, confirmation } = {}) {
+export function validateRemoteApplyContext({ githubActions, githubRef, eventName, confirmation } = {}) {
   const errors = []
   if (githubActions !== 'true') errors.push('remote apply is permitted only inside GitHub Actions')
   if (githubRef !== 'refs/heads/main') errors.push('remote apply is permitted only from the main branch')
+  if (eventName !== 'workflow_dispatch') errors.push('remote apply is permitted only from an explicit workflow_dispatch event')
   if (confirmation !== remoteConfirmation) errors.push('exact D1-04 remote apply confirmation is required')
   return { valid: errors.length === 0, errors }
 }
@@ -396,6 +397,7 @@ export async function runD104RemoteApply({
   const context = validateRemoteApplyContext({
     githubActions: env.GITHUB_ACTIONS,
     githubRef: env.GITHUB_REF,
+    eventName: env.GITHUB_EVENT_NAME,
     confirmation: env.D1_04_ISOLATED_REMOTE_APPLY_CONFIRMATION,
   })
   if (!context.valid) fail(context.errors.join('; '))
