@@ -49,7 +49,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-remote-runner-review.v1.json",
-        "gitBlobSha1": "a0d53204ea3d9872b15edfb6a8fe80f060d1b702"
+        "gitBlobSha1": "95374b4ec02182c29a15d91a230cc0bd4a62b36a"
       },
       {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
@@ -441,6 +441,18 @@
         "The D1-03 remote runner target is pinned to the currently audited luckread_governance Neon endpoint and PostgreSQL 18 target.",
         "The seven-entry W06/W09/W10 schema-only manifest remains the admitted partial scope; unadmitted Appeal, PlatformRuntime, ReconciliationOperation, RecoveryOperation, Campaign and GrowthOperation remain excluded.",
         "The remote release gate remains source-pinned and requires the exact manual workflow confirmation before credentials are read; no runtime binding or Cloudflare deployment is authorized by this evidence update."
+      ]
+    },
+    "postRemoteValidationEvidenceRefresh": {
+      "reviewedAtMainCommit": "32621d121a1ea80b53abf79fc5e289bf9f950e3a",
+      "purpose": "Reconcile the D1-03 remote release review's validation evidence to the successful main-branch PostgreSQL 18 local rehearsal after PR #2609. The workflow run validates the current source tree and uploads the sanitized local rehearsal artifact; the remote apply job was skipped. This is evidence-only and does not authorize production cutover.",
+      "reviewedPaths": [
+        "contracts/database/neon-d1-03-remote-runner-review.v1.json"
+      ],
+      "findings": [
+        "The previous releaseValidation.headSha referenced d0bbebdb, a historical commit that predates the current D1-03 runner paths; the manual dispatch therefore failed source-pin verification before reading Neon credentials.",
+        "The replacement evidence references successful workflow run 49639989612 at main commit 32621d121a1ea80b53abf79fc5e289bf9f950e3a, whose seven-entry PostgreSQL 18 local rehearsal passed and whose remote apply job was skipped.",
+        "The reviewed source file pins were unchanged and match the current main tree; no executable source, migration SQL, schema scope, target identity, runtime binding, or production authorization changed."
       ]
     }
   },
