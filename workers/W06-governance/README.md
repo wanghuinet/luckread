@@ -2,20 +2,20 @@
 
 Canonical Worker identity: **W06**  
 Canonical responsibility: **Rights / Trust & Safety / Governance**  
-Primary persistence domain: **D1-03** (historical migration source; production runtime uses the existing Neon Hyperdrive)
+Primary persistence domain: **D1-03** (source is Neon-native; the live Worker deployment still has the historical Cloudflare `D1_03` binding)
 
 This directory is the canonical source-implementation boundary for the frozen W06 Worker.
 
-Production deploys with `wrangler.neon.jsonc`, which declares no Cloudflare D1 binding and uses the existing Neon governance Hyperdrive. The original `wrangler.jsonc` and D1 migrations remain as historical schema-source/local-test compatibility only.
+`wrangler.neon.jsonc` is the staged Neon deployment config and now targets the least-privilege Governance Hyperdrive. It has not been deployed: the live Cloudflare `luckread-w06` Worker still carries the historical `D1_03` binding. The current `luckread_governance` Neon project has zero public tables and no migration ledger, so W06 must not be deployed until the current target schema and separate production authorization are complete. The D1 migration files remain historical schema sources.
 
 Important governance constraints:
 
 - Worker authority comes from the canonical Worker Master, not from directory names.
 - The existing `workers/W06-media` directory is a historical/physical-layout mismatch and is not promoted as W06 authority.
-- W09 is the frozen D1-03 primary owner for AuditEvent. W06 Report writes, direct AuditEvent HTTP ingestion and AUTH-013/AUTH-007/AUTH-010 queue consumers use native PostgreSQL Stores through the existing D1-03 Hyperdrive pool, with every AuditEvent SELECT/INSERT checked by W09's append-only SQL policy. Moderation decisions, idempotency and enforcement outbox persistence use native PostgreSQL Stores and transactions; no D1 compatibility bridge remains in the W06 production runtime.
+- W09 is the frozen D1-03 primary owner for AuditEvent. The current W06 source tree composes Report writes, direct AuditEvent HTTP ingestion and AUTH-013/AUTH-007/AUTH-010 queue consumers through native PostgreSQL Stores and W09's append-only SQL policy. Moderation decisions, idempotency and enforcement outbox persistence use native PostgreSQL Stores and transactions. This describes the staged source, not the live deployment, which still uses the historical D1_03 binding.
 - AUTH-013 source implementation may consume W02 transition results but may not take ownership of D1-01 account-state mutation.
 - No ad-hoc AuditEvent table may be created in W02.
-- The existing physical D1-03 UUID remains recorded in the historical source config for migration provenance; the deployed W06 Worker uses the already admitted Neon `luckread_governance` schema and existing Hyperdrive binding.
+- The existing physical D1-03 UUID remains recorded in historical source config for migration provenance. The live W06 Worker still has the D1_03 binding; the new current `luckread_governance` Neon target is empty and is not ready for production.
 
 Current source slice:
 
@@ -32,7 +32,7 @@ Current source slice:
 - The AUTH-013 account-state, AUTH-007 MFA and AUTH-010 Session-revocation queue consumers share a native PostgreSQL AuditEvent Store; W09's SQL policy permits only the AuditEvent SELECT/INSERT statements, with the existing W09 table/trigger remaining authoritative.
 - Consumer validation, event identity conflicts, duplicate delivery, W10 ACK/retry behavior and the native AuditEvent Store are covered by source tests and the disposable PostgreSQL 18 rehearsal.
 - Direct `/internal/audit-events/*` HTTP ingestion now uses the same native AuditEvent Store for SELECT/INSERT and preserves route-specific semantic replay, exact immutable conflict checks, authenticated actor derivation, and 201/200/409/503 responses. The unused D1-only `audit-event-persistence.ts` adapter and its test were removed.
-- The W06 Worker HTTP and scheduled entrypoints are PostgreSQL-native. No D1Database facade, D1 prepared-statement contract, SQLite placeholder translator, or D1 batch emulation remains in W06 runtime or rehearsal code. Decision, idempotency, AuditEvent and outbox writes retain their transaction and replay guarantees.
+- The W06 source HTTP and scheduled entrypoints are PostgreSQL-native. No D1Database facade, D1 prepared-statement contract, SQLite placeholder translator, or D1 batch emulation remains in the current source runtime or rehearsal code. The older deployed version has not yet been replaced.
 
 No remote D1 mutation or production deployment is implied by this source directory.
 
