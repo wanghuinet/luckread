@@ -6,7 +6,7 @@ import {
 } from './creator-settlement-records-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 
-function fixture(options:{insertRows?:Record<string,unknown>[];priorRows?:Record<string,unknown>[];insertError?:{code:string};allocationRows?:Record<string,unknown>[];statementRows?:Record<string,unknown>[]}={}) {
+function fixture(options:{insertRows?:Record<string,unknown>[];priorRows?:Record<string,unknown>[];insertError?:{code:string};allocationRows?:Record<string,unknown>[];statementRows?:Record<string,unknown>[];ledgerRows?:Record<string,unknown>[]}={}) {
   const calls:string[]=[]
   const client={
     async query<Row extends Record<string,unknown> = Record<string,unknown>>(sql:string) {
@@ -19,8 +19,20 @@ function fixture(options:{insertRows?:Record<string,unknown>[];priorRows?:Record
       if(sql.startsWith('SELECT allocation_id,settlement_calculation_id')) {
         const rows=options.allocationRows??[{
           allocation_id:'alloc_001',settlement_calculation_id:'calc_001',license_id:'license_001',
-          reporting_period:'MONTHLY',currency:'USD',agreement_version:'agreement-v1',
+          source_type:'ORDER',source_id:'order_001',reporting_period:'MONTHLY',currency:'USD',agreement_version:'agreement-v1',
           license_version:'license-v1',pricing_version:'pricing-v1',calculation_version:'calculation-v1',
+        }]
+        return {rows:rows as unknown as Row[],rowCount:rows.length}
+      }
+      if(sql.startsWith('SELECT allocation_id,source_type,source_id,currency FROM creator_revenue_allocations')) {
+        const rows=options.allocationRows??[{
+          allocation_id:'alloc_001',source_type:'ORDER',source_id:'order_001',currency:'USD',
+        }]
+        return {rows:rows as unknown as Row[],rowCount:rows.length}
+      }
+      if(sql.startsWith('SELECT t.transaction_id,t.status,e.source_type,e.source_id,e.currency')) {
+        const rows=options.ledgerRows??[{
+          transaction_id:'ledger_tx_001',status:'POSTED',source_type:'ORDER',source_id:'order_001',currency:'USD',
         }]
         return {rows:rows as unknown as Row[],rowCount:rows.length}
       }
@@ -131,7 +143,9 @@ describe('PAY-007 immutable creator settlement records',()=>{
     await expect(recordCreatorSettlementReconciliationPostgres(f.pool,reconciliation)).resolves.toEqual({
       id:'reconciliation_001',state:'RECORDED',replayed:false,
     })
-    expect(f.calls[2]).toContain('INSERT INTO creator_settlement_reconciliations')
+    expect(f.calls[2]).toContain('FROM creator_revenue_allocations')
+    expect(f.calls[3]).toContain('FROM ledger_transactions')
+    expect(f.calls[4]).toContain('INSERT INTO creator_settlement_reconciliations')
   })
   it('rejects a MATCHED result without Allocation and Ledger evidence references',async()=>{ 
     const f=fixture()
@@ -152,6 +166,25 @@ describe('PAY-007 immutable creator settlement records',()=>{
     await expect(recordCreatorSettlementReconciliationPostgres(f.pool,{...reconciliation,ledgerTransactionRefs:['ledger_tx_001','ledger_tx_001']}))
       .rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
     expect(f.calls).toEqual([])
+  })
+
+
+  it('rejects Ledger references that are missing, unposted or unrelated to statement allocations', async () => {
+    const missing = fixture({ ledgerRows: [] })
+    await expect(recordCreatorSettlementReconciliationPostgres(missing.pool,reconciliation))
+      .rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+
+    const unposted = fixture({ ledgerRows: [{
+      transaction_id:'ledger_tx_001',status:'POSTING',source_type:'ORDER',source_id:'order_001',currency:'USD',
+    }] })
+    await expect(recordCreatorSettlementReconciliationPostgres(unposted.pool,reconciliation))
+      .rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
+
+    const unrelated = fixture({ ledgerRows: [{
+      transaction_id:'ledger_tx_001',status:'POSTED',source_type:'ORDER',source_id:'order_other',currency:'USD',
+    }] })
+    await expect(recordCreatorSettlementReconciliationPostgres(unrelated.pool,reconciliation))
+      .rejects.toMatchObject({code:'VALIDATION_FAILED',status:400})
   })
 
   it('rejects reconciliation when its currency differs from the statement',async()=>{
