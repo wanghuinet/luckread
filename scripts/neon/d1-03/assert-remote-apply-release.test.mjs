@@ -8,6 +8,7 @@ const currentTarget = {
   branchId: 'br-holy-base-bik2d9ym',
   neonHost: 'ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech',
   hyperdriveConfigId: 'c631df6c907b4664ab7863dbb31e5314',
+  runtimeRole: 'luckread_governance_runtime',
 }
 const migrationIds = [
   'd1-03-w06-moderation-schema-v1',
