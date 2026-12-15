@@ -20,7 +20,8 @@
     "businessDataRead": false,
     "businessDataWritten": false,
     "legacyD1Touched": false,
-    "runtimeBindingsChanged": false
+    "runtimeBindingsChanged": false,
+    "scopeNote": "This snapshot is the identity baseline for current-target and remote-runner release gates; historical workflow evidence cannot substitute for a matching current project, branch, Neon host and Hyperdrive ID."
   },
   "historicalEvidencePolicy": {
     "historicalEvidenceRef": "contracts/database/neon-five-database-remote-schema-evidence.v1.json",
