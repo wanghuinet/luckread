@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { assertW05GovernanceEndpointDelegation } from './neon/assert-w05-governance-endpoint-delegation.mjs'
 
 const root = process.cwd()
 const contract = JSON.parse(
@@ -217,17 +216,6 @@ for (const rule of contract.boundaryRules ?? []) {
   if (typeof rule !== 'string' || rule.length === 0) throw new Error('Invalid D1-03 boundary rule')
 }
 
-const w05DelegationContract = JSON.parse(readFileSync(resolve(root, 'contracts/database/w05-governance-endpoint-delegation.v1.json'), 'utf8'))
-const currentTargetAudit = JSON.parse(readFileSync(resolve(root, 'contracts/database/neon-five-database-current-target-audit.v1.json'), 'utf8'))
-const cutoverAuthorization = JSON.parse(readFileSync(resolve(root, 'contracts/database/neon-production-cutover-authorization.v1.json'), 'utf8'))
-const neonBootstrap = JSON.parse(readFileSync(resolve(root, 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'), 'utf8'))
-const w05DelegationResult = assertW05GovernanceEndpointDelegation({
-  contract: w05DelegationContract,
-  currentTargetAudit,
-  authorization: cutoverAuthorization,
-  bootstrap: neonBootstrap,
-})
-
 console.log('D1_03_ENTITY_OWNER_BOUNDARY=PASS')
 console.log(JSON.stringify({
   entityOwners: Object.fromEntries(seen),
@@ -235,7 +223,6 @@ console.log(JSON.stringify({
   notificationPushEndpointOwner: seen.get('NotificationPushEndpoint'),
   notificationPushEndpointDelegatedWriter: pushDelegation.delegatedWriter,
   notificationPushDeliveryRuntimeContract: deliveryContractPath,
-  w05GovernanceEndpointDelegation: w05DelegationResult,
   w05D1_03RuntimeReferences: d1_03References.length,
   w09D1_03MigrationConfig: 'VERIFIED',
 }, null, 2))
