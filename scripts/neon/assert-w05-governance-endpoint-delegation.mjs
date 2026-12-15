@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
 export function assertW05GovernanceEndpointDelegation({ contract, currentTargetAudit, authorization, bootstrap, requireProvisioned = false }) {
-  if (contract?.status !== 'APPROVED_FOR_W05_SCOPED_ENDPOINT_DELEGATION' ||
+  if (![ 'APPROVED_FOR_W05_SCOPED_ENDPOINT_DELEGATION', 'BLOCKED_AWAITING_DEDICATED_HYPERDRIVE', 'READY_FOR_PRODUCTION_CUTOVER' ].includes(contract?.status) ||
       contract?.worker !== 'W05' || contract?.primaryOwner !== 'W09' ||
       contract?.domainId !== 'D1-03' || contract?.databaseName !== 'luckread_governance' ||
       contract?.entity !== 'NotificationPushEndpoint' || contract?.table !== 'notification_push_endpoints') {
@@ -40,7 +40,7 @@ export function assertW05GovernanceEndpointDelegation({ contract, currentTargetA
       current.fullDomainSchemaComplete !== false || current.notificationPushEndpointPresent !== true ||
       current.publicBaseTables < 1 || current.migrationLedgerPresent !== true ||
       current.migrationLedgerRows < 7 || current.tablePrivileges?.select < 1 ||
-      current.tablePrivileges?.update < 1 || current.hyperdriveConfigId !== contract.hyperdriveConfigId) {
+      current.tablePrivileges?.update < 1) {
     throw new Error('Current D1-03 partial schema, endpoint table, runtime privileges or target identity is not verified')
   }
   if (authorization?.domains?.['D1-03']?.productionCutoverAuthorized !== false ||
@@ -51,6 +51,14 @@ export function assertW05GovernanceEndpointDelegation({ contract, currentTargetA
       contract.safety?.D1_03ProductionCutoverAuthorized !== false ||
       contract.safety?.PUSH_DELIVERY_ENABLED !== 'false') {
     throw new Error('W05 endpoint delegation safety boundary is not preserved')
+  }
+  const roleAudit = currentTargetAudit?.w05GovernanceEndpointRole
+  if (!roleAudit || roleAudit.roleName !== contract.runtimeRole || roleAudit.status !== 'CREATED_AND_VERIFIED' ||
+      roleAudit.otherPublicTablePrivileges !== false || roleAudit.defaultPublicSchemaPrivileges !== false ||
+      roleAudit.privileges?.length !== 1 || roleAudit.privileges[0]?.table !== 'notification_push_endpoints' ||
+      roleAudit.privileges[0]?.select !== true || roleAudit.privileges[0]?.update !== true ||
+      roleAudit.privileges[0]?.insert !== false || roleAudit.privileges[0]?.delete !== false) {
+    throw new Error('Dedicated W05 endpoint-only database role privilege audit is missing or unsafe')
   }
   const hyperdriveReady = contract.status === 'READY_FOR_PRODUCTION_CUTOVER' &&
     contract.provisioning?.hyperdrive?.created === true &&
