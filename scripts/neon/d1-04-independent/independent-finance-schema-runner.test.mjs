@@ -179,6 +179,17 @@ test('D1-04 final catalog requires the exact explicit index set, with no extras 
   )
 })
 
+test('D1-04 index verification applies PostgreSQL 63-byte identifier truncation', () => {
+  const longExpected = 'jurisdiction_policy_admission_receipts_policy_id_idempotency_key_key'
+  const longActual = 'jurisdiction_policy_admission_rec_policy_id_idempotency_key_key'
+  assert.equal(Buffer.byteLength(longActual, 'utf8'), 63)
+  assert.equal(assertD104ExactIndexNames([longExpected], [longActual]), 1)
+  assert.throws(
+    () => assertD104ExactIndexNames([longExpected, longExpected + '_other'], [longActual]),
+    /differs from the reviewed manifest/,
+  )
+})
+
 test('D1-04 final catalog separates explicit indexes from PostgreSQL constraint-backed indexes', () => {
   const catalogRows = [
     ...plan.indexes.map((indexname) => ({ indexname, constraint_backed: false })),
