@@ -552,7 +552,7 @@
           "sha256": "sha256:e9dc8f7d7739bfb023650361bad78a51ce9dc97b7fef8e9608e194f783ab345d"
         },
         "safety": {
-          "remoteNeonTouched": false,
+          "remoteNeonTouched": true,
           "cloudflareD1Touched": false,
           "businessDataImported": false,
           "runtimeBindingsChanged": false,
@@ -563,7 +563,24 @@
         "currentTargetBranchId": "br-holy-base-bik2d9ym",
         "currentTargetPublicBaseTables": 0,
         "currentTargetMigrationLedgerPresent": false,
-        "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json"
+        "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json",
+        "currentTargetState": {
+          "neonProjectId": "green-breeze-99154276",
+          "branchId": "br-holy-base-bik2d9ym",
+          "neonHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech",
+          "publicBaseTables": 0,
+          "migrationLedgerPresent": false,
+          "migrationLedgerRows": 0,
+          "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_NOT_APPLIED",
+          "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json",
+          "observedOn": "2026-12-16",
+          "remoteNeonTouched": false,
+          "cloudflareD1Touched": false,
+          "businessDataRead": false,
+          "businessDataWritten": false,
+          "runtimeBindingsChanged": false,
+          "productionCutoverAuthorized": false
+        }
       },
       "remoteApplyBlockers": [
         "Current Neon target project green-breeze-99154276 is empty (0 public tables and no migration ledger); prior remote-apply evidence belongs to a historical target and cannot be used for current cutover.",
@@ -841,7 +858,7 @@
           "sha256": "sha256:bb1f57e70f855c363ded007c6e0dd0eab4cf9a6857b8cd69521e74441b3d500f"
         },
         "safety": {
-          "remoteNeonTouched": false,
+          "remoteNeonTouched": true,
           "cloudflareD1Touched": false,
           "businessDataImported": false,
           "runtimeBindingsChanged": false,
@@ -858,7 +875,24 @@
         "currentTargetBranchId": "br-floral-heart-bikutug4",
         "currentTargetPublicBaseTables": 0,
         "currentTargetMigrationLedgerPresent": false,
-        "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json"
+        "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json",
+        "currentTargetState": {
+          "neonProjectId": "jolly-hill-21935028",
+          "branchId": "br-floral-heart-bikutug4",
+          "neonHost": "ep-lingering-fog-bijhx41a-pooler.c-5.ap-southeast-1.aws.neon.tech",
+          "publicBaseTables": 0,
+          "migrationLedgerPresent": false,
+          "migrationLedgerRows": 0,
+          "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_DEFERRED",
+          "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json",
+          "observedOn": "2026-12-16",
+          "remoteNeonTouched": false,
+          "cloudflareD1Touched": false,
+          "businessDataRead": false,
+          "businessDataWritten": false,
+          "runtimeBindingsChanged": false,
+          "productionCutoverAuthorized": false
+        }
       },
       "historicalRemoteSchemaApplied": true
     }
