@@ -270,9 +270,9 @@ function validateNeonProductionConfig(worker, relativePath, expected) {
     validTopology =
       config.vars?.W07_MEMBERSHIP_DATABASE_DRIVER === 'neon' &&
       (config.hyperdrive ?? []).some((binding) =>
-        binding.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && binding.id === '0c53a1bb9bc0484bac146e8ae2d3158b') &&
+        binding.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && binding.id === 'f30f4ca1127042208ae7108722c1f531') &&
       (config.hyperdrive ?? []).some((binding) =>
-        binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '3ae15e6dfb5e4b44979eee30e1d5ede4') &&
+        binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '6c44637938024802baf939471db8edb1') &&
       (config.services ?? []).some((binding) =>
         binding.binding === 'W06_GOVERNANCE' && binding.service === 'luckread-w06')
   }
@@ -300,9 +300,13 @@ validateNeonProductionConfig('W02', 'workers/W02-identity/wrangler.neon.jsonc', 
 validateNeonProductionConfig('W07', 'workers/W07-subscription-commerce/wrangler.neon.jsonc', {
   name: 'luckread-w07',
   driver: 'W07_DATABASE_DRIVER',
-  binding: 'HYPERDRIVE_MEMBERSHIP_DB',
-  hyperdriveId: '0c53a1bb9bc0484bac146e8ae2d3158b',
+  binding: 'HYPERDRIVE_FINANCE_DB',
+  hyperdriveId: '6c44637938024802baf939471db8edb1',
 })
+const w07NeonConfig = JSON.parse(readFileSync(path.join(root, 'workers/W07-subscription-commerce/wrangler.neon.jsonc'), 'utf8'))
+if (!(w07NeonConfig.hyperdrive ?? []).some((binding) => binding.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && binding.id === 'f30f4ca1127042208ae7108722c1f531')) {
+  failures.push('W07 isolated membership runtime must use the least-privilege D1-01 identity Hyperdrive')
+}
 validateNeonProductionConfig('W08', 'workers/W08-creator/wrangler.jsonc', {
   name: 'luckread-w08-creator',
   driver: 'W08_DATABASE_DRIVER',
