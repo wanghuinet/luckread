@@ -31,7 +31,7 @@ test('fails closed on project, branch, host, migration and authorization drift',
   for (const mutated of [
     { ...contract, neon: { ...contract.neon, projectId: 'wrong-project' } },
     { ...contract, neon: { ...contract.neon, branchId: 'wrong-branch' } },
-    { ...contract, neon: { ...contract.neon, poolerHost: 'wrong.example' } },
+    { ...contract, neon: { ...contract.neon, directHost: 'wrong.example' } },
     { ...contract, schemaSource: { ...contract.schemaSource, expectedMigrationCount: 6 } },
     { ...contract, releaseGates: { ...contract.releaseGates, runtimeBindingsMayChange: true } },
     { ...contract, preflight: { ...contract.preflight, productionCutoverAuthorized: true } },
