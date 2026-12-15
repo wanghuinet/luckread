@@ -19,6 +19,34 @@ function assert(condition, message) {
   if (!condition) throw new Error('Finance read-only preflight: ' + message)
 }
 
+export function getFinanceCredentialDiagnostics(rawUrl, contract = readFinanceTargetContract()) {
+  const result = {
+    urlParseable: false,
+    poolerHostMatches: false,
+    databaseMatches: false,
+    usernameMatchesExpected: false,
+    passwordPresent: false,
+    tlsModeValid: false,
+    channelBindingRequired: false,
+  }
+  if (typeof rawUrl !== 'string' || rawUrl.length === 0) return result
+  try {
+    const parsed = new URL(rawUrl)
+    result.urlParseable = true
+    result.poolerHostMatches = parsed.hostname.toLowerCase() === contract.neon.poolerHost
+    result.databaseMatches = decodeURIComponent(parsed.pathname.replace(/^\\//, '')) === contract.databaseName
+    result.usernameMatchesExpected = decodeURIComponent(parsed.username) === contract.neon.schemaMigrationRole
+    result.passwordPresent = parsed.password.length > 0
+    result.tlsModeValid = parsed.searchParams.getAll('sslmode').length === 1 &&
+      ['require', 'verify-full'].includes(parsed.searchParams.get('sslmode'))
+    result.channelBindingRequired = parsed.searchParams.getAll('channel_binding').length === 1 &&
+      parsed.searchParams.get('channel_binding') === 'require'
+  } catch {
+    // Deliberately return booleans only; never expose the URL or its credentials.
+  }
+  return result
+}
+
 export async function runFinanceReadOnlyPreflight({ env = process.env, Pool } = {}) {
   assert(env.GITHUB_ACTIONS === 'true', 'must run inside GitHub Actions')
   assert(env.GITHUB_REF === 'refs/heads/main', 'must run from main')
@@ -29,8 +57,12 @@ export async function runFinanceReadOnlyPreflight({ env = process.env, Pool } = 
   const contractResult = validateFinanceIndependentTarget(contract)
   assert(contractResult.valid, 'independent Finance target contract is invalid')
   const rawUrl = env.NEON_DATABASE_URL_FINANCE_ISOLATED
+  const diagnostics = getFinanceCredentialDiagnostics(rawUrl, contract)
   const target = validateRemoteNeonTarget(rawUrl)
-  assert(target.valid, target.reason)
+  if (!target.valid) {
+    const safeDiagnostics = Object.entries(diagnostics).map(([key, value]) => key + '=' + value).join(', ')
+    assert(false, 'isolated Finance connection URL failed safe preflight (' + safeDiagnostics + '); verify the GitHub Secret uses the dedicated migrator role and a non-empty password. Secret value was not logged.')
+  }
   const connectionString = enforceVerifiedNeonConnectionString(rawUrl)
 
   if (!Pool) {
