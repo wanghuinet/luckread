@@ -27,7 +27,7 @@ test('W05 schema source provenance remains pinned while the production runtime u
   assert.equal(config.d1_databases?.length ?? 0, 0)
   assert.equal(config.vars?.W05_DATABASE_DRIVER, undefined)
   assert.equal(config.vars?.W05_PUSH_ENDPOINT_DATABASE_DRIVER, undefined)
-  assert.ok(config.hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'c55183e1cc3446409c9c1075832c6615'))
+  assert.ok(config.hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'a0dfc535907942d8ab29375498cb2652'))
   assert.ok(config.hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === '7c8831416c18494faee04b96aa551cb9'))
 
   const { sourceReport } = buildW05PostgresMigration({ inventory, socialContract, readSource, template })
@@ -36,6 +36,25 @@ test('W05 schema source provenance remains pinned while the production runtime u
   assert.equal(sourceReport.migrationCount, 15)
   assert.equal(sourceReport.safety.d1_03SchemaImported, false)
   assert.equal(sourceReport.safety.productionCutoverAuthorized, false)
+})
+
+test('generator rejects the superseded shared Content Hyperdrive ID after the dedicated binding cutover', () => {
+  const configPath = inventory.owners.find((item) => item.worker === 'W05').wrangler
+  const original = JSON.parse(readSource(configPath))
+  const staleConfig = {
+    ...original,
+    hyperdrive: original.hyperdrive.map((item) =>
+      item.binding === 'HYPERDRIVE_NEON_SOCIAL'
+        ? { ...item, id: 'c55183e1cc3446409c9c1075832c6615' }
+        : item
+    ),
+  }
+  const readWithStaleConfig = (relativePath) =>
+    relativePath === configPath ? JSON.stringify(staleConfig) : readSource(relativePath)
+  assert.throws(
+    () => buildW05PostgresMigration({ inventory, socialContract, readSource: readWithStaleConfig, template }),
+    /production Wrangler must be D1-free and use both reviewed Neon Hyperdrive bindings/
+  )
 })
 
 test('W05 migration source set is frozen and fully readable', () => {

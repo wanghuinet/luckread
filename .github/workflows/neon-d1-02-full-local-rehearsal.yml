@@ -6,6 +6,11 @@ on:
     paths:
       - '.github/workflows/neon-d1-02-full-local-rehearsal.yml'
       - 'contracts/database/neon-d1-02-schema-sources.v1.json'
+      - 'contracts/database/neon-d1-02-migration-manifest.v1.json'
+      - 'contracts/database/neon-schema-migration-ledger.v1.json'
+      - 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
+      - 'scripts/neon/d1-02/verify-combined-postgres-schema.sql'
+      - 'workers/W03-content/scripts/neon/verify-d1-02-content-postgres-schema.sql'
       - 'contracts/database/neon-d1-02-combined-schema.v1.json'
       - 'contracts/persistence/CONTENT-ARTICLE-d1-02-persistence.v1.json'
       - 'contracts/persistence/SOCIAL-001-follow-relationship-persistence-contract.v1.json'
