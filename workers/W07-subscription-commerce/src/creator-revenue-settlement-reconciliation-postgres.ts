@@ -238,7 +238,8 @@ export async function getCreatorAllocationStatementForBeneficiaryPostgres(
   allocationId: string,
   creatorId: string,
 ): Promise<CreatorScopedAllocationStatementResult> {
-  if (!validId(allocationId) || !validId(creatorId)) throw new TypeError('CREATOR_ALLOCATION_STATEMENT_ID_INVALID')
+  const validCreatorId = typeof creatorId === 'string' && creatorId.length > 0 && creatorId.length <= 256 && creatorId.trim() === creatorId && !/[\\x00-\\x1f\\x7f]/.test(creatorId)
+  if (!validId(allocationId) || !validCreatorId) throw new TypeError('CREATOR_ALLOCATION_STATEMENT_ID_INVALID')
   const client = await pool.connect()
   try {
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
