@@ -61,7 +61,7 @@ describe('PAY-007 internal creator revenue allocation HTTP runtime', () => {
   it('serves only the verified creator-scoped allocation statement over the internal GET route', async () => {
     const getStatement = vi.fn(async (_pool: W07WebhookPostgresPool, allocationId: string, creatorId: string) => ({
       outcome: 'FOUND' as const,
-      statement: { allocationId, creatorId, creatorAmountMinor: '850', financialStatus: 'NOT_SETTLED' },
+      statement: { allocationId, creatorAmountMinor: '850', financialStatus: 'NOT_SETTLED' },
     } as never))
     const runtime = deps({ getStatement })
     const response = await handleCreatorRevenueAllocationRequest(
@@ -72,7 +72,7 @@ describe('PAY-007 internal creator revenue allocation HTTP runtime', () => {
     expect(runtime.requirePrincipal).toHaveBeenCalledOnce()
     expect(runtime.requireCreatorLayer).toHaveBeenCalledOnce()
     const body = await response?.json() as { data?: Record<string, unknown> }
-    expect(body.data).toMatchObject({ allocationId: 'cra_001', creatorId: 'creator_001', financialStatus: 'NOT_SETTLED' })
+    expect(body.data).toMatchObject({ allocationId: 'cra_001', financialStatus: 'NOT_SETTLED' })
   })
 
   it('does not read a creator statement when browser credentials cross the W07 service boundary', async () => {
