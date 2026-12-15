@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-finance-independent-project-target.v1.json",
   "title": "LuckRead Independent Finance Neon Project Target Contract",
   "version": "1.0.0",
-  "status": "TARGET_PINNED_PENDING_INDEPENDENT_RUNNER_AND_PG18_REHEARSAL",
+  "status": "INDEPENDENT_RUNNER_AND_POSTGRES18_REHEARSAL_PASSED_REMOTE_REVIEW_PENDING",
   "domainId": "D1-04",
   "databaseName": "luckread_finance",
   "neon": {
@@ -19,7 +19,7 @@
   },
   "schemaSource": {
     "manifest": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
-    "runner": "scripts/neon/d1-04/schema-only-runner.mjs",
+    "runner": "scripts/neon/d1-04-independent/independent-finance-schema-runner.mjs",
     "legacyRunnerTargetMustNotBeReused": true,
     "expectedMigrationCount": 12,
     "expectedCatalog": {
