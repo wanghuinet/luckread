@@ -99,10 +99,22 @@ jobs:
           const governanceSchemaReady = currentD103.schemaStatus === 'SCHEMA_PRESENT_LEDGER_VERIFIED' &&
             currentD103.publicBaseTables > 0 && currentD103.migrationLedgerPresent === true &&
             currentD103.migrationLedgerRows > 0
+          const messagingSchema = currentTargetAudit.workerHyperdriveBindings?.W05?.social?.messagingSchema
+          const messagingSchemaReady = messagingSchema?.status === 'APPLIED_AND_LEDGER_VERIFIED' &&
+            messagingSchema.migrationLedgerVerified === true &&
+            Array.isArray(messagingSchema.requiredMigrationIds) &&
+            messagingSchema.requiredMigrationIds.length === 8 &&
+            messagingSchema.requiredMigrationIds.every(id => messagingSchema.appliedMigrationIds?.includes(id)) &&
+            Array.isArray(messagingSchema.requiredTables) &&
+            messagingSchema.requiredTables.every(name => messagingSchema.presentTables?.includes(name))
           if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && !governanceSchemaReady) {
             throw new Error('W05 delegated Governance Neon target is empty or not ledger-verified; production deployment is blocked')
           }
+          if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && !messagingSchemaReady) {
+            throw new Error('W05 D1-02 messaging additive migrations are missing from the current Neon schema/ledger; production deployment is blocked')
+          }
           if (!governanceSchemaReady) console.log('W05_D1_03_CURRENT_TARGET_SCHEMA=BLOCKED_NOT_INITIALIZED')
+          if (!messagingSchemaReady) console.log('W05_D1_02_MESSAGING_SCHEMA=BLOCKED_ADDITIVE_MIGRATIONS_NOT_APPLIED')
           console.log('W05_STAGED_D1_FREE_NEON_D1_02_AND_DELEGATED_D1_03_RUNTIME_CONFIG=PASS')
           NODE
 
