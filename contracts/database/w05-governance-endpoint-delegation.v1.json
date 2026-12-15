@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/w05-governance-endpoint-delegation.v1.json",
   "title": "LuckRead W05 Scoped Delegation to W09 Notification Push Endpoint Registry",
   "version": "1.0.0",
-  "status": "APPROVED_FOR_W05_SCOPED_ENDPOINT_DELEGATION",
+  "status": "BLOCKED_AWAITING_DEDICATED_HYPERDRIVE",
   "authorizationBasis": "The user explicitly authorized W05 Social production cutover to Neon. This contract limits W05's D1-03 dependency to the already-admitted W09-owned notification_push_endpoints table and does not authorize D1-03 domain cutover.",
   "worker": "W05",
   "primaryOwner": "W09",
@@ -12,8 +12,8 @@
   "entity": "NotificationPushEndpoint",
   "table": "notification_push_endpoints",
   "hyperdriveBinding": "HYPERDRIVE_NEON_GOVERNANCE",
-  "hyperdriveConfigId": "c631df6c907b4664ab7863dbb31e5314",
-  "runtimeRole": "luckread_governance_runtime",
+  "hyperdriveConfigId": null,
+  "runtimeRole": "luckread_w05_push_runtime",
   "allowedOperations": [
     "SELECT",
     "UPDATE"
@@ -56,5 +56,37 @@
     "PUSH_DELIVERY_ENABLED": "false",
     "legacyD1DeletionAuthorized": false,
     "legacyHyperdriveDeletionAuthorized": false
+  },
+  "provisioning": {
+    "role": {
+      "status": "CREATED_AND_VERIFIED",
+      "createdAt": "2026-12-15T21:21:47Z",
+      "login": true,
+      "tablePrivileges": [
+        {
+          "table": "notification_push_endpoints",
+          "select": true,
+          "update": true,
+          "insert": false,
+          "delete": false
+        }
+      ],
+      "otherPublicTablePrivileges": false,
+      "defaultPublicSchemaPrivileges": false,
+      "databaseConnect": true
+    },
+    "hyperdrive": {
+      "status": "NOT_CREATED",
+      "requiredName": "luckread-w05-governance-endpoint",
+      "created": false,
+      "reason": "Credential handoff from Neon to Cloudflare API was blocked by the security boundary; no database password was exposed or copied into repository content."
+    }
+  },
+  "existingHyperdriveNotApprovedForW05": {
+    "id": "c631df6c907b4664ab7863dbb31e5314",
+    "name": "governance",
+    "runtimeRole": "luckread_governance_runtime",
+    "reason": "The existing role has CRUD privileges across the Governance schema and is not acceptable as W05's endpoint-only database principal.",
+    "keepExistingResource": true
   }
 }
