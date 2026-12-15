@@ -50,7 +50,7 @@ export function buildW05PostgresMigration({ inventory, socialContract, readSourc
   const socialBinding = hyperdrive.find((item) =>
     item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'a0dfc535907942d8ab29375498cb2652')
   const delegatedGovernanceBinding = hyperdrive.find((item) =>
-    item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === '7c8831416c18494faee04b96aa551cb9')
+    item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === 'c631df6c907b4664ab7863dbb31e5314')
   if (
     wrangler.name !== 'luckread-w05' ||
     (wrangler.d1_databases ?? []).length !== 0 ||
