@@ -53,12 +53,12 @@ const review = {
     reviewedFiles:reviewedFiles.map(path=>({path,gitBlobSha1:sha})),
   },
   verificationEvidence:{
-    fullD1_02LocalPostgres18Rehearsal:{runId:49540461013,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206314'},
+    fullD1_02LocalPostgres18Rehearsal:{runId:49540461013,headSha:'32256cfbeff0f05036a8b26d3be89fcefe170999',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49540461013'},
     remoteRunnerGuardsNoCredentials:{runId:49536206247,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206247',remoteApplyJob:'skipped'},
-    contractAdmission:{runId:49540461021,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206195'},
-    mapping0StructuralGate:{runId:49540461032,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206277'},
-    featureInventory:{runId:49540461017,headSha:'14e2a59bbc12328e852f456cbe9560e7039c29cd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49538678416'},
-    w05PostgresRuntimeRehearsal:{runId:49538678358,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206224'}
+    contractAdmission:{runId:49540461021,headSha:'32256cfbeff0f05036a8b26d3be89fcefe170999',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49540461021'},
+    mapping0StructuralGate:{runId:49540461032,headSha:'32256cfbeff0f05036a8b26d3be89fcefe170999',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49540461032'},
+    featureInventory:{runId:49540461017,headSha:'32256cfbeff0f05036a8b26d3be89fcefe170999',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49540461017'},
+    w05PostgresRuntimeRehearsal:{runId:49538678358,headSha:'14e2a59bbc12328e852f456cbe9560e7039c29cd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49538678358'}
   },
   safety:{remoteNeonDdlExecuted:false,cloudflareD1Touched:false,businessDataImported:false,productionCutoverAuthorized:false,manualWorkflowDispatchRequired:true,exactConfirmationRequired:'APPLY_REVIEWED_SCHEMA_D1_02_LUCKREADPRO'}
 }
