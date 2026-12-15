@@ -29,7 +29,31 @@
       "databaseCreate": false,
       "superuser": false,
       "createdb": false,
-      "createrole": false
+      "createrole": false,
+      "applicationTables": 63,
+      "applicationTablePrivileges": {
+        "select": 63,
+        "insert": 63,
+        "update": 63,
+        "delete": 63
+      },
+      "migrationLedger": {
+        "table": "neon_schema_migration_ledger",
+        "select": true,
+        "insert": false,
+        "update": false,
+        "delete": false
+      },
+      "defaultPrivileges": {
+        "ownerRole": "neondb_owner",
+        "futureTablePrivileges": [
+          "SELECT"
+        ],
+        "futureSequencePrivileges": [
+          "USAGE",
+          "SELECT"
+        ]
+      }
     },
     {
       "name": "HYPERDRIVE_FINANCE_DB",
@@ -87,6 +111,7 @@
     "Existing finance schema objects remain owned by luckread_finance_migrator.",
     "The finance runtime role has DML access to the 29 W07 application tables but read-only access to the append-only schema migration ledger.",
     "The finance runtime role cannot create objects in public or create databases.",
-    "The original twelve D1-04 schema migrations were not replayed during privilege repair."
+    "The original twelve D1-04 schema migrations were not replayed during privilege repair.",
+    "Identity runtime access was tightened: 63 application tables retain DML; the append-only migration ledger is SELECT-only; future tables default to SELECT until a reviewed migration grants required DML."
   ]
 }
