@@ -106,6 +106,11 @@ jobs:
           node workers/W11-growth-campaign-analytics-operations/scripts/neon/generate-d1-05-w11-postgres-migration.mjs
           git diff --exit-code -- \
             workers/W06-governance/src/neon-postgres-migrations/0001_w06_d1_03_moderation_schema.sql \
+            workers/W06-governance/src/neon-postgres-migrations/0002_w06_d1_03_merchant_market_review.sql \
+            workers/W06-governance/src/neon-postgres-migrations/0003_w06_jurisdiction_policy_review.sql \
+            workers/W06-governance/src/neon-postgres-migrations/0004_w06_provider_capability_review.sql \
+            workers/W06-governance/src/neon-postgres-migrations/0005_w06_rights_commercial_license.sql \
+            workers/W06-governance/src/neon-postgres-migrations/0006_w06_rights_commercial_license_review.sql \
             workers/W09-platform/src/neon-postgres-migrations/0001_w09_d1_03_platform_schema.sql \
             workers/W10-async/src/neon-postgres-migrations/0001_w10_d1_03_async_execution.sql \
             workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0001_w07_d1_04_order_payment_schema.sql \
