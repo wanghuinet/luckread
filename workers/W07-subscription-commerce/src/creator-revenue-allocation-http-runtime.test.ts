@@ -47,6 +47,7 @@ const deps = (overrides: Partial<Parameters<typeof handleCreatorRevenueAllocatio
   applyRateLimit: vi.fn(async () => undefined),
   getPool: vi.fn(() => pool),
   requirePrincipal: vi.fn(() => 'user_001'),
+  requireCreatorLayer: vi.fn(() => undefined),
   requireVerifiedCreatorId: vi.fn(() => 'creator_001'),
   record: vi.fn(async (_pool: W07WebhookPostgresPool, _command: CreatorRevenueAllocationCommand) => ({
     allocationId: 'cra_001', settlementCalculationId: 'calc_001', state: 'RECORDED' as const,
