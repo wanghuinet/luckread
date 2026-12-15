@@ -6,7 +6,7 @@ import {
   recordCreatorSettlementStatementPostgres,
 } from '../../src/creator-settlement-records-postgres.js'
 import { recordCreatorRevenueAllocationPostgres } from '../../src/creator-revenue-allocation-postgres.js'
-import { postBalancedLedgerTransaction } from '../../src/ledger-posting-postgres.js'
+import { createWalletAccount, postBalancedLedgerTransaction } from '../../src/ledger-posting-postgres.js'
 import type { RevenueAllocationSnapshot } from '../../src/revenue-allocation-snapshot.js'
 import type { W07WebhookPostgresPool } from '../../src/payment-webhook-database-postgres.js'
 
@@ -72,14 +72,17 @@ try{
   if(allocation.state!=='RECORDED'||allocation.replayed||allocation.settlementCalculationId!==settlementCalculationId)
     throw new Error('PAY007_ALLOCATION_SOURCE_FIXTURE_FAILED')
 
-  await pool.query(
-    `INSERT INTO wallet_accounts
-      (account_id,owner_type,owner_id,account_code,currency,normal_balance,status,status_version,last_status_audit_ref,created_at,updated_at)
-     VALUES
-      ($1,'PLATFORM',$2,'PLATFORM_CLEARING','USD','DEBIT','ACTIVE',1,NULL,now(),now()),
-      ($3,'CREATOR',$4,'CREATOR_PAYABLE','USD','CREDIT','ACTIVE',1,NULL,now(),now())`,
-    [platformAccountId,'platform_'+suffix,creatorAccountId,creatorId],
-  )
+  const platformAccount=await createWalletAccount(db,{
+    accountId:platformAccountId,ownerType:'PLATFORM',ownerId:'platform_'+suffix,
+    accountCode:'PLATFORM_CLEARING',currency:'USD',normalBalance:'DEBIT',
+  })
+  const creatorAccount=await createWalletAccount(db,{
+    accountId:creatorAccountId,ownerType:'CREATOR',ownerId:creatorId,
+    accountCode:'CREATOR_PAYABLE',currency:'USD',normalBalance:'CREDIT',
+  })
+  if(!['CREATED','ALREADY_EXISTS'].includes(platformAccount.outcome) ||
+     !['CREATED','ALREADY_EXISTS'].includes(creatorAccount.outcome))
+    throw new Error('PAY007_LEDGER_ACCOUNT_FIXTURE_FAILED')
   const ledger=await postBalancedLedgerTransaction(db,{
     transactionId:ledgerTransactionId,
     transactionType:'CREATOR_REVENUE_ALLOCATION',
