@@ -92,9 +92,14 @@ test('general shared executor remains local-only for every domain', () => {
   })
 })
 
-test('D1-03 remote release stays blocked because the expanded four-entry candidate is outside the previously reviewed three-entry partial scope', () => {
-  assert.throws(
-    () => assertD103RemoteApplyReady({ currentHead: process.env.GITHUB_SHA || undefined }),
-    /source-pinned D1-03 release review is invalid/,
-  )
+test('D1-03 remote release accepts exactly seven admitted migrations while remaining partial-only', () => {
+  const release = assertD103RemoteApplyReady({ currentHead: process.env.GITHUB_SHA || undefined })
+  assert.deepEqual(release, {
+    ready: true,
+    partialRemoteApplyReady: true,
+    remoteApplyReady: false,
+    migrationCount: 7,
+    fullDomainSchemaComplete: false,
+    remoteNeonDdlExecuted: false,
+  })
 })
