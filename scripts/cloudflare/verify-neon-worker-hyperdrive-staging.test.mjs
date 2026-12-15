@@ -118,7 +118,7 @@ test('fails closed when a required Worker Wrangler file is missing', async () =>
       name: 'luckread-w01-payload',
       vars: { PAYLOAD_DATABASE_DRIVER: 'neon' },
       d1_databases: [],
-      hyperdrive: [{ binding: 'HYPERDRIVE', id: '0c53a1bb9bc0484bac146e8ae2d3158b' }],
+      hyperdrive: [{ binding: 'HYPERDRIVE', id: 'f30f4ca1127042208ae7108722c1f531' }],
     }))
     await assert.rejects(inspectNeonWorkerHyperdriveStaging(root), /ENOENT/)
   } finally {
