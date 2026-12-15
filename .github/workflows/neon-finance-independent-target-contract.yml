@@ -71,8 +71,10 @@ jobs:
           set -euo pipefail
           node --check scripts/neon/d1-04-independent/independent-target-contract.mjs
           node --check scripts/neon/d1-04-independent/independent-target-contract.test.mjs
+          node --check scripts/neon/d1-04-independent/finance-read-only-preflight.mjs
+          node --check scripts/neon/d1-04-independent/finance-read-only-preflight.test.mjs
           node scripts/neon/d1-04-independent/independent-target-contract.mjs
-          node --test scripts/neon/d1-04-independent/independent-target-contract.test.mjs
+          node --test scripts/neon/d1-04-independent/independent-target-contract.test.mjs scripts/neon/d1-04-independent/finance-read-only-preflight.test.mjs
       - name: Test exact D1-04 migration plan and fail-closed legacy runner
         run: |
           set -euo pipefail
