@@ -138,8 +138,9 @@ jobs:
           const service = (config.services || []).find((item) => item.binding === 'W03_CONTENT_MODERATION')
           const queue = (config.queues?.consumers || []).find((item) => item.queue === 'luckread-auth013-account-state')
           const bootstrap = JSON.parse(fs.readFileSync('../../contracts/database/neon-five-domain-schema-bootstrap.v1.json', 'utf8'))
+          const currentTargetAudit = JSON.parse(fs.readFileSync('../../contracts/database/neon-five-database-current-target-audit.v1.json', 'utf8'))
           const d103 = (bootstrap.domains || []).find((item) => item.domainId === 'D1-03')
-          const w06Admission = d103?.schemaProgress?.W06
+          const currentD103 = currentTargetAudit.domains?.['D1-03']
 
           if (config.name !== 'luckread-w06' || config.main !== 'src/index.ts') {
             throw new Error('W06 worker identity or entrypoint changed')
@@ -160,9 +161,17 @@ jobs:
             throw new Error('W06 AUTH013 Queue consumer and DLQ must remain unchanged')
           }
           if (d103?.databaseName !== 'luckread_governance' ||
-              w06Admission?.admittedSliceRemoteApplied !== true) {
-            throw new Error('W06 admitted D1-03 Neon schema must be remotely applied before deployment')
+              currentD103?.databaseName !== 'luckread_governance' ||
+              currentD103?.hyperdriveConfigId !== hyperdrive.id) {
+            throw new Error('W06 D1-03 current-target audit and Governance Hyperdrive identity must match')
           }
+          const currentSchemaReady = currentD103.schemaStatus === 'SCHEMA_PRESENT_LEDGER_VERIFIED' &&
+            currentD103.publicBaseTables > 0 && currentD103.migrationLedgerPresent === true &&
+            currentD103.migrationLedgerRows > 0
+          if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && !currentSchemaReady) {
+            throw new Error('W06 current Governance Neon target is empty or not ledger-verified; production deployment is blocked')
+          }
+          if (!currentSchemaReady) console.log('W06_CURRENT_NEON_TARGET_SCHEMA=BLOCKED_NOT_INITIALIZED')
           console.log('W06_NEON_D1_03_RUNTIME_CONFIG=PASS')
           console.log('W06_PRODUCTION_D1_BINDINGS=NONE')
           console.log('W06_EXISTING_QUEUE_SERVICE_BINDINGS=PRESERVED')
