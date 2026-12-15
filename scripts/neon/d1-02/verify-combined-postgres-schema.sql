@@ -15,7 +15,7 @@ DECLARE
     'social_mentions','social_notification_preferences','social_notification_push_deliveries',
     'social_notification_push_outbox','social_notifications','social_poll_options',
     'social_poll_votes','social_polls','social_profile_pins','social_reposts',
-    'social_share_links','social_target_topics','social_topics','social_user_interactions'
+    'social_share_links','social_target_topics','social_topics','social_user_interactions','social_conversations','social_conversation_memberships','social_messages','social_message_requests','social_message_request_audit','social_messaging_outbox'
   ];
   expected_indexes TEXT[] := ARRAY[
     'contents_state_idx','contents_owner_user_id_idx','contents_creator_id_idx',
@@ -49,21 +49,21 @@ DECLARE
     'ix_social_poll_votes_option_created','ix_social_content_reply_policies_owner',
     'ix_social_notification_push_outbox_status_created',
     'ix_social_notification_push_deliveries_due',
-    'ix_social_notification_push_deliveries_endpoint','uq_social_notification_push_ticket'
+    'ix_social_notification_push_deliveries_endpoint','uq_social_notification_push_ticket','ix_social_conversations_updated','ix_social_conversation_memberships_user','ux_social_message_requests_pending_pair','ix_social_message_requests_recipient_pending','ix_social_message_requests_sender','ix_social_message_request_audit_request','ix_social_message_request_audit_actor','ix_social_messages_attachments_gin','ux_social_conversations_direct_pair_key','ix_social_conversation_memberships_active','ix_social_messaging_outbox_pending','ix_social_messaging_outbox_delivered'
   ];
   expected_triggers TEXT[] := ARRAY[
     'contents_after_insert_outbox','contents_after_update_outbox',
     'content_relationships_after_insert_outbox','content_relationships_after_update_outbox',
     'content_series_after_insert_outbox','content_series_after_update_outbox',
     'content_collections_after_insert_outbox','content_collections_after_update_outbox',
-    'trg_social_notifications_push_outbox_insert'
+    'trg_social_notifications_push_outbox_insert','social_messages_realtime_outbox','social_conversation_read_realtime_outbox','social_group_membership_realtime_outbox','social_conversation_membership_version_bump'
   ];
   expected_functions TEXT[] := ARRAY[
     'w03_append_content_outbox_event','w03_contents_after_insert_outbox',
     'w03_contents_after_update_outbox','w03_content_relationships_after_insert_outbox',
     'w03_content_relationships_after_update_outbox','w03_content_series_after_insert_outbox',
     'w03_content_series_after_update_outbox','w03_content_collections_after_insert_outbox',
-    'w03_content_collections_after_update_outbox','w05_enqueue_social_notification_push_outbox'
+    'w03_content_collections_after_update_outbox','w05_enqueue_social_notification_push_outbox','enqueue_social_message_realtime_event','enqueue_social_read_realtime_event','enqueue_social_group_membership_realtime_event','bump_social_conversation_membership_version'
   ];
   actual TEXT[];
   missing_count INTEGER;
@@ -124,10 +124,16 @@ BEGIN
     RAISE EXCEPTION 'Combined D1-02 trigger function inventory mismatch: actual %, missing %',actual,missing_count;
   END IF;
 
+  IF (SELECT count(*) FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='public' AND c.contype='f') <> 5 THEN
+    RAISE EXCEPTION 'D1-02 must contain exactly five approved W05 messaging-internal foreign keys';
+  END IF;
   IF EXISTS (
-    SELECT 1 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid
-    JOIN pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='public' AND c.contype='f'
-  ) THEN RAISE EXCEPTION 'Combined D1-02 must keep cross-domain identifiers opaque without foreign keys'; END IF;
+    SELECT 1 FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace
+    JOIN pg_class rt ON rt.oid=c.confrelid JOIN pg_namespace rn ON rn.oid=rt.relnamespace
+    WHERE n.nspname='public' AND c.contype='f' AND
+      (t.relname NOT IN ('social_conversation_memberships','social_messages','social_message_requests','social_message_request_audit','social_messaging_outbox')
+       OR rt.relname NOT IN ('social_conversations','social_message_requests'))
+  ) THEN RAISE EXCEPTION 'W05 messaging foreign key escaped the approved domain'; END IF;
   IF to_regclass('public.notification_push_endpoints') IS NOT NULL THEN
     RAISE EXCEPTION 'W09/D1-03 notification endpoint schema must not exist in D1-02';
   END IF;
