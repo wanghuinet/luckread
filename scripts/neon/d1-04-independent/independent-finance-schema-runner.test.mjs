@@ -191,6 +191,12 @@ test('D1-04 index verification applies PostgreSQL 63-byte identifier truncation'
 })
 
 test('D1-04 final catalog separates explicit indexes from PostgreSQL constraint-backed indexes', () => {
+  assert.ok(manifest.expected.constraintIndexNames.includes(
+    'jurisdiction_policy_admission_rec_policy_id_idempotency_key_key',
+  ))
+  assert.ok(manifest.expected.constraintIndexNames.includes(
+    'jurisdiction_policy_admission_rece_policy_id_policy_version_key',
+  ))
   const catalogRows = [
     ...plan.indexes.map((indexname) => ({
       indexname: Buffer.from(indexname, 'utf8').subarray(0, 63).toString('utf8'),
