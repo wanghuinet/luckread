@@ -64,7 +64,7 @@ export function validateFinanceIsolatedConnectionString(connectionString, contra
     return { valid: false, reason: 'isolated Finance Neon URL is invalid' }
   }
   const target = contract?.neon ?? {}
-  const database = decodeURIComponent(parsed.pathname.replace(/^\\//, ''))
+  const database = decodeURIComponent(parsed.pathname.replace(/^\//, ''))
   if (!['postgres:', 'postgresql:'].includes(parsed.protocol) ||
       parsed.hostname.toLowerCase() !== target.poolerHost ||
       !['', '5432'].includes(parsed.port) ||
