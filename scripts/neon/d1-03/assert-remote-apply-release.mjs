@@ -67,6 +67,26 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     review?.scope?.foreignKeys === 2 &&
     review?.scope?.businessRows === 0 &&
     review?.scope?.controlSeedRows === 0 &&
+    review?.scope?.runtimeRolePrivileges?.name === manifest?.runtimeRole?.name &&
+    review?.scope?.runtimeRolePrivileges?.loginRequired === true &&
+    review?.scope?.runtimeRolePrivileges?.superuser === false &&
+    review?.scope?.runtimeRolePrivileges?.createRole === false &&
+    review?.scope?.runtimeRolePrivileges?.createDatabase === false &&
+    review?.scope?.runtimeRolePrivileges?.replication === false &&
+    review?.scope?.runtimeRolePrivileges?.bypassRls === false &&
+    review?.scope?.runtimeRolePrivileges?.databaseConnect === true &&
+    review?.scope?.runtimeRolePrivileges?.publicSchemaUsage === true &&
+    review?.scope?.runtimeRolePrivileges?.publicSchemaCreate === false &&
+    review?.scope?.runtimeRolePrivileges?.publicSchemaOwner === false &&
+    review?.scope?.runtimeRolePrivileges?.roleMembershipCount === 0 &&
+    review?.scope?.runtimeRolePrivileges?.ownedPublicObjects === 0 &&
+    review?.scope?.runtimeRolePrivileges?.tablePrivileges?.total === 28 &&
+    review?.scope?.runtimeRolePrivileges?.tablePrivileges?.select === 28 &&
+    review?.scope?.runtimeRolePrivileges?.tablePrivileges?.insert === 27 &&
+    review?.scope?.runtimeRolePrivileges?.tablePrivileges?.update === 27 &&
+    review?.scope?.runtimeRolePrivileges?.tablePrivileges?.delete === 27 &&
+    review?.scope?.runtimeRolePrivileges?.tablePrivileges?.migrationLedgerWrite === false &&
+    review?.scope?.runtimeRolePrivileges?.sequencePrivileges === 'USAGE_AND_SELECT_ON_ALL_PUBLIC_SEQUENCES' &&
     review?.scope?.fullDomainSchemaComplete === false &&
     review?.scope?.omittedEntitiesRemainUnadmitted === true &&
     JSON.stringify(omitted) === JSON.stringify(expectedOmitted) &&
