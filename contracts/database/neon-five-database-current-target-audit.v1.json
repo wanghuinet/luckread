@@ -3,7 +3,7 @@
   "$id": "contracts/database/neon-five-database-current-target-audit.v1.json",
   "title": "LuckRead Current Neon Five-Database Target Audit",
   "version": "1.0.0",
-  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_03_AND_D1_05_EMPTY",
+  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_03_AND_D1_05_EMPTY_W05_D1_02_MESSAGING_VERIFIED",
   "observedOn": "2026-12-16",
   "method": {
     "scope": "All five current Neon projects and their default branches",
@@ -13,7 +13,9 @@
       "Presence and row count of public.neon_schema_migration_ledger",
       "Runtime-role connection identity",
       "Runtime-role table privilege coverage",
-      "Dedicated Cloudflare Hyperdrive configuration identity"
+      "Dedicated Cloudflare Hyperdrive configuration identity",
+      "W05 D1-02 additive messaging migration IDs and six required tables",
+      "W05 D1-02 runtime-role CRUD privilege coverage after additive schema apply"
     ],
     "readOnly": true,
     "ddlExecuted": false,
@@ -57,17 +59,17 @@
       "branchId": "br-damp-art-bip2swrt",
       "region": "aws-ap-southeast-1",
       "postgresMajor": 18,
-      "publicBaseTables": 29,
+      "publicBaseTables": 35,
       "migrationLedgerPresent": true,
-      "migrationLedgerRows": 4,
+      "migrationLedgerRows": 12,
       "runtimeRole": "luckreadpro_runtime",
       "runtimeRoleCanLogin": true,
       "runtimeRoleConnectionCheck": "PASS",
       "tablePrivileges": {
-        "select": 29,
-        "insert": 29,
-        "update": 29,
-        "delete": 29
+        "select": 35,
+        "insert": 35,
+        "update": 35,
+        "delete": 35
       },
       "hyperdriveConfigId": "a0dfc535907942d8ab29375498cb2652",
       "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
@@ -151,11 +153,11 @@
         "originHost": "ep-falling-breeze-bi4ggthe-pooler.c-5.ap-southeast-1.aws.neon.tech",
         "cachingDisabled": true,
         "messagingSchema": {
-          "status": "ADDITIVE_MESSAGING_SCHEMA_NOT_APPLIED",
+          "status": "APPLIED_AND_LEDGER_VERIFIED",
           "migrationLedgerVerified": true,
           "requiredMigrationIds": [
             "d1-02-w05-messaging-core-v1",
-            "d1-02-w05-message-requests-v1",
+            "d1-02-w05-messaging-message-requests-v1",
             "d1-02-w05-messaging-attachments-v1",
             "d1-02-w05-messaging-lifecycle-v1",
             "d1-02-w05-messaging-groups-v1",
@@ -163,7 +165,16 @@
             "d1-02-w05-messaging-group-outbox-v1",
             "d1-02-w05-messaging-membership-fencing-v1"
           ],
-          "appliedMigrationIds": [],
+          "appliedMigrationIds": [
+            "d1-02-w05-messaging-core-v1",
+            "d1-02-w05-messaging-message-requests-v1",
+            "d1-02-w05-messaging-attachments-v1",
+            "d1-02-w05-messaging-lifecycle-v1",
+            "d1-02-w05-messaging-groups-v1",
+            "d1-02-w05-messaging-transactional-outbox-v1",
+            "d1-02-w05-messaging-group-outbox-v1",
+            "d1-02-w05-messaging-membership-fencing-v1"
+          ],
           "requiredTables": [
             "social_conversations",
             "social_conversation_memberships",
@@ -172,8 +183,7 @@
             "social_message_request_audit",
             "social_messaging_outbox"
           ],
-          "presentTables": [],
-          "missingTables": [
+          "presentTables": [
             "social_conversations",
             "social_conversation_memberships",
             "social_messages",
@@ -181,7 +191,8 @@
             "social_message_request_audit",
             "social_messaging_outbox"
           ],
-          "evidence": "Live read-only PostgreSQL 18.7 catalog query using luckreadpro_runtime on the current main branch; all six required messaging tables are absent."
+          "missingTables": [],
+          "evidence": "Live read-only PostgreSQL 18 catalog and migration-ledger queries on 2026-12-16 using luckreadpro_runtime; all eight W05 additive migration IDs are present in order, all six required messaging tables exist, and runtime-role SELECT/INSERT/UPDATE/DELETE privileges cover all 35 public base tables."
         }
       },
       "governance": {
@@ -194,5 +205,6 @@
         "cachingDisabled": true
       }
     }
-  }
+  },
+  "evidenceSourceMainSha": "85c3424783e2ed39b9652b7d8c3fe87f6b5a0de9"
 }
