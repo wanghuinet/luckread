@@ -140,7 +140,7 @@ jobs:
           mkdir -p artifacts/neon
           node scripts/neon/d1-03/remote-schema-runner.mjs --local-only
       - name: Upload sanitized D1-03 local schema rehearsal evidence
-        if: always()
+        if: ${{ always() && hashFiles('artifacts/neon/d1-03-local-schema-postflight.json') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: neon-d1-03-local-schema-postflight-${{ github.run_id }}
