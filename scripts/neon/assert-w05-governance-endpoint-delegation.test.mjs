@@ -7,6 +7,7 @@ const input = () => ({
  contract:read('contracts/database/w05-governance-endpoint-delegation.v1.json'),
  currentTargetAudit:read('contracts/database/neon-five-database-current-target-audit.v1.json'),
  authorization:read('contracts/database/neon-production-cutover-authorization.v1.json'),
+ bootstrap:read('contracts/database/neon-five-domain-schema-bootstrap.v1.json'),
 })
 test('allows only owner-scoped endpoint SELECT/UPDATE against verified partial D1-03', () => {
  const result=assertW05GovernanceEndpointDelegation(input())
