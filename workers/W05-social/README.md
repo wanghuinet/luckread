@@ -18,13 +18,13 @@ Current boundary:
 Any new W05 runtime capability requires the applicable Task, Contract, Mapping, authorization, tests, and Evidence gates.
 
 Neon D1-02 runtime closure:
-- W05 social HTTP routes compose PostgreSQL stores through the shared D1-02 Hyperdrive pool, including owner-scoped reply-audience policy reads and writes.
-- The scheduled notification workflow composes W05-owned push outbox, delivery-claim, send-result and receipt stores from that same D1-02 pool.
-- `notification_push_endpoints` remains owned by W09 in the D1-03 logical domain. W05's delegated registration/deletion routes require the separately scoped `HYPERDRIVE_NEON_GOVERNANCE` Neon PostgreSQL executor; the old `D1_03` database fallback has been removed. The D1-02 pool is never used for this table.
-- `src/entry.ts` injects the complete Neon social-store composition and the separately scoped D1-03-domain endpoint executor. Production explicitly selects Neon and carries no Cloudflare D1 connection bindings. The scheduled push workflow requires explicit Neon outbox/delivery/receipt stores plus the W09-owned Neon endpoint access store; this path has no D1 fallback. Repost, Share and Profile Pin route/runtime paths require their injected Neon Stores and fail closed when missing. Other W05 social HTTP routes still have separate D1-compatible paths and are tracked as remaining cleanup. Block/Mute relation/list and Relationship Graph runtimes now also require injected PostgreSQL Stores and fail closed when composition is absent. Notification Preferences GET/PATCH now also require the injected Neon PostgreSQL Store and fail closed when it is absent. Notification enqueue is now PostgreSQL Store-only; D1 enqueue adapter/fallbacks are removed while notification delivery remains a best-effort side effect. Comment reply/like notification context now requires the injected PostgreSQL Store; its D1 adapter and runtime fallback are removed, and missing composition fails closed before the comment/like mutation. Social Token Sync and Social Closure Read now require the injected PostgreSQL Store; their D1 adapters and route fallbacks are removed. Topic discovery, topic pages, notification inbox/read state, social summaries, and immutable mention/topic target reads share the same Neon PostgreSQL closure Store. Other W05 social HTTP routes still have separate D1-compatible paths and remain tracked for later cleanup.
 
-
-Comment list reads now require the injected Neon PostgreSQL Store and fail closed when composition is absent. The D1 query dialect, adapter, and `env.DB` fallback have been removed; pagination, relevant/recent/liked ordering, viewer block/mute filtering, published-comment visibility, mention identity, and viewer like state remain covered by Store-port tests and PostgreSQL adapter tests.
+- All W05 D1-02 social HTTP routes are composed from explicit Neon PostgreSQL Store ports. Missing required Stores fail closed; production source has no Cloudflare D1 database handle, D1 adapter, or D1 runtime fallback.
+- The scheduled notification workflow composes W05-owned push outbox, delivery-claim, send-result and receipt Stores from the D1-02 Neon pool.
+- `notification_push_endpoints` remains owned by W09 in the D1-03 logical domain. W05 only performs the contractually scoped current-user registration/deletion operations through a separate Governance Hyperdrive; it never reads or writes this entity through the D1-02 social pool.
+- `src/entry.ts` injects the complete Neon social-store composition and the separately scoped W09 endpoint executor. The production Wrangler config declares no Cloudflare D1 bindings. Historical SQLite/D1 migration files are retained as source history and are not production runtime adapters.
+- D1-03 remains a separate, partially admitted domain. W05 production deployment must continue to honor the D1-03 schema and authorization gate; do not infer full-domain cutover from the W05 D1-02 PostgreSQL rehearsal.
+- Push delivery remains explicitly disabled in the production config until its separately authorized operational rollout.
 
 ## W05 Following-feed Author Read
 
@@ -142,3 +142,13 @@ Comment list reads now require the injected Neon PostgreSQL Store and fail close
 - The production Wrangler config already selects Neon and pins the approved D1-02 and D1-03 Hyperdrive resources; this change does not deploy or alter either binding.
 - W09-owned push endpoint state remains separately scoped to the D1-03-named Hyperdrive PostgreSQL connection. This change removes the W05 D1-02 runtime mode only; it does not change W09 ownership or the test/local D1-03 compatibility adapter.
 - No schema, migration history, production database, Worker deployment, or traffic change.
+
+
+## Current W05 Neon runtime audit
+
+- Audited source baseline: `576907aad1013f2f9f4a244630975f427d781b67`.
+- The production `Env` and entry composition use `HYPERDRIVE_NEON_SOCIAL` and the separately scoped `HYPERDRIVE_NEON_GOVERNANCE`; no D1 binding or D1 adapter is present in production TypeScript source. Test-only D1 type fixtures and historical migration sources are excluded from that runtime statement.
+- PostgreSQL 18 disposable-database rehearsal: [run 49536206224](https://github.com/wanghuinet/luckread/actions/runs/49536206224) passed the W05 schema, trigger/rollback checks and all 29 listed W05 PostgreSQL runtime rehearsal steps.
+- W05 Social Runtime CI: [run 49538678358](https://github.com/wanghuinet/luckread/actions/runs/49538678358) passed.
+- W05 cutover workflow validation: [run 49538678098](https://github.com/wanghuinet/luckread/actions/runs/49538678098) passed validation only; its production deploy job was skipped because the event was a push, not the required protected-main workflow dispatch.
+- Production cutover is still pending. The cutover workflow requires complete, authorized D1-02 and D1-03 domains; D1-03 remains partial and is not authorized for production cutover.
