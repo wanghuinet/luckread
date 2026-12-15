@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateD103PartialReleaseState } from './assert-remote-apply-release.mjs'
+import { validateD103PartialReleaseState, validateD103CurrentTargetIdentity } from './assert-remote-apply-release.mjs'
 
 const baseline = {
   domainId: 'D1-03', databaseName: 'luckread_governance',
@@ -31,4 +31,45 @@ test('keeps an expanded four-entry candidate blocked pending scope recertificati
   expanded.entries.splice(1, 0, { migrationId: 'd1-03-w06-merchant-market-review-v1' })
   expanded.expected = { ...expanded.expected, tables: 18, explicitIndexes: 25, triggers: 4, triggerFunctions: 2 }
   assert.equal(validateD103PartialReleaseState({ manifest: expanded, review }), false)
+})
+
+test('blocks the historical D1-03 runner review when its Neon target is not the current project', () => {
+  const currentTargetAudit = {
+    domains: {
+      'D1-03': {
+        databaseName: 'luckread_governance',
+        neonProjectId: 'green-breeze-99154276',
+        branchId: 'br-holy-base-bik2d9ym',
+        neonHost: 'ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech',
+        hyperdriveConfigId: 'c631df6c907b4664ab7863dbb31e5314',
+      },
+    },
+  }
+  const result = validateD103CurrentTargetIdentity({ review, currentTargetAudit })
+  assert.equal(result.valid, false)
+  assert.ok(result.errors.some((error) => error.includes('Neon project ID')))
+  assert.ok(result.errors.some((error) => error.includes('Neon host')))
+  assert.ok(result.errors.some((error) => error.includes('Hyperdrive ID')))
+})
+
+test('accepts a D1-03 review only after its project, branch, host and Hyperdrive are re-pinned', () => {
+  const currentTargetAudit = {
+    domains: {
+      'D1-03': {
+        databaseName: 'luckread_governance',
+        neonProjectId: 'green-breeze-99154276',
+        branchId: 'br-holy-base-bik2d9ym',
+        neonHost: 'ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech',
+        hyperdriveConfigId: 'c631df6c907b4664ab7863dbb31e5314',
+      },
+    },
+  }
+  const reviewed = structuredClone(review)
+  Object.assign(reviewed.target, {
+    neonProjectId: 'green-breeze-99154276',
+    branchId: 'br-holy-base-bik2d9ym',
+    neonHost: 'ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech',
+    hyperdriveConfigId: 'c631df6c907b4664ab7863dbb31e5314',
+  })
+  assert.equal(validateD103CurrentTargetIdentity({ review: reviewed, currentTargetAudit }).valid, true)
 })
