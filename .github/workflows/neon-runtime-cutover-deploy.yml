@@ -7,6 +7,7 @@ on:
       - '.github/workflows/neon-runtime-cutover-deploy.yml'
       - 'workers/W05-social/**'
       - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
+      - 'contracts/database/neon-five-database-current-target-audit.v1.json'
       - 'contracts/database/neon-production-cutover-authorization.v1.json'
       - 'scripts/neon/assert-production-cutover-authorized.mjs'
       - '!.github/workflows/neon-runtime-cutover-deploy.yml'
@@ -71,11 +72,14 @@ jobs:
           const fs = require('node:fs')
           const w05 = JSON.parse(fs.readFileSync('workers/W05-social/wrangler.jsonc', 'utf8'))
           const bootstrap = JSON.parse(fs.readFileSync('contracts/database/neon-five-domain-schema-bootstrap.v1.json', 'utf8'))
+          const currentTargetAudit = JSON.parse(fs.readFileSync('contracts/database/neon-five-database-current-target-audit.v1.json', 'utf8'))
           if ((w05.d1_databases || []).length !== 0) throw new Error('W05 production config must not bind Cloudflare D1')
           const hyperdrive = (w05.hyperdrive || []).find(x => x.binding === 'HYPERDRIVE_NEON_SOCIAL')
           const governanceHyperdrive = (w05.hyperdrive || []).find(x => x.binding === 'HYPERDRIVE_NEON_GOVERNANCE')
           const domain = (bootstrap.domains || []).find(x => x.domainId === 'D1-02')
           const governance = (bootstrap.domains || []).find(x => x.domainId === 'D1-03')
+          const currentD103 = currentTargetAudit.domains?.['D1-03']
+          const currentD102 = currentTargetAudit.domains?.['D1-02']
           if (w05.vars?.PUSH_DELIVERY_ENABLED !== 'false' ||
               !hyperdrive || hyperdrive.id !== 'a0dfc535907942d8ab29375498cb2652' ||
               !governanceHyperdrive || governanceHyperdrive.id !== '7c8831416c18494faee04b96aa551cb9' ||
