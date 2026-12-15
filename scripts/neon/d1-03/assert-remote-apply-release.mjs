@@ -92,6 +92,9 @@ export function validateD103CurrentTargetIdentity({ review, currentTargetAudit }
     if (reviewed.hyperdriveConfigId !== current.hyperdriveConfigId) {
       errors.push('reviewed Hyperdrive ID does not match the current D1-03 runtime target')
     }
+    if (reviewed.runtimeRole !== current.runtimeRole) {
+      errors.push('reviewed runtime role does not match the current D1-03 runtime role')
+    }
   }
   return { valid: errors.length === 0, errors }
 }
