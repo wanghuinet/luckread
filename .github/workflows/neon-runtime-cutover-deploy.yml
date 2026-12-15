@@ -18,6 +18,7 @@ on:
       - '.github/workflows/neon-runtime-cutover-deploy.yml'
       - 'workers/W05-social/**'
       - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
+      - 'contracts/database/neon-five-database-current-target-audit.v1.json'
       - 'contracts/database/neon-production-cutover-authorization.v1.json'
       - 'scripts/neon/assert-production-cutover-authorized.mjs'
   workflow_dispatch:
