@@ -5,6 +5,7 @@
 - Decision date: 2026-12-15
 - Scope: Luckread Workers + Neon database runtime only
 - Product status: pre-launch; no legacy D1 business-data migration is required
+- Cutover mode: direct Neon-only switch; no dual-run, gray rollout, rollback window, or D1 runtime compatibility
 - Rule: preserve existing Neon projects, schemas, roles, and records; initialize only missing objects after checking the migration ledger
 
 ## 1. Architecture decision
@@ -46,7 +47,7 @@ Runtime roles must not perform schema DDL. Migration roles are separate, narrowl
 - Never replay already-applied migrations or import D1 business data as part of this pre-launch cutover.
 - Never run SQLite/D1 migration files directly against PostgreSQL; use the reviewed PostgreSQL-native artifacts.
 - Do not print, commit, or copy database passwords or full connection strings into chat, logs, artifacts, or source control.
-- Keep old D1/shared Hyperdrive resources until every dependent Worker has been cut over and independently verified.
+- Keep old D1/shared Hyperdrive resources only until every dependent Worker has been switched to and independently verified on Neon; then delete the unused legacy resources in the same cleanup batch.
 - A changed Wrangler file or green static CI is not proof of production deployment.
 - A production cutover is complete only after the live Cloudflare binding, runtime-role privileges, database schema/ledger, Worker smoke tests, and health checks all agree.
 - Do not enable membership renewal or execute real payment/refund flows as part of database cutover validation.
@@ -62,7 +63,7 @@ A domain may be marked `CLOSED` only when all are true:
 - [ ] Existing data is preserved; no unintended business rows were imported.
 - [ ] Production Worker has zero D1 bindings for the cut-over domain and the intended Hyperdrive binding is live.
 - [ ] Runtime smoke tests and domain-specific end-to-end checks pass.
-- [ ] Rollback/forward recovery evidence and operational monitoring are documented.
+- [ ] Forward-fix deployment and operational health checks pass; rollback planning is not part of this pre-launch cutover.
 
 ## 6. Current status vocabulary
 
