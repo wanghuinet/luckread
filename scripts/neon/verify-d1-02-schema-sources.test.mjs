@@ -82,7 +82,7 @@ test('W05 historical schema source remains pinned while the production Worker us
   assert.equal(config.vars?.W05_DATABASE_DRIVER, undefined)
   assert.equal(config.vars?.W05_PUSH_ENDPOINT_DATABASE_DRIVER, undefined)
   assert.ok(config.hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'a0dfc535907942d8ab29375498cb2652'))
-  assert.ok(config.hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === '7c8831416c18494faee04b96aa551cb9'))
+  assert.ok(config.hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === 'c631df6c907b4664ab7863dbb31e5314'))
   assert.deepEqual(validateWorkerBindings(config, owner), [])
 })
 
