@@ -149,7 +149,40 @@
         "databaseName": "luckreadpro",
         "runtimeRole": "luckreadpro_runtime",
         "originHost": "ep-falling-breeze-bi4ggthe-pooler.c-5.ap-southeast-1.aws.neon.tech",
-        "cachingDisabled": true
+        "cachingDisabled": true,
+        "messagingSchema": {
+          "status": "ADDITIVE_MESSAGING_SCHEMA_NOT_APPLIED",
+          "migrationLedgerVerified": true,
+          "requiredMigrationIds": [
+            "d1-02-w05-messaging-core-v1",
+            "d1-02-w05-message-requests-v1",
+            "d1-02-w05-messaging-attachments-v1",
+            "d1-02-w05-messaging-lifecycle-v1",
+            "d1-02-w05-messaging-groups-v1",
+            "d1-02-w05-messaging-transactional-outbox-v1",
+            "d1-02-w05-messaging-group-outbox-v1",
+            "d1-02-w05-messaging-membership-fencing-v1"
+          ],
+          "appliedMigrationIds": [],
+          "requiredTables": [
+            "social_conversations",
+            "social_conversation_memberships",
+            "social_messages",
+            "social_message_requests",
+            "social_message_request_audit",
+            "social_messaging_outbox"
+          ],
+          "presentTables": [],
+          "missingTables": [
+            "social_conversations",
+            "social_conversation_memberships",
+            "social_messages",
+            "social_message_requests",
+            "social_message_request_audit",
+            "social_messaging_outbox"
+          ],
+          "evidence": "Live read-only PostgreSQL 18.7 catalog query using luckreadpro_runtime on the current main branch; all six required messaging tables are absent."
+        }
       },
       "governance": {
         "domainId": "D1-03",
