@@ -5,19 +5,19 @@ import { getFinanceCredentialDiagnostics } from './finance-read-only-preflight.m
 const contract = {
   databaseName: 'luckread_finance',
   neon: {
-    poolerHost: 'ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech',
+    directHost: 'ep-shy-pine-biudhqmc.c-5.ap-southeast-1.aws.neon.tech',
     schemaMigrationRole: 'luckread_finance_migrator',
   },
 }
 
 test('reports only booleans for a valid isolated Finance connection URL', () => {
   const diagnostics = getFinanceCredentialDiagnostics(
-    'postgresql://luckread_finance_migrator:secret-value@ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech/luckread_finance?sslmode=require&channel_binding=require',
+    'postgresql://luckread_finance_migrator:secret-value@ep-shy-pine-biudhqmc.c-5.ap-southeast-1.aws.neon.tech/luckread_finance?sslmode=require&channel_binding=require',
     contract,
   )
   assert.deepEqual(diagnostics, {
     urlParseable: true,
-    poolerHostMatches: true,
+    directHostMatches: true,
     databaseMatches: true,
     usernameMatchesExpected: true,
     passwordPresent: true,

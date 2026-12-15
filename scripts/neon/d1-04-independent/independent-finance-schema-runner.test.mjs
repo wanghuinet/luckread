@@ -26,7 +26,7 @@ const readSource = (relativePath) => {
   return JSON.stringify(contract)
 }
 const plan = buildDomainPlan(manifest, { readSource })
-const host = 'ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech'
+const host = 'ep-shy-pine-biudhqmc.c-5.ap-southeast-1.aws.neon.tech'
 const url = (overrides = '') =>
   'postgresql://luckread_finance_migrator:local-test-only@' + host +
   '/luckread_finance?sslmode=require&channel_binding=require' + overrides
@@ -71,6 +71,7 @@ test('remote target rejects missing credentials, wrong host, wrong database and 
   assert.equal(validateRemoteNeonTarget('').reason, 'NEON_DATABASE_URL_FINANCE_ISOLATED is required')
   assert.equal(validateRemoteNeonTarget('postgres://user:pass@' + host + '/luckread_finance').valid, false)
   assert.equal(validateRemoteNeonTarget(url().replace(host, 'evil.example')).valid, false)
+  assert.equal(validateRemoteNeonTarget(url().replace(host, 'ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech')).valid, false)
   assert.equal(validateRemoteNeonTarget(url().replace('/luckread_finance?', '/luckread?')).valid, false)
   assert.equal(validateRemoteNeonTarget(url().replace('luckread_finance_migrator:local-test-only@', 'luckread_finance_runtime:local-test-only@')).valid, false)
   assert.equal(validateRemoteNeonTarget(url().replace('sslmode=require', 'sslmode=disable')).valid, false)

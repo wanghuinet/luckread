@@ -17,6 +17,7 @@
     "runtimeRole": "luckread_finance_runtime",
     "runtimeRoleMayPerformDdl": false,
     "schemaMigrationRole": "luckread_finance_migrator",
+    "schemaMigrationConnectionMode": "direct",
     "schemaMigrationRoleMayPerformDdl": true,
     "schemaMigrationRoleMayCreateDatabase": false,
     "schemaMigrationRoleMayCreateRoles": false
