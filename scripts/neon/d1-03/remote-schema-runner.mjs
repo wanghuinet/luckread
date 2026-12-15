@@ -552,6 +552,10 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
         release?.scope?.explicitIndexes !== 34 ||
         release?.scope?.triggers !== 10 ||
         release?.scope?.triggerFunctions !== 5 ||
+        release?.scope?.foreignKeys !== 2 ||
+        release?.scope?.businessRows !== 0 ||
+        release?.scope?.controlSeedRows !== 0 ||
+        release?.scope?.omittedEntitiesRemainUnadmitted !== true ||
         release?.scope?.fullDomainSchemaComplete !== false ||
         release?.businessDataImport !== false ||
         release?.productionCutoverAuthorized !== false) {
