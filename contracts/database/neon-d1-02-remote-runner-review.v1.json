@@ -17,28 +17,20 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-main SHA and CI evidence reconciliation",
-    "reviewedAt": "2026-12-15",
-    "reviewedMainSha": "14e2a59bbc12328e852f456cbe9560e7039c29cd",
-    "implementationMergeSha": "14e2a59bbc12328e852f456cbe9560e7039c29cd",
+    "reviewedAt": "2026-12-16",
+    "reviewedMainSha": "eb272dc006ba2e565bb10e8aac1553ce2bce26b4",
+    "implementationMergeSha": "eb272dc006ba2e565bb10e8aac1553ce2bce26b4",
     "result": "NO_BLOCKING_FINDINGS",
     "formalGitHubReviewSubmissions": 0,
     "findings": [],
     "reviewedFiles": [
       {
-        "path": ".github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "d61f4246fce408548b72e42174f4dfe8656e3aed"
-      },
-      {
         "path": ".github/workflows/neon-d1-02-full-local-rehearsal.yml",
-        "gitBlobSha1": "041748f0f2ffa0d06bf556736e5aa37475a4bd75"
+        "gitBlobSha1": "34a24373b21feffd254f110616071fe8205f862c"
       },
       {
         "path": ".github/workflows/neon-w03-d1-02-postgres-schema.yml",
         "gitBlobSha1": "9089f9eded64cf8f71219c8e55736056c3218846"
-      },
-      {
-        "path": "contracts/database/neon-d1-02-migration-manifest.v1.json",
-        "gitBlobSha1": "51109b2fecf083ff5e270c9b45b606741f1607a2"
       },
       {
         "path": "contracts/database/neon-d1-02-combined-schema.v1.json",
@@ -49,36 +41,72 @@
         "gitBlobSha1": "f44d80fc0c86f5bf36496ba9993a8d54b1f293b7"
       },
       {
+        "path": "scripts/neon/d1-02/assert-remote-apply-release.test.mjs",
+        "gitBlobSha1": "6618d548015d8f9c5fa5e22f2e78d7c802a208bd"
+      },
+      {
+        "path": "scripts/neon/d1-02/verify-combined-schema-contract.test.mjs",
+        "gitBlobSha1": "81972aab7b5c45db1cfaefd79154f4196a9f61f8"
+      },
+      {
+        "path": "workers/W03-content/src/neon-postgres-migrations/0002_w03_d1_02_content_snowflake_timestamp_bigint.sql",
+        "gitBlobSha1": "1a9678ca2c068c4b4c6c44b9e32584805b612b8f"
+      },
+      {
+        "path": "workers/W03-content/scripts/neon/verify-d1-02-content-postgres-schema.sql",
+        "gitBlobSha1": "d1393c218baf36668139707e9ef7070cdebfc58e"
+      },
+      {
+        "path": "workers/W03-content/migrations/0012_content_snowflake_id_allocator.sql",
+        "gitBlobSha1": "c663edaff6ddd2e6bca321873e20270f17b590c6"
+      },
+      {
+        "path": "workers/W03-content/src/content-snowflake-id.ts",
+        "gitBlobSha1": "9a774ae5ae7d874cf43dc8c5676020c334ecda89"
+      },
+      {
+        "path": ".github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml",
+        "gitBlobSha1": "d61f4246fce408548b72e42174f4dfe8656e3aed"
+      },
+      {
+        "path": "contracts/database/neon-d1-02-migration-manifest.v1.json",
+        "gitBlobSha1": "5fd73004045938498df2a0ad68ca846ec8b8d626"
+      },
+      {
         "path": "contracts/database/neon-schema-migration-ledger.v1.json",
         "gitBlobSha1": "8e0ed38ab3d30fa9994a80cb0361f914bf51f5f0"
       },
       {
         "path": "scripts/neon/d1-02/assert-remote-apply-release.mjs",
-        "gitBlobSha1": "e249934eb9da090b6cb5a28a69876607cb2e3f20"
-      },
-      {
-        "path": "scripts/neon/d1-02/assert-remote-apply-release.test.mjs",
-        "gitBlobSha1": "53cbfef1018d5aaa64864b7d0a4b0fecc4165e29"
+        "gitBlobSha1": "852444d87b437af319e378313283517f7c9a3adf"
       },
       {
         "path": "scripts/neon/d1-02/schema-only-runner.mjs",
-        "gitBlobSha1": "7d2cee83d03fc4c3281f84a2abcba8772f75843b"
+        "gitBlobSha1": "b55823150fb08c0cff7afa89ac0dd9b3d6f1decf"
       },
       {
         "path": "scripts/neon/d1-02/schema-only-runner.test.mjs",
-        "gitBlobSha1": "862bd77b7fd75025e3aad41afaad90b5cf2bbd71"
+        "gitBlobSha1": "9858baf9b18a8c5cd88bebdce9c91cc25c99474c"
+      },
+      {
+        "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
+        "gitBlobSha1": "b8cdec415ee4106d0b0618197b12b61d8656a2c9"
+      },
+      {
+        "path": "workers/W03-content/src/neon-postgres-migrations/0001_w03_d1_02_content_schema.sql",
+        "gitBlobSha1": "fc136158023b5796cf3a2f823ceb05464d7e91b0"
+      },
+      {
+        "path": "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql",
+        "gitBlobSha1": "90d786ef9fa9ae34b823501728bd5da47d574a35"
       },
       {
         "path": "scripts/neon/d1-02/verify-combined-postgres-schema.sql",
-        "gitBlobSha1": "1e81ad26b3b3c0ef995eb97399d0bac48e6fe426"
+        "gitBlobSha1": "e70f91500e0273605249ed925afa36f50bde90d3"
       },
       {
         "path": "scripts/neon/d1-02/verify-combined-schema-contract.mjs",
         "gitBlobSha1": "96f23a14bbba5883fbaf9a0cf6b3c9c72da20e90"
-      },
-      {
-        "path": "scripts/neon/d1-02/verify-combined-schema-contract.test.mjs",
-        "gitBlobSha1": "81972aab7b5c45db1cfaefd79154f4196a9f61f8"
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
@@ -105,97 +133,100 @@
         "gitBlobSha1": "3499171dde9f5a0c30ced9a05fb4580b86609eb5"
       },
       {
-        "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
-        "gitBlobSha1": "b8cdec415ee4106d0b0618197b12b61d8656a2c9"
-      },
-      {
-        "path": "workers/W03-content/src/neon-postgres-migrations/0001_w03_d1_02_content_schema.sql",
-        "gitBlobSha1": "fc136158023b5796cf3a2f823ceb05464d7e91b0"
-      },
-      {
-        "path": "workers/W03-content/src/neon-postgres-migrations/0002_w03_d1_02_content_snowflake_timestamp_bigint.sql",
-        "gitBlobSha1": "1a9678ca2c068c4b4c6c44b9e32584805b612b8f"
-      },
-      {
-        "path": "workers/W03-content/scripts/neon/verify-d1-02-content-postgres-schema.sql",
-        "gitBlobSha1": "d1393c218baf36668139707e9ef7070cdebfc58e"
-      },
-      {
-        "path": "workers/W03-content/migrations/0012_content_snowflake_id_allocator.sql",
-        "gitBlobSha1": "c663edaff6ddd2e6bca321873e20270f17b590c6"
-      },
-      {
-        "path": "workers/W03-content/src/content-snowflake-id.ts",
-        "gitBlobSha1": "9a774ae5ae7d874cf43dc8c5676020c334ecda89"
-      },
-      {
-        "path": "workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql",
-        "gitBlobSha1": "90d786ef9fa9ae34b823501728bd5da47d574a35"
-      },
-      {
         "path": "workers/W03-content/src/neon-postgres-migrations/0003_w03_content_quote_post_relationship.sql",
         "gitBlobSha1": "617f5664cadb5bf68f2e069613a2dbbb69893e6c"
       },
       {
         "path": "workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.mjs",
-        "gitBlobSha1": "0c9d7cf23cf884b08c27cdc7ef47ee9e3b55cc3b"
+        "gitBlobSha1": "008ff3e7b0d0e8059e80353fd9e77dbea87bbeee"
       },
       {
         "path": "workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.test.mjs",
-        "gitBlobSha1": "e0930caaa8f9b1c9643eb1900aa595a09754196f"
+        "gitBlobSha1": "7379d95352ee5f923b9d85851cfa66c8fb07dd69"
       },
       {
         "path": "scripts/neon/d1-02/remote-runner-review.test.mjs",
-        "gitBlobSha1": "a670f7ab99e23a74e0a08d2ed06bc06fa9b25bca"
+        "gitBlobSha1": "c6d748f572caea18769bcc1837356ce6aea4fcbf"
       },
       {
         "path": "scripts/neon/d1-02/remote-runner-review.mjs",
-        "gitBlobSha1": "2fc80cf1f30e5343a24724d50f31d8dada8eaac3"
+        "gitBlobSha1": "89f62dd331b61e269ec1b0cc63eb698276c38ab3"
+      },
+      {
+        "path": "workers/W05-social/src/neon-postgres-migrations/0002_w05_messaging_core.sql",
+        "gitBlobSha1": "fed578ede1f1a719ad67b3cac216f28434e744fc"
+      },
+      {
+        "path": "workers/W05-social/src/neon-postgres-migrations/0003_w05_message_requests.sql",
+        "gitBlobSha1": "00f609e469001a364208d78df0e8581f33f15943"
+      },
+      {
+        "path": "workers/W05-social/src/neon-postgres-migrations/0004_w05_messaging_attachments.sql",
+        "gitBlobSha1": "d1ac10f0a338d64d0616da633c6924e449ccef6f"
+      },
+      {
+        "path": "workers/W05-social/src/neon-postgres-migrations/0005_w05_messaging_lifecycle.sql",
+        "gitBlobSha1": "841b227c3dbda50b3a9bae3edee4aa873b74e9d7"
+      },
+      {
+        "path": "workers/W05-social/src/neon-postgres-migrations/0006_w05_messaging_groups.sql",
+        "gitBlobSha1": "533cc0e705f53d57e1a6160cd3f440afd5294bc5"
+      },
+      {
+        "path": "workers/W05-social/src/neon-postgres-migrations/0007_w05_messaging_transactional_outbox.sql",
+        "gitBlobSha1": "ba1714f8c28b03e4f2d4306f49ce692fe7988908"
+      },
+      {
+        "path": "workers/W05-social/src/neon-postgres-migrations/0008_w05_messaging_group_outbox.sql",
+        "gitBlobSha1": "6faf4aa35d07a2b61f2804dfb9299b48649c6baf"
+      },
+      {
+        "path": "workers/W05-social/src/neon-postgres-migrations/0009_w05_messaging_membership_fencing.sql",
+        "gitBlobSha1": "22b04b3bb2e40790c7db1d6b8c68be53a4f21996"
       }
     ],
     "controlsChecked": [
       "Exact D1-02 domain, luckreadpro database name, canonical D1-02 UUID metadata, pinned Neon endpoint hostname and PostgreSQL major 18.",
       "TLS certificate-chain validation, hostname verification, sslmode=verify-full and channel_binding=require on remote connections.",
-      "GitHub Actions workflow_dispatch only from refs/heads/main with the exact D1-02 confirmation token.",
+      "GitHub Actions workflow_dispatch only from refs/heads/main with the exact D1-02 confirmation token; no direct database DDL is used.",
       "Release gate validates this review record, exact reviewed Git blob SHAs and that the reviewed main commit is an ancestor of the dispatch commit.",
       "Shared append-only ledger DDL constrains domain/database/owner mappings to the approved D1-02 W03/W05 domain.",
-      "The manifest preserves the two already-applied migration checksums and appends one W03-only order-3 PostgreSQL SQL migration.",
-      "The corrective migration only alters content_id_snowflake_state.last_timestamp_ms from PostgreSQL INTEGER to BIGINT; it creates no table and rewrites no rows or Snowflake IDs.",
-      "The corrected W03 column stores a current Unix millisecond epoch value of 1800000000000 in disposable PostgreSQL 18.",
-      "The combined local runner verifies the ordered W03, W05, W03 manifest, a three-row append-only ledger prefix, 28 tables, 63 indexes, 9 triggers, 10 functions, zero foreign keys and zero business rows.",
-      "W03/W05 cross-owner event/reference and rollback-only semantics pass on disposable PostgreSQL 18.",
-      "No W09/D1-03 notification_push_endpoints table is added to D1-02.",
-      "The remote workflow requires a manual workflow_dispatch on main; PR and push validation use no Neon credentials and skip the remote apply job.",
-      "The D1-02 endpoint hostname is pinned to the live Neon endpoint returned by the luckreadpro project endpoint inventory; database name and project metadata remain separately pinned."
+      "Preserve the four already-applied migration identities and checksums; append eight W05 messaging migrations as orders 5–12 without replaying existing migrations.",
+      "The eight W05 incremental migrations add six messaging tables, twelve explicit indexes, four triggers, four additional functions and five W05-internal foreign keys.",
+      "The full PostgreSQL 18 rehearsal verifies 34 tables, 75 explicit indexes, 13 triggers, 14 functions, five approved W05 internal foreign keys and twelve ledger entries.",
+      "Message creation and read-cursor changes write transactional outbox events; the rehearsal rolls back all synthetic business rows.",
+      "No W09/D1-03 notification_push_endpoints table is added to D1-02; no cross-domain foreign keys are introduced.",
+      "No business data is imported; existing Neon records are preserved.",
+      "No Cloudflare D1 mutation, Worker binding change or production cutover is authorized by this schema-only review.",
+      "The remote workflow requires a manual workflow_dispatch on main; PR and push validation use no Neon credentials and skip the remote apply job."
     ],
     "limitations": [
-      "No submitted GitHub review records were present; this is a GPT-6 code-path review, not a human GitHub APPROVE review.",
+      "No submitted GitHub review records were present; this is a GPT-6 code-path review record, not a human GitHub APPROVE review.",
       "Remote Neon DDL has not been executed; this review only assesses the guarded schema-only release path.",
       "GitHub repository secrets cannot be enumerated by this review tool.",
       "The database UUID is pinned as user-provided Neon metadata; PostgreSQL does not expose this UUID as a SQL identity field.",
-      "CI evidence is tied to the reviewed pull-request head and merged main commit; remote workflow_dispatch remains a separate explicit operation.",
-      "The no-credential remote guard is produced by a PR-only workflow and is validated as a pinned successful skipped-apply run; current-main source blob pins and CI cover the implementation."
+      "CI evidence is tied to the reviewed PR head and merged main commit; remote workflow_dispatch remains a separate explicit operation."
     ]
   },
   "verificationEvidence": {
     "fullD1_02LocalPostgres18Rehearsal": {
-      "runId": 49540461013,
-      "headSha": "32256cfbeff0f05036a8b26d3be89fcefe170999",
+      "runId": 49608242395,
+      "headSha": "eb272dc006ba2e565bb10e8aac1553ce2bce26b4",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49540461013"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49608242395"
     },
     "remoteRunnerGuardsNoCredentials": {
-      "runId": 49536206247,
-      "headSha": "04304f9459c52dd324b7cfb07c0646a5d3693ddd",
+      "runId": 49607771792,
+      "headSha": "fbe9ecca73d65aad85af4eb5cdba16e19069cd1f",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49536206247",
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49607771792",
       "remoteApplyJob": "skipped"
     },
     "contractAdmission": {
-      "runId": 49540461021,
-      "headSha": "32256cfbeff0f05036a8b26d3be89fcefe170999",
+      "runId": 49608242457,
+      "headSha": "eb272dc006ba2e565bb10e8aac1553ce2bce26b4",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49540461021"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49608242457"
     },
     "mapping0StructuralGate": {
       "runId": 49540461032,
@@ -204,10 +235,10 @@
       "url": "https://github.com/wanghuinet/luckread/actions/runs/49540461032"
     },
     "featureInventory": {
-      "runId": 49540461017,
-      "headSha": "32256cfbeff0f05036a8b26d3be89fcefe170999",
+      "runId": 49608242470,
+      "headSha": "eb272dc006ba2e565bb10e8aac1553ce2bce26b4",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49540461017"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49608242470"
     },
     "w05PostgresRuntimeRehearsal": {
       "runId": 49538678358,
