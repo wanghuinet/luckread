@@ -26,7 +26,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "5508a19f3f29e5b0fea83a199f550a60f9939ae4"
+        "gitBlobSha1": "d61f4246fce408548b72e42174f4dfe8656e3aed"
       },
       {
         "path": ".github/workflows/neon-d1-02-full-local-rehearsal.yml",
@@ -38,7 +38,7 @@
       },
       {
         "path": "contracts/database/neon-d1-02-migration-manifest.v1.json",
-        "gitBlobSha1": "0bc3bd9f7e4740087ebb31f8376f58a4bfae93ac"
+        "gitBlobSha1": "51109b2fecf083ff5e270c9b45b606741f1607a2"
       },
       {
         "path": "contracts/database/neon-d1-02-combined-schema.v1.json",
@@ -164,15 +164,16 @@
       "Remote Neon DDL has not been executed; this review only assesses the guarded schema-only release path.",
       "GitHub repository secrets cannot be enumerated by this review tool.",
       "The database UUID is pinned as user-provided Neon metadata; PostgreSQL does not expose this UUID as a SQL identity field.",
-      "CI evidence is tied to the reviewed pull-request head and merged main commit; remote workflow_dispatch remains a separate explicit operation."
+      "CI evidence is tied to the reviewed pull-request head and merged main commit; remote workflow_dispatch remains a separate explicit operation.",
+      "The no-credential remote guard is produced by a PR-only workflow and is validated as a pinned successful skipped-apply run; current-main source blob pins and CI cover the implementation."
     ]
   },
   "verificationEvidence": {
     "fullD1_02LocalPostgres18Rehearsal": {
-      "runId": 49536206314,
-      "headSha": "04304f9459c52dd324b7cfb07c0646a5d3693ddd",
+      "runId": 49540461013,
+      "headSha": "32256cfbeff0f05036a8b26d3be89fcefe170999",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49536206314"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49540461013"
     },
     "remoteRunnerGuardsNoCredentials": {
       "runId": 49536206247,
@@ -182,28 +183,28 @@
       "remoteApplyJob": "skipped"
     },
     "contractAdmission": {
-      "runId": 49536206195,
-      "headSha": "04304f9459c52dd324b7cfb07c0646a5d3693ddd",
+      "runId": 49540461021,
+      "headSha": "32256cfbeff0f05036a8b26d3be89fcefe170999",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49536206195"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49540461021"
     },
     "mapping0StructuralGate": {
-      "runId": 49536206277,
-      "headSha": "04304f9459c52dd324b7cfb07c0646a5d3693ddd",
+      "runId": 49540461032,
+      "headSha": "32256cfbeff0f05036a8b26d3be89fcefe170999",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49536206277"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49540461032"
     },
     "featureInventory": {
-      "runId": 49538678416,
-      "headSha": "14e2a59bbc12328e852f456cbe9560e7039c29cd",
+      "runId": 49540461017,
+      "headSha": "32256cfbeff0f05036a8b26d3be89fcefe170999",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49538678416"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49540461017"
     },
     "w05PostgresRuntimeRehearsal": {
-      "runId": 49536206224,
-      "headSha": "04304f9459c52dd324b7cfb07c0646a5d3693ddd",
+      "runId": 49538678358,
+      "headSha": "14e2a59bbc12328e852f456cbe9560e7039c29cd",
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49536206224"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49538678358"
     }
   },
   "safety": {

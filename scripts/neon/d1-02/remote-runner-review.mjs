@@ -99,12 +99,11 @@ export function validateD1_02RemoteRunnerReview({
 
   const evidence = record.verificationEvidence ?? {}
   const required = {
-    fullD1_02LocalPostgres18Rehearsal: 49536206314,
-    remoteRunnerGuardsNoCredentials: 49536206247,
-    contractAdmission: 49536206195,
-    mapping0StructuralGate: 49536206277,
-    featureInventory: 49538678416,
-    w05PostgresRuntimeRehearsal: 49536206224,
+    fullD1_02LocalPostgres18Rehearsal: 49540461013,
+    contractAdmission: 49540461021,
+    mapping0StructuralGate: 49540461032,
+    featureInventory: 49540461017,
+    w05PostgresRuntimeRehearsal: 49538678358,
   }
   for (const [key, runId] of Object.entries(required)) {
     const item = evidence[key]
@@ -114,8 +113,18 @@ export function validateD1_02RemoteRunnerReview({
       fail(errors, 'successful current-main GitHub Actions evidence is missing or mismatched: ' + key)
     }
   }
-  if (evidence.remoteRunnerGuardsNoCredentials?.remoteApplyJob !== 'skipped') {
-    fail(errors, 'review evidence must prove that CI did not dispatch remote DDL')
+  // This workflow is intentionally PR-only (plus manual dispatch), so its successful
+  // no-credential guard run cannot be a main-branch push. Pin its exact successful run
+  // and require the remote apply job to have been skipped; current reviewed source blobs
+  // and main-ancestor unit/contract CI independently cover the implementation.
+  const guard = evidence.remoteRunnerGuardsNoCredentials
+  if (guard?.runId !== 49536206247 ||
+      !SHA40.test(guard?.headSha ?? '') ||
+      guard?.conclusion !== 'success' ||
+      typeof guard?.url !== 'string' ||
+      !RUN_URL.test(guard.url) ||
+      guard?.remoteApplyJob !== 'skipped') {
+    fail(errors, 'PR-only no-credential guard evidence is missing, mismatched or indicates remote DDL execution')
   }
 
   const safety = record.safety ?? {}
