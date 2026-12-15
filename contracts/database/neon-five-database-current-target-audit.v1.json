@@ -48,7 +48,8 @@
         "delete": 63
       },
       "hyperdriveConfigId": "f30f4ca1127042208ae7108722c1f531",
-      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED"
+      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+      "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech"
     },
     "D1-02": {
       "databaseName": "luckreadpro",
@@ -70,7 +71,8 @@
         "delete": 29
       },
       "hyperdriveConfigId": "a0dfc535907942d8ab29375498cb2652",
-      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED"
+      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+      "neonHost": "ep-falling-breeze-bi4ggthe-pooler.c-5.ap-southeast-1.aws.neon.tech"
     },
     "D1-03": {
       "databaseName": "luckread_governance",
@@ -92,7 +94,8 @@
         "delete": 0
       },
       "hyperdriveConfigId": "c631df6c907b4664ab7863dbb31e5314",
-      "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_NOT_APPLIED"
+      "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_NOT_APPLIED",
+      "neonHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech"
     },
     "D1-04": {
       "databaseName": "luckread_finance",
@@ -114,7 +117,8 @@
         "delete": 29
       },
       "hyperdriveConfigId": "6c44637938024802baf939471db8edb1",
-      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED"
+      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+      "neonHost": "ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech"
     },
     "D1-05": {
       "databaseName": "allluck",
@@ -136,7 +140,8 @@
         "delete": 0
       },
       "hyperdriveConfigId": "de639ff6f59c4ca38e7fdad97a2e6210",
-      "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_DEFERRED"
+      "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_DEFERRED",
+      "neonHost": "ep-lingering-fog-bijhx41a-pooler.c-5.ap-southeast-1.aws.neon.tech"
     }
   }
 }
