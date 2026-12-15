@@ -22,7 +22,7 @@ function assert(condition, message) {
 export function getFinanceCredentialDiagnostics(rawUrl, contract = readFinanceTargetContract()) {
   const result = {
     urlParseable: false,
-    poolerHostMatches: false,
+    directHostMatches: false,
     databaseMatches: false,
     usernameMatchesExpected: false,
     passwordPresent: false,
@@ -33,7 +33,7 @@ export function getFinanceCredentialDiagnostics(rawUrl, contract = readFinanceTa
   try {
     const parsed = new URL(rawUrl)
     result.urlParseable = true
-    result.poolerHostMatches = parsed.hostname.toLowerCase() === contract.neon.poolerHost
+    result.directHostMatches = parsed.hostname.toLowerCase() === contract.neon.directHost
     result.databaseMatches = decodeURIComponent(parsed.pathname.replace(/^\//, '')) === contract.databaseName
     result.usernameMatchesExpected = decodeURIComponent(parsed.username) === contract.neon.schemaMigrationRole
     result.passwordPresent = parsed.password.length > 0
