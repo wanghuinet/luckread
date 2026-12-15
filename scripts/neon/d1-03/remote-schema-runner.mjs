@@ -528,6 +528,17 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
       manifest.expected?.controlSeedRows !== 0) {
     fail('manifest must remain exactly seven admitted W06 moderation, merchant-market, jurisdiction-policy, provider-capability, rights, W09 and W10 schema entries and their 27-table object inventory')
   }
+  const currentTargetAudit = readJson('contracts/database/neon-five-database-current-target-audit.v1.json')
+  const auditedTarget = currentTargetAudit?.domains?.['D1-03']
+  if (!auditedTarget ||
+      manifest.currentTarget?.databaseName !== auditedTarget.databaseName ||
+      manifest.currentTarget?.neonProjectId !== auditedTarget.neonProjectId ||
+      manifest.currentTarget?.branchId !== auditedTarget.branchId ||
+      manifest.currentTarget?.neonHost !== auditedTarget.neonHost ||
+      manifest.currentTarget?.hyperdriveConfigId !== auditedTarget.hyperdriveConfigId ||
+      manifest.runtimeRole?.name !== 'luckread_governance_runtime') {
+    fail('manifest target identity must match the current read-only Neon target audit')
+  }
 
   let connectionString
   let target
