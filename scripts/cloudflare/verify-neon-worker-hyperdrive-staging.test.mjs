@@ -20,6 +20,9 @@ test('all six admitted Worker configs target Neon Hyperdrive and have the expect
   assert.equal(result.workers.find((worker) => worker.worker === 'W03')?.configuredDriver, 'neon')
   assert.deepEqual(result.workers.find((worker) => worker.worker === 'W05')?.d1FallbackBindings, [])
   assert.deepEqual(result.workers.find((worker) => worker.worker === 'W08')?.d1FallbackBindings, [])
+  assert.deepEqual(result.workers.find((worker) => worker.worker === 'W07')?.additionalHyperdriveBindings, [
+    { binding: 'HYPERDRIVE_MEMBERSHIP_DB', hyperdriveId: 'f30f4ca1127042208ae7108722c1f531' },
+  ])
   assert.equal(result.runtimeDriversEnabled, false)
   assert.equal(result.productionDeployPerformed, false)
   assert.equal(result.productionCutoverPerformed, false)
