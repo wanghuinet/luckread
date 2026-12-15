@@ -286,6 +286,7 @@ export default {
         },
         getPool: () => getW07PaymentWebhookPostgresPool(runtimeEnv),
         requirePrincipal,
+        requireCreatorLayer,
         requireVerifiedCreatorId,
       })
       if (creatorRevenueAllocationResponse) return creatorRevenueAllocationResponse
