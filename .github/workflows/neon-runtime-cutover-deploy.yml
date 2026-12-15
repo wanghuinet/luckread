@@ -102,7 +102,7 @@ jobs:
             throw new Error('W05 delegated Governance Neon target is empty or not ledger-verified; production deployment is blocked')
           }
           if (!governanceSchemaReady) console.log('W05_D1_03_CURRENT_TARGET_SCHEMA=BLOCKED_NOT_INITIALIZED')
-          console.log('W05_D1_FREE_NEON_D1_02_AND_DELEGATED_D1_03_RUNTIME_CONFIG=PASS')
+          console.log('W05_STAGED_D1_FREE_NEON_D1_02_AND_DELEGATED_D1_03_RUNTIME_CONFIG=PASS')
           NODE
 
       - name: Setup Node 24
