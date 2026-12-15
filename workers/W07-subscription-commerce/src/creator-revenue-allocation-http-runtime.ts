@@ -87,7 +87,7 @@ export async function handleCreatorRevenueAllocationRequest(
   const revokeMatch = /^\/internal\/creator-revenue-allocations\/([^/]+)\/revoke$/.exec(pathname)
   const rebuildMatch = /^\/internal\/creator-revenue-allocations\/([^/]+)\/rebuild$/.exec(pathname)
   const isCreate = pathname === BASE_PATH
-  const statementMatch = /^\\/internal\\/creator-revenue-allocations\\/([^/]+)\\/statement$/.exec(pathname)
+  const statementMatch = /^\/internal\/creator-revenue-allocations\/([^/]+)\/statement$/.exec(pathname)
   const isStatementRead = statementMatch !== null && request.method === 'GET'
   if (!isCreate && !revokeMatch && !rebuildMatch && !statementMatch) return null
   if (isStatementRead) {
