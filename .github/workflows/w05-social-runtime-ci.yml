@@ -189,6 +189,7 @@ jobs:
           import fs from 'node:fs'
           import path from 'node:path'
 
+          // Historical migration SQL and test fixtures are not production runtime adapters.
           const sourceFiles = []
           const walk = (directory) => {
             for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
