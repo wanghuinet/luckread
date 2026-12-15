@@ -15,7 +15,11 @@
     "directHost": "ep-shy-pine-biudhqmc.c-5.ap-southeast-1.aws.neon.tech",
     "poolerHost": "ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech",
     "runtimeRole": "luckread_finance_runtime",
-    "runtimeRoleMayPerformDdl": false
+    "runtimeRoleMayPerformDdl": false,
+    "schemaMigrationRole": "luckread_finance_migrator",
+    "schemaMigrationRoleMayPerformDdl": true,
+    "schemaMigrationRoleMayCreateDatabase": false,
+    "schemaMigrationRoleMayCreateRoles": false
   },
   "schemaSource": {
     "manifest": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
