@@ -9,6 +9,7 @@ import {
 } from './creator-revenue-allocation-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 import type { RevenueAllocationSnapshot } from './revenue-allocation-snapshot.js'
+import { getCreatorAllocationStatementForBeneficiaryPostgres } from './creator-revenue-settlement-reconciliation-postgres.js'
 
 const BASE_PATH = '/internal/creator-revenue-allocations'
 const SOURCE_TYPES = [
@@ -24,6 +25,9 @@ type Dependencies = Readonly<{
   record?: typeof recordCreatorRevenueAllocationPostgres
   revoke?: typeof revokeCreatorRevenueAllocationPostgres
   rebuild?: typeof rebuildCreatorRevenueAllocationPostgres
+  requirePrincipal?: (request: Request) => string
+  requireVerifiedCreatorId?: (request: Request) => string
+  getStatement?: typeof getCreatorAllocationStatementForBeneficiaryPostgres
 }>
 
 class HttpError extends Error {
@@ -83,7 +87,34 @@ export async function handleCreatorRevenueAllocationRequest(
   const revokeMatch = /^\/internal\/creator-revenue-allocations\/([^/]+)\/revoke$/.exec(pathname)
   const rebuildMatch = /^\/internal\/creator-revenue-allocations\/([^/]+)\/rebuild$/.exec(pathname)
   const isCreate = pathname === BASE_PATH
-  if (!isCreate && !revokeMatch && !rebuildMatch) return null
+  const statementMatch = /^\\/internal\\/creator-revenue-allocations\\/([^/]+)\\/statement$/.exec(pathname)
+  const isStatementRead = statementMatch !== null && request.method === 'GET'
+  if (!isCreate && !revokeMatch && !rebuildMatch && !statementMatch) return null
+  if (isStatementRead) {
+    try {
+      if (!dependencies.enabled) throw new HttpError('SERVICE_UNAVAILABLE', 503)
+      dependencies.assertTransport(request)
+      if (request.headers.has('Authorization') || request.headers.has('Cookie')) throw new HttpError('PERMISSION_DENIED', 403)
+      if (!dependencies.requirePrincipal || !dependencies.requireVerifiedCreatorId) throw new HttpError('SERVICE_UNAVAILABLE', 503)
+      dependencies.requirePrincipal(request)
+      const creatorId = dependencies.requireVerifiedCreatorId(request)
+      let allocationId: string
+      try { allocationId = decodeURIComponent(statementMatch![1]!) } catch { throw new HttpError('VALIDATION_FAILED', 400) }
+      if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(allocationId)) throw new HttpError('VALIDATION_FAILED', 400)
+      await dependencies.applyRateLimit()
+      const result = await (dependencies.getStatement ?? getCreatorAllocationStatementForBeneficiaryPostgres)(dependencies.getPool(), allocationId, creatorId)
+      if (result.outcome === 'NOT_FOUND') return json({ error: { code: 'RESOURCE_NOT_FOUND', message: 'Creator allocation statement not found', details: {} }, requestId: crypto.randomUUID() }, 404)
+      return json({ data: result.statement, requestId: crypto.randomUUID() })
+    } catch (error) {
+      if (error instanceof HttpError) {
+        const message = error.code === 'PERMISSION_DENIED' ? 'permission denied' : 'service unavailable'
+        return json({ error: { code: error.code, message, details: {} }, requestId: crypto.randomUUID() }, error.status)
+      }
+      const status = typeof error === 'object' && error !== null && 'status' in error ? Number((error as { status: unknown }).status) : 503
+      return json({ error: { code: status === 403 ? 'PERMISSION_DENIED' : 'SERVICE_UNAVAILABLE', message: status === 403 ? 'permission denied' : 'creator allocation statement unavailable', details: {} }, requestId: crypto.randomUUID() }, Number.isInteger(status) && status >= 400 && status <= 599 ? status : 503)
+    }
+  }
+  if (statementMatch && request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })
   if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
 
   try {
