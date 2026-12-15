@@ -1,0 +1,42 @@
+name: Neon Finance Independent Target Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/neon-finance-independent-target-contract.yml'
+      - 'contracts/database/neon-finance-independent-project-target.v1.json'
+      - 'scripts/neon/d1-04-independent/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/neon-finance-independent-target-contract.yml'
+      - 'contracts/database/neon-finance-independent-project-target.v1.json'
+      - 'scripts/neon/d1-04-independent/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-finance-independent-target-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate isolated Finance target identity (no credentials, no DDL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate pinned target contract
+        run: |
+          set -euo pipefail
+          node --check scripts/neon/d1-04-independent/independent-target-contract.mjs
+          node --check scripts/neon/d1-04-independent/independent-target-contract.test.mjs
+          node scripts/neon/d1-04-independent/independent-target-contract.mjs
+          node --test scripts/neon/d1-04-independent/independent-target-contract.test.mjs
