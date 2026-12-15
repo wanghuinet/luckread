@@ -165,7 +165,7 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM contents)+(SELECT count(*) FROM content_mutation_idempotency)+(SELECT count(*) FROM content_outbox_events)+(SELECT count(*) FROM content_txn_guard)+(SELECT count(*) FROM content_revisions)+(SELECT count(*) FROM content_relationships)+(SELECT count(*) FROM content_series)+(SELECT count(*) FROM content_collections)
-     + (SELECT count(*) FROM social_follow_relationships)+(SELECT count(*) FROM interaction_likes)+(SELECT count(*) FROM social_comments)+(SELECT count(*) FROM interaction_favorites)+(SELECT count(*) FROM social_share_links)+(SELECT count(*) FROM social_user_interactions)+(SELECT count(*) FROM social_topics)+(SELECT count(*) FROM social_target_topics)+(SELECT count(*) FROM social_mentions)+(SELECT count(*) FROM social_notifications)+(SELECT count(*) FROM social_notification_preferences)+(SELECT count(*) FROM social_reposts)+(SELECT count(*) FROM social_profile_pins)+(SELECT count(*) FROM social_polls)+(SELECT count(*) FROM social_poll_options)+(SELECT count(*) FROM social_poll_votes)+(SELECT count(*) FROM social_content_reply_policies)+(SELECT count(*) FROM social_notification_push_outbox)+(SELECT count(*) FROM social_notification_push_deliveries) <> 0 THEN
+     + (SELECT count(*) FROM social_follow_relationships)+(SELECT count(*) FROM interaction_likes)+(SELECT count(*) FROM social_comments)+(SELECT count(*) FROM interaction_favorites)+(SELECT count(*) FROM social_share_links)+(SELECT count(*) FROM social_user_interactions)+(SELECT count(*) FROM social_topics)+(SELECT count(*) FROM social_target_topics)+(SELECT count(*) FROM social_mentions)+(SELECT count(*) FROM social_notifications)+(SELECT count(*) FROM social_notification_preferences)+(SELECT count(*) FROM social_reposts)+(SELECT count(*) FROM social_profile_pins)+(SELECT count(*) FROM social_polls)+(SELECT count(*) FROM social_poll_options)+(SELECT count(*) FROM social_poll_votes)+(SELECT count(*) FROM social_content_reply_policies)+(SELECT count(*) FROM social_notification_push_outbox)+(SELECT count(*) FROM social_notification_push_deliveries)+(SELECT count(*) FROM social_conversations)+(SELECT count(*) FROM social_conversation_memberships)+(SELECT count(*) FROM social_messages)+(SELECT count(*) FROM social_message_requests)+(SELECT count(*) FROM social_message_request_audit)+(SELECT count(*) FROM social_messaging_outbox) <> 0 THEN
     RAISE EXCEPTION 'All W03/W05 business tables must be empty before synthetic verification';
   END IF;
 END;
@@ -259,5 +259,30 @@ BEGIN
   END IF;
 END;
 $delivery_and_poll$;
+
+
+INSERT INTO social_conversations (
+  conversation_id,conversation_type,direct_pair_key,created_by_user_id,last_sequence,created_at,updated_at
+) VALUES ('d102-test-conversation','direct','d102-test-pair','d102-test-user',1,now(),now());
+INSERT INTO social_conversation_memberships (
+  conversation_id,user_id,member_role,joined_at,last_read_sequence
+) VALUES ('d102-test-conversation','d102-test-user','owner',now(),0);
+INSERT INTO social_messages (
+  message_id,conversation_id,sender_user_id,sequence,client_message_id,body,created_at
+) VALUES ('d102-test-message','d102-test-conversation','d102-test-user',1,'d102-client-message','rehearsal message',now());
+UPDATE social_conversation_memberships SET last_read_sequence=1
+ WHERE conversation_id='d102-test-conversation' AND user_id='d102-test-user';
+DO $messaging_outbox$
+BEGIN
+  IF (SELECT count(*) FROM social_messaging_outbox WHERE conversation_id='d102-test-conversation'
+      AND event_type IN ('message.created','conversation.read')) <> 2 THEN
+    RAISE EXCEPTION 'W05 message and read-cursor transactional outbox triggers failed';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM social_messages WHERE message_id='d102-test-message'
+      AND conversation_id='d102-test-conversation' AND sequence=1) THEN
+    RAISE EXCEPTION 'W05 authoritative message row was not persisted';
+  END IF;
+END;
+$messaging_outbox$;
 
 ROLLBACK;

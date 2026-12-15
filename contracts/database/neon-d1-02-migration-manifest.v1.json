@@ -184,7 +184,7 @@
     "tables": 34,
     "explicitIndexes": 73,
     "triggers": 13,
-    "triggerFunctions": 13,
+    "triggerFunctions": 14,
     "businessRows": 0,
     "snowflakeAllocatorRows": 1,
     "foreignKeys": 5,

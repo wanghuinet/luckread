@@ -163,7 +163,6 @@ export function validateManifestShape(manifest) {
     artifactPaths: ["workers/W03-content/src/neon-postgres-migrations/0002_w03_d1_02_content_snowflake_timestamp_bigint.sql"],
     dependsOn: ["d1-02-w03-content-schema-v1","d1-02-w05-social-schema-v1"],
     expectedTableCount: 0,
-    expectedForeignKeyCount: undefined,
   },
   {
     migrationId: "d1-02-w03-content-quote-post-relationship-v1",
@@ -262,7 +261,7 @@ export function validateManifestShape(manifest) {
   if (manifest?.expected?.tables !== 34 ||
       manifest?.expected?.explicitIndexes !== 73 ||
       manifest?.expected?.triggers !== 13 ||
-      manifest?.expected?.triggerFunctions !== 13 ||
+      manifest?.expected?.triggerFunctions !== 14 ||
       manifest?.expected?.businessRows !== 0 ||
       manifest?.expected?.snowflakeAllocatorRows !== 1 ||
       manifest?.expected?.foreignKeys !== 5 ||
