@@ -34,7 +34,7 @@ const requestAt = (path: string, body: unknown = command, overrides: Record<stri
 const request = (body: unknown = command, overrides: Record<string,string> = {}) =>
   requestAt('/internal/creator-revenue-allocations', body, overrides)
 const readRequest = (path: string, overrides: Record<string,string> = {}) => new Request('https://luckread-w07.internal' + path, {
-  method: 'GET', headers: { 'X-LuckRead-Caller': 'W01', 'X-LuckRead-Transport-Version': '1.0', 'X-LuckRead-Correlation-Id': 'corr_pay007_read', ...overrides },
+  method: 'GET', headers: { 'X-LuckRead-Caller': 'W01', 'X-LuckRead-Transport-Version': '1.0', 'X-LuckRead-Correlation-Id': 'corr_pay007_read', 'X-LuckRead-Principal-User-Id': 'user_001', 'X-LuckRead-Principal-Layer': 'L3', 'X-LuckRead-Verified-Creator-Id': 'creator_001', ...overrides },
 })
 const pool = {} as W07WebhookPostgresPool
 const deps = (overrides: Partial<Parameters<typeof handleCreatorRevenueAllocationRequest>[1]> = {}) => ({
