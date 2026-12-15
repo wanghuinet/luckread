@@ -66,21 +66,21 @@ if (service(w08, 'W02_AUTH')?.service !== 'luckread-w02') {
   throw new Error('W08 W02_AUTH binding mismatch')
 }
 if ((w02.d1_databases ?? []).length !== 0 || w02.vars?.W02_DATABASE_DRIVER !== 'neon' ||
-    !(w02.hyperdrive ?? []).some((x) => x.binding === 'HYPERDRIVE' && x.id === '0c53a1bb9bc0484bac146e8ae2d3158b')) {
+    !(w02.hyperdrive ?? []).some((x) => x.binding === 'HYPERDRIVE' && x.id === 'f30f4ca1127042208ae7108722c1f531')) {
   throw new Error('W02 must use the existing Neon D1-01 database with no production D1 binding')
 }
 if (service(w08, 'W01')) {
   throw new Error('Creator business Worker must not bind back to W01')
 }
 if ((w08.d1_databases ?? []).length !== 0 || w08.vars?.W08_DATABASE_DRIVER !== 'neon' ||
-    !(w08.hyperdrive ?? []).some((x) => x.binding === 'HYPERDRIVE' && x.id === '0c53a1bb9bc0484bac146e8ae2d3158b')) {
+    !(w08.hyperdrive ?? []).some((x) => x.binding === 'HYPERDRIVE' && x.id === 'f30f4ca1127042208ae7108722c1f531')) {
   throw new Error('W08 must use the existing Neon D1-01 database with no production D1 binding')
 }
 if (service(w03, 'W01') || service(w06, 'W01')) {
   throw new Error('Business Worker must not bind back to W01 by default')
 }
 if ((w03.d1_databases ?? []).length !== 0 || w03.vars?.W03_CONTENT_READ_DRIVER !== 'neon' ||
-    !(w03.hyperdrive ?? []).some((x) => x.binding === 'HYPERDRIVE_CONTENT_PG' && x.id === 'c55183e1cc3446409c9c1075832c6615')) {
+    !(w03.hyperdrive ?? []).some((x) => x.binding === 'HYPERDRIVE_CONTENT_PG' && x.id === 'a0dfc535907942d8ab29375498cb2652')) {
   throw new Error('W03 content authority must use the existing PostgreSQL Hyperdrive with no D1 binding')
 }
 

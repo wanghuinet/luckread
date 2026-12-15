@@ -47,11 +47,11 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE_FINANCE_DB",
-      "id": "3ae15e6dfb5e4b44979eee30e1d5ede4"
+      "id": "6c44637938024802baf939471db8edb1"
     },
     {
       "binding": "HYPERDRIVE_MEMBERSHIP_DB",
-      "id": "0c53a1bb9bc0484bac146e8ae2d3158b"
+      "id": "f30f4ca1127042208ae7108722c1f531"
     }
   ]
 }

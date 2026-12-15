@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "contractId": "NEON-W07-PRODUCTION-RUNTIME-POSTFLIGHT",
+  "observedAt": "2026-12-15",
+  "status": "VERIFIED",
+  "worker": {
+    "name": "luckread-w07",
+    "versionId": "d0620354-2160-4cbc-97db-9832ded9f1bc",
+    "deploymentId": "81fd3fcc-7150-49bc-b52c-7a6cca86bb20",
+    "trafficPercent": 100,
+    "renewalEnabled": false,
+    "d1Bindings": 0
+  },
+  "bindings": [
+    {
+      "name": "HYPERDRIVE_MEMBERSHIP_DB",
+      "hyperdriveId": "f30f4ca1127042208ae7108722c1f531",
+      "project": "luckread",
+      "database": "luckread",
+      "runtimeRole": "luckread_runtime",
+      "runtimeLoginVerified": true,
+      "visibleTables": 64,
+      "selectTables": 63,
+      "insertTables": 63,
+      "updateTables": 63,
+      "deleteTables": 63,
+      "publicUsage": true,
+      "publicCreate": false,
+      "databaseCreate": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false,
+      "applicationTables": 63,
+      "applicationTablePrivileges": {
+        "select": 63,
+        "insert": 63,
+        "update": 63,
+        "delete": 63
+      },
+      "migrationLedger": {
+        "table": "neon_schema_migration_ledger",
+        "select": true,
+        "insert": false,
+        "update": false,
+        "delete": false
+      },
+      "defaultPrivileges": {
+        "ownerRole": "neondb_owner",
+        "futureTablePrivileges": [
+          "SELECT"
+        ],
+        "futureSequencePrivileges": [
+          "USAGE",
+          "SELECT"
+        ]
+      }
+    },
+    {
+      "name": "HYPERDRIVE_FINANCE_DB",
+      "hyperdriveId": "6c44637938024802baf939471db8edb1",
+      "project": "luckread_finance",
+      "database": "luckread_finance",
+      "runtimeRole": "luckread_finance_runtime",
+      "runtimeLoginVerified": true,
+      "visibleTables": 30,
+      "applicationTables": 29,
+      "applicationTablePrivileges": {
+        "select": 29,
+        "insert": 29,
+        "update": 29,
+        "delete": 29
+      },
+      "migrationLedger": {
+        "table": "neon_schema_migration_ledger",
+        "select": true,
+        "insert": false,
+        "update": false,
+        "delete": false
+      },
+      "publicUsage": true,
+      "publicCreate": false,
+      "databaseCreate": false,
+      "defaultPrivileges": {
+        "ownerRole": "luckread_finance_migrator",
+        "futureTablePrivileges": [
+          "SELECT",
+          "INSERT",
+          "UPDATE",
+          "DELETE"
+        ],
+        "futureSequencePrivileges": [
+          "USAGE",
+          "SELECT"
+        ]
+      },
+      "superuser": false,
+      "createdb": false,
+      "createrole": false
+    }
+  ],
+  "dataSafety": {
+    "businessDataImported": false,
+    "financeBusinessRows": 0,
+    "financeControlSeedRows": 1,
+    "cloudflareD1Touched": false,
+    "migrationReplayPerformedDuringPrivilegeRepair": false,
+    "secretsOrConnectionStringsIncluded": false
+  },
+  "notes": [
+    "The finance runtime-role privilege gap was corrected after confirming Cloudflare Hyperdrive connects as luckread_finance_runtime.",
+    "Existing finance schema objects remain owned by luckread_finance_migrator.",
+    "The finance runtime role has DML access to the 29 W07 application tables but read-only access to the append-only schema migration ledger.",
+    "The finance runtime role cannot create objects in public or create databases.",
+    "The original twelve D1-04 schema migrations were not replayed during privilege repair.",
+    "Identity runtime access was tightened: 63 application tables retain DML; the append-only migration ledger is SELECT-only; future tables default to SELECT until a reviewed migration grants required DML."
+  ]
+}

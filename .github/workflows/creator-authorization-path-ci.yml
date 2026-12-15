@@ -89,7 +89,7 @@ jobs:
           const hyperdrive = (config.hyperdrive ?? []).find((binding) => binding.binding === 'HYPERDRIVE')
           if ((config.d1_databases ?? []).length !== 0) throw new Error('W08 production config must not bind Cloudflare D1')
           if (config.vars?.W08_DATABASE_DRIVER !== 'neon') throw new Error('W08 production runtime must select Neon')
-          if (hyperdrive?.id !== '0c53a1bb9bc0484bac146e8ae2d3158b') throw new Error('W08 must reuse the existing D1-01 Neon Hyperdrive')
+          if (hyperdrive?.id !== 'f30f4ca1127042208ae7108722c1f531') throw new Error('W08 must reuse the existing D1-01 Neon Hyperdrive')
           if (pkg.dependencies?.pg !== '8.20.0') throw new Error('W08 pg must be a pinned runtime dependency')
           console.log('W08_NEON_ONLY_RUNTIME_AND_HYPERDRIVE_BINDING=PASS')
           NODE
@@ -147,7 +147,7 @@ jobs:
           const l4 = JSON.parse(fs.readFileSync('contracts/transport/W01-W08-creator-http-binding.v1.json', 'utf8'))
           const l42 = JSON.parse(fs.readFileSync('contracts/transport/W08-W02-role-assignment-http-binding.v1.json', 'utf8'))
           if (!(w01.services || []).some((x) => x.binding === 'W08_CREATOR' && x.service === 'luckread-w08-creator')) throw new Error('W01 W08_CREATOR binding mismatch')
-          if (w08.name !== 'luckread-w08-creator' || (w08.d1_databases || []).length !== 0 || w08.vars?.W08_DATABASE_DRIVER !== 'neon' || !(w08.hyperdrive || []).some((x) => x.binding === 'HYPERDRIVE' && x.id === '0c53a1bb9bc0484bac146e8ae2d3158b')) throw new Error('W08 identity/Neon-only binding mismatch')
+          if (w08.name !== 'luckread-w08-creator' || (w08.d1_databases || []).length !== 0 || w08.vars?.W08_DATABASE_DRIVER !== 'neon' || !(w08.hyperdrive || []).some((x) => x.binding === 'HYPERDRIVE' && x.id === 'f30f4ca1127042208ae7108722c1f531')) throw new Error('W08 identity/Neon-only binding mismatch')
           if (l4.topologyConstraints.workerCountDelta !== 0 || l4.topologyConstraints.databaseCountDelta !== 0) throw new Error('topology changed')
           if (l42.operation.allowedRoleScopePairs.length !== 1) throw new Error('expected only the global L3 creator role allow-list')
           console.log('CREATOR_AUTHORIZATION_BINDING=PASS')

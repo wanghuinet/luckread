@@ -117,7 +117,7 @@ jobs:
           if ((config.d1_databases || []).length !== 0) {
             throw new Error('W03 Neon production config must not declare any Cloudflare D1 runtime binding')
           }
-          if (!hyperdrive || hyperdrive.id !== 'c55183e1cc3446409c9c1075832c6615') {
+          if (!hyperdrive || hyperdrive.id !== 'a0dfc535907942d8ab29375498cb2652') {
             throw new Error('W03 existing D1-02 Hyperdrive binding identity changed')
           }
           if (domain?.databaseName !== 'luckreadpro' ||

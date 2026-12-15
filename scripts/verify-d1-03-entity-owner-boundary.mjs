@@ -60,7 +60,7 @@ const w05Hyperdrive = w05Config.hyperdrive ?? []
 if (
   w05Config.name !== 'luckread-w05' ||
   w05D1Bindings.length !== 0 ||
-  !w05Hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'c55183e1cc3446409c9c1075832c6615') ||
+  !w05Hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'a0dfc535907942d8ab29375498cb2652') ||
   !w05Hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === '7c8831416c18494faee04b96aa551cb9') ||
   existsSync(resolve(root, 'workers/W05-social/migrations-d1-03'))
 ) {

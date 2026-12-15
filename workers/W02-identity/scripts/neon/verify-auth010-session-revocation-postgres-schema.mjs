@@ -13,6 +13,7 @@ const sessionA = 'session-auth010-a-' + suffix.slice(0, 16)
 const sessionB = 'session-auth010-b-' + suffix.slice(0, 16)
 const actorId = 'user-auth010-' + suffix.slice(0, 16)
 const createdAt = new Date('2026-01-01T00:00:00.000Z')
+const testSuffix = (label) => 'case-' + label + '-' + suffix.slice(0, 16)
 
 const assert = (condition, message) => {
   if (!condition) throw new Error('W02_AUTH010_JOURNAL_PG_ASSERTION_FAILED: ' + message)
@@ -192,45 +193,45 @@ try {
     'session credential/device/network data must never enter the audit payload')
 
   await expectPgCode('invalid event type', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '01').entry, eventType: 'identity.account_state_changed',
+    ...makeEntry(sessionB, testSuffix('01')).entry, eventType: 'identity.account_state_changed',
   }), '23514')
   await expectPgCode('invalid schema version', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '02').entry, schemaVersion: '2.0',
+    ...makeEntry(sessionB, testSuffix('02')).entry, schemaVersion: '2.0',
   }), '23514')
   await expectPgCode('invalid source version', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '03').entry, sourceVersion: 2,
+    ...makeEntry(sessionB, testSuffix('03')).entry, sourceVersion: 2,
   }), '23514')
   await expectPgCode('invalid status', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '04').entry, status: 'RETRYING',
+    ...makeEntry(sessionB, testSuffix('04')).entry, status: 'RETRYING',
   }), '23514')
   await expectPgCode('zero attempt', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '05').entry, attempt: 0,
+    ...makeEntry(sessionB, testSuffix('05')).entry, attempt: 0,
   }), '23514')
   await expectPgCode('overlong last error code', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '06').entry, lastErrorCode: 'x'.repeat(129),
+    ...makeEntry(sessionB, testSuffix('06')).entry, lastErrorCode: 'x'.repeat(129),
   }), '23514')
   await expectPgCode('duplicate event id', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '07').entry, eventId: validA.entry.eventId,
+    ...makeEntry(sessionB, testSuffix('07')).entry, eventId: validA.entry.eventId,
   }), '23505')
   await expectPgCode('duplicate idempotency key', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '08').entry, idempotencyKey: validA.entry.idempotencyKey,
+    ...makeEntry(sessionB, testSuffix('08')).entry, idempotencyKey: validA.entry.idempotencyKey,
   }), '23505')
   await expectPgCode('second event for the same session resource', () => insertEntry({
-    ...makeEntry(sessionA, suffix.slice(0, 30) + '09').entry,
+    ...makeEntry(sessionA, testSuffix('09')).entry,
   }), '23505')
   await expectAnyFailure('malformed JSON payload', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '0a').entry, payload: '{bad-json',
+    ...makeEntry(sessionB, testSuffix('0a')).entry, payload: '{bad-json',
   }))
   await expectPgCode('non-object JSON payload', () => insertEntry({
-    ...makeEntry(sessionB, suffix.slice(0, 30) + '0b').entry, payload: '[]',
+    ...makeEntry(sessionB, testSuffix('0b')).entry, payload: '[]',
   }), '23514')
 
-  const otherResource = makeEntry(sessionB, suffix.slice(0, 30) + '0c')
+  const otherResource = makeEntry(sessionB, testSuffix('0c'))
   await insertEntry(otherResource.entry)
 
   const concurrent = await Promise.allSettled([
-    insertEntry(makeEntry('session-auth010-c-' + suffix.slice(0, 12), suffix.slice(0, 30) + '0d').entry),
-    insertEntry(makeEntry('session-auth010-c-' + suffix.slice(0, 12), suffix.slice(0, 30) + '0e').entry),
+    insertEntry(makeEntry('session-auth010-c-' + suffix.slice(0, 12), testSuffix('0d')).entry),
+    insertEntry(makeEntry('session-auth010-c-' + suffix.slice(0, 12), testSuffix('0e')).entry),
   ])
   const winners = concurrent.filter((result) => result.status === 'fulfilled').length
   const conflicts = concurrent.filter((result) => result.status === 'rejected' && result.reason?.code === '23505').length

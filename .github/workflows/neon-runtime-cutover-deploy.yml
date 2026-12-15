@@ -77,7 +77,7 @@ jobs:
           const domain = (bootstrap.domains || []).find(x => x.domainId === 'D1-02')
           const governance = (bootstrap.domains || []).find(x => x.domainId === 'D1-03')
           if (w05.vars?.PUSH_DELIVERY_ENABLED !== 'false' ||
-              !hyperdrive || hyperdrive.id !== 'c55183e1cc3446409c9c1075832c6615' ||
+              !hyperdrive || hyperdrive.id !== 'a0dfc535907942d8ab29375498cb2652' ||
               !governanceHyperdrive || governanceHyperdrive.id !== '7c8831416c18494faee04b96aa551cb9' ||
               domain?.databaseName !== 'luckreadpro' ||
               domain?.remoteSchemaApplied !== true ||

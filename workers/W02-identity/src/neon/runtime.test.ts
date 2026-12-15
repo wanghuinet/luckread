@@ -51,7 +51,7 @@ describe('W02 production Neon Wrangler config', () => {
     expect(config.d1_databases ?? []).toEqual([])
     expect(config.hyperdrive).toContainEqual({
       binding: 'HYPERDRIVE',
-      id: '0c53a1bb9bc0484bac146e8ae2d3158b',
+      id: 'f30f4ca1127042208ae7108722c1f531',
     })
     expect(config.queues?.producers).toEqual(expect.arrayContaining([
       { binding: 'AUTH013_QUEUE', queue: 'luckread-auth013-account-state' },
