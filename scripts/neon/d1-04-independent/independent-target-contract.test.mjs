@@ -8,7 +8,7 @@ import {
 } from './independent-target-contract.mjs'
 
 const contract = readFinanceTargetContract()
-const host = contract.neon.poolerHost
+const host = contract.neon.directHost
 const url = (suffix = '') =>
   'postgresql://luckread_finance_migrator:test-only@' + host +
   '/luckread_finance?sslmode=require&channel_binding=require' + suffix
@@ -39,7 +39,7 @@ test('fails closed on project, branch, host, migration and authorization drift',
   ]) assert.equal(validateFinanceIndependentTarget(mutated).valid, false)
 })
 
-test('accepts only the independent Finance pooler, exact database, TLS and channel binding', () => {
+test('accepts only the independent Finance direct migration endpoint, exact database, TLS and channel binding', () => {
   const result = validateFinanceIsolatedConnectionString(url(), contract)
   assert.equal(result.valid, true)
   assert.equal(result.parsed.hostname, host)
@@ -48,7 +48,7 @@ test('accepts only the independent Finance pooler, exact database, TLS and chann
 
 test('rejects shared endpoint, wrong database, missing credentials and unsafe TLS', () => {
   assert.equal(validateFinanceIsolatedConnectionString('', contract).valid, false)
-  assert.equal(validateFinanceIsolatedConnectionString(url().replace(host, contract.neon.directHost), contract).valid, false)
+  assert.equal(validateFinanceIsolatedConnectionString(url().replace(host, contract.neon.poolerHost), contract).valid, false)
   assert.equal(validateFinanceIsolatedConnectionString(url().replace('/luckread_finance?', '/luckread?'), contract).valid, false)
   assert.equal(validateFinanceIsolatedConnectionString(url().replace('sslmode=require', 'sslmode=disable'), contract).valid, false)
   assert.equal(validateFinanceIsolatedConnectionString(url().replace('channel_binding=require', 'channel_binding=prefer'), contract).valid, false)
