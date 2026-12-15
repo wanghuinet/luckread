@@ -396,11 +396,15 @@ export async function runD104RemoteApply({
   const context = validateRemoteApplyContext({
     githubActions: env.GITHUB_ACTIONS,
     githubRef: env.GITHUB_REF,
-    confirmation: env.D1_04_REMOTE_APPLY_CONFIRMATION,
+    confirmation: env.D1_04_ISOLATED_REMOTE_APPLY_CONFIRMATION,
   })
   if (!context.valid) fail(context.errors.join('; '))
 
-  const rawConnectionString = env.env.NEON_DATABASE_URL_FINANCE_ISOLATED
+  const targetContract = readFinanceTargetContract()
+  const targetContractResult = validateFinanceIndependentTarget(targetContract)
+  if (!targetContractResult.valid) fail('independent Finance target contract is invalid: ' + targetContractResult.errors.join('; '))
+
+  const rawConnectionString = env.NEON_DATABASE_URL_FINANCE_ISOLATED
   const target = validateRemoteNeonTarget(rawConnectionString)
   if (!target.valid) fail(target.reason)
   const connectionString = enforceVerifiedNeonConnectionString(rawConnectionString)
