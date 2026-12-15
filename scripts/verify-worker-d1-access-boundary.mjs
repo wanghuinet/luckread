@@ -92,7 +92,7 @@ for (const dir of dirs) {
     (config.hyperdrive ?? []).some((entry) =>
       entry.binding === 'HYPERDRIVE_NEON_SOCIAL' && entry.id === 'a0dfc535907942d8ab29375498cb2652') &&
     (config.hyperdrive ?? []).some((entry) =>
-      entry.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && entry.id === '7c8831416c18494faee04b96aa551cb9')
+      entry.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && entry.id === 'c631df6c907b4664ab7863dbb31e5314')
   if (workerId === 'W05' && !w05NeonProduction) {
     throw new Error('W05 production must use both approved Neon Hyperdrive resources and no D1 bindings')
   }
