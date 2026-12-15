@@ -447,10 +447,11 @@ export async function runD104RemoteApply({
     lockOpen = true
     verifyRemoteTlsConnection(lockClient, target.parsed.hostname)
     const identity = await lockClient.query(
-      "SELECT current_database() AS database_name,current_setting('server_version_num')::integer AS version_num",
+      "SELECT current_database() AS database_name,current_user AS database_role,current_setting('server_version_num')::integer AS version_num",
     )
     const major = Math.floor(Number(identity.rows[0]?.version_num) / 10000)
-    if (identity.rows[0]?.database_name !== databaseName || major !== 18) {
+    if (identity.rows[0]?.database_name !== databaseName ||
+        identity.rows[0]?.database_role !== targetContract.neon.schemaMigrationRole || major !== 18) {
       fail('connected database must be the exact D1-04 luckread_finance PostgreSQL 18 target')
     }
     await lockClient.query(
