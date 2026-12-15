@@ -68,6 +68,19 @@ export function validateD103RemoteRunnerReview({
   if (JSON.stringify(omitted) !== JSON.stringify(expectedOmitted)) {
     fail(errors, 'review must keep every unadmitted D1-03 entity excluded from this partial release')
   }
+  const role = scope.runtimeRolePrivileges ?? {}
+  if (role.name !== 'luckread_governance_runtime' || role.loginRequired !== true ||
+      role.superuser !== false || role.createRole !== false || role.createDatabase !== false ||
+      role.replication !== false || role.bypassRls !== false ||
+      role.databaseConnect !== true || role.publicSchemaUsage !== true ||
+      role.publicSchemaCreate !== false || role.publicSchemaOwner !== false ||
+      role.roleMembershipCount !== 0 || role.ownedPublicObjects !== 0 ||
+      role.tablePrivileges?.total !== 28 || role.tablePrivileges?.select !== 28 ||
+      role.tablePrivileges?.insert !== 27 || role.tablePrivileges?.update !== 27 ||
+      role.tablePrivileges?.delete !== 27 || role.tablePrivileges?.migrationLedgerWrite !== false ||
+      role.sequencePrivileges !== 'USAGE_AND_SELECT_ON_ALL_PUBLIC_SEQUENCES') {
+    fail(errors, 'review must pin the exact isolated D1-03 runtime-role privilege contract')
+  }
   const info = review.review ?? {}
   if (info.reviewer !== 'GPT-6' ||
       info.reviewType !== 'SCOPED_REMOTE_CODE_PATH_AUDIT_AND_CURRENT_MAIN_SOURCE_PIN_RECONCILIATION' ||
