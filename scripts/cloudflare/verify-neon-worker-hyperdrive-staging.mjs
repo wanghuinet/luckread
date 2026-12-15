@@ -49,7 +49,8 @@ export const STAGED_WORKERS = Object.freeze([
     script: 'luckread-w07',
     configPath: 'workers/W07-subscription-commerce/wrangler.neon.jsonc',
     binding: 'HYPERDRIVE_FINANCE_DB',
-    hyperdriveId: '3ae15e6dfb5e4b44979eee30e1d5ede4',
+    hyperdriveId: '6c44637938024802baf939471db8edb1',
+    additionalBindings: [{ binding: 'HYPERDRIVE_MEMBERSHIP_DB', hyperdriveId: 'f30f4ca1127042208ae7108722c1f531' }],
     d1Bindings: [],
   },
   {
@@ -93,6 +94,13 @@ export function verifyWorkerConfig(config, expected) {
   assert.equal(matching.length, 1, `${expected.worker} must declare exactly one ${expected.binding} binding`)
   assert.equal(matching[0].id, expected.hyperdriveId, `${expected.worker} Hyperdrive resource target drifted`)
 
+  const additionalHyperdriveBindings = (expected.additionalBindings ?? []).map((item) => {
+    const matches = (config.hyperdrive ?? []).filter((entry) => entry.binding === item.binding)
+    assert.equal(matches.length, 1, `${expected.worker} must declare exactly one ${item.binding} binding`)
+    assert.equal(matches[0].id, item.hyperdriveId, `${expected.worker} ${item.binding} Hyperdrive target drifted`)
+    return { binding: item.binding, hyperdriveId: item.hyperdriveId }
+  })
+
   const vars = config.vars ?? {}
   const configuredDriver = expected.driver ? (vars[expected.driver] ?? 'd1') : undefined
   if (expected.driver) {
@@ -108,6 +116,7 @@ export function verifyWorkerConfig(config, expected) {
     script: config.name,
     binding: expected.binding,
     hyperdriveId: expected.hyperdriveId,
+    ...(additionalHyperdriveBindings.length ? { additionalHyperdriveBindings } : {}),
     ...(expected.driver ? { configuredDriver } : {}),
     d1FallbackBindings: actualD1Bindings,
   }

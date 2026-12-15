@@ -69,8 +69,8 @@ jobs:
           if ((config.d1_databases || []).length !== 0) {
             throw new Error('W07 production Neon config must not declare Cloudflare D1 bindings')
           }
-          if (!h101 || h101.id !== '0c53a1bb9bc0484bac146e8ae2d3158b' ||
-              !h104 || h104.id !== '3ae15e6dfb5e4b44979eee30e1d5ede4') {
+          if (!h101 || h101.id !== 'f30f4ca1127042208ae7108722c1f531' ||
+              !h104 || h104.id !== '6c44637938024802baf939471db8edb1') {
             throw new Error('W07 must use the existing D1-01 and D1-04 Hyperdrive resources')
           }
           if (domain101?.databaseName !== 'luckread' || domain101?.remoteSchemaApplied !== true ||
