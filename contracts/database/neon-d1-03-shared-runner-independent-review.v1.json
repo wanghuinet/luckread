@@ -37,7 +37,7 @@
     "reviewedSourcePins": [
       {
         "path": ".github/workflows/neon-d1-03-reviewed-partial-remote-schema-apply.yml",
-        "gitBlobSha1": "7cf589115b1fc93f107f3b7585e3814aea53a759"
+        "gitBlobSha1": "b2e475aff34db5c4b021f7aa5adba60382a79826"
       },
       {
         "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
