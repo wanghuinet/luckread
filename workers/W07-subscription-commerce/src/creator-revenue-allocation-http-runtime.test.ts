@@ -70,6 +70,7 @@ describe('PAY-007 internal creator revenue allocation HTTP runtime', () => {
     expect(response?.status).toBe(200)
     expect(getStatement).toHaveBeenCalledWith(pool, 'cra_001', 'creator_001')
     expect(runtime.requirePrincipal).toHaveBeenCalledOnce()
+    expect(runtime.requireCreatorLayer).toHaveBeenCalledOnce()
     const body = await response?.json() as { data?: Record<string, unknown> }
     expect(body.data).toMatchObject({ allocationId: 'cra_001', creatorId: 'creator_001', financialStatus: 'NOT_SETTLED' })
   })
