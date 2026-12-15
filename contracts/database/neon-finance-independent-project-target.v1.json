@@ -44,7 +44,12 @@
     "existingDataMustBePreserved": true,
     "remoteDdlExecuted": false,
     "businessDataImport": false,
-    "productionCutoverAuthorized": false
+    "productionCutoverAuthorized": false,
+    "schemaMigrationRoleCreated": true,
+    "schemaMigrationRoleLoginVerified": true,
+    "schemaMigrationRoleLeastPrivilegeVerified": true,
+    "schemaMigrationRolePublicCreateGranted": true,
+    "schemaMigrationRolePasswordStoredOutsideRepository": true
   },
   "releaseGates": {
     "independentRunnerRequired": true,
@@ -54,6 +59,7 @@
     "newSecretName": "NEON_DATABASE_URL_FINANCE_ISOLATED",
     "secretMustNeverBePrinted": true,
     "runtimeBindingsMayChange": false,
-    "oldSharedProjectMustRemainUntouched": true
+    "oldSharedProjectMustRemainUntouched": true,
+    "secretValueMustBeConfiguredDirectlyInGitHubActions": true
   }
 }
