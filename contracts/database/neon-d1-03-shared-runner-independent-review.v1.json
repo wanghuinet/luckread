@@ -49,7 +49,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-remote-runner-review.v1.json",
-        "gitBlobSha1": "b5e83886c563bd46477f991bafcd369263c697dc"
+        "gitBlobSha1": "a0d53204ea3d9872b15edfb6a8fe80f060d1b702"
       },
       {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
@@ -420,6 +420,27 @@
         "scripts/neon/d1-03/assert-remote-apply-release.mjs",
         "scripts/neon/d1-03/assert-remote-apply-release.test.mjs",
         "contracts/database/neon-five-database-current-target-audit.v1.json"
+      ]
+    },
+    "postRunnerRepairPinReconciliation": {
+      "reviewedAtMainCommit": "657f73a506468b9052a7bed403a63a68483c330c",
+      "purpose": "Refresh the independent D1-03 review's exact source pins after PR #2605 aligned the seven-entry partial runner and current Neon target. The original PG18 rehearsal remains historical evidence; this reconciliation does not itself execute remote DDL or authorize production cutover.",
+      "reviewedPaths": [
+        ".github/workflows/neon-d1-03-reviewed-partial-remote-schema-apply.yml",
+        "contracts/database/neon-d1-03-remote-runner-review.v1.json",
+        "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
+        "contracts/transport/d1-03-entity-owner-boundary.v1.json",
+        "docs/09-D1-DOMAIN-MASTER-v1.0.md",
+        "scripts/neon/d1-03/assert-remote-apply-release.mjs",
+        "scripts/neon/d1-03/remote-runner-review.mjs",
+        "scripts/neon/d1-03/remote-schema-runner.mjs",
+        "scripts/neon/shared-domain-schema-runner.mjs",
+        "workers/W10-async/wrangler.jsonc"
+      ],
+      "findings": [
+        "The D1-03 remote runner target is pinned to the currently audited luckread_governance Neon endpoint and PostgreSQL 18 target.",
+        "The seven-entry W06/W09/W10 schema-only manifest remains the admitted partial scope; unadmitted Appeal, PlatformRuntime, ReconciliationOperation, RecoveryOperation, Campaign and GrowthOperation remain excluded.",
+        "The remote release gate remains source-pinned and requires the exact manual workflow confirmation before credentials are read; no runtime binding or Cloudflare deployment is authorized by this evidence update."
       ]
     }
   },
