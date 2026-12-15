@@ -231,7 +231,9 @@
       "exactIntendedSourcePaths": [
         "contracts/database/neon-d1-03-remote-runner-review.v1.json"
       ],
-      "testsAndValidators": "No executable source or test changed. Existing source-pin validators remain authoritative; seven-entry PostgreSQL 18 local rehearsal run 49636408731 passed."
+      "testsAndValidators": "No executable source or test changed. Existing source-pin validators remain authoritative; seven-entry PostgreSQL 18 local rehearsal run 49636408731 passed.",
+      "pullRequest": 2607,
+      "recordedAt": "2026-12-16"
     }
   },
   "verificationEvidence": {
