@@ -160,13 +160,9 @@
     "controlSeedRows": 0
   },
   "remoteApplyBlockers": [
-    "The current luckread_governance Neon target is empty (zero public tables and no migration ledger); this manifest is a schema-only plan, not evidence of remote application.",
-    "The partial seven-entry schema does not complete the D1-03 domain. Appeal, PlatformRuntime, ReconciliationOperation and RecoveryOperation remain excluded pending their owning W06 persistence contracts and migrations.",
+    "Appeal, PlatformRuntime, ReconciliationOperation and RecoveryOperation remain excluded pending their owning W06 persistence contracts and physical migrations.",
     "Campaign and GrowthOperation remain W11 logical-only entities and are not admitted to D1-03 physical schema or runtime bindings.",
-    "The current D1-03 remote runner review is pending. Remote DDL requires a fresh source-pinned review bound to the exact current Neon project, branch, host and Hyperdrive.",
-    "Remote schema application requires an explicit user-triggered workflow_dispatch with the new D1-03 V2 confirmation token. This PR does not authorize or execute remote DDL.",
-    "The runtime role luckread_governance_runtime exists but currently has no table privileges because the current target is empty; the runner must grant and verify least-privilege access after schema creation.",
-    "Full-domain schema completeness and production cutover remain false; no W05/W06 production deployment is authorized by this partial schema plan."
+    "The partial seven-entry schema does not complete the full D1-03 domain; full-domain schema completeness remains false and production cutover is prohibited."
   ],
   "safety": {
     "newWorkers": 0,
@@ -209,5 +205,11 @@
       },
       "sequencePrivileges": "USAGE_AND_SELECT_ON_ALL_PUBLIC_SEQUENCES"
     }
-  }
+  },
+  "remoteApplyControls": [
+    "Remote DDL requires a fresh source-pinned release review bound to the exact current Neon project, branch, host and Hyperdrive identity.",
+    "Remote DDL requires an explicit user-triggered workflow_dispatch from protected main with exact confirmation APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_V2.",
+    "The runner must execute DDL as a separate owner role and grant only the declared least-privilege permissions to luckread_governance_runtime; the migration ledger remains read-only to runtime.",
+    "No business-data import, Cloudflare D1 mutation, Worker binding change or production cutover is part of this schema-only apply."
+  ]
 }
