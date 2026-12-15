@@ -23,7 +23,7 @@ Analytics is the one domain deliberately excluded from the current production cu
 
 ## 2. Runtime ownership and least privilege
 
-- D1-01: W01 Payload, W02 Identity, W08 Creator, and W07 membership use the dedicated Identity Hyperdrive target. The runtime role has DML access to the existing 64 public tables and cannot create schema objects or databases.
+- D1-01: W01 Payload, W02 Identity, W08 Creator, and W07 membership use the dedicated Identity Hyperdrive target. The runtime role has DML access to the 63 application tables; the append-only migration ledger is SELECT-only. Future tables default to SELECT until an approved migration grants required DML. The role cannot create schema objects or databases.
 - D1-02: W03 Content and the D1-02 portion of W05 Social use the dedicated Content Hyperdrive target. The runtime role is separate from the migration/owner role. The remote schema must be applied and postflight-verified before deployment.
 - D1-03: W06/W09/W10 ownership and physical schema definitions must be complete before changing their production bindings. Do not infer missing table fields or ownership.
 - D1-04: W07 uses separate Identity and Finance Hyperdrive targets. The Finance runtime role may perform DML on the 29 W07 application tables; it has SELECT-only access to the append-only migration ledger. It cannot create objects in `public`, create databases, create roles, or act as superuser. Future tables/sequences created by `luckread_finance_migrator` inherit the approved runtime privileges.
