@@ -1834,6 +1834,24 @@
       ]
     },
     {
+      "operationId": "getOwnCreatorAllocationStatement",
+      "method": "GET",
+      "path": "/v1/creator/revenue-allocations/{allocationId}/statement",
+      "openapiPath": "/creator/revenue-allocations/{allocationId}/statement",
+      "domain": "subscription_entitlement_payment",
+      "status": "DISCOVERED",
+      "featureIds": [
+        "PAY-007"
+      ],
+      "schemaRef": "contracts/openapi/v1/openapi.yaml#/paths/~1creator~1revenue-allocations~1{allocationId}~1statement/get",
+      "openapiRef": "contracts/openapi/v1/openapi.yaml#get:/creator/revenue-allocations/{allocationId}/statement",
+      "sourceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/api/api-inventory.v1.json",
+        "contracts/alignment/feature-inventory.v1.json"
+      ]
+    },
+    {
       "operationId": "getMyCreator",
       "method": "GET",
       "path": "/v1/creators/me",
