@@ -33,6 +33,7 @@ test('fails closed on project, branch, host, migration and authorization drift',
     { ...contract, schemaSource: { ...contract.schemaSource, expectedMigrationCount: 6 } },
     { ...contract, releaseGates: { ...contract.releaseGates, runtimeBindingsMayChange: true } },
     { ...contract, preflight: { ...contract.preflight, productionCutoverAuthorized: true } },
+    { ...contract, preflight: { ...contract.preflight, schemaMigrationRoleLeastPrivilegeVerified: false } },
   ]) assert.equal(validateFinanceIndependentTarget(mutated).valid, false)
 })
 
