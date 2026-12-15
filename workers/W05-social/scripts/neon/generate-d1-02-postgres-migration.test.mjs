@@ -38,6 +38,25 @@ test('W05 schema source provenance remains pinned while the production runtime u
   assert.equal(sourceReport.safety.productionCutoverAuthorized, false)
 })
 
+test('generator rejects the superseded shared Content Hyperdrive ID after the dedicated binding cutover', () => {
+  const configPath = inventory.owners.find((item) => item.worker === 'W05').wrangler
+  const original = JSON.parse(readSource(configPath))
+  const staleConfig = {
+    ...original,
+    hyperdrive: original.hyperdrive.map((item) =>
+      item.binding === 'HYPERDRIVE_NEON_SOCIAL'
+        ? { ...item, id: 'c55183e1cc3446409c9c1075832c6615' }
+        : item
+    ),
+  }
+  const readWithStaleConfig = (relativePath) =>
+    relativePath === configPath ? JSON.stringify(staleConfig) : readSource(relativePath)
+  assert.throws(
+    () => buildW05PostgresMigration({ inventory, socialContract, readSource: readWithStaleConfig, template }),
+    /production Wrangler must be D1-free and use both reviewed Neon Hyperdrive bindings/
+  )
+})
+
 test('W05 migration source set is frozen and fully readable', () => {
   const { sourceReport } = buildW05PostgresMigration({ inventory, socialContract, readSource, template })
   assert.equal(sourceReport.sourceMigrations.length, 15)
