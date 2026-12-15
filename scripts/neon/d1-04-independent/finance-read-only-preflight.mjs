@@ -34,7 +34,7 @@ export function getFinanceCredentialDiagnostics(rawUrl, contract = readFinanceTa
     const parsed = new URL(rawUrl)
     result.urlParseable = true
     result.poolerHostMatches = parsed.hostname.toLowerCase() === contract.neon.poolerHost
-    result.databaseMatches = decodeURIComponent(parsed.pathname.replace(/^\\//, '')) === contract.databaseName
+    result.databaseMatches = decodeURIComponent(parsed.pathname.replace(/^\//, '')) === contract.databaseName
     result.usernameMatchesExpected = decodeURIComponent(parsed.username) === contract.neon.schemaMigrationRole
     result.passwordPresent = parsed.password.length > 0
     result.tlsModeValid = parsed.searchParams.getAll('sslmode').length === 1 &&
