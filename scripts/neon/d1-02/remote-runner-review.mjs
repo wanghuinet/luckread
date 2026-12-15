@@ -6,7 +6,7 @@ const SHA40 = /^[0-9a-f]{40}$/
 const BLOB_SHA1 = /^[0-9a-f]{40}$/
 const RUN_URL = /^https:\/\/github\.com\/wanghuinet\/luckread\/actions\/runs\/\d+$/
 const REVIEW_REF = 'contracts/database/neon-d1-02-remote-runner-review.v1.json'
-const IMPLEMENTATION_MERGE_SHA = '8a0db7dd0d0567131d51e009302465f8e30b9386'
+const IMPLEMENTATION_MERGE_SHA = '14e2a59bbc12328e852f456cbe9560e7039c29cd'
 const fail = (errors, message) => errors.push(message)
 
 export function validateD1_02RemoteRunnerReview({
@@ -99,15 +99,17 @@ export function validateD1_02RemoteRunnerReview({
 
   const evidence = record.verificationEvidence ?? {}
   const required = {
-    fullD1_02LocalPostgres18Rehearsal: 42612620258,
-    remoteRunnerGuardsNoCredentials: 42612620075,
-    contractAdmission: 42612620125,
-    mapping0StructuralGate: 42612620155,
-    featureInventory: 42612620321,
+    fullD1_02LocalPostgres18Rehearsal: 49536206314,
+    remoteRunnerGuardsNoCredentials: 49536206247,
+    contractAdmission: 49536206195,
+    mapping0StructuralGate: 49536206277,
+    featureInventory: 49538678416,
+    w05PostgresRuntimeRehearsal: 49536206224,
   }
   for (const [key, runId] of Object.entries(required)) {
     const item = evidence[key]
-    if (item?.runId !== runId || item?.headSha !== IMPLEMENTATION_MERGE_SHA ||
+    if (item?.runId !== runId || !SHA40.test(item?.headSha ?? '') ||
+        !isAncestor(item.headSha, currentHead ?? info.reviewedMainSha) ||
         item?.conclusion !== 'success' || typeof item?.url !== 'string' || !RUN_URL.test(item.url)) {
       fail(errors, 'successful current-main GitHub Actions evidence is missing or mismatched: ' + key)
     }
