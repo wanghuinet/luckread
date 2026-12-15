@@ -1267,6 +1267,21 @@
         "newServiceBinding": false,
         "crossD1Transactions": 0
       }
+    },
+    {
+      "operationId": "getOwnCreatorAllocationStatement",
+      "method": "GET",
+      "publicPath": "/creator/revenue-allocations/{allocationId}/statement",
+      "internalPath": "/internal/creator-revenue-allocations/{allocationId}/statement",
+      "principalRequired": true,
+      "permission": "creator.revenue.read.own",
+      "minimumGlobalLayer": "L3",
+      "cache": "NO_STORE",
+      "trustedServerContext": {
+        "actor": "W02 session principal resolved by W01 and W08 authorizes creator.revenue.read.own for exact allocation and owner",
+        "creator": "W01 resolves verified creator identity; W07 rechecks that creator is a beneficiary in PostgreSQL"
+      },
+      "responseBoundary": "Only the authenticated creator's beneficiary allocation lines and corresponding Ledger association are returned. Other beneficiaries and retained amounts are not exposed. The response is NOT_SETTLED and does not imply payout or financial finality."
     }
   ],
   "trustBoundary": {
