@@ -97,16 +97,32 @@ export function assertD104LedgerRows(manifest, plan, rows) {
   return assertLedgerPrefixRows(manifest, plan, rows)
 }
 
+function postgresIdentifier(name) {
+  if (typeof name !== 'string') fail('PostgreSQL catalog identifier must be a string')
+  let normalized = ''
+  let bytes = 0
+  for (const character of name) {
+    const width = Buffer.byteLength(character, 'utf8')
+    if (bytes + width > 63) break
+    normalized += character
+    bytes += width
+  }
+  return normalized
+}
+
 export function assertD104ExactIndexNames(expectedIndexNames, actualIndexNames) {
   if (!Array.isArray(expectedIndexNames) || !Array.isArray(actualIndexNames)) {
     fail('D1-04 explicit index verification requires two index-name arrays')
   }
-  const expected = [...expectedIndexNames].sort()
+  // PostgreSQL silently truncates identifiers to NAMEDATALEN - 1 bytes (63 UTF-8 bytes).
+  // Compare the manifest's intended names after the same server-side normalization.
+  const expected = expectedIndexNames.map(postgresIdentifier).sort()
   const actual = [...actualIndexNames].sort()
   const missing = expected.filter((name) => !actual.includes(name))
   const unexpected = actual.filter((name) => !expected.includes(name))
-  if (missing.length || unexpected.length || new Set(actual).size !== actual.length) {
-    fail('actual D1-04 explicit index set differs from the reviewed manifest: missing=[' +
+  if (missing.length || unexpected.length ||
+      new Set(actual).size !== actual.length || new Set(expected).size !== expected.length) {
+    fail('actual D1-04 explicit index set differs from the reviewed manifest after PostgreSQL identifier normalization: missing=[' +
       missing.join(',') + '] unexpected=[' + unexpected.join(',') + ']')
   }
   return actual.length
