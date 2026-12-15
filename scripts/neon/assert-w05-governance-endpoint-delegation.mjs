@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 
-export function assertW05GovernanceEndpointDelegation({ contract, currentTargetAudit, authorization, bootstrap }) {
+export function assertW05GovernanceEndpointDelegation({ contract, currentTargetAudit, authorization, bootstrap, requireProvisioned = false }) {
   if (contract?.status !== 'APPROVED_FOR_W05_SCOPED_ENDPOINT_DELEGATION' ||
       contract?.worker !== 'W05' || contract?.primaryOwner !== 'W09' ||
       contract?.domainId !== 'D1-03' || contract?.databaseName !== 'luckread_governance' ||
@@ -19,8 +19,11 @@ export function assertW05GovernanceEndpointDelegation({ contract, currentTargetA
     throw new Error('W05 Governance delegation exceeds the explicitly bounded endpoint-only scope')
   }
   if (contract?.hyperdriveBinding !== 'HYPERDRIVE_NEON_GOVERNANCE' ||
-      contract?.hyperdriveConfigId !== 'c631df6c907b4664ab7863dbb31e5314') {
-    throw new Error('W05 Governance Hyperdrive identity does not match the reviewed target')
+      contract?.runtimeRole !== 'luckread_w05_push_runtime' ||
+      contract?.provisioning?.role?.status !== 'CREATED_AND_VERIFIED' ||
+      contract?.provisioning?.role?.otherPublicTablePrivileges !== false ||
+      contract?.provisioning?.role?.defaultPublicSchemaPrivileges !== false) {
+    throw new Error('W05 dedicated endpoint-only database role is absent or over-privileged')
   }
   const bootstrapDomain = bootstrap?.domains?.find(item => item.domainId === 'D1-03')
   if (!bootstrapDomain || bootstrapDomain.remoteSchemaApplied !== false ||
@@ -49,8 +52,17 @@ export function assertW05GovernanceEndpointDelegation({ contract, currentTargetA
       contract.safety?.PUSH_DELIVERY_ENABLED !== 'false') {
     throw new Error('W05 endpoint delegation safety boundary is not preserved')
   }
+  const hyperdriveReady = contract.status === 'READY_FOR_PRODUCTION_CUTOVER' &&
+    contract.provisioning?.hyperdrive?.created === true &&
+    typeof contract.hyperdriveConfigId === 'string' && contract.hyperdriveConfigId.length > 0 &&
+    currentTargetAudit?.workerHyperdriveBindings?.W05?.governance?.hyperdriveConfigId === contract.hyperdriveConfigId &&
+    currentTargetAudit?.workerHyperdriveBindings?.W05?.governance?.runtimeRole === contract.runtimeRole
+  if (requireProvisioned && !hyperdriveReady) {
+    throw new Error('W05 production cutover is blocked until the dedicated endpoint-only Governance Hyperdrive is provisioned and verified')
+  }
   return { worker:'W05', delegatedOwner:'W09', table:'notification_push_endpoints',
-    allowedOperations:['SELECT','UPDATE'], fullD1_03DomainCutover:false, externalPushSending:false }
+    runtimeRole:contract.runtimeRole, allowedOperations:['SELECT','UPDATE'],
+    fullD1_03DomainCutover:false, externalPushSending:false, deploymentReady:hyperdriveReady }
 }
 
 function main() {
@@ -58,7 +70,7 @@ function main() {
   const currentTargetAudit = JSON.parse(fs.readFileSync('contracts/database/neon-five-database-current-target-audit.v1.json', 'utf8'))
   const authorization = JSON.parse(fs.readFileSync('contracts/database/neon-production-cutover-authorization.v1.json', 'utf8'))
   const bootstrap = JSON.parse(fs.readFileSync('contracts/database/neon-five-domain-schema-bootstrap.v1.json', 'utf8'))
-  const result = assertW05GovernanceEndpointDelegation({ contract, currentTargetAudit, authorization, bootstrap })
+  const result = assertW05GovernanceEndpointDelegation({ contract, currentTargetAudit, authorization, bootstrap, requireProvisioned: process.argv.includes('--require-provisioned') })
   process.stdout.write(JSON.stringify({ w05GovernanceDelegation:'PASS', ...result }) + String.fromCharCode(10))
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) main()
