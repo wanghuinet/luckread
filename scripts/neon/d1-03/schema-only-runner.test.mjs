@@ -11,7 +11,7 @@ import { parseCommandLine as parseDomainExecutorCommandLine } from './remote-sch
 import { parseCommandLine } from './schema-only-runner.mjs'
 import { assertD103RemoteApplyReady } from './assert-remote-apply-release.mjs'
 
-const host = 'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech'
+const host = 'ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech'
 const rawUrl = (tail = '') =>
   'postgresql://neondb_owner:local-test-only@' + host +
   '/luckread_governance?sslmode=require&channel_binding=require' + tail
@@ -40,17 +40,17 @@ test('D1-03 remote apply requires GitHub Actions, exact main ref and exact parti
   assert.deepEqual(validateD103RemoteApplyContext({
     githubActions: 'true',
     githubRef: 'refs/heads/main',
-    confirmation: 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL',
+    confirmation: 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_V2',
   }), { valid: true, errors: [] })
   assert.equal(validateD103RemoteApplyContext({
     githubActions: 'false',
     githubRef: 'refs/heads/main',
-    confirmation: 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL',
+    confirmation: 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_V2',
   }).valid, false)
   assert.equal(validateD103RemoteApplyContext({
     githubActions: 'true',
     githubRef: 'refs/heads/feature',
-    confirmation: 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL',
+    confirmation: 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_V2',
   }).valid, false)
   assert.equal(validateD103RemoteApplyContext({
     githubActions: 'true',
@@ -92,9 +92,9 @@ test('general shared executor remains local-only for every domain', () => {
   })
 })
 
-test('D1-03 remote release stays blocked because the expanded four-entry candidate is outside the previously reviewed three-entry partial scope', () => {
+test('D1-03 remote release stays blocked while the current-target review and explicit authorization are pending', () => {
   assert.throws(
     () => assertD103RemoteApplyReady({ currentHead: process.env.GITHUB_SHA || undefined }),
-    /manifest\/release record do not bind the exact three-entry partial schema scope/,
+    /source-pinned D1-03 release review is invalid/,
   )
 })
