@@ -42,7 +42,7 @@ export function validateD1_02ReleaseState({ manifest: manifestValue, ledgerContr
 }
 
 export function validateD1_02BlockedReleaseState({ manifest: manifestValue = manifest } = {}) {
-  return manifestValue?.status === 'CORRECTIVE_MIGRATION_LOCAL_READY_RELEASE_REVIEW_PENDING' &&
+  return manifestValue?.status === 'W05_MESSAGING_INCREMENTAL_MIGRATIONS_LOCAL_REHEARSAL_PENDING' &&
     manifestValue?.domainId === 'D1-02' &&
     manifestValue?.databaseName === 'luckreadpro' &&
     manifestValue?.remoteApplyReady === false &&
@@ -51,8 +51,8 @@ export function validateD1_02BlockedReleaseState({ manifest: manifestValue = man
     manifestValue?.execution?.runnerStatus === 'IMPLEMENTED_LOCAL_ONLY_RELEASE_REVIEW_PENDING' &&
     manifestValue?.execution?.remoteApplyReady === false &&
     manifestValue?.execution?.reviewEvidenceRef === null &&
-    manifestValue?.expected?.migrationLedgerRows === 4 &&
-    manifestValue?.entries?.length === 4 &&
+    manifestValue?.expected?.migrationLedgerRows === 12 &&
+    manifestValue?.entries?.length === 12 &&
     manifestValue?.entries?.[2]?.migrationId === 'd1-02-w03-content-snowflake-timestamp-bigint-v1' &&
     manifestValue?.entries?.[2]?.ownerWorker === 'W03' &&
     manifestValue?.entries?.[2]?.kind === 'POSTGRESQL_SQL' &&
@@ -60,7 +60,8 @@ export function validateD1_02BlockedReleaseState({ manifest: manifestValue = man
     manifestValue?.entries?.[3]?.migrationId === 'd1-02-w03-content-quote-post-relationship-v1' &&
     manifestValue?.entries?.[3]?.ownerWorker === 'W03' &&
     manifestValue?.entries?.[3]?.kind === 'POSTGRESQL_SQL' &&
-    manifestValue?.entries?.[3]?.expectedTableCount === 0
+    manifestValue?.entries?.[3]?.expectedTableCount === 0 &&
+    manifestValue?.entries?.slice(4).every((entry, index) => entry.ownerWorker === 'W05' && entry.order === index + 5 && entry.kind === 'POSTGRESQL_SQL' && entry.expectedForeignKeyCount === [2,2,0,0,0,1,0,0][index])
 }
 
 export function assertD1_02RemoteApplyReady({ root: repositoryRoot = root, currentHead } = {}) {

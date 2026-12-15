@@ -10,7 +10,7 @@ const requireFromW02 = createRequire(resolve(repositoryRoot, 'workers/W02-identi
 const manifestPath = 'contracts/database/neon-d1-02-migration-manifest.v1.json'
 const ledgerSqlPath = 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
 const ledgerTable = 'neon_schema_migration_ledger'
-const runnerVersion = 'd1-02-schema-runner/1.1.0'
+const runnerVersion = 'd1-02-schema-runner/1.2.0'
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/
 const fail = (message) => { throw new Error('D1-02 schema-only runner: ' + message) }
 const readJson = (file) => JSON.parse(readFileSync(resolve(repositoryRoot, file), 'utf8'))
@@ -139,53 +139,133 @@ export function validateManifestShape(manifest) {
   }
   const entries = manifest?.entries
   const expected = [
-    {
-      migrationId: 'd1-02-w03-content-schema-v1',
-      order: 1,
-      ownerWorker: 'W03',
-      kind: 'GENERATED_POSTGRESQL_SQL',
-      artifactPaths: ['workers/W03-content/src/neon-postgres-migrations/0001_w03_d1_02_content_schema.sql'],
-      dependsOn: [],
-    },
-    {
-      migrationId: 'd1-02-w05-social-schema-v1',
-      order: 2,
-      ownerWorker: 'W05',
-      kind: 'GENERATED_POSTGRESQL_SQL',
-      artifactPaths: ['workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql'],
-      dependsOn: ['d1-02-w03-content-schema-v1'],
-    },
-    {
-      migrationId: 'd1-02-w03-content-snowflake-timestamp-bigint-v1',
-      order: 3,
-      ownerWorker: 'W03',
-      kind: 'POSTGRESQL_SQL',
-      artifactPaths: ['workers/W03-content/src/neon-postgres-migrations/0002_w03_d1_02_content_snowflake_timestamp_bigint.sql'],
-      dependsOn: ['d1-02-w03-content-schema-v1', 'd1-02-w05-social-schema-v1'],
-      expectedTableCount: 0,
-    },
-    {
-      migrationId: 'd1-02-w03-content-quote-post-relationship-v1',
-      order: 4,
-      ownerWorker: 'W03',
-      kind: 'POSTGRESQL_SQL',
-      artifactPaths: ['workers/W03-content/src/neon-postgres-migrations/0003_w03_content_quote_post_relationship.sql'],
-      dependsOn: ['d1-02-w03-content-snowflake-timestamp-bigint-v1'],
-      expectedTableCount: 0,
-    },
+  {
+    migrationId: "d1-02-w03-content-schema-v1",
+    order: 1,
+    ownerWorker: "W03",
+    kind: "GENERATED_POSTGRESQL_SQL",
+    artifactPaths: ["workers/W03-content/src/neon-postgres-migrations/0001_w03_d1_02_content_schema.sql"],
+    dependsOn: [],
+  },
+  {
+    migrationId: "d1-02-w05-social-schema-v1",
+    order: 2,
+    ownerWorker: "W05",
+    kind: "GENERATED_POSTGRESQL_SQL",
+    artifactPaths: ["workers/W05-social/src/neon-postgres-migrations/0001_w05_d1_02_social_schema.sql"],
+    dependsOn: ["d1-02-w03-content-schema-v1"],
+  },
+  {
+    migrationId: "d1-02-w03-content-snowflake-timestamp-bigint-v1",
+    order: 3,
+    ownerWorker: "W03",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W03-content/src/neon-postgres-migrations/0002_w03_d1_02_content_snowflake_timestamp_bigint.sql"],
+    dependsOn: ["d1-02-w03-content-schema-v1","d1-02-w05-social-schema-v1"],
+    expectedTableCount: 0,
+  },
+  {
+    migrationId: "d1-02-w03-content-quote-post-relationship-v1",
+    order: 4,
+    ownerWorker: "W03",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W03-content/src/neon-postgres-migrations/0003_w03_content_quote_post_relationship.sql"],
+    dependsOn: ["d1-02-w03-content-snowflake-timestamp-bigint-v1"],
+    expectedTableCount: 0,
+  },
+  {
+    migrationId: "d1-02-w05-messaging-core-v1",
+    order: 5,
+    ownerWorker: "W05",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W05-social/src/neon-postgres-migrations/0002_w05_messaging_core.sql"],
+    dependsOn: ["d1-02-w03-content-quote-post-relationship-v1"],
+    expectedTableCount: 3,
+    expectedForeignKeyCount: 2,
+  },
+  {
+    migrationId: "d1-02-w05-messaging-message-requests-v1",
+    order: 6,
+    ownerWorker: "W05",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W05-social/src/neon-postgres-migrations/0003_w05_message_requests.sql"],
+    dependsOn: ["d1-02-w05-messaging-core-v1"],
+    expectedTableCount: 2,
+    expectedForeignKeyCount: 2,
+  },
+  {
+    migrationId: "d1-02-w05-messaging-attachments-v1",
+    order: 7,
+    ownerWorker: "W05",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W05-social/src/neon-postgres-migrations/0004_w05_messaging_attachments.sql"],
+    dependsOn: ["d1-02-w05-messaging-message-requests-v1"],
+    expectedTableCount: 0,
+    expectedForeignKeyCount: 0,
+  },
+  {
+    migrationId: "d1-02-w05-messaging-lifecycle-v1",
+    order: 8,
+    ownerWorker: "W05",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W05-social/src/neon-postgres-migrations/0005_w05_messaging_lifecycle.sql"],
+    dependsOn: ["d1-02-w05-messaging-attachments-v1"],
+    expectedTableCount: 0,
+    expectedForeignKeyCount: 0,
+  },
+  {
+    migrationId: "d1-02-w05-messaging-groups-v1",
+    order: 9,
+    ownerWorker: "W05",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W05-social/src/neon-postgres-migrations/0006_w05_messaging_groups.sql"],
+    dependsOn: ["d1-02-w05-messaging-lifecycle-v1"],
+    expectedTableCount: 0,
+    expectedForeignKeyCount: 0,
+  },
+  {
+    migrationId: "d1-02-w05-messaging-transactional-outbox-v1",
+    order: 10,
+    ownerWorker: "W05",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W05-social/src/neon-postgres-migrations/0007_w05_messaging_transactional_outbox.sql"],
+    dependsOn: ["d1-02-w05-messaging-groups-v1"],
+    expectedTableCount: 1,
+    expectedForeignKeyCount: 1,
+  },
+  {
+    migrationId: "d1-02-w05-messaging-group-outbox-v1",
+    order: 11,
+    ownerWorker: "W05",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W05-social/src/neon-postgres-migrations/0008_w05_messaging_group_outbox.sql"],
+    dependsOn: ["d1-02-w05-messaging-transactional-outbox-v1"],
+    expectedTableCount: 0,
+    expectedForeignKeyCount: 0,
+  },
+  {
+    migrationId: "d1-02-w05-messaging-membership-fencing-v1",
+    order: 12,
+    ownerWorker: "W05",
+    kind: "POSTGRESQL_SQL",
+    artifactPaths: ["workers/W05-social/src/neon-postgres-migrations/0009_w05_messaging_membership_fencing.sql"],
+    dependsOn: ["d1-02-w05-messaging-group-outbox-v1"],
+    expectedTableCount: 0,
+    expectedForeignKeyCount: 0,
+  }
   ]
   if (!Array.isArray(entries) || canonicalJson(entries) !== canonicalJson(expected)) {
     errors.push('manifest entries must contain only W03 first and W05 second with exact committed PostgreSQL artifacts')
   }
-  if (manifest?.expected?.tables !== 28 ||
-      manifest?.expected?.explicitIndexes !== 63 ||
-      manifest?.expected?.triggers !== 9 ||
-      manifest?.expected?.triggerFunctions !== 10 ||
+  if (manifest?.expected?.tables !== 34 ||
+      manifest?.expected?.explicitIndexes !== 75 ||
+      manifest?.expected?.triggers !== 13 ||
+      manifest?.expected?.triggerFunctions !== 14 ||
       manifest?.expected?.businessRows !== 0 ||
       manifest?.expected?.snowflakeAllocatorRows !== 1 ||
-      manifest?.expected?.foreignKeys !== 0 ||
+      manifest?.expected?.foreignKeys !== 5 ||
       manifest?.expected?.d1_03EndpointTable !== false ||
-      manifest?.expected?.migrationLedgerRows !== 4) {
+      manifest?.expected?.migrationLedgerRows !== 12) {
     errors.push('manifest object inventory or empty-data invariants do not match the approved D1-02 contract')
   }
   if (errors.length) return { valid: false, errors }
@@ -214,13 +294,20 @@ export function buildArtifactChecksums(manifest, readArtifact) {
       const sql = content.toString('utf8')
       if (!sql.trim()) fail('artifact is empty: ' + relativePath)
       tableNames.push(...[...sql.matchAll(/^CREATE TABLE ([a-z_][a-z0-9_]*)/gim)].map((match) => match[1]))
-      if (!/^-- GENERATED FILE\./m.test(sql) ||
-          !/^BEGIN;\s*$/m.test(sql) || !/^COMMIT;\s*$/m.test(sql)) {
-        fail('artifact must be a committed PostgreSQL-native generated SQL file: ' + relativePath)
+      if (!/^BEGIN;\s*$/m.test(sql) || !/^COMMIT;\s*$/m.test(sql)) {
+        fail('artifact must be a transaction-wrapped PostgreSQL-native SQL file: ' + relativePath)
       }
-      const uncommented = sql.replace(/^--.*$/gm, '')
-      if (/\bFOREIGN\s+KEY\b|\bREFERENCES\s+[a-z_]/i.test(uncommented)) {
-        fail('cross-domain or owner foreign keys are forbidden: ' + relativePath)
+      if (entry.kind === 'GENERATED_POSTGRESQL_SQL' && !/^-- GENERATED FILE\./m.test(sql)) {
+        fail('bootstrap artifact must retain its generated-file provenance header: ' + relativePath)
+      }
+      const uncommented = sql.replace(/^--.*$/gm, '').replace(/'(?:''|[^'])*'/g, "''")
+      const references = [...uncommented.matchAll(/\bREFERENCES\s+(?:public\.)?([a-z_][a-z0-9_]*)/gi)].map((match) => match[1])
+      const approvedMessagingTables = new Set(['social_conversations','social_conversation_memberships','social_messages','social_message_requests','social_message_request_audit','social_messaging_outbox'])
+      if (references.length && (entry.ownerWorker !== 'W05' || !entry.migrationId.startsWith('d1-02-w05-messaging-') || references.some((name) => !approvedMessagingTables.has(name)))) {
+        fail('foreign keys are allowed only between explicitly approved W05 messaging tables: ' + relativePath)
+      }
+      if (references.length !== (entry.expectedForeignKeyCount ?? 0)) {
+        fail('foreign-key count differs from the exact migration entry contract: ' + entry.migrationId)
       }
       if (/\b(?:PRAGMA|AUTOINCREMENT|strftime|julianday|GLOB|json_valid|json_extract|json_object|randomblob)\b|\bINSERT\s+OR\s+IGNORE\b/i.test(uncommented)) {
         fail('SQLite-only syntax is forbidden in PostgreSQL artifacts: ' + relativePath)
@@ -397,7 +484,10 @@ async function verifyOwnerTableState(client, appliedEntries, checksums) {
       fail('W03 Snowflake last_timestamp_ms must be PostgreSQL BIGINT for Unix millisecond values')
     }
   }
-  return { tableCount: expected.length - 1, businessTableCount: businessTables.length }
+  const expectedForeignKeys = appliedEntries.reduce((sum, entry) => sum + (entry.expectedForeignKeyCount ?? 0), 0)
+  const actualForeignKeys = await client.query("SELECT count(*)::integer AS count FROM pg_catalog.pg_constraint c JOIN pg_catalog.pg_class t ON t.oid=c.conrelid JOIN pg_catalog.pg_namespace n ON n.oid=t.relnamespace WHERE n.nspname='public' AND c.contype='f'")
+  if (Number(actualForeignKeys.rows[0].count) !== expectedForeignKeys) fail('public foreign-key count differs from the exact applied D1-02 migration prefix')
+  return { tableCount: expected.length - 1, businessTableCount: businessTables.length, foreignKeyCount: expectedForeignKeys }
 }
 
 async function insertLedgerRow(client, entry, checksum, sourceCommitSha, executionId) {

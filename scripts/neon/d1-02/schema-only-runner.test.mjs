@@ -25,7 +25,7 @@ test('local target guard accepts only the disposable D1-02 PostgreSQL 18 databas
   assert.equal(validateLocalTarget('https://example.com').valid, false)
 })
 
-test('D1-02 manifest is a frozen ordered W03/W05/W03/W03 forward-only schema plan', () => {
+test('D1-02 manifest is a frozen ordered W03/W05/W03/W03 baseline followed by eight append-only W05 messaging migrations', () => {
   assert.equal(validateManifestShape(manifest).valid, true)
   const altered = structuredClone(manifest)
   altered.entries.reverse()
@@ -40,12 +40,12 @@ test('D1-02 manifest is a frozen ordered W03/W05/W03/W03 forward-only schema pla
 
 test('artifact checksums cover exact W03, W05 and zero-table W03 corrective SQL bytes', () => {
   const checksums = buildArtifactChecksums(manifest, readArtifact)
-  assert.equal(checksums.length, 4)
-  assert.deepEqual(checksums.map((entry) => entry.ownerWorker), ['W03', 'W05', 'W03', 'W03'])
-  assert.deepEqual(checksums.map((entry) => entry.order), [1, 2, 3, 4])
+  assert.equal(checksums.length, 12)
+  assert.deepEqual(checksums.map((entry) => entry.ownerWorker), ['W03', 'W05', 'W03', 'W03', ...Array(8).fill('W05')])
+  assert.deepEqual(checksums.map((entry) => entry.order), Array.from({ length: 12 }, (_, index) => index + 1))
   assert.equal(checksums.every((entry) => /^[0-9a-f]{64}$/.test(entry.artifactSha256)), true)
   assert.equal(checksums.every((entry) => /^[0-9a-f]{64}$/.test(entry.manifestEntrySha256)), true)
-  assert.deepEqual(checksums.map((entry) => entry.tableNames.length), [9, 19, 0, 0])
+  assert.deepEqual(checksums.map((entry) => entry.tableNames.length), [9, 19, 0, 0, 3, 2, 0, 0, 0, 1, 0, 0])
 })
 
 test('manifest checksum canonicalization ignores object property insertion order but preserves array order', () => {
@@ -84,4 +84,14 @@ test('D1-02 remote execution requires GitHub Actions, main and the exact confirm
   assert.equal(validateRemoteApplyContext({ ...safe, githubRef: 'refs/heads/feature' }).valid, false)
   assert.equal(validateRemoteApplyContext({ ...safe, confirmation: 'APPLY_D1_02' }).valid, false)
   assert.equal(validateRemoteApplyContext({}).valid, false)
+})
+
+test('W05 messaging migrations reject foreign keys outside the approved messaging tables', () => {
+  assert.throws(() => buildArtifactChecksums(manifest, (file) => {
+    const sql = readArtifact(file).toString('utf8')
+    if (file.endsWith('0002_w05_messaging_core.sql')) {
+      return Buffer.from(sql.replace('REFERENCES social_conversations(conversation_id)', 'REFERENCES contents(id)'))
+    }
+    return Buffer.from(sql)
+  }), /foreign keys are allowed only between explicitly approved W05 messaging tables/)
 })
