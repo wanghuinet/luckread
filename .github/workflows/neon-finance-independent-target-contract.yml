@@ -77,8 +77,11 @@ jobs:
           node --check scripts/neon/shared-domain-schema-runner.mjs
           node --check scripts/neon/d1-04/schema-only-runner.mjs
           node --check scripts/neon/d1-04/schema-only-runner.test.mjs
+          node --check scripts/neon/d1-04-independent/independent-finance-schema-runner.mjs
+          node --check scripts/neon/d1-04-independent/independent-finance-schema-runner.test.mjs
           node --test \
             scripts/neon/d1-04/schema-only-runner.test.mjs \
+            scripts/neon/d1-04-independent/independent-finance-schema-runner.test.mjs \
             scripts/neon/shared-domain-schema-runner.test.mjs
       - name: Rehearse all twelve Finance migrations on disposable PostgreSQL 18
         env:
