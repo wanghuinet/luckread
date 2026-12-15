@@ -60,6 +60,10 @@ export function validateFinanceIndependentTarget(contract) {
       gates.explicitWorkflowDispatchRequired !== true ||
       gates.newSecretName !== 'NEON_DATABASE_URL_FINANCE_ISOLATED' ||
       gates.secretValueMustBeConfiguredDirectlyInGitHubActions !== true ||
+      gates.manualApplyWorkflow !== '.github/workflows/neon-finance-independent-schema-apply.yml' ||
+      gates.requiredConfirmation !== 'APPLY_REVIEWED_SCHEMA_D1_04_FINANCE_ISOLATED' ||
+      gates.githubEnvironment !== 'neon-finance-schema-apply' ||
+      gates.remoteApplyRequiresUserDispatch !== true ||
       gates.runtimeBindingsMayChange !== false ||
       gates.oldSharedProjectMustRemainUntouched !== true) {
     errors.push('independent Finance release gates are incomplete or weakened')
