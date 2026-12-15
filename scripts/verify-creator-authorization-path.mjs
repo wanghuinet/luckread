@@ -42,7 +42,7 @@ if (!(w01Config.services ?? []).some((x) => x.binding === 'W08_CREATOR' && x.ser
 if (w08Config.name !== 'luckread-w08-creator') failures.push('W08 worker name mismatch')
 if ((w08Config.d1_databases ?? []).length !== 0) failures.push('W08 production must not bind Cloudflare D1')
 if (w08Config.vars?.W08_DATABASE_DRIVER !== 'neon') failures.push('W08 production must select Neon')
-if (!(w08Config.hyperdrive ?? []).some((x) => x.binding === 'HYPERDRIVE' && x.id === '0c53a1bb9bc0484bac146e8ae2d3158b')) failures.push('W08 must use the existing D1-01 Neon Hyperdrive')
+if (!(w08Config.hyperdrive ?? []).some((x) => x.binding === 'HYPERDRIVE' && x.id === 'f30f4ca1127042208ae7108722c1f531')) failures.push('W08 must use the existing D1-01 Neon Hyperdrive')
 if ((w08Config.services ?? []).some((x) => x.binding === 'W01' || x.service === 'luckread-w01-payload')) failures.push('W08 must not bind back to W01')
 if (publicBinding.callee.logicalWorker !== 'W08' || publicBinding.transport.binding !== 'W08_CREATOR') failures.push('W01-W08 contract target mismatch')
 if (grantBinding.caller.logicalWorker !== 'W08' || grantBinding.callee.logicalWorker !== 'W02') failures.push('W08-W02 contract target mismatch')
