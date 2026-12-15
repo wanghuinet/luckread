@@ -37,7 +37,7 @@
     "reviewedSourcePins": [
       {
         "path": ".github/workflows/neon-d1-03-reviewed-partial-remote-schema-apply.yml",
-        "gitBlobSha1": "2244ff1e0c3685c70f3637d097b892f7b667b22a"
+        "gitBlobSha1": "d99f860a6a95c687087a4acdab092bca64fb6513"
       },
       {
         "path": ".github/workflows/neon-d1-03-w06-moderation-postgres-rehearsal.yml",
@@ -49,7 +49,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "d6059e4bef75c1c8a563911b2091cebc3a4abae3"
+        "gitBlobSha1": "267c01655997826a486287e953d6a86c5e172fed"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-jurisdiction-policy-review-schema.v1.json",
@@ -117,15 +117,15 @@
       },
       {
         "path": "scripts/neon/d1-03/assert-remote-apply-release.mjs",
-        "gitBlobSha1": "8b8b466ceb709eb3a6f452949e2505d500c5926a"
+        "gitBlobSha1": "4d9befe03aebb2d64b22857547b3498c433e2879"
       },
       {
         "path": "scripts/neon/d1-03/remote-runner-review.mjs",
-        "gitBlobSha1": "3a6133b2ecb3078e773d80c575357a5eaca4fae0"
+        "gitBlobSha1": "c601a3d03399746ddb1778fb244e10372a941f71"
       },
       {
         "path": "scripts/neon/d1-03/remote-schema-runner.mjs",
-        "gitBlobSha1": "a165de2569b569a1a4331aefe9d205e1f36c16af"
+        "gitBlobSha1": "1b4fcbc6cee91fe916cb4edf011ee7aac2122683"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
