@@ -99,7 +99,7 @@ jobs:
           if (config.vars?.PAYLOAD_DATABASE_DRIVER !== 'neon') throw new Error('W01 production runtime must select Neon')
           if ((config.d1_databases || []).length !== 0) throw new Error('W01 production config must not declare Cloudflare D1 bindings')
           const hyperdrive = (config.hyperdrive || []).find((item) => item.binding === 'HYPERDRIVE')
-          if (!hyperdrive || hyperdrive.id !== '0c53a1bb9bc0484bac146e8ae2d3158b') {
+          if (!hyperdrive || hyperdrive.id !== 'f30f4ca1127042208ae7108722c1f531') {
             throw new Error('W01 must bind the verified D1-01 Neon Hyperdrive resource')
           }
           console.log('W01_PRODUCTION_DATABASE=NEON_D1_01; PRODUCTION_D1_BINDINGS=NONE; HYPERDRIVE=VERIFIED')
