@@ -212,5 +212,25 @@
       }
     }
   },
-  "evidenceSourceMainSha": "e4c320f07fcb4acd57b40838d83b90ca7f371bd9"
+  "evidenceSourceMainSha": "e4c320f07fcb4acd57b40838d83b90ca7f371bd9",
+  "w05GovernanceEndpointRole": {
+    "roleName": "luckread_w05_push_runtime",
+    "projectId": "green-breeze-99154276",
+    "branchId": "br-holy-base-bik2d9ym",
+    "databaseName": "luckread_governance",
+    "status": "CREATED_AND_VERIFIED",
+    "privileges": [
+      {
+        "table": "notification_push_endpoints",
+        "select": true,
+        "update": true,
+        "insert": false,
+        "delete": false
+      }
+    ],
+    "otherPublicTablePrivileges": false,
+    "defaultPublicSchemaPrivileges": false,
+    "connectionVerified": true,
+    "observedOn": "2026-12-16"
+  }
 }
