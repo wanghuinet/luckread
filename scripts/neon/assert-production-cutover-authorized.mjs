@@ -46,7 +46,8 @@ export function assertProductionCutoverAuthorized({ bootstrap, evidence, authori
       currentTarget.runtimeRoleCanLogin !== true ||
       currentTarget.runtimeRoleConnectionCheck !== 'PASS' ||
       typeof currentTarget.runtimeRole !== 'string' || currentTarget.runtimeRole.length === 0 ||
-      typeof currentTarget.hyperdriveConfigId !== 'string' || currentTarget.hyperdriveConfigId.length === 0
+      typeof currentTarget.hyperdriveConfigId !== 'string' || currentTarget.hyperdriveConfigId.length === 0 ||
+      typeof currentTarget.neonHost !== 'string' || currentTarget.neonHost.length === 0
     ) {
       throw new Error(domainId + ': current Neon target schema, migration ledger, runtime role or Hyperdrive identity is not verified')
     }
