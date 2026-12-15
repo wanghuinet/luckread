@@ -1,4 +1,5 @@
 name: Neon Finance Independent Target Contract
+# This workflow validates the independent Finance target and credential-free PostgreSQL 18 rehearsal only.
 
 on:
   pull_request:
