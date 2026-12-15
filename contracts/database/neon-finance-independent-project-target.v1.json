@@ -60,6 +60,10 @@
     "secretMustNeverBePrinted": true,
     "runtimeBindingsMayChange": false,
     "oldSharedProjectMustRemainUntouched": true,
-    "secretValueMustBeConfiguredDirectlyInGitHubActions": true
+    "secretValueMustBeConfiguredDirectlyInGitHubActions": true,
+    "manualApplyWorkflow": ".github/workflows/neon-finance-independent-schema-apply.yml",
+    "requiredConfirmation": "APPLY_REVIEWED_SCHEMA_D1_04_FINANCE_ISOLATED",
+    "githubEnvironment": "neon-finance-schema-apply",
+    "remoteApplyRequiresUserDispatch": true
   }
 }
