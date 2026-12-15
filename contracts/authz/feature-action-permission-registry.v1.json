@@ -343,23 +343,6 @@
         "workers/W01-payload/src/commerce/w07-commerce-client.ts",
         "workers/W07-subscription-commerce/src/wallet-read-http-runtime.ts"
       ]
-    },
-    {
-      "featureId": "PAY-007",
-      "domainId": "D1-04",
-      "actionId": "getOwnCreatorAllocationStatement",
-      "permissionIds": [
-        "creator.revenue.read.own"
-      ],
-      "scope": "authenticated_creator_own_allocation",
-      "status": "MAPPED",
-      "evidenceRefs": [
-        "contracts/authz/permissions.json",
-        "contracts/openapi/v1/operation-policy.json",
-        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
-        "workers/W01-payload/src/app/api/v1/creator/revenue-allocations/[allocationId]/statement/route.ts",
-        "workers/W07-subscription-commerce/src/creator-revenue-settlement-reconciliation-postgres.ts"
-      ]
     }
   ]
 }

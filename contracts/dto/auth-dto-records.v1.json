@@ -217,15 +217,6 @@
       "schemaRef": "#/paths/~1wallets/get/responses/200/content/application~1json/schema",
       "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
       "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
-    },
-    {
-      "dtoId": "DTO-PAY-007-CREATOR-ALLOCATION-STATEMENT-RESPONSE",
-      "kind": "response",
-      "featureId": "PAY-007",
-      "operationId": "getOwnCreatorAllocationStatement",
-      "schemaRef": "#/paths/~1creator~1revenue-allocations~1{allocationId}~1statement/get/responses/200/content/application~1json/schema",
-      "fieldAuthority": "OPENAPI_RESPONSE_SCHEMA",
-      "runtimeStatus": "IMPLEMENTED_PENDING_EVIDENCE"
     }
   ],
   "noBodyOperations": [
