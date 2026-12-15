@@ -153,9 +153,9 @@ jobs:
           if ((w06.d1_databases || []).length !== 0 || w06.vars?.W06_MODERATION_DATABASE_DRIVER !== undefined) throw new Error('W06 production must be Neon-only with no legacy driver switch');
           if (!hyperdrive || hyperdrive.id !== 'c631df6c907b4664ab7863dbb31e5314') throw new Error('W06 D1-03 Hyperdrive binding mismatch');
           if ((w03.d1_databases || []).length !== 0 || w03.vars?.W03_CONTENT_READ_DRIVER !== 'neon' ||
-              !w03.hyperdrive?.some(x => x.binding === 'HYPERDRIVE_CONTENT_PG' && x.id === 'c55183e1cc3446409c9c1075832c6615')) {
-            throw new Error('W03 content production must use Neon with no D1 bindings');
+              !w03.hyperdrive?.some(x => x.binding === 'HYPERDRIVE_CONTENT_PG' && x.id === 'a0dfc535907942d8ab29375498cb2652')) {
+            throw new Error('W03 content production must use the current dedicated Content Hyperdrive with no D1 bindings');
           }
           if (!w03D1Source) throw new Error('W03 historical D1-02 schema source identity mismatch');
-          console.log('MODERATION_TOPOLOGY=PASS; W03_W06_PRODUCTION_D1_BINDINGS=NONE');
+          console.log('MODERATION_TOPOLOGY=PASS; W03_NEON_CONFIG_D1_BINDINGS=NONE; W06_STAGED_NEON_CONFIG_D1_BINDINGS=NONE');
           NODE
