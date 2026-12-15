@@ -86,7 +86,7 @@ jobs:
           if ((production.d1_databases || []).length !== 0) throw new Error('W07 Neon production config must not declare Cloudflare D1 bindings')
           if (production.vars?.W07_DATABASE_DRIVER !== 'neon' || production.vars?.W07_MEMBERSHIP_DATABASE_DRIVER !== 'neon') throw new Error('W07 membership and finance database drivers must both select Neon')
           if (production.vars?.MEMBERSHIP_RENEWAL_ENABLED !== 'false') throw new Error('W07 renewal activation must remain disabled')
-          if (!h101 || h101.id !== '0c53a1bb9bc0484bac146e8ae2d3158b' || !h104 || h104.id !== '3ae15e6dfb5e4b44979eee30e1d5ede4') throw new Error('W07 Neon Hyperdrive targets mismatch')
+          if (!h101 || h101.id !== 'f30f4ca1127042208ae7108722c1f531' || !h104 || h104.id !== '6c44637938024802baf939471db8edb1') throw new Error('W07 Neon Hyperdrive targets mismatch')
           if (boundary.physicalD1Registry?.['D1-01'] !== '2f80471e-3756-49f9-8db1-7707a433ad64' || financeSource.target?.cloudflareD1DatabaseUuid !== '9bfb89a5-fbb5-45b1-a2ee-eab674b0d736') throw new Error('W07 historical D1 schema-source identity records changed')
           if (d101?.databaseName !== 'luckread' || d101?.remoteSchemaApplied !== true || d104?.databaseName !== 'luckread_finance' || d104?.remoteSchemaApplied !== true) throw new Error('Both W07-owned Neon schemas must already be recorded as remotely applied')
           if (!(production.services || []).some((item) => item.binding === 'W06_GOVERNANCE' && item.service === 'luckread-w06')) throw new Error('W07 governance Service Binding mismatch')
@@ -177,8 +177,8 @@ jobs:
           const bindings = production.hyperdrive || []
           if ((production.d1_databases || []).length !== 0) throw new Error('Refusing a W07 production config with D1 bindings')
           if (production.vars?.W07_DATABASE_DRIVER !== 'neon' || production.vars?.W07_MEMBERSHIP_DATABASE_DRIVER !== 'neon') throw new Error('Both W07 data domains must use Neon')
-          if (!bindings.some((item) => item.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && item.id === '0c53a1bb9bc0484bac146e8ae2d3158b')) throw new Error('W07 membership Neon Hyperdrive missing')
-          if (!bindings.some((item) => item.binding === 'HYPERDRIVE_FINANCE_DB' && item.id === '3ae15e6dfb5e4b44979eee30e1d5ede4')) throw new Error('W07 finance Neon Hyperdrive missing')
+          if (!bindings.some((item) => item.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && item.id === 'f30f4ca1127042208ae7108722c1f531')) throw new Error('W07 membership Neon Hyperdrive missing')
+          if (!bindings.some((item) => item.binding === 'HYPERDRIVE_FINANCE_DB' && item.id === '6c44637938024802baf939471db8edb1')) throw new Error('W07 finance Neon Hyperdrive missing')
           if (d101?.remoteSchemaApplied !== true || d104?.remoteSchemaApplied !== true) throw new Error('W07 Neon schema applications are not both recorded as complete')
           console.log('W07_NEON_SCHEMA_AND_RUNTIME_PREFLIGHT=PASS')
           NODE
