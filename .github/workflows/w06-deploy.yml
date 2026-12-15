@@ -174,7 +174,7 @@ jobs:
           }
           if (!currentSchemaReady) console.log('W06_CURRENT_NEON_TARGET_SCHEMA=BLOCKED_NOT_INITIALIZED')
           console.log('W06_NEON_D1_03_RUNTIME_CONFIG=PASS')
-          console.log('W06_PRODUCTION_D1_BINDINGS=NONE')
+          console.log('W06_STAGED_CONFIG_D1_BINDINGS=NONE')
           console.log('W06_EXISTING_QUEUE_SERVICE_BINDINGS=PRESERVED')
           console.log(currentSchemaReady ? 'W06_REMOTE_SCHEMA_ADMISSION=PASS' : 'W06_REMOTE_SCHEMA_ADMISSION=BLOCKED_CURRENT_TARGET_EMPTY')
           NODE
