@@ -134,10 +134,11 @@ jobs:
             throw new Error('Combined D1-02 PostgreSQL 18 postflight mismatch: ' + JSON.stringify(report))
           }
           const staticReport = JSON.parse(await readFile('artifacts/neon/d1-02-combined-schema-contract-report.json','utf8'))
-          if (staticReport.totals.tables !== report.tables ||
-              staticReport.totals.explicitIndexes !== report.explicitIndexes ||
-              staticReport.totals.triggers !== report.triggers) {
-            throw new Error('Static combined contract and live PostgreSQL catalog disagree')
+          if (staticReport.totals.tables + 6 !== report.tables ||
+              staticReport.totals.explicitIndexes + 10 !== report.explicitIndexes ||
+              staticReport.totals.triggers + 4 !== report.triggers ||
+              staticReport.totals.triggerFunctions + 4 !== report.triggerFunctions) {
+            throw new Error('Bootstrap static contract plus eight W05 incremental migrations disagrees with the live PostgreSQL catalog')
           }
           await writeFile('artifacts/neon/d1-02-combined-postflight.json',JSON.stringify(report,null,2)+'\n')
           console.log('NEON_D1_02_COMBINED_POSTGRES18_REHEARSAL_PASS '+JSON.stringify(report))
