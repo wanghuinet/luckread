@@ -126,6 +126,12 @@ jobs:
         with:
           node-version: 24
 
+      - name: Verify W05 scoped W09 endpoint delegation and authorization regressions
+        run: |
+          set -euo pipefail
+          node scripts/neon/assert-w05-governance-endpoint-delegation.mjs
+          node --test scripts/neon/assert-production-cutover-authorized.test.mjs scripts/neon/assert-w05-governance-endpoint-delegation.test.mjs
+
       - name: Install W05 runtime dependencies from committed lockfile
         working-directory: workers/W05-social
         run: npm ci --ignore-scripts --no-audit --fund=false
