@@ -90,22 +90,27 @@ test('isolated Finance remote apply requires GitHub Actions, main and exact isol
   const valid = validateRemoteApplyContext({
     githubActions: 'true',
     githubRef: 'refs/heads/main',
+    eventName: 'workflow_dispatch',
     confirmation: 'APPLY_REVIEWED_SCHEMA_D1_04_FINANCE_ISOLATED',
   })
   assert.deepEqual(valid, { valid: true, errors: [] })
+  assert.equal(validateRemoteApplyContext({ githubActions: 'true', githubRef: 'refs/heads/main', eventName: 'push', confirmation: 'APPLY_REVIEWED_SCHEMA_D1_04_FINANCE_ISOLATED' }).valid, false)
   assert.equal(validateRemoteApplyContext({
     githubActions: 'false',
     githubRef: 'refs/heads/main',
+    eventName: 'workflow_dispatch',
     confirmation: 'APPLY_REVIEWED_SCHEMA_D1_04_FINANCE_ISOLATED',
   }).valid, false)
   assert.equal(validateRemoteApplyContext({
     githubActions: 'true',
     githubRef: 'refs/heads/feature',
+    eventName: 'workflow_dispatch',
     confirmation: 'APPLY_REVIEWED_SCHEMA_D1_04_FINANCE_ISOLATED',
   }).valid, false)
   assert.equal(validateRemoteApplyContext({
     githubActions: 'true',
     githubRef: 'refs/heads/main',
+    eventName: 'workflow_dispatch',
     confirmation: 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE',
   }).valid, false)
 })
