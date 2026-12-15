@@ -25,6 +25,7 @@ Neon D1-02 runtime closure:
 - `src/entry.ts` injects the complete Neon social-store composition and the separately scoped W09 endpoint executor. The staged Wrangler config declares no Cloudflare D1 bindings and pins the least-privilege D1-02/D1-03 runtime Hyperdrives. Historical SQLite/D1 migration files are retained as source history and are not production runtime adapters; the live Worker remains on its prior deployment until the controlled cutover gate passes.
 - D1-03 remains a separate, partially admitted domain. W05 production deployment must continue to honor the D1-03 schema and authorization gate; do not infer full-domain cutover from the W05 D1-02 PostgreSQL rehearsal.
 - Push delivery remains explicitly disabled in the production config until its separately authorized operational rollout.
+- The live D1-02 Neon catalog currently contains the base social schema but not the additive messaging migrations `0002`–`0009`. The six messaging tables (`social_conversations`, `social_conversation_memberships`, `social_messages`, `social_message_requests`, `social_message_request_audit`, `social_messaging_outbox`) are absent. Their migrations have PostgreSQL 18 local rehearsal coverage but are not remotely applied; W05 production cutover must remain blocked until all eight additive migration ledger entries and required tables are verified.
 
 ## W05 Following-feed Author Read
 
