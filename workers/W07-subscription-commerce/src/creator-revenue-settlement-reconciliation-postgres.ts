@@ -238,7 +238,7 @@ export async function getCreatorAllocationStatementForBeneficiaryPostgres(
   allocationId: string,
   creatorId: string,
 ): Promise<CreatorScopedAllocationStatementResult> {
-  const validCreatorId = typeof creatorId === 'string' && creatorId.length > 0 && creatorId.length <= 256 && creatorId.trim() === creatorId && !/[\\x00-\\x1f\\x7f]/.test(creatorId)
+  const validCreatorId = typeof creatorId === 'string' && creatorId.length > 0 && creatorId.length <= 256 && creatorId.trim() === creatorId && !/[\x00-\x1f\x7f]/.test(creatorId)
   if (!validId(allocationId) || !validCreatorId) throw new TypeError('CREATOR_ALLOCATION_STATEMENT_ID_INVALID')
   const client = await pool.connect()
   try {
