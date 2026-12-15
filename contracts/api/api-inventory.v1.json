@@ -272,6 +272,7 @@
         "GET /v1/wallets",
         "GET /v1/wallets/{walletId}",
         "GET /v1/wallets/{walletId}/transactions",
+        "GET /v1/creator/revenue-allocations/{allocationId}/statement",
         "PATCH /v1/commerce/coupons/{couponId}",
         "PATCH /v1/creator/article-offers/{offerId}",
         "POST /v1/admin/entitlements/complimentary-grants",
@@ -569,6 +570,12 @@
         "PAY-006"
       ],
       "schema_ref": "contracts/openapi/v1/openapi.yaml#/paths/~1wallets/get"
+    },
+    "getOwnCreatorAllocationStatement": {
+      "feature_ids": [
+        "PAY-007"
+      ],
+      "schema_ref": "contracts/openapi/v1/openapi.yaml#/paths/~1creator~1revenue-allocations~1{allocationId}~1statement/get"
     }
   },
   "operation_overrides": {

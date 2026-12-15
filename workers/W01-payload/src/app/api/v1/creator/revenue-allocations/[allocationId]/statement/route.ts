@@ -1,5 +1,7 @@
 import { resolveCookieContentPrincipal, resolveVerifiedContentCreatorId } from '../../../../../../../content/w03-content-client.js'
 import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../../subscription/w07-subscription-client.js'
+import { authorizeCreatorAllocationStatementReadPermission } from '../../../../../../../commerce/w07-commerce-client.js'
+import { W08CreatorClientError } from '../../../../../../../auth/w08-creator-client.js'
 
 const errorResponse = (status: number, code: string, message: string) => Response.json(
   { error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` },
@@ -19,6 +21,8 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
     }
     const creatorId = await resolveVerifiedContentCreatorId(request, principal)
     if (creatorId instanceof Response) return creatorId
+    const denied = await authorizeCreatorAllocationStatementReadPermission(request, principal, allocationId, creatorId)
+    if (denied) return denied
     return await callW07Subscription({
       request,
       pathname: '/internal/creator-revenue-allocations/' + encodeURIComponent(allocationId) + '/statement',
@@ -27,6 +31,7 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
       verifiedCreatorId: creatorId,
     })
   } catch (error) {
+    if (error instanceof W08CreatorClientError) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator revenue authorization unavailable')
     if (error instanceof W07SubscriptionClientError) {
       return errorResponse(error.status, error.code, error.message)
     }

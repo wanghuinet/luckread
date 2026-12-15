@@ -1414,6 +1414,13 @@
       "action": "read",
       "minLayer": "L2",
       "scope": "own"
+    },
+    {
+      "name": "creator.revenue.read.own",
+      "resource": "creatorRevenueAllocation",
+      "action": "read",
+      "minLayer": "L3",
+      "scope": "own"
     }
   ],
   "x-forbidden-patterns": [
@@ -1526,7 +1533,8 @@
           "revision.create.own",
           "user.mfa.manage",
           "user.mfa.read",
-          "wallet.read.own"
+          "wallet.read.own",
+          "creator.revenue.read.own"
         ],
         "scopeType": "global"
       },

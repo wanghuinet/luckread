@@ -472,6 +472,25 @@
         ".github/workflows/neon-d1-04-w07-creator-revenue-allocation-postgres-rehearsal.yml",
         "workers/W07-subscription-commerce/src/creator-revenue-allocation-lifecycle-postgres.test.ts"
       ]
+    },
+    {
+      "featureId": "PAY-007",
+      "domainId": "D1-04",
+      "operationId": "getOwnCreatorAllocationStatement",
+      "method": "GET",
+      "path": "/creator/revenue-allocations/{allocationId}/statement",
+      "primaryWorker": "W01",
+      "status": "MAPPED",
+      "evidenceRefs": [
+        "contracts/openapi/v1/openapi.yaml",
+        "contracts/openapi/v1/operation-policy.json",
+        "contracts/authz/permissions.json",
+        "contracts/transport/W01-W07-membership-commerce-http-binding.v1.json",
+        "workers/W01-payload/src/app/api/v1/creator/revenue-allocations/[allocationId]/statement/route.ts",
+        "workers/W01-payload/src/commerce/w07-commerce-client.ts",
+        "workers/W07-subscription-commerce/src/creator-revenue-allocation-http-runtime.ts",
+        "workers/W07-subscription-commerce/src/creator-revenue-settlement-reconciliation-postgres.ts"
+      ]
     }
   ]
 }

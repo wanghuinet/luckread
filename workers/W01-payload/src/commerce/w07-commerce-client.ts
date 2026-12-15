@@ -339,3 +339,37 @@ export async function authorizeWalletReadPermission(
   if (decision === 'DENY') return errorResponse(403, 'PERMISSION_DENIED', 'Wallet permission required')
   return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Wallet authorization response could not be verified')
 }
+
+
+/** W08 authorizes a creator's own revenue allocation statement; ownership is also enforced in W07 SQL. */
+export async function authorizeCreatorAllocationStatementReadPermission(
+  request: Request,
+  principal: ContentPrincipal,
+  allocationId: string,
+  creatorId: string,
+): Promise<Response | null> {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(allocationId) ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/.test(creatorId)) {
+    return errorResponse(404, 'RESOURCE_NOT_FOUND', 'Creator allocation statement not found')
+  }
+  const headers = new Headers(request.headers)
+  headers.delete('host')
+  headers.delete('content-length')
+  headers.set('content-type', 'application/json; charset=utf-8')
+  const permissionRequest = new Request(request.url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      action: 'creator.revenue.read.own',
+      resourceType: 'CreatorRevenueAllocation',
+      resourceAttributes: { id: allocationId, creatorId, ownerId: principal.userId },
+    }),
+  })
+  const response = await callW08Creator(permissionRequest, '/internal/authz/check-permission', 'POST')
+  if (!response.ok) return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator revenue authorization unavailable')
+  const value: unknown = await response.json().catch((): null => null)
+  const decision = permissionDecision(value)
+  if (decision === 'ALLOW') return null
+  if (decision === 'DENY') return errorResponse(403, 'PERMISSION_DENIED', 'Creator revenue permission required')
+  return errorResponse(503, 'AUTHORIZATION_UNAVAILABLE', 'Creator revenue authorization response could not be verified')
+}
