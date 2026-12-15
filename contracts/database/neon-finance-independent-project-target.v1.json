@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/neon-finance-independent-project-target.v1.json",
+  "title": "LuckRead Independent Finance Neon Project Target Contract",
+  "version": "1.0.0",
+  "status": "TARGET_PINNED_PENDING_INDEPENDENT_RUNNER_AND_PG18_REHEARSAL",
+  "domainId": "D1-04",
+  "databaseName": "luckread_finance",
+  "neon": {
+    "projectId": "spring-grass-29936332",
+    "branchId": "br-solitary-voice-bi5hwp33",
+    "branchName": "main",
+    "regionId": "aws-ap-southeast-1",
+    "postgresMajor": 18,
+    "directHost": "ep-shy-pine-biudhqmc.c-5.ap-southeast-1.aws.neon.tech",
+    "poolerHost": "ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech",
+    "runtimeRole": "luckread_finance_runtime",
+    "runtimeRoleMayPerformDdl": false
+  },
+  "schemaSource": {
+    "manifest": "contracts/database/neon-d1-04-shared-migration-manifest.v1.json",
+    "runner": "scripts/neon/d1-04/schema-only-runner.mjs",
+    "legacyRunnerTargetMustNotBeReused": true,
+    "expectedMigrationCount": 12,
+    "expectedCatalog": {
+      "tables": 29,
+      "explicitIndexes": 54,
+      "constraintIndexes": 52,
+      "triggers": 112,
+      "triggerFunctions": 13,
+      "foreignKeys": 4,
+      "businessRows": 0,
+      "controlSeedRows": 1
+    }
+  },
+  "preflight": {
+    "observedAt": "2026-12-15",
+    "branchState": "ready",
+    "publicSchemaObservedEmpty": true,
+    "existingDataMustBePreserved": true,
+    "remoteDdlExecuted": false,
+    "businessDataImport": false,
+    "productionCutoverAuthorized": false
+  },
+  "releaseGates": {
+    "independentRunnerRequired": true,
+    "localPostgres18RehearsalRequired": true,
+    "sourcePinnedReviewRequired": true,
+    "explicitWorkflowDispatchRequired": true,
+    "newSecretName": "NEON_DATABASE_URL_FINANCE_ISOLATED",
+    "secretMustNeverBePrinted": true,
+    "runtimeBindingsMayChange": false,
+    "oldSharedProjectMustRemainUntouched": true
+  }
+}
