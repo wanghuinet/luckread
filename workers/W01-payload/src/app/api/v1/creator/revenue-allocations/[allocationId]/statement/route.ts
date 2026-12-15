@@ -1,5 +1,5 @@
-import { resolveCookieContentPrincipal, resolveVerifiedContentCreatorId } from '../../../../../../../../content/w03-content-client.js'
-import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../../../subscription/w07-subscription-client.js'
+import { resolveCookieContentPrincipal, resolveVerifiedContentCreatorId } from '../../../../../../../content/w03-content-client.js'
+import { callW07Subscription, W07SubscriptionClientError } from '../../../../../../../subscription/w07-subscription-client.js'
 
 const errorResponse = (status: number, code: string, message: string) => Response.json(
   { error: { code, message, details: {} }, requestId: `req_${crypto.randomUUID()}` },
