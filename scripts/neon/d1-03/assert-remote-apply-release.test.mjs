@@ -54,6 +54,7 @@ const review = {
     controlSeedRows: 0,
     fullDomainSchemaComplete: false,
     omittedEntitiesRemainUnadmitted: true,
+    runtimeRolePrivileges: { name: 'luckread_governance_runtime', loginRequired: true, superuser: false, createRole: false, createDatabase: false, replication: false, bypassRls: false, databaseConnect: true, publicSchemaUsage: true, publicSchemaCreate: false, publicSchemaOwner: false, roleMembershipCount: 0, ownedPublicObjects: 0, tablePrivileges: { total: 28, select: 28, insert: 27, update: 27, delete: 27, migrationLedgerWrite: false }, sequencePrivileges: 'USAGE_AND_SELECT_ON_ALL_PUBLIC_SEQUENCES' },
     omittedEntities,
   },
   remoteApplyReady: false,
