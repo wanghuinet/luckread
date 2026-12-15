@@ -62,7 +62,7 @@ const refs = (value: unknown): value is readonly string[] =>
 const uniqueRefs = (value: readonly string[]): boolean => new Set(value).size === value.length
 const sameRefs = (left: readonly string[], right: readonly string[]): boolean => {
   const rightSet = new Set(right)
-  return left.length === right.length && rightSet.size === right.length && left.every(value => rightSet.has(value))
+  return left.length === right.length && new Set(left).size === left.length && rightSet.size === right.length && left.every(value => rightSet.has(value))
 }
 const iso = (value: unknown): value is string =>
   typeof value === 'string' && Number.isFinite(Date.parse(value)) && value.length <= 64
