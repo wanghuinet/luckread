@@ -182,6 +182,57 @@ jobs:
         working-directory: workers/W05-social
         run: ../W01-payload/node_modules/.bin/tsc --noEmit --target ES2022 --lib ES2022,DOM --module ESNext --moduleResolution Bundler --strict --skipLibCheck --types @cloudflare/workers-types src/messaging-store.ts src/messaging-runtime.ts src/messaging-store-postgres.ts src/neon/runtime.ts src/index.ts
 
+      - name: Guard W05 production source against D1 runtime regressions
+        working-directory: workers/W05-social
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          import path from 'node:path'
+
+          const sourceFiles = []
+          const walk = (directory) => {
+            for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+              const file = path.join(directory, entry.name)
+              if (entry.isDirectory()) walk(file)
+              else if (entry.isFile() && file.endsWith('.ts') &&
+                !/\\.(?:test|spec)\\.ts$/.test(file) && !file.endsWith('.d.ts')) {
+                sourceFiles.push(file)
+              }
+            }
+          }
+          walk('src')
+
+          const forbidden = [
+            [/\\bD1(?:Database|PreparedStatement|Result)\\b/, 'Cloudflare D1 runtime type'],
+            [/\\bcreateD1[A-Za-z0-9_]*/, 'D1 adapter factory'],
+            [/\\b(?:env|context\\.env)\\.DB\\b/, 'legacy DB environment fallback'],
+            [/\\.prepare\\s*\\(/, 'D1 prepare() API'],
+            [/\\.batch\\s*\\(/, 'D1 batch() API'],
+          ]
+          const violations = []
+          for (const file of sourceFiles) {
+            const source = fs.readFileSync(file, 'utf8')
+            for (const [pattern, label] of forbidden) {
+              if (pattern.test(source)) violations.push(file + ': ' + label)
+            }
+          }
+          const entry = fs.readFileSync('src/entry.ts', 'utf8')
+          const runtime = fs.readFileSync('src/neon/runtime.ts', 'utf8')
+          const worker = fs.readFileSync('src/index.ts', 'utf8')
+          if (!entry.includes('getW05SocialWorkerDependencies') ||
+              !entry.includes('getW05PushEndpointPostgresDatabase') ||
+              !runtime.includes('HYPERDRIVE_NEON_SOCIAL') ||
+              !runtime.includes('HYPERDRIVE_NEON_GOVERNANCE') ||
+              /\\bDB\\s*\\??\\s*:\\s*D1Database\\b/.test(worker)) {
+            violations.push('W05 Neon-only entry/runtime composition is incomplete')
+          }
+          if (violations.length) {
+            console.error(violations.join('\\n'))
+            process.exit(1)
+          }
+          console.log('W05_NEON_ONLY_PRODUCTION_RUNTIME_GUARD=PASS')
+          NODE
+
       - name: Run W05 Social worker unit tests
         working-directory: workers/W01-payload
         run: pnpm exec vitest run --config ./vitest.w05-social-runtime.config.mts
