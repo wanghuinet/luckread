@@ -210,7 +210,29 @@
       "The release covers only the three already-admitted W06/W09/W10 manifest migrations and does not complete the full D1-03 entity inventory.",
       "Neon control-plane database UUID is not readable from PostgreSQL SQL; the remote guard pins the exact endpoint host and database name while retaining the canonical Cloudflare D1 UUID as a separate owner-boundary reference.",
       "Remote DDL will still require a manual workflow_dispatch on main with the exact confirmation token."
-    ]
+    ],
+    "admissionRecord": {
+      "canonicalFeatureCapabilityId": "D1-03-PARTIAL-NEON-SCHEMA-RELEASE-REVIEW-RECERTIFICATION",
+      "governingContracts": [
+        "contracts/database/neon-d1-03-remote-runner-review.v1.json",
+        "contracts/database/neon-d1-03-shared-migration-manifest.v1.json"
+      ],
+      "admissionOutcome": "EVIDENCE_ONLY_RECERTIFICATION_NO_NEW_SCHEMA_CAPABILITY",
+      "mainShaInspected": "657f73a506468b9052a7bed403a63a68483c330c",
+      "existingImplementation": "Seven admitted W06/W09/W10 migrations and shared runner merged in PR #2605; this change only reconciles source pins and provenance.",
+      "relatedPullRequests": [
+        {
+          "number": 2605,
+          "state": "merged",
+          "overlap": "Same review contract; overlap reviewed and intentional."
+        }
+      ],
+      "canonicalImplementationOwner": "W06 moderation/review, W09 platform, W10 async execution; D1-03 database contract owns shared release evidence.",
+      "exactIntendedSourcePaths": [
+        "contracts/database/neon-d1-03-remote-runner-review.v1.json"
+      ],
+      "testsAndValidators": "No executable source or test changed. Existing source-pin validators remain authoritative; seven-entry PostgreSQL 18 local rehearsal run 49636408731 passed."
+    }
   },
   "verificationEvidence": {
     "sharedD103Postgres18": {
