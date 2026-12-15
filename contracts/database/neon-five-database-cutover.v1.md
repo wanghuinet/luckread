@@ -73,4 +73,4 @@ Current disposition:
 - D1-02 Content: `BLOCKED` — source inventory is green; reviewed remote schema apply and runtime postflight remain.
 - D1-03 Governance: `BLOCKED` — physical schema/ownership closure is incomplete.
 - D1-04 Finance: `VERIFIED` — W07 production cutover and runtime-role privilege postflight completed.
-- D1-05 Analytics: `DEFERRED` — not a current production cutover target; retain project without enabling ingestion.
+- D1-05 Analytics: `OPEN` — intentionally deferred by architecture decision; retain project without enabling ingestion.
