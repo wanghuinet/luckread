@@ -34,7 +34,7 @@ const sha = 'a'.repeat(40)
 const review = {
   status: 'AI_REVIEW_PASS_NO_BLOCKING_FINDINGS',
   repository: 'wanghuinet/luckread',
-  target: { domainId:'D1-02', databaseName:'luckreadpro', databaseUuid:'6c342634-97f6-4248-9f4a-85772af4f22c', neonHost:'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech', postgresMajor:18, scope:'schema-only', businessDataImport:false, productionCutoverAuthorized:false },
+  target: { domainId:'D1-02', databaseName:'luckreadpro', databaseUuid:'6c342634-97f6-4248-9f4a-85772af4f22c', neonHost:'ep-falling-breeze-bi4ggthe.c-5.ap-southeast-1.aws.neon.tech', postgresMajor:18, scope:'schema-only', businessDataImport:false, productionCutoverAuthorized:false },
   review: {
     reviewer:'GPT-6',
     reviewType:'GPT-6 code-path audit plus current-main SHA and CI evidence reconciliation',

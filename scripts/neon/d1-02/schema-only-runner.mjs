@@ -38,7 +38,7 @@ export function validateLocalTarget(connectionString) {
   return { valid: true, parsed }
 }
 
-const approvedNeonHost = 'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech'
+const approvedNeonHost = 'ep-falling-breeze-bi4ggthe.c-5.ap-southeast-1.aws.neon.tech'
 const remoteConfirmation = 'APPLY_REVIEWED_SCHEMA_D1_02_LUCKREADPRO'
 
 export function validateRemoteNeonTarget(connectionString) {

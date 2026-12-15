@@ -60,9 +60,10 @@ test('transaction wrapper is removed only when both BEGIN and COMMIT exist', () 
 })
 
 test('D1-02 remote target guard accepts only the pinned luckreadpro Neon endpoint', () => {
-  const host = 'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech'
+  const host = 'ep-falling-breeze-bi4ggthe.c-5.ap-southeast-1.aws.neon.tech'
   const valid = 'postgresql://owner:secret@' + host + '/luckreadpro?sslmode=require&channel_binding=require'
   assert.equal(validateRemoteNeonTarget(valid).valid, true)
+  assert.equal(validateRemoteNeonTarget(valid.replace(host, 'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech')).valid, false)
   assert.equal(validateRemoteNeonTarget(valid.replace('/luckreadpro?', '/luckread?')).valid, false)
   assert.equal(validateRemoteNeonTarget(valid.replace(host, 'ep-other-pooler.c-3.ap-southeast-1.aws.neon.tech')).valid, false)
   assert.equal(validateRemoteNeonTarget(valid.replace('sslmode=require', 'sslmode=disable')).valid, false)

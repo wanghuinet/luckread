@@ -8,7 +8,7 @@
     "domainId": "D1-02",
     "databaseName": "luckreadpro",
     "databaseUuid": "6c342634-97f6-4248-9f4a-85772af4f22c",
-    "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech",
+    "neonHost": "ep-falling-breeze-bi4ggthe.c-5.ap-southeast-1.aws.neon.tech",
     "postgresMajor": 18,
     "scope": "schema-only",
     "businessDataImport": false,
@@ -62,11 +62,11 @@
       },
       {
         "path": "scripts/neon/d1-02/schema-only-runner.mjs",
-        "gitBlobSha1": "485e7f5f2ac14b442535bc0ff3eff7dfea3ef48f"
+        "gitBlobSha1": "7d2cee83d03fc4c3281f84a2abcba8772f75843b"
       },
       {
         "path": "scripts/neon/d1-02/schema-only-runner.test.mjs",
-        "gitBlobSha1": "ac7ca3ae909eeb84884d54299e6008e1fff1ce7f"
+        "gitBlobSha1": "862bd77b7fd75025e3aad41afaad90b5cf2bbd71"
       },
       {
         "path": "scripts/neon/d1-02/verify-combined-postgres-schema.sql",
@@ -143,6 +143,14 @@
       {
         "path": "workers/W05-social/scripts/neon/generate-d1-02-postgres-migration.test.mjs",
         "gitBlobSha1": "e0930caaa8f9b1c9643eb1900aa595a09754196f"
+      },
+      {
+        "path": "scripts/neon/d1-02/remote-runner-review.test.mjs",
+        "gitBlobSha1": "a670f7ab99e23a74e0a08d2ed06bc06fa9b25bca"
+      },
+      {
+        "path": "scripts/neon/d1-02/remote-runner-review.mjs",
+        "gitBlobSha1": "2fc80cf1f30e5343a24724d50f31d8dada8eaac3"
       }
     ],
     "controlsChecked": [
@@ -157,7 +165,8 @@
       "The combined local runner verifies the ordered W03, W05, W03 manifest, a three-row append-only ledger prefix, 28 tables, 63 indexes, 9 triggers, 10 functions, zero foreign keys and zero business rows.",
       "W03/W05 cross-owner event/reference and rollback-only semantics pass on disposable PostgreSQL 18.",
       "No W09/D1-03 notification_push_endpoints table is added to D1-02.",
-      "The remote workflow requires a manual workflow_dispatch on main; PR and push validation use no Neon credentials and skip the remote apply job."
+      "The remote workflow requires a manual workflow_dispatch on main; PR and push validation use no Neon credentials and skip the remote apply job.",
+      "The D1-02 endpoint hostname is pinned to the live Neon endpoint returned by the luckreadpro project endpoint inventory; database name and project metadata remain separately pinned."
     ],
     "limitations": [
       "No submitted GitHub review records were present; this is a GPT-6 code-path review, not a human GitHub APPROVE review.",

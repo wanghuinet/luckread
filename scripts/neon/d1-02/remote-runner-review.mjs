@@ -37,7 +37,7 @@ export function validateD1_02RemoteRunnerReview({
       record.target?.domainId !== 'D1-02' ||
       record.target?.databaseName !== 'luckreadpro' ||
       record.target?.databaseUuid !== '6c342634-97f6-4248-9f4a-85772af4f22c' ||
-      record.target?.neonHost !== 'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech' ||
+      record.target?.neonHost !== 'ep-falling-breeze-bi4ggthe.c-5.ap-southeast-1.aws.neon.tech' ||
       record.target?.postgresMajor !== 18 ||
       record.target?.scope !== 'schema-only' ||
       record.target?.businessDataImport !== false ||
