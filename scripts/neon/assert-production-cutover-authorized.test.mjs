@@ -57,6 +57,7 @@ function fixture(domainId = 'D1-01') {
           runtimeRoleCanLogin: true,
           runtimeRoleConnectionCheck: 'PASS',
           hyperdriveConfigId: 'hyperdrive-' + domainId,
+          neonHost: 'endpoint-' + domainId + '.neon.tech',
         },
       },
     },
