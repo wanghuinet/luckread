@@ -17,10 +17,10 @@ const requireFromW02 = createRequire(resolve(root, 'workers/W02-identity/package
 const ledgerSqlPath = 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
 const ledgerTable = 'neon_schema_migration_ledger'
 const ledgerFunction = 'neon_schema_migration_ledger_reject_mutation'
-const runnerVersion = 'd1-03-partial-remote-runner/1.0.0'
+const runnerVersion = 'd1-03-partial-remote-runner/2.0.0'
 const databaseName = 'luckread_governance'
-const approvedHost = 'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech'
-const confirmation = 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL'
+const approvedHost = 'ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech'
+const confirmation = 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_V2'
 const SHA40 = /^[0-9a-f]{40}$/
 const fail = (message) => { throw new Error('D1-03 partial remote runner: ' + message) }
 const readText = (path) => readFileSync(resolve(root, path), 'utf8')
@@ -312,6 +312,183 @@ async function verifyFinalCatalog(client, manifest, plan) {
   }
 }
 
+function quoteIdentifier(value) {
+  return '"' + String(value).replace(/"/g, '""') + '"'
+}
+
+async function prepareRuntimeRole(client, manifest, remote) {
+  const runtimeRole = manifest.runtimeRole
+  const roleName = runtimeRole?.name
+  if (typeof roleName !== 'string' || !/^[a-z][a-z0-9_]{0,62}$/.test(roleName) ||
+      roleName !== 'luckread_governance_runtime') {
+    fail('manifest must pin the exact least-privilege D1-03 runtime role')
+  }
+  const roleIdentifier = quoteIdentifier(roleName)
+  let roleResult = await client.query(
+    'SELECT rolcanlogin,rolsuper,rolcreaterole,rolcreatedb,rolreplication,rolbypassrls FROM pg_catalog.pg_roles WHERE rolname=$1',
+    [roleName],
+  )
+  if (roleResult.rows.length === 0) {
+    if (remote) fail('the pre-provisioned D1-03 runtime role must exist before remote schema apply')
+    await client.query('CREATE ROLE ' + roleIdentifier + ' NOLOGIN')
+    roleResult = await client.query(
+      'SELECT rolcanlogin,rolsuper,rolcreaterole,rolcreatedb,rolreplication,rolbypassrls FROM pg_catalog.pg_roles WHERE rolname=$1',
+      [roleName],
+    )
+  }
+  const role = roleResult.rows[0]
+  if (!role || role.rolcanlogin !== remote ||
+      role.rolsuper !== false || role.rolcreaterole !== false ||
+      role.rolcreatedb !== false || role.rolreplication !== false ||
+      role.rolbypassrls !== false) {
+    fail('runtime role must be non-privileged; remote role must LOGIN and local rehearsal role must be NOLOGIN')
+  }
+  const ownerMembership = await client.query(
+    "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_auth_members membership " +
+    "JOIN pg_catalog.pg_roles parent_role ON parent_role.oid=membership.roleid " +
+    "JOIN pg_catalog.pg_roles member_role ON member_role.oid=membership.member " +
+    "WHERE member_role.rolname=$1 AND parent_role.rolname='neondb_owner') AS is_owner_member",
+    [roleName],
+  )
+  if (ownerMembership.rows[0]?.is_owner_member === true) {
+    fail('runtime role must not be a member of neondb_owner')
+  }
+  const ddlIdentity = await client.query('SELECT current_user AS ddl_role')
+  const ddlRole = ddlIdentity.rows[0]?.ddl_role
+  if (typeof ddlRole !== 'string' || ddlRole.length === 0 || ddlRole === roleName) {
+    fail('schema DDL must run under a separate database owner role, never the runtime role')
+  }
+  await client.query('GRANT USAGE ON SCHEMA public TO ' + roleIdentifier)
+  await client.query(
+    'ALTER DEFAULT PRIVILEGES FOR ROLE ' + quoteIdentifier(ddlRole) +
+    ' IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO ' + roleIdentifier,
+  )
+  await client.query(
+    'ALTER DEFAULT PRIVILEGES FOR ROLE ' + quoteIdentifier(ddlRole) +
+    ' IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO ' + roleIdentifier,
+  )
+  return { name: roleName, ddlRole, canLogin: role.rolcanlogin }
+}
+
+async function applyAndVerifyRuntimeRolePrivileges(client, manifest, remote) {
+  const roleName = manifest.runtimeRole.name
+  const roleIdentifier = quoteIdentifier(roleName)
+  await client.query('GRANT USAGE ON SCHEMA public TO ' + roleIdentifier)
+  await client.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ' + roleIdentifier)
+  await client.query(
+    'REVOKE INSERT, UPDATE, DELETE ON TABLE public.' + quoteIdentifier(ledgerTable) +
+    ' FROM ' + roleIdentifier,
+  )
+  await client.query('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ' + roleIdentifier)
+
+  const attributes = await client.query(
+    'SELECT rolcanlogin,rolsuper,rolcreaterole,rolcreatedb,rolreplication,rolbypassrls ' +
+    'FROM pg_catalog.pg_roles WHERE rolname=$1',
+    [roleName],
+  )
+  const role = attributes.rows[0]
+  if (!role || role.rolcanlogin !== remote || role.rolsuper !== false ||
+      role.rolcreaterole !== false || role.rolcreatedb !== false ||
+      role.rolreplication !== false || role.rolbypassrls !== false) {
+    fail('runtime role attributes drifted from the least-privilege contract')
+  }
+
+  const schema = await client.query(
+    "SELECT has_database_privilege($1,current_database(),'CONNECT') AS can_connect, " +
+    "has_schema_privilege($1,'public','USAGE') AS public_usage, " +
+    "has_schema_privilege($1,'public','CREATE') AS public_create",
+    [roleName],
+  )
+  if (schema.rows[0]?.can_connect !== true ||
+      schema.rows[0]?.public_usage !== true ||
+      schema.rows[0]?.public_create !== false) {
+    fail('runtime role database/schema privileges are not least-privilege')
+  }
+
+  const tablePrivileges = await client.query(
+    "SELECT COUNT(*)::integer AS total, " +
+    "COUNT(*) FILTER (WHERE has_table_privilege($1,c.oid,'SELECT'))::integer AS select_count, " +
+    "COUNT(*) FILTER (WHERE c.relname <> $2 AND has_table_privilege($1,c.oid,'INSERT'))::integer AS insert_count, " +
+    "COUNT(*) FILTER (WHERE c.relname <> $2 AND has_table_privilege($1,c.oid,'UPDATE'))::integer AS update_count, " +
+    "COUNT(*) FILTER (WHERE c.relname <> $2 AND has_table_privilege($1,c.oid,'DELETE'))::integer AS delete_count " +
+    "FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace " +
+    "WHERE n.nspname='public' AND c.relkind IN ('r','p')",
+    [roleName, ledgerTable],
+  )
+  const counts = tablePrivileges.rows[0]
+  const expected = manifest.runtimeRole.leastPrivilege.tablePrivileges
+  if (Number(counts.total) !== manifest.expected.tables + 1 ||
+      Number(counts.select_count) !== expected.select ||
+      Number(counts.insert_count) !== expected.insert ||
+      Number(counts.update_count) !== expected.update ||
+      Number(counts.delete_count) !== expected.delete) {
+    fail('runtime role table privileges differ from the manifest contract')
+  }
+
+  const ledger = await client.query(
+    "SELECT has_table_privilege($1,'public.neon_schema_migration_ledger','INSERT') AS can_insert, " +
+    "has_table_privilege($1,'public.neon_schema_migration_ledger','UPDATE') AS can_update, " +
+    "has_table_privilege($1,'public.neon_schema_migration_ledger','DELETE') AS can_delete",
+    [roleName],
+  )
+  if (ledger.rows[0]?.can_insert !== false ||
+      ledger.rows[0]?.can_update !== false ||
+      ledger.rows[0]?.can_delete !== false) {
+    fail('runtime role must be read-only on the migration ledger')
+  }
+
+  const sequences = await client.query(
+    "SELECT COUNT(*)::integer AS total, " +
+    "COUNT(*) FILTER (WHERE has_sequence_privilege($1,c.oid,'USAGE'))::integer AS usage_count, " +
+    "COUNT(*) FILTER (WHERE has_sequence_privilege($1,c.oid,'SELECT'))::integer AS select_count " +
+    "FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace " +
+    "WHERE n.nspname='public' AND c.relkind='S'",
+    [roleName],
+  )
+  const sequenceCounts = sequences.rows[0]
+  if (Number(sequenceCounts.usage_count) !== Number(sequenceCounts.total) ||
+      Number(sequenceCounts.select_count) !== Number(sequenceCounts.total)) {
+    fail('runtime role must have USAGE and SELECT on every public sequence')
+  }
+
+  const owned = await client.query(
+    "SELECT COUNT(*)::integer AS count FROM pg_catalog.pg_class c " +
+    "JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace " +
+    "WHERE n.nspname='public' AND c.relowner=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$1)",
+    [roleName],
+  )
+  if (Number(owned.rows[0]?.count) !== 0) {
+    fail('runtime role must not own public schema objects')
+  }
+
+  return {
+    name: roleName,
+    canLogin: role.rolcanlogin,
+    superuser: role.rolsuper,
+    createRole: role.rolcreaterole,
+    createDatabase: role.rolcreatedb,
+    replication: role.rolreplication,
+    bypassRls: role.rolbypassrls,
+    databaseConnect: schema.rows[0].can_connect,
+    publicSchemaUsage: schema.rows[0].public_usage,
+    publicSchemaCreate: schema.rows[0].public_create,
+    ownedPublicObjects: Number(owned.rows[0].count),
+    tablePrivileges: {
+      total: Number(counts.total),
+      select: Number(counts.select_count),
+      insert: Number(counts.insert_count),
+      update: Number(counts.update_count),
+      delete: Number(counts.delete_count),
+      migrationLedgerWrite: false,
+    },
+    sequencePrivileges: {
+      total: Number(sequenceCounts.total),
+      usage: Number(sequenceCounts.usage_count),
+      select: Number(sequenceCounts.select_count),
+    },
+  }
+}
+
 export function parseCommandLine(argv) {
   if (argv.length !== 1) return { valid: false, reason: 'select exactly one execution mode: --local-only or --remote-neon' }
   if (argv[0] === '--local-only') return { valid: true, mode: 'LOCAL_ONLY' }
@@ -341,15 +518,15 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
       manifest.remoteApplyReady !== false ||
       manifest.businessDataImport !== false ||
       manifest.productionCutoverAuthorized !== false ||
-      manifest.entries.length !== 6 ||
-      manifest.expected?.tables !== 24 ||
-      manifest.expected?.explicitIndexes !== 31 ||
-      manifest.expected?.triggers !== 8 ||
-      manifest.expected?.triggerFunctions !== 4 ||
+      manifest.entries.length !== 7 ||
+      manifest.expected?.tables !== 27 ||
+      manifest.expected?.explicitIndexes !== 34 ||
+      manifest.expected?.triggers !== 10 ||
+      manifest.expected?.triggerFunctions !== 5 ||
       manifest.expected?.foreignKeys !== 2 ||
       manifest.expected?.businessRows !== 0 ||
       manifest.expected?.controlSeedRows !== 0) {
-    fail('manifest must remain exactly six local-only admitted W06 moderation, market-review, jurisdiction-policy, provider-capability, W09 and W10 schema entries and their 24-table object inventory')
+    fail('manifest must remain exactly seven admitted W06 moderation, merchant-market, jurisdiction-policy, provider-capability, rights, W09 and W10 schema entries and their 27-table object inventory')
   }
 
   let connectionString
@@ -364,10 +541,16 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
         release?.remoteApplyReady !== false ||
         release?.target?.domainId !== 'D1-03' ||
         release?.target?.databaseName !== databaseName ||
+        release?.target?.neonProjectId !== manifest.currentTarget?.neonProjectId ||
+        release?.target?.branchId !== manifest.currentTarget?.branchId ||
         release?.target?.neonHost !== approvedHost ||
+        release?.target?.hyperdriveConfigId !== manifest.currentTarget?.hyperdriveConfigId ||
         release?.scope?.kind !== 'ADMITTED_MANIFEST_ENTRIES_ONLY' ||
-        release?.scope?.migrationCount !== 3 ||
-        release?.scope?.tables !== 15 ||
+        release?.scope?.migrationCount !== 7 ||
+        release?.scope?.tables !== 27 ||
+        release?.scope?.explicitIndexes !== 34 ||
+        release?.scope?.triggers !== 10 ||
+        release?.scope?.triggerFunctions !== 5 ||
         release?.scope?.fullDomainSchemaComplete !== false ||
         release?.businessDataImport !== false ||
         release?.productionCutoverAuthorized !== false) {
@@ -430,6 +613,7 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
     )).rows[0].present
     if (!ledgerPresent) await verifyEmptyBootstrapTarget(client)
     await ensureLedger(client)
+    await prepareRuntimeRole(client, manifest, remote)
 
     let ledgerRows = await readLedgerRows(client)
     let appliedEntries = assertLedgerPrefixRows(manifest,plan,ledgerRows)
@@ -460,6 +644,7 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
     assertLedgerPrefixRows(manifest,plan,finalRows)
     if (finalRows.length !== plan.entries.length) fail('D1-03 runner did not commit every admitted migration')
     const catalog = await verifyFinalCatalog(client,manifest,plan)
+    const runtimeRolePrivileges = await applyAndVerifyRuntimeRolePrivileges(client, manifest, remote)
     const report = {
       reportType: remote
         ? 'NEON_D1_03_PARTIAL_SCHEMA_REMOTE_POSTFLIGHT'
@@ -484,6 +669,7 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
         sourceCommitSha:row.source_commit_sha,
       })),
       catalog,
+      runtimeRolePrivileges,
       safety:{
         remoteNeonTouched:remote,
         cloudflareD1Touched:false,
@@ -513,6 +699,7 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
       businessDataImported:false,
       productionCutoverAuthorized:false,
       fullDomainSchemaComplete:false,
+      runtimeRolePrivileges,
     }
     process.stdout.write((remote ? 'NEON_D1_03_PARTIAL_SCHEMA_REMOTE_PASS ' : 'NEON_D1_03_PARTIAL_SCHEMA_LOCAL_PASS ') +
       JSON.stringify(result) + String.fromCharCode(10))
