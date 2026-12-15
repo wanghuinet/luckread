@@ -195,7 +195,7 @@ jobs:
               const file = path.join(directory, entry.name)
               if (entry.isDirectory()) walk(file)
               else if (entry.isFile() && file.endsWith('.ts') &&
-                !/\\.(?:test|spec)\\.ts$/.test(file) && !file.endsWith('.d.ts')) {
+                !/\.(?:test|spec)\.ts$/.test(file) && !file.endsWith('.d.ts')) {
                 sourceFiles.push(file)
               }
             }
@@ -203,11 +203,11 @@ jobs:
           walk('src')
 
           const forbidden = [
-            [/\\bD1(?:Database|PreparedStatement|Result)\\b/, 'Cloudflare D1 runtime type'],
-            [/\\bcreateD1[A-Za-z0-9_]*/, 'D1 adapter factory'],
-            [/\\b(?:env|context\\.env)\\.DB\\b/, 'legacy DB environment fallback'],
-            [/\\.prepare\\s*\\(/, 'D1 prepare() API'],
-            [/\\.batch\\s*\\(/, 'D1 batch() API'],
+            [/\bD1(?:Database|PreparedStatement|Result)\b/, 'Cloudflare D1 runtime type'],
+            [/\bcreateD1[A-Za-z0-9_]*/, 'D1 adapter factory'],
+            [/\b(?:env|context\.env)\.DB\b/, 'legacy DB environment fallback'],
+            [/\.prepare\s*\(/, 'D1 prepare() API'],
+            [/\.batch\s*\(/, 'D1 batch() API'],
           ]
           const violations = []
           for (const file of sourceFiles) {
@@ -223,11 +223,11 @@ jobs:
               !entry.includes('getW05PushEndpointPostgresDatabase') ||
               !runtime.includes('HYPERDRIVE_NEON_SOCIAL') ||
               !runtime.includes('HYPERDRIVE_NEON_GOVERNANCE') ||
-              /\\bDB\\s*\\??\\s*:\\s*D1Database\\b/.test(worker)) {
+              /\bDB\s*\??\s*:\s*D1Database\b/.test(worker)) {
             violations.push('W05 Neon-only entry/runtime composition is incomplete')
           }
           if (violations.length) {
-            console.error(violations.join('\\n'))
+            console.error(violations.join('\n'))
             process.exit(1)
           }
           console.log('W05_NEON_ONLY_PRODUCTION_RUNTIME_GUARD=PASS')
