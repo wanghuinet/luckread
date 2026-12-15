@@ -75,6 +75,20 @@ describe('PAY-007 internal creator revenue allocation HTTP runtime', () => {
     expect(body.data).toMatchObject({ allocationId: 'cra_001', financialStatus: 'NOT_SETTLED' })
   })
 
+
+  it('rejects a non-creator layer before querying the allocation statement', async () => {
+    const getStatement = vi.fn()
+    const runtime = deps({
+      requireCreatorLayer: vi.fn(() => { throw Object.assign(new Error('PERMISSION_DENIED'), { status: 403 }) }),
+      getStatement,
+    })
+    const response = await handleCreatorRevenueAllocationRequest(
+      readRequest('/internal/creator-revenue-allocations/cra_001/statement'), runtime,
+    )
+    expect(response?.status).toBe(403)
+    expect(getStatement).not.toHaveBeenCalled()
+  })
+
   it('does not read a creator statement when browser credentials cross the W07 service boundary', async () => {
     const getStatement = vi.fn()
     const response = await handleCreatorRevenueAllocationRequest(
