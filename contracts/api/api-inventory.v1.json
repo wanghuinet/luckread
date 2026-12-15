@@ -272,6 +272,7 @@
         "GET /v1/wallets",
         "GET /v1/wallets/{walletId}",
         "GET /v1/wallets/{walletId}/transactions",
+        "GET /v1/creator/revenue-allocations/{allocationId}/statement",
         "PATCH /v1/commerce/coupons/{couponId}",
         "PATCH /v1/creator/article-offers/{offerId}",
         "POST /v1/admin/entitlements/complimentary-grants",
