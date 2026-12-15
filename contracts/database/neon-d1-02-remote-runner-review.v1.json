@@ -61,14 +61,6 @@
         "gitBlobSha1": "53cbfef1018d5aaa64864b7d0a4b0fecc4165e29"
       },
       {
-        "path": "scripts/neon/d1-02/remote-runner-review.mjs",
-        "gitBlobSha1": "0b90ed25b9e58f5b0e78fe7c65acabf44378499f"
-      },
-      {
-        "path": "scripts/neon/d1-02/remote-runner-review.test.mjs",
-        "gitBlobSha1": "70c9eac5071203213db0a7df8ec60f572d6d3a8f"
-      },
-      {
         "path": "scripts/neon/d1-02/schema-only-runner.mjs",
         "gitBlobSha1": "485e7f5f2ac14b442535bc0ff3eff7dfea3ef48f"
       },
