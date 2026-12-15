@@ -48,7 +48,7 @@ const allocationSnapshot: RevenueAllocationSnapshot = {
   allocations:[{
     allocationId:'line_'+suffix,allocationVersion:'allocation-v1',beneficiaryId:creatorId,
     ruleId:'royalty-rule-v1',basis:'NET_SALES',amountMinor:'9250',currency:'USD',
-    reason:'ROYALTY',sourceReference:'rule:royalty-'+suffix,
+    reason:'ROYALTY',sourceReference,
   }],
   retainedAmounts:[{
     amountMinor:'750',currency:'USD',reason:'UNALLOCATED_RULE_SHARE_RETAINED',sourceReference,
