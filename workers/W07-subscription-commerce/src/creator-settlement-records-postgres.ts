@@ -59,6 +59,9 @@ const minor = (value: unknown): value is string =>
   typeof value === 'string' && /^-?(?:0|[1-9][0-9]*)$/.test(value) && value.length <= 39
 const refs = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.length <= 10000 && value.every(item => clean(item, 512))
+const uniqueRefs = (value: readonly string[]): boolean => new Set(value).size === value.length
+const sameRefs = (left: readonly string[], right: readonly string[]): boolean =>
+  left.length === right.length && left.every(value => right.includes(value))
 const iso = (value: unknown): value is string =>
   typeof value === 'string' && Number.isFinite(Date.parse(value)) && value.length <= 64
 function canonical(value: unknown): string {
@@ -77,7 +80,8 @@ function validStatement(command: CreatorSettlementStatementCommand): boolean {
   return clean(x.statementId,128) && Number.isSafeInteger(x.statementVersion) && x.statementVersion > 0 &&
     clean(x.licenseId,255) && iso(x.periodStart) && iso(x.periodEnd) && Date.parse(x.periodEnd)>Date.parse(x.periodStart) &&
     ['DAILY','WEEKLY','MONTHLY','QUARTERLY','ANNUAL','CUSTOM'].includes(x.reportingPeriod) &&
-    refs(x.reportRefs) && refs(x.calculationRefs) && refs(x.allocationRefs) &&
+    refs(x.reportRefs) && uniqueRefs(x.reportRefs) && refs(x.calculationRefs) && uniqueRefs(x.calculationRefs) &&
+    refs(x.allocationRefs) && x.allocationRefs.length > 0 && uniqueRefs(x.allocationRefs) &&
     /^[A-Z]{3}$/.test(x.currency) && minor(x.grossAmountMinor) && minor(x.royaltyAmountMinor) &&
     minor(x.commissionAmountMinor) && minor(x.serviceFeeAmountMinor) && minor(x.adjustmentAmountMinor) &&
     minor(x.netAmountMinor) && (x.taxReference===null || (typeof x.taxReference==='object' && !Array.isArray(x.taxReference))) &&
@@ -90,7 +94,7 @@ function validReconciliation(command: CreatorSettlementReconciliationCommand): b
   const x=command
   return clean(x.reconciliationId,128) && clean(x.statementId,128) &&
     Number.isSafeInteger(x.statementVersion) && x.statementVersion>0 &&
-    refs(x.allocationRefs) && refs(x.ledgerTransactionRefs) &&
+    refs(x.allocationRefs) && uniqueRefs(x.allocationRefs) && refs(x.ledgerTransactionRefs) && uniqueRefs(x.ledgerTransactionRefs) &&
     ['MATCHED','VARIANCE','REVIEW_REQUIRED','BLOCKED'].includes(x.result) &&
     Array.isArray(x.variances) && x.variances.length<=10000 &&
     x.variances.every(v=>v!==null && typeof v==='object' && !Array.isArray(v)) &&
@@ -106,6 +110,32 @@ export async function recordCreatorSettlementStatementPostgres(
   const client=await pool.connect()
   try {
     await client.query('BEGIN')
+    const allocationResult = await client.query<Row>(
+      `SELECT allocation_id,settlement_calculation_id,basis_snapshot->>'licenseId' AS license_id,
+              reporting_period,currency,agreement_version,license_version,pricing_version,calculation_version
+       FROM creator_revenue_allocations
+       WHERE allocation_id = ANY($1::text[])
+       ORDER BY allocation_id
+       FOR SHARE`,
+      [command.allocationRefs],
+    )
+    if (allocationResult.rows.length !== command.allocationRefs.length) {
+      throw new CreatorSettlementRecordError('VALIDATION_FAILED', 400)
+    }
+    const allocationRows = allocationResult.rows
+    const referencedCalculations = allocationRows.map(row => String(row.settlement_calculation_id))
+    if (!sameRefs(referencedCalculations, command.calculationRefs) ||
+        allocationRows.some(row =>
+          row.license_id !== command.licenseId ||
+          row.reporting_period !== command.reportingPeriod ||
+          row.currency !== command.currency ||
+          row.agreement_version !== command.agreementVersion ||
+          row.license_version !== command.licenseVersion ||
+          row.pricing_version !== command.pricingVersion ||
+          row.calculation_version !== command.calculationVersion
+        )) {
+      throw new CreatorSettlementRecordError('VALIDATION_FAILED', 400)
+    }
     const inserted=await client.query<Row>(
       `INSERT INTO creator_settlement_statements
        (statement_id,statement_version,license_id,period_start,period_end,reporting_period,report_refs,calculation_refs,allocation_refs,
@@ -147,12 +177,18 @@ export async function recordCreatorSettlementReconciliationPostgres(
   try {
     await client.query('BEGIN')
     const statementResult=await client.query<Row>(
-      'SELECT currency,net_amount_minor FROM creator_settlement_statements WHERE statement_id=$1 AND statement_version=$2 FOR SHARE',
+      'SELECT currency,net_amount_minor,allocation_refs FROM creator_settlement_statements WHERE statement_id=$1 AND statement_version=$2 FOR SHARE',
       [command.statementId,command.statementVersion],
     )
     const statementRow=statementResult.rows[0]
     if(!statementRow) throw new CreatorSettlementRecordError('STATEMENT_NOT_FOUND',404)
-    if(statementRow.currency!==command.currency || String(statementRow.net_amount_minor)!==command.expectedAmountMinor)
+    const statementAllocationRefs = Array.isArray(statementRow.allocation_refs)
+      ? statementRow.allocation_refs.map(String)
+      : typeof statementRow.allocation_refs === 'string'
+        ? (JSON.parse(statementRow.allocation_refs) as unknown[]).map(String)
+        : []
+    if(statementRow.currency!==command.currency || String(statementRow.net_amount_minor)!==command.expectedAmountMinor ||
+       !sameRefs(statementAllocationRefs, command.allocationRefs))
       throw new CreatorSettlementRecordError('VALIDATION_FAILED',400)
     const inserted=await client.query<Row>(
       `INSERT INTO creator_settlement_reconciliations
