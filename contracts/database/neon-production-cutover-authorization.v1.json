@@ -14,10 +14,13 @@
   "runtimeSafety": {
     "singleAuthoritativeDatabasePerDomain": true,
     "dualAuthoritativeWrites": false,
-    "rollbackRequiresVerifiedNeonReadiness": true,
+    "rollbackRequiresVerifiedNeonReadiness": false,
     "removeD1BindingsOnlyAfterNeonRuntimePostflight": true,
     "payloadCoreModifications": false,
-    "betterAuthCoreModifications": false
+    "betterAuthCoreModifications": false,
+    "forwardFixOnly": true,
+    "dualRunOrGrayRollout": false,
+    "legacyD1RuntimeCompatibility": false
   },
   "domains": {
     "D1-01": {
@@ -67,5 +70,7 @@
     "schemaEvidenceRequired": true,
     "runtimePostflightRequired": true,
     "authorizationDoesNotBypassCI": true
-  }
+  },
+  "cutoverMode": "DIRECT_NEON_ONLY_FORWARD_FIX",
+  "operationalPolicy": "No dual-run, gray rollout, rollback window, or D1 runtime compatibility. Deploy each verified Neon Worker configuration, validate its live bindings and smoke tests, then remove unused legacy D1 and Hyperdrive resources. Preserve all existing Neon projects, records, schemas and historical migration/audit evidence."
 }
