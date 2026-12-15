@@ -23,7 +23,8 @@ export function validateFinanceIndependentTarget(contract) {
       target.regionId !== 'aws-ap-southeast-1' ||
       target.postgresMajor !== 18 ||
       target.directHost !== 'ep-shy-pine-biudhqmc.c-5.ap-southeast-1.aws.neon.tech' ||
-      target.poolerHost !== 'ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech') {
+      target.poolerHost !== 'ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech' ||
+      target.schemaMigrationConnectionMode !== 'direct') {
     errors.push('Neon project, branch, region, PostgreSQL major or endpoint identity drifted')
   }
   if (target.runtimeRole !== 'luckread_finance_runtime' || target.runtimeRoleMayPerformDdl !== false) {
@@ -86,7 +87,7 @@ export function validateFinanceIsolatedConnectionString(connectionString, contra
       !['', '5432'].includes(parsed.port) ||
       database !== contract.databaseName ||
       decodeURIComponent(parsed.username) !== target.schemaMigrationRole || !parsed.password) {
-    return { valid: false, reason: 'connection URL does not match the isolated Finance pooler target' }
+    return { valid: false, reason: 'connection URL does not match the isolated Finance direct migration target' }
   }
   if (parsed.searchParams.getAll('sslmode').length !== 1 ||
       !['require', 'verify-full'].includes(parsed.searchParams.get('sslmode')) ||
