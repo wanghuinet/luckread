@@ -65,7 +65,7 @@ describe('PAY-007 creator allocation statement and ledger reconciliation',()=>{
     expect(f.calls.some(sql=>sql.includes('own_line.beneficiary_id=$2'))).toBe(true)
     expect(f.calls.some(sql=>sql.includes('beneficiary_id=$2'))).toBe(true)
     expect(f.calls.some(sql=>sql.includes('beneficiary_id=$4'))).toBe(true)
-    expect(f.calls.some(sql=>sql.includes('line_type=\\'RETAINED\\''))).toBe(false)
+    expect(f.calls.some(sql=>sql.includes("line_type='RETAINED'"))).toBe(false)
   })
 
   it('conceals an allocation from a creator who is not a beneficiary', async () => {
