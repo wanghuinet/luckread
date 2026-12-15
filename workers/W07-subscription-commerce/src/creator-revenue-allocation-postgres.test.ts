@@ -48,6 +48,49 @@ describe('PAY-007 immutable creator revenue allocation persistence', () => {
     expect(f.calls.some(x => x.sql.includes('UPDATE ledger_transactions'))).toBe(false)
   })
 
+
+  it('persists an MCN commission as a distinct beneficiary and keeps retained value non-beneficiary', async () => {
+    const mcnSnapshot: RevenueAllocationSnapshot = {
+      ...snapshot,
+      payableBaseMinor: '10000',
+      participantsSnapshot: [
+        { partyRef: 'creator_001', shareType: 'ROYALTY', shareRate: '7000/10000', basis: 'NET_SALES',
+          effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo: null },
+        { partyRef: 'mcn_001', shareType: 'COMMISSION', shareRate: '2000/10000', basis: 'NET_SALES',
+          effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo: null },
+      ],
+      allocations: [
+        { allocationId: 'line_creator_001', allocationVersion: 'alloc-v1', beneficiaryId: 'creator_001',
+          ruleId: 'creator-rule-v1', basis: 'NET_SALES', amountMinor: '7000', currency: 'USD',
+          reason: 'ROYALTY', sourceReference: 'rule:creator-v1' },
+        { allocationId: 'line_mcn_001', allocationVersion: 'alloc-v1', beneficiaryId: 'mcn_001',
+          ruleId: 'mcn-rule-v1', basis: 'NET_SALES', amountMinor: '2000', currency: 'USD',
+          reason: 'COMMISSION', sourceReference: 'rule:mcn-v1' },
+      ],
+      retainedAmounts: [
+        { amountMinor: '1000', currency: 'USD', reason: 'UNALLOCATED_RULE_SHARE_RETAINED', sourceReference: 'order:ord_001' },
+      ],
+    }
+    const f = fixture()
+    await expect(recordCreatorRevenueAllocationPostgres(f.pool, {
+      ...command, allocationId: 'cra_mcn_001', idempotencyKey: 'order:ord_001:allocation:mcn-v1', snapshot: mcnSnapshot,
+    })).resolves.toMatchObject({
+      allocationId: 'cra_mcn_001', state: 'RECORDED', beneficiaryLineCount: 2, retainedLineCount: 1,
+    })
+    const beneficiaryInserts = f.calls.filter(x => x.sql.includes("VALUES ($1,$2,'BENEFICIARY'"))
+    expect(beneficiaryInserts.map(x => ({
+      beneficiaryId: x.values?.[2], ruleId: x.values?.[3], amountMinor: x.values?.[5], reason: x.values?.[7],
+    }))).toEqual([
+      { beneficiaryId: 'creator_001', ruleId: 'creator-rule-v1', amountMinor: '7000', reason: 'ROYALTY' },
+      { beneficiaryId: 'mcn_001', ruleId: 'mcn-rule-v1', amountMinor: '2000', reason: 'COMMISSION' },
+    ])
+    const retainedInsert = f.calls.find(x => x.sql.includes("VALUES ($1,$2,'RETAINED'"))
+    expect(retainedInsert?.values).toEqual([
+      'cra_mcn_001:retained:1', 'cra_mcn_001', '1000', 'USD',
+      'UNALLOCATED_RULE_SHARE_RETAINED', 'order:ord_001',
+    ])
+  })
+
   it('returns the original result for an exact idempotent replay', async () => {
     const first = fixture()
     await recordCreatorRevenueAllocationPostgres(first.pool, command)
