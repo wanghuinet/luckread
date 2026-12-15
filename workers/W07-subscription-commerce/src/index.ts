@@ -285,9 +285,6 @@ export default {
           await applyRateLimit(limiter, 'origin:creator-revenue-allocation')
         },
         getPool: () => getW07PaymentWebhookPostgresPool(runtimeEnv),
-        requirePrincipal,
-        requireCreatorLayer,
-        requireVerifiedCreatorId,
       })
       if (creatorRevenueAllocationResponse) return creatorRevenueAllocationResponse
       // W10 is the only admitted scheduler. This private service-binding
