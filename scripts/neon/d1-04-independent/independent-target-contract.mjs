@@ -41,6 +41,13 @@ export function validateFinanceIndependentTarget(contract) {
   for (const [key, value] of Object.entries(exact)) {
     if (expected[key] !== value) errors.push('expected catalog drift: ' + key)
   }
+  if (contract?.preflight?.schemaMigrationRoleCreated !== true ||
+      contract?.preflight?.schemaMigrationRoleLoginVerified !== true ||
+      contract?.preflight?.schemaMigrationRoleLeastPrivilegeVerified !== true ||
+      contract?.preflight?.schemaMigrationRolePublicCreateGranted !== true ||
+      contract?.preflight?.schemaMigrationRolePasswordStoredOutsideRepository !== true) {
+    errors.push('dedicated Finance migration role must exist, login successfully, remain least-privilege and keep its password outside the repository')
+  }
   if (contract?.preflight?.publicSchemaObservedEmpty !== true ||
       contract?.preflight?.remoteDdlExecuted !== false ||
       contract?.preflight?.businessDataImport !== false ||
@@ -52,6 +59,7 @@ export function validateFinanceIndependentTarget(contract) {
       gates.sourcePinnedReviewRequired !== true ||
       gates.explicitWorkflowDispatchRequired !== true ||
       gates.newSecretName !== 'NEON_DATABASE_URL_FINANCE_ISOLATED' ||
+      gates.secretValueMustBeConfiguredDirectlyInGitHubActions !== true ||
       gates.runtimeBindingsMayChange !== false ||
       gates.oldSharedProjectMustRemainUntouched !== true) {
     errors.push('independent Finance release gates are incomplete or weakened')
