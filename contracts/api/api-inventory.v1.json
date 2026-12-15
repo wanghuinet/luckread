@@ -569,6 +569,12 @@
         "PAY-006"
       ],
       "schema_ref": "contracts/openapi/v1/openapi.yaml#/paths/~1wallets/get"
+    },
+    "getOwnCreatorAllocationStatement": {
+      "feature_ids": [
+        "PAY-007"
+      ],
+      "schema_ref": "contracts/openapi/v1/openapi.yaml#/paths/~1creator~1revenue-allocations~1{allocationId}~1statement/get"
     }
   },
   "operation_overrides": {
