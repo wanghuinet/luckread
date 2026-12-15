@@ -95,6 +95,8 @@ jobs:
               currentD102?.databaseName !== 'luckreadpro' ||
               currentD102?.schemaStatus !== 'SCHEMA_PRESENT_LEDGER_VERIFIED' ||
               currentTargetAudit.workerHyperdriveBindings?.W05?.social?.hyperdriveConfigId !== hyperdrive.id ||
+              currentD103?.fullDomainSchemaComplete !== false ||
+              currentD103?.notificationPushEndpointPresent !== true ||
               currentD103?.databaseName !== 'luckread_governance' ||
               currentD103?.hyperdriveConfigId !== governanceHyperdrive.id ||
               currentTargetAudit.workerHyperdriveBindings?.W05?.governance?.hyperdriveConfigId !== governanceHyperdrive.id) {
