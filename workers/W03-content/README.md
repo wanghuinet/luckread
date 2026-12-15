@@ -17,3 +17,10 @@ Content implementation boundary:
 - No new Worker or D1 is introduced by this role reconciliation.
 
 The previous README description of W03 as a feed/read-model boundary was a stale physical-path description and is superseded by the current canonical Worker Master. No historical document or topology is deleted or rewritten by this change.
+
+
+## Current Neon target and cutover verification
+
+- W03's live deployment has completed the controlled D1-02 Neon cutover and uses the dedicated `luckread-content-neon` Hyperdrive.
+- Production cutover validation now requires the current-target audit in `contracts/database/neon-five-database-current-target-audit.v1.json`, including the exact Neon project/branch, endpoint, migration ledger, runtime role and Hyperdrive identity. Historical remote-schema evidence alone is not sufficient.
+- The current `luckreadpro` target is verified with 29 public tables and 4 migration-ledger rows. No legacy D1 business-data import was performed or authorized.

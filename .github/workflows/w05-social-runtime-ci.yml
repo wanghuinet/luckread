@@ -694,8 +694,8 @@ jobs:
           assert 'W05_DATABASE_DRIVER' not in config.get('vars', {})
           assert 'W05_PUSH_ENDPOINT_DATABASE_DRIVER' not in config.get('vars', {})
           hyperdrive = {item['binding']: item for item in config.get('hyperdrive', [])}
-          assert hyperdrive['HYPERDRIVE_NEON_SOCIAL']['id'] == 'a0dfc535907942d8ab29375498cb2652'
-          assert hyperdrive['HYPERDRIVE_NEON_GOVERNANCE']['id'] == '7c8831416c18494faee04b96aa551cb9'
+          assert hyperdrive['HYPERDRIVE_NEON_SOCIAL']['id'] == 'f178312bbb3d4c53ae54f7de1984dbb8'
+          assert hyperdrive['HYPERDRIVE_NEON_GOVERNANCE']['id'] == 'c631df6c907b4664ab7863dbb31e5314'
           owner_config = json.loads(Path('workers/W09-platform/wrangler.d1-03-migrations.jsonc').read_text())
           assert owner_config['name'] == 'luckread-w09'
           owner_bindings = owner_config['d1_databases']

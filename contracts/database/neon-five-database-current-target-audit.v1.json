@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contracts/database/neon-five-database-current-target-audit.v1.json",
+  "title": "LuckRead Current Neon Five-Database Target Audit",
+  "version": "1.0.0",
+  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_03_AND_D1_05_EMPTY",
+  "observedOn": "2026-12-16",
+  "method": {
+    "scope": "All five current Neon projects and their default branches",
+    "checks": [
+      "Neon project identity, region and PostgreSQL version",
+      "Database catalog public base-table count",
+      "Presence and row count of public.neon_schema_migration_ledger",
+      "Runtime-role connection identity",
+      "Runtime-role table privilege coverage",
+      "Dedicated Cloudflare Hyperdrive configuration identity"
+    ],
+    "readOnly": true,
+    "ddlExecuted": false,
+    "businessDataRead": false,
+    "businessDataWritten": false,
+    "legacyD1Touched": false,
+    "runtimeBindingsChanged": false,
+    "scopeNote": "This snapshot is the identity baseline for current-target and remote-runner release gates; historical workflow evidence cannot substitute for a matching current project, branch, Neon host and Hyperdrive ID."
+  },
+  "historicalEvidencePolicy": {
+    "historicalEvidenceRef": "contracts/database/neon-five-database-remote-schema-evidence.v1.json",
+    "interpretation": "Historical workflow evidence records earlier Neon targets. It does not prove that a later Neon project ID contains the same schema. The project IDs, branch IDs and live catalog observations in this audit are the current-target evidence.",
+    "historicalEvidenceMutated": false
+  },
+  "domains": {
+    "D1-01": {
+      "databaseName": "luckread",
+      "neonProjectId": "tiny-leaf-24641486",
+      "branchId": "br-weathered-bonus-azcmei70",
+      "region": "aws-ap-southeast-1",
+      "postgresMajor": 18,
+      "publicBaseTables": 64,
+      "migrationLedgerPresent": true,
+      "migrationLedgerRows": 31,
+      "runtimeRole": "luckread_runtime",
+      "runtimeRoleCanLogin": true,
+      "runtimeRoleConnectionCheck": "PASS",
+      "tablePrivileges": {
+        "select": 64,
+        "insert": 63,
+        "update": 63,
+        "delete": 63
+      },
+      "hyperdriveConfigId": "f30f4ca1127042208ae7108722c1f531",
+      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+      "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech"
+    },
+    "D1-02": {
+      "databaseName": "luckreadpro",
+      "neonProjectId": "soft-brook-37988970",
+      "branchId": "br-damp-art-bip2swrt",
+      "region": "aws-ap-southeast-1",
+      "postgresMajor": 18,
+      "publicBaseTables": 29,
+      "migrationLedgerPresent": true,
+      "migrationLedgerRows": 4,
+      "runtimeRole": "luckreadpro_runtime",
+      "runtimeRoleCanLogin": true,
+      "runtimeRoleConnectionCheck": "PASS",
+      "tablePrivileges": {
+        "select": 29,
+        "insert": 29,
+        "update": 29,
+        "delete": 29
+      },
+      "hyperdriveConfigId": "a0dfc535907942d8ab29375498cb2652",
+      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+      "neonHost": "ep-falling-breeze-bi4ggthe-pooler.c-5.ap-southeast-1.aws.neon.tech"
+    },
+    "D1-03": {
+      "databaseName": "luckread_governance",
+      "neonProjectId": "green-breeze-99154276",
+      "branchId": "br-holy-base-bik2d9ym",
+      "region": "aws-ap-southeast-1",
+      "postgresMajor": 18,
+      "publicBaseTables": 0,
+      "migrationLedgerPresent": false,
+      "migrationLedgerRows": 0,
+      "runtimeRole": "luckread_governance_runtime",
+      "runtimeRoleCanLogin": true,
+      "runtimeRoleConnectionCheck": "PASS",
+      "tablePrivileges": {
+        "select": 0,
+        "insert": 0,
+        "update": 0,
+        "delete": 0
+      },
+      "hyperdriveConfigId": "c631df6c907b4664ab7863dbb31e5314",
+      "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_NOT_APPLIED",
+      "neonHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech"
+    },
+    "D1-04": {
+      "databaseName": "luckread_finance",
+      "neonProjectId": "spring-grass-29936332",
+      "branchId": "br-solitary-voice-bi5hwp33",
+      "region": "aws-ap-southeast-1",
+      "postgresMajor": 18,
+      "publicBaseTables": 30,
+      "migrationLedgerPresent": true,
+      "migrationLedgerRows": 12,
+      "runtimeRole": "luckread_finance_runtime",
+      "runtimeRoleCanLogin": true,
+      "runtimeRoleConnectionCheck": "PASS",
+      "tablePrivileges": {
+        "select": 30,
+        "insert": 29,
+        "update": 29,
+        "delete": 29
+      },
+      "hyperdriveConfigId": "6c44637938024802baf939471db8edb1",
+      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+      "neonHost": "ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech"
+    },
+    "D1-05": {
+      "databaseName": "allluck",
+      "neonProjectId": "jolly-hill-21935028",
+      "branchId": "br-floral-heart-bikutug4",
+      "region": "aws-ap-southeast-1",
+      "postgresMajor": 18,
+      "publicBaseTables": 0,
+      "migrationLedgerPresent": false,
+      "migrationLedgerRows": 0,
+      "runtimeRole": "allluck_runtime",
+      "runtimeRoleCanLogin": true,
+      "runtimeRoleConnectionCheck": "PASS",
+      "tablePrivileges": {
+        "select": 0,
+        "insert": 0,
+        "update": 0,
+        "delete": 0
+      },
+      "hyperdriveConfigId": "de639ff6f59c4ca38e7fdad97a2e6210",
+      "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_DEFERRED",
+      "neonHost": "ep-lingering-fog-bijhx41a-pooler.c-5.ap-southeast-1.aws.neon.tech"
+    }
+  },
+  "workerHyperdriveBindings": {
+    "W05": {
+      "social": {
+        "domainId": "D1-02",
+        "binding": "HYPERDRIVE_NEON_SOCIAL",
+        "hyperdriveConfigId": "f178312bbb3d4c53ae54f7de1984dbb8",
+        "databaseName": "luckreadpro",
+        "runtimeRole": "luckreadpro_runtime",
+        "originHost": "ep-falling-breeze-bi4ggthe-pooler.c-5.ap-southeast-1.aws.neon.tech",
+        "cachingDisabled": true,
+        "messagingSchema": {
+          "status": "ADDITIVE_MESSAGING_SCHEMA_NOT_APPLIED",
+          "migrationLedgerVerified": true,
+          "requiredMigrationIds": [
+            "d1-02-w05-messaging-core-v1",
+            "d1-02-w05-message-requests-v1",
+            "d1-02-w05-messaging-attachments-v1",
+            "d1-02-w05-messaging-lifecycle-v1",
+            "d1-02-w05-messaging-groups-v1",
+            "d1-02-w05-messaging-transactional-outbox-v1",
+            "d1-02-w05-messaging-group-outbox-v1",
+            "d1-02-w05-messaging-membership-fencing-v1"
+          ],
+          "appliedMigrationIds": [],
+          "requiredTables": [
+            "social_conversations",
+            "social_conversation_memberships",
+            "social_messages",
+            "social_message_requests",
+            "social_message_request_audit",
+            "social_messaging_outbox"
+          ],
+          "presentTables": [],
+          "missingTables": [
+            "social_conversations",
+            "social_conversation_memberships",
+            "social_messages",
+            "social_message_requests",
+            "social_message_request_audit",
+            "social_messaging_outbox"
+          ],
+          "evidence": "Live read-only PostgreSQL 18.7 catalog query using luckreadpro_runtime on the current main branch; all six required messaging tables are absent."
+        }
+      },
+      "governance": {
+        "domainId": "D1-03",
+        "binding": "HYPERDRIVE_NEON_GOVERNANCE",
+        "hyperdriveConfigId": "c631df6c907b4664ab7863dbb31e5314",
+        "databaseName": "luckread_governance",
+        "runtimeRole": "luckread_governance_runtime",
+        "originHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech",
+        "cachingDisabled": true
+      }
+    }
+  }
+}

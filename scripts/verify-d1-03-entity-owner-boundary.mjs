@@ -60,8 +60,8 @@ const w05Hyperdrive = w05Config.hyperdrive ?? []
 if (
   w05Config.name !== 'luckread-w05' ||
   w05D1Bindings.length !== 0 ||
-  !w05Hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'a0dfc535907942d8ab29375498cb2652') ||
-  !w05Hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === '7c8831416c18494faee04b96aa551cb9') ||
+  !w05Hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'f178312bbb3d4c53ae54f7de1984dbb8') ||
+  !w05Hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === 'c631df6c907b4664ab7863dbb31e5314') ||
   existsSync(resolve(root, 'workers/W05-social/migrations-d1-03'))
 ) {
   throw new Error('W05 must use both existing Neon Hyperdrive databases with no production D1 bindings; all D1-03 schema migrations belong to W09')

@@ -7,6 +7,7 @@ on:
       - '.github/workflows/neon-runtime-cutover-deploy.yml'
       - 'workers/W05-social/**'
       - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
+      - 'contracts/database/neon-five-database-current-target-audit.v1.json'
       - 'contracts/database/neon-production-cutover-authorization.v1.json'
       - 'scripts/neon/assert-production-cutover-authorized.mjs'
       - '!.github/workflows/neon-runtime-cutover-deploy.yml'
@@ -17,6 +18,7 @@ on:
       - '.github/workflows/neon-runtime-cutover-deploy.yml'
       - 'workers/W05-social/**'
       - 'contracts/database/neon-five-domain-schema-bootstrap.v1.json'
+      - 'contracts/database/neon-five-database-current-target-audit.v1.json'
       - 'contracts/database/neon-production-cutover-authorization.v1.json'
       - 'scripts/neon/assert-production-cutover-authorized.mjs'
   workflow_dispatch:
@@ -64,30 +66,56 @@ jobs:
           git merge-base --is-ancestor "$SOURCE_SHA" origin/main
           echo "W05_DEPLOY_SOURCE_IS_PROTECTED_MAIN=PASS"
 
-      - name: Validate W05 D1-free Neon D1-02 and delegated D1-03 runtimes
+      - name: Validate W05 Neon runtime configuration and current target evidence
         run: |
           set -euo pipefail
           node <<'NODE'
           const fs = require('node:fs')
           const w05 = JSON.parse(fs.readFileSync('workers/W05-social/wrangler.jsonc', 'utf8'))
           const bootstrap = JSON.parse(fs.readFileSync('contracts/database/neon-five-domain-schema-bootstrap.v1.json', 'utf8'))
+          const currentTargetAudit = JSON.parse(fs.readFileSync('contracts/database/neon-five-database-current-target-audit.v1.json', 'utf8'))
           if ((w05.d1_databases || []).length !== 0) throw new Error('W05 production config must not bind Cloudflare D1')
           const hyperdrive = (w05.hyperdrive || []).find(x => x.binding === 'HYPERDRIVE_NEON_SOCIAL')
           const governanceHyperdrive = (w05.hyperdrive || []).find(x => x.binding === 'HYPERDRIVE_NEON_GOVERNANCE')
           const domain = (bootstrap.domains || []).find(x => x.domainId === 'D1-02')
           const governance = (bootstrap.domains || []).find(x => x.domainId === 'D1-03')
+          const currentD102 = currentTargetAudit.domains?.['D1-02']
+          const currentD103 = currentTargetAudit.domains?.['D1-03']
           if (w05.vars?.PUSH_DELIVERY_ENABLED !== 'false' ||
-              !hyperdrive || hyperdrive.id !== 'a0dfc535907942d8ab29375498cb2652' ||
-              !governanceHyperdrive || governanceHyperdrive.id !== '7c8831416c18494faee04b96aa551cb9' ||
+              !hyperdrive || hyperdrive.id !== 'f178312bbb3d4c53ae54f7de1984dbb8' ||
+              !governanceHyperdrive || governanceHyperdrive.id !== 'c631df6c907b4664ab7863dbb31e5314' ||
               domain?.databaseName !== 'luckreadpro' ||
               domain?.remoteSchemaApplied !== true ||
               governance?.databaseName !== 'luckread_governance' ||
-              governance?.partialRemoteSchemaApplied !== true ||
-              governance?.schemaProgress?.W09?.admittedSliceRemoteApplied !== true ||
-              governance?.schemaProgress?.W09?.entities?.includes('NotificationPushEndpoint') !== true) {
-            throw new Error('W05 Neon Hyperdrive, production D1-free config or D1-02/D1-03 schema admission drifted')
+              governance?.schemaProgress?.W09?.entities?.includes('NotificationPushEndpoint') !== true ||
+              currentD102?.databaseName !== 'luckreadpro' ||
+              currentD102?.schemaStatus !== 'SCHEMA_PRESENT_LEDGER_VERIFIED' ||
+              currentTargetAudit.workerHyperdriveBindings?.W05?.social?.hyperdriveConfigId !== hyperdrive.id ||
+              currentD103?.databaseName !== 'luckread_governance' ||
+              currentD103?.hyperdriveConfigId !== governanceHyperdrive.id ||
+              currentTargetAudit.workerHyperdriveBindings?.W05?.governance?.hyperdriveConfigId !== governanceHyperdrive.id) {
+            throw new Error('W05 Neon Hyperdrive, D1-free config or current D1-02/D1-03 target identity drifted')
           }
-          console.log('W05_D1_FREE_NEON_D1_02_AND_DELEGATED_D1_03_RUNTIME_CONFIG=PASS')
+          const governanceSchemaReady = currentD103.schemaStatus === 'SCHEMA_PRESENT_LEDGER_VERIFIED' &&
+            currentD103.publicBaseTables > 0 && currentD103.migrationLedgerPresent === true &&
+            currentD103.migrationLedgerRows > 0
+          const messagingSchema = currentTargetAudit.workerHyperdriveBindings?.W05?.social?.messagingSchema
+          const messagingSchemaReady = messagingSchema?.status === 'APPLIED_AND_LEDGER_VERIFIED' &&
+            messagingSchema.migrationLedgerVerified === true &&
+            Array.isArray(messagingSchema.requiredMigrationIds) &&
+            messagingSchema.requiredMigrationIds.length === 8 &&
+            messagingSchema.requiredMigrationIds.every(id => messagingSchema.appliedMigrationIds?.includes(id)) &&
+            Array.isArray(messagingSchema.requiredTables) &&
+            messagingSchema.requiredTables.every(name => messagingSchema.presentTables?.includes(name))
+          if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && !governanceSchemaReady) {
+            throw new Error('W05 delegated Governance Neon target is empty or not ledger-verified; production deployment is blocked')
+          }
+          if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' && !messagingSchemaReady) {
+            throw new Error('W05 D1-02 messaging additive migrations are missing from the current Neon schema/ledger; production deployment is blocked')
+          }
+          if (!governanceSchemaReady) console.log('W05_D1_03_CURRENT_TARGET_SCHEMA=BLOCKED_NOT_INITIALIZED')
+          if (!messagingSchemaReady) console.log('W05_D1_02_MESSAGING_SCHEMA=BLOCKED_ADDITIVE_MIGRATIONS_NOT_APPLIED')
+          console.log('W05_STAGED_D1_FREE_NEON_D1_02_AND_DELEGATED_D1_03_RUNTIME_CONFIG=PASS')
           NODE
 
       - name: Setup Node 24

@@ -50,9 +50,35 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     review?.productionCutoverAuthorized === false
 }
 
+export function validateD103CurrentTargetIdentity({ review, currentTargetAudit } = {}) {
+  const errors = []
+  const reviewed = review?.target ?? {}
+  const current = currentTargetAudit?.domains?.['D1-03']
+  if (!current) errors.push('current D1-03 Neon target audit is missing')
+  else {
+    if (reviewed.domainId !== 'D1-03' || reviewed.databaseName !== current.databaseName) {
+      errors.push('reviewed D1-03 database identity differs from the current target')
+    }
+    if (reviewed.neonProjectId !== current.neonProjectId) {
+      errors.push('reviewed Neon project ID does not match the current D1-03 project')
+    }
+    if (reviewed.branchId !== current.branchId) {
+      errors.push('reviewed Neon branch ID does not match the current D1-03 branch')
+    }
+    if (reviewed.neonHost !== current.neonHost) {
+      errors.push('reviewed Neon host does not match the current D1-03 endpoint')
+    }
+    if (reviewed.hyperdriveConfigId !== current.hyperdriveConfigId) {
+      errors.push('reviewed Hyperdrive ID does not match the current D1-03 runtime target')
+    }
+  }
+  return { valid: errors.length === 0, errors }
+}
+
 export function assertD103RemoteApplyReady({ repositoryRoot = root, currentHead } = {}) {
   const review = readJson(repositoryRoot, D103_REVIEW_REF)
   const manifest = readJson(repositoryRoot, 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json')
+  const currentTargetAudit = readJson(repositoryRoot, 'contracts/database/neon-five-database-current-target-audit.v1.json')
   if (!validateD103PartialReleaseState({ manifest, review })) {
     fail('D1-03 manifest/release record do not bind the exact three-entry partial schema scope')
   }
@@ -63,6 +89,10 @@ export function assertD103RemoteApplyReady({ repositoryRoot = root, currentHead 
   })
   if (!sourceReview.valid) {
     fail('source-pinned D1-03 release review is invalid: ' + sourceReview.errors.join('; '))
+  }
+  const targetIdentity = validateD103CurrentTargetIdentity({ review, currentTargetAudit })
+  if (!targetIdentity.valid) {
+    fail('reviewed D1-03 remote target is not the current Neon project: ' + targetIdentity.errors.join('; '))
   }
   return {
     ready: true,
@@ -101,10 +131,16 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   } else if (mode === '--validate-current-state') {
     const review = readJson(root, D103_REVIEW_REF)
     const manifest = readJson(root, 'contracts/database/neon-d1-03-shared-migration-manifest.v1.json')
+    const currentTargetAudit = readJson(root, 'contracts/database/neon-five-database-current-target-audit.v1.json')
     if (!validateD103PartialReleaseState({ manifest, review })) {
       console.log('D1_03_PARTIAL_REMOTE_SCHEMA_APPLY_BLOCKED_PENDING_SCOPE_RECERTIFICATION ' + JSON.stringify({
         blocked: true, remoteNeonDdlExecuted: false,
         reason: 'candidate manifest no longer matches the previously reviewed three-entry partial schema scope',
+      }))
+    } else if (!validateD103CurrentTargetIdentity({ review, currentTargetAudit }).valid) {
+      const targetIdentity = validateD103CurrentTargetIdentity({ review, currentTargetAudit })
+      console.log('D1_03_PARTIAL_REMOTE_SCHEMA_APPLY_BLOCKED_PENDING_CURRENT_TARGET_RECERTIFICATION ' + JSON.stringify({
+        blocked: true, remoteNeonDdlExecuted: false, reason: targetIdentity.errors.join('; '),
       }))
     } else if (review?.status === 'REMOTE_PARTIAL_SCHEMA_RELEASE_PENDING' &&
         review?.partialRemoteApplyReady === false) {
