@@ -39,6 +39,12 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     manifest?.expected?.foreignKeys === 2 &&
     manifest?.expected?.businessRows === 0 &&
     manifest?.expected?.controlSeedRows === 0 &&
+    manifest?.runtimeRole?.name === 'luckread_governance_runtime' &&
+    manifest?.runtimeRole?.leastPrivilege?.tablePrivileges?.select === 28 &&
+    manifest?.runtimeRole?.leastPrivilege?.tablePrivileges?.insert === 27 &&
+    manifest?.runtimeRole?.leastPrivilege?.tablePrivileges?.update === 27 &&
+    manifest?.runtimeRole?.leastPrivilege?.tablePrivileges?.delete === 27 &&
+    manifest?.runtimeRole?.leastPrivilege?.tablePrivileges?.ledgerWrite === false &&
     JSON.stringify(manifest?.entries?.map((entry) => entry.migrationId)) === JSON.stringify(expectedIds) &&
     review?.target?.domainId === 'D1-03' &&
     review?.target?.databaseName === 'luckread_governance' &&
@@ -55,6 +61,8 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     review?.scope?.triggers === 10 &&
     review?.scope?.triggerFunctions === 5 &&
     review?.scope?.foreignKeys === 2 &&
+    review?.scope?.businessRows === 0 &&
+    review?.scope?.controlSeedRows === 0 &&
     review?.scope?.fullDomainSchemaComplete === false &&
     review?.scope?.omittedEntitiesRemainUnadmitted === true &&
     JSON.stringify(omitted) === JSON.stringify(expectedOmitted) &&
