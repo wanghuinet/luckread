@@ -90,9 +90,10 @@ jobs:
               governance?.schemaProgress?.W09?.entities?.includes('NotificationPushEndpoint') !== true ||
               currentD102?.databaseName !== 'luckreadpro' ||
               currentD102?.schemaStatus !== 'SCHEMA_PRESENT_LEDGER_VERIFIED' ||
-              currentD102?.hyperdriveConfigId !== hyperdrive.id ||
+              currentTargetAudit.workerHyperdriveBindings?.W05?.social?.hyperdriveConfigId !== hyperdrive.id ||
               currentD103?.databaseName !== 'luckread_governance' ||
-              currentD103?.hyperdriveConfigId !== governanceHyperdrive.id) {
+              currentD103?.hyperdriveConfigId !== governanceHyperdrive.id ||
+              currentTargetAudit.workerHyperdriveBindings?.W05?.governance?.hyperdriveConfigId !== governanceHyperdrive.id) {
             throw new Error('W05 Neon Hyperdrive, D1-free config or current D1-02/D1-03 target identity drifted')
           }
           const governanceSchemaReady = currentD103.schemaStatus === 'SCHEMA_PRESENT_LEDGER_VERIFIED' &&
