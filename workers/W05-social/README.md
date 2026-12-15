@@ -3,7 +3,7 @@
 Canonical Worker identity: **W05**
 Canonical responsibility: **Social / Community / Messaging / Notification**
 Primary Tasks: **T11, T12, T13, T14**
-Production database runtime: **Neon PostgreSQL D1-02** for W05 social data and **Neon PostgreSQL D1-03** for the scoped W09-owned push endpoint registry. No Cloudflare D1 binding is declared in the production Wrangler config.
+Staged Neon source runtime: **D1-02** for W05 social data and **D1-03** for the scoped W09-owned push endpoint registry. The live W05 deployment has not yet been cut over: it still uses the legacy-named Hyperdrive aliases `HYPERDRIVE_D1_02` (`c55183e1cc3446409c9c1075832c6615`) and `HYPERDRIVE_D1_03` (`7c8831416c18494faee04b96aa551cb9`). The staged Wrangler config now targets the least-privilege runtime Hyperdrives. The current D1-03 Neon project is empty, so production cutover remains blocked.
 - Scoped D1-03 write delegation: W09 owns `notification_push_endpoints` and its schema migration; W05/T14 may only register/delete the current user's Expo routing endpoint. W05 does not own the D1-03 migration directory.
 - Scoped D1-03 entity: `notification_push_endpoints` (Expo routing endpoints only; separate `migrations-d1-03/` directory).
 
@@ -22,7 +22,7 @@ Neon D1-02 runtime closure:
 - All W05 D1-02 social HTTP routes are composed from explicit Neon PostgreSQL Store ports. Missing required Stores fail closed; production source has no Cloudflare D1 database handle, D1 adapter, or D1 runtime fallback.
 - The scheduled notification workflow composes W05-owned push outbox, delivery-claim, send-result and receipt Stores from the D1-02 Neon pool.
 - `notification_push_endpoints` remains owned by W09 in the D1-03 logical domain. W05 only performs the contractually scoped current-user registration/deletion operations through a separate Governance Hyperdrive; it never reads or writes this entity through the D1-02 social pool.
-- `src/entry.ts` injects the complete Neon social-store composition and the separately scoped W09 endpoint executor. The production Wrangler config declares no Cloudflare D1 bindings. Historical SQLite/D1 migration files are retained as source history and are not production runtime adapters.
+- `src/entry.ts` injects the complete Neon social-store composition and the separately scoped W09 endpoint executor. The staged Wrangler config declares no Cloudflare D1 bindings and pins the least-privilege D1-02/D1-03 runtime Hyperdrives. Historical SQLite/D1 migration files are retained as source history and are not production runtime adapters; the live Worker remains on its prior deployment until the controlled cutover gate passes.
 - D1-03 remains a separate, partially admitted domain. W05 production deployment must continue to honor the D1-03 schema and authorization gate; do not infer full-domain cutover from the W05 D1-02 PostgreSQL rehearsal.
 - Push delivery remains explicitly disabled in the production config until its separately authorized operational rollout.
 
