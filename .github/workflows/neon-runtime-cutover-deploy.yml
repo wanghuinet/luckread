@@ -82,7 +82,7 @@ jobs:
           const currentD102 = currentTargetAudit.domains?.['D1-02']
           const currentD103 = currentTargetAudit.domains?.['D1-03']
           if (w05.vars?.PUSH_DELIVERY_ENABLED !== 'false' ||
-              !hyperdrive || hyperdrive.id !== 'a0dfc535907942d8ab29375498cb2652' ||
+              !hyperdrive || hyperdrive.id !== 'f178312bbb3d4c53ae54f7de1984dbb8' ||
               !governanceHyperdrive || governanceHyperdrive.id !== 'c631df6c907b4664ab7863dbb31e5314' ||
               domain?.databaseName !== 'luckreadpro' ||
               domain?.remoteSchemaApplied !== true ||
