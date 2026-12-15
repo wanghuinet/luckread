@@ -386,19 +386,21 @@
         "workers/W06-governance/migrations",
         "workers/W09-platform/migrations-d1-03"
       ],
-      "status": "CURRENT_NEON_TARGET_EMPTY_SCHEMA_NOT_APPLIED_D1_03_CUTOVER_BLOCKED",
+      "status": "CURRENT_NEON_TARGET_PARTIAL_SCHEMA_APPLIED_W05_ENDPOINT_DELEGATION_ONLY_D1_03_DOMAIN_CUTOVER_BLOCKED",
       "schemaProgress": {
         "W09": {
           "entities": [
             "AuditEvent",
             "NotificationPushEndpoint"
           ],
-          "status": "SOURCE_ADMITTED_LOCAL_POSTGRES18_REHEARSAL_PASSED",
+          "status": "CURRENT_TARGET_PARTIAL_SCHEMA_REMOTE_APPLIED",
           "schemaContract": "contracts/database/neon-d1-03-w09-platform-schema.v1.json",
-          "admittedSliceRemoteApplied": false,
-          "remoteApplicationWorkflowRunId": null,
+          "admittedSliceRemoteApplied": true,
+          "remoteApplicationWorkflowRunId": 49642237901,
           "historicalAdmittedSliceRemoteApplied": true,
-          "historicalRemoteApplicationWorkflowRunId": 42563509520
+          "historicalRemoteApplicationWorkflowRunId": 42563509520,
+          "currentTargetMigrationLedgerRows": 7,
+          "notificationPushEndpointPresent": true
         },
         "W06": {
           "entities": [
@@ -422,8 +424,8 @@
           "pendingEntities": [
             "Appeal"
           ],
-          "admittedSliceRemoteApplied": false,
-          "remoteApplicationWorkflowRunId": null,
+          "admittedSliceRemoteApplied": true,
+          "remoteApplicationWorkflowRunId": 49642237901,
           "historicalAdmittedSliceRemoteApplied": true,
           "historicalRemoteApplicationWorkflowRunId": 42563509520
         },
@@ -447,7 +449,7 @@
             "execution_outbox",
             "operational_idempotency"
           ],
-          "remoteSchemaApplied": false,
+          "remoteSchemaApplied": true,
           "businessDataImported": false,
           "productionCutoverAuthorized": false,
           "localPostgres18Evidence": {
@@ -477,7 +479,7 @@
             "evidenceArtifactSha256": "sha256:e24a8c63b3d0c295e35c156baa423b20e123c217f8f3fa308276780e73d8be72"
           },
           "runtimeBindingAdded": false,
-          "remoteApplicationWorkflowRunId": null,
+          "remoteApplicationWorkflowRunId": 49642237901,
           "historicalRemoteSchemaApplied": true,
           "historicalRemoteApplicationWorkflowRunId": 42563509520
         },
@@ -493,63 +495,84 @@
       "scopedDelegations": {
         "W05": {
           "entity": "NotificationPushEndpoint",
+          "table": "notification_push_endpoints",
           "primaryOwner": "W09",
           "task": "T14",
-          "scope": "Only authenticated self-service endpoint registration/deletion and owner-scoped delivery operations admitted by NOTIFY-002 and W05-W09 notification-push-delivery contracts.",
-          "schemaOwnership": false
+          "status": "CURRENT_TARGET_SCHEMA_AND_RUNTIME_PRIVILEGES_VERIFIED",
+          "scope": "Only authenticated self-service endpoint registration/deletion owned by W09 and W05 recipient-scoped endpoint reads plus token invalidation updates. No general Governance reads/writes, no W06/W10/W11 domain access, and no external push sending.",
+          "schemaOwnership": false,
+          "currentTargetProjectId": "green-breeze-99154276",
+          "currentTargetBranchId": "br-holy-base-bik2d9ym",
+          "currentTargetMigrationLedgerRows": 7,
+          "currentTargetPublicBaseTables": 28,
+          "fullDomainSchemaComplete": false,
+          "productionDomainCutoverAuthorized": false
         }
       },
-      "partialRemoteSchemaApplied": false,
+      "partialRemoteSchemaApplied": true,
       "fullDomainSchemaComplete": false,
       "partialRemoteSchemaApplicationEvidence": {
-        "status": "HISTORICAL_D1_03_PARTIAL_SCHEMA_APPLY_NOT_CURRENT_TARGET",
-        "workflowRunId": 42563509520,
-        "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/42563509520",
+        "status": "D1_03_CURRENT_TARGET_PARTIAL_SCHEMA_APPLY_PASS",
+        "workflowRunId": 49642237901,
+        "workflowUrl": "https://github.com/wanghuinet/luckread/actions/runs/49642237901",
         "event": "workflow_dispatch",
         "branch": "main",
-        "sourceCommitSha": "a35bdc5766fb4ee6f977055e7864858efd23bc6f",
+        "sourceCommitSha": "e4c320f07fcb4acd57b40838d83b90ca7f371bd9",
         "databaseName": "luckread_governance",
-        "scope": "ADMITTED_MANIFEST_ENTRIES_ONLY",
+        "scope": "Exactly the seven admitted D1-03 W06/W09/W10 partial manifest entries; not full logical domain completion.",
         "postgresMajor": 18,
-        "migrationLedgerRows": 3,
+        "migrationLedgerRows": 7,
         "migrations": [
           {
             "ownerWorker": "W06",
             "migrationId": "d1-03-w06-moderation-schema-v1",
-            "migrationOrder": 100,
-            "artifactSha256": "d80fce3a2989c62d4687b59f4aac942d9413f5b259ed99242694defa1e5bf4bd",
-            "manifestEntrySha256": "a24ccccd7f89d6892cebf2d9493e561bb33addc7a06b0e70e9528452ccc94260"
+            "migrationOrder": 100
+          },
+          {
+            "ownerWorker": "W06",
+            "migrationId": "d1-03-w06-merchant-market-review-v1",
+            "migrationOrder": 200
+          },
+          {
+            "ownerWorker": "W06",
+            "migrationId": "d1-03-w06-jurisdiction-policy-review-v1",
+            "migrationOrder": 300
+          },
+          {
+            "ownerWorker": "W06",
+            "migrationId": "d1-03-w06-provider-capability-review-v1",
+            "migrationOrder": 400
+          },
+          {
+            "ownerWorker": "W06",
+            "migrationId": "d1-03-w06-rights-commercial-license-review-v1",
+            "migrationOrder": 500
           },
           {
             "ownerWorker": "W09",
             "migrationId": "d1-03-w09-platform-schema-v1",
-            "migrationOrder": 200,
-            "artifactSha256": "2555ccd07d8866f602494a8b8b23f59695d04b111571820a9a80222071d666c1",
-            "manifestEntrySha256": "1cf32f0502d0880bd005356e610d71a67a2487592118bc9d268d67dff94a0f45"
+            "migrationOrder": 600
           },
           {
             "ownerWorker": "W09",
             "logicalOwnerWorker": "W10",
             "migrationId": "d1-03-w10-async-execution-schema-v1",
-            "migrationOrder": 300,
-            "artifactSha256": "b63233937b751406ba2eed315b9802b87f3ba323b57c6737986545f3888c49f4",
-            "manifestEntrySha256": "900b09cfbb17cdb8e2db751b58cc426ae4bd2bbb46b3b2867b3b942fda7ef2eb"
+            "migrationOrder": 700
           }
         ],
         "catalog": {
-          "tables": 15,
-          "explicitIndexes": 22,
-          "constraintIndexes": 27,
-          "triggers": 2,
-          "triggerFunctions": 1,
+          "tables": 28,
+          "explicitIndexes": 34,
+          "constraintIndexes": 46,
+          "triggers": 10,
+          "triggerFunctions": 5,
           "foreignKeys": 2,
-          "controlSeedRows": 0,
           "businessRows": 0
         },
         "artifact": {
-          "id": 13650895272,
-          "url": "https://github.com/wanghuinet/luckread/actions/runs/42563509520/artifacts/13650895272",
-          "sha256": "sha256:e9dc8f7d7739bfb023650361bad78a51ce9dc97b7fef8e9608e194f783ab345d"
+          "id": 16928487152,
+          "url": "https://github.com/wanghuinet/luckread/actions/runs/49642237901/artifacts/16928487152",
+          "sha256": "sha256:5de3007522787f1b06abaf3e4445dd4e7ed917cf4bf4a044af8ae9f81713b1a8"
         },
         "safety": {
           "remoteNeonTouched": true,
@@ -558,23 +581,24 @@
           "runtimeBindingsChanged": false,
           "productionCutoverAuthorized": false
         },
-        "historicalWorkflowRunId": 42563509520,
         "currentTargetProjectId": "green-breeze-99154276",
         "currentTargetBranchId": "br-holy-base-bik2d9ym",
-        "currentTargetPublicBaseTables": 0,
-        "currentTargetMigrationLedgerPresent": false,
+        "currentTargetPublicBaseTables": 28,
+        "currentTargetMigrationLedgerPresent": true,
+        "currentTargetMigrationLedgerRows": 7,
         "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json",
         "currentTargetState": {
           "neonProjectId": "green-breeze-99154276",
           "branchId": "br-holy-base-bik2d9ym",
           "neonHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech",
-          "publicBaseTables": 0,
-          "migrationLedgerPresent": false,
-          "migrationLedgerRows": 0,
-          "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_NOT_APPLIED",
-          "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json",
+          "publicBaseTables": 28,
+          "migrationLedgerPresent": true,
+          "migrationLedgerRows": 7,
+          "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+          "fullDomainSchemaComplete": false,
+          "notificationPushEndpointPresent": true,
           "observedOn": "2026-12-16",
-          "remoteNeonTouched": false,
+          "remoteNeonTouched": true,
           "cloudflareD1Touched": false,
           "businessDataRead": false,
           "businessDataWritten": false,
@@ -583,12 +607,32 @@
         }
       },
       "remoteApplyBlockers": [
-        "Current Neon target project green-breeze-99154276 is empty (0 public tables and no migration ledger); prior remote-apply evidence belongs to a historical target and cannot be used for current cutover.",
-        "W06 Appeal remains excluded because no dedicated Appeal persistence contract and source migration have been admitted.",
-        "W11 Campaign and GrowthOperation remain logical-only T22 entities; no D1-03 physical schema or runtime binding is admitted."
+        "W06 Appeal persistence remains unadmitted.",
+        "W11 Campaign and GrowthOperation remain logical-only; no D1-03 physical schema or runtime binding is admitted.",
+        "The seven-migration partial schema does not authorize general D1-03 Governance production cutover."
       ],
       "remoteSchemaApplied": false,
-      "historicalPartialRemoteSchemaApplied": true
+      "historicalPartialRemoteSchemaApplied": true,
+      "currentTargetState": {
+        "neonProjectId": "green-breeze-99154276",
+        "branchId": "br-holy-base-bik2d9ym",
+        "neonHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech",
+        "postgresMajor": 18,
+        "publicBaseTables": 28,
+        "migrationLedgerPresent": true,
+        "migrationLedgerRows": 7,
+        "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+        "fullDomainSchemaComplete": false,
+        "notificationPushEndpointPresent": true,
+        "observedOn": "2026-12-16",
+        "remoteNeonTouched": true,
+        "cloudflareD1Touched": false,
+        "businessDataRead": false,
+        "businessDataWritten": false,
+        "runtimeBindingsChanged": false,
+        "productionCutoverAuthorized": false,
+        "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json"
+      }
     },
     {
       "domainId": "D1-04",

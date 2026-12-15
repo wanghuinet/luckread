@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/database/w05-governance-endpoint-delegation.v1.json",
+  "title": "LuckRead W05 Scoped Delegation to W09 Notification Push Endpoint Registry",
+  "version": "1.0.0",
+  "status": "BLOCKED_AWAITING_DEDICATED_HYPERDRIVE",
+  "authorizationBasis": "The user explicitly authorized W05 Social production cutover to Neon. This contract limits W05's D1-03 dependency to the already-admitted W09-owned notification_push_endpoints table and does not authorize D1-03 domain cutover.",
+  "worker": "W05",
+  "primaryOwner": "W09",
+  "domainId": "D1-03",
+  "databaseName": "luckread_governance",
+  "entity": "NotificationPushEndpoint",
+  "table": "notification_push_endpoints",
+  "hyperdriveBinding": "HYPERDRIVE_NEON_GOVERNANCE",
+  "hyperdriveConfigId": null,
+  "runtimeRole": "luckread_w05_push_runtime",
+  "allowedOperations": [
+    "SELECT",
+    "UPDATE"
+  ],
+  "rowScope": {
+    "recipientOwnerFilterRequired": true,
+    "endpointOwnerFilterRequired": true,
+    "providerMustEqual": "expo",
+    "selectOnlyGrantedAndNonNullTokens": true,
+    "updateRequiresMatchingCurrentToken": true,
+    "maxRowsPerRecipient": 20
+  },
+  "prohibited": {
+    "generalGovernanceDomainAccess": true,
+    "W06ModerationAccess": true,
+    "W10ExecutionAccess": true,
+    "W11AnalyticsAccess": true,
+    "insertEndpointsByW05": true,
+    "deleteEndpointsByW05": true,
+    "externalPushSending": true,
+    "businessDataImport": true,
+    "D1_03ProductionDomainCutover": true,
+    "fullDomainSchemaCompletionClaim": true
+  },
+  "currentTargetEvidence": {
+    "projectId": "green-breeze-99154276",
+    "branchId": "br-holy-base-bik2d9ym",
+    "postgresMajor": 18,
+    "publicBaseTables": 28,
+    "migrationLedgerRows": 7,
+    "notificationPushEndpointPresent": true,
+    "runtimeSelectPrivilege": true,
+    "runtimeUpdatePrivilege": true,
+    "fullDomainSchemaComplete": false,
+    "observedOn": "2026-12-16"
+  },
+  "safety": {
+    "D1_02ProductionCutoverAuthorizedBySeparateContract": true,
+    "D1_03ProductionCutoverAuthorized": false,
+    "PUSH_DELIVERY_ENABLED": "false",
+    "legacyD1DeletionAuthorized": false,
+    "legacyHyperdriveDeletionAuthorized": false
+  },
+  "provisioning": {
+    "role": {
+      "status": "CREATED_AND_VERIFIED",
+      "createdAt": "2026-12-15T21:21:47Z",
+      "login": true,
+      "tablePrivileges": [
+        {
+          "table": "notification_push_endpoints",
+          "select": true,
+          "update": true,
+          "insert": false,
+          "delete": false
+        }
+      ],
+      "otherPublicTablePrivileges": false,
+      "defaultPublicSchemaPrivileges": false,
+      "databaseConnect": true
+    },
+    "hyperdrive": {
+      "status": "NOT_CREATED",
+      "requiredName": "luckread-w05-governance-endpoint",
+      "created": false,
+      "reason": "Credential handoff from Neon to Cloudflare API was blocked by the security boundary; no database password was exposed or copied into repository content."
+    }
+  },
+  "existingHyperdriveNotApprovedForW05": {
+    "id": "c631df6c907b4664ab7863dbb31e5314",
+    "name": "governance",
+    "runtimeRole": "luckread_governance_runtime",
+    "reason": "The existing role has CRUD privileges across the Governance schema and is not acceptable as W05's endpoint-only database principal.",
+    "keepExistingResource": true
+  }
+}
