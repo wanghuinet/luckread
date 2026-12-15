@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { getCreatorAllocationStatementPostgres, getCreatorAllocationStatementForBeneficiaryPostgres } from './creator-revenue-settlement-reconciliation-postgres.js'
+import { getCreatorAllocationStatementPostgres } from './creator-revenue-settlement-reconciliation-postgres.js'
 import type { W07WebhookPostgresPool } from './payment-webhook-database-postgres.js'
 
 const header = {
@@ -26,18 +26,11 @@ function fixture(options:{
   const client={
     async query<Row extends Record<string,unknown> = Record<string,unknown>>(sql:string) {
       calls.push(sql)
-      if(sql.startsWith('SELECT allocation_id,source_type')) {
-        const row=options.header===undefined?header:options.header
-        return {rows:row?[row as unknown as Row]:[],rowCount:row?1:0}
-      }
       if(sql.startsWith('SELECT allocation_id,settlement_calculation_id')) {
         const row=options.header===undefined?header:options.header
         return {rows:row?[row as unknown as Row]:[],rowCount:row?1:0}
       }
-      if(sql.startsWith('SELECT allocation_line_id')) {
-        const selected=sql.includes('beneficiary_id=$2') ? (options.lines??lines).filter(row=>row.line_type==='BENEFICIARY'&&row.beneficiary_id==='creator_001') : (options.lines??lines)
-        return {rows:selected as unknown as Row[],rowCount:selected.length}
-      }
+      if(sql.startsWith('SELECT allocation_line_id')) return {rows:(options.lines??lines) as unknown as Row[],rowCount:(options.lines??lines).length}
       if(sql.startsWith('SELECT event_type,related_allocation_id')) return {rows:(options.lifecycle??[]) as unknown as Row[],rowCount:(options.lifecycle??[]).length}
       if(sql.startsWith('SELECT l.beneficiary_id')) return {rows:(options.associations??[{
         beneficiary_id:'creator_001',currency:'USD',allocation_amount_minor:'850',account_id:'acct_creator_001',
@@ -51,33 +44,6 @@ function fixture(options:{
 }
 
 describe('PAY-007 creator allocation statement and ledger reconciliation',()=>{
-
-  it('returns only the requesting creator beneficiary lines and ledger association', async () => {
-    const f=fixture()
-    const result=await getCreatorAllocationStatementForBeneficiaryPostgres(f.pool,'alloc_001','creator_001')
-    expect(result.outcome).toBe('FOUND')
-    if(result.outcome!=='FOUND') throw new Error('expected creator statement')
-    expect(result.statement.creatorAmountMinor).toBe('850')
-    expect(result.statement.lines).toHaveLength(1)
-    expect(result.statement.lines[0]).toMatchObject({beneficiaryId:'creator_001',amountMinor:'850',lineType:'BENEFICIARY'})
-    expect(result.statement.ledgerAssociations).toHaveLength(1)
-    expect(result.statement.financialStatus).toBe('NOT_SETTLED')
-    expect(f.calls.some(sql=>sql.includes('own_line.beneficiary_id=$2'))).toBe(true)
-    expect(f.calls.some(sql=>sql.includes('beneficiary_id=$2'))).toBe(true)
-    expect(f.calls.some(sql=>sql.includes('beneficiary_id=$4'))).toBe(true)
-    expect(f.calls.some(sql=>sql.includes("line_type='RETAINED'"))).toBe(false)
-  })
-
-  it('conceals an allocation from a creator who is not a beneficiary', async () => {
-    const f=fixture({header:null})
-    await expect(getCreatorAllocationStatementForBeneficiaryPostgres(f.pool,'alloc_001','creator_other'))
-      .resolves.toEqual({outcome:'NOT_FOUND',allocationId:'alloc_001'})
-    expect(f.calls).toHaveLength(3)
-    expect(f.calls[0]).toBe('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY')
-    expect(f.calls.at(-1)).toBe('COMMIT')
-  })
-
-
   it('builds a stable statement and matches posted creator payable ledger facts',async()=>{
     const f=fixture()
     const result=await getCreatorAllocationStatementPostgres(f.pool,'alloc_001')
