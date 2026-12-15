@@ -1,0 +1,39 @@
+name: Neon Finance Read-only Connection Preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type CHECK_FINANCE_ISOLATED_CONNECTION_READ_ONLY; this performs SELECT-only checks and no DDL
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: neon-finance-read-only-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Verify isolated Finance Neon credentials without changing the database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install existing PostgreSQL driver
+        working-directory: workers/W02-identity
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Validate and run SELECT-only Finance connection preflight
+        env:
+          NEON_DATABASE_URL_FINANCE_ISOLATED: ${{ secrets.NEON_DATABASE_URL_FINANCE_ISOLATED }}
+          D1_04_FINANCE_PREFLIGHT_CONFIRMATION: ${{ inputs.confirmation }}
+        run: node scripts/neon/d1-04-independent/finance-read-only-preflight.mjs
