@@ -545,6 +545,7 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
         release?.target?.branchId !== manifest.currentTarget?.branchId ||
         release?.target?.neonHost !== approvedHost ||
         release?.target?.hyperdriveConfigId !== manifest.currentTarget?.hyperdriveConfigId ||
+        release?.target?.runtimeRole !== manifest.runtimeRole?.name ||
         release?.scope?.kind !== 'ADMITTED_MANIFEST_ENTRIES_ONLY' ||
         release?.scope?.migrationCount !== 7 ||
         release?.scope?.tables !== 27 ||
