@@ -536,7 +536,8 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
       manifest.currentTarget?.branchId !== auditedTarget.branchId ||
       manifest.currentTarget?.neonHost !== auditedTarget.neonHost ||
       manifest.currentTarget?.hyperdriveConfigId !== auditedTarget.hyperdriveConfigId ||
-      manifest.runtimeRole?.name !== 'luckread_governance_runtime') {
+      manifest.runtimeRole?.name !== 'luckread_governance_runtime' ||
+      manifest.runtimeRole?.name !== auditedTarget.runtimeRole) {
     fail('manifest target identity must match the current read-only Neon target audit')
   }
 
