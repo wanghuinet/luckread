@@ -386,19 +386,21 @@
         "workers/W06-governance/migrations",
         "workers/W09-platform/migrations-d1-03"
       ],
-      "status": "CURRENT_NEON_TARGET_EMPTY_SCHEMA_NOT_APPLIED_D1_03_CUTOVER_BLOCKED",
+      "status": "CURRENT_NEON_TARGET_PARTIAL_SCHEMA_APPLIED_W05_ENDPOINT_DELEGATION_ONLY_D1_03_DOMAIN_CUTOVER_BLOCKED",
       "schemaProgress": {
         "W09": {
           "entities": [
             "AuditEvent",
             "NotificationPushEndpoint"
           ],
-          "status": "SOURCE_ADMITTED_LOCAL_POSTGRES18_REHEARSAL_PASSED",
+          "status": "CURRENT_TARGET_PARTIAL_SCHEMA_REMOTE_APPLIED",
           "schemaContract": "contracts/database/neon-d1-03-w09-platform-schema.v1.json",
-          "admittedSliceRemoteApplied": false,
-          "remoteApplicationWorkflowRunId": null,
+          "admittedSliceRemoteApplied": true,
+          "remoteApplicationWorkflowRunId": 49642237901,
           "historicalAdmittedSliceRemoteApplied": true,
-          "historicalRemoteApplicationWorkflowRunId": 42563509520
+          "historicalRemoteApplicationWorkflowRunId": 42563509520,
+          "currentTargetMigrationLedgerRows": 7,
+          "notificationPushEndpointPresent": true
         },
         "W06": {
           "entities": [
@@ -422,8 +424,8 @@
           "pendingEntities": [
             "Appeal"
           ],
-          "admittedSliceRemoteApplied": false,
-          "remoteApplicationWorkflowRunId": null,
+          "admittedSliceRemoteApplied": true,
+          "remoteApplicationWorkflowRunId": 49642237901,
           "historicalAdmittedSliceRemoteApplied": true,
           "historicalRemoteApplicationWorkflowRunId": 42563509520
         },
@@ -447,7 +449,7 @@
             "execution_outbox",
             "operational_idempotency"
           ],
-          "remoteSchemaApplied": false,
+          "remoteSchemaApplied": true,
           "businessDataImported": false,
           "productionCutoverAuthorized": false,
           "localPostgres18Evidence": {
@@ -477,7 +479,7 @@
             "evidenceArtifactSha256": "sha256:e24a8c63b3d0c295e35c156baa423b20e123c217f8f3fa308276780e73d8be72"
           },
           "runtimeBindingAdded": false,
-          "remoteApplicationWorkflowRunId": null,
+          "remoteApplicationWorkflowRunId": 49642237901,
           "historicalRemoteSchemaApplied": true,
           "historicalRemoteApplicationWorkflowRunId": 42563509520
         },
@@ -493,13 +495,21 @@
       "scopedDelegations": {
         "W05": {
           "entity": "NotificationPushEndpoint",
+          "table": "notification_push_endpoints",
           "primaryOwner": "W09",
           "task": "T14",
-          "scope": "Only authenticated self-service endpoint registration/deletion and owner-scoped delivery operations admitted by NOTIFY-002 and W05-W09 notification-push-delivery contracts.",
-          "schemaOwnership": false
+          "status": "CURRENT_TARGET_SCHEMA_AND_RUNTIME_PRIVILEGES_VERIFIED",
+          "scope": "Only authenticated self-service endpoint registration/deletion owned by W09 and W05 recipient-scoped endpoint reads plus token invalidation updates. No general Governance reads/writes, no W06/W10/W11 domain access, and no external push sending.",
+          "schemaOwnership": false,
+          "currentTargetProjectId": "green-breeze-99154276",
+          "currentTargetBranchId": "br-holy-base-bik2d9ym",
+          "currentTargetMigrationLedgerRows": 7,
+          "currentTargetPublicBaseTables": 28,
+          "fullDomainSchemaComplete": false,
+          "productionDomainCutoverAuthorized": false
         }
       },
-      "partialRemoteSchemaApplied": false,
+      "partialRemoteSchemaApplied": true,
       "fullDomainSchemaComplete": false,
       "partialRemoteSchemaApplicationEvidence": {
         "status": "HISTORICAL_D1_03_PARTIAL_SCHEMA_APPLY_NOT_CURRENT_TARGET",
@@ -583,12 +593,32 @@
         }
       },
       "remoteApplyBlockers": [
-        "Current Neon target project green-breeze-99154276 is empty (0 public tables and no migration ledger); prior remote-apply evidence belongs to a historical target and cannot be used for current cutover.",
-        "W06 Appeal remains excluded because no dedicated Appeal persistence contract and source migration have been admitted.",
-        "W11 Campaign and GrowthOperation remain logical-only T22 entities; no D1-03 physical schema or runtime binding is admitted."
+        "W06 Appeal persistence remains unadmitted.",
+        "W11 Campaign and GrowthOperation remain logical-only; no D1-03 physical schema or runtime binding is admitted.",
+        "The seven-migration partial schema does not authorize general D1-03 Governance production cutover."
       ],
       "remoteSchemaApplied": false,
-      "historicalPartialRemoteSchemaApplied": true
+      "historicalPartialRemoteSchemaApplied": true,
+      "currentTargetState": {
+        "neonProjectId": "green-breeze-99154276",
+        "branchId": "br-holy-base-bik2d9ym",
+        "neonHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech",
+        "postgresMajor": 18,
+        "publicBaseTables": 28,
+        "migrationLedgerPresent": true,
+        "migrationLedgerRows": 7,
+        "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+        "fullDomainSchemaComplete": false,
+        "notificationPushEndpointPresent": true,
+        "observedOn": "2026-12-16",
+        "remoteNeonTouched": true,
+        "cloudflareD1Touched": false,
+        "businessDataRead": false,
+        "businessDataWritten": false,
+        "runtimeBindingsChanged": false,
+        "productionCutoverAuthorized": false,
+        "currentTargetAuditRef": "contracts/database/neon-five-database-current-target-audit.v1.json"
+      }
     },
     {
       "domainId": "D1-04",
