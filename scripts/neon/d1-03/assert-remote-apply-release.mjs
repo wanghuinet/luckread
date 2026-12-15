@@ -45,6 +45,10 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     manifest?.runtimeRole?.leastPrivilege?.tablePrivileges?.update === 27 &&
     manifest?.runtimeRole?.leastPrivilege?.tablePrivileges?.delete === 27 &&
     manifest?.runtimeRole?.leastPrivilege?.tablePrivileges?.ledgerWrite === false &&
+    manifest?.runtimeRole?.leastPrivilege?.databaseConnect === true &&
+    manifest?.runtimeRole?.leastPrivilege?.publicSchemaOwner === false &&
+    manifest?.runtimeRole?.leastPrivilege?.roleMembershipCount === 0 &&
+    manifest?.runtimeRole?.leastPrivilege?.ownedPublicObjects === 0 &&
     JSON.stringify(manifest?.entries?.map((entry) => entry.migrationId)) === JSON.stringify(expectedIds) &&
     review?.target?.domainId === 'D1-03' &&
     review?.target?.databaseName === 'luckread_governance' &&
