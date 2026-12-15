@@ -54,19 +54,19 @@
     "reviewer": "GPT-6",
     "reviewType": "SCOPED_REMOTE_CODE_PATH_AUDIT_AND_CURRENT_MAIN_SOURCE_PIN_RECONCILIATION",
     "reviewedAt": "2026-12-16",
-    "reviewedMainSha": "503887c982ec2d701d857efdaa543d5b2bd028a3",
-    "implementationMergeSha": "503887c982ec2d701d857efdaa543d5b2bd028a3",
+    "reviewedMainSha": "657f73a506468b9052a7bed403a63a68483c330c",
+    "implementationMergeSha": "657f73a506468b9052a7bed403a63a68483c330c",
     "result": "NO_BLOCKING_FINDINGS",
     "findings": [],
     "formalGitHubReviewSubmissions": 0,
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-03-reviewed-partial-remote-schema-apply.yml",
-        "gitBlobSha1": "4b01505ae0a2eaf6cdc157cef4f433d7dfd2c31f"
+        "gitBlobSha1": "ad439be471b57f225877d4a40a08c6c609882d49"
       },
       {
         "path": "scripts/neon/d1-03/remote-schema-runner.mjs",
-        "gitBlobSha1": "cd7ea2f64150ba65f4a59d09d939d60776d5f235"
+        "gitBlobSha1": "3fa9c3579e619000af2ff39e1d63486688c77ed9"
       },
       {
         "path": "scripts/neon/d1-03/schema-only-runner.mjs",
@@ -74,11 +74,11 @@
       },
       {
         "path": "scripts/neon/d1-03/assert-remote-apply-release.mjs",
-        "gitBlobSha1": "504ed09e3dec133ab636112baf94c409348a4e9e"
+        "gitBlobSha1": "9dd13e9edaec66d902e91f6ff0c5a59d9441cb54"
       },
       {
         "path": "scripts/neon/d1-03/remote-runner-review.mjs",
-        "gitBlobSha1": "94be690399cd3aace4dc40a9301d2b7f1570ed9a"
+        "gitBlobSha1": "8fdf13f017076f0c357c92ef8b61b11d9203b900"
       },
       {
         "path": "scripts/neon/d1-03/remote-runner-review.test.mjs",
@@ -86,11 +86,11 @@
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.mjs",
-        "gitBlobSha1": "53706e33929da41f331acf3892d223d341762817"
+        "gitBlobSha1": "bb9263bd9a672f0b6d19960f466ae35dc5f49e20"
       },
       {
         "path": "scripts/neon/shared-domain-schema-runner.test.mjs",
-        "gitBlobSha1": "4620c1ce0e35ae97605d76d02b7140c0600f9857"
+        "gitBlobSha1": "790e2f55cf5f094d999e556efa5980b40fa68261"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -98,7 +98,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-shared-migration-manifest.v1.json",
-        "gitBlobSha1": "4d5192c4baf140f2b9c3a76db401c894b8b45288"
+        "gitBlobSha1": "5453004a04c2f5938f1a2b00977e04b7f9c08daa"
       },
       {
         "path": "contracts/database/neon-d1-03-w06-moderation-schema.v1.json",
@@ -114,7 +114,7 @@
       },
       {
         "path": "contracts/transport/d1-03-entity-owner-boundary.v1.json",
-        "gitBlobSha1": "e271a1402d2f2600b88271c29f2e694be70f30c2"
+        "gitBlobSha1": "737895b84458572eaff5b2e216838ca7f9e651e9"
       },
       {
         "path": "contracts/transport/worker-d1-access-boundary.v1.json",
@@ -142,7 +142,7 @@
       },
       {
         "path": "docs/09-D1-DOMAIN-MASTER-v1.0.md",
-        "gitBlobSha1": "6e30adc2a3997d7231c9e18a65d347bfd089fd57"
+        "gitBlobSha1": "d1921221d2c0be7eb1b4b67f21bde486eb5727ca"
       },
       {
         "path": "workers/W09-platform/wrangler.d1-03-migrations.jsonc",
@@ -150,7 +150,7 @@
       },
       {
         "path": "workers/W10-async/wrangler.jsonc",
-        "gitBlobSha1": "04d060a1040fa3b7ea5be24157feddf7b6668447"
+        "gitBlobSha1": "4b5f21686965323ec0fdd2106ed4abff01412eb5"
       },
       {
         "path": "workers/W11-growth-campaign-analytics-operations/wrangler.jsonc",
@@ -229,14 +229,14 @@
       "url": "https://github.com/wanghuinet/luckread/actions/runs/42560028868"
     },
     "releaseValidation": {
-      "runId": 45401190374,
+      "runId": 49636408731,
       "conclusion": "success",
-      "headSha": "ce1e818358d59b5c729e5fc2c9a895274787357d",
+      "headSha": "d0bbebdbb3217a313ace6a64ea7614271a55344a",
       "validationScope": "D1_03_PARTIAL_SCHEMA_REMOTE_RUNNER_VALIDATION_NO_NEON_CREDENTIALS",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/45401190374",
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49636408731",
       "remoteApplyJob": "skipped",
-      "artifactId": 14923940782,
-      "artifactDigest": "sha256:6fda7f0111053e5e3ce69be2b3d05d3a6cd51b208db91db1a2e9342e0765978a"
+      "artifactId": 16924628294,
+      "artifactDigest": "sha256:50ce4f60efc94b00e62e348070cf719dc6b5589d79628e62149286c1f6644bb2"
     }
   },
   "safety": {
