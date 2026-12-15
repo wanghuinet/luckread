@@ -97,8 +97,11 @@ jobs:
             throw new Error('W05 Neon Hyperdrive, D1-free config or current D1-02/D1-03 target identity drifted')
           }
           const governanceSchemaReady = currentD103.schemaStatus === 'SCHEMA_PRESENT_LEDGER_VERIFIED' &&
+            currentD103.fullDomainSchemaComplete === false &&
+            currentD103.notificationPushEndpointPresent === true &&
             currentD103.publicBaseTables > 0 && currentD103.migrationLedgerPresent === true &&
-            currentD103.migrationLedgerRows > 0
+            currentD103.migrationLedgerRows >= 7 &&
+            currentD103.tablePrivileges?.select > 0 && currentD103.tablePrivileges?.update > 0
           const messagingSchema = currentTargetAudit.workerHyperdriveBindings?.W05?.social?.messagingSchema
           const messagingSchemaReady = messagingSchema?.status === 'APPLIED_AND_LEDGER_VERIFIED' &&
             messagingSchema.migrationLedgerVerified === true &&
@@ -151,7 +154,8 @@ jobs:
           git merge-base --is-ancestor "$SOURCE_SHA" origin/main
 
       - name: Require imported business data and explicit Neon production cutover approval
-        run: node scripts/neon/assert-production-cutover-authorized.mjs D1-02 D1-03
+        run: node scripts/neon/assert-w05-governance-endpoint-delegation.mjs
+          node scripts/neon/assert-production-cutover-authorized.mjs D1-02
 
       - name: Setup Node 24
         uses: actions/setup-node@v4
