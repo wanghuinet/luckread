@@ -14,6 +14,8 @@ test('allows only owner-scoped endpoint SELECT/UPDATE against verified partial D
  assert.deepEqual(result.allowedOperations,['SELECT','UPDATE'])
  assert.equal(result.fullD1_03DomainCutover,false)
  assert.equal(result.externalPushSending,false)
+ assert.equal(result.deploymentReady,false)
+ assert.equal(result.runtimeRole,'luckread_w05_push_runtime')
 })
 test('rejects broad Governance access or endpoint writes by W05', () => {
  const x=input(); x.contract.allowedOperations=['SELECT','INSERT','UPDATE','DELETE']
@@ -26,4 +28,9 @@ test('rejects stale or incomplete current D1-03 schema evidence', () => {
 test('does not open D1-03 logical domain cutover authorization', () => {
  const x=input(); x.authorization.domains['D1-03'].productionCutoverAuthorized=true
  assert.throws(()=>assertW05GovernanceEndpointDelegation(x),/must not authorize or claim full D1-03 domain cutover/)
+})
+
+test('blocks production deployment until the dedicated Hyperdrive is provisioned', () => {
+ const x=input()
+ assert.throws(()=>assertW05GovernanceEndpointDelegation({...x,requireProvisioned:true}),/dedicated endpoint-only Governance Hyperdrive is provisioned/)
 })
