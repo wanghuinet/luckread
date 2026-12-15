@@ -21,6 +21,8 @@ test('pins the new independent Finance Neon project and the complete D1-04 migra
   assert.equal(contract.schemaSource.runner, 'scripts/neon/d1-04-independent/independent-finance-schema-runner.mjs')
   assert.equal(contract.status, 'INDEPENDENT_RUNNER_AND_POSTGRES18_REHEARSAL_PASSED_REMOTE_REVIEW_PENDING')
   assert.equal(contract.neon.schemaMigrationRole, 'luckread_finance_migrator')
+  assert.equal(contract.releaseGates.manualApplyWorkflow, '.github/workflows/neon-finance-independent-schema-apply.yml')
+  assert.equal(contract.releaseGates.remoteApplyRequiresUserDispatch, true)
   assert.equal(contract.schemaSource.expectedCatalog.tables, 29)
   assert.equal(contract.schemaSource.expectedCatalog.businessRows, 0)
 })
