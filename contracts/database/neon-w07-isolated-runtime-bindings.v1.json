@@ -42,5 +42,32 @@
     "Both bindings use dedicated runtime roles, not neondb_owner.",
     "D1-01 and D1-04 remain separate databases; no cross-database JOIN is introduced.",
     "The config change is source-only. Deployment remains behind the existing explicit production-cutover authorization gate."
-  ]
+  ],
+  "admission": {
+    "canonicalFeatureCapabilityId": "W07 isolated membership and Finance Hyperdrive binding preparation",
+    "governingContract": "contracts/database/neon-w07-isolated-runtime-bindings.v1.json",
+    "admissionOutcome": "Both isolated target resources were read back from Cloudflare and matched intended Neon projects, databases, and least-privilege runtime roles; source config is staged only.",
+    "mainShaInspected": "75a0947a33211b3f63310743d77bad0c287387fa",
+    "existingImplementationFound": "W07 previously referenced legacy shared Hyperdrive resources; isolated identity and Finance resources now exist.",
+    "reviewedPullRequests": [
+      "#2586"
+    ],
+    "canonicalImplementationOwner": "W07 subscription-commerce Worker; D1-01 identity and D1-04 Finance database authorities.",
+    "intendedSourcePaths": [
+      "workers/W07-subscription-commerce/wrangler.neon.jsonc",
+      "scripts/cloudflare/verify-neon-worker-hyperdrive-staging.mjs",
+      "scripts/cloudflare/verify-neon-worker-hyperdrive-staging.test.mjs",
+      "scripts/neon/verify-d1-01-schema-sources.mjs",
+      ".github/workflows/neon-runtime-cutover-w07-d101.yml",
+      ".github/workflows/w07-subscription-runtime-deploy.yml",
+      ".github/workflows/w07-subscription-runtime-ci.yml",
+      "contracts/database/neon-w07-isolated-runtime-bindings.v1.json"
+    ],
+    "testsAndValidators": [
+      "scripts/cloudflare/verify-neon-worker-hyperdrive-staging.test.mjs",
+      "scripts/neon/verify-d1-01-schema-sources.mjs",
+      "W07 Subscription Runtime CI",
+      "W07 runtime cutover preflight"
+    ]
+  }
 }
