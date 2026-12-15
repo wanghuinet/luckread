@@ -121,7 +121,7 @@
       },
       {
         "path": "scripts/neon/d1-03/assert-remote-apply-release.mjs",
-        "gitBlobSha1": "8b1e6cf4384f69006513794185acc21be99dbb96"
+        "gitBlobSha1": "0972ea14ff50000785b3bd766400dcf64fe2dcca"
       },
       {
         "path": "scripts/neon/d1-03/remote-runner-review.mjs",
@@ -410,13 +410,16 @@
     },
     "reviewRefresh": {
       "status": "PENDING",
-      "reason": "The rights review migration has just been added to the shared migration manifest; this contract's source pins are synchronized, and the independent shared-runner review must pass on the resulting commit before this extension is considered independently reviewed. The current-target audit path was added to the D1-03 workflow, and the staged W06 configs now point to the current least-privilege Governance Hyperdrive. The live W06 deployment remains on D1_03; current Governance Neon is empty. Remote apply remains blocked until the runner review is re-pinned to the current project, branch, host and Hyperdrive.",
+      "reason": "The rights review migration has just been added to the shared migration manifest; this contract's source pins are synchronized, and the independent shared-runner review must pass on the resulting commit before this extension is considered independently reviewed. The current-target audit path was added to the D1-03 workflow, and the staged W06 configs now point to the current least-privilege Governance Hyperdrive. The live W06 deployment remains on D1_03; current Governance Neon is empty. Remote apply remains blocked until the runner review is re-pinned to the current project, branch, host and Hyperdrive. The D1-03 remote-apply release gate now rejects a runner review whose project, branch, host or Hyperdrive ID differs from the current target audit.",
       "remoteApplyAuthorized": false,
       "reviewedPaths": [
         ".github/workflows/neon-d1-03-reviewed-partial-remote-schema-apply.yml",
         "scripts/verify-d1-03-entity-owner-boundary.mjs",
         "workers/W06-governance/wrangler.jsonc",
-        "workers/W06-governance/wrangler.neon.jsonc"
+        "workers/W06-governance/wrangler.neon.jsonc",
+        "scripts/neon/d1-03/assert-remote-apply-release.mjs",
+        "scripts/neon/d1-03/assert-remote-apply-release.test.mjs",
+        "contracts/database/neon-five-database-current-target-audit.v1.json"
       ]
     }
   },
