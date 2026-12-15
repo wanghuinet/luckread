@@ -9,6 +9,9 @@ export function validateFinanceIndependentTarget(contract) {
   const errors = []
   const target = contract?.neon ?? {}
   const source = contract?.schemaSource ?? {}
+  if (target.schemaMigrationRole !== 'luckread_finance_migrator' || target.schemaMigrationRoleMayPerformDdl !== true || target.schemaMigrationRoleMayCreateDatabase !== false || target.schemaMigrationRoleMayCreateRoles !== false) {
+    errors.push('schema migration role must be the dedicated least-privilege Finance migrator without database or role administration')
+  }
   const gates = contract?.releaseGates ?? {}
 
   if (contract?.domainId !== 'D1-04' || contract?.databaseName !== 'luckread_finance') {
