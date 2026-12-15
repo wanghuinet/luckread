@@ -49,8 +49,9 @@ export function validateRemoteNeonTarget(connectionString) {
       parsed.searchParams.get('channel_binding') !== 'require') {
     return { valid: false, reason: 'Neon connection must use sslmode=require or verify-full with channel_binding=require' }
   }
-  if (!parsed.username || !parsed.password) {
-    return { valid: false, reason: 'Neon database credentials are required' }
+  const migrationRole = readFinanceTargetContract().neon.schemaMigrationRole
+  if (decodeURIComponent(parsed.username) !== migrationRole || !parsed.password) {
+    return { valid: false, reason: 'dedicated Finance schema migration credentials are required' }
   }
   return { valid: true, parsed }
 }
