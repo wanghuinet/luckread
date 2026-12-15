@@ -80,7 +80,7 @@ test('rejects source drift, non-ancestor review and mismatched evidence', () => 
 test('allows the PR-only no-credential guard evidence while requiring current-main ancestry for the other CI evidence', () => {
   const isAncestor = (ancestor, descendant) => ancestor !== '04304f9459c52dd324b7cfb07c0646a5d3693ddd'
   const result = validateD1_02RemoteRunnerReview({ review, currentHead:'b'.repeat(40), hashBlob:()=>sha, isAncestor })
-  assert.equal(result.valid, true)
+  assert.equal(result.valid, true, JSON.stringify(result.errors))
   const bad = structuredClone(review)
   bad.verificationEvidence.contractAdmission.headSha = '04304f9459c52dd324b7cfb07c0646a5d3693ddd'
   assert.equal(validateD1_02RemoteRunnerReview({ review:bad, currentHead:'b'.repeat(40), hashBlob:()=>sha, isAncestor }).valid, false)
