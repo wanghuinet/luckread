@@ -225,6 +225,11 @@
           "number": 2605,
           "state": "merged",
           "overlap": "Same review contract; overlap reviewed and intentional."
+        },
+        {
+          "number": 2610,
+          "state": "open",
+          "overlap": "Evidence-only validation provenance refresh; no schema or executable-source overlap."
         }
       ],
       "canonicalImplementationOwner": "W06 moderation/review, W09 platform, W10 async execution; D1-03 database contract owns shared release evidence.",
@@ -232,7 +237,7 @@
         "contracts/database/neon-d1-03-remote-runner-review.v1.json"
       ],
       "testsAndValidators": "No executable source or test changed. Existing source-pin validators remain authoritative; seven-entry PostgreSQL 18 local rehearsal run 49636408731 passed.",
-      "pullRequest": 2607,
+      "pullRequest": 2610,
       "recordedAt": "2026-12-16"
     }
   },
