@@ -33,6 +33,9 @@ const requestAt = (path: string, body: unknown = command, overrides: Record<stri
   })
 const request = (body: unknown = command, overrides: Record<string,string> = {}) =>
   requestAt('/internal/creator-revenue-allocations', body, overrides)
+const readRequest = (path: string, overrides: Record<string,string> = {}) => new Request('https://luckread-w07.internal' + path, {
+  method: 'GET', headers: { 'X-LuckRead-Caller': 'W01', 'X-LuckRead-Transport-Version': '1.0', 'X-LuckRead-Correlation-Id': 'corr_pay007_read', ...overrides },
+})
 const pool = {} as W07WebhookPostgresPool
 const deps = (overrides: Partial<Parameters<typeof handleCreatorRevenueAllocationRequest>[1]> = {}) => ({
   enabled: true,
@@ -43,6 +46,8 @@ const deps = (overrides: Partial<Parameters<typeof handleCreatorRevenueAllocatio
   },
   applyRateLimit: vi.fn(async () => undefined),
   getPool: vi.fn(() => pool),
+  requirePrincipal: vi.fn(() => 'user_001'),
+  requireVerifiedCreatorId: vi.fn(() => 'creator_001'),
   record: vi.fn(async (_pool: W07WebhookPostgresPool, _command: CreatorRevenueAllocationCommand) => ({
     allocationId: 'cra_001', settlementCalculationId: 'calc_001', state: 'RECORDED' as const,
     replayed: false, beneficiaryLineCount: 1, retainedLineCount: 1,
@@ -51,6 +56,34 @@ const deps = (overrides: Partial<Parameters<typeof handleCreatorRevenueAllocatio
 })
 
 describe('PAY-007 internal creator revenue allocation HTTP runtime', () => {
+
+  it('serves only the verified creator-scoped allocation statement over the internal GET route', async () => {
+    const getStatement = vi.fn(async (_pool: W07WebhookPostgresPool, allocationId: string, creatorId: string) => ({
+      outcome: 'FOUND' as const,
+      statement: { allocationId, creatorId, creatorAmountMinor: '850', financialStatus: 'NOT_SETTLED' },
+    }))
+    const runtime = deps({ getStatement })
+    const response = await handleCreatorRevenueAllocationRequest(
+      readRequest('/internal/creator-revenue-allocations/cra_001/statement'), runtime,
+    )
+    expect(response?.status).toBe(200)
+    expect(getStatement).toHaveBeenCalledWith(pool, 'cra_001', 'creator_001')
+    expect(runtime.requirePrincipal).toHaveBeenCalledOnce()
+    const body = await response?.json() as { data?: Record<string, unknown> }
+    expect(body.data).toMatchObject({ allocationId: 'cra_001', creatorId: 'creator_001', financialStatus: 'NOT_SETTLED' })
+  })
+
+  it('does not read a creator statement when browser credentials cross the W07 service boundary', async () => {
+    const getStatement = vi.fn()
+    const response = await handleCreatorRevenueAllocationRequest(
+      readRequest('/internal/creator-revenue-allocations/cra_001/statement', { Cookie: 'session=unexpected' }),
+      deps({ getStatement }),
+    )
+    expect(response?.status).toBe(403)
+    expect(getStatement).not.toHaveBeenCalled()
+  })
+
+
   it('does not expose a route outside the exact internal path', async () => {
     const response = await handleCreatorRevenueAllocationRequest(
       new Request('https://luckread-w07.internal/commerce/creator-revenue-allocations', { method: 'POST' }),
