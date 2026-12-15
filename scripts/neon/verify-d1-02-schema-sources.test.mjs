@@ -63,7 +63,7 @@ test('W03 production runtime is Neon while its D1-02 migration source remains pi
   assert.equal(config.d1_databases?.length ?? 0, 0)
   assert.equal(config.vars?.W03_CONTENT_READ_DRIVER, 'neon')
   assert.ok(config.hyperdrive?.some((item) =>
-    item.binding === 'HYPERDRIVE_CONTENT_PG' && item.id === 'c55183e1cc3446409c9c1075832c6615'))
+    item.binding === 'HYPERDRIVE_CONTENT_PG' && item.id === 'a0dfc535907942d8ab29375498cb2652'))
   assert.deepEqual(validateWorkerBindings(config, owner), [])
 })
 
