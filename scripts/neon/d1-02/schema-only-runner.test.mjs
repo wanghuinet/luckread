@@ -87,7 +87,11 @@ test('D1-02 remote execution requires GitHub Actions, main and the exact confirm
 })
 
 test('W05 messaging migrations reject foreign keys outside the approved messaging tables', () => {
-  const invalid = structuredClone(manifest)
-  invalid.entries[4].expectedForeignKeyCount = 1
-  assert.throws(() => buildArtifactChecksums(invalid, readArtifact), /exact committed PostgreSQL artifacts|foreign-key count/)
+  assert.throws(() => buildArtifactChecksums(manifest, (file) => {
+    const sql = readArtifact(file).toString('utf8')
+    if (file.endsWith('0002_w05_messaging_core.sql')) {
+      return Buffer.from(sql.replace('REFERENCES social_conversations(conversation_id)', 'REFERENCES contents(id)'))
+    }
+    return Buffer.from(sql)
+  }), /foreign keys are allowed only between explicitly approved W05 messaging tables/)
 })

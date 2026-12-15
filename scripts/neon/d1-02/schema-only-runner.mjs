@@ -172,7 +172,6 @@ export function validateManifestShape(manifest) {
     artifactPaths: ["workers/W03-content/src/neon-postgres-migrations/0003_w03_content_quote_post_relationship.sql"],
     dependsOn: ["d1-02-w03-content-snowflake-timestamp-bigint-v1"],
     expectedTableCount: 0,
-    expectedForeignKeyCount: undefined,
   },
   {
     migrationId: "d1-02-w05-messaging-core-v1",
@@ -301,7 +300,7 @@ export function buildArtifactChecksums(manifest, readArtifact) {
       if (entry.kind === 'GENERATED_POSTGRESQL_SQL' && !/^-- GENERATED FILE\./m.test(sql)) {
         fail('bootstrap artifact must retain its generated-file provenance header: ' + relativePath)
       }
-      const uncommented = sql.replace(/^--.*$/gm, '')
+      const uncommented = sql.replace(/^--.*$/gm, '').replace(/'(?:''|[^'])*'/g, "''")
       const references = [...uncommented.matchAll(/\bREFERENCES\s+(?:public\.)?([a-z_][a-z0-9_]*)/gi)].map((match) => match[1])
       const approvedMessagingTables = new Set(['social_conversations','social_conversation_memberships','social_messages','social_message_requests','social_message_request_audit','social_messaging_outbox'])
       if (references.length && (entry.ownerWorker !== 'W05' || !entry.migrationId.startsWith('d1-02-w05-messaging-') || references.some((name) => !approvedMessagingTables.has(name)))) {
