@@ -253,14 +253,14 @@
       "url": "https://github.com/wanghuinet/luckread/actions/runs/42560028868"
     },
     "releaseValidation": {
-      "runId": 49636408731,
+      "runId": 49639989612,
       "conclusion": "success",
-      "headSha": "d0bbebdbb3217a313ace6a64ea7614271a55344a",
+      "headSha": "32621d121a1ea80b53abf79fc5e289bf9f950e3a",
       "validationScope": "D1_03_PARTIAL_SCHEMA_REMOTE_RUNNER_VALIDATION_NO_NEON_CREDENTIALS",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49636408731",
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/49639989612",
       "remoteApplyJob": "skipped",
-      "artifactId": 16924628294,
-      "artifactDigest": "sha256:50ce4f60efc94b00e62e348070cf719dc6b5589d79628e62149286c1f6644bb2"
+      "artifactId": 16925989994,
+      "artifactDigest": "sha256:6e99d9e4b1bfc063b38b681f2295bf9d44c59aeecb20968308b3a7e0b0840f18"
     }
   },
   "safety": {
