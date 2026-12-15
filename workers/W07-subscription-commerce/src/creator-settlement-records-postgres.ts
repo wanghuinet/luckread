@@ -192,6 +192,38 @@ export async function recordCreatorSettlementReconciliationPostgres(
     if(statementRow.currency!==command.currency || String(statementRow.net_amount_minor)!==command.expectedAmountMinor ||
        !sameRefs(statementAllocationRefs, command.allocationRefs))
       throw new CreatorSettlementRecordError('VALIDATION_FAILED',400)
+
+    const allocationResult = await client.query<Row>(
+      'SELECT allocation_id,source_type,source_id,currency FROM creator_revenue_allocations ' +
+      'WHERE allocation_id = ANY($1::text[]) ORDER BY allocation_id FOR SHARE',
+      [command.allocationRefs],
+    )
+    if (allocationResult.rows.length !== command.allocationRefs.length) {
+      throw new CreatorSettlementRecordError('VALIDATION_FAILED',400)
+    }
+    const allocationSourceKeys = new Set(allocationResult.rows.map(row =>
+      String(row.source_type) + '\\u0000' + String(row.source_id) + '\\u0000' + String(row.currency)))
+    if (allocationResult.rows.some(row => row.currency !== command.currency)) {
+      throw new CreatorSettlementRecordError('VALIDATION_FAILED',400)
+    }
+    if (command.ledgerTransactionRefs.length > 0) {
+      const ledgerResult = await client.query<Row>(
+        'SELECT t.transaction_id,t.status,e.source_type,e.source_id,e.currency ' +
+        'FROM ledger_transactions t INNER JOIN ledger_entries e ON e.transaction_id=t.transaction_id ' +
+        'WHERE t.transaction_id = ANY($1::text[]) ORDER BY t.transaction_id,e.sequence_no FOR SHARE OF t',
+        [command.ledgerTransactionRefs],
+      )
+      const ledgerTransactionIds = new Set(ledgerResult.rows.map(row => String(row.transaction_id)))
+      const ledgerSourceKeys = new Set(ledgerResult.rows.map(row =>
+        String(row.source_type) + '\\u0000' + String(row.source_id) + '\\u0000' + String(row.currency)))
+      if (ledgerTransactionIds.size !== command.ledgerTransactionRefs.length ||
+          command.ledgerTransactionRefs.some(id => !ledgerTransactionIds.has(id)) ||
+          ledgerResult.rows.some(row => row.status !== 'POSTED' || row.currency !== command.currency ||
+            !allocationSourceKeys.has(String(row.source_type) + '\\u0000' + String(row.source_id) + '\\u0000' + String(row.currency))) ||
+          (command.result === 'MATCHED' && [...allocationSourceKeys].some(key => !ledgerSourceKeys.has(key)))) {
+        throw new CreatorSettlementRecordError('VALIDATION_FAILED',400)
+      }
+    }
     const inserted=await client.query<Row>(
       `INSERT INTO creator_settlement_reconciliations
        (reconciliation_id,statement_id,statement_version,allocation_refs,ledger_transaction_refs,result,variances,
