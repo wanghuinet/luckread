@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/neon-finance-independent-target-contract.yml'
+      - '.github/workflows/neon-finance-independent-schema-apply.yml'
       - 'contracts/database/neon-finance-independent-project-target.v1.json'
       - 'contracts/database/neon-d1-04-shared-migration-manifest.v1.json'
       - 'contracts/database/neon-d1-04-w07-*-schema.v1.json'
