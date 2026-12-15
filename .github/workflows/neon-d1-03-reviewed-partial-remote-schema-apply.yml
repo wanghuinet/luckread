@@ -47,11 +47,11 @@ on:
   workflow_dispatch:
     inputs:
       confirm_target:
-        description: Apply only the admitted D1-03 W06/W09/W10 schema migrations. No data import or production cutover.
+        description: Apply only the reviewed seven-entry D1-03 schema-only plan. No business-data import or production cutover.
         required: true
         type: choice
         options:
-          - APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL
+          - APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_V2
 
 permissions:
   contents: read
@@ -128,23 +128,53 @@ jobs:
           node workers/W09-platform/scripts/neon/verify-d1-03-w09-owner-reconciliation.mjs
           node workers/W11-growth-campaign-analytics-operations/scripts/neon/verify-d1-03-w11-owner-reconciliation.mjs
           node scripts/verify-d1-03-entity-owner-boundary.mjs
-      - name: Assert the previously reviewed partial runner remains blocked after scope expansion
-        shell: bash
+      - name: Run seven-entry D1-03 PostgreSQL 18 local rehearsal and runtime-role grant verification
+        env:
+          D1_SHARED_LOCAL_DATABASE_URL: postgresql://schema_generator:schema_generator@127.0.0.1:5432/luckread_d1_03_shared?sslmode=disable
+          D1_03_LOCAL_SCHEMA_APPLY_REPORT: artifacts/neon/d1-03-seven-entry-local-postflight.json
         run: |
           set -euo pipefail
-          output_file="$(mktemp)"
-          if node scripts/neon/d1-03/remote-schema-runner.mjs --local-only >"$output_file" 2>&1; then
-            cat "$output_file"
-            echo "The six-entry partial runner must not silently admit the expanded shared manifest."
-            exit 1
-          fi
-          cat "$output_file"
-          grep -F "manifest must remain exactly six local-only admitted W06 moderation, market-review, jurisdiction-policy, provider-capability, W09 and W10 schema entries and their 24-table object inventory" "$output_file"
-          rm -f "$output_file"
+          node scripts/neon/d1-03/remote-schema-runner.mjs --local-only
+          node - <<'NODE'
+          const fs = require('node:fs')
+          const report = JSON.parse(fs.readFileSync('artifacts/neon/d1-03-seven-entry-local-postflight.json', 'utf8'))
+          const grants = report.runtimeRolePrivileges
+          if (report.appliedMigrations.length !== 7 ||
+              report.catalog.tables !== 27 ||
+              report.catalog.explicitIndexes !== 34 ||
+              report.catalog.triggers !== 10 ||
+              report.catalog.triggerFunctions !== 5 ||
+              report.catalog.foreignKeys !== 2 ||
+              !grants || grants.name !== 'luckread_governance_runtime' ||
+              grants.canLogin !== false ||
+              grants.superuser !== false ||
+              grants.createRole !== false ||
+              grants.createDatabase !== false ||
+              grants.replication !== false ||
+              grants.bypassRls !== false ||
+              grants.publicSchemaUsage !== true ||
+              grants.publicSchemaCreate !== false ||
+              grants.tablePrivileges.select !== 28 ||
+              grants.tablePrivileges.insert !== 27 ||
+              grants.tablePrivileges.update !== 27 ||
+              grants.tablePrivileges.delete !== 27 ||
+              grants.tablePrivileges.migrationLedgerWrite !== false ||
+              grants.sequencePrivileges.usage !== grants.sequencePrivileges.total ||
+              grants.sequencePrivileges.select !== grants.sequencePrivileges.total) {
+            throw new Error('D1-03 seven-entry PostgreSQL 18/runtime-role rehearsal did not match its reviewed contract')
+          }
+          console.log('D1_03_SEVEN_ENTRY_SCHEMA_AND_RUNTIME_ROLE_LOCAL_REHEARSAL=PASS')
+          NODE
+      - name: Upload sanitized seven-entry D1-03 local postflight
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-d1-03-seven-entry-local-postflight-${{ github.run_id }}
+          path: artifacts/neon/d1-03-seven-entry-local-postflight.json
+          if-no-files-found: error
 
   apply:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL' }}
-    name: Apply only admitted D1-03 W06/W09/W10 schema to Neon luckread_governance
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_V2' }}
+    name: Apply only the reviewed seven-entry D1-03 schema to Neon luckread_governance
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -155,7 +185,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REF" = "refs/heads/main"
-          test "$CONFIRM_TARGET" = "APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL"
+          test "$CONFIRM_TARGET" = "APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_V2"
       - name: Checkout the exact dispatched main commit
         uses: actions/checkout@v4
         with:
