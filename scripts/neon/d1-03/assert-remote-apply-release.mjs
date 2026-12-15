@@ -49,6 +49,7 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     manifest?.runtimeRole?.leastPrivilege?.publicSchemaOwner === false &&
     manifest?.runtimeRole?.leastPrivilege?.roleMembershipCount === 0 &&
     manifest?.runtimeRole?.leastPrivilege?.ownedPublicObjects === 0 &&
+    manifest?.runtimeRole?.leastPrivilege?.sequencePrivileges === 'USAGE_AND_SELECT_ON_ALL_PUBLIC_SEQUENCES' &&
     JSON.stringify(manifest?.entries?.map((entry) => entry.migrationId)) === JSON.stringify(expectedIds) &&
     review?.target?.domainId === 'D1-03' &&
     review?.target?.databaseName === 'luckread_governance' &&
