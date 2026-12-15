@@ -90,7 +90,7 @@ for (const dir of dirs) {
     config?.name === 'luckread-w05' &&
     (config?.d1_databases ?? []).length === 0 &&
     (config.hyperdrive ?? []).some((entry) =>
-      entry.binding === 'HYPERDRIVE_NEON_SOCIAL' && entry.id === 'c55183e1cc3446409c9c1075832c6615') &&
+      entry.binding === 'HYPERDRIVE_NEON_SOCIAL' && entry.id === 'a0dfc535907942d8ab29375498cb2652') &&
     (config.hyperdrive ?? []).some((entry) =>
       entry.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && entry.id === '7c8831416c18494faee04b96aa551cb9')
   if (workerId === 'W05' && !w05NeonProduction) {
@@ -101,7 +101,7 @@ for (const dir of dirs) {
     (config?.d1_databases ?? []).length === 0 &&
     config.vars?.W03_CONTENT_READ_DRIVER === 'neon' &&
     (config.hyperdrive ?? []).some((entry) =>
-      entry.binding === 'HYPERDRIVE_CONTENT_PG' && entry.id === 'c55183e1cc3446409c9c1075832c6615')
+      entry.binding === 'HYPERDRIVE_CONTENT_PG' && entry.id === 'a0dfc535907942d8ab29375498cb2652')
   if (workerId === 'W03' && !w03NeonProduction) {
     throw new Error('W03 production must use the approved Neon content PostgreSQL Hyperdrive and no D1 bindings')
   }
@@ -110,7 +110,7 @@ for (const dir of dirs) {
     (config?.d1_databases ?? []).length === 0 &&
     config.vars?.W08_DATABASE_DRIVER === 'neon' &&
     (config.hyperdrive ?? []).some((entry) =>
-      entry.binding === 'HYPERDRIVE' && entry.id === '0c53a1bb9bc0484bac146e8ae2d3158b')
+      entry.binding === 'HYPERDRIVE' && entry.id === 'f30f4ca1127042208ae7108722c1f531')
   if (workerId === 'W08' && !w08NeonProduction) {
     throw new Error('W08 production must use the approved Neon D1-01 Hyperdrive and no D1 bindings')
   }
@@ -122,7 +122,7 @@ for (const dir of dirs) {
         (production.d1_databases ?? []).length === 0 &&
         production.vars?.W02_DATABASE_DRIVER === 'neon' &&
         (production.hyperdrive ?? []).some((entry) =>
-          entry.binding === 'HYPERDRIVE' && entry.id === '0c53a1bb9bc0484bac146e8ae2d3158b')
+          entry.binding === 'HYPERDRIVE' && entry.id === 'f30f4ca1127042208ae7108722c1f531')
     })()
   if (workerId === 'W02' && !w02NeonProduction) {
     throw new Error('W02 production must use the approved Neon D1-01 Hyperdrive and no D1 bindings')
