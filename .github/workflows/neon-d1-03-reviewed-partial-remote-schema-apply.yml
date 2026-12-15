@@ -159,6 +159,10 @@ jobs:
               grants.bypassRls !== false ||
               grants.publicSchemaUsage !== true ||
               grants.publicSchemaCreate !== false ||
+              grants.publicSchemaOwner !== false ||
+              grants.roleMembershipCount !== 0 ||
+              grants.ownedPublicObjects !== 0 ||
+              grants.databaseConnect !== true ||
               grants.tablePrivileges.select !== 28 ||
               grants.tablePrivileges.insert !== 27 ||
               grants.tablePrivileges.update !== 27 ||
