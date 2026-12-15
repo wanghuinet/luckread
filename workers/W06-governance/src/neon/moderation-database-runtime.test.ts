@@ -25,7 +25,7 @@ describe('W06 moderation database runtime admission', () => {
 
     expect(hyperdrive).toEqual({
       binding: 'HYPERDRIVE_NEON_GOVERNANCE',
-      id: '7c8831416c18494faee04b96aa551cb9',
+      id: 'c631df6c907b4664ab7863dbb31e5314',
     })
     expect(config.compatibility_flags).toContain('nodejs_compat')
     expect(config.services).toContainEqual({
