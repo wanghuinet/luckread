@@ -38,9 +38,9 @@ const review = {
   review: {
     reviewer:'GPT-6',
     reviewType:'GPT-6 code-path audit plus current-main SHA and CI evidence reconciliation',
-    reviewedAt:'2026-11-09',
-    reviewedMainSha:'8a0db7dd0d0567131d51e009302465f8e30b9386',
-    implementationMergeSha:'8a0db7dd0d0567131d51e009302465f8e30b9386',
+    reviewedAt:'2026-12-15',
+    reviewedMainSha:'14e2a59bbc12328e852f456cbe9560e7039c29cd',
+    implementationMergeSha:'14e2a59bbc12328e852f456cbe9560e7039c29cd',
     result:'NO_BLOCKING_FINDINGS',
     formalGitHubReviewSubmissions:0,
     findings:[],
@@ -53,11 +53,11 @@ const review = {
     reviewedFiles:reviewedFiles.map(path=>({path,gitBlobSha1:sha})),
   },
   verificationEvidence:{
-    fullD1_02LocalPostgres18Rehearsal:{runId:42612620258,headSha:'8a0db7dd0d0567131d51e009302465f8e30b9386',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/42612620258'},
-    remoteRunnerGuardsNoCredentials:{runId:42612620075,headSha:'8a0db7dd0d0567131d51e009302465f8e30b9386',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/42612620075',remoteApplyJob:'skipped'},
-    contractAdmission:{runId:42612620125,headSha:'8a0db7dd0d0567131d51e009302465f8e30b9386',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/42612620125'},
-    mapping0StructuralGate:{runId:42612620155,headSha:'8a0db7dd0d0567131d51e009302465f8e30b9386',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/42612620155'},
-    featureInventory:{runId:42612620321,headSha:'8a0db7dd0d0567131d51e009302465f8e30b9386',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/42612620321'}
+    fullD1_02LocalPostgres18Rehearsal:{runId:49536206314,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206314'},
+    remoteRunnerGuardsNoCredentials:{runId:49536206247,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206247',remoteApplyJob:'skipped'},
+    contractAdmission:{runId:49536206195,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206195'},
+    mapping0StructuralGate:{runId:49536206277,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206277'},
+    featureInventory:{runId:49538678416,headSha:'14e2a59bbc12328e852f456cbe9560e7039c29cd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49538678416'}
   },
   safety:{remoteNeonDdlExecuted:false,cloudflareD1Touched:false,businessDataImported:false,productionCutoverAuthorized:false,manualWorkflowDispatchRequired:true,exactConfirmationRequired:'APPLY_REVIEWED_SCHEMA_D1_02_LUCKREADPRO'}
 }
