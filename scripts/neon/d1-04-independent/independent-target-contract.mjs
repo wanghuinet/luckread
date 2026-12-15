@@ -30,6 +30,7 @@ export function validateFinanceIndependentTarget(contract) {
     errors.push('runtime role must remain least-privilege and must not perform schema DDL')
   }
   if (source.manifest !== 'contracts/database/neon-d1-04-shared-migration-manifest.v1.json' ||
+      source.runner !== 'scripts/neon/d1-04-independent/independent-finance-schema-runner.mjs' ||
       source.expectedMigrationCount !== 12 ||
       source.legacyRunnerTargetMustNotBeReused !== true) {
     errors.push('independent target must use the current twelve-entry D1-04 manifest without reusing the legacy endpoint-pinned runner')
