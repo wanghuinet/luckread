@@ -48,7 +48,7 @@ export function buildW05PostgresMigration({ inventory, socialContract, readSourc
   try { wrangler = JSON.parse(wranglerSource) } catch { fail('W05 production Wrangler config is invalid JSON') }
   const hyperdrive = wrangler.hyperdrive ?? []
   const socialBinding = hyperdrive.find((item) =>
-    item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'c55183e1cc3446409c9c1075832c6615')
+    item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'a0dfc535907942d8ab29375498cb2652')
   const delegatedGovernanceBinding = hyperdrive.find((item) =>
     item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === '7c8831416c18494faee04b96aa551cb9')
   if (
