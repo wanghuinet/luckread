@@ -10,7 +10,7 @@ import {
 const contract = readFinanceTargetContract()
 const host = contract.neon.poolerHost
 const url = (suffix = '') =>
-  'postgresql://migration_owner:test-only@' + host +
+  'postgresql://luckread_finance_migrator:test-only@' + host +
   '/luckread_finance?sslmode=require&channel_binding=require' + suffix
 
 test('pins the new independent Finance Neon project and the complete D1-04 migration contract', () => {
@@ -46,7 +46,8 @@ test('rejects shared endpoint, wrong database, missing credentials and unsafe TL
   assert.equal(validateFinanceIsolatedConnectionString(url().replace('/luckread_finance?', '/luckread?'), contract).valid, false)
   assert.equal(validateFinanceIsolatedConnectionString(url().replace('sslmode=require', 'sslmode=disable'), contract).valid, false)
   assert.equal(validateFinanceIsolatedConnectionString(url().replace('channel_binding=require', 'channel_binding=prefer'), contract).valid, false)
-  assert.equal(validateFinanceIsolatedConnectionString(url().replace('migration_owner:test-only@', '@'), contract).valid, false)
+  assert.equal(validateFinanceIsolatedConnectionString(url().replace('luckread_finance_migrator:test-only@', 'luckread_finance_runtime:test-only@'), contract).valid, false)
+  assert.equal(validateFinanceIsolatedConnectionString(url().replace('luckread_finance_migrator:test-only@', '@'), contract).valid, false)
 })
 
 test('hardens connection URL to full hostname verification and required channel binding', () => {
