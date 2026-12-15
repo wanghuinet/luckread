@@ -13,6 +13,10 @@ function readJson(base, path) {
 export function validateD103PartialReleaseState({ manifest, review } = {}) {
   const expectedIds = [
     'd1-03-w06-moderation-schema-v1',
+    'd1-03-w06-merchant-market-review-v1',
+    'd1-03-w06-jurisdiction-policy-review-v1',
+    'd1-03-w06-provider-capability-review-v1',
+    'd1-03-w06-rights-commercial-license-review-v1',
     'd1-03-w09-platform-schema-v1',
     'd1-03-w10-async-execution-schema-v1',
   ]
@@ -28,10 +32,10 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     manifest?.remoteApplyReady === false &&
     manifest?.businessDataImport === false &&
     manifest?.productionCutoverAuthorized === false &&
-    manifest?.expected?.tables === 15 &&
-    manifest?.expected?.explicitIndexes === 22 &&
-    manifest?.expected?.triggers === 2 &&
-    manifest?.expected?.triggerFunctions === 1 &&
+    manifest?.expected?.tables === 27 &&
+    manifest?.expected?.explicitIndexes === 34 &&
+    manifest?.expected?.triggers === 10 &&
+    manifest?.expected?.triggerFunctions === 5 &&
     manifest?.expected?.foreignKeys === 2 &&
     manifest?.expected?.businessRows === 0 &&
     manifest?.expected?.controlSeedRows === 0 &&
@@ -40,8 +44,8 @@ export function validateD103PartialReleaseState({ manifest, review } = {}) {
     review?.target?.databaseName === 'luckread_governance' &&
     review?.target?.scope === 'schema-only' &&
     review?.scope?.kind === 'ADMITTED_MANIFEST_ENTRIES_ONLY' &&
-    review?.scope?.migrationCount === 3 &&
-    review?.scope?.tables === 15 &&
+    review?.scope?.migrationCount === 7 &&
+    review?.scope?.tables === 27 &&
     review?.scope?.fullDomainSchemaComplete === false &&
     review?.scope?.omittedEntitiesRemainUnadmitted === true &&
     JSON.stringify(omitted) === JSON.stringify(expectedOmitted) &&
@@ -98,7 +102,7 @@ export function assertD103RemoteApplyReady({ repositoryRoot = root, currentHead 
     ready: true,
     partialRemoteApplyReady: true,
     remoteApplyReady: false,
-    migrationCount: 3,
+    migrationCount: 7,
     fullDomainSchemaComplete: false,
     remoteNeonDdlExecuted: false,
   }

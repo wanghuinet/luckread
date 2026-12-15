@@ -17,9 +17,9 @@ const requireFromW02 = createRequire(resolve(root, 'workers/W02-identity/package
 const ledgerSqlPath = 'scripts/neon/d1-01/0001_schema_migration_ledger.sql'
 const ledgerTable = 'neon_schema_migration_ledger'
 const ledgerFunction = 'neon_schema_migration_ledger_reject_mutation'
-const runnerVersion = 'd1-03-partial-remote-runner/1.0.0'
+const runnerVersion = 'd1-03-partial-remote-runner/2.0.0'
 const databaseName = 'luckread_governance'
-const approvedHost = 'ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech'
+const approvedHost = 'ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech'
 const confirmation = 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL'
 const SHA40 = /^[0-9a-f]{40}$/
 const fail = (message) => { throw new Error('D1-03 partial remote runner: ' + message) }
@@ -341,15 +341,15 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
       manifest.remoteApplyReady !== false ||
       manifest.businessDataImport !== false ||
       manifest.productionCutoverAuthorized !== false ||
-      manifest.entries.length !== 6 ||
-      manifest.expected?.tables !== 24 ||
-      manifest.expected?.explicitIndexes !== 31 ||
-      manifest.expected?.triggers !== 8 ||
-      manifest.expected?.triggerFunctions !== 4 ||
+      manifest.entries.length !== 7 ||
+      manifest.expected?.tables !== 27 ||
+      manifest.expected?.explicitIndexes !== 34 ||
+      manifest.expected?.triggers !== 10 ||
+      manifest.expected?.triggerFunctions !== 5 ||
       manifest.expected?.foreignKeys !== 2 ||
       manifest.expected?.businessRows !== 0 ||
       manifest.expected?.controlSeedRows !== 0) {
-    fail('manifest must remain exactly six local-only admitted W06 moderation, market-review, jurisdiction-policy, provider-capability, W09 and W10 schema entries and their 24-table object inventory')
+    fail('manifest must match all seven admitted W06/W09/W10 schema entries and the reviewed 27-table, 34-index, 10-trigger and 5-function inventory')
   }
 
   let connectionString
@@ -366,8 +366,11 @@ async function runD103Domain({ env = process.env, mode = 'remote' } = {}) {
         release?.target?.databaseName !== databaseName ||
         release?.target?.neonHost !== approvedHost ||
         release?.scope?.kind !== 'ADMITTED_MANIFEST_ENTRIES_ONLY' ||
-        release?.scope?.migrationCount !== 3 ||
-        release?.scope?.tables !== 15 ||
+        release?.scope?.migrationCount !== 7 ||
+        release?.scope?.tables !== 27 ||
+        release?.scope?.explicitIndexes !== 34 ||
+        release?.scope?.triggers !== 10 ||
+        release?.scope?.triggerFunctions !== 5 ||
         release?.scope?.fullDomainSchemaComplete !== false ||
         release?.businessDataImport !== false ||
         release?.productionCutoverAuthorized !== false) {
