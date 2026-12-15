@@ -196,7 +196,10 @@ test('D1-04 final catalog separates explicit indexes from PostgreSQL constraint-
       indexname: Buffer.from(indexname, 'utf8').subarray(0, 63).toString('utf8'),
       constraint_backed: false,
     })),
-    ...manifest.expected.constraintIndexNames.map((indexname) => ({ indexname, constraint_backed: true })),
+    ...manifest.expected.constraintIndexNames.map((indexname) => ({
+      indexname: Buffer.from(indexname, 'utf8').subarray(0, 63).toString('utf8'),
+      constraint_backed: true,
+    })),
   ]
   assert.deepEqual(assertD104IndexCatalog(manifest, plan, catalogRows), {
     explicitIndexes: 54,
