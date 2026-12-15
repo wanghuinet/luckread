@@ -26,7 +26,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-02-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "5508a19f3f29e5b0fea83a199f550a60f9939ae4"
+        "gitBlobSha1": "d61f4246fce408548b72e42174f4dfe8656e3aed"
       },
       {
         "path": ".github/workflows/neon-d1-02-full-local-rehearsal.yml",
@@ -38,7 +38,7 @@
       },
       {
         "path": "contracts/database/neon-d1-02-migration-manifest.v1.json",
-        "gitBlobSha1": "0bc3bd9f7e4740087ebb31f8376f58a4bfae93ac"
+        "gitBlobSha1": "51109b2fecf083ff5e270c9b45b606741f1607a2"
       },
       {
         "path": "contracts/database/neon-d1-02-combined-schema.v1.json",
