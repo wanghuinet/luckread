@@ -41,7 +41,7 @@ export const STAGED_WORKERS = Object.freeze([
     script: 'luckread-w05',
     configPath: 'workers/W05-social/wrangler.jsonc',
     binding: 'HYPERDRIVE_NEON_SOCIAL',
-    hyperdriveId: 'a0dfc535907942d8ab29375498cb2652',
+    hyperdriveId: 'f178312bbb3d4c53ae54f7de1984dbb8',
     d1Bindings: [],
   },
   {
