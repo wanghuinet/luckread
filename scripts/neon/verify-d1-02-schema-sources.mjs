@@ -108,7 +108,7 @@ export function validateWorkerBindings(config, owner) {
     if (!hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_SOCIAL' && item.id === 'a0dfc535907942d8ab29375498cb2652')) {
       errors.push('W05 HYPERDRIVE_NEON_SOCIAL target mismatch')
     }
-    if (!hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === '7c8831416c18494faee04b96aa551cb9')) {
+    if (!hyperdrive.some((item) => item.binding === 'HYPERDRIVE_NEON_GOVERNANCE' && item.id === 'c631df6c907b4664ab7863dbb31e5314')) {
       errors.push('W05 delegated HYPERDRIVE_NEON_GOVERNANCE target mismatch')
     }
     return errors
