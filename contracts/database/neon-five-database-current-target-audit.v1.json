@@ -3,7 +3,7 @@
   "$id": "contracts/database/neon-five-database-current-target-audit.v1.json",
   "title": "LuckRead Current Neon Five-Database Target Audit",
   "version": "1.0.0",
-  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_03_AND_D1_05_EMPTY_W05_D1_02_MESSAGING_VERIFIED",
+  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_03_PARTIAL_SCHEMA_W05_ENDPOINT_DELEGATION",
   "observedOn": "2026-12-16",
   "method": {
     "scope": "All five current Neon projects and their default branches",
@@ -15,7 +15,8 @@
       "Runtime-role table privilege coverage",
       "Dedicated Cloudflare Hyperdrive configuration identity",
       "W05 D1-02 additive messaging migration IDs and six required tables",
-      "W05 D1-02 runtime-role CRUD privilege coverage after additive schema apply"
+      "W05 D1-02 runtime-role CRUD privilege coverage after additive schema apply",
+      "W05 scoped access to W09-owned notification_push_endpoints in the current D1-03 partial schema"
     ],
     "readOnly": true,
     "ddlExecuted": false,
@@ -81,21 +82,26 @@
       "branchId": "br-holy-base-bik2d9ym",
       "region": "aws-ap-southeast-1",
       "postgresMajor": 18,
-      "publicBaseTables": 0,
-      "migrationLedgerPresent": false,
-      "migrationLedgerRows": 0,
+      "publicBaseTables": 28,
+      "migrationLedgerPresent": true,
+      "migrationLedgerRows": 7,
       "runtimeRole": "luckread_governance_runtime",
       "runtimeRoleCanLogin": true,
       "runtimeRoleConnectionCheck": "PASS",
       "tablePrivileges": {
-        "select": 0,
-        "insert": 0,
-        "update": 0,
-        "delete": 0
+        "select": 28,
+        "insert": 28,
+        "update": 28,
+        "delete": 28
       },
       "hyperdriveConfigId": "c631df6c907b4664ab7863dbb31e5314",
-      "schemaStatus": "EMPTY_CURRENT_TARGET_SCHEMA_NOT_APPLIED",
-      "neonHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech"
+      "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
+      "neonHost": "ep-super-frog-biems925-pooler.c-5.ap-southeast-1.aws.neon.tech",
+      "fullDomainSchemaComplete": false,
+      "partialSchemaMigrationCount": 7,
+      "notificationPushEndpointPresent": true,
+      "schemaScope": "Seven admitted D1-03 partial schema migrations only; W05 delegated access is limited to W09-owned notification_push_endpoints and does not authorize D1-03 domain cutover.",
+      "observedOn": "2026-12-16"
     },
     "D1-04": {
       "databaseName": "luckread_finance",
