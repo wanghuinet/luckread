@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "contractId": "NEON-W07-ISOLATED-RUNTIME-BINDINGS",
+  "status": "STAGED_NOT_DEPLOYED",
+  "region": "aws-ap-southeast-1",
+  "postgresMajor": 18,
+  "worker": {
+    "name": "luckread-w07",
+    "config": "workers/W07-subscription-commerce/wrangler.neon.jsonc"
+  },
+  "bindings": [
+    {
+      "name": "HYPERDRIVE_MEMBERSHIP_DB",
+      "domainId": "D1-01",
+      "database": "luckread",
+      "project": "luckread",
+      "hyperdriveName": "luckread-identity-neon",
+      "hyperdriveId": "f30f4ca1127042208ae7108722c1f531",
+      "runtimeRole": "luckread_runtime",
+      "schemaStatus": "EXISTING_SCHEMA_RETAINED"
+    },
+    {
+      "name": "HYPERDRIVE_FINANCE_DB",
+      "domainId": "D1-04",
+      "database": "luckread_finance",
+      "project": "luckread_finance",
+      "hyperdriveName": "finance",
+      "hyperdriveId": "6c44637938024802baf939471db8edb1",
+      "runtimeRole": "luckread_finance_runtime",
+      "schemaStatus": "REMOTE_SCHEMA_APPLY_AND_CATALOG_POSTFLIGHT_PASSED"
+    }
+  ],
+  "invariants": {
+    "hyperdriveCaching": "disabled",
+    "workerD1Bindings": 0,
+    "membershipRenewalEnabled": false,
+    "businessDataImported": false,
+    "productionDeploymentPerformed": false,
+    "productionCutoverAuthorized": false
+  },
+  "notes": [
+    "Both bindings use dedicated runtime roles, not neondb_owner.",
+    "D1-01 and D1-04 remain separate databases; no cross-database JOIN is introduced.",
+    "The config change is source-only. Deployment remains behind the existing explicit production-cutover authorization gate."
+  ]
+}
