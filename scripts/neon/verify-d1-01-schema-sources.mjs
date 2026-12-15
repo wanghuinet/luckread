@@ -233,7 +233,7 @@ for (const owner of contract.owners.slice(1)) {
           sourceConfig.vars?.W07_DATABASE_DRIVER !== 'neon' ||
           sourceConfig.vars?.W07_MEMBERSHIP_DATABASE_DRIVER !== 'neon' ||
           !hyperdrive.some((binding) => binding.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && binding.id === 'f30f4ca1127042208ae7108722c1f531') ||
-          !hyperdrive.some((binding) => binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '3ae15e6dfb5e4b44979eee30e1d5ede4') ||
+          !hyperdrive.some((binding) => binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '6c44637938024802baf939471db8edb1') ||
           sourceMigrations.length !== 7 ||
           sourceMigrations.some((source) => !statSafe(path.join(root, source)))) {
         failures.push('W07 historical D1-01/D1-04 source identities must remain pinned to their migration contracts and runtime config must remain Neon-only')
