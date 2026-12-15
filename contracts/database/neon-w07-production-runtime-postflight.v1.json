@@ -25,7 +25,11 @@
       "updateTables": 64,
       "deleteTables": 64,
       "publicUsage": true,
-      "publicCreate": false
+      "publicCreate": false,
+      "databaseCreate": false,
+      "superuser": false,
+      "createdb": false,
+      "createrole": false
     },
     {
       "name": "HYPERDRIVE_FINANCE_DB",
@@ -54,9 +58,20 @@
       "databaseCreate": false,
       "defaultPrivileges": {
         "ownerRole": "luckread_finance_migrator",
-        "futureTablePrivileges": ["SELECT", "INSERT", "UPDATE", "DELETE"],
-        "futureSequencePrivileges": ["USAGE", "SELECT"]
-      }
+        "futureTablePrivileges": [
+          "SELECT",
+          "INSERT",
+          "UPDATE",
+          "DELETE"
+        ],
+        "futureSequencePrivileges": [
+          "USAGE",
+          "SELECT"
+        ]
+      },
+      "superuser": false,
+      "createdb": false,
+      "createrole": false
     }
   ],
   "dataSafety": {
