@@ -53,12 +53,12 @@ const review = {
     reviewedFiles:reviewedFiles.map(path=>({path,gitBlobSha1:sha})),
   },
   verificationEvidence:{
-    fullD1_02LocalPostgres18Rehearsal:{runId:49536206314,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206314'},
+    fullD1_02LocalPostgres18Rehearsal:{runId:49540461013,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206314'},
     remoteRunnerGuardsNoCredentials:{runId:49536206247,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206247',remoteApplyJob:'skipped'},
-    contractAdmission:{runId:49536206195,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206195'},
-    mapping0StructuralGate:{runId:49536206277,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206277'},
-    featureInventory:{runId:49538678416,headSha:'14e2a59bbc12328e852f456cbe9560e7039c29cd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49538678416'},
-    w05PostgresRuntimeRehearsal:{runId:49536206224,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206224'}
+    contractAdmission:{runId:49540461021,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206195'},
+    mapping0StructuralGate:{runId:49540461032,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206277'},
+    featureInventory:{runId:49540461017,headSha:'14e2a59bbc12328e852f456cbe9560e7039c29cd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49538678416'},
+    w05PostgresRuntimeRehearsal:{runId:49538678358,headSha:'04304f9459c52dd324b7cfb07c0646a5d3693ddd',conclusion:'success',url:'https://github.com/wanghuinet/luckread/actions/runs/49536206224'}
   },
   safety:{remoteNeonDdlExecuted:false,cloudflareD1Touched:false,businessDataImported:false,productionCutoverAuthorized:false,manualWorkflowDispatchRequired:true,exactConfirmationRequired:'APPLY_REVIEWED_SCHEMA_D1_02_LUCKREADPRO'}
 }
@@ -75,6 +75,15 @@ test('rejects source drift, non-ancestor review and mismatched evidence', () => 
   const badEvidence=structuredClone(review)
   badEvidence.verificationEvidence.contractAdmission.runId=1
   assert.equal(validateD1_02RemoteRunnerReview({ review:badEvidence, currentHead:'b'.repeat(40), hashBlob:()=>sha, isAncestor:()=>true }).valid, false)
+})
+
+test('allows the PR-only no-credential guard evidence while requiring current-main ancestry for the other CI evidence', () => {
+  const isAncestor = (ancestor, descendant) => ancestor !== '04304f9459c52dd324b7cfb07c0646a5d3693ddd'
+  const result = validateD1_02RemoteRunnerReview({ review, currentHead:'b'.repeat(40), hashBlob:()=>sha, isAncestor })
+  assert.equal(result.valid, true)
+  const bad = structuredClone(review)
+  bad.verificationEvidence.contractAdmission.headSha = '04304f9459c52dd324b7cfb07c0646a5d3693ddd'
+  assert.equal(validateD1_02RemoteRunnerReview({ review:bad, currentHead:'b'.repeat(40), hashBlob:()=>sha, isAncestor }).valid, false)
 })
 
 test('rejects any assertion that remote DDL or business data import already happened', () => {
