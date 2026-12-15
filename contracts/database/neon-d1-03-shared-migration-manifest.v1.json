@@ -203,7 +203,11 @@
         "delete": 27,
         "ledgerWrite": false
       },
-      "sequencePrivileges": "USAGE_AND_SELECT_ON_ALL_PUBLIC_SEQUENCES"
+      "sequencePrivileges": "USAGE_AND_SELECT_ON_ALL_PUBLIC_SEQUENCES",
+      "databaseConnect": true,
+      "publicSchemaOwner": false,
+      "roleMembershipCount": 0,
+      "ownedPublicObjects": 0
     }
   },
   "remoteApplyControls": [
