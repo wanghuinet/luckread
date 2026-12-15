@@ -147,7 +147,7 @@ jobs:
           if (config.vars?.W06_MODERATION_DATABASE_DRIVER !== undefined) {
             throw new Error('W06 must not expose a legacy database driver switch')
           }
-          if (!hyperdrive || hyperdrive.id !== '7c8831416c18494faee04b96aa551cb9') {
+          if (!hyperdrive || hyperdrive.id !== 'c631df6c907b4664ab7863dbb31e5314') {
             throw new Error('W06 must reuse the existing D1-03 Hyperdrive resource')
           }
           if (!(config.compatibility_flags || []).includes('nodejs_compat')) {
@@ -209,7 +209,7 @@ jobs:
           worker=luckread-w06
           database_driver=neon
           hyperdrive_binding=HYPERDRIVE_NEON_GOVERNANCE
-          hyperdrive_id=7c8831416c18494faee04b96aa551cb9
+          hyperdrive_id=c631df6c907b4664ab7863dbb31e5314
           d1_bindings=none
           worker_version_id=$W06_UPLOADED_VERSION_ID
           traffic_percent=100
