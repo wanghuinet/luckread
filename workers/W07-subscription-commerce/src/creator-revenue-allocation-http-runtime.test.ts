@@ -61,7 +61,7 @@ describe('PAY-007 internal creator revenue allocation HTTP runtime', () => {
     const getStatement = vi.fn(async (_pool: W07WebhookPostgresPool, allocationId: string, creatorId: string) => ({
       outcome: 'FOUND' as const,
       statement: { allocationId, creatorId, creatorAmountMinor: '850', financialStatus: 'NOT_SETTLED' },
-    }))
+    } as never))
     const runtime = deps({ getStatement })
     const response = await handleCreatorRevenueAllocationRequest(
       readRequest('/internal/creator-revenue-allocations/cra_001/statement'), runtime,
