@@ -154,7 +154,7 @@ test('every Neon production deployment workflow continues to enforce the matchin
     ['.github/workflows/w01-w02-binding-deploy.yml', 'D1-01'],
     ['.github/workflows/neon-runtime-cutover-w03.yml', 'D1-02'],
     ['.github/workflows/w03-content-runtime-deploy.yml', 'D1-02'],
-    ['.github/workflows/neon-runtime-cutover-deploy.yml', 'D1-02 D1-03'],
+    ['.github/workflows/neon-runtime-cutover-deploy.yml', 'D1-02'],
     ['.github/workflows/w06-deploy.yml', 'D1-03'],
     ['.github/workflows/w07-subscription-runtime-deploy.yml', 'D1-04'],
     ['.github/workflows/neon-runtime-cutover-w07-d101.yml', 'D1-01 D1-04'],
@@ -166,6 +166,12 @@ test('every Neon production deployment workflow continues to enforce the matchin
       path + ' must gate deployment on ' + domains,
     )
   }
+  const w05 = fs.readFileSync('.github/workflows/neon-runtime-cutover-deploy.yml', 'utf8')
+  assert.ok(w05.includes('node scripts/neon/assert-w05-governance-endpoint-delegation.mjs'))
+  assert.ok(w05.includes('node scripts/neon/assert-production-cutover-authorized.mjs D1-02'))
+  assert.ok(!w05.includes('assert-production-cutover-authorized.mjs D1-02 D1-03'))
+  assert.ok(w05.includes('currentD103?.fullDomainSchemaComplete !== false'))
+  assert.ok(w05.includes('currentD103?.notificationPushEndpointPresent !== true'))
   const w01 = fs.readFileSync('.github/workflows/w01-payload-app-deploy.yml', 'utf8')
   assert.ok(w01.includes('domain?.remoteSchemaApplicationEvidence?.ownerPostflight'))
   assert.ok(w01.includes("postflight?.W01?.status !== 'W01_PAYLOAD_NEON_SCHEMA_PASS'"))
