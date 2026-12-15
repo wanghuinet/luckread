@@ -60,8 +60,10 @@ const minor = (value: unknown): value is string =>
 const refs = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.length <= 10000 && value.every(item => clean(item, 512))
 const uniqueRefs = (value: readonly string[]): boolean => new Set(value).size === value.length
-const sameRefs = (left: readonly string[], right: readonly string[]): boolean =>
-  left.length === right.length && left.every(value => right.includes(value))
+const sameRefs = (left: readonly string[], right: readonly string[]): boolean => {
+  const rightSet = new Set(right)
+  return left.length === right.length && rightSet.size === right.length && left.every(value => rightSet.has(value))
+}
 const iso = (value: unknown): value is string =>
   typeof value === 'string' && Number.isFinite(Date.parse(value)) && value.length <= 64
 function canonical(value: unknown): string {
@@ -123,7 +125,7 @@ export async function recordCreatorSettlementStatementPostgres(
       throw new CreatorSettlementRecordError('VALIDATION_FAILED', 400)
     }
     const allocationRows = allocationResult.rows
-    const referencedCalculations = allocationRows.map(row => String(row.settlement_calculation_id))
+    const referencedCalculations = [...new Set(allocationRows.map(row => String(row.settlement_calculation_id)))]
     if (!sameRefs(referencedCalculations, command.calculationRefs) ||
         allocationRows.some(row =>
           row.license_id !== command.licenseId ||
