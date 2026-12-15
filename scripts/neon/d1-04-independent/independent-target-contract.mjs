@@ -83,7 +83,7 @@ export function validateFinanceIsolatedConnectionString(connectionString, contra
   const target = contract?.neon ?? {}
   const database = decodeURIComponent(parsed.pathname.replace(/^\//, ''))
   if (!['postgres:', 'postgresql:'].includes(parsed.protocol) ||
-      parsed.hostname.toLowerCase() !== target.poolerHost ||
+      parsed.hostname.toLowerCase() !== target.directHost ||
       !['', '5432'].includes(parsed.port) ||
       database !== contract.databaseName ||
       decodeURIComponent(parsed.username) !== target.schemaMigrationRole || !parsed.password) {
