@@ -72,7 +72,7 @@ export function validateFinanceIsolatedConnectionString(connectionString, contra
       parsed.hostname.toLowerCase() !== target.poolerHost ||
       !['', '5432'].includes(parsed.port) ||
       database !== contract.databaseName ||
-      !parsed.username || !parsed.password) {
+      decodeURIComponent(parsed.username) !== target.schemaMigrationRole || !parsed.password) {
     return { valid: false, reason: 'connection URL does not match the isolated Finance pooler target' }
   }
   if (parsed.searchParams.getAll('sslmode').length !== 1 ||
