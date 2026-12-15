@@ -128,23 +128,29 @@ jobs:
           node workers/W09-platform/scripts/neon/verify-d1-03-w09-owner-reconciliation.mjs
           node workers/W11-growth-campaign-analytics-operations/scripts/neon/verify-d1-03-w11-owner-reconciliation.mjs
           node scripts/verify-d1-03-entity-owner-boundary.mjs
-      - name: Assert the previously reviewed partial runner remains blocked after scope expansion
-        shell: bash
+      - name: Full seven-entry PostgreSQL 18 local schema-only rehearsal
+        env:
+          D1_SHARED_LOCAL_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@localhost:5432/luckread_d1_03_shared
+          D1_03_LOCAL_SCHEMA_APPLY_REPORT: artifacts/neon/d1-03-local-schema-postflight.json
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
-          output_file="$(mktemp)"
-          if node scripts/neon/d1-03/remote-schema-runner.mjs --local-only >"$output_file" 2>&1; then
-            cat "$output_file"
-            echo "The six-entry partial runner must not silently admit the expanded shared manifest."
-            exit 1
-          fi
-          cat "$output_file"
-          grep -F "manifest must remain exactly six local-only admitted W06 moderation, market-review, jurisdiction-policy, provider-capability, W09 and W10 schema entries and their 24-table object inventory" "$output_file"
-          rm -f "$output_file"
+          mkdir -p artifacts/neon
+          node scripts/neon/d1-03/remote-schema-runner.mjs --local-only
+      - name: Upload sanitized D1-03 local schema rehearsal evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-d1-03-local-schema-postflight-${{ github.run_id }}
+          path: artifacts/neon/d1-03-local-schema-postflight.json
+          if-no-files-found: error
+          retention-days: 90
 
   apply:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_03_GOVERNANCE_PARTIAL' }}
-    name: Apply only admitted D1-03 W06/W09/W10 schema to Neon luckread_governance
+    name: Apply only seven admitted D1-03 W06/W09/W10 schema migrations to Neon luckread_governance
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -193,7 +199,7 @@ jobs:
           process.stdout.write('::add-mask::' + verified + '\n')
           appendFileSync(process.env.GITHUB_ENV, 'NEON_DATABASE_URL_GOVERNANCE_VERIFIED=' + verified + '\n')
           NODE
-      - name: Apply the three admitted migrations with shared ledger and PostgreSQL 18 postflight
+      - name: Apply the seven admitted migrations with shared ledger and PostgreSQL 18 postflight
         env:
           GITHUB_ACTIONS: 'true'
           GITHUB_REF: ${{ github.ref }}
