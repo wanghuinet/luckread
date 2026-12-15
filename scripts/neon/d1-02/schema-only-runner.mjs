@@ -258,7 +258,7 @@ export function validateManifestShape(manifest) {
     errors.push('manifest entries must contain only W03 first and W05 second with exact committed PostgreSQL artifacts')
   }
   if (manifest?.expected?.tables !== 34 ||
-      manifest?.expected?.explicitIndexes !== 73 ||
+      manifest?.expected?.explicitIndexes !== 75 ||
       manifest?.expected?.triggers !== 13 ||
       manifest?.expected?.triggerFunctions !== 14 ||
       manifest?.expected?.businessRows !== 0 ||

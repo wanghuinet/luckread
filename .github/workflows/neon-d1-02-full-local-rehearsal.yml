@@ -126,7 +126,7 @@ jobs:
           ].join(' ')
           const report = JSON.parse(execFileSync('psql',[url,'-A','-t','-q','-c',sql],{encoding:'utf8'}).trim())
           if (report.database !== 'luckread_d1_02_schema' || report.postgresMajor !== 18 ||
-              report.tables !== 34 || report.explicitIndexes !== 73 || report.triggers !== 13 ||
+              report.tables !== 34 || report.explicitIndexes !== 75 || report.triggers !== 13 ||
               report.triggerFunctions !== 14 || report.businessRows !== 0 ||
               report.snowflakeAllocatorRows !== 1 || report.migrationLedgerRows !== 12 ||
               report.migrationLedgerTotalRows !== 12 || report.d1_03EndpointTablePresent ||
@@ -136,7 +136,7 @@ jobs:
           }
           const staticReport = JSON.parse(await readFile('artifacts/neon/d1-02-combined-schema-contract-report.json','utf8'))
           if (staticReport.totals.tables + 6 !== report.tables ||
-              staticReport.totals.explicitIndexes + 10 !== report.explicitIndexes ||
+              staticReport.totals.explicitIndexes + 12 !== report.explicitIndexes ||
               staticReport.totals.triggers + 4 !== report.triggers ||
               staticReport.totals.triggerFunctions + 4 !== report.triggerFunctions) {
             throw new Error('Bootstrap static contract plus eight W05 incremental migrations disagrees with the live PostgreSQL catalog')

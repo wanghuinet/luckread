@@ -182,7 +182,7 @@
   ],
   "expected": {
     "tables": 34,
-    "explicitIndexes": 73,
+    "explicitIndexes": 75,
     "triggers": 13,
     "triggerFunctions": 14,
     "businessRows": 0,
