@@ -26,6 +26,7 @@ type Dependencies = Readonly<{
   revoke?: typeof revokeCreatorRevenueAllocationPostgres
   rebuild?: typeof rebuildCreatorRevenueAllocationPostgres
   requirePrincipal?: (request: Request) => string
+  requireCreatorLayer?: (request: Request) => void
   requireVerifiedCreatorId?: (request: Request) => string
   getStatement?: typeof getCreatorAllocationStatementForBeneficiaryPostgres
 }>
@@ -95,8 +96,9 @@ export async function handleCreatorRevenueAllocationRequest(
       if (!dependencies.enabled) throw new HttpError('SERVICE_UNAVAILABLE', 503)
       dependencies.assertTransport(request)
       if (request.headers.has('Authorization') || request.headers.has('Cookie')) throw new HttpError('PERMISSION_DENIED', 403)
-      if (!dependencies.requirePrincipal || !dependencies.requireVerifiedCreatorId) throw new HttpError('SERVICE_UNAVAILABLE', 503)
+      if (!dependencies.requirePrincipal || !dependencies.requireCreatorLayer || !dependencies.requireVerifiedCreatorId) throw new HttpError('SERVICE_UNAVAILABLE', 503)
       dependencies.requirePrincipal(request)
+      dependencies.requireCreatorLayer(request)
       const creatorId = dependencies.requireVerifiedCreatorId(request)
       let allocationId: string
       try { allocationId = decodeURIComponent(statementMatch![1]!) } catch { throw new HttpError('VALIDATION_FAILED', 400) }
