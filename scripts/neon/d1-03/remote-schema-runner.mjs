@@ -343,15 +343,13 @@ async function prepareRuntimeRole(client, manifest, remote) {
       role.rolbypassrls !== false) {
     fail('runtime role must be non-privileged; remote role must LOGIN and local rehearsal role must be NOLOGIN')
   }
-  const ownerMembership = await client.query(
-    "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_auth_members membership " +
-    "JOIN pg_catalog.pg_roles parent_role ON parent_role.oid=membership.roleid " +
-    "JOIN pg_catalog.pg_roles member_role ON member_role.oid=membership.member " +
-    "WHERE member_role.rolname=$1 AND parent_role.rolname='neondb_owner') AS is_owner_member",
+  const memberships = await client.query(
+    'SELECT COUNT(*)::integer AS count FROM pg_catalog.pg_auth_members ' +
+    'WHERE member=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$1)',
     [roleName],
   )
-  if (ownerMembership.rows[0]?.is_owner_member === true) {
-    fail('runtime role must not be a member of neondb_owner')
+  if (Number(memberships.rows[0]?.count) !== 0) {
+    fail('runtime role must not inherit privileges through membership in any other role')
   }
   const ddlIdentity = await client.query('SELECT current_user AS ddl_role')
   const ddlRole = ddlIdentity.rows[0]?.ddl_role
@@ -396,12 +394,14 @@ async function applyAndVerifyRuntimeRolePrivileges(client, manifest, remote) {
   const schema = await client.query(
     "SELECT has_database_privilege($1,current_database(),'CONNECT') AS can_connect, " +
     "has_schema_privilege($1,'public','USAGE') AS public_usage, " +
-    "has_schema_privilege($1,'public','CREATE') AS public_create",
+    "has_schema_privilege($1,'public','CREATE') AS public_create, " +
+    "(SELECT nspowner=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$1) FROM pg_catalog.pg_namespace WHERE nspname='public') AS public_schema_owner",
     [roleName],
   )
   if (schema.rows[0]?.can_connect !== true ||
       schema.rows[0]?.public_usage !== true ||
-      schema.rows[0]?.public_create !== false) {
+      schema.rows[0]?.public_create !== false ||
+      schema.rows[0]?.public_schema_owner !== false) {
     fail('runtime role database/schema privileges are not least-privilege')
   }
 
@@ -451,6 +451,15 @@ async function applyAndVerifyRuntimeRolePrivileges(client, manifest, remote) {
     fail('runtime role must have USAGE and SELECT on every public sequence')
   }
 
+  const memberships = await client.query(
+    'SELECT COUNT(*)::integer AS count FROM pg_catalog.pg_auth_members ' +
+    'WHERE member=(SELECT oid FROM pg_catalog.pg_roles WHERE rolname=$1)',
+    [roleName],
+  )
+  if (Number(memberships.rows[0]?.count) !== 0) {
+    fail('runtime role must not inherit privileges through membership in any other role')
+  }
+
   const owned = await client.query(
     "SELECT COUNT(*)::integer AS count FROM pg_catalog.pg_class c " +
     "JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace " +
@@ -472,6 +481,8 @@ async function applyAndVerifyRuntimeRolePrivileges(client, manifest, remote) {
     databaseConnect: schema.rows[0].can_connect,
     publicSchemaUsage: schema.rows[0].public_usage,
     publicSchemaCreate: schema.rows[0].public_create,
+    publicSchemaOwner: schema.rows[0].public_schema_owner,
+    roleMembershipCount: Number(memberships.rows[0].count),
     ownedPublicObjects: Number(owned.rows[0].count),
     tablePrivileges: {
       total: Number(counts.total),
