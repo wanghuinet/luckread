@@ -159,7 +159,7 @@
       },
       {
         "path": "contracts/database/neon-d1-03-shared-runner-independent-review.v1.json",
-        "gitBlobSha1": "e6de2747b69e05c6fa560a01d581b5475714fbb8"
+        "gitBlobSha1": "9148bb730a5d13707d15b9e789b8a9a2764447b7"
       },
       {
         "path": "contracts/transport/d1-03-entity-owner-boundary.v1.json",
