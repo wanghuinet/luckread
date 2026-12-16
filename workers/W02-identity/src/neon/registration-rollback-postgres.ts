@@ -181,6 +181,7 @@ export function createPostgresRegistrationRollbackStore(pool: Pool): Registratio
       try {
         await client.query('BEGIN')
         transactionOpen = true
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
 
         const result = await rollbackRegistration(client, command)
 
