@@ -7,8 +7,16 @@ const { registrationRollbackStore, neonRuntime } = vi.hoisted(() => {
         id: 'identity-user-123',
         email: 'person@example.test',
         username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
       },
-      identityByEmailId: 'identity-user-123',
+      identityByEmail: {
+        id: 'identity-user-123',
+        email: 'person@example.test',
+        username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
+      },
     })),
     rollback: vi.fn(async () => ({ rolledBack: true })),
   }
