@@ -83,7 +83,11 @@ async function revokeUnexpectedSuccessfulSignIn(
 ): Promise<void> {
   if (!response.ok) return
   const headerBag = response.headers as Headers & { getSetCookie?: () => string[] }
-  const setCookies = headerBag.getSetCookie?.() ?? [response.headers.get('set-cookie') ?? '']
+  const setCookies = headerBag.getSetCookie?.() ?? []
+  if (setCookies.length === 0) {
+    const singleCookie = response.headers.get('set-cookie')
+    if (singleCookie) setCookies.push(singleCookie)
+  }
   if (setCookies.length === 0) return
   const cookie = setCookies
     .flatMap((value) => value.split(/,(?=\s*[^;,=\s]+=)/))
