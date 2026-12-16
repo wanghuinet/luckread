@@ -57,6 +57,46 @@ export async function callW02(
   )
 }
 
+export type RegistrationIdentityPrepareResult = {
+  userId: string
+  accountState: string
+  resumed: boolean
+}
+
+export async function prepareRegistrationIdentity(
+  request: Request,
+  input: { email: string; username: string; password: string },
+): Promise<RegistrationIdentityPrepareResult> {
+  const response = await callW02('/internal/auth/registration/prepare', {
+    request,
+    method: 'POST',
+    body: input,
+    timeoutMs: 10_000,
+    headers: {
+      'X-LuckRead-Caller': 'W01',
+      'X-LuckRead-Transport-Version': '1.0',
+    },
+  })
+  let payload: unknown = null
+  try { payload = await response.json() } catch {}
+  if (!response.ok) {
+    throw new W02AuthClientError(
+      response.status,
+      'registration identity preparation failed',
+      errorCode(payload) ?? undefined,
+    )
+  }
+  if (
+    !payload || typeof payload !== 'object' ||
+    typeof (payload as { userId?: unknown }).userId !== 'string' ||
+    typeof (payload as { accountState?: unknown }).accountState !== 'string' ||
+    typeof (payload as { resumed?: unknown }).resumed !== 'boolean'
+  ) {
+    throw new W02AuthClientError(503, 'registration identity preparation response invalid')
+  }
+  return payload as RegistrationIdentityPrepareResult
+}
+
 export async function proxyBetterAuth(
   request: Request,
   path: string,
