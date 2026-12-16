@@ -150,6 +150,23 @@ describe('W02 single-RPC registration identity preparation', () => {
     })
   })
 
+  it('rolls back a newly created identity when neither ID nor email lookup finds it', async () => {
+    const store = storeFixture({ identityById: null, identityByEmail: null })
+    const authHandler = vi.fn(async () => Response.json({ user: { id: 'new-identity' } }))
+
+    await expect(prepareRegistrationIdentity({
+      request: request(),
+      body: input,
+      authHandler,
+      store,
+    })).rejects.toMatchObject({ code: 'SERVICE_UNAVAILABLE' })
+    expect(store.rollback).toHaveBeenCalledWith({
+      userId: 'new-identity',
+      email: input.email,
+      username: input.username,
+    })
+  })
+
   it('rejects an unexpected successful sign-in and signs its cookie session out', async () => {
     const store = storeFixture({ identityById: null, identityByEmail: identity() })
     const authHandler = vi.fn(async (authRequest: Request) => {
