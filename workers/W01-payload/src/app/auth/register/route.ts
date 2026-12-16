@@ -452,8 +452,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         const raw = cause[key]
         if (typeof raw !== 'string') continue
         const safe = raw
-          .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[redacted-email]')
-          .replace(/\\b(password|credential|token)\\s*[:=]\\s*\\S+/gi, '$1=[redacted]')
+          .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+          .replace(/\b(password|credential|token)\s*[:=]\s*\S+/gi, '$1=[redacted]')
           .slice(0, 240)
         if (safe) result[key] = safe
       }
@@ -464,8 +464,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       : null
     const rawProjectionErrorMessage = error instanceof Error ? error.message : 'non-error throwable'
     const safeProjectionErrorMessage = rawProjectionErrorMessage
-      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[redacted-email]')
-      .replace(/\\b(password|credential|token)\\s*[:=]\\s*\\S+/gi, '$1=[redacted]')
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+      .replace(/\b(password|credential|token)\s*[:=]\s*\S+/gi, '$1=[redacted]')
       .slice(0, 240)
     console.error(JSON.stringify({
       event: 'auth.register.profile_projection_failure',
