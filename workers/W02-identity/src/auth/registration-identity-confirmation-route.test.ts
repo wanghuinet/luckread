@@ -7,8 +7,14 @@ const { registrationRollbackStore, neonRuntime } = vi.hoisted(() => {
         id: 'identity-user-123',
         email: 'person@example.test',
         username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
       },
-      identityByEmailId: 'identity-user-123',
+      identityByEmail: {
+        id: 'identity-user-123',
+        email: 'person@example.test',
+        username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+      },
     })),
     rollback: vi.fn(async () => ({ rolledBack: true })),
   }
@@ -75,8 +81,14 @@ describe('W02 registration identity confirmation service boundary', () => {
         id: 'identity-user-123',
         email: 'person@example.test',
         username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
       },
-      identityByEmailId: 'identity-user-123',
+      identityByEmail: {
+        id: 'identity-user-123',
+        email: 'person@example.test',
+        username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+      },
     })
     expect(registrationRollbackStore.confirmIdentity).toHaveBeenCalledWith(body)
   })
