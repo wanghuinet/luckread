@@ -60,7 +60,7 @@ describe('AUTH-001 registration idempotency ordering', () => {
     expect(route).toContain("event: 'auth.register.pending_identity_resumed'")
     expect(route).toContain('userId = identityByEmail.id')
     const credentialProof = route.indexOf("proxyBetterAuth(request, '/sign-in/email'")
-    const orphanRollback = route.indexOf('userId: identityByEmail.id')
+    const orphanRollback = route.indexOf('userId = identityByEmail.id')
     expect(credentialProof).toBeGreaterThanOrEqual(0)
     expect(orphanRollback).toBeGreaterThan(credentialProof)
     expect(route).toContain('await rollbackRegistrationUser(request, {\n        userId,')
