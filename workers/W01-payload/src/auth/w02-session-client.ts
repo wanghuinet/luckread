@@ -97,31 +97,6 @@ export async function prepareRegistrationIdentity(
   return payload as RegistrationIdentityPrepareResult
 }
 
-export async function rollbackRegistrationIdentity(
-  request: Request,
-  input: { userId: string; email: string; username: string },
-): Promise<void> {
-  const response = await callW02('/internal/auth/registration/rollback', {
-    request,
-    body: input,
-    timeoutMs: 10_000,
-    headers: {
-      'X-LuckRead-Caller': 'W01',
-      'X-LuckRead-Transport-Version': '1.0',
-    },
-  })
-  let payload: unknown = null
-  try { payload = await response.json() } catch {}
-  if (!response.ok || !payload || typeof payload !== 'object' ||
-      (payload as { rolledBack?: unknown }).rolledBack !== true) {
-    throw new W02AuthClientError(
-      response.status || 503,
-      'registration identity rollback failed',
-      errorCode(payload) ?? undefined,
-    )
-  }
-}
-
 export async function proxyBetterAuth(
   request: Request,
   path: string,
