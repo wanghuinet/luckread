@@ -133,7 +133,7 @@ Select option 2 above: AUTH-001 registration uses a narrowly scoped eventual-con
 
 ### Bounded transport and query behavior
 
-- The single W01 → W02 registration prepare RPC has a 20-second caller-side timeout.
+- The single W01 → W02 registration prepare RPC has a 25-second caller-side timeout.
 - W02 connection acquisition is bounded to 5 seconds; identity confirmation and guarded rollback use transaction-scoped PostgreSQL `statement_timeout` of 5 seconds; Better Auth SQL uses a 10-second PostgreSQL statement timeout.
 - The recovery path logs only event names, diagnostic codes, Cloudflare Ray ID, and safe error types. It never logs email, username, password, token, session cookie, or database credentials.
 
