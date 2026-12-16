@@ -75,11 +75,13 @@ describe('W02 registration rollback store', () => {
       identityById: identity,
       identityByEmailId: user.id,
     })
-    expect(calls).toEqual([{
-      sql: 'SELECT id, email, username FROM "user" WHERE id = $1 OR email = $2',
-      values: [user.id, 'pending@example.test'],
-      queryTimeout: 5_000,
-    }])
+    expect(calls.map((call) => call.sql)).toEqual([
+      'BEGIN',
+      "SET LOCAL statement_timeout = '5000ms'",
+      'SELECT id, email, username FROM "user" WHERE id = $1 OR email = $2',
+      'COMMIT',
+    ])
+    expect(calls[2]?.values).toEqual([user.id, 'pending@example.test'])
   })
 
   it('does not report a different email as the confirmed identity owner through Neon PostgreSQL', async () => {
