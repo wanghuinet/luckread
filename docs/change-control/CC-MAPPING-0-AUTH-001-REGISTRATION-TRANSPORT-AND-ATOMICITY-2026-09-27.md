@@ -106,6 +106,8 @@ Blocked:
 
 ### Decision
 
+This 2026-12-16 decision supersedes the earlier Payload-native password-boundary assumption in `CC-MAPPING-0-AUTH-001-NATIVE-EMAIL-REGISTRATION-DECISION-2026-09-27.md` for the migrated Neon runtime. It does not modify Payload Core or Better Auth Core.
+
 Select option 2 above: AUTH-001 registration uses a narrowly scoped eventual-consistency boundary across the already-existing W01 Payload and W02 Identity authorities. This supersedes the earlier assumption that the whole registration can be one cross-worker transaction. It does not claim distributed atomicity.
 
 ### Authoritative write boundaries
