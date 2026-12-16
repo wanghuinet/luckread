@@ -79,8 +79,17 @@ jobs:
         with:
           node-version: 24
 
-      - name: Enable Corepack
-        run: corepack enable
+      - name: Enable Corepack and pin supported pnpm
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@10 --activate
+          pnpm_version="$(pnpm --version)"
+          case "$pnpm_version" in
+            10.*) ;;
+            *) echo "W01 requires pnpm 9, 10, or 11; refusing unexpected version $pnpm_version"; exit 1 ;;
+          esac
+          echo "W01_PACKAGE_MANAGER_VERSION=$pnpm_version"
 
       - name: Install W01 dependencies
         working-directory: workers/W01-payload
