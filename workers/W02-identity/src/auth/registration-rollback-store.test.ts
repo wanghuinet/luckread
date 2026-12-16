@@ -89,7 +89,7 @@ describe('W02 registration rollback store', () => {
 
   it('does not report a different email as the confirmed identity owner through Neon PostgreSQL', async () => {
     const { pool } = fakePool({ user })
-    const identity = { id: user.id, email: user.email, username: user.username }
+    const identity = { id: user.id, email: user.email, username: user.username, accountState: user.accountState, emailVerified: user.emailVerified }
     await expect(createPostgresRegistrationRollbackStore(pool).confirmIdentity({
       userId: user.id,
       email: 'other@example.test',
