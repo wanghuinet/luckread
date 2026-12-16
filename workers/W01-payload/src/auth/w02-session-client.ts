@@ -71,7 +71,7 @@ export async function prepareRegistrationIdentity(
     request,
     method: 'POST',
     body: input,
-    timeoutMs: 20_000,
+    timeoutMs: 25_000,
     headers: {
       'X-LuckRead-Caller': 'W01',
       'X-LuckRead-Transport-Version': '1.0',
