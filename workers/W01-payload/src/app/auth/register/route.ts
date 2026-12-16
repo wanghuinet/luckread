@@ -444,16 +444,35 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     // W02 keeps the pending identity as the retry/reconciliation source. The
     // registration budget permits one W01→W02 RPC; do not issue a second rollback RPC here.
     await releaseReservation()
+    const safeDatabaseCause = (value: unknown): Record<string, string> | null => {
+      if (!value || typeof value !== 'object') return null
+      const cause = value as Record<string, unknown>
+      const result: Record<string, string> = {}
+      for (const key of ['code', 'constraint', 'table', 'column', 'severity', 'detail', 'message']) {
+        const raw = cause[key]
+        if (typeof raw !== 'string') continue
+        const safe = raw
+          .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[redacted-email]')
+          .replace(/\\b(password|credential|token)\\s*[:=]\\s*\\S+/gi, '$1=[redacted]')
+          .slice(0, 240)
+        if (safe) result[key] = safe
+      }
+      return Object.keys(result).length ? result : null
+    }
+    const rootCause = error && typeof error === 'object' && 'cause' in error
+      ? safeDatabaseCause((error as { cause?: unknown }).cause)
+      : null
     const rawProjectionErrorMessage = error instanceof Error ? error.message : 'non-error throwable'
     const safeProjectionErrorMessage = rawProjectionErrorMessage
-      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
-      .replace(/\b(password|credential|token)\s*[:=]\s*\S+/gi, '$1=[redacted]')
-      .slice(0, 200)
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[redacted-email]')
+      .replace(/\\b(password|credential|token)\\s*[:=]\\s*\\S+/gi, '$1=[redacted]')
+      .slice(0, 240)
     console.error(JSON.stringify({
       event: 'auth.register.profile_projection_failure',
       diagnosticCode: 'AUTH001_PROFILE_PROJECTION_FAILURE',
       errorName: error instanceof Error ? error.name : typeof error,
       errorMessage: safeProjectionErrorMessage,
+      databaseCause: rootCause,
     }))
     // The read-before-write check improves the common path; the database's
     // unique constraint remains authoritative under concurrent registrations.
