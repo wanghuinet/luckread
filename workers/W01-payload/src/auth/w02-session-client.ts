@@ -78,14 +78,8 @@ export type RegistrationIdentityConfirmation = {
     id: string
     email: string
     username: string | null
-    accountState: string
   } | null
-  identityByEmail: {
-    id: string
-    email: string
-    username: string | null
-    accountState: string
-  } | null
+  identityByEmailId: string | null
 }
 
 /**
@@ -114,7 +108,7 @@ export async function confirmRegistrationIdentity(
 
   const value = payload as {
     identityById?: unknown
-    identityByEmail?: unknown
+    identityByEmailId?: unknown
   }
   const identity = value.identityById
   const validIdentity = identity === null || (
@@ -123,24 +117,18 @@ export async function confirmRegistrationIdentity(
     typeof (identity as { id?: unknown }).id === 'string' &&
     typeof (identity as { email?: unknown }).email === 'string' &&
     ((identity as { username?: unknown }).username === null ||
-      typeof (identity as { username?: unknown }).username === 'string') &&
-    typeof (identity as { accountState?: unknown }).accountState === 'string')
+      typeof (identity as { username?: unknown }).username === 'string')
   )
   if (
     !validIdentity ||
-    (value.identityByEmail !== null && (!value.identityByEmail || typeof value.identityByEmail !== 'object' ||
-      typeof (value.identityByEmail as { id?: unknown }).id !== 'string' ||
-      typeof (value.identityByEmail as { email?: unknown }).email !== 'string' ||
-      typeof (value.identityByEmail as { accountState?: unknown }).accountState !== 'string' ||
-      !((value.identityByEmail as { username?: unknown }).username === null ||
-        typeof (value.identityByEmail as { username?: unknown }).username === 'string')))
+    (value.identityByEmailId !== null && typeof value.identityByEmailId !== 'string')
   ) {
     throw new W02AuthClientError(503, 'registration identity confirmation response invalid')
   }
 
   return {
     identityById: identity as RegistrationIdentityConfirmation['identityById'],
-    identityByEmail: value.identityByEmail as RegistrationIdentityConfirmation['identityByEmail'],
+    identityByEmailId: value.identityByEmailId as string | null,
   }
 }
 
