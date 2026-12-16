@@ -476,6 +476,18 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
 
   try {
     payload = await getPayload({ config })
+    const existingIdentityProfile = await payload.find({
+      collection: 'users',
+      where: { identityId: { equals: userId } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      req: request,
+    })
+    if (existingIdentityProfile.docs.length > 0) {
+      await releaseReservation()
+      return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
+    }
     // Import the generated collection type directly so Next's isolated route
     // type-checker includes Payload's module augmentation for auth fields.
     const existingUsername = await payload.find({
