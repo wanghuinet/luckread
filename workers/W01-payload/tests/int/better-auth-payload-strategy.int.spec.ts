@@ -34,7 +34,7 @@ describe('Payload Better Auth strategy', () => {
     const payload = { find: vi.fn().mockResolvedValue({ docs: [profile] }) }
     const headers = new Headers({ cookie: 'better-auth.session_token=opaque-session' })
 
-    const result = await authenticate({ payload } as never, { headers } as never)
+    const result = await authenticate({ payload, headers } as never)
 
     expect(mocks.getBetterAuthPrincipal).toHaveBeenCalledTimes(1)
     const request = mocks.getBetterAuthPrincipal.mock.calls[0][0] as Request
@@ -53,7 +53,7 @@ describe('Payload Better Auth strategy', () => {
     mocks.getBetterAuthPrincipal.mockRejectedValue(new W02AuthClientError(401, 'authentication denied'))
     const payload = { find: vi.fn() }
 
-    const result = await authenticate({ payload } as never, { headers: new Headers() } as never)
+    const result = await authenticate({ payload, headers: new Headers() } as never)
 
     expect(result).toEqual({ user: null })
     expect(payload.find).not.toHaveBeenCalled()
@@ -66,7 +66,6 @@ describe('Payload Better Auth strategy', () => {
 
     const result = await authenticate({
       payload,
-    } as never, {
       headers: new Headers({ cookie: 'private-session-cookie', authorization: 'Bearer private-token' }),
     } as never)
 
@@ -90,7 +89,7 @@ describe('Payload Better Auth strategy', () => {
     })
     const payload = { find: vi.fn().mockResolvedValue({ docs: [] }) }
 
-    const result = await authenticate({ payload } as never, { headers: new Headers() } as never)
+    const result = await authenticate({ payload, headers: new Headers() } as never)
 
     expect(result).toEqual({ user: null })
   })
