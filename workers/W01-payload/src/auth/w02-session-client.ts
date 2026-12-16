@@ -114,7 +114,7 @@ export async function confirmRegistrationIdentity(
     identityById?: unknown
     identityByEmail?: unknown
   }
-  const isIdentity = (identity: unknown): identity is RegistrationIdentity =>
+  const isIdentity = (identity: unknown): identity is RegistrationIdentity | null =>
     identity === null || (
       !!identity &&
       typeof identity === 'object' &&
