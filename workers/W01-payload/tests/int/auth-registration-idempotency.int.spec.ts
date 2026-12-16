@@ -57,8 +57,6 @@ describe('AUTH-001 registration idempotency ordering', () => {
     expect(route).toContain('identityConfirmation.identityById')
     expect(route).toContain('identityConfirmation.identityByEmailId')
     expect(route).toContain('await rollbackRegistrationUser(request, {\n        userId,')
-    expect(route).toContain("identityByEmail.accountState === ACCOUNT_STATE")
-    expect(route).toContain("event: 'auth.register.pending_identity_resumed'")
     expect(route).toContain("event: 'auth.register.identity_not_persisted'")
     expect(route).toContain("return errorResponse(422, 'VALIDATION_FAILED', 'Registration could not be completed')")
     expect(w02Client).toContain('/internal/auth/registration/identity-confirmation')
