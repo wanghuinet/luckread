@@ -134,6 +134,25 @@ describe('W02 single-RPC registration identity preparation', () => {
     expect(authHandler).not.toHaveBeenCalled()
   })
 
+  it('preserves Better Auth invalid-origin rejection for new registration', async () => {
+    const store = storeFixture({ identityById: null, identityByEmail: null })
+    const authHandler = vi.fn(async () => new Response(JSON.stringify({
+      error: { code: 'INVALID_ORIGIN' },
+    }), {
+      status: 403,
+      headers: { 'content-type': 'application/json' },
+    }))
+
+    await expect(prepareRegistrationIdentity({
+      request: request(),
+      body: input,
+      authHandler,
+      store,
+    })).rejects.toMatchObject({ code: 'INVALID_ORIGIN' })
+    expect(store.confirmIdentity).not.toHaveBeenCalled()
+    expect(store.rollback).not.toHaveBeenCalled()
+  })
+
   it('rolls back a newly created identity inside W02 if confirmation fails', async () => {
     const store = storeFixture({ identityById: null, identityByEmail: null })
     store.confirmIdentity.mockRejectedValue(new Error('database timeout'))
