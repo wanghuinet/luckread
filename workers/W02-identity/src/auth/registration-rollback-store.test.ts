@@ -66,6 +66,25 @@ const user = {
 }
 
 describe('W02 registration rollback store', () => {
+  it('looks up an existing identity by normalized email in a bounded transaction', async () => {
+    const { pool, calls } = fakePool({ user })
+    await expect(createPostgresRegistrationRollbackStore(pool).findIdentityByEmail(' PENDING@EXAMPLE.TEST ')).resolves.toEqual({
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      accountState: user.accountState,
+      emailVerified: user.emailVerified,
+    })
+    expect(calls.map((call) => call.sql)).toEqual([
+      'BEGIN',
+      "SET LOCAL statement_timeout = '5000ms'",
+      'SELECT id, email, username, account_state AS "accountState", email_verified AS "emailVerified" FROM "user" WHERE email = $1 LIMIT 1',
+      'COMMIT',
+    ])
+    expect(calls[2]?.values).toEqual(['pending@example.test'])
+  })
+
+
 
 
   it('confirms the user only through the Neon Postgres rollback authority store', async () => {
