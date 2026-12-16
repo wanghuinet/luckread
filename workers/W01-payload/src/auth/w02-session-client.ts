@@ -36,7 +36,7 @@ const errorCode = (value: unknown): string | null => {
 
 export async function callW02(
   path: string,
-  options: { request: Request; method?: string; body?: unknown; headers?: HeadersInit } ,
+  options: { request: Request; method?: string; body?: unknown; headers?: HeadersInit; timeoutMs?: number } ,
 ): Promise<Response> {
   const service = await getW02Service()
   const headers = forwardedHeaders(options.request.headers)
@@ -52,6 +52,7 @@ export async function callW02(
       method: options.method ?? 'POST',
       headers,
       body,
+      ...(options.timeoutMs ? { signal: AbortSignal.timeout(options.timeoutMs) } : {}),
     }),
   )
 }
@@ -102,6 +103,7 @@ export async function confirmRegistrationIdentity(
       'X-LuckRead-Caller': 'W01',
       'X-LuckRead-Transport-Version': '1.0',
     },
+    timeoutMs: 10_000,
   })
 
   let payload: unknown = null
@@ -112,7 +114,7 @@ export async function confirmRegistrationIdentity(
 
   const value = payload as {
     identityById?: unknown
-    identityByEmailId?: unknown
+    identityByEmail?: unknown
   }
   const identity = value.identityById
   const validIdentity = identity === null || (
