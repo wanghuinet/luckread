@@ -10,9 +10,11 @@
   "scope": "registration-local internal record at W01",
   "transactionBoundary": "W01 Payload transaction for profile, consent, and registration envelope; W02 Neon Better Auth identity and credential write operation; eventual consistency across existing W01-to-W02 service binding, with no distributed transaction",
   "identityAuthority": "W02 Neon Better Auth Identity/Credential is authoritative; W01 Payload User is a profile projection",
-  "consistencyModel": "AUTH001_EVENTUAL_CONSISTENCY_WITH_CREDENTIAL_PROVEN_PENDING_IDENTITY_RECOVERY",
+  "consistencyModel": "AUTH001_W02_NEON_PREPARE_PLUS_W01_PAYLOAD_COMMIT_WITH_CREDENTIAL_PROVEN_PENDING_IDENTITY_RECOVERY",
+  "w01ToW02RpcMax": 1,
   "recoveryPolicy": {
     "status": "ADMITTED_RECOVERY_ONLY",
+    "preparationAuthority": "W02_BETTER_AUTH_NEON_SINGLE_INTERNAL_RPC",
     "resumeRequires": [
       "same normalized email and username confirmed by W02",
       "account_state=PENDING_VERIFICATION",
