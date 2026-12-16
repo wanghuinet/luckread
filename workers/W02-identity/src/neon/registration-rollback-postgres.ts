@@ -139,6 +139,38 @@ async function connectWithTimeout(pool: Pool, timeoutMs: number): Promise<PoolCl
 /** Production Neon PostgreSQL adapter for W02 registration identity confirmation and rollback. */
 export function createPostgresRegistrationRollbackStore(pool: Pool): RegistrationRollbackStore {
   return {
+    async findIdentityByEmail(rawEmail): Promise<RegistrationIdentity | null> {
+      const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : ''
+      if (!email || email.length > 254) {
+        throw new RegistrationRollbackStoreError('INVALID_INPUT', 'invalid registration identity lookup')
+      }
+      const client = await connectWithTimeout(pool, 5_000)
+      let transactionOpen = false
+      try {
+        await client.query('BEGIN')
+        transactionOpen = true
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
+        const result = await client.query<RegistrationIdentity>(
+          'SELECT id, email, username, account_state AS "accountState", email_verified AS "emailVerified" FROM "user" WHERE email = $1 LIMIT 1',
+          [email],
+        )
+        await client.query('COMMIT')
+        transactionOpen = false
+        return result.rows[0] ?? null
+      } catch (error) {
+        if (transactionOpen) {
+          try {
+            await client.query('ROLLBACK')
+          } catch {
+            throw new Error('REGISTRATION_IDENTITY_LOOKUP_ROLLBACK_FAILED')
+          }
+        }
+        throw error
+      } finally {
+        client.release()
+      }
+    },
+
     async confirmIdentity(rawCommand): Promise<RegistrationIdentityConfirmation> {
       const command = normalizeIdentityConfirmation(rawCommand)
       const client = await connectWithTimeout(pool, 5_000)
