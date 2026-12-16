@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const { registrationRollbackStore, neonRuntime } = vi.hoisted(() => {
   const registrationRollbackStore = {
+    findIdentityByEmail: vi.fn(async () => null),
     confirmIdentity: vi.fn(async () => ({
       identityById: {
         id: 'identity-user-123',
