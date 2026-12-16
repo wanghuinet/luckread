@@ -338,6 +338,9 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       cfRay: request.headers.get('cf-ray') ?? null,
       errorName: error instanceof Error ? error.name : typeof error,
     }))
+    if (error instanceof W02AuthClientError && error.status === 403) {
+      return errorResponse(403, 'INVALID_ORIGIN', '当前访问来源未获授权')
+    }
     if (error instanceof W02AuthClientError && error.status === 409) {
       return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
     }
