@@ -529,82 +529,19 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
     }
 
-    try {
-      await rollbackRegistrationUser(request, {
-        userId: identityByEmail.id,
-        email: normalized.identity,
-        username: normalized.username,
-      })
-    } catch (error) {
-      await releaseReservation()
-      console.error(JSON.stringify({
-        event: 'auth.register.orphan_identity_rollback_failure',
-        diagnosticCode: 'AUTH001_ORPHAN_IDENTITY_ROLLBACK_FAILURE',
-        cfRay: request.headers.get('cf-ray') ?? null,
-        errorName: error instanceof Error ? error.name : typeof error,
-      }))
-      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
+    // The email and password have been verified against this exact pending
+    // Better Auth identity. Keep its original immutable ID and finish the W01
+    // profile/consent projection instead of deleting or recreating credentials.
+    userId = identityByEmail.id
+    identityConfirmation = {
+      identityById: identityByEmail,
+      identityByEmail,
     }
-
-    // Re-create only after the old pending/sessionless orphan was safely
-    // removed and the supplied password was proven against that identity.
-    try {
-      authResponse = await proxyBetterAuth(request, '/sign-up/email', {
-        body: {
-          email: normalized.identity,
-          name: normalized.username,
-          username: normalized.username,
-          password: normalized.credential,
-        },
-      })
-      authPayload = null
-      try { authPayload = await authResponse.json() } catch {}
-    } catch (error) {
-      await releaseReservation()
-      console.error(JSON.stringify({
-        event: 'auth.register.orphan_identity_recreate_failure',
-        diagnosticCode: 'AUTH001_ORPHAN_IDENTITY_RECREATE_FAILURE',
-        cfRay: request.headers.get('cf-ray') ?? null,
-        errorName: error instanceof Error ? error.name : typeof error,
-      }))
-      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
-    }
-
-    if (!authResponse.ok) {
-      await releaseReservation()
-      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
-    }
-
-    betterAuthUser =
-      authPayload && typeof authPayload === 'object'
-        ? (authPayload as { user?: { id?: unknown } }).user
-        : undefined
-    userId = typeof betterAuthUser?.id === 'string' ? betterAuthUser.id : ''
-    if (!userId) {
-      await releaseReservation()
-      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration identity is unavailable')
-    }
-
-    try {
-      identityConfirmation = await confirmRegistrationIdentity(request, {
-        userId,
-        email: normalized.identity,
-      })
-    } catch (error) {
-      await rollbackRegistrationUser(request, {
-        userId,
-        email: normalized.identity,
-        username: normalized.username,
-      }).catch(() => undefined)
-      await releaseReservation()
-      console.error(JSON.stringify({
-        event: 'auth.register.recreated_identity_confirmation_failure',
-        diagnosticCode: 'AUTH001_RECREATED_IDENTITY_CONFIRMATION_FAILURE',
-        cfRay: request.headers.get('cf-ray') ?? null,
-        errorName: error instanceof Error ? error.name : typeof error,
-      }))
-      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
-    }
+    console.info(JSON.stringify({
+      event: 'auth.register.pending_identity_resumed',
+      diagnosticCode: 'AUTH001_PENDING_IDENTITY_RESUMED',
+      cfRay: request.headers.get('cf-ray') ?? null,
+    }))
   }
 
   const persistedIdentity = identityConfirmation.identityById
