@@ -161,6 +161,7 @@ describe('W02 registration rollback store', () => {
       .resolves.toEqual({ rolledBack: true })
     expect(calls.map((call) => call.sql)).toEqual([
       'BEGIN',
+      "SET LOCAL statement_timeout = '5000ms'",
       expect.stringContaining('FROM "user"'),
       'COMMIT',
     ])
