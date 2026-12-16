@@ -236,10 +236,12 @@ export default {
         if (error instanceof RegistrationPrepareError) {
           const status =
             error.code === 'INVALID_INPUT' ? 400 :
+            error.code === 'INVALID_ORIGIN' ? 403 :
             error.code === 'CONFLICT' ? 409 : 503
           return json({
             error: {
               code: error.code === 'INVALID_INPUT' ? 'VALIDATION_FAILED' :
+                error.code === 'INVALID_ORIGIN' ? 'INVALID_ORIGIN' :
                 error.code === 'CONFLICT' ? 'REGISTRATION_UNAVAILABLE' : 'SERVICE_UNAVAILABLE',
               message: 'registration identity preparation unavailable',
             },
