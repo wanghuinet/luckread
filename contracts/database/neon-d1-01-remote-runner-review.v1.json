@@ -159,7 +159,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
-        "gitBlobSha1": "10d50e2a4bde4d6cb75fb5106b01638d4793642e"
+        "gitBlobSha1": "cba1a6293d8f2cb9059a3902549d1b589b64ec7a"
       }
     ],
     "controlsChecked": [
