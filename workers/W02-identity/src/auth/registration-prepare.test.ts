@@ -33,6 +33,7 @@ const storeFixture = (confirmation: {
   identityById: RegistrationIdentity | null
   identityByEmail: RegistrationIdentity | null
 }) => ({
+  findIdentityByEmail: vi.fn(async () => null as RegistrationIdentity | null),
   confirmIdentity: vi.fn(async () => confirmation),
   rollback: vi.fn(async () => ({ rolledBack: true as const })),
 }) satisfies RegistrationRollbackStore
@@ -65,11 +66,9 @@ describe('W02 single-RPC registration identity preparation', () => {
   it('reuses a matching pending identity only after Better Auth proves the password', async () => {
     const existing = identity()
     const store = storeFixture({ identityById: null, identityByEmail: existing })
+    store.findIdentityByEmail.mockResolvedValue(existing)
     const authHandler = vi.fn(async (authRequest: Request) => {
       const path = new URL(authRequest.url).pathname
-      if (path === '/api/auth/sign-up/email') {
-        return Response.json({ user: { id: 'synthetic-id' } })
-      }
       if (path === '/api/auth/sign-in/email') {
         return new Response(JSON.stringify({ error: { code: 'EMAIL_NOT_VERIFIED' } }), {
           status: 403,
@@ -91,16 +90,16 @@ describe('W02 single-RPC registration identity preparation', () => {
       accountState: 'PENDING_VERIFICATION',
       resumed: true,
     })
-    expect(authHandler).toHaveBeenCalledTimes(2)
+    expect(authHandler).toHaveBeenCalledTimes(1)
+    expect(store.confirmIdentity).not.toHaveBeenCalled()
     expect(store.rollback).not.toHaveBeenCalled()
   })
 
   it('does not resume an existing pending identity when the password is wrong', async () => {
     const store = storeFixture({ identityById: null, identityByEmail: identity() })
+    store.findIdentityByEmail.mockResolvedValue(identity())
     const authHandler = vi.fn(async (authRequest: Request) => {
-      if (new URL(authRequest.url).pathname === '/api/auth/sign-up/email') {
-        return Response.json({ user: { id: 'synthetic-id' } })
-      }
+      expect(new URL(authRequest.url).pathname).toBe('/api/auth/sign-in/email')
       return new Response(JSON.stringify({ error: { code: 'INVALID_EMAIL_OR_PASSWORD' } }), {
         status: 401,
         headers: { 'content-type': 'application/json' },
@@ -121,6 +120,7 @@ describe('W02 single-RPC registration identity preparation', () => {
       identityById: null,
       identityByEmail: identity({ accountState: 'ACTIVE', emailVerified: true }),
     })
+    store.findIdentityByEmail.mockResolvedValue(identity({ accountState: 'ACTIVE', emailVerified: true }))
     const authHandler = vi.fn(async () => Response.json({ user: { id: 'synthetic-id' } }))
 
     await expect(prepareRegistrationIdentity({
@@ -129,7 +129,7 @@ describe('W02 single-RPC registration identity preparation', () => {
       authHandler,
       store,
     })).rejects.toMatchObject({ code: 'CONFLICT' })
-    expect(authHandler).toHaveBeenCalledTimes(1)
+    expect(authHandler).not.toHaveBeenCalled()
   })
 
   it('rolls back a newly created identity inside W02 if confirmation fails', async () => {
@@ -169,11 +169,9 @@ describe('W02 single-RPC registration identity preparation', () => {
 
   it('rejects an unexpected successful sign-in and signs its cookie session out', async () => {
     const store = storeFixture({ identityById: null, identityByEmail: identity() })
+    store.findIdentityByEmail.mockResolvedValue(identity())
     const authHandler = vi.fn(async (authRequest: Request) => {
       const path = new URL(authRequest.url).pathname
-      if (path === '/api/auth/sign-up/email') {
-        return Response.json({ user: { id: 'synthetic-id' } })
-      }
       if (path === '/api/auth/sign-in/email') {
         return new Response(JSON.stringify({ token: 'ignored' }), {
           status: 200,
@@ -193,6 +191,6 @@ describe('W02 single-RPC registration identity preparation', () => {
       authHandler,
       store,
     })).rejects.toMatchObject({ code: 'CONFLICT' })
-    expect(authHandler).toHaveBeenCalledTimes(3)
+    expect(authHandler).toHaveBeenCalledTimes(2)
   })
 })
