@@ -26,7 +26,7 @@ const identity = (overrides: Partial<RegistrationIdentity> = {}): RegistrationId
 
 const request = () => new Request('https://luckread-w02.internal/internal/auth/registration/prepare', {
   method: 'POST',
-  headers: { origin: 'https://luckread.com', 'content-type': 'application/json' },
+  headers: { origin: 'https://luckread.com', 'content-type': 'application/json', 'x-forwarded-for': '203.0.113.10', 'cf-connecting-ip': '203.0.113.10', 'user-agent': 'LuckRead-Test/1.0' },
 })
 
 const storeFixture = (confirmation: {
@@ -44,6 +44,8 @@ describe('W02 single-RPC registration identity preparation', () => {
     const store = storeFixture({ identityById: created, identityByEmail: created })
     const authHandler = vi.fn(async (authRequest: Request) => {
       expect(new URL(authRequest.url).pathname).toBe('/api/auth/sign-up/email')
+      expect(authRequest.headers.get('x-forwarded-for')).toBe('203.0.113.10')
+      expect(authRequest.headers.get('cf-connecting-ip')).toBe('203.0.113.10')
       return Response.json({ user: { id: 'new-identity' } })
     })
 
