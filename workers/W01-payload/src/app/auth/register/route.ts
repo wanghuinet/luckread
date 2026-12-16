@@ -401,7 +401,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     authPayload && typeof authPayload === 'object'
       ? (authPayload as { user?: { id?: unknown; email?: unknown; username?: unknown } }).user
       : undefined
-  const userId = typeof betterAuthUser?.id === 'string' ? betterAuthUser.id : ''
+  let userId = typeof betterAuthUser?.id === 'string' ? betterAuthUser.id : ''
   if (!userId) {
     await releaseReservation()
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration identity is unavailable')
@@ -427,16 +427,22 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
   }
 
-  const persistedIdentity = identityConfirmation.identityById
-  if (
-    !persistedIdentity ||
-    persistedIdentity.email.trim().toLowerCase() !== normalized.identity ||
-    String(persistedIdentity.username ?? '').trim() !== normalized.username
-  ) {
-    // Better Auth can return a synthetic identity for an email that is already
-    // registered while verification is required. W02 performs the email lookup
-    // on the same authoritative Neon store and returns only the matching ID.
-    if (identityConfirmation.identityByEmailId && identityConfirmation.identityByEmailId !== userId) {
+  const identityById = identityConfirmation.identityById
+  const identityByEmail = identityConfirmation.identityByEmail
+  const identityMatchesRequest = (identity: NonNullable<typeof identityById>) =>
+    identity.email.trim().toLowerCase() === normalized.identity &&
+    String(identity.username ?? '').trim() === normalized.username
+  const persistedIdentity =
+    identityById && identityMatchesRequest(identityById)
+      ? identityById
+      : identityByEmail &&
+          identityMatchesRequest(identityByEmail) &&
+          identityByEmail.accountState === ACCOUNT_STATE
+        ? identityByEmail
+        : null
+
+  if (!persistedIdentity) {
+    if (identityByEmail) {
       await releaseReservation()
       return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
     }
@@ -447,6 +453,18 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       cfRay: request.headers.get('cf-ray') ?? null,
     }))
     return errorResponse(422, 'VALIDATION_FAILED', 'Registration could not be completed')
+  }
+
+  // Better Auth intentionally returns a synthetic user ID for an existing
+  // unverified email. Resume only when W02 confirms the same email, username,
+  // and PENDING_VERIFICATION state; never change the existing credential.
+  if (persistedIdentity.id !== userId) {
+    userId = persistedIdentity.id
+    console.info(JSON.stringify({
+      event: 'auth.register.pending_identity_resumed',
+      diagnosticCode: 'AUTH001_PENDING_IDENTITY_RESUMED',
+      cfRay: request.headers.get('cf-ray') ?? null,
+    }))
   }
 
   let payload: Awaited<ReturnType<typeof getPayload>> | null = null
