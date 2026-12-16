@@ -112,21 +112,64 @@ async function rollbackRegistration(
   return { rolledBack: true }
 }
 
+async function connectWithTimeout(pool: Pool, timeoutMs: number): Promise<PoolClient> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let timedOut = false
+  const pending = pool.connect()
+  try {
+    return await Promise.race([
+      pending,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true
+          reject(new Error('REGISTRATION_IDENTITY_CONNECTION_TIMEOUT'))
+        }, timeoutMs)
+      }),
+    ])
+  } catch (error) {
+    if (timedOut) {
+      void pending.then((client) => client.release(), () => undefined)
+    }
+    throw error
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
+  }
+}
+
 /** Production Neon PostgreSQL adapter for W02 registration identity confirmation and rollback. */
 export function createPostgresRegistrationRollbackStore(pool: Pool): RegistrationRollbackStore {
   return {
     async confirmIdentity(rawCommand): Promise<RegistrationIdentityConfirmation> {
       const command = normalizeIdentityConfirmation(rawCommand)
-      const result = await pool.query<RegistrationIdentity>({
-        text: 'SELECT id, email, username FROM "user" WHERE id = $1 OR email = $2',
-        values: [command.userId, command.email],
-        query_timeout: 5_000,
-      })
-      const identityById = result.rows.find((row) => row.id === command.userId) ?? null
-      const identityByEmail = result.rows.find((row) => row.email === command.email) ?? null
-      return {
-        identityById,
-        identityByEmailId: identityByEmail?.id ?? null,
+      const client = await connectWithTimeout(pool, 5_000)
+      let transactionOpen = false
+      try {
+        await client.query('BEGIN')
+        transactionOpen = true
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
+        const result = await client.query<RegistrationIdentity>(
+          'SELECT id, email, username FROM "user" WHERE id = $1 OR email = $2',
+          [command.userId, command.email],
+        )
+        await client.query('COMMIT')
+        transactionOpen = false
+        const identityById = result.rows.find((row) => row.id === command.userId) ?? null
+        const identityByEmail = result.rows.find((row) => row.email === command.email) ?? null
+        return {
+          identityById,
+          identityByEmailId: identityByEmail?.id ?? null,
+        }
+      } catch (error) {
+        if (transactionOpen) {
+          try {
+            await client.query('ROLLBACK')
+          } catch {
+            throw new Error('REGISTRATION_IDENTITY_CONFIRMATION_ROLLBACK_FAILED')
+          }
+        }
+        throw error
+      } finally {
+        client.release()
       }
     },
 
