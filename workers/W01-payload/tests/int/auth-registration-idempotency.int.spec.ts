@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-describe('AUTH-001 registration idempotency and single-RPC ordering', () => {
+describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
   const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
 
   it('reserves the idempotency key before exactly one W02 prepare RPC', () => {
@@ -24,12 +24,17 @@ describe('AUTH-001 registration idempotency and single-RPC ordering', () => {
     expect(persistence).toContain('active_key')
   })
 
-  it('releases an in-progress reservation on downstream failure and retains W02 pending identity', () => {
+  it('cleans only the W01 profile projection and never issues a second W02 RPC on failure', () => {
     const source = read('src/app/auth/register/route.ts')
+    const client = read('src/auth/w02-session-client.ts')
     expect(source).toContain('const releaseReservation = async')
     expect(source).toContain('await releaseReservation()')
     expect(source).toContain("event: 'auth.register.profile_projection_failure'")
-    expect(source).toContain('Keep the W02 pending identity')
+    expect(source).toContain('await rollbackPayloadProfile()')
+    expect(source).not.toContain('rollbackRegistrationIdentity')
+    expect(source).not.toContain('rollbackNewIdentity')
+    expect(client).toContain('/internal/auth/registration/prepare')
+    expect(client).not.toContain('/internal/auth/registration/rollback')
     expect(source).toContain("return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')")
   })
 

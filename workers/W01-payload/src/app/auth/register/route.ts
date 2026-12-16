@@ -441,19 +441,34 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
       }))
     }
-    // W02 keeps the pending identity as the retry/reconciliation source. The
-    // registration budget permits one W01→W02 RPC; do not issue a second rollback RPC here.
     await releaseReservation()
-    const rawProjectionErrorMessage = error instanceof Error ? error.message : 'non-error throwable'
-    const safeProjectionErrorMessage = rawProjectionErrorMessage
-      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
-      .replace(/\b(password|credential|token)\s*[:=]\s*\S+/gi, '$1=[redacted]')
-      .slice(0, 200)
+    const safeDatabaseCause = (value: unknown): Record<string, string> | null => {
+      if (!value || typeof value !== 'object') return null
+      const cause = value as Record<string, unknown>
+      const result: Record<string, string> = {}
+      const allowedSqlStates = new Set([
+        '23505', '23503', '23502', '42P01', '42703', '08006', '57014',
+      ])
+      if (typeof cause.code === 'string' && allowedSqlStates.has(cause.code)) {
+        result.code = cause.code
+      }
+      for (const key of ['constraint', 'table', 'column', 'severity']) {
+        const raw = cause[key]
+        if (typeof raw !== 'string') continue
+        const safe = raw.replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 96)
+        if (safe) result[key] = safe
+      }
+      return Object.keys(result).length ? result : null
+    }
+    const rootCause = error && typeof error === 'object' && 'cause' in error
+      ? safeDatabaseCause((error as { cause?: unknown }).cause)
+      : null
     console.error(JSON.stringify({
       event: 'auth.register.profile_projection_failure',
       diagnosticCode: 'AUTH001_PROFILE_PROJECTION_FAILURE',
       errorName: error instanceof Error ? error.name : typeof error,
-      errorMessage: safeProjectionErrorMessage,
+      errorMessage: 'Payload user profile projection failed',
+      databaseCause: rootCause,
     }))
     // The read-before-write check improves the common path; the database's
     // unique constraint remains authoritative under concurrent registrations.
@@ -510,16 +525,15 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         diagnosticCode: 'AUTH001_COMMIT_CONFLICT',
         failureCategory,
       }))
-      try {
+        try {
         await rollbackPayloadProfile()
-      } catch (projectionRollbackError) {
+        } catch (projectionRollbackError) {
         console.error(JSON.stringify({
           event: 'auth.register.profile_projection_rollback_failure',
           diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
           errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
         }))
       }
-      // Keep the W02 pending identity; a credential-proven retry can reuse it.
       await releaseReservation()
       return errorResponse(
         /auth_registration_envelopes|active_key/i.test(message)
@@ -546,7 +560,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
       }))
     }
-    // Keep the W02 pending identity; a credential-proven retry can reuse it.
     await releaseReservation()
 
     console.error(
