@@ -17,7 +17,7 @@ export type RegistrationPrepareResult = {
 
 export class RegistrationPrepareError extends Error {
   constructor(
-    readonly code: 'INVALID_INPUT' | 'CONFLICT' | 'SERVICE_UNAVAILABLE',
+    readonly code: 'INVALID_INPUT' | 'INVALID_ORIGIN' | 'CONFLICT' | 'SERVICE_UNAVAILABLE',
     message: string,
   ) {
     super(message)
@@ -193,6 +193,9 @@ export async function prepareRegistrationIdentity(input: {
     throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration identity preparation unavailable')
   }
   if (!signUpResponse.ok) {
+    if (signUpResponse.status === 403 || errorCode(signUpPayload) === 'INVALID_ORIGIN') {
+      throw new RegistrationPrepareError('INVALID_ORIGIN', 'registration origin is not trusted')
+    }
     throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
   }
   const proposedUserId = userIdFrom(signUpPayload)
