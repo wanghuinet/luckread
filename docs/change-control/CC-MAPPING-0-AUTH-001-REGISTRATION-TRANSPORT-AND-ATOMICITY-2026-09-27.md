@@ -129,11 +129,11 @@ Select option 2 above: AUTH-001 registration uses a narrowly scoped eventual-con
    - Better Auth validates the supplied existing password and returns the specific `EMAIL_NOT_VERIFIED` response (a successful sign-in is never accepted as proof in this recovery path).
 4. On successful proof, W01 reuses the existing immutable W02 identity ID and completes the missing profile/consent/envelope projection. It does not change the password, delete the identity, create a session, or bypass email verification.
 5. If any precondition is absent, the request fails closed as an existing registration. A completed profile is never rolled back by this recovery path.
-6. If a newly created identity cannot be confirmed during the same request, W01 may call the existing W02 guarded rollback. W02 deletes only the exact pending, sessionless identity after its ownership/state preconditions pass. Rollback failure is logged without identity or credential values and the request remains unsuccessful.
+6. If a newly created identity cannot be confirmed inside the W02 prepare operation, W02 invokes its own guarded rollback before returning failure. W01 does not issue a second service-binding RPC. The rollback deletes only the exact pending, sessionless identity after its ownership/state preconditions pass.
 
 ### Bounded transport and query behavior
 
-- W01 → W02 identity confirmation and guarded rollback calls have a 10-second caller-side timeout.
+- The single W01 → W02 registration prepare RPC has a 10-second caller-side timeout.
 - W02 identity lookup and guarded rollback connection acquisition are bounded; identity confirmation uses a transaction-scoped PostgreSQL `statement_timeout` of 5 seconds.
 - The recovery path logs only event names, diagnostic codes, Cloudflare Ray ID, and safe error types. It never logs email, username, password, token, session cookie, or database credentials.
 
