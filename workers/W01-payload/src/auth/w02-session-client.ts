@@ -381,6 +381,7 @@ export async function rollbackRegistrationUser(
       'X-LuckRead-Caller': 'W01',
       'X-LuckRead-Transport-Version': '1.0',
     },
+    timeoutMs: 10_000,
   })
   if (!response.ok) throw new W02AuthClientError(response.status, 'registration rollback failed')
 }
