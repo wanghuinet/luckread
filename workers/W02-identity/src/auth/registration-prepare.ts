@@ -102,6 +102,46 @@ async function revokeUnexpectedSuccessfulSignIn(
   }
 }
 
+async function provePendingIdentityPassword(input: {
+  request: Request
+  identity: RegistrationIdentity
+  body: RegistrationPrepareInput
+  authHandler: AuthHandler
+}): Promise<RegistrationPrepareResult> {
+  if (
+    !matchesRegistration(input.identity, input.body) ||
+    input.identity.accountState !== 'PENDING_VERIFICATION' ||
+    input.identity.emailVerified
+  ) {
+    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
+  }
+
+  let signInResponse: Response
+  let signInPayload: unknown
+  try {
+    signInResponse = await input.authHandler(authRequest(input.request, 'sign-in/email', {
+      email: input.body.email.trim().toLowerCase(),
+      password: input.body.password,
+    }))
+    signInPayload = await readJson(signInResponse)
+  } catch {
+    throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration credential verification unavailable')
+  }
+
+  if (signInResponse.ok) {
+    await revokeUnexpectedSuccessfulSignIn(input.request, input.authHandler, signInResponse)
+  }
+  if (signInResponse.status !== 403 || errorCode(signInPayload) !== 'EMAIL_NOT_VERIFIED') {
+    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
+  }
+
+  return {
+    userId: input.identity.id,
+    accountState: input.identity.accountState,
+    resumed: true,
+  }
+}
+
 export async function prepareRegistrationIdentity(input: {
   request: Request
   body: RegistrationPrepareInput
@@ -119,6 +159,24 @@ export async function prepareRegistrationIdentity(input: {
     throw new RegistrationPrepareError('INVALID_INPUT', 'invalid registration prepare request')
   }
   const command = { email, username, password }
+
+  // Check the authoritative W02 store before invoking Better Auth sign-up.
+  // This prevents a duplicate-signup response from being mistaken for a new ID.
+  let existingIdentity: RegistrationIdentity | null
+  try {
+    existingIdentity = await input.store.findIdentityByEmail(email)
+  } catch {
+    throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration identity lookup unavailable')
+  }
+  if (existingIdentity) {
+    return provePendingIdentityPassword({
+      request: input.request,
+      identity: existingIdentity,
+      body: command,
+      authHandler: input.authHandler,
+    })
+  }
+
   let signUpResponse: Response
   let signUpPayload: unknown
   try {
@@ -144,8 +202,6 @@ export async function prepareRegistrationIdentity(input: {
   try {
     confirmation = await input.store.confirmIdentity({ userId: proposedUserId, email })
   } catch {
-    // Keep the cross-worker boundary to one call. If a new identity was created
-    // but could not be confirmed, use W02's own guarded store rollback here.
     try {
       await input.store.rollback({ userId: proposedUserId, email, username })
     } catch {
@@ -159,8 +215,8 @@ export async function prepareRegistrationIdentity(input: {
     return { userId: byId.id, accountState: byId.accountState, resumed: false }
   }
 
-  const existing = confirmation.identityByEmail
-  if (!byId && !existing) {
+  const byEmail = confirmation.identityByEmail
+  if (!byId && !byEmail) {
     try {
       await input.store.rollback({ userId: proposedUserId, email, username })
     } catch {
@@ -168,34 +224,13 @@ export async function prepareRegistrationIdentity(input: {
     }
     throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration identity confirmation unavailable')
   }
-  if (
-    !existing ||
-    existing.id === proposedUserId ||
-    !matchesRegistration(existing, command) ||
-    existing.accountState !== 'PENDING_VERIFICATION' ||
-    existing.emailVerified
-  ) {
-    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
+  if (byEmail && byEmail.id !== proposedUserId) {
+    return provePendingIdentityPassword({
+      request: input.request,
+      identity: byEmail,
+      body: command,
+      authHandler: input.authHandler,
+    })
   }
-
-  let signInResponse: Response
-  let signInPayload: unknown
-  try {
-    signInResponse = await input.authHandler(authRequest(input.request, 'sign-in/email', {
-      email,
-      password,
-    }))
-    signInPayload = await readJson(signInResponse)
-  } catch {
-    throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration credential verification unavailable')
-  }
-
-  if (signInResponse.ok) {
-    await revokeUnexpectedSuccessfulSignIn(input.request, input.authHandler, signInResponse)
-  }
-  if (signInResponse.status !== 403 || errorCode(signInPayload) !== 'EMAIL_NOT_VERIFIED') {
-    throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
-  }
-
-  return { userId: existing.id, accountState: existing.accountState, resumed: true }
+  throw new RegistrationPrepareError('CONFLICT', 'registration identity is unavailable')
 }
