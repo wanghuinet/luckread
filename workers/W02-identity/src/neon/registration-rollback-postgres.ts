@@ -175,7 +175,7 @@ export function createPostgresRegistrationRollbackStore(pool: Pool): Registratio
 
     async rollback(rawCommand) {
       const command = normalizeCommand(rawCommand)
-      const client = await pool.connect()
+      const client = await connectWithTimeout(pool, 5_000)
       let transactionOpen = false
 
       try {
