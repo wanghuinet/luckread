@@ -73,13 +73,17 @@ export async function proxyBetterAuth(
   return new Response(await response.arrayBuffer(), { status: response.status, headers })
 }
 
+type RegistrationIdentity = {
+  id: string
+  email: string
+  username: string | null
+  accountState: string
+  emailVerified: boolean
+}
+
 export type RegistrationIdentityConfirmation = {
-  identityById: {
-    id: string
-    email: string
-    username: string | null
-  } | null
-  identityByEmailId: string | null
+  identityById: RegistrationIdentity | null
+  identityByEmail: RegistrationIdentity | null
 }
 
 /**
@@ -108,27 +112,26 @@ export async function confirmRegistrationIdentity(
 
   const value = payload as {
     identityById?: unknown
-    identityByEmailId?: unknown
+    identityByEmail?: unknown
   }
-  const identity = value.identityById
-  const validIdentity = identity === null || (
-    !!identity &&
-    typeof identity === 'object' &&
-    typeof (identity as { id?: unknown }).id === 'string' &&
-    typeof (identity as { email?: unknown }).email === 'string' &&
-    ((identity as { username?: unknown }).username === null ||
-      typeof (identity as { username?: unknown }).username === 'string')
-  )
-  if (
-    !validIdentity ||
-    (value.identityByEmailId !== null && typeof value.identityByEmailId !== 'string')
-  ) {
+  const isIdentity = (identity: unknown): identity is RegistrationIdentity =>
+    identity === null || (
+      !!identity &&
+      typeof identity === 'object' &&
+      typeof (identity as { id?: unknown }).id === 'string' &&
+      typeof (identity as { email?: unknown }).email === 'string' &&
+      ((identity as { username?: unknown }).username === null ||
+        typeof (identity as { username?: unknown }).username === 'string') &&
+      typeof (identity as { accountState?: unknown }).accountState === 'string' &&
+      typeof (identity as { emailVerified?: unknown }).emailVerified === 'boolean'
+    )
+  if (!isIdentity(value.identityById) || !isIdentity(value.identityByEmail)) {
     throw new W02AuthClientError(503, 'registration identity confirmation response invalid')
   }
 
   return {
-    identityById: identity as RegistrationIdentityConfirmation['identityById'],
-    identityByEmailId: value.identityByEmailId as string | null,
+    identityById: value.identityById,
+    identityByEmail: value.identityByEmail,
   }
 }
 
