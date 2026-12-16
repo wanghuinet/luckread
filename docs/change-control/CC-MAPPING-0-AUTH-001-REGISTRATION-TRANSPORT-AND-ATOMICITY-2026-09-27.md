@@ -113,22 +113,22 @@ Select option 2 above: AUTH-001 registration uses a narrowly scoped eventual-con
 ### Authoritative write boundaries
 
 - W02 remains the sole writer and source of truth for Better Auth Identity, Credential, account state, and sessions in the existing Neon `luckread` database.
-- W01 remains the public registration edge. Its Payload transaction owns the user-profile projection, consent record, and AUTH-001 registration envelope.
+- W01 remains the public registration edge. It creates the Payload user-profile projection, then commits the consent record and AUTH-001 registration envelope together in the W01 Neon registration-persistence transaction. The profile projection is a separate Payload write with guarded compensating cleanup if the consent/envelope commit fails.
 - W01 never writes W02-owned Identity/Credential tables directly.
-- The W01 registration envelope is COMPLETED only after the W01 profile and consent transaction commits and the W02 identity has been confirmed. An HTTP success is not returned while either side is incomplete.
+- The W01 registration envelope is COMPLETED only after the W02 identity is confirmed, the W01 Payload profile projection exists, and the W01 consent/envelope transaction commits. This is an operation-specific staged commit with compensation, not a distributed transaction. An HTTP success is not returned while either side is incomplete.
 - The existing W01 → W02 service binding is the only cross-worker transport. No new Worker, queue, D1 database, or generic saga framework is admitted.
 
 ### Recovery state machine
 
 1. The single W01-to-W02 prepare RPC invokes Better Auth inside W02 to create or locate the authoritative Neon identity and credential in `PENDING_VERIFICATION`; email verification remains mandatory.
-2. W02 confirms the identity before returning its immutable ID; W01 then commits the Payload profile projection, consent record, and registration envelope in its own transaction.
+2. W02 confirms the identity before returning its immutable ID. W01 creates the Payload profile projection, then commits consent plus registration envelope in its Neon registration-persistence transaction.
 3. If a prior attempt created a W02 identity but failed before the W01 profile/envelope completed, a retry may resume only when all of these conditions hold:
    - W02 confirms the same normalized email and requested username;
    - the identity remains `PENDING_VERIFICATION` and `email_verified=false`;
    - W01 confirms that no Payload profile projection exists for that identity;
    - Better Auth validates the supplied existing password and returns the specific `EMAIL_NOT_VERIFIED` response (a successful sign-in is never accepted as proof in this recovery path).
-4. On successful proof, W01 reuses the existing immutable W02 identity ID and completes the missing profile/consent/envelope projection. It does not change the password, delete the identity, create a session, or bypass email verification.
-5. If any precondition is absent, the request fails closed as an existing registration. A completed profile is never rolled back by this recovery path.
+4. On successful proof, W01 reuses the existing immutable W02 identity ID, creates the missing Payload profile projection, and commits consent plus registration envelope. It does not change the password, delete the identity, create a session, or bypass email verification.
+5. If any precondition is absent, the request fails closed as an existing registration. A completed profile is never overwritten. If W01's profile write succeeds but its consent/envelope transaction fails, W01 attempts to delete only that W01 projection and releases its incomplete envelope reservation; it never calls W02 a second time.
 6. If a newly created identity cannot be confirmed inside the W02 prepare operation, W02 invokes its own guarded rollback before returning failure. W01 does not issue a second service-binding RPC. The rollback deletes only the exact pending, sessionless identity after its ownership/state preconditions pass.
 
 ### Bounded transport and query behavior
