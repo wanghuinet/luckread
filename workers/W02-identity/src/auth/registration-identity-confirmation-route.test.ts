@@ -83,8 +83,16 @@ describe('W02 registration identity confirmation service boundary', () => {
         id: 'identity-user-123',
         email: 'person@example.test',
         username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
       },
-      identityByEmailId: 'identity-user-123',
+      identityByEmail: {
+        id: 'identity-user-123',
+        email: 'person@example.test',
+        username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
+      },
     })
     expect(registrationRollbackStore.confirmIdentity).toHaveBeenCalledWith(body)
   })
