@@ -351,62 +351,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     }
   }
 
-  let authResponse: Response
-  try {
-    authResponse = await proxyBetterAuth(request, '/sign-up/email', {
-      body: {
-        email: normalized.identity,
-        name: normalized.username,
-        username: normalized.username,
-        password: normalized.credential,
-      },
-    })
-  } catch {
-    await releaseReservation()
-    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
-  }
-
-  let authPayload: unknown = null
-  try { authPayload = await authResponse.json() } catch {}
-  if (!authResponse.ok) {
-    await releaseReservation()
-    const upstreamError = isRecord(authPayload) && isRecord(authPayload.error)
-      ? authPayload.error
-      : isRecord(authPayload) ? authPayload : {}
-    const rawCode = typeof upstreamError.code === 'string' ? upstreamError.code : ''
-    const upstreamCode = /^[A-Z0-9_]{1,80}$/.test(rawCode) ? rawCode : 'UNKNOWN'
-    const diagnostic = betterAuthFailureDiagnostic(authPayload)
-    console.warn(JSON.stringify({
-      event: 'auth.register.upstream_rejection',
-      diagnosticCode: 'AUTH001_UPSTREAM_REJECTION',
-      cfRay: request.headers.get('cf-ray') ?? null,
-      upstreamStatus: authResponse.status,
-      upstreamCode,
-      failureCategory: diagnostic.failureCategory,
-    }))
-    if (upstreamCode === 'PASSWORD_TOO_SHORT') {
-      return errorResponse(422, 'PASSWORD_TOO_SHORT', '密码长度必须为 15–128 位')
-    }
-    if (authResponse.status === 403 || upstreamCode === 'INVALID_ORIGIN') {
-      return errorResponse(403, 'INVALID_ORIGIN', '当前访问来源未获授权')
-    }
-    return errorResponse(
-      authResponse.status >= 500 ? 503 : 422,
-      authResponse.status >= 500 ? 'SERVICE_UNAVAILABLE' : 'VALIDATION_FAILED',
-      authResponse.status >= 500 ? 'Registration service unavailable' : 'Registration could not be completed',
-    )
-  }
-
-  let betterAuthUser =
-    authPayload && typeof authPayload === 'object'
-      ? (authPayload as { user?: { id?: unknown; email?: unknown; username?: unknown } }).user
-      : undefined
-  let userId = typeof betterAuthUser?.id === 'string' ? betterAuthUser.id : ''
-  if (!userId) {
-    await releaseReservation()
-    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration identity is unavailable')
-  }
-
   let payload: Awaited<ReturnType<typeof getPayload>> | null = null
   let profileProjectionId: string | number | null = null
 
