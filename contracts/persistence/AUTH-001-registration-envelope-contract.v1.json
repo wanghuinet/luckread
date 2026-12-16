@@ -8,7 +8,7 @@
   "canonicalIdempotencySource": "docs/305-CONCURRENCY-ETAG-CONDITIONAL-REQUEST-AND-IDEMPOTENCY-CONTRACT-v1.0.md",
   "canonicalRegistrationResponseSource": "contracts/openapi/v1/openapi.yaml#/paths/~1auth~1register/post/responses/201/content/application~1json/schema",
   "scope": "registration-local internal record at W01",
-  "transactionBoundary": "W01 Payload transaction for profile, consent, and registration envelope; W02 Neon transaction for authoritative Better Auth identity and credential; eventual consistency across existing W01-to-W02 service binding, with no distributed transaction",
+  "transactionBoundary": "W01 Payload transaction for profile, consent, and registration envelope; W02 Neon Better Auth identity and credential write operation; eventual consistency across existing W01-to-W02 service binding, with no distributed transaction",
   "identityAuthority": "W02 Neon Better Auth Identity/Credential is authoritative; W01 Payload User is a profile projection",
   "consistencyModel": "AUTH001_EVENTUAL_CONSISTENCY_WITH_CREDENTIAL_PROVEN_PENDING_IDENTITY_RECOVERY",
   "recoveryPolicy": {
