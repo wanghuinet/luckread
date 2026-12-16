@@ -82,9 +82,14 @@ async function revokeUnexpectedSuccessfulSignIn(
   response: Response,
 ): Promise<void> {
   if (!response.ok) return
-  const setCookie = response.headers.get('set-cookie')
-  if (!setCookie) return
-  const cookie = setCookie.split(',').map((part) => part.split(';', 1)[0].trim()).filter(Boolean).join('; ')
+  const headerBag = response.headers as Headers & { getSetCookie?: () => string[] }
+  const setCookies = headerBag.getSetCookie?.() ?? [response.headers.get('set-cookie') ?? '']
+  if (setCookies.length === 0) return
+  const cookie = setCookies
+    .flatMap((value) => value.split(/,(?=\\s*[^;,=\\s]+=)/))
+    .map((part) => part.split(';', 1)[0].trim())
+    .filter(Boolean)
+    .join('; ')
   if (!cookie) return
   try {
     await handler(authRequest(original, 'sign-out', undefined, cookie))
