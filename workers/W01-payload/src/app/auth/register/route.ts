@@ -6,7 +6,7 @@ import priv004DevPolicy from '../../../../../../artifacts/mapping-0/priv004-appr
 import priv004ProdPolicy from '../../../../../../artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json'
 import { enforceAuthRateLimit, TrafficLimitError, rateLimitResponse } from '../../../auth/traffic-limit.js'
 import { getW01RegistrationPersistenceStore } from '../../../auth/registration-persistence.js'
-import { prepareRegistrationIdentity, rollbackRegistrationIdentity, W02AuthClientError } from '../../../auth/w02-session-client.js'
+import { prepareRegistrationIdentity, W02AuthClientError } from '../../../auth/w02-session-client.js'
 import type { User as PayloadUser } from '../../../payload-types'
 import { countPasswordCodePoints } from '../../../auth/password-policy.js'
 
@@ -348,14 +348,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   }
 
   const userId = identityPreparation.userId
-  const rollbackNewIdentity = async (): Promise<void> => {
-    if (identityPreparation.resumed) return
-    await rollbackRegistrationIdentity(request, {
-      userId,
-      email: normalized.identity,
-      username: normalized.username,
-    })
-  }
   if (identityPreparation.accountState !== ACCOUNT_STATE) {
     await releaseReservation()
     return errorResponse(409, 'REGISTRATION_UNAVAILABLE', 'Registration could not be completed')
@@ -440,27 +432,14 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     })
     profileProjectionId = createdProfile.id
   } catch (error) {
-    let profileRollbackSucceeded = false
     try {
       await rollbackPayloadProfile()
-      profileRollbackSucceeded = true
     } catch (projectionRollbackError) {
       console.error(JSON.stringify({
         event: 'auth.register.profile_projection_rollback_failure',
         diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
         errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
       }))
-    }
-    if (profileRollbackSucceeded && !identityPreparation.resumed) {
-      try {
-        await rollbackNewIdentity()
-      } catch (identityRollbackError) {
-        console.error(JSON.stringify({
-          event: 'auth.register.identity_rollback_failure',
-          diagnosticCode: 'AUTH001_IDENTITY_ROLLBACK_FAILURE',
-          errorName: identityRollbackError instanceof Error ? identityRollbackError.name : typeof identityRollbackError,
-        }))
-      }
     }
     await releaseReservation()
     const safeDatabaseCause = (value: unknown): Record<string, string> | null => {
@@ -546,27 +525,14 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         diagnosticCode: 'AUTH001_COMMIT_CONFLICT',
         failureCategory,
       }))
-      let profileRollbackSucceeded = false
-      try {
+        try {
         await rollbackPayloadProfile()
-        profileRollbackSucceeded = true
-      } catch (projectionRollbackError) {
+        } catch (projectionRollbackError) {
         console.error(JSON.stringify({
           event: 'auth.register.profile_projection_rollback_failure',
           diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
           errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
         }))
-      }
-      if (profileRollbackSucceeded && !identityPreparation.resumed) {
-        try {
-          await rollbackNewIdentity()
-        } catch (identityRollbackError) {
-          console.error(JSON.stringify({
-            event: 'auth.register.identity_rollback_failure',
-            diagnosticCode: 'AUTH001_IDENTITY_ROLLBACK_FAILURE',
-            errorName: identityRollbackError instanceof Error ? identityRollbackError.name : typeof identityRollbackError,
-          }))
-        }
       }
       await releaseReservation()
       return errorResponse(
@@ -585,27 +551,14 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       )
     }
 
-    let profileRollbackSucceeded = false
     try {
       await rollbackPayloadProfile()
-      profileRollbackSucceeded = true
     } catch (projectionRollbackError) {
       console.error(JSON.stringify({
         event: 'auth.register.profile_projection_rollback_failure',
         diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
         errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
       }))
-    }
-    if (profileRollbackSucceeded && !identityPreparation.resumed) {
-      try {
-        await rollbackNewIdentity()
-      } catch (identityRollbackError) {
-        console.error(JSON.stringify({
-          event: 'auth.register.identity_rollback_failure',
-          diagnosticCode: 'AUTH001_IDENTITY_ROLLBACK_FAILURE',
-          errorName: identityRollbackError instanceof Error ? identityRollbackError.name : typeof identityRollbackError,
-        }))
-      }
     }
     await releaseReservation()
 
