@@ -5,7 +5,7 @@ import { createPostgresRegistrationRollbackStore } from '../neon/registration-ro
 import { RegistrationRollbackStoreError } from './registration-rollback-store.js'
 
 type FakePgOptions = {
-  user?: { id: string; email: string; username: string | null; accountState: string } | null
+  user?: { id: string; email: string; username: string | null; accountState: string; emailVerified: boolean } | null
   session?: boolean
 }
 
@@ -24,6 +24,8 @@ function fakePool(options: FakePgOptions = {}) {
           id: options.user.id,
           email: options.user.email,
           username: options.user.username,
+          accountState: options.user.accountState,
+          emailVerified: options.user.emailVerified,
         }] : []
         return { rows, rowCount: rows.length } as unknown as T
       }
@@ -60,6 +62,7 @@ const user = {
   email: 'pending@example.test',
   username: 'pending_user',
   accountState: 'PENDING_VERIFICATION',
+  emailVerified: false,
 }
 
 describe('W02 registration rollback store', () => {
@@ -67,18 +70,18 @@ describe('W02 registration rollback store', () => {
 
   it('confirms the user only through the Neon Postgres rollback authority store', async () => {
     const { pool, calls } = fakePool({ user })
-    const identity = { id: user.id, email: user.email, username: user.username }
+    const identity = { id: user.id, email: user.email, username: user.username, accountState: user.accountState, emailVerified: user.emailVerified }
     await expect(createPostgresRegistrationRollbackStore(pool).confirmIdentity({
       userId: user.id,
       email: ' PENDING@EXAMPLE.TEST ',
     })).resolves.toEqual({
       identityById: identity,
-      identityByEmailId: user.id,
+      identityByEmail: identity,
     })
     expect(calls.map((call) => call.sql)).toEqual([
       'BEGIN',
       "SET LOCAL statement_timeout = '5000ms'",
-      'SELECT id, email, username FROM "user" WHERE id = $1 OR email = $2',
+      'SELECT id, email, username, account_state AS "accountState", email_verified AS "emailVerified" FROM "user" WHERE id = $1 OR email = $2',
       'COMMIT',
     ])
     expect(calls[2]?.values).toEqual([user.id, 'pending@example.test'])
@@ -92,7 +95,7 @@ describe('W02 registration rollback store', () => {
       email: 'other@example.test',
     })).resolves.toEqual({
       identityById: identity,
-      identityByEmailId: null,
+      identityByEmail: null,
     })
   })
 
