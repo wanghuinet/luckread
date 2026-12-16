@@ -148,7 +148,7 @@ export function createPostgresRegistrationRollbackStore(pool: Pool): Registratio
         transactionOpen = true
         await client.query("SET LOCAL statement_timeout = '5000ms'")
         const result = await client.query<RegistrationIdentity>(
-          'SELECT id, email, username FROM "user" WHERE id = $1 OR email = $2',
+          'SELECT id, email, username, account_state AS "accountState", email_verified AS "emailVerified" FROM "user" WHERE id = $1 OR email = $2',
           [command.userId, command.email],
         )
         await client.query('COMMIT')
@@ -157,7 +157,7 @@ export function createPostgresRegistrationRollbackStore(pool: Pool): Registratio
         const identityByEmail = result.rows.find((row) => row.email === command.email) ?? null
         return {
           identityById,
-          identityByEmailId: identityByEmail?.id ?? null,
+          identityByEmail,
         }
       } catch (error) {
         if (transactionOpen) {
