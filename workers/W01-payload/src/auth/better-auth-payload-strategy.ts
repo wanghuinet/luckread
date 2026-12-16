@@ -10,7 +10,7 @@ export const betterAuthPayloadStrategy: AuthStrategy = {
     let principal: BetterAuthPrincipal
     try {
       principal = await getBetterAuthPrincipal(new Request('https://luckread-w01.internal/payload-auth', {
-        method: 'GET',
+        method: 'POST',
         headers: new Headers(headers),
       }))
     } catch (error) {
