@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "ddb879f25a3308d4ed5eb10798b1583c92766c6e"
+        "gitBlobSha1": "5822786ebddba4994b2ea3314b2d554ba30ddad0"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -119,7 +119,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "a7204f22617ef8bc33dfb3963803944fe7838a5f"
+        "gitBlobSha1": "a7c26a157174b6cec019438af3abe18675f74b8c"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -127,7 +127,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "a42542a6bf0886896f70682a3d3cbd94d2e08726"
+        "gitBlobSha1": "4987f25f3a0ea68386c7ed74877ba05890fe328f"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
@@ -135,7 +135,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
-        "gitBlobSha1": "ccf772306a6529d1e832996e48ed578497a1e27d"
+        "gitBlobSha1": "ccf772306a6529d1e832996e48ed578497a1e27"
       },
       {
         "path": "workers/W08-creator/README-neon-postgres-schema.md",
@@ -163,11 +163,11 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.ts",
-        "gitBlobSha1": "efe9509208a5218e93db9b9621d040a5d6947a49"
+        "gitBlobSha1": "ff82313e9a8db8aa6b96af97e3d4850471341dc0"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
-        "gitBlobSha1": "97c7d961422e30fb93c7ba70d7a1dea15e486b52"
+        "gitBlobSha1": "cfa1e4f38e43b32f3433dbe031620047dce0f1c2"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
@@ -189,7 +189,8 @@
       "the shared ledger contract remains globally remoteApplyReady=false; D1-01 and D1-02 are independently reviewed and eligible, while D1-03 through D1-05 remain NOT_IMPLEMENTED and blocked",
       "D1-02's separate review record, exact target, source blob pins and release state are reconciled; D1-01 remains valid after D1-02 is released.",
       "AUTH-001 Neon registration recovery: bounded W01-to-W02 calls, transaction-scoped lookup timeout, pending identity credential proof, and no schema or migration changes",
-      "AUTH-001 Neon single-RPC registration prepare: W02 internal Better Auth sign-up/preflight/password proof, one W01 service-binding call, W01 projection/consent compensation, no D1 or schema changes"
+      "AUTH-001 Neon single-RPC registration prepare: W02 internal Better Auth sign-up/preflight/password proof, one W01 service-binding call, W01 projection/consent compensation, no D1 or schema changes",
+      "AUTH-001 single W01-to-W02 prepare RPC verified: no legacy W01 Better Auth proxy signup or second rollback RPC remains in registration route"
     ],
     "findings": [],
     "limitations": [
