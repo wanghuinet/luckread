@@ -623,8 +623,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
 
     console.error(
       JSON.stringify({
-        event: 'auth.register.batch_failure',
-        diagnosticCode: 'AUTH001_D1_BATCH_FAILURE',
+        event: 'auth.register.commit_failure',
+        diagnosticCode: 'AUTH001_REGISTRATION_COMMIT_FAILURE',
         errorName: error instanceof Error ? error.name : typeof error,
       }),
     )
