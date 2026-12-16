@@ -591,17 +591,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
           errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
         }))
       }
-      await rollbackRegistrationUser(request, {
-        userId,
-        email: normalized.identity,
-        username: normalized.username,
-      }).catch((rollbackError) => {
-        console.error(JSON.stringify({
-          event: 'auth.register.rollback_failure',
-          diagnosticCode: 'AUTH001_ROLLBACK_FAILURE',
-          errorName: rollbackError instanceof Error ? rollbackError.name : typeof rollbackError,
-        }))
-      })
+      // Keep the W02 pending identity; a credential-proven retry can reuse it.
       await releaseReservation()
       return errorResponse(
         /auth_registration_envelopes|active_key/i.test(message)
@@ -628,19 +618,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
       }))
     }
-    try {
-      await rollbackRegistrationUser(request, {
-        userId,
-        email: normalized.identity,
-        username: normalized.username,
-      })
-    } catch (rollbackError) {
-      console.error(JSON.stringify({
-        event: 'auth.register.rollback_failure',
-        diagnosticCode: 'AUTH001_ROLLBACK_FAILURE',
-        errorName: rollbackError instanceof Error ? rollbackError.name : typeof rollbackError,
-      }))
-    }
+    // Keep the W02 pending identity; a credential-proven retry can reuse it.
     await releaseReservation()
 
     console.error(
