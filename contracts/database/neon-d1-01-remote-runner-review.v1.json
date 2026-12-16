@@ -15,7 +15,7 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-15",
+    "reviewedAt": "2026-12-16",
     "reviewedMainSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "e28cd1c06403641afc05cbfe1df83325de2528cf"
+        "gitBlobSha1": "5822786ebddba4994b2ea3314b2d554ba30ddad0"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -103,7 +103,7 @@
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
-        "gitBlobSha1": "3ef07386cc4ca6a4b787369a938b3e644328bc12"
+        "gitBlobSha1": "ad777c09211162c6fe7d6695c8c24265387e4df2"
       },
       {
         "path": "workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts",
@@ -119,23 +119,23 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "86885de99023038a1055e048317eadcf843d4088"
+        "gitBlobSha1": "a7c26a157174b6cec019438af3abe18675f74b8c"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
-        "gitBlobSha1": "b9661f2b48f1f7c8cc5adab49c31756e2b195bff"
+        "gitBlobSha1": "abcaca674415a7d06ab7c2190ac7b507bf1ee1f8"
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "30913059d04d6e13146970209921cc7ccf024120"
+        "gitBlobSha1": "4987f25f3a0ea68386c7ed74877ba05890fe328f"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
-        "gitBlobSha1": "6b77b983b65e9c0b491da4c3c8aa0bb0037380ac"
+        "gitBlobSha1": "7724a43ff912499c7a43154b838817a3de2765cc"
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
-        "gitBlobSha1": "b696cce0f890b017b3f28862154bfd4a41d3f2c7"
+        "gitBlobSha1": "ccf772306a6529d1e832996e48ed578497a1e27d"
       },
       {
         "path": "workers/W08-creator/README-neon-postgres-schema.md",
@@ -152,6 +152,26 @@
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "gitBlobSha1": "ef682b09266b70a6c4be6c53e03adbb888938581"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-rollback-store.ts",
+        "gitBlobSha1": "0609373f4a9ce54ef20142b7aa23de4a949dff97"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
+        "gitBlobSha1": "5862eb1c15af0bb177f37e6cdbe24583d5ef80d5"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-prepare.ts",
+        "gitBlobSha1": "ff82313e9a8db8aa6b96af97e3d4850471341dc0"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
+        "gitBlobSha1": "cfa1e4f38e43b32f3433dbe031620047dce0f1c2"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
+        "gitBlobSha1": "f1e0d33b86fb8091c59d3cf0416eb537f1c38df4"
       }
     ],
     "controlsChecked": [
@@ -167,7 +187,10 @@
       "postflight ownership, schema, extension and empty-business-table checks",
       "no Cloudflare D1 mutation, business data import, or production cutover",
       "the shared ledger contract remains globally remoteApplyReady=false; D1-01 and D1-02 are independently reviewed and eligible, while D1-03 through D1-05 remain NOT_IMPLEMENTED and blocked",
-      "D1-02's separate review record, exact target, source blob pins and release state are reconciled; D1-01 remains valid after D1-02 is released."
+      "D1-02's separate review record, exact target, source blob pins and release state are reconciled; D1-01 remains valid after D1-02 is released.",
+      "AUTH-001 Neon registration recovery: bounded W01-to-W02 calls, transaction-scoped lookup timeout, pending identity credential proof, and no schema or migration changes",
+      "AUTH-001 Neon single-RPC registration prepare: W02 internal Better Auth sign-up/preflight/password proof, one W01 service-binding call, W01 projection/consent compensation, no D1 or schema changes",
+      "AUTH-001 single W01-to-W02 prepare RPC verified: no legacy W01 Better Auth proxy signup or second rollback RPC remains in registration route"
     ],
     "findings": [],
     "limitations": [
@@ -175,7 +198,9 @@
       "The same GPT-6 agent authored the D1-01 release-gate patch and performed this review; this is not an independent third-party review.",
       "Remote Neon DDL has not been executed. Remote apply remains a separate manually dispatched action and must produce fresh postflight evidence.",
       "The remote runner has only been exercised against disposable PostgreSQL 18 in CI; no claim of remote Neon execution success is made.",
-      "Review scope includes the appended W07 order-770 renewal receipt migration, restored immutable order-500 artifact, 31-entry manifest and checksums, shared transaction runner, target/TLS/ledger guards, owner-specific postflight verifiers, and the Group Seat pool/slot lock correction."
+      "Review scope includes the appended W07 order-770 renewal receipt migration, restored immutable order-500 artifact, 31-entry manifest and checksums, shared transaction runner, target/TLS/ledger guards, owner-specific postflight verifiers, and the Group Seat pool/slot lock correction.",
+      "The AUTH-001 recovery-only runtime changes in PR #2615 were reviewed for D1-01 schema-only compatibility; no migration artifact, DDL, remote runner, production D1, or Neon schema was changed.",
+      "PR #2615 adds a single W01-to-W02 registration prepare boundary. Review covers current source hashes and confirms no DDL, schema bootstrap, migration runner, or production database mutation."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {

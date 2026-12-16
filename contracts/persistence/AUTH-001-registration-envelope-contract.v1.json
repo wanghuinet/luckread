@@ -4,11 +4,34 @@
   "title": "AUTH-001 Registration Envelope",
   "version": "1.0.0",
   "status": "CONTRACTED_PARTIAL",
-  "sourceOfTruth": "docs/change-control/CC-MAPPING-0-AUTH-001-REGISTRATION-ENVELOPE-WRITER-BOUNDARY-2026-09-27.md",
+  "sourceOfTruth": "docs/change-control/CC-MAPPING-0-AUTH-001-REGISTRATION-TRANSPORT-AND-ATOMICITY-2026-09-27.md",
   "canonicalIdempotencySource": "docs/305-CONCURRENCY-ETAG-CONDITIONAL-REQUEST-AND-IDEMPOTENCY-CONTRACT-v1.0.md",
   "canonicalRegistrationResponseSource": "contracts/openapi/v1/openapi.yaml#/paths/~1auth~1register/post/responses/201/content/application~1json/schema",
   "scope": "registration-local internal record at W01",
-  "transactionBoundary": "same W01 Payload transaction as native User creation",
+  "transactionBoundary": "W02 Neon Better Auth identity preparation via one W01-to-W02 RPC; W01 Payload profile projection write; W01 Neon transaction for consent and registration envelope; profile projection is compensated on W01 commit failure; no distributed transaction",
+  "identityAuthority": "W02 Neon Better Auth Identity/Credential is authoritative; W01 Payload User is a profile projection",
+  "consistencyModel": "AUTH001_W02_NEON_PREPARE_PLUS_W01_PAYLOAD_PROJECTION_AND_CONSENT_ENVELOPE_COMMIT_WITH_COMPENSATION",
+  "w01ToW02RpcMax": 1,
+  "recoveryPolicy": {
+    "status": "ADMITTED_RECOVERY_ONLY",
+    "preparationAuthority": "W02_BETTER_AUTH_NEON_SINGLE_INTERNAL_RPC",
+    "resumeRequires": [
+      "same normalized email and username confirmed by W02",
+      "account_state=PENDING_VERIFICATION",
+      "email_verified=false",
+      "no W01 Payload User profile projection for the identity",
+      "Better Auth validates the supplied password and returns EMAIL_NOT_VERIFIED"
+    ],
+    "resumeAction": "reuse the existing immutable W02 identity ID; W01 creates the missing Payload profile and commits consent plus registration envelope in its Neon transaction",
+    "prohibitedActions": [
+      "change the existing credential",
+      "create a session",
+      "bypass email verification",
+      "delete or recreate a pending identity during recovery",
+      "resume when a Payload profile already exists",
+      "write W02 Identity/Credential tables directly from W01"
+    ]
+  },
   "retentionHours": 24,
   "fields": {
     "idempotency_key": {
@@ -90,7 +113,14 @@
     "same key + same payload + IN_PROGRESS returns IDEMPOTENCY_IN_PROGRESS",
     "same key + different payload returns IDEMPOTENCY_KEY_REUSE_CONFLICT",
     "expired key is treated as a new request",
-    "the envelope write shares the same transaction as the protected registration User write",
+    "consent and registration envelope share one W01 Neon transaction; the Payload profile projection is a separate guarded write with compensating cleanup on failure",
+    "W02 Neon is the sole authoritative writer for Better Auth Identity, Credential, account state, and sessions; W01 Payload User is a profile projection",
+    "the W01 Payload profile, consent record, and registration envelope share one W01 Payload transaction; this is not a distributed transaction with W02",
+    "a pending unverified W02 identity with no W01 Payload profile may be resumed only after same-email and same-username confirmation plus Better Auth password proof returning EMAIL_NOT_VERIFIED",
+    "pending identity recovery reuses the existing immutable W02 identity ID and never changes credentials, creates a session, deletes the identity, or bypasses email verification",
+    "W01 performs exactly one W02 service-binding RPC per registration request; W02 owns any internal Better Auth sign-up/sign-in operations",
+    "if W01 profile projection or consent/envelope commit fails, W01 compensates only its own projection/reservation; the W02 pending identity remains reusable on a credential-proven retry",
+    "a completed W01 Payload profile, verified email, non-pending account state, or failed credential proof forbids pending identity recovery",
     "a COMPLETED replay returns HTTP 201 and the exact committed_response body {userId, accountState} from the first successful registration",
     "accountState in committed_response is sourced from users.account_state; the admitted initial value is PENDING_VERIFICATION with account_state_version 1",
     "HTTP 201 is a deterministic operation-level response status from the canonical authRegister contract and does not require a second persisted status field",
@@ -104,7 +134,7 @@
     "No new Worker/D1/Queue",
     "No migration",
     "No Mapping 0 GREEN",
-    "Runtime implementation remains limited to the admitted W01 registration-scoped D1 batch seam"
+    "No cross-worker distributed transaction; only the existing W01-to-W02 Service Binding and W01 Payload transaction are admitted"
   ],
   "consentBinding": {
     "status": "CONTRACTED",

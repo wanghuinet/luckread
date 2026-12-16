@@ -198,6 +198,7 @@ export function getW02PostgresPool(env: W02RuntimeEnv): Pool {
     connectionString,
     max: 5,
     connectionTimeoutMillis: 5_000,
+    statement_timeout: 10_000,
     idleTimeoutMillis: 30_000,
     keepAlive: true,
     // Local wrangler development connects directly to PostgreSQL rather than

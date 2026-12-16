@@ -6,7 +6,7 @@ import priv004DevPolicy from '../../../../../../artifacts/mapping-0/priv004-appr
 import priv004ProdPolicy from '../../../../../../artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json'
 import { enforceAuthRateLimit, TrafficLimitError, rateLimitResponse } from '../../../auth/traffic-limit.js'
 import { getW01RegistrationPersistenceStore } from '../../../auth/registration-persistence.js'
-import { confirmRegistrationIdentity, proxyBetterAuth, rollbackRegistrationUser } from '../../../auth/w02-session-client.js'
+import { prepareRegistrationIdentity, W02AuthClientError } from '../../../auth/w02-session-client.js'
 import type { User as PayloadUser } from '../../../payload-types'
 import { countPasswordCodePoints } from '../../../auth/password-policy.js'
 
@@ -77,37 +77,6 @@ const sha256Hex = async (value: string): Promise<string> => {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
-
-const betterAuthFailureDiagnostic = (value: unknown): { failureCategory: string } => {
-  const root = isRecord(value) ? value : {}
-  const error = isRecord(root.error) ? root.error : root
-  const rawCode = typeof error.code === 'string' ? error.code : ''
-  const code = /^[A-Z0-9_.-]{1,80}$/i.test(rawCode) ? rawCode : ''
-  const message =
-    typeof error.message === 'string'
-      ? error.message
-      : typeof root.message === 'string'
-        ? root.message
-        : ''
-  const signal = `${code} ${message}`.toLowerCase()
-
-  const failureCategory =
-    /password/.test(signal) && /(short|long|length|minimum|maximum|weak|policy|required)/.test(signal)
-      ? 'PASSWORD_POLICY'
-      : /(already exists|already registered|user exists|email exists|username.*taken|duplicate|user_already_exists|username_taken|email_taken)/.test(signal)
-        ? 'IDENTITY_CONFLICT'
-        : /(origin|csrf|cross.?site|trusted.?origin)/.test(signal)
-          ? 'ORIGIN_OR_CSRF_REJECTION'
-          : /username/.test(signal)
-            ? 'USERNAME_VALIDATION'
-            : /email/.test(signal)
-              ? 'EMAIL_VALIDATION'
-              : /(invalid|required|validation|missing)/.test(signal)
-                ? 'INPUT_VALIDATION'
-                : 'UNCLASSIFIED'
-
-  return { failureCategory }
-}
 
 const isExpired = (expiresAt: string, now: Date) => {
   const value = Date.parse(expiresAt)
@@ -351,109 +320,49 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     }
   }
 
-  let authResponse: Response
+  let payload: Awaited<ReturnType<typeof getPayload>> | null = null
+  let profileProjectionId: string | number | null = null
+
+  let identityPreparation: Awaited<ReturnType<typeof prepareRegistrationIdentity>>
   try {
-    authResponse = await proxyBetterAuth(request, '/sign-up/email', {
-      body: {
-        email: normalized.identity,
-        name: normalized.username,
-        username: normalized.username,
-        password: normalized.credential,
-      },
-    })
-  } catch {
-    await releaseReservation()
-    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
-  }
-
-  let authPayload: unknown = null
-  try { authPayload = await authResponse.json() } catch {}
-  if (!authResponse.ok) {
-    await releaseReservation()
-    const upstreamError = isRecord(authPayload) && isRecord(authPayload.error)
-      ? authPayload.error
-      : isRecord(authPayload) ? authPayload : {}
-    const rawCode = typeof upstreamError.code === 'string' ? upstreamError.code : ''
-    const upstreamCode = /^[A-Z0-9_]{1,80}$/.test(rawCode) ? rawCode : 'UNKNOWN'
-    const diagnostic = betterAuthFailureDiagnostic(authPayload)
-    console.warn(JSON.stringify({
-      event: 'auth.register.upstream_rejection',
-      diagnosticCode: 'AUTH001_UPSTREAM_REJECTION',
-      cfRay: request.headers.get('cf-ray') ?? null,
-      upstreamStatus: authResponse.status,
-      upstreamCode,
-      failureCategory: diagnostic.failureCategory,
-    }))
-    if (upstreamCode === 'PASSWORD_TOO_SHORT') {
-      return errorResponse(422, 'PASSWORD_TOO_SHORT', '密码长度必须为 15–128 位')
-    }
-    if (authResponse.status === 403 || upstreamCode === 'INVALID_ORIGIN') {
-      return errorResponse(403, 'INVALID_ORIGIN', '当前访问来源未获授权')
-    }
-    return errorResponse(
-      authResponse.status >= 500 ? 503 : 422,
-      authResponse.status >= 500 ? 'SERVICE_UNAVAILABLE' : 'VALIDATION_FAILED',
-      authResponse.status >= 500 ? 'Registration service unavailable' : 'Registration could not be completed',
-    )
-  }
-
-  const betterAuthUser =
-    authPayload && typeof authPayload === 'object'
-      ? (authPayload as { user?: { id?: unknown; email?: unknown; username?: unknown } }).user
-      : undefined
-  const userId = typeof betterAuthUser?.id === 'string' ? betterAuthUser.id : ''
-  if (!userId) {
-    await releaseReservation()
-    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration identity is unavailable')
-  }
-
-  // Better Auth intentionally returns a synthetic user for duplicate-email
-  // sign-up when email verification is required. W02 confirms persistence from
-  // its own Neon authority; W01 never reads the W02-owned identity table.
-  let identityConfirmation: Awaited<ReturnType<typeof confirmRegistrationIdentity>>
-  try {
-    identityConfirmation = await confirmRegistrationIdentity(request, {
-      userId,
+    identityPreparation = await prepareRegistrationIdentity(request, {
       email: normalized.identity,
+      username: normalized.username,
+      password: normalized.credential,
     })
   } catch (error) {
     await releaseReservation()
     console.error(JSON.stringify({
-      event: 'auth.register.identity_confirmation_failure',
-      diagnosticCode: 'AUTH001_IDENTITY_CONFIRMATION_FAILURE',
+      event: 'auth.register.identity_preparation_failure',
+      diagnosticCode: 'AUTH001_IDENTITY_PREPARATION_FAILURE',
       cfRay: request.headers.get('cf-ray') ?? null,
       errorName: error instanceof Error ? error.name : typeof error,
     }))
+    if (error instanceof W02AuthClientError && error.status === 403) {
+      return errorResponse(403, 'INVALID_ORIGIN', '当前访问来源未获授权')
+    }
+    if (error instanceof W02AuthClientError && error.status === 409) {
+      return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
+    }
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
   }
 
-  const persistedIdentity = identityConfirmation.identityById
-  if (
-    !persistedIdentity ||
-    persistedIdentity.email.trim().toLowerCase() !== normalized.identity ||
-    String(persistedIdentity.username ?? '').trim() !== normalized.username
-  ) {
-    // Better Auth can return a synthetic identity for an email that is already
-    // registered while verification is required. W02 performs the email lookup
-    // on the same authoritative Neon store and returns only the matching ID.
-    if (identityConfirmation.identityByEmailId && identityConfirmation.identityByEmailId !== userId) {
-      await releaseReservation()
-      return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
-    }
+  const userId = identityPreparation.userId
+  if (identityPreparation.accountState !== ACCOUNT_STATE) {
     await releaseReservation()
-    console.warn(JSON.stringify({
-      event: 'auth.register.identity_not_persisted',
-      diagnosticCode: 'AUTH001_IDENTITY_NOT_PERSISTED',
+    return errorResponse(409, 'REGISTRATION_UNAVAILABLE', 'Registration could not be completed')
+  }
+  if (identityPreparation.resumed) {
+    console.info(JSON.stringify({
+      event: 'auth.register.pending_identity_resumed',
+      diagnosticCode: 'AUTH001_PENDING_IDENTITY_RESUMED',
       cfRay: request.headers.get('cf-ray') ?? null,
     }))
-    return errorResponse(422, 'VALIDATION_FAILED', 'Registration could not be completed')
   }
 
-  let payload: Awaited<ReturnType<typeof getPayload>> | null = null
-  let profileProjectionId: string | number | null = null
-
   // The Payload profile is a projection of the W02 identity. Any failure
-  // after this insert must remove this projection as well as the W02 identity.
+  // after this insert removes only the W01 projection; W02 keeps a pending
+  // identity that a credential-proven retry can safely reuse.
   const rollbackPayloadProfile = async (): Promise<void> => {
     const payloadClient = payload ?? await getPayload({ config })
     let targetId = profileProjectionId
@@ -483,6 +392,18 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
 
   try {
     payload = await getPayload({ config })
+    const existingIdentityProfile = await payload.find({
+      collection: 'users',
+      where: { identityId: { equals: userId } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      req: request,
+    })
+    if (existingIdentityProfile.docs.length > 0) {
+      await releaseReservation()
+      return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
+    }
     // Import the generated collection type directly so Next's isolated route
     // type-checker includes Payload's module augmentation for auth fields.
     const existingUsername = await payload.find({
@@ -520,19 +441,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
       }))
     }
-    try {
-      await rollbackRegistrationUser(request, {
-        userId,
-        email: normalized.identity,
-        username: normalized.username,
-      })
-    } catch (rollbackError) {
-      console.error(JSON.stringify({
-        event: 'auth.register.rollback_failure',
-        diagnosticCode: 'AUTH001_ROLLBACK_FAILURE',
-        errorName: rollbackError instanceof Error ? rollbackError.name : typeof rollbackError,
-      }))
-    }
+    // W02 keeps the pending identity as the retry/reconciliation source. The
+    // registration budget permits one W01→W02 RPC; do not issue a second rollback RPC here.
     await releaseReservation()
     const rawProjectionErrorMessage = error instanceof Error ? error.message : 'non-error throwable'
     const safeProjectionErrorMessage = rawProjectionErrorMessage
@@ -609,17 +519,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
           errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
         }))
       }
-      await rollbackRegistrationUser(request, {
-        userId,
-        email: normalized.identity,
-        username: normalized.username,
-      }).catch((rollbackError) => {
-        console.error(JSON.stringify({
-          event: 'auth.register.rollback_failure',
-          diagnosticCode: 'AUTH001_ROLLBACK_FAILURE',
-          errorName: rollbackError instanceof Error ? rollbackError.name : typeof rollbackError,
-        }))
-      })
+      // Keep the W02 pending identity; a credential-proven retry can reuse it.
       await releaseReservation()
       return errorResponse(
         /auth_registration_envelopes|active_key/i.test(message)
@@ -646,25 +546,13 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
       }))
     }
-    try {
-      await rollbackRegistrationUser(request, {
-        userId,
-        email: normalized.identity,
-        username: normalized.username,
-      })
-    } catch (rollbackError) {
-      console.error(JSON.stringify({
-        event: 'auth.register.rollback_failure',
-        diagnosticCode: 'AUTH001_ROLLBACK_FAILURE',
-        errorName: rollbackError instanceof Error ? rollbackError.name : typeof rollbackError,
-      }))
-    }
+    // Keep the W02 pending identity; a credential-proven retry can reuse it.
     await releaseReservation()
 
     console.error(
       JSON.stringify({
-        event: 'auth.register.batch_failure',
-        diagnosticCode: 'AUTH001_D1_BATCH_FAILURE',
+        event: 'auth.register.commit_failure',
+        diagnosticCode: 'AUTH001_REGISTRATION_COMMIT_FAILURE',
         errorName: error instanceof Error ? error.name : typeof error,
       }),
     )

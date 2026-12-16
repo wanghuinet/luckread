@@ -2,13 +2,22 @@ import { describe, expect, it, vi } from 'vitest'
 
 const { registrationRollbackStore, neonRuntime } = vi.hoisted(() => {
   const registrationRollbackStore = {
+    findIdentityByEmail: vi.fn(async () => null),
     confirmIdentity: vi.fn(async () => ({
       identityById: {
         id: 'identity-user-123',
         email: 'person@example.test',
         username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
       },
-      identityByEmailId: 'identity-user-123',
+      identityByEmail: {
+        id: 'identity-user-123',
+        email: 'person@example.test',
+        username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
+      },
     })),
     rollback: vi.fn(async () => ({ rolledBack: true })),
   }
@@ -75,8 +84,16 @@ describe('W02 registration identity confirmation service boundary', () => {
         id: 'identity-user-123',
         email: 'person@example.test',
         username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
       },
-      identityByEmailId: 'identity-user-123',
+      identityByEmail: {
+        id: 'identity-user-123',
+        email: 'person@example.test',
+        username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
+      },
     })
     expect(registrationRollbackStore.confirmIdentity).toHaveBeenCalledWith(body)
   })

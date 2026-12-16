@@ -17,11 +17,13 @@ export type RegistrationIdentity = {
   id: string
   email: string
   username: string | null
+  accountState: string
+  emailVerified: boolean
 }
 
 export type RegistrationIdentityConfirmation = {
   identityById: RegistrationIdentity | null
-  identityByEmailId: string | null
+  identityByEmail: RegistrationIdentity | null
 }
 
 export type RegistrationRollbackErrorCode = 'INVALID_INPUT' | 'PRECONDITION_FAILED'
@@ -37,6 +39,7 @@ export class RegistrationRollbackStoreError extends Error {
 }
 
 export interface RegistrationRollbackStore {
+  findIdentityByEmail(email: string): Promise<RegistrationIdentity | null>
   confirmIdentity(command: RegistrationIdentityConfirmationCommand): Promise<RegistrationIdentityConfirmation>
   rollback(command: RegistrationRollbackCommand): Promise<RegistrationRollbackResult>
 }

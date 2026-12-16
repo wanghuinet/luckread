@@ -5,15 +5,18 @@ import { createPostgresRegistrationRollbackStore } from '../neon/registration-ro
 import { RegistrationRollbackStoreError } from './registration-rollback-store.js'
 
 type FakePgOptions = {
-  user?: { id: string; email: string; username: string | null; accountState: string } | null
+  user?: { id: string; email: string; username: string | null; accountState: string; emailVerified: boolean } | null
   session?: boolean
 }
 
 function fakePool(options: FakePgOptions = {}) {
-  const calls: Array<{ sql: string; values: unknown[] }> = []
+  const calls: Array<{ sql: string; values: unknown[]; queryTimeout?: number }> = []
   const client = {
-    async query<T>(sql: string, values: unknown[] = []) {
-      calls.push({ sql, values })
+    async query<T>(query: string | { text: string; values?: unknown[]; query_timeout?: number }, fallbackValues: unknown[] = []) {
+      const sql = typeof query === 'string' ? query : query.text
+      const values = typeof query === 'string' ? fallbackValues : query.values ?? []
+      const queryTimeout = typeof query === 'string' ? undefined : query.query_timeout
+      calls.push({ sql, values, ...(queryTimeout === undefined ? {} : { queryTimeout }) })
       if (sql.includes('FROM "user"') && sql.includes('OR email = $2')) {
         const rows = options.user && (
           options.user.id === values[0] || options.user.email === values[1]
@@ -21,6 +24,8 @@ function fakePool(options: FakePgOptions = {}) {
           id: options.user.id,
           email: options.user.email,
           username: options.user.username,
+          accountState: options.user.accountState,
+          emailVerified: options.user.emailVerified,
         }] : []
         return { rows, rowCount: rows.length } as unknown as T
       }
@@ -38,8 +43,8 @@ function fakePool(options: FakePgOptions = {}) {
     release() {},
   }
   const pool = {
-    async query<T>(sql: string, values: unknown[] = []) {
-      return client.query<T>(sql, values)
+    async query<T>(query: string | { text: string; values?: unknown[]; query_timeout?: number }, values: unknown[] = []) {
+      return client.query<T>(query, values)
     },
     async connect() { return client },
   } as unknown as Pool
@@ -57,36 +62,59 @@ const user = {
   email: 'pending@example.test',
   username: 'pending_user',
   accountState: 'PENDING_VERIFICATION',
+  emailVerified: false,
 }
 
 describe('W02 registration rollback store', () => {
+  it('looks up an existing identity by normalized email in a bounded transaction', async () => {
+    const { pool, calls } = fakePool({ user })
+    await expect(createPostgresRegistrationRollbackStore(pool).findIdentityByEmail(' PENDING@EXAMPLE.TEST ')).resolves.toEqual({
+      id: user.id,
+      email: user.email,
+      username: user.username,
+      accountState: user.accountState,
+      emailVerified: user.emailVerified,
+    })
+    expect(calls.map((call) => call.sql)).toEqual([
+      'BEGIN',
+      "SET LOCAL statement_timeout = '5000ms'",
+      'SELECT id, email, username, account_state AS "accountState", email_verified AS "emailVerified" FROM "user" WHERE email = $1 LIMIT 1',
+      'COMMIT',
+    ])
+    expect(calls[2]?.values).toEqual(['pending@example.test'])
+  })
+
+
 
 
   it('confirms the user only through the Neon Postgres rollback authority store', async () => {
     const { pool, calls } = fakePool({ user })
-    const identity = { id: user.id, email: user.email, username: user.username }
+    const identity = { id: user.id, email: user.email, username: user.username, accountState: user.accountState, emailVerified: user.emailVerified }
     await expect(createPostgresRegistrationRollbackStore(pool).confirmIdentity({
       userId: user.id,
       email: ' PENDING@EXAMPLE.TEST ',
     })).resolves.toEqual({
       identityById: identity,
-      identityByEmailId: user.id,
+      identityByEmail: identity,
     })
-    expect(calls).toEqual([{
-      sql: 'SELECT id, email, username FROM "user" WHERE id = $1 OR email = $2',
-      values: [user.id, 'pending@example.test'],
-    }])
+    expect(calls.map((call) => call.sql)).toEqual([
+      'BEGIN',
+      "SET LOCAL statement_timeout = '5000ms'",
+      'SELECT id, email, username, account_state AS "accountState", email_verified AS "emailVerified" FROM "user" WHERE id = $1 OR email = $2',
+      'COMMIT',
+    ])
+    expect(calls[2]?.values).toEqual([user.id, 'pending@example.test'])
   })
 
   it('does not report a different email as the confirmed identity owner through Neon PostgreSQL', async () => {
     const { pool } = fakePool({ user })
-    const identity = { id: user.id, email: user.email, username: user.username }
+    const identity = { id: user.id, email: user.email, username: user.username, accountState: user.accountState, emailVerified: user.emailVerified }
     await expect(createPostgresRegistrationRollbackStore(pool).confirmIdentity({
       userId: user.id,
       email: 'other@example.test',
     })).resolves.toEqual({
       identityById: identity,
-      identityByEmailId: null,
+      identityByEmail: null,
     })
   })
 
@@ -108,6 +136,7 @@ describe('W02 registration rollback store', () => {
       .resolves.toEqual({ rolledBack: true })
     expect(calls.map((call) => call.sql.trim().split(/\s+/)[0])).toEqual([
       'BEGIN',
+      'SET',
       'SELECT',
       'SELECT',
       'DELETE',
@@ -151,6 +180,7 @@ describe('W02 registration rollback store', () => {
       .resolves.toEqual({ rolledBack: true })
     expect(calls.map((call) => call.sql)).toEqual([
       'BEGIN',
+      "SET LOCAL statement_timeout = '5000ms'",
       expect.stringContaining('FROM "user"'),
       'COMMIT',
     ])

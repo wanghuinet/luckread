@@ -10,6 +10,7 @@ import { grantCreatorBusinessRoleWithStore, RoleAssignmentCommandError } from '.
 import { mayApproveRoleGrant } from './authz/role-grant-approval-policy.js'
 import { AccountStateTransitionError, type AccountState } from './account/account-state-transition.js'
 import { RegistrationRollbackStoreError } from './auth/registration-rollback-store.js'
+import { prepareRegistrationIdentity, RegistrationPrepareError } from './auth/registration-prepare.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
 import { handleCurrentUserSessionList } from './auth/session-list.js'
 import { handleCurrentUserSessionRevoke } from './auth/session-revoke.js'
@@ -191,6 +192,62 @@ export default {
         })
       } catch {
         return json({ active: false }, 503)
+      }
+    }
+
+    if (request.method === 'POST' && url.pathname === '/internal/auth/registration/prepare') {
+      if (
+        request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+        request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
+      ) {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
+      }
+
+      const body = await readJsonBody<{ email?: unknown; username?: unknown; password?: unknown }>(request)
+      if (
+        !body ||
+        typeof body.email !== 'string' ||
+        body.email.trim().length < 3 ||
+        body.email.trim().length > 254 ||
+        typeof body.username !== 'string' ||
+        body.username.trim().length < 1 ||
+        body.username.trim().length > 64 ||
+        typeof body.password !== 'string' ||
+        body.password.length < 15 ||
+        body.password.length > 256
+      ) {
+        return json({ error: { code: 'VALIDATION_FAILED', message: 'invalid registration prepare request' } }, 400)
+      }
+
+      try {
+        const auth = createLuckReadAuth(env)
+        const result = await prepareRegistrationIdentity({
+          request,
+          body: {
+            email: body.email,
+            username: body.username,
+            password: body.password,
+          },
+          authHandler: (authRequest) => auth.handler(authRequest),
+          store: postgres.registrationRollbackStore,
+        })
+        return json(result)
+      } catch (error) {
+        if (error instanceof RegistrationPrepareError) {
+          const status =
+            error.code === 'INVALID_INPUT' ? 400 :
+            error.code === 'INVALID_ORIGIN' ? 403 :
+            error.code === 'CONFLICT' ? 409 : 503
+          return json({
+            error: {
+              code: error.code === 'INVALID_INPUT' ? 'VALIDATION_FAILED' :
+                error.code === 'INVALID_ORIGIN' ? 'INVALID_ORIGIN' :
+                error.code === 'CONFLICT' ? 'REGISTRATION_UNAVAILABLE' : 'SERVICE_UNAVAILABLE',
+              message: 'registration identity preparation unavailable',
+            },
+          }, status)
+        }
+        return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'registration identity preparation unavailable' } }, 503)
       }
     }
 

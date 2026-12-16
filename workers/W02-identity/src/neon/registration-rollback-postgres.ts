@@ -112,31 +112,108 @@ async function rollbackRegistration(
   return { rolledBack: true }
 }
 
+async function connectWithTimeout(pool: Pool, timeoutMs: number): Promise<PoolClient> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let timedOut = false
+  const pending = pool.connect()
+  try {
+    return await Promise.race([
+      pending,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          timedOut = true
+          reject(new Error('REGISTRATION_IDENTITY_CONNECTION_TIMEOUT'))
+        }, timeoutMs)
+      }),
+    ])
+  } catch (error) {
+    if (timedOut) {
+      void pending.then((client) => client.release(), () => undefined)
+    }
+    throw error
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
+  }
+}
+
 /** Production Neon PostgreSQL adapter for W02 registration identity confirmation and rollback. */
 export function createPostgresRegistrationRollbackStore(pool: Pool): RegistrationRollbackStore {
   return {
+    async findIdentityByEmail(rawEmail): Promise<RegistrationIdentity | null> {
+      const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : ''
+      if (!email || email.length > 254) {
+        throw new RegistrationRollbackStoreError('INVALID_INPUT', 'invalid registration identity lookup')
+      }
+      const client = await connectWithTimeout(pool, 5_000)
+      let transactionOpen = false
+      try {
+        await client.query('BEGIN')
+        transactionOpen = true
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
+        const result = await client.query<RegistrationIdentity>(
+          'SELECT id, email, username, account_state AS "accountState", email_verified AS "emailVerified" FROM "user" WHERE email = $1 LIMIT 1',
+          [email],
+        )
+        await client.query('COMMIT')
+        transactionOpen = false
+        return result.rows[0] ?? null
+      } catch (error) {
+        if (transactionOpen) {
+          try {
+            await client.query('ROLLBACK')
+          } catch {
+            throw new Error('REGISTRATION_IDENTITY_LOOKUP_ROLLBACK_FAILED')
+          }
+        }
+        throw error
+      } finally {
+        client.release()
+      }
+    },
+
     async confirmIdentity(rawCommand): Promise<RegistrationIdentityConfirmation> {
       const command = normalizeIdentityConfirmation(rawCommand)
-      const result = await pool.query<RegistrationIdentity>(
-        'SELECT id, email, username FROM "user" WHERE id = $1 OR email = $2',
-        [command.userId, command.email],
-      )
-      const identityById = result.rows.find((row) => row.id === command.userId) ?? null
-      const identityByEmail = result.rows.find((row) => row.email === command.email) ?? null
-      return {
-        identityById,
-        identityByEmailId: identityByEmail?.id ?? null,
+      const client = await connectWithTimeout(pool, 5_000)
+      let transactionOpen = false
+      try {
+        await client.query('BEGIN')
+        transactionOpen = true
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
+        const result = await client.query<RegistrationIdentity>(
+          'SELECT id, email, username, account_state AS "accountState", email_verified AS "emailVerified" FROM "user" WHERE id = $1 OR email = $2',
+          [command.userId, command.email],
+        )
+        await client.query('COMMIT')
+        transactionOpen = false
+        const identityById = result.rows.find((row) => row.id === command.userId) ?? null
+        const identityByEmail = result.rows.find((row) => row.email === command.email) ?? null
+        return {
+          identityById,
+          identityByEmail,
+        }
+      } catch (error) {
+        if (transactionOpen) {
+          try {
+            await client.query('ROLLBACK')
+          } catch {
+            throw new Error('REGISTRATION_IDENTITY_CONFIRMATION_ROLLBACK_FAILED')
+          }
+        }
+        throw error
+      } finally {
+        client.release()
       }
     },
 
     async rollback(rawCommand) {
       const command = normalizeCommand(rawCommand)
-      const client = await pool.connect()
+      const client = await connectWithTimeout(pool, 5_000)
       let transactionOpen = false
 
       try {
         await client.query('BEGIN')
         transactionOpen = true
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
 
         const result = await rollbackRegistration(client, command)
 

@@ -34,11 +34,11 @@
           "ENT-CONSENT",
           "AUTH-001_REGISTRATION_ENVELOPE"
         ],
-        "completion": "AFTER_W01_TRANSACTION_COMMIT",
-        "identityCredentialMaterialization": "EVENTUAL",
-        "materializerAuthority": "W02_D1-01",
-        "materializationSource": "AUTH-001_REGISTRATION_ENVELOPE + PAYLOAD_USERS_NATIVE_AUTH_SOURCE",
-        "recovery": "W02_SCHEDULED_RECONCILIATION",
+        "completion": "AFTER_W01_PROFILE_AND_CONSENT_ENVELOPE_COMMIT",
+        "identityCredentialMaterialization": "W02_BETTER_AUTH_NEON_PREPARE_BEFORE_W01_COMMIT",
+        "materializerAuthority": "W02_BETTER_AUTH_NEON",
+        "materializationSource": "AUTH-001_REGISTRATION_REQUEST",
+        "recovery": "W02_SINGLE_PREPARE_RPC_REUSES_PENDING_IDENTITY_AFTER_PASSWORD_PROOF",
         "crossWorkerTransaction": false,
         "crossD1Transaction": false,
         "registrationConsentBinding": {

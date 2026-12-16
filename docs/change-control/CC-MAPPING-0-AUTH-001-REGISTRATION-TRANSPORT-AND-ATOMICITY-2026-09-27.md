@@ -100,3 +100,64 @@ Blocked:
 - executable security/anti-abuse/integration evidence;
 - Evidence Registry admission;
 - Mapping 0 promotion.
+
+
+## 2026-12-16 Decision — admit the existing Neon eventual-consistency recovery path
+
+### Decision
+
+This 2026-12-16 decision supersedes the earlier Payload-native password-boundary assumption in `CC-MAPPING-0-AUTH-001-NATIVE-EMAIL-REGISTRATION-DECISION-2026-09-27.md` for the migrated Neon runtime. It does not modify Payload Core or Better Auth Core.
+
+Select option 2 above: AUTH-001 registration uses a narrowly scoped eventual-consistency boundary across the already-existing W01 Payload and W02 Identity authorities. This supersedes the earlier assumption that the whole registration can be one cross-worker transaction. It does not claim distributed atomicity.
+
+### Authoritative write boundaries
+
+- W02 remains the sole writer and source of truth for Better Auth Identity, Credential, account state, and sessions in the existing Neon `luckread` database.
+- W01 remains the public registration edge. It creates the Payload user-profile projection, then commits the consent record and AUTH-001 registration envelope together in the W01 Neon registration-persistence transaction. The profile projection is a separate Payload write with guarded compensating cleanup if the consent/envelope commit fails.
+- W01 never writes W02-owned Identity/Credential tables directly.
+- The W01 registration envelope is COMPLETED only after the W02 identity is confirmed, the W01 Payload profile projection exists, and the W01 consent/envelope transaction commits. This is an operation-specific staged commit with compensation, not a distributed transaction. An HTTP success is not returned while either side is incomplete.
+- The existing W01 → W02 service binding is the only cross-worker transport. No new Worker, queue, D1 database, or generic saga framework is admitted.
+
+### Recovery state machine
+
+1. The single W01-to-W02 prepare RPC invokes Better Auth inside W02 to create or locate the authoritative Neon identity and credential in `PENDING_VERIFICATION`; email verification remains mandatory.
+2. W02 confirms the identity before returning its immutable ID. W01 creates the Payload profile projection, then commits consent plus registration envelope in its Neon registration-persistence transaction.
+3. If a prior attempt created a W02 identity but failed before the W01 profile/envelope completed, a retry may resume only when all of these conditions hold:
+   - W02 confirms the same normalized email and requested username;
+   - the identity remains `PENDING_VERIFICATION` and `email_verified=false`;
+   - W01 confirms that no Payload profile projection exists for that identity;
+   - Better Auth validates the supplied existing password and returns the specific `EMAIL_NOT_VERIFIED` response (a successful sign-in is never accepted as proof in this recovery path).
+4. On successful proof, W01 reuses the existing immutable W02 identity ID, creates the missing Payload profile projection, and commits consent plus registration envelope. It does not change the password, delete the identity, create a session, or bypass email verification.
+5. If any precondition is absent, the request fails closed as an existing registration. A completed profile is never overwritten. If W01's profile write succeeds but its consent/envelope transaction fails, W01 attempts to delete only that W01 projection and releases its incomplete envelope reservation; it never calls W02 a second time.
+6. If a newly created identity cannot be confirmed inside the W02 prepare operation, W02 invokes its own guarded rollback before returning failure. W01 does not issue a second service-binding RPC. The rollback deletes only the exact pending, sessionless identity after its ownership/state preconditions pass.
+
+### Bounded transport and query behavior
+
+- The single W01 → W02 registration prepare RPC has a 25-second caller-side timeout.
+- W02 connection acquisition is bounded to 5 seconds; identity confirmation and guarded rollback use transaction-scoped PostgreSQL `statement_timeout` of 5 seconds; Better Auth SQL uses a 10-second PostgreSQL statement timeout.
+- The recovery path logs only event names, diagnostic codes, Cloudflare Ray ID, and safe error types. It never logs email, username, password, token, session cookie, or database credentials.
+
+### Admission boundary
+
+This decision admits only the AUTH-001 Neon recovery behavior described above. It does not promote AUTH-001 or Mapping 0 to GREEN, does not authorize phone registration, does not change Payload Core or Better Auth Core, and does not authorize D1 fallback or data migration.
+
+
+### Neon runtime refinement — single W01-to-W02 prepare RPC
+
+For the migrated Neon runtime, this decision also supersedes the earlier Payload-native password/W02 scheduled-materializer assumption in:
+
+- `CC-MAPPING-0-AUTH-001-EVENTUAL-MATERIALIZATION-ADMISSION-2026-09-28.md`;
+- `CC-MAPPING-0-AUTH-001-RUNTIME-IMPLEMENTATION-ADMISSION-2026-09-27.md`;
+- `CC-MAPPING-0-AUTH-001-REGISTRATION-ENVELOPE-WRITER-BOUNDARY-2026-09-27.md`.
+
+The active code already uses W02 Better Auth as the Neon Identity/Credential authority and W01 Payload Users as a profile projection. The registration transport is therefore constrained as follows:
+
+- W01 makes exactly one service-binding RPC to `POST /internal/auth/registration/prepare`.
+- That single W02 operation performs Better Auth sign-up, Neon identity confirmation, and—only for an existing pending/unverified identity—password proof via Better Auth sign-in. These are in-process W02 operations, not additional W01-to-W02 RPCs.
+- W02 returns only the immutable identity ID, account state, and a resumed indicator. It never returns a password, credential hash, verification token, or session.
+- If a newly created W02 identity cannot be confirmed inside that same W02 operation, W02 uses its own guarded rollback before returning failure.
+- Once W02 preparation succeeds, W01 commits the Payload profile projection, consent record, and registration envelope in its own transaction. If that W01 transaction fails, W01 removes only its own incomplete profile/envelope state; it does not issue a second W02 RPC or delete the pending W02 identity.
+- A later retry may reuse that pending W02 identity only when email and username match, account state remains `PENDING_VERIFICATION`, email remains unverified, no W01 profile exists, and the in-process Better Auth sign-in returns `EMAIL_NOT_VERIFIED` after validating the supplied password.
+- This preserves `authRegister.resource.rpcMax=1`, `outboundMax=0`, and the existing W01 commit authority. Email delivery remains a separate verification operation after the registration commit.
+
+The earlier D1 scheduled-materializer evidence remains historical evidence for the D1 implementation; it is not asserted as the active Neon runtime path.

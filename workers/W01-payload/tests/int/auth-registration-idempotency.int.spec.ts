@@ -2,76 +2,51 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-describe('AUTH-001 registration idempotency ordering', () => {
-  it('reserves the idempotency key through the selected persistence store before creating a Better Auth identity', () => {
-    const route = readFileSync(
-      resolve(process.cwd(), 'src/app/auth/register/route.ts'),
-      'utf8',
-    )
-    const persistence = readFileSync(
-      resolve(process.cwd(), 'src/auth/registration-persistence.ts'),
-      'utf8',
-    )
+describe('AUTH-001 registration idempotency and single-RPC ordering', () => {
+  const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
+
+  it('reserves the idempotency key before exactly one W02 prepare RPC', () => {
+    const route = read('src/app/auth/register/route.ts')
+    const client = read('src/auth/w02-session-client.ts')
+    const persistence = read('src/auth/registration-persistence.ts')
 
     const reservation = route.indexOf('await persistence.reserveEnvelope({')
-    const betterAuth = route.indexOf("proxyBetterAuth(request, '/sign-up/email'")
+    const prepare = route.indexOf('await prepareRegistrationIdentity(request, {')
     expect(reservation).toBeGreaterThanOrEqual(0)
-    expect(betterAuth).toBeGreaterThanOrEqual(0)
-    expect(reservation).toBeLessThan(betterAuth)
+    expect(prepare).toBeGreaterThan(reservation)
+    expect((route.match(/await prepareRegistrationIdentity\(/g) ?? []).length).toBe(1)
+    expect(route).not.toContain('proxyBetterAuth(')
+    expect(route).not.toContain('rollbackRegistrationUser')
+    expect(client).toContain('/internal/auth/registration/prepare')
+    expect(client).toContain('timeoutMs: 25_000')
+    expect(client).toContain("'X-LuckRead-Caller': 'W01'")
     expect(persistence).toContain('INSERT INTO auth_registration_envelopes')
     expect(persistence).toContain('active_key')
-    expect(persistence).toContain('createPostgresRegistrationPersistenceStore')
   })
 
-  it('releases an in-progress reservation on downstream registration failure', () => {
-    const source = readFileSync(
-      resolve(process.cwd(), 'src/app/auth/register/route.ts'),
-      'utf8',
-    )
-
+  it('releases an in-progress reservation on downstream failure and retains W02 pending identity', () => {
+    const source = read('src/app/auth/register/route.ts')
     expect(source).toContain('const releaseReservation = async')
     expect(source).toContain('await releaseReservation()')
     expect(source).toContain("event: 'auth.register.profile_projection_failure'")
+    expect(source).toContain('Keep the W02 pending identity')
     expect(source).toContain("return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')")
   })
 
-  it('confirms that W02 returned a persisted identity before creating the Payload profile', () => {
-    const route = readFileSync(
-      resolve(process.cwd(), 'src/app/auth/register/route.ts'),
-      'utf8',
-    )
-    const persistence = readFileSync(
-      resolve(process.cwd(), 'src/auth/registration-persistence.ts'),
-      'utf8',
-    )
-    const w02Client = readFileSync(
-      resolve(process.cwd(), 'src/auth/w02-session-client.ts'),
-      'utf8',
-    )
-
-    const identityLookup = route.indexOf('confirmRegistrationIdentity(request,')
-    const projectionWrite = route.indexOf('await payload.create({')
-    expect(identityLookup).toBeGreaterThanOrEqual(0)
-    expect(projectionWrite).toBeGreaterThanOrEqual(0)
-    expect(identityLookup).toBeLessThan(projectionWrite)
-    expect(route).toContain('identityConfirmation.identityById')
-    expect(route).toContain('identityConfirmation.identityByEmailId')
-    expect(route).toContain("event: 'auth.register.identity_not_persisted'")
-    expect(route).toContain("return errorResponse(422, 'VALIDATION_FAILED', 'Registration could not be completed')")
-    expect(w02Client).toContain('/internal/auth/registration/identity-confirmation')
-    expect(w02Client).toContain("'X-LuckRead-Caller': 'W01'")
-    expect(w02Client).toContain('confirmRegistrationIdentity(')
-    expect(persistence).not.toContain('findIdentityById')
-    expect(persistence).not.toContain('findIdentityByEmail')
-    expect(persistence).not.toContain('FROM "user"')
+  it('rejects an already projected identity before attempting another Payload profile', () => {
+    const route = read('src/app/auth/register/route.ts')
+    const identityProbe = route.indexOf('const existingIdentityProfile = await payload.find({')
+    const profileCreate = route.indexOf('await payload.create({')
+    const completion = route.indexOf('await persistence.completeRegistration(')
+    expect(identityProbe).toBeGreaterThanOrEqual(0)
+    expect(profileCreate).toBeGreaterThan(identityProbe)
+    expect(completion).toBeGreaterThan(profileCreate)
+    expect(route).toContain('where: { identityId: { equals: userId } }')
+    expect(route).toContain("'EMAIL_ALREADY_REGISTERED'")
   })
 
   it('validates email, username and password policy at the registration API boundary', () => {
-    const source = readFileSync(
-      resolve(process.cwd(), 'src/app/auth/register/route.ts'),
-      'utf8',
-    )
-
+    const source = read('src/app/auth/register/route.ts')
     expect(source).toContain("'EMAIL_INVALID'")
     expect(source).toContain("'USERNAME_INVALID'")
     expect(source).toContain("'PASSWORD_LENGTH_INVALID'")
@@ -81,44 +56,22 @@ describe('AUTH-001 registration idempotency ordering', () => {
     expect(source).toContain('credentialLength < 15 || credentialLength > 128')
   })
 
-  it('preserves origin rejection semantics and logs a correlation identifier', () => {
-    const source = readFileSync(
-      resolve(process.cwd(), 'src/app/auth/register/route.ts'),
-      'utf8',
-    )
-
-    expect(source).toContain("authResponse.status === 403 || upstreamCode === 'INVALID_ORIGIN'")
-    expect(source).toContain("errorResponse(403, 'INVALID_ORIGIN'")
-    expect(source).toContain("cfRay: request.headers.get('cf-ray') ?? null")
-  })
-  it('categorizes upstream registration failures and commit conflicts without logging raw payloads', () => {
-    const source = readFileSync(
-      resolve(process.cwd(), 'src/app/auth/register/route.ts'),
-      'utf8',
-    )
-
-    expect(source).toContain('const betterAuthFailureDiagnostic = (value: unknown)')
-    expect(source).toContain('const diagnostic = betterAuthFailureDiagnostic(authPayload)')
-    expect(source).toContain('failureCategory: diagnostic.failureCategory')
-    expect(source).toContain("'PASSWORD_POLICY'")
-    expect(source).toContain("'IDENTITY_CONFLICT'")
-    expect(source).toContain("'ORIGIN_OR_CSRF_REJECTION'")
-
-    const rejection = source.indexOf("event: 'auth.register.upstream_rejection'")
-    const rejectionBlockEnd = source.indexOf('}))', rejection)
-    expect(rejection).toBeGreaterThanOrEqual(0)
-    const rejectionBlock = source.slice(rejection, rejectionBlockEnd)
-    expect(rejectionBlock).not.toContain('authPayload')
-    expect(rejectionBlock).not.toContain('upstreamError.message')
-
-    const commitConflict = source.indexOf("event: 'auth.register.commit_conflict'")
-    const commitConflictBlockEnd = source.indexOf('}))', commitConflict)
-    expect(commitConflict).toBeGreaterThanOrEqual(0)
-    const commitConflictBlock = source.slice(commitConflict, commitConflictBlockEnd)
-    expect(source).toContain("'IDEMPOTENCY_CONFLICT'")
-    expect(source).toContain("'CONSENT_CONSTRAINT'")
-    expect(commitConflictBlock).toContain('failureCategory,')
-    expect(commitConflictBlock).not.toContain('message,')
+  it('preserves origin rejection and emits only sanitized correlation diagnostics', () => {
+    const route = read('src/app/auth/register/route.ts')
+    const prepare = read('src/auth/w02-session-client.ts')
+    expect(route).toContain('error.status === 403')
+    expect(route).toContain("errorResponse(403, 'INVALID_ORIGIN'")
+    expect(route).toContain("cfRay: request.headers.get('cf-ray') ?? null")
+    expect(prepare).toContain('errorCode(payload)')
+    expect(route).not.toContain('upstreamError.message')
+    expect(route).not.toContain('authPayload')
   })
 
+  it('keeps consent and registration-envelope writes in the W01 Neon transaction', () => {
+    const persistence = read('src/auth/registration-persistence.ts')
+    expect(persistence).toContain('await inTransaction(client')
+    expect(persistence).toContain('INSERT INTO consents')
+    expect(persistence).toContain("SET state = 'COMPLETED'")
+    expect(persistence).toContain('COMMIT')
+  })
 })
