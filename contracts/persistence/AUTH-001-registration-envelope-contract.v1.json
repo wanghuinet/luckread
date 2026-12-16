@@ -4,7 +4,7 @@
   "title": "AUTH-001 Registration Envelope",
   "version": "1.0.0",
   "status": "CONTRACTED_PARTIAL",
-  "sourceOfTruth": "docs/change-control/CC-MAPPING-0-AUTH-001-REGISTRATION-ENVELOPE-WRITER-BOUNDARY-2026-09-27.md",
+  "sourceOfTruth": "docs/change-control/CC-MAPPING-0-AUTH-001-REGISTRATION-TRANSPORT-AND-ATOMICITY-2026-09-27.md",
   "canonicalIdempotencySource": "docs/305-CONCURRENCY-ETAG-CONDITIONAL-REQUEST-AND-IDEMPOTENCY-CONTRACT-v1.0.md",
   "canonicalRegistrationResponseSource": "contracts/openapi/v1/openapi.yaml#/paths/~1auth~1register/post/responses/201/content/application~1json/schema",
   "scope": "registration-local internal record at W01",
