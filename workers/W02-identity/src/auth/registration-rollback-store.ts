@@ -17,11 +17,13 @@ export type RegistrationIdentity = {
   id: string
   email: string
   username: string | null
+  accountState: string
+  emailVerified: boolean
 }
 
 export type RegistrationIdentityConfirmation = {
   identityById: RegistrationIdentity | null
-  identityByEmailId: string | null
+  identityByEmail: RegistrationIdentity | null
 }
 
 export type RegistrationRollbackErrorCode = 'INVALID_INPUT' | 'PRECONDITION_FAILED'
