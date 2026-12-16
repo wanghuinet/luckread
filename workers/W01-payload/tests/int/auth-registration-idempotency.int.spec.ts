@@ -56,6 +56,8 @@ describe('AUTH-001 registration idempotency ordering', () => {
     expect(identityLookup).toBeLessThan(projectionWrite)
     expect(route).toContain('identityConfirmation.identityById')
     expect(route).toContain('identityConfirmation.identityByEmail')
+    expect(route).toContain('identityByEmail.accountState === ACCOUNT_STATE')
+    expect(route).toContain("event: 'auth.register.pending_identity_resumed'")
     expect(route).toContain("identityByEmail.accountState === ACCOUNT_STATE")
     expect(route).toContain("event: 'auth.register.pending_identity_resumed'")
     expect(route).toContain("event: 'auth.register.identity_not_persisted'")
