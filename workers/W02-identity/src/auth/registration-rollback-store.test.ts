@@ -117,6 +117,7 @@ describe('W02 registration rollback store', () => {
       .resolves.toEqual({ rolledBack: true })
     expect(calls.map((call) => call.sql.trim().split(/\s+/)[0])).toEqual([
       'BEGIN',
+      'SET',
       'SELECT',
       'SELECT',
       'DELETE',
