@@ -10,10 +10,13 @@ type FakePgOptions = {
 }
 
 function fakePool(options: FakePgOptions = {}) {
-  const calls: Array<{ sql: string; values: unknown[] }> = []
+  const calls: Array<{ sql: string; values: unknown[]; queryTimeout?: number }> = []
   const client = {
-    async query<T>(sql: string, values: unknown[] = []) {
-      calls.push({ sql, values })
+    async query<T>(query: string | { text: string; values?: unknown[]; query_timeout?: number }, fallbackValues: unknown[] = []) {
+      const sql = typeof query === 'string' ? query : query.text
+      const values = typeof query === 'string' ? fallbackValues : query.values ?? []
+      const queryTimeout = typeof query === 'string' ? undefined : query.query_timeout
+      calls.push({ sql, values, ...(queryTimeout === undefined ? {} : { queryTimeout }) })
       if (sql.includes('FROM "user"') && sql.includes('OR email = $2')) {
         const rows = options.user && (
           options.user.id === values[0] || options.user.email === values[1]
@@ -38,8 +41,8 @@ function fakePool(options: FakePgOptions = {}) {
     release() {},
   }
   const pool = {
-    async query<T>(sql: string, values: unknown[] = []) {
-      return client.query<T>(sql, values)
+    async query<T>(query: string | { text: string; values?: unknown[]; query_timeout?: number }, values: unknown[] = []) {
+      return client.query<T>(query, values)
     },
     async connect() { return client },
   } as unknown as Pool
@@ -75,6 +78,7 @@ describe('W02 registration rollback store', () => {
     expect(calls).toEqual([{
       sql: 'SELECT id, email, username FROM "user" WHERE id = $1 OR email = $2',
       values: [user.id, 'pending@example.test'],
+      queryTimeout: 5_000,
     }])
   })
 
