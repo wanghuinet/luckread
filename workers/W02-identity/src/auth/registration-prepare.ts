@@ -160,6 +160,14 @@ export async function prepareRegistrationIdentity(input: {
   }
 
   const existing = confirmation.identityByEmail
+  if (!byId && !existing) {
+    try {
+      await input.store.rollback({ userId: proposedUserId, email, username })
+    } catch {
+      // A missing or mismatched row remains fail-closed; never broaden rollback.
+    }
+    throw new RegistrationPrepareError('SERVICE_UNAVAILABLE', 'registration identity confirmation unavailable')
+  }
   if (
     !existing ||
     existing.id === proposedUserId ||
