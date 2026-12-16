@@ -410,7 +410,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   let payload: Awaited<ReturnType<typeof getPayload>> | null = null
   let profileProjectionId: string | number | null = null
 
-  let identityPreparation
+  let identityPreparation: Awaited<ReturnType<typeof prepareRegistrationIdentity>>
   try {
     identityPreparation = await prepareRegistrationIdentity(request, {
       email: normalized.identity,
