@@ -6,7 +6,7 @@ import priv004DevPolicy from '../../../../../../artifacts/mapping-0/priv004-appr
 import priv004ProdPolicy from '../../../../../../artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json'
 import { enforceAuthRateLimit, TrafficLimitError, rateLimitResponse } from '../../../auth/traffic-limit.js'
 import { getW01RegistrationPersistenceStore } from '../../../auth/registration-persistence.js'
-import { confirmRegistrationIdentity, proxyBetterAuth, rollbackRegistrationUser } from '../../../auth/w02-session-client.js'
+import { prepareRegistrationIdentity, W02AuthClientError } from '../../../auth/w02-session-client.js'
 import type { User as PayloadUser } from '../../../payload-types'
 import { countPasswordCodePoints } from '../../../auth/password-policy.js'
 
@@ -410,153 +410,38 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   let payload: Awaited<ReturnType<typeof getPayload>> | null = null
   let profileProjectionId: string | number | null = null
 
-  let identityConfirmation: Awaited<ReturnType<typeof confirmRegistrationIdentity>>
+  let identityPreparation
   try {
-    identityConfirmation = await confirmRegistrationIdentity(request, {
-      userId,
+    identityPreparation = await prepareRegistrationIdentity(request, {
       email: normalized.identity,
+      username: normalized.username,
+      password: normalized.credential,
     })
   } catch (error) {
-    // A bounded retry handles a transient service-binding or pool-acquisition
-    // interruption without creating a second identity.
-    try {
-      identityConfirmation = await confirmRegistrationIdentity(request, {
-        userId,
-        email: normalized.identity,
-      })
-    } catch (retryError) {
-      let rollbackSucceeded = false
-      try {
-        await rollbackRegistrationUser(request, {
-          userId,
-          email: normalized.identity,
-          username: normalized.username,
-        })
-        rollbackSucceeded = true
-      } catch (rollbackError) {
-        console.error(JSON.stringify({
-          event: 'auth.register.identity_confirmation_rollback_failure',
-          diagnosticCode: 'AUTH001_IDENTITY_CONFIRMATION_ROLLBACK_FAILURE',
-          cfRay: request.headers.get('cf-ray') ?? null,
-          errorName: rollbackError instanceof Error ? rollbackError.name : typeof rollbackError,
-        }))
-      }
-      await releaseReservation()
-      console.error(JSON.stringify({
-        event: 'auth.register.identity_confirmation_failure',
-        diagnosticCode: 'AUTH001_IDENTITY_CONFIRMATION_FAILURE',
-        cfRay: request.headers.get('cf-ray') ?? null,
-        rollbackSucceeded,
-        errorName: retryError instanceof Error ? retryError.name : typeof error,
-      }))
-      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
+    await releaseReservation()
+    console.error(JSON.stringify({
+      event: 'auth.register.identity_preparation_failure',
+      diagnosticCode: 'AUTH001_IDENTITY_PREPARATION_FAILURE',
+      cfRay: request.headers.get('cf-ray') ?? null,
+      errorName: error instanceof Error ? error.name : typeof error,
+    }))
+    if (error instanceof W02AuthClientError && error.status === 409) {
+      return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
     }
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
   }
 
-  const identityById = identityConfirmation.identityById
-  const identityByEmail = identityConfirmation.identityByEmail
-  const identityByIdMatches =
-    identityById !== null &&
-    identityById.email.trim().toLowerCase() === normalized.identity &&
-    String(identityById.username ?? '').trim() === normalized.username
-
-  if (!identityByIdMatches && identityByEmail && identityByEmail.id !== userId) {
-    const recoverablePendingIdentity =
-      identityByEmail.email.trim().toLowerCase() === normalized.identity &&
-      String(identityByEmail.username ?? '').trim() === normalized.username &&
-      identityByEmail.accountState === ACCOUNT_STATE &&
-      identityByEmail.emailVerified === false
-
-    if (!recoverablePendingIdentity) {
-      await releaseReservation()
-      return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
-    }
-
-    // Only recover an orphan: a completed registration always has a Payload
-    // profile. A normal pending account with a profile is never rolled back.
-    try {
-      payload = await getPayload({ config })
-      const existingProfile = await payload.find({
-        collection: 'users',
-        where: { identityId: { equals: identityByEmail.id } },
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
-        req: request,
-      })
-      if (existingProfile.docs.length > 0) {
-        await releaseReservation()
-        return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
-      }
-    } catch (error) {
-      await releaseReservation()
-      console.error(JSON.stringify({
-        event: 'auth.register.orphan_profile_probe_failure',
-        diagnosticCode: 'AUTH001_ORPHAN_PROFILE_PROBE_FAILURE',
-        cfRay: request.headers.get('cf-ray') ?? null,
-        errorName: error instanceof Error ? error.name : typeof error,
-      }))
-      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
-    }
-
-    // Verify the existing password before touching the pending identity.
-    // Better Auth returns EMAIL_NOT_VERIFIED only after validating the password;
-    // this path does not accept a successful sign-in or create a session.
-    let credentialResponse: Response
-    let credentialPayload: unknown = null
-    try {
-      credentialResponse = await proxyBetterAuth(request, '/sign-in/email', {
-        body: { email: normalized.identity, password: normalized.credential },
-      })
-      try { credentialPayload = await credentialResponse.json() } catch {}
-    } catch (error) {
-      await releaseReservation()
-      console.error(JSON.stringify({
-        event: 'auth.register.orphan_credential_check_failure',
-        diagnosticCode: 'AUTH001_ORPHAN_CREDENTIAL_CHECK_FAILURE',
-        cfRay: request.headers.get('cf-ray') ?? null,
-        errorName: error instanceof Error ? error.name : typeof error,
-      }))
-      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
-    }
-
-    const credentialError = isRecord(credentialPayload) && isRecord(credentialPayload.error)
-      ? credentialPayload.error
-      : isRecord(credentialPayload) ? credentialPayload : {}
-    const credentialErrorCode = typeof credentialError.code === 'string' ? credentialError.code : ''
-    if (credentialResponse.status !== 403 || credentialErrorCode !== 'EMAIL_NOT_VERIFIED') {
-      await releaseReservation()
-      return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
-    }
-
-    // The email and password have been verified against this exact pending
-    // Better Auth identity. Keep its original immutable ID and finish the W01
-    // profile/consent projection instead of deleting or recreating credentials.
-    userId = identityByEmail.id
-    identityConfirmation = {
-      identityById: identityByEmail,
-      identityByEmail,
-    }
+  const userId = identityPreparation.userId
+  if (identityPreparation.accountState !== ACCOUNT_STATE) {
+    await releaseReservation()
+    return errorResponse(409, 'REGISTRATION_UNAVAILABLE', 'Registration could not be completed')
+  }
+  if (identityPreparation.resumed) {
     console.info(JSON.stringify({
       event: 'auth.register.pending_identity_resumed',
       diagnosticCode: 'AUTH001_PENDING_IDENTITY_RESUMED',
       cfRay: request.headers.get('cf-ray') ?? null,
     }))
-  }
-
-  const persistedIdentity = identityConfirmation.identityById
-  if (
-    !persistedIdentity ||
-    persistedIdentity.email.trim().toLowerCase() !== normalized.identity ||
-    String(persistedIdentity.username ?? '').trim() !== normalized.username
-  ) {
-    await releaseReservation()
-    console.warn(JSON.stringify({
-      event: 'auth.register.identity_not_persisted',
-      diagnosticCode: 'AUTH001_IDENTITY_NOT_PERSISTED',
-      cfRay: request.headers.get('cf-ray') ?? null,
-    }))
-    return errorResponse(422, 'VALIDATION_FAILED', 'Registration could not be completed')
   }
 
   // The Payload profile is a projection of the W02 identity. Any failure
