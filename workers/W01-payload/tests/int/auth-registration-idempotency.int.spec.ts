@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-describe('AUTH-001 registration idempotency and bounded W02 compensation', () => {
+describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
   const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
 
-  it('reserves the idempotency key before exactly one W02 prepare RPC and uses a separate failure-only rollback operation', () => {
+  it('reserves the idempotency key before exactly one W02 prepare RPC', () => {
     const route = read('src/app/auth/register/route.ts')
     const client = read('src/auth/w02-session-client.ts')
     const persistence = read('src/auth/registration-persistence.ts')
@@ -24,16 +24,17 @@ describe('AUTH-001 registration idempotency and bounded W02 compensation', () =>
     expect(persistence).toContain('active_key')
   })
 
-  it('releases the reservation and compensates only a newly created W02 identity after W01 profile cleanup succeeds', () => {
+  it('cleans only the W01 profile projection and never issues a second W02 RPC on failure', () => {
     const source = read('src/app/auth/register/route.ts')
     const client = read('src/auth/w02-session-client.ts')
     expect(source).toContain('const releaseReservation = async')
     expect(source).toContain('await releaseReservation()')
     expect(source).toContain("event: 'auth.register.profile_projection_failure'")
-    expect(source).toContain('if (profileRollbackSucceeded && !identityPreparation.resumed)')
-    expect(source).toContain('await rollbackNewIdentity()')
-    expect(source).toContain("event: 'auth.register.identity_rollback_failure'")
-    expect(client).toContain('/internal/auth/registration/rollback')
+    expect(source).toContain('await rollbackPayloadProfile()')
+    expect(source).not.toContain('rollbackRegistrationIdentity')
+    expect(source).not.toContain('rollbackNewIdentity')
+    expect(client).toContain('/internal/auth/registration/prepare')
+    expect(client).not.toContain('/internal/auth/registration/rollback')
     expect(source).toContain("return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')")
   })
 
