@@ -1,13 +1,13 @@
 import type { AuthStrategy } from 'payload'
 
-import { getBetterAuthPrincipal, W02AuthClientError } from '@/auth/w02-session-client'
+import { getBetterAuthPrincipal, W02AuthClientError, type BetterAuthPrincipal } from '@/auth/w02-session-client'
 
 // W02 owns Better Auth sessions and account authority. Payload only maps the
 // verified W02 principal to its local profile projection.
 export const betterAuthPayloadStrategy: AuthStrategy = {
   name: 'luckread-better-auth',
   authenticate: async ({ payload, headers }) => {
-    let principal
+    let principal: BetterAuthPrincipal
     try {
       principal = await getBetterAuthPrincipal(new Request('https://luckread-w01.internal/payload-auth', {
         method: 'GET',
