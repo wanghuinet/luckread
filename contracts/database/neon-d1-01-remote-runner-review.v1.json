@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "170a5663098cf3bbe218ed8782c419038906c84d"
+        "gitBlobSha1": "ddb879f25a3308d4ed5eb10798b1583c92766c6e"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -103,7 +103,7 @@
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
-        "gitBlobSha1": "847195b786667d52fdb1eccc945db1aacdb60c73"
+        "gitBlobSha1": "ad777c09211162c6fe7d6695c8c24265387e4df2"
       },
       {
         "path": "workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts",
@@ -119,23 +119,23 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "153ff9b8085dcaea74c21e037ad0b711f2c839f3"
+        "gitBlobSha1": "a7204f22617ef8bc33dfb3963803944fe7838a5f"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
-        "gitBlobSha1": "5d1bbb8a8d41f9391f337a9e71d4f548b4a06c11"
+        "gitBlobSha1": "abcaca674415a7d06ab7c2190ac7b507bf1ee1f8"
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "30913059d04d6e13146970209921cc7ccf024120"
+        "gitBlobSha1": "a42542a6bf0886896f70682a3d3cbd94d2e08726"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
-        "gitBlobSha1": "a89c18e900137d36f146e1ad0df56d85279c0c27"
+        "gitBlobSha1": "7724a43ff912499c7a43154b838817a3de2765cc"
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
-        "gitBlobSha1": "b696cce0f890b017b3f28862154bfd4a41d3f2c7"
+        "gitBlobSha1": "ccf772306a6529d1e832996e48ed578497a1e27d"
       },
       {
         "path": "workers/W08-creator/README-neon-postgres-schema.md",
@@ -155,11 +155,23 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.ts",
-        "gitBlobSha1": "9ddf1b55c4b8abfd0d7589fe45e88522780313bd"
+        "gitBlobSha1": "0609373f4a9ce54ef20142b7aa23de4a949dff97"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
-        "gitBlobSha1": "cba1a6293d8f2cb9059a3902549d1b589b64ec7a"
+        "gitBlobSha1": "5862eb1c15af0bb177f37e6cdbe24583d5ef80d5"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-prepare.ts",
+        "gitBlobSha1": "efe9509208a5218e93db9b9621d040a5d6947a49"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
+        "gitBlobSha1": "97c7d961422e30fb93c7ba70d7a1dea15e486b52"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
+        "gitBlobSha1": "f1e0d33b86fb8091c59d3cf0416eb537f1c38df4"
       }
     ],
     "controlsChecked": [
@@ -176,7 +188,8 @@
       "no Cloudflare D1 mutation, business data import, or production cutover",
       "the shared ledger contract remains globally remoteApplyReady=false; D1-01 and D1-02 are independently reviewed and eligible, while D1-03 through D1-05 remain NOT_IMPLEMENTED and blocked",
       "D1-02's separate review record, exact target, source blob pins and release state are reconciled; D1-01 remains valid after D1-02 is released.",
-      "AUTH-001 Neon registration recovery: bounded W01-to-W02 calls, transaction-scoped lookup timeout, pending identity credential proof, and no schema or migration changes"
+      "AUTH-001 Neon registration recovery: bounded W01-to-W02 calls, transaction-scoped lookup timeout, pending identity credential proof, and no schema or migration changes",
+      "AUTH-001 Neon single-RPC registration prepare: W02 internal Better Auth sign-up/preflight/password proof, one W01 service-binding call, W01 projection/consent compensation, no D1 or schema changes"
     ],
     "findings": [],
     "limitations": [
@@ -185,7 +198,8 @@
       "Remote Neon DDL has not been executed. Remote apply remains a separate manually dispatched action and must produce fresh postflight evidence.",
       "The remote runner has only been exercised against disposable PostgreSQL 18 in CI; no claim of remote Neon execution success is made.",
       "Review scope includes the appended W07 order-770 renewal receipt migration, restored immutable order-500 artifact, 31-entry manifest and checksums, shared transaction runner, target/TLS/ledger guards, owner-specific postflight verifiers, and the Group Seat pool/slot lock correction.",
-      "The AUTH-001 recovery-only runtime changes in PR #2615 were reviewed for D1-01 schema-only compatibility; no migration artifact, DDL, remote runner, production D1, or Neon schema was changed."
+      "The AUTH-001 recovery-only runtime changes in PR #2615 were reviewed for D1-01 schema-only compatibility; no migration artifact, DDL, remote runner, production D1, or Neon schema was changed.",
+      "PR #2615 adds a single W01-to-W02 registration prepare boundary. Review covers current source hashes and confirms no DDL, schema bootstrap, migration runner, or production database mutation."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
