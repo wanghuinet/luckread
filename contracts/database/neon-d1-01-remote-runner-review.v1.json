@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "5822786ebddba4994b2ea3314b2d554ba30ddad0"
+        "gitBlobSha1": "4400497b5e2c1815087d6f4613982fc7896fd6f7"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -103,7 +103,7 @@
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
-        "gitBlobSha1": "ad777c09211162c6fe7d6695c8c24265387e4df2"
+        "gitBlobSha1": "158ea5eb4c661604e9aa3b3e8fc1f8680ff00c4e"
       },
       {
         "path": "workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts",
@@ -119,7 +119,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "a7c26a157174b6cec019438af3abe18675f74b8c"
+        "gitBlobSha1": "2e305158420fd3df8aa4e8fa50dad9dc16408e24"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -171,7 +171,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
-        "gitBlobSha1": "f1e0d33b86fb8091c59d3cf0416eb537f1c38df4"
+        "gitBlobSha1": "4d473bef1ebbfede82795582115b5773104ebff7"
       }
     ],
     "controlsChecked": [
@@ -190,7 +190,7 @@
       "D1-02's separate review record, exact target, source blob pins and release state are reconciled; D1-01 remains valid after D1-02 is released.",
       "AUTH-001 Neon registration recovery: bounded W01-to-W02 calls, transaction-scoped lookup timeout, pending identity credential proof, and no schema or migration changes",
       "AUTH-001 Neon single-RPC registration prepare: W02 internal Better Auth sign-up/preflight/password proof, one W01 service-binding call, W01 projection/consent compensation, no D1 or schema changes",
-      "AUTH-001 single W01-to-W02 prepare RPC verified: no legacy W01 Better Auth proxy signup or second rollback RPC remains in registration route"
+      "AUTH-001 bounded compensation: one W01-to-W02 prepare RPC on the normal path; a separate rollback RPC is issued only after downstream failure, only for an identity created by the same attempt, and only after W01 profile cleanup succeeds. W02 rollback remains service-binding-only (workers_dev=false) and validates exact identity attributes, pending state, and absence of active sessions."
     ],
     "findings": [],
     "limitations": [
@@ -200,15 +200,16 @@
       "The remote runner has only been exercised against disposable PostgreSQL 18 in CI; no claim of remote Neon execution success is made.",
       "Review scope includes the appended W07 order-770 renewal receipt migration, restored immutable order-500 artifact, 31-entry manifest and checksums, shared transaction runner, target/TLS/ledger guards, owner-specific postflight verifiers, and the Group Seat pool/slot lock correction.",
       "The AUTH-001 recovery-only runtime changes in PR #2615 were reviewed for D1-01 schema-only compatibility; no migration artifact, DDL, remote runner, production D1, or Neon schema was changed.",
-      "PR #2615 adds a single W01-to-W02 registration prepare boundary. Review covers current source hashes and confirms no DDL, schema bootstrap, migration runner, or production database mutation."
+      "PR #2615 adds a single W01-to-W02 registration prepare boundary. Review covers current source hashes and confirms no DDL, schema bootstrap, migration runner, or production database mutation.",
+      "PR #2618 adds synchronous compensation for newly created W02 identities only. Durable retry after a failed rollback call and safe reconciliation of pre-existing orphaned pending identities are not implemented by this change."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
-      "reviewedAt": "2026-12-15",
-      "scope": "Audited the D1-01 production ledger against the ordered manifest after workflow run 49376830653. Confirmed W08 order-600 manifest-entry SHA remained exact while its SQL artifact SHA drifted due to post-application comment edits. Restored the artifact, template, and generator output to the exact historical bytes recorded in Neon; pinned all 14 already-applied artifact hashes; verified order-600 artifact SHA 6c953b02765a2e15ebe5c8d424f310d4794ed33ef1250609729f8a86e31125ac. No production SQL or data was changed.",
+      "reviewedAt": "2026-12-16",
+      "scope": "Re-reviewed the AUTH-001 W01 registration compensation change in PR #2618 for D1-01 schema-only compatibility. Verified that only runtime route/client and test sources changed; no migration artifact, DDL, manifest entry, Neon schema, remote runner, production D1 or business data was changed. Updated the pinned source hashes for the four reviewed registration files. Confirmed W02 rollback is reachable through the W01 service binding only (workers_dev=false), checks W01 caller/version headers, and delegates to guarded exact-identity rollback that requires PENDING_VERIFICATION and no active session. W01 invokes rollback only for a newly created identity and only after successful Payload profile cleanup.",
       "result": "NO_BLOCKING_FINDINGS",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "GPT-6 source audit only; no formal human GitHub approval or independent third-party review. CI must pass on this exact PR head. Production Neon DDL remains unexecuted."
+      "limitations": "GPT-6 source audit only; no formal human GitHub approval or independent third-party review. This is synchronous compensation only; no durable retry queue or historical orphan reconciliation. CI must pass on the exact PR head. Production Neon DDL remains unexecuted."
     }
   },
   "verificationEvidence": {
