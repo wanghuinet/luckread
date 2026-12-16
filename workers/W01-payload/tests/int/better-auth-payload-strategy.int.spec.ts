@@ -104,7 +104,7 @@ describe('Payload Better Auth strategy', () => {
     const payload = { find: vi.fn().mockRejectedValue(new Error('database failure')) }
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    const result = await authenticate({ payload } as never, { headers: new Headers() } as never)
+    const result = await authenticate({ payload, headers: new Headers() } as never)
 
     expect(result).toEqual({ user: null })
     expect(log).toHaveBeenCalledWith(expect.stringContaining('W01_PROFILE_LOOKUP_FAILED'))
