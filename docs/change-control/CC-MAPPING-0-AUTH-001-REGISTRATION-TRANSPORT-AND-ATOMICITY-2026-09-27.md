@@ -120,8 +120,8 @@ Select option 2 above: AUTH-001 registration uses a narrowly scoped eventual-con
 
 ### Recovery state machine
 
-1. W02 creates the authoritative identity and credential in Neon with account state `PENDING_VERIFICATION`; email verification remains mandatory.
-2. W01 confirms the W02 identity, then commits the Payload profile projection, consent record, and registration envelope in its own transaction.
+1. The single W01-to-W02 prepare RPC invokes Better Auth inside W02 to create or locate the authoritative Neon identity and credential in `PENDING_VERIFICATION`; email verification remains mandatory.
+2. W02 confirms the identity before returning its immutable ID; W01 then commits the Payload profile projection, consent record, and registration envelope in its own transaction.
 3. If a prior attempt created a W02 identity but failed before the W01 profile/envelope completed, a retry may resume only when all of these conditions hold:
    - W02 confirms the same normalized email and requested username;
    - the identity remains `PENDING_VERIFICATION` and `email_verified=false`;
@@ -133,8 +133,8 @@ Select option 2 above: AUTH-001 registration uses a narrowly scoped eventual-con
 
 ### Bounded transport and query behavior
 
-- The single W01 → W02 registration prepare RPC has a 10-second caller-side timeout.
-- W02 identity lookup and guarded rollback connection acquisition are bounded; identity confirmation uses a transaction-scoped PostgreSQL `statement_timeout` of 5 seconds.
+- The single W01 → W02 registration prepare RPC has a 20-second caller-side timeout.
+- W02 connection acquisition is bounded to 5 seconds; identity confirmation and guarded rollback use transaction-scoped PostgreSQL `statement_timeout` of 5 seconds; Better Auth SQL uses a 10-second PostgreSQL statement timeout.
 - The recovery path logs only event names, diagnostic codes, Cloudflare Ray ID, and safe error types. It never logs email, username, password, token, session cookie, or database credentials.
 
 ### Admission boundary
