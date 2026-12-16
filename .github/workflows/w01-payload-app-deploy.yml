@@ -116,7 +116,7 @@ jobs:
           const owners = domain?.completedSchemaOwners || []
           const expectedOwners = ['W01-Payload', 'W02-Better-Auth-and-custom-identity', 'W07-D1-01-subscriptions', 'W08-Creator']
           if (domain?.databaseName !== 'luckread' || domain?.remoteSchemaApplied !== true ||
-              domain?.status !== 'D1_01_SCHEMA_ONLY_REMOTE_APPLIED_ALL_OWNER_POSTFLIGHT_PASSED') {
+              domain?.status !== 'D1_01_SCHEMA_ONLY_REMOTE_APPLIED_ALL_OWNER_POSTFLIGHT_PASSED_RUNTIME_CUTOVER_PENDING') {
             throw new Error('W01 deployment requires the already applied Neon D1-01 shared schema')
           }
           for (const owner of expectedOwners) if (!owners.includes(owner)) {
