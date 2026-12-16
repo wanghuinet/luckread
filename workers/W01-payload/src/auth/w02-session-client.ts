@@ -113,68 +113,6 @@ export async function proxyBetterAuth(
   return new Response(await response.arrayBuffer(), { status: response.status, headers })
 }
 
-type RegistrationIdentity = {
-  id: string
-  email: string
-  username: string | null
-  accountState: string
-  emailVerified: boolean
-}
-
-export type RegistrationIdentityConfirmation = {
-  identityById: RegistrationIdentity | null
-  identityByEmail: RegistrationIdentity | null
-}
-
-/**
- * Confirm a newly registered identity through W02's own authority store.
- * W01 must never read Better Auth's user table through its Payload database.
- */
-export async function confirmRegistrationIdentity(
-  request: Request,
-  body: { userId: string; email: string },
-): Promise<RegistrationIdentityConfirmation> {
-  const response = await callW02('/internal/auth/registration/identity-confirmation', {
-    request,
-    body,
-    headers: {
-      'X-LuckRead-Caller': 'W01',
-      'X-LuckRead-Transport-Version': '1.0',
-    },
-    timeoutMs: 10_000,
-  })
-
-  let payload: unknown = null
-  try { payload = await response.json() } catch {}
-  if (!response.ok || !payload || typeof payload !== 'object') {
-    throw new W02AuthClientError(response.status || 503, 'registration identity confirmation failed', errorCode(payload) ?? undefined)
-  }
-
-  const value = payload as {
-    identityById?: unknown
-    identityByEmail?: unknown
-  }
-  const isIdentity = (identity: unknown): identity is RegistrationIdentity | null =>
-    identity === null || (
-      !!identity &&
-      typeof identity === 'object' &&
-      typeof (identity as { id?: unknown }).id === 'string' &&
-      typeof (identity as { email?: unknown }).email === 'string' &&
-      ((identity as { username?: unknown }).username === null ||
-        typeof (identity as { username?: unknown }).username === 'string') &&
-      typeof (identity as { accountState?: unknown }).accountState === 'string' &&
-      typeof (identity as { emailVerified?: unknown }).emailVerified === 'boolean'
-    )
-  if (!isIdentity(value.identityById) || !isIdentity(value.identityByEmail)) {
-    throw new W02AuthClientError(503, 'registration identity confirmation response invalid')
-  }
-
-  return {
-    identityById: value.identityById,
-    identityByEmail: value.identityByEmail,
-  }
-}
-
 export type BetterAuthPrincipal = {
   active: boolean
   userId: string
@@ -413,18 +351,3 @@ export async function revokeSessionById(request: Request, sessionId: string): Pr
   }
 }
 
-export async function rollbackRegistrationUser(
-  request: Request,
-  body: { userId: string; email: string; username: string },
-): Promise<void> {
-  const response = await callW02('/internal/auth/registration/rollback', {
-    request,
-    body,
-    headers: {
-      'X-LuckRead-Caller': 'W01',
-      'X-LuckRead-Transport-Version': '1.0',
-    },
-    timeoutMs: 10_000,
-  })
-  if (!response.ok) throw new W02AuthClientError(response.status, 'registration rollback failed')
-}
