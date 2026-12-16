@@ -407,6 +407,9 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration identity is unavailable')
   }
 
+  let payload: Awaited<ReturnType<typeof getPayload>> | null = null
+  let profileProjectionId: string | number | null = null
+
   let identityConfirmation: Awaited<ReturnType<typeof confirmRegistrationIdentity>>
   try {
     identityConfirmation = await confirmRegistrationIdentity(request, {
@@ -618,9 +621,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     }))
     return errorResponse(422, 'VALIDATION_FAILED', 'Registration could not be completed')
   }
-
-  let payload: Awaited<ReturnType<typeof getPayload>> | null = null
-  let profileProjectionId: string | number | null = null
 
   // The Payload profile is a projection of the W02 identity. Any failure
   // after this insert must remove this projection as well as the W02 identity.
