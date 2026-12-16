@@ -445,7 +445,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   }
 
   // The Payload profile is a projection of the W02 identity. Any failure
-  // after this insert must remove this projection as well as the W02 identity.
+  // after this insert removes only the W01 projection; W02 keeps a pending
+  // identity that a credential-proven retry can safely reuse.
   const rollbackPayloadProfile = async (): Promise<void> => {
     const payloadClient = payload ?? await getPayload({ config })
     let targetId = profileProjectionId
@@ -512,19 +513,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
       }))
     }
-    try {
-      await rollbackRegistrationUser(request, {
-        userId,
-        email: normalized.identity,
-        username: normalized.username,
-      })
-    } catch (rollbackError) {
-      console.error(JSON.stringify({
-        event: 'auth.register.rollback_failure',
-        diagnosticCode: 'AUTH001_ROLLBACK_FAILURE',
-        errorName: rollbackError instanceof Error ? rollbackError.name : typeof rollbackError,
-      }))
-    }
+    // W02 keeps the pending identity as the retry/reconciliation source. The
+    // registration budget permits one W01→W02 RPC; do not issue a second rollback RPC here.
     await releaseReservation()
     const rawProjectionErrorMessage = error instanceof Error ? error.message : 'non-error throwable'
     const safeProjectionErrorMessage = rawProjectionErrorMessage
