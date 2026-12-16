@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-describe('AUTH-001 registration idempotency and single-RPC ordering', () => {
+describe('AUTH-001 registration idempotency and bounded W02 compensation', () => {
   const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
 
-  it('reserves the idempotency key before exactly one W02 prepare RPC', () => {
+  it('reserves the idempotency key before exactly one W02 prepare RPC and uses a separate failure-only rollback operation', () => {
     const route = read('src/app/auth/register/route.ts')
     const client = read('src/auth/w02-session-client.ts')
     const persistence = read('src/auth/registration-persistence.ts')
@@ -24,12 +24,16 @@ describe('AUTH-001 registration idempotency and single-RPC ordering', () => {
     expect(persistence).toContain('active_key')
   })
 
-  it('releases an in-progress reservation on downstream failure and retains W02 pending identity', () => {
+  it('releases the reservation and compensates only a newly created W02 identity after W01 profile cleanup succeeds', () => {
     const source = read('src/app/auth/register/route.ts')
+    const client = read('src/auth/w02-session-client.ts')
     expect(source).toContain('const releaseReservation = async')
     expect(source).toContain('await releaseReservation()')
     expect(source).toContain("event: 'auth.register.profile_projection_failure'")
-    expect(source).toContain('Keep the W02 pending identity')
+    expect(source).toContain('if (profileRollbackSucceeded && !identityPreparation.resumed)')
+    expect(source).toContain('await rollbackNewIdentity()')
+    expect(source).toContain("event: 'auth.register.identity_rollback_failure'")
+    expect(client).toContain('/internal/auth/registration/rollback')
     expect(source).toContain("return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')")
   })
 
