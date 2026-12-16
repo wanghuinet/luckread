@@ -117,11 +117,11 @@ export function createPostgresRegistrationRollbackStore(pool: Pool): Registratio
   return {
     async confirmIdentity(rawCommand): Promise<RegistrationIdentityConfirmation> {
       const command = normalizeIdentityConfirmation(rawCommand)
-      const result = await pool.query<RegistrationIdentity>(
-        'SELECT id, email, username, account_state AS "accountState" FROM "user" WHERE id = $1 OR email = $2',
-        [command.userId, command.email],
-        { query_timeout: 5_000 },
-      )
+      const result = await pool.query<RegistrationIdentity>({
+        text: 'SELECT id, email, username, account_state AS "accountState" FROM "user" WHERE id = $1 OR email = $2',
+        values: [command.userId, command.email],
+        query_timeout: 5_000,
+      })
       const identityById = result.rows.find((row) => row.id === command.userId) ?? null
       const identityByEmail = result.rows.find((row) => row.email === command.email) ?? null
       return {
