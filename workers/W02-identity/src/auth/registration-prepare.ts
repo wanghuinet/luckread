@@ -66,8 +66,10 @@ function authRequest(
   const headers = new Headers({ 'content-type': 'application/json' })
   const origin = original.headers.get('origin') ?? new URL(original.url).origin
   headers.set('origin', origin)
-  const userAgent = original.headers.get('user-agent')
-  if (userAgent) headers.set('user-agent', userAgent)
+  for (const name of ['user-agent', 'x-forwarded-for', 'cf-connecting-ip', 'cf-ray', 'accept-language', 'referer']) {
+    const value = original.headers.get(name)
+    if (value) headers.set(name, value)
+  }
   if (cookie) headers.set('cookie', cookie)
   return new Request(new URL(`/api/auth/${path}`, original.url), {
     method: 'POST',
