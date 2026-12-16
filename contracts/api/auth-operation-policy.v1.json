@@ -34,7 +34,7 @@
           "ENT-CONSENT",
           "AUTH-001_REGISTRATION_ENVELOPE"
         ],
-        "completion": "AFTER_W01_TRANSACTION_COMMIT",
+        "completion": "AFTER_W01_PROFILE_AND_CONSENT_ENVELOPE_COMMIT",
         "identityCredentialMaterialization": "W02_BETTER_AUTH_NEON_PREPARE_BEFORE_W01_COMMIT",
         "materializerAuthority": "W02_BETTER_AUTH_NEON",
         "materializationSource": "AUTH-001_REGISTRATION_REQUEST",
