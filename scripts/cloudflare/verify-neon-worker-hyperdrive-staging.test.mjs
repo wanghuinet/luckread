@@ -13,7 +13,7 @@ import {
 
 test('all six admitted Worker configs target Neon Hyperdrive and have the expected zero-D1 production bindings', async () => {
   const result = await inspectNeonWorkerHyperdriveStaging()
-  assert.equal(result.status, 'SOURCE_CONFIG_STAGED_ONLY')
+  assert.equal(result.status, 'MIXED_STAGED_AND_DEPLOYED_REPAIR_REQUIRED')
   assert.equal(result.stagedWorkerCount, 6)
   assert.equal(result.expectedD1BindingSetsVerified, true)
   assert.deepEqual(result.workers.find((worker) => worker.worker === 'W03')?.d1FallbackBindings, [])
@@ -24,8 +24,10 @@ test('all six admitted Worker configs target Neon Hyperdrive and have the expect
     { binding: 'HYPERDRIVE_MEMBERSHIP_DB', hyperdriveId: 'f30f4ca1127042208ae7108722c1f531' },
   ])
   assert.equal(result.runtimeDriversEnabled, false)
-  assert.equal(result.productionDeployPerformed, false)
-  assert.equal(result.productionCutoverPerformed, false)
+  assert.equal(result.productionDeployPerformed, true)
+  assert.equal(result.productionCutoverPerformed, true)
+  assert.equal(result.productionRepairRequired, true)
+  assert.equal(result.workers.find((worker) => worker.worker === 'W07')?.hyperdriveId, '2e6766188a90450ebd963fda6544a9e7')
   assert.equal(result.businessDataImported, false)
   assert.deepEqual(result.workers.map((worker) => worker.worker), ['W01', 'W02', 'W03', 'W05', 'W07', 'W08'])
 })
