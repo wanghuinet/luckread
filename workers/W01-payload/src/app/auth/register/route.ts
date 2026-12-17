@@ -581,7 +581,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       const existingUsername = await payload.find({
         collection: 'users',
         where: { username: { equals: normalized.username } },
-        limit: 1,
+        limit: 2,
         depth: 0,
         overrideAccess: true,
         req: request,
