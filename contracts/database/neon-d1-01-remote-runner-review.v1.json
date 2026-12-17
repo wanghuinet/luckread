@@ -43,7 +43,7 @@
       },
       {
         "path": ".github/workflows/w01-auth-me-import-verification.yml",
-        "gitBlobSha1": "3e56b8c14bdbb8ac21008009b1ca7b14650a1d73"
+        "gitBlobSha1": "f1455a990e094d3fabbc1e8912bf57bb11c269ee"
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
