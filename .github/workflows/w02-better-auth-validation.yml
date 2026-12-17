@@ -11,6 +11,9 @@ on:
       - 'scripts/verify-better-auth-version.mjs'
       - 'app/package.json'
       - 'workers/W01-payload/package.json'
+      - 'app/lib/auth-flow-api.ts'
+      - 'app/tests/auth-flow-api.test.mjs'
+      - 'app/scripts/verify-api-client-boundary.mjs'
       - '.github/workflows/w02-deploy.yml'
       - '.github/workflows/w02-better-auth-validation.yml'
 
@@ -41,6 +44,19 @@ jobs:
           git diff --exit-code -- package-lock.json
       - name: Verify Better Auth runtime, CLI, utils and imports against the version contract
         run: node scripts/verify-better-auth-version.mjs
+
+      - name: Verify native app API transport boundary
+        working-directory: app
+        run: node scripts/verify-api-client-boundary.mjs
+
+      - name: Set up Bun for native auth API compatibility tests
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Test native auth API contract against LuckRead-owned endpoints
+        working-directory: app
+        run: bun test tests/auth-flow-api.test.mjs
 
       - name: Publish reproducible W02 dependency lockfile candidate
         uses: actions/upload-artifact@v4
