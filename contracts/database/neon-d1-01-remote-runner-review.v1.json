@@ -15,8 +15,8 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-16",
-    "reviewedMainSha": "279549700211df85c0eaf92ceb488122722e2f31",
+    "reviewedAt": "2026-12-17",
+    "reviewedMainSha": "7612711fac33348d9edf1921a4ae51aacdc87acb",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "5d5d82c0dc4257459ba2045834e0efe49adea288"
+        "gitBlobSha1": "ef0a5f326b10c4fdb91c5fb015154db64dd683c8"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -119,7 +119,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "21a290a4196ee9e833fcecb528f9977a4b22205a"
+        "gitBlobSha1": "6b14054b9b5e6902e7f753f5a91bfd7886f7f7e6"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -172,6 +172,14 @@
       {
         "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
         "gitBlobSha1": "5c98b927cbda75627df44fdc5aa599c9c1c88bb8"
+      },
+      {
+        "path": "workers/W01-payload/src/auth/registration-fingerprint.ts",
+        "gitBlobSha1": "0c6f1c73f757f0cc8516502bfca041a245670862"
+      },
+      {
+        "path": "workers/W01-payload/src/auth/registration-fingerprint.test.ts",
+        "gitBlobSha1": "19d7392ed7e6b2e52846e56d5728985e99e69262"
       }
     ],
     "controlsChecked": [
@@ -190,7 +198,10 @@
       "D1-02's separate review record, exact target, source blob pins and release state are reconciled; D1-01 remains valid after D1-02 is released.",
       "AUTH-001 Neon registration recovery: bounded W01-to-W02 calls, transaction-scoped lookup timeout, pending identity credential proof, and no schema or migration changes",
       "AUTH-001 Neon single-RPC registration prepare: W02 internal Better Auth sign-up/preflight/password proof, one W01 service-binding call, W01 projection/consent compensation, no D1 or schema changes",
-      "AUTH-001 single W01-to-W02 prepare RPC preserved. W01 failure cleanup is limited to its own Payload projection and registration reservation; no second W02 rollback RPC is issued. Pending W02 identities remain subject to the existing credential-proven retry contract."
+      "AUTH-001 single W01-to-W02 prepare RPC preserved. W01 failure cleanup is limited to its own Payload projection and registration reservation; no second W02 rollback RPC is issued. Pending W02 identities remain subject to the existing credential-proven retry contract.",
+      "AUTH-001 keyed registration payload fingerprint uses HMAC-SHA-256 with explicit domain separation; legacy SHA-256 is read-only until original 24-hour expiry",
+      "registration fingerprint key is W01-only, fails closed when absent, and is not persisted, logged, or included in repository source",
+      "AUTH-001 fingerprint change does not alter SQL, migration artifacts, database schema, remote runner, D1, or production authorization"
     ],
     "findings": [],
     "limitations": [
@@ -201,15 +212,17 @@
       "Review scope includes the appended W07 order-770 renewal receipt migration, restored immutable order-500 artifact, 31-entry manifest and checksums, shared transaction runner, target/TLS/ledger guards, owner-specific postflight verifiers, and the Group Seat pool/slot lock correction.",
       "The AUTH-001 recovery-only runtime changes in PR #2615 were reviewed for D1-01 schema-only compatibility; no migration artifact, DDL, remote runner, production D1, or Neon schema was changed.",
       "PR #2615 adds a single W01-to-W02 registration prepare boundary. Review covers current source hashes and confirms no DDL, schema bootstrap, migration runner, or production database mutation.",
-      "PR #2618 adds synchronous compensation for newly created W02 identities only. Durable retry after a failed rollback call and safe reconciliation of pre-existing orphaned pending identities are not implemented by this change."
+      "PR #2618 adds synchronous compensation for newly created W02 identities only. Durable retry after a failed rollback call and safe reconciliation of pre-existing orphaned pending identities are not implemented by this change.",
+      "PR #2623 changes only W01 registration fingerprint computation, contract metadata, tests, and secret operations guidance. No Neon schema, SQL migration, D1-01 runner, or production data changes are included.",
+      "The dedicated REGISTRATION_FINGERPRINT_KEY_K1 secret has not been configured and no Worker has been deployed; production rollout remains blocked until an operator provisions a unique secret per environment."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
       "reviewedAt": "2026-12-17",
-      "scope": "Scoped re-review of the Better Auth 1.7.30 dependency admission and LuckRead identity-provider isolation changes. The D1-01 full local PostgreSQL rehearsal workflow installs the exact W02 npm lockfile with npm ci. The D1-01 migration-manifest validator reads the central provider version contract. W02 index and registration-prepare route test now use the LuckRead-owned IdentityProvider facade instead of exposing the raw Better Auth instance; request paths, registration state machine, rollback behavior, W01/W02 service boundary, and data authority remain unchanged. The remote schema runner, target allowlist, TLS/channel binding, advisory locking, SQL transaction ownership, ledger checks, migration artifacts, and production authorization semantics are unchanged. Historical applied migration D1-01-W02-BETTER-AUTH-CORE-1.7.8 remains immutable.",
-      "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCOPED_DEPENDENCY_AND_ADAPTER_CHANGE",
+      "scope": "Scoped exact-source review of AUTH-001 registration fingerprint hardening. W01 now writes versioned HMAC-SHA-256 fingerprints with domain separation; old unprefixed SHA-256 values are accepted only for comparison while their original 24-hour envelope is unexpired. Missing/undersized W01 secret fails closed before Neon reservation or W02 identity preparation. Canonical response-digest key ordering is preserved. Exact Git blob pins for the W01 route, AUTH-001 integration test, fingerprint helper and helper tests are refreshed. No SQL, migration artifact, DDL, Neon data, D1 runner, or production authorization behavior changed.",
+      "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "Scoped GPT-6 source review of exact diffs, not formal human GitHub approval or independent third-party review. This review does not authorize remote Neon DDL, production schema mutation, business data import, or production cutover. Fresh CI evidence on the current PR head remains required."
+      "limitations": "Scoped GPT-6 source audit, not formal human GitHub approval or independent third-party review. The W01 secret has not been configured and no Worker deployment or production registration test was performed. This does not authorize remote Neon DDL, production schema mutation, business data import, or production cutover."
     }
   },
   "verificationEvidence": {
