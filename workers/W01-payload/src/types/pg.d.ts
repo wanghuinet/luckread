@@ -13,7 +13,7 @@ declare module 'pg' {
       text: string,
       values?: readonly unknown[],
     ): Promise<QueryResult<R>>
-    release(): void
+    release(error?: Error | boolean): void
   }
 
   export interface PoolOptions {
