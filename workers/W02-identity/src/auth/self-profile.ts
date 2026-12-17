@@ -30,6 +30,13 @@ const storedText = (value: unknown, max: number, field: string): string | null =
 }
 type MutableField = typeof fields[number]
 
+function normalizeProfileEtag(value: string): string {
+  let normalized = value.trim()
+  if (normalized.startsWith('W/')) normalized = normalized.slice(2)
+  if (normalized.startsWith('"') && normalized.endsWith('"')) normalized = normalized.slice(1, -1)
+  return normalized
+}
+
 const nullableText = (value: unknown, max: number, field: string): string | null => {
   if (value === null) return null
   if (typeof value !== 'string') throw new Error('PROFILE_FIELD_INVALID:' + field)
@@ -94,7 +101,7 @@ export async function updateSelfIdentityProfile(
   }
   const current = await readSelfIdentityProfile(database, userId)
   if (!current) return null
-  if (await selfProfileEtag(current) !== expectedEtag) throw new Error('PROFILE_PRECONDITION_FAILED')
+  if (normalizeProfileEtag(await selfProfileEtag(current)) !== normalizeProfileEtag(expectedEtag)) throw new Error('PROFILE_PRECONDITION_FAILED')
 
   const next = {
     displayName: 'displayName' in input ? nullableText(input.displayName, 80, 'displayName') : current.displayName,
