@@ -278,6 +278,9 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   // Until an atomic lease-based recovery path is admitted, never delete or
   // replace an expired IN_PROGRESS envelope.
   if (existing?.state === 'IN_PROGRESS' && isExpired(existing.expiresAt, now)) {
+    if (!matchesRegistrationPayloadHash(existing.payloadHash, payloadFingerprints)) {
+      return errorResponse(422, 'IDEMPOTENCY_KEY_REUSE_CONFLICT', 'Idempotency key cannot be reused with different input')
+    }
     console.warn(JSON.stringify({
       event: 'auth.register.stale_reservation_recovery_required',
       diagnosticCode: 'AUTH001_STALE_RESERVATION_RECOVERY_REQUIRED',
