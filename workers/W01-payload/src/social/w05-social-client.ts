@@ -2,7 +2,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
-import { callW02, W02AuthClientError } from '../auth/w02-session-client.js'
+import { callW02 } from '../auth/w02-session-client.js'
 import {
   resolveContentPrincipal,
   resolveCookieContentPrincipal,
