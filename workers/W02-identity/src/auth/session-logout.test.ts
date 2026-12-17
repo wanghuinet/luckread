@@ -5,19 +5,16 @@ const mocks = vi.hoisted(() => ({
   handler: vi.fn(),
 }))
 
-vi.mock('./better-auth.js', () => ({
-  createLuckReadAuth: () => ({
-    api: { getSession: mocks.getSession },
-    handler: mocks.handler,
-    $context: Promise.resolve({
-      authCookies: { sessionToken: { name: 'better-auth.session_token' } },
-      options: { advanced: {} },
-      isTrustedOrigin: (origin: string) => origin === 'https://luckread.com' || origin === 'https://luckread-w02.internal',
-    }),
+vi.mock('./identity-provider.js', () => ({
+  createIdentityProvider: () => ({
+    getSession: mocks.getSession,
+    handleRequest: mocks.handler,
+    getSessionTokenCookieName: async () => 'better-auth.session_token',
   }),
 }))
 
-import { createLuckReadAuth, type BetterAuthEnv } from './better-auth.js'
+import { createIdentityProvider } from './identity-provider.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import type {
   SessionLogoutStore,
   SessionLogoutStoreInput,
@@ -49,7 +46,7 @@ const makeEnv = () => {
   }
   const env = {
     AUTH_SESSION_WRITE_LIMITER: limiter,
-  } as unknown as BetterAuthEnv
+  } as unknown as IdentityProviderEnv
   return { env, limiter, keys }
 }
 
@@ -124,7 +121,7 @@ describe('W02 authenticated current-session logout', () => {
       user: { id: 'user-1' },
       session: { id: 'current-session' },
     })
-    const auth = createLuckReadAuth(env)
+    const auth = createIdentityProvider(env)
 
     const response = await handleCurrentUserSessionLogout(env, makeRequest(), {
       auth,
