@@ -122,3 +122,21 @@ No N+1 requests: batch lookup is mandatory for content/comment pages and feed ca
 - Profile and mention display use bounded batch reads and safe cache behavior.
 - Integration and E2E tests cover the complete lifecycle and fail closed on identity ambiguity.
 - The final W01 content-only gate is backed by code search, tests, telemetry, and migration reconciliation evidence.
+
+
+## 9. Implementation slice — canonical mention resolution
+
+Status: CODE_SUBMITTED / CI_NOT_YET_VERIFIED
+
+Implemented on the contract PR branch:
+- W02 `src/auth/mention-identity.ts` validates and normalizes at most 20 handles, then resolves all of them in one bounded PostgreSQL query against Better Auth's canonical `"user"` table and only returns ACTIVE accounts.
+- W02 exposes `POST /internal/identity/mentions/resolve`, restricted to the `luckread-w02.internal` service-binding origin plus the W01 caller/version headers.
+- W01 `resolveSocialMentionTargets()` now calls W02 through the existing W02 service binding. It no longer queries Payload `users` to resolve mention handles.
+- W01/W02 unit tests cover batch normalization, de-duplication, request bounds, one-query behavior, canonical ID mapping, empty input, malformed IDs, and W01 fail-closed behavior when W02 is unavailable.
+- W05's existing `social_mentions` schema and stable `mentioned_user_id` relationship are unchanged.
+
+Still not completed by this slice:
+- W01 profile readers and social target-to-profile mapping still use Payload user projections.
+- W01 username mutation still has Payload projection/history integration.
+- No production Worker deployment or database migration was performed.
+- CI must pass before this slice can be marked VERIFIED.
