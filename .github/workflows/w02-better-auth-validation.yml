@@ -15,7 +15,7 @@ on:
       - '!.github/workflows/w02-better-auth-validation.yml'
       - '!docs/engineering/CI-GOVERNANCE-CONTRACT-v1.0.md'
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -35,8 +35,8 @@ jobs:
       - name: Install W02 runtime dependencies
         working-directory: workers/W02-identity
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
+          git diff --exit-code -- package-lock.json
       - name: Verify Better Auth runtime, CLI, utils and imports against the version contract
         run: node scripts/verify-better-auth-version.mjs
 
@@ -48,28 +48,3 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
-      - name: Commit generated W02 lockfile to this upgrade PR branch only
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'upgrade/better-auth-1.7.30-compat-') }}
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const path = 'workers/W02-identity/package-lock.json';
-            const branch = context.payload.pull_request.head.ref;
-            try {
-              await github.rest.repos.getContent({ owner: context.repo.owner, repo: context.repo.repo, path, ref: branch });
-              core.info('W02 package-lock.json already exists on the upgrade branch; no write needed.');
-              return;
-            } catch (error) {
-              if (error.status !== 404) throw error;
-            }
-            const fs = require('fs');
-            const content = fs.readFileSync(path).toString('base64');
-            await github.rest.repos.createOrUpdateFileContents({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              path,
-              branch,
-              message: 'build(auth): lock Better Auth dependency graph',
-              content,
-            });
-            core.info('Committed W02 package-lock.json to the guarded upgrade PR branch.');
