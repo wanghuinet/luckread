@@ -35,7 +35,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
-        "gitBlobSha1": "9bf45fc87b618aa9ad567c5892be2732b9a2a56f"
+        "gitBlobSha1": "90d9a703ff68172ae30dffcf3540def3b568aaaf"
       },
       {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
@@ -47,7 +47,7 @@
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
-        "gitBlobSha1": "874feb3df0089fab02a2f49fe95e81ab6d989dbf"
+        "gitBlobSha1": "0ca24a561be073fb15ab4abf9c756b2a8a24a62f"
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
