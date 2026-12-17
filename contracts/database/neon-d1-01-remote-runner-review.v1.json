@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "c8c7587c6d82980ca35a0db367ef8c6bc5bba297"
+        "gitBlobSha1": "71bf7d7e355dcfdf41c8c4b95b3e9f2dbb725f69"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -342,7 +342,7 @@
   "findings": [],
   "followUpReview": {
     "reviewedAt": "2026-12-17",
-    "scope": "AUTH-001 stale registration recovery implementation PR #2626. Reviewed W01 execution lease persistence and registration route, W02 recovery-only pending identity proof, forward-only D1-01 migration 0002, 32-entry migration manifest and runner guards, and the PostgreSQL 18 rehearsal. Current source blob hashes are pinned in review.reviewedFiles. The full PR head passed 43 checks; 3 skips are documented, including the remote Neon apply job. W01 lease/fencing runtime, ordered W01/W02/W07/W08 local schema rehearsal, W01 Payload schema bootstrap, W02 Better Auth schema, W02 identity boundary tests, full contract admission, shared migration ledger and shared runner evidence all passed. W01 no longer attempts to delete or mutate Payload profile projections after creation on any error/lease-loss path; this avoids an unfenced side effect across the separate Payload/Neon transaction boundary. Exact unique identityId/email/username reconciliation is the only reuse path.",
+    "scope": "AUTH-001 stale registration recovery implementation PR #2626. Reviewed W01 execution lease persistence and registration route, W02 recovery-only pending identity proof, forward-only D1-01 migration 0002, 32-entry migration manifest and runner guards, and the PostgreSQL 18 rehearsal. Current source blob hashes are pinned in review.reviewedFiles. The full PR head passed 43 checks; 3 skips are documented, including the remote Neon apply job. W01 lease/fencing runtime, ordered W01/W02/W07/W08 local schema rehearsal, W01 Payload schema bootstrap, W02 Better Auth schema, W02 identity boundary tests, full contract admission, shared migration ledger and shared runner evidence all passed. W01 no longer attempts to delete or mutate Payload profile projections after creation on any error/lease-loss path; this avoids an unfenced side effect across the separate Payload/Neon transaction boundary. Exact unique identityId/email/username reconciliation is the only reuse path. The projection create result is intentionally unused; W01 preserves the immutable Payload projection and never issues an unfenced delete.",
     "result": "PASS_CURRENT_PR_CI_AND_POSTGRES18_REHEARSAL",
     "formalGitHubReviewSubmissions": 0,
     "limitations": "This is an automated source/CI evidence reconciliation, not a formal human GitHub approval. Remote Neon DDL, production data mutation, Cloudflare secret/configuration changes, and Worker deployments were not performed or authorized."
