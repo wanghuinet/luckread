@@ -26,11 +26,11 @@
   },
   "leaseAndFencing": {
     "claim": "One atomic conditional UPDATE ... RETURNING on the existing envelope row. Only one claimant may increment the monotonic fencing_generation and install a fresh opaque fencing_token and lease_expires_at.",
-    "databaseClock": "All expiry and lease comparisons use clock_timestamp() or an equivalent database-server timestamp, never a client-supplied clock as the concurrency authority.",
+    "databaseClock": "All execution lease and terminal reservation retention comparisons use PostgreSQL clock_timestamp() inside the authoritative SQL predicate. A Worker-supplied timestamp may be used only as a non-authoritative hint; it must never authorize deletion, claim, renewal, or completion.",
     "leaseDurationSeconds": 90,
     "initialOwnerLease": "The initial registration reservation must also receive fencing_generation=1, a fresh fencing_token, and lease_expires_at=database_now+90 seconds. The owner may renew only with a compare-and-set on its current generation and token.",
     "retentionVsLease": "expires_at remains the original idempotency/replay retention deadline (normally 24 hours). lease_expires_at controls active execution ownership and is intentionally independent. An IN_PROGRESS envelope becomes recoverable when its execution lease expires, even while its idempotency retention window remains open. An expired retention deadline never overrides an unexpired execution lease and never authorizes deletion of IN_PROGRESS.",
-    "legacyRows": "The forward migration must backfill existing IN_PROGRESS rows with lease_expires_at=updated_at+90 seconds and fencing_generation=1 plus a unique fencing_token. This permits recovery after the bounded grace period without assuming that an old Worker has stopped; the database fence rejects its unfenced writes.",
+    "legacyRows": "The forward migration must backfill existing IN_PROGRESS rows with lease_expires_at=clock_timestamp()+90 seconds and fencing_generation=1 plus a unique fencing_token. This creates a bounded drain window for old in-flight side effects while the database fence rejects their unfenced envelope writes. It permits recovery after the grace period without assuming that an old Worker has stopped.",
     "leaseFields": {
       "fencing_generation": "BIGINT NOT NULL DEFAULT 1; monotonically increases on every successful recovery claim and is never decremented or reused.",
       "fencing_token": "UUID opaque random per-owner token; non-null for every IN_PROGRESS owner and never returned to a client or logged. It is stored only on the W01 reservation record.",
@@ -38,7 +38,7 @@
     },
     "writeFence": "Every insert, update, completion, release, and delete that can mutate an IN_PROGRESS reservation must prove the current fencing_generation and fencing_token in the same database transaction. A stale generation must affect zero rows and must never compensate or overwrite a newer owner.",
     "legacyRuntimeBarrier": "The migration must install a database-side fence for IN_PROGRESS mutations so an old in-flight Worker version that does not supply the fencing context cannot complete, release, or replace a reservation after the schema is activated. Registration may fail closed during the controlled rollout window; it must not silently fall back to unfenced writes.",
-    "leaseLoss": "A worker that loses its lease stops all further writes. It may read for reconciliation but may not create/delete a profile, write consent, complete an envelope, or release another owner's lease.",
+    "leaseLoss": "A worker that observes lease loss stops initiating further side effects. An already in-flight Payload Local API create may finish after expiry because it is a separate idempotent projection write; the unique users.identityId constraint permits at most one projection, and the next fenced owner must re-read and reuse only an exact match. W01 never deletes or mutates a created profile projection, including on error paths. A stale owner may never finalize the envelope, write consent, or release another owner's lease.",
     "leaseRelease": "On a recoverable failure, clear/expire only the claimant's own lease using token+generation predicates; preserve the IN_PROGRESS envelope and all identity/projection evidence.",
     "databaseFence": "Install a BEFORE INSERT/UPDATE/DELETE trigger on auth_registration_envelopes. For any mutation involving IN_PROGRESS, require transaction-local set_config values for the expected fencing_generation and fencing_token; compare them with OLD for UPDATE/DELETE and with NEW for INSERT. Missing or mismatched context raises a stable AUTH001_FENCING_REJECTED SQLSTATE/detail that the adapter maps to lease-lost without logging tokens. Every adapter mutation sets these values with SET LOCAL/set_config(..., true) inside the same transaction.",
     "initialReservation": "Initial reservation insert must generate a cryptographically random UUID token, generation 1, and lease_expires_at=clock_timestamp()+90 seconds. The same transaction sets the initial fencing context before INSERT."
@@ -68,15 +68,18 @@
   "w01ProjectionReconciliation": {
     "lookup": "Use the existing Payload Local API to locate users by the immutable W02 identityId.",
     "existingProjection": "Reuse only when exactly one profile exists and its identityId, normalized email, and username match the proven W02 identity and original request. A mismatch or duplicate is a conflict requiring manual review; never delete it.",
-    "missingProjection": "Create the profile only after successful W02 existing-identity proof and a fresh fencing check. Record the exact created Payload document ID in request-local memory.",
-    "concurrentCreate": "If a unique constraint wins elsewhere, re-read by identityId and reuse only an exact matching projection. Never perform a broad lookup-and-delete rollback when this request did not create the exact document.",
-    "cleanup": "A recovery attempt may delete only the exact Payload document ID it created, and only while its fencing token/generation remains current. It must never delete a pre-existing or competing projection."
+    "missingProjection": "Create the profile only after successful W02 existing-identity proof and a fresh fencing check. The projection is immutable after creation and is never compensated or deleted; a later owner reconciles it by exact identityId/email/username.",
+    "concurrentCreate": "If a unique constraint wins elsewhere, re-read by identityId and reuse only one exact matching projection. Never delete or mutate the winner or any projection as compensation, regardless of which request created it.",
+    "cleanup": "Payload identity projections are immutable after creation in this registration flow. W01 must never delete or mutate a created projection as compensation, even when the same request created it, because the Payload Local API transaction cannot be atomically fenced with the Neon lease. Preserve the projection and let a later fenced owner re-read and reuse only an exact identityId/email/username match.",
+    "inFlightPayloadCreate": "Payload Local API creation is a separate transaction from the envelope lease transaction. A create already in flight at lease expiry may finish, but users.identityId must remain unique. The stale request cannot finalize or compensate after losing its lease; the recovery owner re-reads the immutable identityId and reuses only an exact email/username match. A duplicate or mismatched projection fails closed.",
+    "compensation": "W01 never deletes or mutates a Payload identity projection as compensation after it has been created. Payload Local API and the Neon envelope lease are separate transactions; a Worker cannot atomically fence a Payload delete against lease expiry. The projection is immutable for this flow, uniquely keyed by identityId, and reused only after exact identityId/email/username reconciliation by the current fenced owner."
   },
   "finalization": {
     "transaction": "Within one W01 Neon transaction, insert the original consent_record_id and mark the same envelope COMPLETED with the exact committed_response. Both writes are idempotent and guarded by the current fencing token and generation.",
     "replay": "The committed response is the original canonical {userId, accountState} body; a successful recovered registration returns HTTP 201 and subsequent same-key/same-payload retries replay that exact body.",
     "commitAcknowledgement": "Reuse AUTH-001 unknown-COMMIT handling: discard an uncertain connection, reconcile through a fresh pooled connection, and preserve the Payload projection and reservation unless the exact COMPLETED committed_response is proven.",
-    "consent": "Never create a second consent record. Reuse the consent_record_id allocated by the original reservation and the policy version committed by the matching original payload."
+    "consent": "Never create a second consent record. Reuse the consent_record_id allocated by the original reservation and the policy version committed by the matching original payload.",
+    "initialReservationCommitAcknowledgement": "If the initial reservation INSERT transaction loses its COMMIT acknowledgement, discard the uncertain connection and use a fresh pooled connection to verify the exact reservation id, idempotency key, payload hash, response digest, consent_record_id, fencing_generation, and fencing_token. Return the initial lease only when every field matches an IN_PROGRESS row; otherwise preserve the unknown outcome and do not invoke W02 prepare, replace the reservation, or perform compensation."
   },
   "failureSemantics": {
     "sameKeyDifferentPayload": {
@@ -125,11 +128,14 @@
     "A matching pending W02 identity is proven without creating a session or changing credentials.",
     "A missing identity never triggers sign-up or reservation replacement.",
     "An existing exact Payload projection is reused; mismatched or duplicate projections are never deleted.",
-    "A missing projection is created at most once under concurrent recovery and cleanup targets only the exact document created by that attempt.",
+    "A registration failure or lease expiry after Payload profile creation preserves the projection; no request deletes it, and recovery reuses only the exact unique identityId/email/username projection.",
     "Consent and envelope completion commit exactly once using the original consent_record_id and committed response.",
     "COMMIT acknowledgement loss is reconciled without destructive compensation.",
     "W02 timeout, database timeout, lease expiry, and Worker interruption preserve recoverable state.",
-    "No Better Auth Core or Payload CMS Core changes; no new Worker, Queue, KV, Redis, or generic idempotency platform."
+    "No Better Auth Core or Payload CMS Core changes; no new Worker, Queue, KV, Redis, or generic idempotency platform.",
+    "A Payload profile create already in flight at lease expiry can finish without creating a duplicate; the stale owner cannot finalize or delete it, and a new owner reuses the exact unique identityId projection.",
+    "Initial reservation COMMIT acknowledgement loss is reconciled on a fresh connection against the complete reservation identity/fingerprint/consent/fencing tuple before W02 identity preparation.",
+    "After Payload profile creation, any later registration failure or lease expiry preserves the projection; no stale or current request deletes it, and recovery reuses only the exact unique identityId/email/username projection."
   ],
   "nonAuthorizations": [
     "No production Neon migration or data mutation.",

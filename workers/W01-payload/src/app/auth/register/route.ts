@@ -8,8 +8,14 @@ import { enforceAuthRateLimit, TrafficLimitError, rateLimitResponse } from '../.
 import {
   getW01RegistrationPersistenceStore,
   RegistrationCommitOutcomeUnknownError,
+  RegistrationLeaseLostError,
+  type RegistrationLease,
 } from '../../../auth/registration-persistence.js'
-import { prepareRegistrationIdentity, W02AuthClientError } from '../../../auth/w02-session-client.js'
+import {
+  prepareRegistrationIdentity,
+  recoverExistingRegistrationIdentity,
+  W02AuthClientError,
+} from '../../../auth/w02-session-client.js'
 import type { User as PayloadUser } from '../../../payload-types'
 import { countPasswordCodePoints } from '../../../auth/password-policy.js'
 import { createRegistrationPayloadFingerprints, matchesRegistrationPayloadHash } from '../../../auth/registration-fingerprint.js'
@@ -26,6 +32,11 @@ type ExistingEnvelope = {
   state: 'IN_PROGRESS' | 'COMPLETED' | 'FAILED'
   committedResponse?: string | null
   expiresAt: string
+  leaseExpiresAt: string | null
+  fencingGeneration: number
+  consentRecordId: string | null
+  createdAt: string
+  retentionExpired: boolean
 }
 
 type AuthRegisterRequest = {
@@ -76,11 +87,6 @@ const canonicalize = (value: unknown): unknown => {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
-
-const isExpired = (expiresAt: string, now: Date) => {
-  const value = Date.parse(expiresAt)
-  return !Number.isFinite(value) || value <= now.getTime()
-}
 
 const parseReplay = (value: ExistingEnvelope['committedResponse']): RegistrationResponse | null => {
   if (!value) return null
@@ -141,6 +147,7 @@ const validatePolicy = (now: Date) => {
     policyVersion: priv004Policy.policyVersion,
     retentionClass: 'LEGAL_AUDIT' as const,
     retentionUntil: new Date(now.getTime() + priv004Policy.rule.durationSeconds * 1000).toISOString(),
+    retentionDurationSeconds: priv004Policy.rule.durationSeconds,
     sourceAuthority: priv004Policy.sourceAuthority,
   }
 }
@@ -273,30 +280,141 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     }))
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
   }
-  // Expiry is not proof that an in-flight registration failed. W02 may
-  // already own a pending identity, or the prior W01 COMMIT may be unresolved.
-  // Until an atomic lease-based recovery path is admitted, never delete or
-  // replace an expired IN_PROGRESS envelope.
-  if (existing?.state === 'IN_PROGRESS' && isExpired(existing.expiresAt, now)) {
+  // Execution lease expiry, not the 24-hour idempotency retention deadline,
+  // decides whether an IN_PROGRESS registration may be atomically recovered.
+  if (existing?.state === 'IN_PROGRESS') {
     if (!matchesRegistrationPayloadHash(existing.payloadHash, payloadFingerprints)) {
       return errorResponse(422, 'IDEMPOTENCY_KEY_REUSE_CONFLICT', 'Idempotency key cannot be reused with different input')
     }
-    console.warn(JSON.stringify({
-      event: 'auth.register.stale_reservation_recovery_required',
-      diagnosticCode: 'AUTH001_STALE_RESERVATION_RECOVERY_REQUIRED',
-      cfRay: request.headers.get('cf-ray') ?? null,
-    }))
-    return errorResponse(
-      503,
-      'SERVICE_UNAVAILABLE',
-      'Registration is awaiting safe recovery. Retry later with the same Idempotency-Key.',
-      { 'retry-after': '30' },
-    )
+    if (!existing.leaseExpiresAt || !existing.consentRecordId || !existing.createdAt) {
+      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration recovery metadata is unavailable', { 'retry-after': '30' })
+    }
+    // The database clock and conditional UPDATE are authoritative for claim;
+    // the Worker clock is deliberately not used to decide lease expiry.
+    let recoveryLease: RegistrationLease | null = null
+    try {
+      recoveryLease = await persistence.claimRecoveryLease(existing.id)
+      if (!recoveryLease) {
+        return errorResponse(409, 'IDEMPOTENCY_IN_PROGRESS', 'A registration recovery is already in progress', { 'retry-after': '1' })
+      }
+
+      const identityProof = await recoverExistingRegistrationIdentity(request, {
+        email: normalized.identity,
+        username: normalized.username,
+        password: normalized.credential,
+      })
+      if (identityProof.accountState !== ACCOUNT_STATE) {
+        throw new W02AuthClientError(409, 'registration identity is not pending verification')
+      }
+
+      const refreshedBeforeProjection = await persistence.renewReservationLease(existing.id, recoveryLease)
+      if (!refreshedBeforeProjection) throw new RegistrationLeaseLostError()
+      recoveryLease = refreshedBeforeProjection
+
+      const recoveryPayload = await getPayload({ config })
+      const existingProfiles = await recoveryPayload.find({
+        collection: 'users',
+        where: { identityId: { equals: identityProof.userId } },
+        limit: 2,
+        depth: 0,
+        overrideAccess: true,
+        req: request,
+      })
+
+      if (existingProfiles.docs.length > 1) {
+        throw new Error('AUTH001_RECOVERY_PROFILE_DUPLICATE')
+      }
+      if (existingProfiles.docs.length === 1) {
+        const candidate = existingProfiles.docs[0]
+        if (
+          candidate.identityId !== identityProof.userId ||
+          candidate.email?.trim().toLowerCase() !== normalized.identity ||
+          candidate.username?.trim() !== normalized.username
+        ) {
+          throw new Error('AUTH001_RECOVERY_PROFILE_CONFLICT')
+        }
+      } else {
+        try {
+          await recoveryPayload.create({
+            collection: 'users',
+            data: {
+              identityId: identityProof.userId,
+              email: normalized.identity,
+              username: normalized.username,
+            },
+            overrideAccess: true,
+            disableTransaction: true,
+            req: request,
+          })
+        } catch (createError) {
+          // A competing old owner may have won the unique identity projection.
+          // Re-read and reuse only the exact matching profile; never delete it.
+          const winner = await recoveryPayload.find({
+            collection: 'users',
+            where: { identityId: { equals: identityProof.userId } },
+            limit: 2,
+            depth: 0,
+            overrideAccess: true,
+            req: request,
+          })
+          if (winner.docs.length !== 1) throw createError
+          const candidate = winner.docs[0]
+          if (
+            candidate.identityId !== identityProof.userId ||
+            candidate.email?.trim().toLowerCase() !== normalized.identity ||
+            candidate.username?.trim() !== normalized.username
+          ) throw new Error('AUTH001_RECOVERY_PROFILE_CONFLICT')
+        }
+      }
+
+      const refreshedBeforeCommit = await persistence.renewReservationLease(existing.id, recoveryLease)
+      if (!refreshedBeforeCommit) throw new RegistrationLeaseLostError()
+      recoveryLease = refreshedBeforeCommit
+
+      const originalRetentionUntil = new Date(
+        Date.parse(existing.createdAt) + policy.retentionDurationSeconds * 1000,
+      ).toISOString()
+      const committedResponse = await persistence.completeRegistration({
+        reservationId: existing.id,
+        consentRecordId: existing.consentRecordId,
+        userId: identityProof.userId,
+        policyVersion: policy.policyVersion,
+        retentionUntil: originalRetentionUntil,
+        sourceAuthority: policy.sourceAuthority,
+        committedResponse: JSON.stringify({ userId: identityProof.userId, accountState: ACCOUNT_STATE }),
+        now: new Date().toISOString(),
+        lease: recoveryLease,
+      })
+      const replay = parseReplay(committedResponse)
+      if (!replay) throw new Error('AUTH001_COMMITTED_RESPONSE_INVALID')
+      return json({ ...replay, requestId: `req_${crypto.randomUUID()}` }, 201)
+    } catch (error) {
+      if (error instanceof RegistrationCommitOutcomeUnknownError) {
+        console.error(JSON.stringify({
+          event: 'auth.register.recovery_commit_outcome_unknown',
+          diagnosticCode: 'AUTH001_COMMIT_OUTCOME_UNKNOWN',
+          cfRay: request.headers.get('cf-ray') ?? null,
+        }))
+        return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration result is being reconciled. Retry with the same Idempotency-Key.', { 'retry-after': '2' })
+      }
+      if (recoveryLease && !(error instanceof RegistrationLeaseLostError)) {
+        try { await persistence.releaseReservation(existing.id, recoveryLease) } catch {}
+      }
+      console.error(JSON.stringify({
+        event: 'auth.register.stale_reservation_recovery_failure',
+        diagnosticCode: 'AUTH001_STALE_RESERVATION_RECOVERY_REQUIRED',
+        errorName: error instanceof Error ? error.name : typeof error,
+        cfRay: request.headers.get('cf-ray') ?? null,
+      }))
+      if (error instanceof W02AuthClientError && error.status === 409) {
+        return errorResponse(409, 'REGISTRATION_RECOVERY_UNAVAILABLE', 'Registration recovery could not verify the pending identity')
+      }
+      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration is awaiting safe recovery. Retry later with the same Idempotency-Key.', { 'retry-after': '30' })
+    }
   }
 
-  if (existing && !isExpired(existing.expiresAt, now)) {
+  if (existing && !existing.retentionExpired) {
     if (!matchesRegistrationPayloadHash(existing.payloadHash, payloadFingerprints)) return errorResponse(422, 'IDEMPOTENCY_KEY_REUSE_CONFLICT', 'Idempotency key cannot be reused with different input')
-    if (existing.state === 'IN_PROGRESS') return errorResponse(409, 'IDEMPOTENCY_IN_PROGRESS', 'A registration with this Idempotency-Key is already in progress', { 'retry-after': '1' })
     if (existing.state === 'COMPLETED') {
       const replay = parseReplay(existing.committedResponse)
       return replay
@@ -309,8 +427,9 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   const reservationId = crypto.randomUUID()
   const consentRecordId = crypto.randomUUID()
   const expiresAt = new Date(now.getTime() + IDEMPOTENCY_TTL_MS).toISOString()
+  let reservationLease: RegistrationLease | null = null
   try {
-    await persistence.reserveEnvelope({
+    reservationLease = await persistence.reserveEnvelope({
       reservationId,
       idempotencyKey,
       payloadHash,
@@ -352,8 +471,9 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   }
 
   const releaseReservation = async (): Promise<void> => {
+    if (!reservationLease) return
     try {
-      await persistence.releaseReservation(reservationId)
+      await persistence.releaseReservation(reservationId, reservationLease)
     } catch (error) {
       console.error(JSON.stringify({
         event: 'auth.register.reservation_release_failure',
@@ -364,7 +484,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   }
 
   let payload: Awaited<ReturnType<typeof getPayload>> | null = null
-  let profileProjectionId: string | number | null = null
 
   let identityPreparation: Awaited<ReturnType<typeof prepareRegistrationIdentity>>
   try {
@@ -403,87 +522,69 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     }))
   }
 
-  // The Payload profile is a projection of the W02 identity. Any failure
-  // after this insert removes only the W01 projection; W02 keeps a pending
-  // identity that a credential-proven retry can safely reuse.
-  const rollbackPayloadProfile = async (): Promise<void> => {
-    const payloadClient = payload ?? await getPayload({ config })
-    let targetId = profileProjectionId
-    if (targetId === null) {
-      const existingProfile = await payloadClient.find({
-        collection: 'users',
-        where: { identityId: { equals: userId } },
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
-        req: request,
-      })
-      targetId = existingProfile.docs[0]?.id ?? null
-    }
-
-    if (targetId !== null) {
-      await payloadClient.delete({
-        collection: 'users',
-        id: targetId,
-        overrideAccess: true,
-        disableTransaction: true,
-        req: request,
-      })
-      profileProjectionId = null
-    }
-  }
+  // Payload profile projection is immutable after creation. Payload Local API
+  // and the Neon envelope lease are separate transactions, so no failure path
+  // may delete or mutate the projection as compensation. A later fenced owner
+  // re-reads the unique identityId and reuses only an exact email/username match.
 
   try {
+    if (!reservationLease) throw new RegistrationLeaseLostError()
+    const renewedLease = await persistence.renewReservationLease(reservationId, reservationLease)
+    if (!renewedLease) throw new RegistrationLeaseLostError()
+    reservationLease = renewedLease
     payload = await getPayload({ config })
     const existingIdentityProfile = await payload.find({
       collection: 'users',
       where: { identityId: { equals: userId } },
-      limit: 1,
+      limit: 2,
       depth: 0,
       overrideAccess: true,
       req: request,
     })
-    if (existingIdentityProfile.docs.length > 0) {
-      await releaseReservation()
-      return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
+    if (existingIdentityProfile.docs.length > 1) {
+      throw new Error('AUTH001_PROFILE_PROJECTION_DUPLICATE')
     }
-    // Import the generated collection type directly so Next's isolated route
-    // type-checker includes Payload's module augmentation for auth fields.
-    const existingUsername = await payload.find({
-      collection: 'users',
-      where: { username: { equals: normalized.username } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-      req: request,
-    })
-    if (existingUsername.docs.length > 0) {
-      throw new Error('AUTH001_USERNAME_TAKEN')
-    }
+    if (existingIdentityProfile.docs.length === 1) {
+      const existingProfile = existingIdentityProfile.docs[0]
+      if (
+        existingProfile.identityId !== userId ||
+        existingProfile.email?.trim().toLowerCase() !== normalized.identity ||
+        existingProfile.username?.trim() !== normalized.username
+      ) {
+        throw new Error('AUTH001_PROFILE_PROJECTION_CONFLICT')
+      }
+      // Reuse the exact existing projection after a prior interrupted attempt.
+    } else {
+      // Import the generated collection type directly so Next's isolated route
+      // type-checker includes Payload's module augmentation for auth fields.
+      const existingUsername = await payload.find({
+        collection: 'users',
+        where: { username: { equals: normalized.username } },
+        limit: 2,
+        depth: 0,
+        overrideAccess: true,
+        req: request,
+      })
+      if (existingUsername.docs.length > 0) {
+        throw new Error('AUTH001_USERNAME_TAKEN')
+      }
 
-    const profileData: Pick<PayloadUser, 'identityId' | 'username'> & { email: string } = {
-      identityId: userId,
-      email: normalized.identity,
-      username: normalized.username,
+      const profileData: Pick<PayloadUser, 'identityId' | 'username'> & { email: string } = {
+        identityId: userId,
+        email: normalized.identity,
+        username: normalized.username,
+      }
+      await payload.create({
+        collection: 'users',
+        data: profileData,
+        overrideAccess: true,
+        disableTransaction: true,
+        req: request,
+      })
     }
-    const createdProfile = await payload.create({
-      collection: 'users',
-      data: profileData,
-      overrideAccess: true,
-      disableTransaction: true,
-      req: request,
-    })
-    profileProjectionId = createdProfile.id
   } catch (error) {
-    try {
-      await rollbackPayloadProfile()
-    } catch (projectionRollbackError) {
-      console.error(JSON.stringify({
-        event: 'auth.register.profile_projection_rollback_failure',
-        diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
-        errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
-      }))
-    }
+    // Preserve any profile projection already created; it is reconciled by
+    // the next fenced owner rather than deleted as a cross-transaction rollback.
     await releaseReservation()
     const safeDatabaseCause = (value: unknown): Record<string, string> | null => {
       if (!value || typeof value !== 'object') return null
@@ -532,6 +633,10 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   const committedResponseFinal = JSON.stringify({ userId, accountState: ACCOUNT_STATE })
 
   try {
+    if (!reservationLease) throw new RegistrationLeaseLostError()
+    const renewedLease = await persistence.renewReservationLease(reservationId, reservationLease)
+    if (!renewedLease) throw new RegistrationLeaseLostError()
+    reservationLease = renewedLease
     const committedResponse = await persistence.completeRegistration({
       reservationId,
       consentRecordId,
@@ -540,7 +645,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       retentionUntil: policy.retentionUntil,
       sourceAuthority: policy.sourceAuthority,
       committedResponse: committedResponseFinal,
-      now: now.toISOString(),
+      now: new Date().toISOString(),
+      lease: reservationLease,
     })
     if (typeof committedResponse !== 'string') {
       throw new Error('AUTH001_COMMITTED_RESPONSE_UNAVAILABLE')
@@ -553,6 +659,16 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
 
     return json({ ...responseBody, requestId: `req_${crypto.randomUUID()}` }, 201)
   } catch (error) {
+    if (error instanceof RegistrationLeaseLostError) {
+      console.error(JSON.stringify({
+        event: 'auth.register.lease_lost',
+        diagnosticCode: 'AUTH001_REGISTRATION_LEASE_LOST',
+        cfRay: request.headers.get('cf-ray') ?? null,
+      }))
+      // The current owner can no longer prove authority to compensate or
+      // release. Preserve the projection and let the next fenced owner reconcile.
+      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration is awaiting safe recovery. Retry with the same Idempotency-Key.', { 'retry-after': '30' })
+    }
     if (error instanceof RegistrationCommitOutcomeUnknownError) {
       console.error(JSON.stringify({
         event: 'auth.register.commit_outcome_unknown',
@@ -584,16 +700,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         diagnosticCode: 'AUTH001_COMMIT_CONFLICT',
         failureCategory,
       }))
-        try {
-        await rollbackPayloadProfile()
-        } catch (projectionRollbackError) {
-        console.error(JSON.stringify({
-          event: 'auth.register.profile_projection_rollback_failure',
-          diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
-          errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
-        }))
-      }
-      await releaseReservation()
+        await releaseReservation()
       return errorResponse(
         /auth_registration_envelopes|active_key/i.test(message)
           ? 409
@@ -610,15 +717,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       )
     }
 
-    try {
-      await rollbackPayloadProfile()
-    } catch (projectionRollbackError) {
-      console.error(JSON.stringify({
-        event: 'auth.register.profile_projection_rollback_failure',
-        diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
-        errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
-      }))
-    }
+    // Keep the immutable Payload projection for exact recovery by the next
+    // fenced owner; no registration error path deletes it.
     await releaseReservation()
 
     console.error(

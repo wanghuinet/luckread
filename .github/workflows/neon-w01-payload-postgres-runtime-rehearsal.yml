@@ -160,6 +160,9 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username postgres --dbname luckread_schema \
             --set ON_ERROR_STOP=1 --no-psqlrc \
             --file src/neon-postgres-migrations-d1-01/0001_w01_auth001_registration_batch.sql
+          psql --host 127.0.0.1 --port 5432 --username postgres --dbname luckread_schema \
+            --set ON_ERROR_STOP=1 --no-psqlrc \
+            --file src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql
 
       - name: Syntax-check the JavaScript runtime rehearsal script
         working-directory: workers/W01-payload
