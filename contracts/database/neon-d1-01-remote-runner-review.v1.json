@@ -187,7 +187,7 @@
       },
       {
         "path": "workers/W01-payload/src/lib/enrich-public-authors.ts",
-        "gitBlobSha1": "c068a06f1a8ef88fcaae8195d779c405e0e27a04"
+        "gitBlobSha1": "5cd70aa9e28848b5043a06dcdefdd4c9d8e52838"
       },
       {
         "path": "workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts",
