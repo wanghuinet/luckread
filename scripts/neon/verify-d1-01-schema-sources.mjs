@@ -233,7 +233,7 @@ for (const owner of contract.owners.slice(1)) {
           sourceConfig.vars?.W07_DATABASE_DRIVER !== 'neon' ||
           sourceConfig.vars?.W07_MEMBERSHIP_DATABASE_DRIVER !== 'neon' ||
           !hyperdrive.some((binding) => binding.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && binding.id === 'f30f4ca1127042208ae7108722c1f531') ||
-          !hyperdrive.some((binding) => binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '6c44637938024802baf939471db8edb1') ||
+          !hyperdrive.some((binding) => binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '2e6766188a90450ebd963fda6544a9e7') ||
           sourceMigrations.length !== 7 ||
           sourceMigrations.some((source) => !statSafe(path.join(root, source)))) {
         failures.push('W07 historical D1-01/D1-04 source identities must remain pinned to their migration contracts and runtime config must remain Neon-only')
@@ -272,7 +272,7 @@ function validateNeonProductionConfig(worker, relativePath, expected) {
       (config.hyperdrive ?? []).some((binding) =>
         binding.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && binding.id === 'f30f4ca1127042208ae7108722c1f531') &&
       (config.hyperdrive ?? []).some((binding) =>
-        binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '6c44637938024802baf939471db8edb1') &&
+        binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '2e6766188a90450ebd963fda6544a9e7') &&
       (config.services ?? []).some((binding) =>
         binding.binding === 'W06_GOVERNANCE' && binding.service === 'luckread-w06')
   }
@@ -301,7 +301,7 @@ validateNeonProductionConfig('W07', 'workers/W07-subscription-commerce/wrangler.
   name: 'luckread-w07',
   driver: 'W07_DATABASE_DRIVER',
   binding: 'HYPERDRIVE_FINANCE_DB',
-  hyperdriveId: '6c44637938024802baf939471db8edb1',
+  hyperdriveId: '2e6766188a90450ebd963fda6544a9e7',
 })
 const w07NeonConfig = JSON.parse(readFileSync(path.join(root, 'workers/W07-subscription-commerce/wrangler.neon.jsonc'), 'utf8'))
 if (!(w07NeonConfig.hyperdrive ?? []).some((binding) => binding.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && binding.id === 'f30f4ca1127042208ae7108722c1f531')) {
