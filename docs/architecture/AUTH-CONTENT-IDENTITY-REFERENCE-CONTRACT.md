@@ -140,3 +140,22 @@ Still not completed by this slice:
 - W01 username mutation still has Payload projection/history integration.
 - No production Worker deployment or database migration was performed.
 - CI must pass before this slice can be marked VERIFIED.
+
+
+## 10. Implementation slice — public profile and social target reads
+
+Status: CODE_SUBMITTED / CI_NOT_YET_VERIFIED
+
+Implemented on the contract PR branch:
+- W02 `src/auth/public-profile.ts` reads an allowlisted public profile from Better Auth's canonical `"user"` table: ID, username, name, bio and image. Only ACTIVE accounts are returned.
+- W02 exposes the internal `GET /internal/identity/profiles/{userId}` endpoint, restricted to the internal W02 service origin and W01 caller/version headers.
+- W01 public profile reader now uses W02 as the primary and canonical source; its response maps Better Auth `name/image` to the existing public DTO's `displayName/avatar` names. Email, locale, timezone and account-state internals are not returned.
+- W01 social target resolution now validates opaque canonical IDs through W02 rather than looking up their Payload projection. Numeric legacy Payload row IDs retain a temporary compatibility lookup.
+- W02/W01 public profile and social ID tests were added/updated.
+
+Still not completed:
+- W01 self-profile GET/PATCH still reads and writes the Payload projection. The next account-profile slice must move editable display name, avatar, bio, locale and timezone into W02 with optimistic concurrency and field-level validation.
+- W01 username PATCH still performs a Payload projection update; Payload Users hooks still create username redirect history after W03 eligibility checks. This must be migrated through a durable W02-owned username-history/event design without losing redirect expiry, W03 public-content eligibility, route suffix/query preservation, or rollback guarantees.
+- Numeric legacy Payload IDs and the `by-identity-id` compatibility endpoint remain until URL/reference reconciliation proves they can be retired.
+- No migration, production deployment, or data deletion was performed.
+- CI must pass before this implementation is VERIFIED.
