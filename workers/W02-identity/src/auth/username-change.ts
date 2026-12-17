@@ -124,6 +124,7 @@ function cooldownEndsAt(lastChangedAt: string | null, now: Date = new Date()): s
 function stateDto(context: UsernameContext, now: Date = new Date()) {
   return {
     username: context.username,
+    previousUsername: context.previousUsername,
     usernameVersion: context.usernameVersion,
     lastChangedAt: context.lastChangedAt,
     canChangeAt: cooldownEndsAt(context.lastChangedAt, now),
@@ -206,7 +207,7 @@ export async function handleUsernameChangeRequest(
   try { body = await request.json() } catch { return error(422, 'VALIDATION_FAILED', 'Invalid username request') }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return error(422, 'VALIDATION_FAILED', 'Invalid username request')
   const input = body as Record<string, unknown>
-  if (Object.keys(input).length !== 1 || typeof input.username !== 'string') return error(422, 'VALIDATION_FAILED', 'Only the username field is accepted')
+  if (Object.keys(input).length !== 2 || typeof input.username !== 'string' || typeof input.redirectEligible !== 'boolean') return error(422, 'VALIDATION_FAILED', 'Username and server-derived redirect eligibility are required')
   const candidate = normalizeUsernameCandidate(input.username)
   if (!candidate) return error(422, 'VALIDATION_FAILED', 'Username must be 6–32 ASCII letters or digits')
   if (isReservedUsername(candidate.normalized)) return error(422, 'USERNAME_RESERVED', 'This username is reserved by LuckRead')
@@ -251,6 +252,7 @@ export async function handleUsernameChangeRequest(
   try {
     const result = await store.applyChange({
       userId: auth.principal.userId,
+      redirectEligible: input.redirectEligible,
       currentUsername: context.username,
       nextUsername: candidate.display,
       currentUsernameNormalized: oldNormalized,
@@ -284,6 +286,7 @@ export async function handleUsernameChangeRequest(
   return json({
     data: {
       username: candidate.display,
+      previousUsername: context.username,
       usernameVersion: expectedVersion + 1,
       changedAt: nowIso,
       canChangeAt: new Date(now.getTime() + COOLDOWN_MS).toISOString(),
