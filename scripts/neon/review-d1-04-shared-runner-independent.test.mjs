@@ -258,7 +258,7 @@ test('keeps the default W07 runtime D1-free with both existing Neon Hyperdrive d
   assert.ok(wrangler.hyperdrive.some((binding) =>
     binding.binding === 'HYPERDRIVE_MEMBERSHIP_DB' && binding.id === 'f30f4ca1127042208ae7108722c1f531'))
   assert.ok(wrangler.hyperdrive.some((binding) =>
-    binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '6c44637938024802baf939471db8edb1'))
+    binding.binding === 'HYPERDRIVE_FINANCE_DB' && binding.id === '2e6766188a90450ebd963fda6544a9e7'))
   const result = verifyD104SharedRunnerReview({ readSource })
   assert.equal(result.status, 'D1_04_SHARED_RUNNER_INDEPENDENT_LOCAL_REVIEW_PASS')
 })
