@@ -1,4 +1,4 @@
-import { createOTP } from '@better-auth/utils/otp'
+import { createProviderTotp } from './provider/better-auth-otp.js'
 
 export type TotpStepMatch =
   | { kind: 'invalid' }
