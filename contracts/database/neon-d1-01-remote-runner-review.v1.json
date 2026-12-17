@@ -223,7 +223,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/public-user-profile.int.spec.ts",
-        "gitBlobSha1": "60a04e7aa326504e74500febe3ec441066cd1d78"
+        "gitBlobSha1": "d2365cb47a2180824d1ced379178d140a33ffca6"
       },
       {
         "path": "workers/W01-payload/tests/int/public-username-routes.int.spec.ts",
