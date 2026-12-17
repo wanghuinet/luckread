@@ -28,8 +28,8 @@ vi.mock('../neon/runtime.js', () => ({
   getW02PostgresRuntime: vi.fn(() => neonRuntime),
 }))
 
-vi.mock('../auth/better-auth.js', () => ({
-  createLuckReadAuth: vi.fn(() => ({ handler: authHandler })),
+vi.mock('../auth/identity-provider.js', () => ({
+  createIdentityProvider: vi.fn(() => ({ handleRequest: authHandler })),
 }))
 
 import worker from '../index.js'
