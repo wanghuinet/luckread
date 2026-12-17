@@ -130,7 +130,10 @@
     "response_digest is a pre-commit replay commitment; committed_response remains the authoritative lossless replay body",
     "new AUTH-001 payload_hash values use HMAC-SHA-256 with W01 secret REGISTRATION_FINGERPRINT_KEY_K1 and the hmac-sha256:k1: prefix; the secret is not persisted or logged",
     "legacy unprefixed 64-character SHA-256 payload_hash values are accepted only for replay/conflict comparison until their original 24-hour expiry; no new legacy SHA-256 values are written",
-    "missing, malformed, or undersized registration fingerprint secret fails closed before any identity or persistence side effect"
+    "missing, malformed, or undersized registration fingerprint secret fails closed before any identity or persistence side effect",
+    "a PostgreSQL COMMIT acknowledgement failure is an unknown outcome, not proof of rollback; W01 must discard the uncertain connection and reconcile the envelope through a fresh connection",
+    "if the fresh read confirms the exact expected COMPLETED committed_response, return the committed result; otherwise preserve the W01 Payload projection and IN_PROGRESS reservation and fail closed without compensating deletion",
+    "automatic stale-reservation recovery after an unresolved commit outcome is not admitted by this partial contract and must be separately implemented and tested before Stage 1 closeout"
   ],
   "blockedBindings": {},
   "nonAuthorizations": [
