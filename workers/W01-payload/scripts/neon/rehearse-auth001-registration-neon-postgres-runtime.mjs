@@ -349,12 +349,15 @@ try {
             "SELECT set_config('luckread.auth001.fencing_generation', $1, true), set_config('luckread.auth001.fencing_token', $2, true)",
             [String(lease.generation), lease.token],
           )
-          await client.query(
+          const retired = await client.query(
             `UPDATE auth_registration_envelopes
-             SET lease_expires_at = clock_timestamp() + interval '30 seconds'
-             WHERE id = $1 AND state = 'IN_PROGRESS'`,
-            [reservationId],
+             SET state = 'FAILED', fencing_token = NULL, lease_expires_at = NULL,
+                 updated_at = clock_timestamp()
+             WHERE id = $1 AND state = 'IN_PROGRESS'
+               AND fencing_generation = $2 AND fencing_token = $3::uuid`,
+            [reservationId, lease.generation, lease.token],
           )
+          if (retired.rowCount !== 1) throw new Error('AUTH001_REHEARSAL_CLEANUP_FENCING_FAILED')
           await client.query('COMMIT')
         } catch (cleanupError) {
           try { await client.query('ROLLBACK') } catch {}
