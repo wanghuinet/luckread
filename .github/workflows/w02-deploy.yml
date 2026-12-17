@@ -58,8 +58,7 @@ jobs:
           node-version: 24
       - name: Install W02 runtime dependencies
         working-directory: workers/W02-identity
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-        # Lockfile is committed by the reviewed dependency-upgrade PR before production deployment is eligible.
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Require explicit empty-baseline Neon production cutover approval
         run: node scripts/neon/assert-production-cutover-authorized.mjs D1-01
 
