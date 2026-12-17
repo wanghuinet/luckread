@@ -64,6 +64,7 @@ BEGIN
       IF TG_OP = 'UPDATE' AND NEW.state = 'IN_PROGRESS' AND (
         NEW.fencing_generation <> OLD.fencing_generation
         OR NEW.fencing_token <> OLD.fencing_token
+        OR NEW.lease_expires_at > db_now + interval '90 seconds'
       ) THEN
         RAISE EXCEPTION 'AUTH001_FENCING_REJECTED' USING ERRCODE = 'P0001';
       END IF;
