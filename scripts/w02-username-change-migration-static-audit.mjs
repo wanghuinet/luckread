@@ -4,6 +4,8 @@ import { DatabaseSync } from 'node:sqlite'
 
 const migrationPath = new URL('../workers/W02-identity/migrations/0010_auth_username_change_state.sql', import.meta.url)
 const migration = readFileSync(migrationPath, 'utf8')
+const redirectMigrationPath = new URL('../workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql', import.meta.url)
+const redirectMigration = readFileSync(redirectMigrationPath, 'utf8')
 for (const required of [
   'CREATE TABLE auth_username_change_state',
   'username_version INTEGER NOT NULL',
@@ -38,6 +40,7 @@ try {
     );
   `)
   db.exec(migration)
+  db.exec(redirectMigration)
 
   db.prepare('INSERT INTO "user" (id, username, account_state, updated_at, created_at) VALUES (?, ?, ?, ?, ?)')
     .run('u1', 'OldName', 'ACTIVE', '2026-11-02T00:00:00.000Z', '2026-11-02T00:00:00.000Z')
@@ -60,10 +63,10 @@ try {
   `).run(
     'u1', 1, '2026-11-02T00:01:00.000Z', 'OldName', 'oldname',
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), 'a'.repeat(64), 'b'.repeat(64),
-    new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), 'NewName'
+    new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), 'NewName', 1
   )
 
-  const insertUser = db.prepare('INSERT INTO "user" (id, username, account_state, updated_at, created_at) VALUES (?, ?, ?, ?, ?)')
+  assert.equal(db.prepare('SELECT redirect_eligible FROM auth_username_change_state WHERE user_id = ?').get('u1').redirect_eligible, 1)\n\n  const insertUser = db.prepare('INSERT INTO "user" (id, username, account_state, updated_at, created_at) VALUES (?, ?, ?, ?, ?)')
   db.prepare('INSERT INTO "user" (id, username, account_state, updated_at, created_at) VALUES (?, ?, ?, ?, ?)')
     .run('u4', 'AvailableName', 'ACTIVE', new Date().toISOString(), new Date().toISOString())
   assert.throws(
@@ -92,13 +95,13 @@ try {
   assert.ok(Date.parse(state.previous_username_expires_at) < Date.now())
 
   console.log(JSON.stringify({
-    migration: '0010_auth_username_change_state.sql',
+    migration: ['0010_auth_username_change_state.sql', '0011_auth_username_redirect_eligibility.sql'],
     oneRowPerRenamedAccount: 'PASS',
     oldHandleReservationExpiresAfter30Days: 'PASS',
     expiredHandleCanBeRegistered: 'PASS',
     identityProjectionTriggerSync: 'PASS',
     registrationAndUpdateReservationGuards: 'PASS',
-    expiredAliasIsNotReservedAndVersionIsPreserved: 'PASS',
+    expiredAliasIsNotReservedAndVersionIsPreserved: 'PASS',\n    redirectEligibilityStoredInW02State: 'PASS',
     additiveOnly: 'PASS',
     productionD1Access: false,
     result: 'PASS'
