@@ -23,11 +23,11 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "b7386d114433f0c13e965cb43d4b6fff36d55e4f"
+        "gitBlobSha1": "ec6a712308f1c9deacf81d2c9a2740863db7af4f"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "90bff35d4433ba9670e62c250297c7dd2fef9ee7"
+        "gitBlobSha1": "a6eb9781d724a391e95659ec0bbee2cd22ff8969"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "15e671d40c0e97d41f95a7f8f39740903b240eaf"
+        "gitBlobSha1": "88a76aea28d4eab1079be6ffe66963b338271c3c"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -273,7 +273,7 @@
   "findings": [],
   "followUpReview": {
     "reviewedAt": "2026-12-17",
-    "scope": "Source pins refreshed for AUTH-001 stale registration recovery implementation PR #2626: W01 execution lease persistence and route, W02 recovery-only identity proof, forward-only D1-01 migration 0002, manifest validator, PostgreSQL 18 rehearsal and its workflow. The exact current Git blob hashes are pinned. Current PR CI and disposable PostgreSQL 18 runtime rehearsal remain pending; historical evidence above applies only to the previously merged shared runner baseline.",
+    "scope": "Source pins refreshed for AUTH-001 stale registration recovery implementation PR #2626: W01 execution lease persistence and route, W02 recovery-only identity proof, forward-only D1-01 migration 0002, manifest validator, PostgreSQL 18 rehearsal and its workflow. The exact current Git blob hashes are pinned. Current PR CI and disposable PostgreSQL 18 runtime rehearsal remain pending; historical evidence above applies only to the previously merged shared runner baseline. The D1-01 migration-ledger and full-local-rehearsal workflow plan assertions now expect the appended 32nd migration; a redundant unreachable route state check was removed.",
     "result": "CURRENT_IMPLEMENTATION_CI_AND_POSTGRES18_REHEARSAL_PENDING",
     "formalGitHubReviewSubmissions": 0,
     "limitations": "This pin refresh is not a CI pass or formal human GitHub approval. No remote Neon DDL, production data mutation, Cloudflare secret/configuration change, or Worker deployment has occurred."
