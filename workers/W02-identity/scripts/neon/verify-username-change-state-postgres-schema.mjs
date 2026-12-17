@@ -67,17 +67,17 @@ try {
   const expectedStateColumns = [
     'user_id', 'username_version', 'last_changed_at', 'previous_username',
     'previous_username_normalized', 'previous_username_expires_at',
-    'idempotency_key_hash', 'request_fingerprint', 'idempotency_expires_at', 'changed_username',
+    'idempotency_key_hash', 'request_fingerprint', 'idempotency_expires_at', 'changed_username', 'redirect_eligible',
   ].sort()
   assert(JSON.stringify([...stateMap.keys()].sort()) === JSON.stringify(expectedStateColumns),
-    'username state table must have the exact ten-column contract')
+    'username state table must have the exact eleven-column contract')
   for (const name of [
     'user_id', 'previous_username', 'previous_username_normalized',
     'idempotency_key_hash', 'request_fingerprint', 'changed_username',
   ]) {
     assert(stateMap.get(name)?.data_type === 'text', name + ' must use TEXT')
   }
-  assert(stateMap.get('username_version')?.data_type === 'integer' &&
+  assert(stateMap.get('redirect_eligible')?.data_type === 'boolean' && stateMap.get('redirect_eligible')?.is_nullable === 'NO' && stateMap.get('redirect_eligible')?.column_default?.includes('false'),\n    'redirect_eligible must be BOOLEAN NOT NULL DEFAULT FALSE')\n  assert(stateMap.get('username_version')?.data_type === 'integer' &&
     stateMap.get('username_version')?.is_nullable === 'NO',
   'username_version must use INTEGER NOT NULL')
   for (const name of ['last_changed_at', 'idempotency_expires_at']) {
@@ -188,8 +188,8 @@ try {
     await client.query(
       'INSERT INTO auth_username_change_state (' +
         'user_id, username_version, last_changed_at, previous_username, previous_username_normalized, ' +
-        'previous_username_expires_at, idempotency_key_hash, request_fingerprint, idempotency_expires_at, changed_username' +
-      ') VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8, $9)',
+        'previous_username_expires_at, idempotency_key_hash, request_fingerprint, idempotency_expires_at, changed_username, redirect_eligible' +
+      ') VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8, $9, TRUE)',
       [
         userA, new Date('2026-11-02T00:01:00.000Z'), 'OldName', 'oldname', futureExpiry,
         'a'.repeat(64), 'b'.repeat(64), new Date('2026-11-03T00:01:00.000Z'), 'NewName',
@@ -220,7 +220,7 @@ try {
       [userC, 'username schema probe C', userC + '@example.invalid', 'oldname', createdAt],
     )
 
-    // The primary key is the compact current-state row, not an append-only alias ledger.
+    const redirectState = await client.query('SELECT redirect_eligible FROM auth_username_change_state WHERE user_id = $1', [userA])\n    assert(redirectState.rows[0]?.redirect_eligible === true, 'redirect eligibility must be persisted in the canonical W02 state row')\n\n    // The primary key is the compact current-state row, not an append-only alias ledger.
     const stateRows = await client.query(
       'SELECT COUNT(*)::int AS count FROM auth_username_change_state WHERE user_id = $1',
       [userA],
@@ -260,7 +260,7 @@ try {
     status: 'W02_USERNAME_CHANGE_STATE_POSTGRES_SCHEMA_PASS',
     postgresMajor,
     checks: {
-      exactTenColumnCompactState: true,
+      exactElevenColumnCompactState: true,\n      redirectEligibilityBooleanIsPersisted: true,
       nativePostgresTimestampTypes: true,
       versionAndSha256HashConstraints: true,
       previousNameMetadataNullGroupConstraint: true,
@@ -275,7 +275,7 @@ try {
       syntheticUsernameLifecycleTransactionRolledBack: true,
       userIdentityAndStateTablesRemainEmpty: true,
     },
-    verifiedCheckCount: 14,
+    verifiedCheckCount: 15,
     tableRows: { user: 0, auth_identities: 0, auth_username_change_state: 0 },
     productionDatabaseTouched: false,
     userRowsOrUsernameAliasesImported: false,
