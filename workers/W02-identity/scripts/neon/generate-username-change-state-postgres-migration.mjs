@@ -8,11 +8,13 @@ const repositoryRoot = resolve(workerRoot, '../..')
 const migrationPath = resolve(workerRoot, 'migrations/0010_auth_username_change_state.sql')
 const changeControlPath = resolve(repositoryRoot, 'docs/change-control/CC-W02-USERNAME-CHANGE-AUTHORITY-2026-11-02.md')
 const policyPath = resolve(repositoryRoot, 'contracts/security/username-reservation-policy.v1.json')
+const redirectContractPath = resolve(repositoryRoot, 'docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md')
 const outputPath = resolve(workerRoot, 'src/neon-postgres-migrations/0008_auth_username_change_state.sql')
 
 const migration = readFileSync(migrationPath, 'utf8')
 const changeControl = readFileSync(changeControlPath, 'utf8')
 const policy = JSON.parse(readFileSync(policyPath, 'utf8'))
+const redirectContract = readFileSync(redirectContractPath, 'utf8')
 const normalizedChangeControl = changeControl.replaceAll('`', '')
 const fail = (message) => { throw new Error('W02 username change PostgreSQL schema contract drift: ' + message) }
 
@@ -42,9 +44,11 @@ if (
   policy.reservation?.suffixes?.length !== 0
 ) fail('reserved-name, expiry or idempotency policy')
 if (
-  policy.redirectPolicy?.recordOwner !== 'W01_PAYLOAD_REDIRECTS_PLUGIN' ||
+  policy.redirectPolicy?.recordOwner !== 'W02_BETTER_AUTH_USERNAME_CHANGE_STATE' ||
   policy.redirectPolicy?.expiresAfterDays !== 30 ||
-  policy.redirectPolicy?.onlyCreateWhen !== 'W03 reports at least one existing publicly published post, article, video, or short for the identity'
+  policy.redirectPolicy?.onlyCreateWhen !== 'W03 reports at least one existing publicly published post, article, video, or short for the identity' ||
+  !redirectContract.includes('W02 is the sole authority for the current username') ||
+  !redirectContract.includes('W01 may use Payload Redirects only as a legacy read fallback')
 ) fail('redirect ownership; this W02 migration must not create redirect storage')
 
 const expectedSourceTokens = [
@@ -83,7 +87,7 @@ const sql = [
   '-- Owner policy: docs/change-control/CC-W02-USERNAME-CHANGE-AUTHORITY-2026-11-02.md',
   '-- Reserved-name policy: contracts/security/username-reservation-policy.v1.json',
   '-- W02 owns the current username and one compact prior-handle reservation state per renamed account.',
-  '-- This does not create permanent aliases, public redirects, or Payload redirect documents.',
+  '-- This does not create a permanent alias log or separate redirect documents; redirect eligibility is added by migration 0011.',
   '-- Official Better Auth "user" and existing W02 auth_identities remain the authorities.',
   '-- SQLite canonical UTC ISO timestamp TEXT fields are represented as PostgreSQL TIMESTAMPTZ.',
   '-- The existing 30-day lease is enforced on Better Auth insert/update entry points by W02 triggers.',
