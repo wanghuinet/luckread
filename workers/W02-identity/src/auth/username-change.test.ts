@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ resolveBetterAuthPrincipal: vi.fn() }))
 vi.mock('./principal.js', () => ({ resolveBetterAuthPrincipal: mocks.resolveBetterAuthPrincipal }))
 
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import {
   fingerprintUsernameChange, hashUsernameIdempotencyKey,
   handleUsernameChangeRequest, handleUsernameStateRequest,
@@ -11,7 +11,7 @@ import {
 } from './username-change.js'
 import type { UsernameChangeStore } from './username-change-store.js'
 
-const stores = new WeakMap<BetterAuthEnv, UsernameChangeStore>()
+const stores = new WeakMap<IdentityProviderEnv, UsernameChangeStore>()
 const handleUsernameStateWithFixture = (env: BetterAuthEnv, request: Request, now = new Date()) =>
   handleUsernameStateRequest(env, request, now, stores.get(env))
 const handleUsernameChangeWithFixture = (env: BetterAuthEnv, request: Request, now = new Date()) =>
