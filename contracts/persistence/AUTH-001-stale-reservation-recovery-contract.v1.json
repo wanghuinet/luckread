@@ -6,7 +6,7 @@
   "status": "CONTRACTED_PENDING_IMPLEMENTATION",
   "canonicalFeatureId": "AUTH-001-STALE-RESERVATION-RECOVERY",
   "governingContract": "contracts/persistence/AUTH-001-registration-envelope-contract.v1.json",
-  "scope": "Recover only an expired W01 IN_PROGRESS registration envelope after proving the existing pending W02 identity and reconciling the W01 Payload projection, consent, and committed response.",
+  "scope": "Recover only a W01 IN_PROGRESS registration envelope whose execution lease has expired, after proving the existing pending W02 identity and reconciling the W01 Payload projection, consent, and committed response.",
   "authorities": {
     "identityAndCredentials": "W02 Better Auth and its Neon-owned identity store",
     "profileProjection": "W01 Payload users collection",
@@ -39,7 +39,9 @@
     "writeFence": "Every insert, update, completion, release, and delete that can mutate an IN_PROGRESS reservation must prove the current fencing_generation and fencing_token in the same database transaction. A stale generation must affect zero rows and must never compensate or overwrite a newer owner.",
     "legacyRuntimeBarrier": "The migration must install a database-side fence for IN_PROGRESS mutations so an old in-flight Worker version that does not supply the fencing context cannot complete, release, or replace a reservation after the schema is activated. Registration may fail closed during the controlled rollout window; it must not silently fall back to unfenced writes.",
     "leaseLoss": "A worker that loses its lease stops all further writes. It may read for reconciliation but may not create/delete a profile, write consent, complete an envelope, or release another owner's lease.",
-    "leaseRelease": "On a recoverable failure, clear/expire only the claimant's own lease using token+generation predicates; preserve the IN_PROGRESS envelope and all identity/projection evidence."
+    "leaseRelease": "On a recoverable failure, clear/expire only the claimant's own lease using token+generation predicates; preserve the IN_PROGRESS envelope and all identity/projection evidence.",
+    "databaseFence": "Install a BEFORE INSERT/UPDATE/DELETE trigger on auth_registration_envelopes. For any mutation involving IN_PROGRESS, require transaction-local set_config values for the expected fencing_generation and fencing_token; compare them with OLD for UPDATE/DELETE and with NEW for INSERT. Missing or mismatched context raises a stable AUTH001_FENCING_REJECTED SQLSTATE/detail that the adapter maps to lease-lost without logging tokens. Every adapter mutation sets these values with SET LOCAL/set_config(..., true) inside the same transaction.",
+    "initialReservation": "Initial reservation insert must generate a cryptographically random UUID token, generation 1, and lease_expires_at=clock_timestamp()+90 seconds. The same transaction sets the initial fencing context before INSERT."
   },
   "w02IdentityProof": {
     "endpoint": "POST /internal/auth/registration/recover-existing",
@@ -101,7 +103,7 @@
     "requiredAdditions": [
       "fencing_generation BIGINT NOT NULL DEFAULT 1",
       "fencing_token UUID NULL for terminal envelopes and NOT NULL for IN_PROGRESS owners",
-      "lease_expires_at TIMESTAMPTZ NOT NULL for IN_PROGRESS rows",
+      "lease_expires_at TIMESTAMPTZ NOT NULL for every IN_PROGRESS row; terminal rows may clear it",
       "database-side mutation fence for IN_PROGRESS envelope writes"
     ],
     "requiredIndexes": [
