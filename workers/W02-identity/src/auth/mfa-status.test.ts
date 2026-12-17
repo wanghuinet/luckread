@@ -8,7 +8,7 @@ vi.mock('./principal.js', () => ({
   resolveBetterAuthPrincipal: mocks.resolvePrincipal,
 }))
 
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import { handleMfaStatusRequest } from './mfa-status.js'
 import type { MfaStatusStore } from './mfa-status.js'
 
@@ -33,7 +33,7 @@ describe('W02 private MFA status service-binding boundary', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('rejects requests without W01 service-boundary markers before authentication or storage access', async () => {
-    const env = {} as BetterAuthEnv
+    const env = {} as IdentityProviderEnv
     const store: MfaStatusStore = { read: vi.fn().mockResolvedValue(publicStatus) }
     const response = await handleMfaStatusRequest(env, internalRequest(false), { store })
     expect(response.status).toBe(403)
