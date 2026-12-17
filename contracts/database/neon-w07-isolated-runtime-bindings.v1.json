@@ -41,18 +41,19 @@
   "notes": [
     "Both bindings use dedicated runtime roles, not neondb_owner.",
     "D1-01 and D1-04 remain separate databases; no cross-database JOIN is introduced.",
-    "The config change is source-only. Deployment remains behind the existing explicit production-cutover authorization gate.",
+    "Historical note: the initial config change was source-only and deployment was performed separately through the authorized W07 workflow.",
     "W07 was deployed to 100% production traffic on 2026-12-15 (Actions run 49522736191); the Finance Hyperdrive resource was later deleted and recreated, so the live Worker binding must be reconciled to the replacement resource before runtime health can be considered restored.",
     "The replacement Finance Hyperdrive ID is recorded from the live Cloudflare configuration read on 2026-12-17. This repair is limited to W07; no other Worker cutover is authorized."
   ],
   "admission": {
     "canonicalFeatureCapabilityId": "W07 isolated membership and Finance Hyperdrive binding preparation",
     "governingContract": "contracts/database/neon-w07-isolated-runtime-bindings.v1.json",
-    "admissionOutcome": "Both isolated target resources were read back from Cloudflare and matched intended Neon projects, databases, and least-privilege runtime roles; source config is staged only.",
+    "admissionOutcome": "W07 was deployed to production on 2026-12-15. On 2026-12-17, the replacement Finance Hyperdrive was read back from Cloudflare and matched the isolated luckread_finance database and least-privilege runtime role; the live W07 binding still requires rebind deployment.",
     "mainShaInspected": "75a0947a33211b3f63310743d77bad0c287387fa",
     "existingImplementationFound": "W07 previously referenced legacy shared Hyperdrive resources; isolated identity and Finance resources now exist.",
     "reviewedPullRequests": [
-      "#2586"
+      "#2586",
+      "#2587"
     ],
     "canonicalImplementationOwner": "W07 subscription-commerce Worker; D1-01 identity and D1-04 Finance database authorities.",
     "intendedSourcePaths": [
