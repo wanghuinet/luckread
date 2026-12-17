@@ -118,6 +118,38 @@ This is a snapshot of effective configuration discovery, not traffic telemetry. 
 - W01 and W02 live Hyperdrive binding resolves to the existing D1-01 Neon Hyperdrive ID `f30f4ca1127042208ae7108722c1f531`.
 - W02's production `wrangler.neon.jsonc` matches that live Hyperdrive ID. Its generic `wrangler.jsonc` contains a different legacy ID `0c53a1bb9bc0484bac146e8ae2d3158b`; this config divergence must be reconciled with deployment workflow selection and CI, without changing the live binding blindly.
 
+### Neon production database snapshot (read-only)
+
+The connected Neon project `tiny-leaf-24641486`, default branch `production`, database `luckread` was inspected through read-only schema/catalog queries. No row-level identity data was returned and no writes were executed.
+
+Observed registration-related schema:
+
+- `auth_registration_envelopes`: `id` primary key, `active_key` unique index, lookup indexes for idempotency key/scope/endpoint/state/expiry, and a payload-hash index.
+- `auth_identities`: unique normalized email, username, and user ID indexes.
+- `auth_credentials`: unique credential-kind/normalized-value and value-hash indexes; FK to `auth_identities`.
+- Better Auth `user`, `account`, `session`, and `verification` tables are present.
+- W01 Payload `users` has unique `identity_id`, `username`, and `email` indexes.
+- `consents` has primary key and lookup indexes for actor, owner, resource, purpose, state, policy version and retention.
+
+Aggregate row counts at inspection (no email, username, user ID, password, token or other row values retrieved):
+
+| Table | Rows | Additional aggregate |
+|---|---:|---|
+| Better Auth `user` | 1 | 1 pending-verification, 0 email-verified |
+| Better Auth `account` | 1 | 1 credential/password row |
+| Better Auth `session` | 0 | — |
+| Better Auth `verification` | 0 | — |
+| W01 Payload `users` | 0 | 0 rows with legacy hash/salt or reset token |
+| `auth_registration_envelopes` | 0 | — |
+| `auth_identities` | 0 | — |
+| `auth_credentials` | 0 | — |
+| `consents` | 0 | — |
+| `role_assignments` | 1 | — |
+
+The single W02 Better Auth pending/unverified user has no W01 Payload profile, no registration envelope and no session. W02's current registration recovery store looks up Better Auth's `user` table and only resumes after matching email/username plus Better Auth password proof. This shape is compatible with the admitted recovery path, but the observed row's provenance and whether it is an intentional bootstrap/test identity have not yet been established. **Do not delete, reset, verify, or otherwise mutate this record during the audit.** Add a controlled synthetic-account recovery test and separately reconcile the record's provenance through authorized operational evidence.
+
+The W01 Payload `users` schema still contains legacy Payload auth columns such as `hash`, `salt`, and reset-token fields, but the table currently has zero rows and aggregate checks found zero populated legacy password/reset-token fields. The schema residue is not proof that plaintext or password hashes are currently being written; continue enforcing the existing no-Payload-credential contract and verify on each registration test.
+
 ## 4. Findings register
 
 | ID | Severity | Status | Finding | Required treatment |
@@ -131,6 +163,7 @@ This is a snapshot of effective configuration discovery, not traffic telemetry. 
 | REGSEC-007 | P2 | OPEN | W02 generic and production Wrangler configs have different Hyperdrive IDs. | Establish the exact deployment config and add drift checks; preserve the verified live production binding. |
 | REGSEC-008 | P2 | OPEN | Current AUTH-001 schema contract is marked `CONTRACTED_PARTIAL`; operational evidence and full anti-abuse acceptance must be distinguished from contract existence. | Reconcile contract status only with exact-SHA schema/runtime/test evidence; do not relabel by assumption. |
 | REGSEC-009 | P2 | OPEN | Registration fingerprint is an unkeyed SHA-256 over normalized registration JSON including the password; stored payload hash may permit offline candidate checking if the envelope table is exposed. | Security review the existing AUTH-001 fingerprint requirement and evaluate a compatible keyed fingerprint design; do not change canonical semantics without contract revision. |
+| REGSEC-010 | P1 | VERIFYING | Neon production contains one pending/unverified W02 Better Auth user with one credential account and one role assignment, but no W01 profile, AUTH-001 envelope, session or verification row. Its provenance is not yet established. | Preserve the record. Verify whether it is an intentional bootstrap/test identity; test credential-proven recovery with synthetic accounts and reconcile the real row only through an authorized non-destructive procedure. |
 
 No production data or configuration was modified while recording these findings.
 
@@ -205,6 +238,7 @@ The reuse decisions above are preliminary architecture decisions. Before copying
 - W02 route tests: `workers/W02-identity/src/auth/registration-prepare-route.test.ts`
 - W02 service tests: `workers/W02-identity/src/auth/registration-prepare.test.ts`
 - W01 AUTH-001 integration tests: `workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts`
+- Neon production branch schema inspected read-only: project `tiny-leaf-24641486`, branch `production`, database `luckread`.
 - W01 production Wrangler config: `workers/W01-payload/wrangler.neon.jsonc`
 - W02 production Wrangler config: `workers/W02-identity/wrangler.neon.jsonc`
 - Open-source provenance ledger: `docs/OPEN-SOURCE-CODE-PROVENANCE-AND-REUSE-LEDGER-v1.0.md`
