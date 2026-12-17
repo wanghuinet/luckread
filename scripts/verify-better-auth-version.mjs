@@ -8,6 +8,16 @@ const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const workerRoot = resolve(repositoryRoot, 'workers/W02-identity')
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const contract = readJson(resolve(repositoryRoot, 'contracts/dependencies/better-auth-version.v1.json'))
+
+for (const clientManifestPath of ['app/package.json', 'workers/W01-payload/package.json']) {
+  const clientManifest = readJson(resolve(repositoryRoot, clientManifestPath))
+  const directProviderDependencies = Object.keys({
+    ...clientManifest.dependencies,
+    ...clientManifest.devDependencies,
+  }).filter((name) => name === 'better-auth' || name.startsWith('@better-auth/'))
+  assert.deepEqual(directProviderDependencies, [],
+    clientManifestPath + ' must use LuckRead-owned W01/W02 APIs, not a direct Better Auth SDK')
+}
 const manifest = readJson(resolve(workerRoot, 'package.json'))
 const requireFromW02 = createRequire(pathToFileURL(resolve(workerRoot, 'package.json')))
 const readInstalled = (name) => readJson(resolve(workerRoot, 'node_modules', ...name.split('/'), 'package.json'))
