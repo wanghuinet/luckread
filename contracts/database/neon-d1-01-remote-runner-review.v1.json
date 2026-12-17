@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "afad49eb38fb84ac23c248d3ed68d956bdfd7f83"
+        "gitBlobSha1": "edcf39c6b8e5baa3f01f20d2253cba6b9781c447"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -119,7 +119,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "451d51c8f8f90c4d5e1bea53a99320df567e43f4"
+        "gitBlobSha1": "4080f21c630a1c02fda157e60997b412e4456031"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -224,7 +224,7 @@
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
       "reviewedAt": "2026-12-17",
-      "scope": "Scoped source review for AUTH-001 uncertain PostgreSQL COMMIT acknowledgement and expiry-only stale IN_PROGRESS reservation guard. Reviewed exact pinned W01 registration route, persistence adapter, and idempotency regression test. The route now returns retryable 503 for expired IN_PROGRESS envelopes before attempting reserveEnvelope; the contract prohibits deleting/replacing such envelopes based on expiry alone. This does not implement lease-based recovery or live network fault-injection.",
+      "scope": "Scoped source review for AUTH-001 uncertain PostgreSQL COMMIT acknowledgement and expiry-only stale IN_PROGRESS reservation guard. Reviewed exact pinned W01 registration route, persistence adapter, and idempotency regression test. The route now returns retryable 503 for expired IN_PROGRESS envelopes before attempting reserveEnvelope; the contract prohibits deleting/replacing such envelopes based on expiry alone. This does not implement lease-based recovery or live network fault-injection. Follow-up: expired IN_PROGRESS retries now also preserve same-key/different-payload conflict semantics (HTTP 422) before returning the retryable stale-recovery response.",
       "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
       "limitations": "Scoped source review only, not formal human GitHub approval or independent third-party review. CI validation pending; no remote Neon DDL, production data mutation, secret provisioning, or Worker deployment."
