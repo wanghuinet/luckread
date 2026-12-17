@@ -226,14 +226,23 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
 
           // Resolve on a fresh pooled connection. A matching COMPLETED row proves
           // the transaction committed despite the lost acknowledgement.
-          const outcome = await pool.query<{
-            state: string
-            committed_response: string | null
-          } & Record<string, unknown>>(
-            'SELECT state, committed_response FROM auth_registration_envelopes WHERE id = $1 LIMIT 1',
-            [input.reservationId],
-          )
-          const row = outcome.rows[0]
+          let outcome: Awaited<ReturnType<typeof pool.query>>
+          try {
+            outcome = await pool.query<{
+              state: string
+              committed_response: string | null
+            } & Record<string, unknown>>(
+              'SELECT state, committed_response FROM auth_registration_envelopes WHERE id = $1 LIMIT 1',
+              [input.reservationId],
+            )
+          } catch {
+            // Failure to resolve is still an unknown commit outcome.
+            throw error
+          }
+          const row = outcome.rows[0] as {
+            state?: string
+            committed_response?: string | null
+          } | undefined
           if (row?.state === 'COMPLETED' && row.committed_response === input.committedResponse) {
             return row.committed_response
           }
