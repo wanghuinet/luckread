@@ -92,7 +92,7 @@ export async function handleCurrentUserSessionLogout(
       if (origin === 'null' && request.headers.get('sec-fetch-site') === 'same-origin') {
         origin = new URL(request.url).origin
       }
-      if (!origin || origin === 'null' || !authContext.isTrustedOrigin(origin, { allowRelativePaths: false })) {
+      if (!origin || origin === 'null' || !(await auth.isTrustedOrigin(origin))) {
         return json({ error: { code: 'FORBIDDEN', message: 'Invalid request origin' } }, 403)
       }
     }
