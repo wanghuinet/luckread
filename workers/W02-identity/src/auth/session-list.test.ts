@@ -6,15 +6,15 @@ const mocks = vi.hoisted(() => ({
   defaultStore: { list: vi.fn() },
 }))
 
-vi.mock('./better-auth.js', () => ({
-  createLuckReadAuth: () => ({ api: { getSession: mocks.getSession } }),
+vi.mock('./identity-provider.js', () => ({
+  createIdentityProvider: () => ({ getSession: mocks.getSession }),
 }))
 
 vi.mock('../neon/runtime.js', () => ({
   getW02PostgresRuntime: mocks.getW02PostgresRuntime,
 }))
 
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import { handleCurrentUserSessionList } from './session-list.js'
 
 const request = (body: unknown) => new Request('https://luckread-w02.internal/internal/auth/session/list', {
@@ -23,7 +23,7 @@ const request = (body: unknown) => new Request('https://luckread-w02.internal/in
   body: JSON.stringify(body),
 })
 
-const makeEnv = (): BetterAuthEnv => ({
+const makeEnv = (): IdentityProviderEnv => ({
   W02_DATABASE_DRIVER: 'neon',
   HYPERDRIVE: { connectionString: 'postgresql://user:password@localhost:5432/luckread' },
   AUTH_SESSION_READ_LIMITER: {
