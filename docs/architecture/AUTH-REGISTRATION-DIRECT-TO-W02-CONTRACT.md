@@ -243,3 +243,13 @@ The direct-to-W02 registration migration is accepted only when:
 - post-cutover production verification proves registration, email verification, account activation, session behavior, abuse controls, and eventual Payload projection.
 
 Acceptance outcomes: `ACCEPTED`, `ACCEPTED_WITH_RISKS`, or `REJECTED`. Never claim production readiness from a green unit-test suite alone.
+
+
+## Current implementation admission — PR #2633
+
+- Current main inspected: `ef1e56581b77bc5a2e0f26048ab076ec544258c0`.
+- W02 owns canonical Better Auth identity and the submitted public/self-profile read/write APIs.
+- W01 retains rate-limited compatibility endpoints and transitional content/redirect integration; it no longer reads or writes Payload Users for self-profile GET/PATCH.
+- Mention resolution and opaque profile identity validation now call W02 through the existing service binding.
+- Exact-path overlap with merged PRs #2626 and #2622 in `workers/W02-identity/src/index.ts` was reviewed; branch implementation was rebased onto current main and preserves their registration recovery and provider changes.
+- CI is running against the current PR head. No production schema, secrets, Worker deployment, or runtime cutover is included.
