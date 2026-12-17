@@ -1,7 +1,7 @@
 # AUTH-001 原子租约恢复设计（2026-12-17）
 
 **Feature:** AUTH-001-STALE-RESERVATION-RECOVERY  
-**状态：** 代码已实现；W01/W02 单元测试与 PostgreSQL 18 演练已通过，等待最终 PR 检查和合并  
+**状态：** CLOSED / MERGED；PR #2626 已于 2026-12-17 合并至 main（merge commit `9c8ded7a2fbc44256f74ce75b0bc4f3671eb2019`）；当前 head 42 项检查通过、3 项按设计跳过、0 项失败  
 **唯一权威合同：** `contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json`
 
 ## 1. 当前问题
