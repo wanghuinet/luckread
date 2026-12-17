@@ -196,7 +196,7 @@ it('uses in-process W01 readers for server-rendered public content and author da
   expect(userReader).toContain("callW02('/internal/identity/profiles/'")
   expect(userReader).toContain("'X-LuckRead-Caller': 'W01'")
   expect(userReader).not.toContain("collection: 'users'")
-  expect(userReader).toContain("throw error")
+  expect(userReader).toContain("if (!response.ok) throw new Error('W02_PUBLIC_PROFILE_UNAVAILABLE')")
   expect(contentReader).not.toContain('globalThis.fetch')
   expect(userReader).not.toContain('globalThis.fetch')
 })
