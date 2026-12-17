@@ -36,4 +36,5 @@ export interface IdentityProvider {
   handleRequest(request: Request): Promise<Response>
   getSession(headers: Headers, options?: IdentitySessionReadOptions): Promise<IdentitySession | null>
   getSessionTokenCookieName(): Promise<string>
+  isTrustedOrigin(origin: string): Promise<boolean>
 }
