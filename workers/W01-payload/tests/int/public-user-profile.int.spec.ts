@@ -233,11 +233,10 @@ it('keeps public follower and following pages anonymous for shared-cache deliver
 it('resolves public profile projections by Better Auth identity id without exposing the mapping field', () => {
   const route = read('src/app/api/v1/users/by-identity-id/[identityId]/route.ts')
 
-  expect(route).toContain("where: { identityId: { equals: identityId } }")
-  expect(route).toContain("collection: 'users'")
-  expect(route).toContain("username: typeof publicUser.username === 'string' ? publicUser.username : ''")
-  expect(route).toContain("displayName: typeof publicUser.displayName === 'string' ? publicUser.displayName : null")
-  expect(route).toContain("avatar: typeof publicUser.avatar === 'string' ? publicUser.avatar : null")
+  expect(route).toContain("getPublicUserProfileResponse(request, identityId?.trim() ?? '')")
+  expect(route).not.toContain("collection: 'users'")
+  expect(route).toContain('getPublicUserProfileResponse')
+  expect(route).not.toContain('publicUser.username')
   expect(route).toContain("cachedPublicGet(")
   expect(route).not.toContain("identityId: String(publicUser.identityId")
 })
@@ -253,10 +252,12 @@ describe('username-resolved public profile API contract', () => {
     const alignment = JSON.parse(read('../../contracts/alignment/api-inventory.v1.json')) as { records: Array<{ operationId: string; method: string; path: string; status: string }> }
     const operationPolicy = JSON.parse(read('../../contracts/openapi/v1/operation-policy.json')) as { operations: Array<{ operationId: string; auth: { mode: string }; permissions: string[] }> }
 
-    expect(route).toContain('const usernamePattern = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/')
-    expect(route).toContain("cache-control': 'public, max-age=30, stale-while-revalidate=120'")
-    expect(route).toContain("bio: typeof publicUser.bio === 'string' ? publicUser.bio : null")
-    expect(route).not.toContain('email: true')
+    expect(route).toContain("getPublicUserProfileByUsernameResponse(request, username?.trim() ?? '')")
+    expect(route).not.toContain("collection: 'users'")
+    expect(route).not.toContain('publicUser.username')
+    expect(profileReader).toContain("'/internal/identity/profiles/by-username/'")
+    expect(profileReader).toContain("'X-LuckRead-Caller': 'W01'")
+    expect(profileReader).not.toContain('email:')
     expect(page).toContain("const normalizedUsername = username.trim().replace(/^@+/, '')")
     expect(page).toContain("fetchJson<PublicUserLookup>('/api/v1/users/by-username/' + encodeURIComponent(normalizedUsername)")
     expect(openapi).toContain('  /users/by-username/{username}:')
