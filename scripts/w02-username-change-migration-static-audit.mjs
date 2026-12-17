@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite'
 
 const migrationPath = new URL('../workers/W02-identity/migrations/0010_auth_username_change_state.sql', import.meta.url)
 const migration = readFileSync(migrationPath, 'utf8')
-const redirectMigrationPath = new URL('../workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql', import.meta.url)
+const redirectMigrationPath = new URL('../workers/W02-identity/migrations/0013_auth_username_redirect_eligibility.sql', import.meta.url)
 const redirectMigration = readFileSync(redirectMigrationPath, 'utf8')
 for (const required of [
   'CREATE TABLE auth_username_change_state',
@@ -103,7 +103,7 @@ try {
   assert.ok(Date.parse(state.previous_username_expires_at) < Date.now())
 
   console.log(JSON.stringify({
-    migration: ['0010_auth_username_change_state.sql', '0011_auth_username_redirect_eligibility.sql'],
+    migration: ['0010_auth_username_change_state.sql', '0013_auth_username_redirect_eligibility.sql'],
     oneRowPerRenamedAccount: 'PASS',
     oldHandleReservationExpiresAfter30Days: 'PASS',
     expiredHandleCanBeRegistered: 'PASS',
