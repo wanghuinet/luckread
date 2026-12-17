@@ -47,4 +47,3 @@ jobs:
           path: workers/W02-identity/package-lock.json
           if-no-files-found: error
           retention-days: 3
-
