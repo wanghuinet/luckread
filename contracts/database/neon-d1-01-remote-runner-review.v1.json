@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "88a76aea28d4eab1079be6ffe66963b338271c3c"
+        "gitBlobSha1": "30ce8004a080e172c308930c4a5a12a77df0f9a4"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -119,7 +119,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "1366393a5000306f073c6d5df97880477a213a26"
+        "gitBlobSha1": "396cd788cb5bffd5b48dd66de3d07f6addcbf648"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -273,7 +273,7 @@
   "findings": [],
   "followUpReview": {
     "reviewedAt": "2026-12-17",
-    "scope": "Source pins refreshed for AUTH-001 stale registration recovery implementation PR #2626: W01 execution lease persistence and route, W02 recovery-only identity proof, forward-only D1-01 migration 0002, manifest validator, PostgreSQL 18 rehearsal and its workflow. The exact current Git blob hashes are pinned. Current PR CI and disposable PostgreSQL 18 runtime rehearsal remain pending; historical evidence above applies only to the previously merged shared runner baseline. The D1-01 migration-ledger and full-local-rehearsal workflow plan assertions now expect the appended 32nd migration; a redundant unreachable route state check was removed.",
+    "scope": "Source pins refreshed for AUTH-001 stale registration recovery implementation PR #2626: W01 execution lease persistence and route, W02 recovery-only identity proof, forward-only D1-01 migration 0002, manifest validator, PostgreSQL 18 rehearsal and its workflow. The exact current Git blob hashes are pinned. Current PR CI and disposable PostgreSQL 18 runtime rehearsal remain pending; historical evidence above applies only to the previously merged shared runner baseline. The D1-01 migration-ledger and full-local-rehearsal workflow plan assertions now expect the appended 32nd migration; a redundant unreachable route state check was removed. W01 initial registration now reuses only a single exact existing Payload projection (identityId/email/username); it never mistakes a recoverable projection for an already-registered error or deletes that projection.",
     "result": "CURRENT_IMPLEMENTATION_CI_AND_POSTGRES18_REHEARSAL_PENDING",
     "formalGitHubReviewSubmissions": 0,
     "limitations": "This pin refresh is not a CI pass or formal human GitHub approval. No remote Neon DDL, production data mutation, Cloudflare secret/configuration change, or Worker deployment has occurred."
