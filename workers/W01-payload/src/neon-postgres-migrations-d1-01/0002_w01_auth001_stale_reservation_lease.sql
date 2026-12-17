@@ -11,7 +11,7 @@ ALTER TABLE public.auth_registration_envelopes
 -- IN_PROGRESS rows receive a bounded grace lease based on their last update.
 UPDATE public.auth_registration_envelopes
 SET fencing_token = gen_random_uuid(),
-    lease_expires_at = updated_at + interval '90 seconds'
+    lease_expires_at = clock_timestamp() + interval '90 seconds'
 WHERE state = 'IN_PROGRESS';
 
 UPDATE public.auth_registration_envelopes
