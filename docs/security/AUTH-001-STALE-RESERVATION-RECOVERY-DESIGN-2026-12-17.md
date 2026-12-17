@@ -1,7 +1,7 @@
 # AUTH-001 原子租约恢复设计（2026-12-17）
 
 **Feature:** AUTH-001-STALE-RESERVATION-RECOVERY  
-**状态：** 代码已实现；W01/W02 单元测试与 PostgreSQL 18 演练已通过，等待最终 PR 检查和合并  
+**状态：** CLOSED / MERGED；PR #2626 已于 2026-12-17 合并至 main（merge commit `9c8ded7a2fbc44256f74ce75b0bc4f3671eb2019`）；当前 head 42 项检查通过、3 项按设计跳过、0 项失败  
 **唯一权威合同：** `contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json`
 
 ## 1. 当前问题
@@ -67,3 +67,12 @@ Payload Local API 的 profile create 与 envelope lease 是两个独立事务。
 ## 9. 明确不做
 
 不修改 Better Auth Core 或 Payload CMS Core；不新增 Worker、Queue、KV、Redis；不让 W01 读写 W02 身份表；不自动删除 pending identity；不因 TTL 删除 IN_PROGRESS envelope；不把本阶段标记为 Stage 1 CLOSED，直到代码、测试和发布证据全部通过。
+
+
+## 10. 合并与发布状态
+
+- PR #2626 已合并至 `main`，merge commit：`9c8ded7a2fbc44256f74ce75b0bc4f3671eb2019`。
+- 合并 head：`1914a866594d6aa413a2efa805345cd9d0951166`；CI：42 success、3 skipped、0 failure。
+- 本轮跳过项包括远程 Neon D1-01 schema apply；本轮只验证无 Neon 凭证时的 runner guard 与一次性 PostgreSQL 18 演练。
+- 生产发布仍需独立授权：W02 recovery endpoint → 注册入口维护窗口 → Neon migration 0002 → W01 新 Worker → smoke/E2E → 恢复注册。
+- 当前生产 Neon Schema、Cloudflare Worker 绑定/密钥与部署状态均未因 PR #2626 改变。
