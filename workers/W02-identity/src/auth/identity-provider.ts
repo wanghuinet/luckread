@@ -1,4 +1,4 @@
-import { createLuckReadAuth } from './better-auth.js'
+import { buildLuckReadAuth, createLuckReadAuth } from './better-auth.js'
 import type {
   IdentityProvider,
   IdentityProviderEnv,
@@ -6,16 +6,14 @@ import type {
   IdentitySessionReadOptions,
 } from './identity-provider-contract.js'
 
-/**
- * Stable LuckRead-owned provider port.
- *
- * Better Auth request handling, session API options, cookie metadata, and
- * provider-specific response shapes are translated only in this adapter.
- * Domain services consume this interface instead of the upstream instance.
- */
-export function createIdentityProvider(env: IdentityProviderEnv): IdentityProvider {
-  const provider = createLuckReadAuth(env)
+type BetterAuthAdapterInstance = ReturnType<typeof buildLuckReadAuth>
 
+/**
+ * Translate one Better Auth instance into the stable LuckRead-owned port.
+ * This injection seam is used by disposable PostgreSQL rehearsals that build
+ * a provider instance against an isolated local pool.
+ */
+export function createIdentityProviderFromAdapter(provider: BetterAuthAdapterInstance): IdentityProvider {
   return {
     handleRequest(request) {
       return provider.handler(request)
@@ -38,4 +36,9 @@ export function createIdentityProvider(env: IdentityProviderEnv): IdentityProvid
       return context.isTrustedOrigin(origin, { allowRelativePaths: false })
     },
   }
+}
+
+/** Production factory: W02's Neon runtime owns the provider instance cache. */
+export function createIdentityProvider(env: IdentityProviderEnv): IdentityProvider {
+  return createIdentityProviderFromAdapter(createLuckReadAuth(env))
 }
