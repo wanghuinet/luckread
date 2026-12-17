@@ -123,7 +123,7 @@
       },
       {
         "path": "scripts/w02-username-change-migration-static-audit.mjs",
-        "gitBlobSha1": "5be817503e91bcdb98ce5498e22b6334449c25e2"
+        "gitBlobSha1": "564efaaec26d151a28321d3d50916ef4f77eefc7"
       },
       {
         "path": "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs",
@@ -131,11 +131,11 @@
       },
       {
         "path": "workers/W01-payload/src/app/(payload)/api/users/me/username/route.ts",
-        "gitBlobSha1": "fbf8a97554d80edd09a0d93e5ce0245f1ae7c031"
+        "gitBlobSha1": "5cdb9bd7b09711b272dfd7982fe27db54bd0c240"
       },
       {
         "path": "workers/W01-payload/src/app/api/v1/redirects/username/[username]/route.ts",
-        "gitBlobSha1": "67717be9af3cb3e69d20bf213e6ea02392b3fd50"
+        "gitBlobSha1": "0e4b71fb4fff04dd801f9ae6403445ec48a2cd19"
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
@@ -251,7 +251,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/username-change.ts",
-        "gitBlobSha1": "f4ff1871c0cbbcaa783eacf8e3ca465d567e32f4"
+        "gitBlobSha1": "bdf0e782427628c607d6a84b08628f9bf1e08630"
       },
       {
         "path": "workers/W02-identity/src/auth/username-redirects.test.ts",
