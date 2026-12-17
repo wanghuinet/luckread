@@ -56,9 +56,9 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(exactMatch).toBeGreaterThan(identityProbe)
     expect(profileCreate).toBeGreaterThan(exactMatch)
     expect(completion).toBeGreaterThan(profileCreate)
-    expect(route).toContain('profileProjectionId remains null')
-    expect(route).toContain('const targetId = profileProjectionId')
-    expect(route).not.toContain('targetId = existingProfile.docs[0]?.id')
+    expect(route).toContain('Payload profile projection is deliberately never compensated after creation')
+    expect(route).toContain('const rollbackPayloadProfile = async (): Promise<void> => {}')
+    expect(route).not.toContain('collection: \'users\',\n        id: targetId')
   })
 
   it('validates email, username and password policy at the registration API boundary', () => {
