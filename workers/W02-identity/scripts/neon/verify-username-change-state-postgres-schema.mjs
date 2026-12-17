@@ -268,7 +268,8 @@ try {
     status: 'W02_USERNAME_CHANGE_STATE_POSTGRES_SCHEMA_PASS',
     postgresMajor,
     checks: {
-      exactElevenColumnCompactState: true,\n      redirectEligibilityBooleanIsPersisted: true,
+      exactElevenColumnCompactState: true,
+      redirectEligibilityBooleanIsPersisted: true,
       nativePostgresTimestampTypes: true,
       versionAndSha256HashConstraints: true,
       previousNameMetadataNullGroupConstraint: true,
