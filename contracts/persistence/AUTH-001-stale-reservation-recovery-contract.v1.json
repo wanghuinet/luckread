@@ -16,7 +16,7 @@
   "eligibility": {
     "required": [
       "The request uses the original Idempotency-Key and the same canonical payload fingerprint.",
-      "The existing envelope is IN_PROGRESS and expires_at is at or before the database server clock.",
+      "The existing envelope is IN_PROGRESS and lease_expires_at is at or before the database server clock; expires_at is not the execution lease.",
       "The registration fingerprint comparison succeeds using the current versioned HMAC or the existing bounded legacy-read compatibility rule.",
       "The caller passes the existing W01 registration validation, origin, and rate-limit gates.",
       "No terminal COMPLETED or FAILED envelope supersedes the selected reservation."
@@ -27,11 +27,14 @@
   "leaseAndFencing": {
     "claim": "One atomic conditional UPDATE ... RETURNING on the existing envelope row. Only one claimant may increment the monotonic fencing_generation and install a fresh opaque fencing_token and lease_expires_at.",
     "databaseClock": "All expiry and lease comparisons use clock_timestamp() or an equivalent database-server timestamp, never a client-supplied clock as the concurrency authority.",
-    "leaseDurationSeconds": 60,
+    "leaseDurationSeconds": 90,
+    "initialOwnerLease": "The initial registration reservation must also receive fencing_generation=1, a fresh fencing_token, and lease_expires_at=database_now+90 seconds. The owner may renew only with a compare-and-set on its current generation and token.",
+    "retentionVsLease": "expires_at remains the original idempotency/replay retention deadline (normally 24 hours). lease_expires_at controls active execution ownership and is intentionally independent. An IN_PROGRESS envelope becomes recoverable when its execution lease expires, even while its idempotency retention window remains open. An expired retention deadline never overrides an unexpired execution lease and never authorizes deletion of IN_PROGRESS.",
+    "legacyRows": "The forward migration must backfill existing IN_PROGRESS rows with lease_expires_at=updated_at+90 seconds and fencing_generation=1 plus a unique fencing_token. This permits recovery after the bounded grace period without assuming that an old Worker has stopped; the database fence rejects its unfenced writes."
     "leaseFields": {
       "fencing_generation": "BIGINT NOT NULL DEFAULT 1; monotonically increases on every successful recovery claim and is never decremented or reused.",
       "fencing_token": "Opaque random per-owner token; never returned to a client, logged, or persisted outside the W01 reservation record.",
-      "lease_expires_at": "TIMESTAMPTZ; a lease is claimable only when absent or expired according to the database clock."
+      "lease_expires_at": "TIMESTAMPTZ NOT NULL for every IN_PROGRESS row; claimable only when expired according to the database clock."
     },
     "writeFence": "Every insert, update, completion, release, and delete that can mutate an IN_PROGRESS reservation must prove the current fencing_generation and fencing_token in the same database transaction. A stale generation must affect zero rows and must never compensate or overwrite a newer owner.",
     "legacyRuntimeBarrier": "The migration must install a database-side fence for IN_PROGRESS mutations so an old in-flight Worker version that does not supply the fencing context cannot complete, release, or replace a reservation after the schema is activated. Registration may fail closed during the controlled rollout window; it must not silently fall back to unfenced writes.",
