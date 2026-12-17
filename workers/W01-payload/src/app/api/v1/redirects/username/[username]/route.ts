@@ -101,7 +101,7 @@ export async function GET(
       headers: w02Headers,
     })
     if (response.ok) {
-      const envelope: unknown = await response.json().catch(() => null)
+      const envelope: unknown = await response.json().catch((): null => null)
       const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
         ? (envelope as { data?: unknown }).data
         : null
