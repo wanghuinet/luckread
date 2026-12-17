@@ -53,7 +53,7 @@ function createEnv(row: TestRow = { ...defaultRow }) {
   stores.set(env, store)
   return { env, limiter, store }
 }
-function changeRequest(input: { username?: string; ifMatch?: string; idempotencyKey?: string } = {}): Request {
+function changeRequest(input: { username?: string; ifMatch?: string; idempotencyKey?: string; redirectEligible?: boolean } = {}): Request {
   return new Request('https://luckread-w02.internal/internal/auth/username/change', {
     method: 'POST',
     headers: {
@@ -61,7 +61,7 @@ function changeRequest(input: { username?: string; ifMatch?: string; idempotency
       'Idempotency-Key': input.idempotencyKey ?? 'username-change-key-0001',
       'If-Match': input.ifMatch ?? '"username-v0"', 'content-type': 'application/json',
     },
-    body: JSON.stringify({ username: input.username ?? 'NewHandle', redirectEligible: false }),
+    body: JSON.stringify({ username: input.username ?? 'NewHandle', redirectEligible: input.redirectEligible ?? false }),
   })
 }
 
@@ -167,7 +167,7 @@ describe('W02 username change authority', () => {
     const keyHash = await hashUsernameIdempotencyKey('username-change-key-0001')
     const fingerprint = await fingerprintUsernameChange('NewHandle', '"username-v0"')
     const { env, store } = createEnv({
-      ...defaultRow, username: 'NewHandle', usernameVersion: 1,
+      ...defaultRow, username: 'NewHandle', previousUsername: 'OldHandle', usernameVersion: 1,
       replayKeyHash: keyHash, replayUsername: 'NewHandle', replayFingerprint: fingerprint,
       replayChangedAt: '2026-11-02T12:00:00.000Z',
       replayExpiresAt: '2026-11-03T12:00:00.000Z',
@@ -216,6 +216,13 @@ describe('W02 username change authority', () => {
       },
       meta: { idempotentReplay: false },
     })
+  })
+
+  it('persists W03-confirmed public-content eligibility in the atomic username change command', async () => {
+    const { env, store } = createEnv()
+    const response = await handleUsernameChangeWithFixture(env, changeRequest({ redirectEligible: true }))
+    expect(response.status).toBe(200)
+    expect(store.applyChange).toHaveBeenCalledWith(expect.objectContaining({ redirectEligible: true }))
   })
 
   it('fails closed when the existing write limiter is unavailable', async () => {
