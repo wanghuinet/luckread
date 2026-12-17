@@ -152,7 +152,6 @@ jobs:
         run: npm run mapping:0:evidence:v2:verify
       - run: node --test scripts/mapping-0-evidence-v1-migration-plan.test.mjs
       - run: node --test scripts/mapping-0-evidence-v1-source-recovery-inventory.test.mjs
-      - run: node scripts/mapping-0-evidence-v1-source-recovery-inventory.mjs > /dev/null
       - name: Generate v1 evidence source locator inventory
         run: |
           mkdir -p artifacts/mapping-0
@@ -170,7 +169,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: node scripts/mapping-0-evidence-v1-external-provenance-audit.mjs > /dev/null
+        run: node scripts/mapping-0-evidence-v1-external-provenance-audit.mjs --format=markdown > artifacts/mapping-0/evidence-v1-external-provenance-audit.md
       - name: Generate external evidence provenance audit report
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -186,7 +185,6 @@ jobs:
           path: artifacts/mapping-0/evidence-v1-external-provenance-audit.md
           if-no-files-found: error
           retention-days: 30
-      - run: node scripts/mapping-0-evidence-v1-migration-plan.mjs > /dev/null
       - name: Generate human-readable v1 evidence migration review report
         run: |
           mkdir -p artifacts/mapping-0
@@ -344,14 +342,10 @@ jobs:
       - repository-hygiene
       - upstream-immutability
     if: ${{ always() && needs.contract.result == 'success' && needs['contract-semantic'].result == 'success' && needs.feature-inventory.result == 'success' && needs.payload-reconciliation.result == 'success' && needs['capability-graph'].result == 'success' && needs['governance-feature-id-alignment'].result == 'success' && needs['mapping-zero-final'].result == 'success' && needs['repository-hygiene'].result == 'success' && needs['upstream-immutability'].result == 'success' && (!(inputs.admission_mode == 'FULL' || startsWith(github.head_ref, 'contract/full-admission/') || startsWith(github.ref_name, 'contract/full-admission/')) || (needs['capability-graph-strict-downstream'].result == 'success' && needs.alignment.result == 'success')) }}
+    # The six-domain matrix already executes every domain validator.
+    # Keep this job as the final aggregate admission gate; do not rerun the
+    # complete contract validator after all matrix jobs have passed.
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.CHECKOUT_REF }}
-      - uses: actions/setup-node@v4
-        with: {node-version: 24, cache: npm}
-      - run: npm ci
-      - run: node scripts/contract-ci.mjs
       - name: Report admission mode
         run: echo "Contract admission mode = ${{ env.ADMISSION_MODE }}"
 
