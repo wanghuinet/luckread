@@ -297,6 +297,31 @@
       }
     },
     {
+      "order": 310,
+      "ownerWorker": "W02",
+      "migrationId": "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql"
+      ],
+      "sourcePaths": [
+        "workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql",
+        "workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs",
+        "workers/W02-identity/package.json",
+        "docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md"
+      ],
+      "dependsOn": [
+        "D1-01-W02-0010_AUTH_007_MFA_OPERATION_RECEIPTS"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W02-identity",
+        "generatorFamily": "neon-username-redirect-generator",
+        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
+      }
+    },
+    {
       "order": 500,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-MEMBERSHIP-SCHEMA-0001",
@@ -764,7 +789,7 @@
   ],
   "ownerBoundaries": {
     "W01": "Payload schema only; official Payload PostgreSQL native migrator. W01 users projection is not W02 Better Auth user identity.",
-    "W02": "Better Auth generated core followed by ten W02 PostgreSQL custom migrations; owns RoleAssignment and identity.",
+    "W02": "Better Auth generated core followed by eleven W02 PostgreSQL custom migrations; owns RoleAssignment, identity, username state and redirect eligibility.",
     "W07": "D1-01 membership/subscription and entitlement reference schema only. D1-04 orders/payments remain excluded.",
     "W08": "Creator applications/creator/audit schema only. RoleAssignment is W02-owned; role_assignment in audit is opaque resource metadata."
   },
@@ -826,6 +851,10 @@
     {
       "order": 300,
       "migrationId": "D1-01-W02-0010_AUTH_007_MFA_OPERATION_RECEIPTS"
+    },
+    {
+      "order": 310,
+      "migrationId": "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY"
     },
     {
       "order": 500,
