@@ -561,37 +561,49 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       overrideAccess: true,
       req: request,
     })
-    if (existingIdentityProfile.docs.length > 0) {
-      await releaseReservation()
-      return errorResponse(409, 'EMAIL_ALREADY_REGISTERED', '该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
+    if (existingIdentityProfile.docs.length > 1) {
+      throw new Error('AUTH001_PROFILE_PROJECTION_DUPLICATE')
     }
-    // Import the generated collection type directly so Next's isolated route
-    // type-checker includes Payload's module augmentation for auth fields.
-    const existingUsername = await payload.find({
-      collection: 'users',
-      where: { username: { equals: normalized.username } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-      req: request,
-    })
-    if (existingUsername.docs.length > 0) {
-      throw new Error('AUTH001_USERNAME_TAKEN')
-    }
+    if (existingIdentityProfile.docs.length === 1) {
+      const existingProfile = existingIdentityProfile.docs[0]
+      if (
+        existingProfile.identityId !== userId ||
+        existingProfile.email?.trim().toLowerCase() !== normalized.identity ||
+        existingProfile.username?.trim() !== normalized.username
+      ) {
+        throw new Error('AUTH001_PROFILE_PROJECTION_CONFLICT')
+      }
+      // Reuse the exact existing projection after a prior interrupted attempt.
+      // profileProjectionId remains null, so failure cleanup cannot delete it.
+    } else {
+      // Import the generated collection type directly so Next's isolated route
+      // type-checker includes Payload's module augmentation for auth fields.
+      const existingUsername = await payload.find({
+        collection: 'users',
+        where: { username: { equals: normalized.username } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+        req: request,
+      })
+      if (existingUsername.docs.length > 0) {
+        throw new Error('AUTH001_USERNAME_TAKEN')
+      }
 
-    const profileData: Pick<PayloadUser, 'identityId' | 'username'> & { email: string } = {
-      identityId: userId,
-      email: normalized.identity,
-      username: normalized.username,
+      const profileData: Pick<PayloadUser, 'identityId' | 'username'> & { email: string } = {
+        identityId: userId,
+        email: normalized.identity,
+        username: normalized.username,
+      }
+      const createdProfile = await payload.create({
+        collection: 'users',
+        data: profileData,
+        overrideAccess: true,
+        disableTransaction: true,
+        req: request,
+      })
+      profileProjectionId = createdProfile.id
     }
-    const createdProfile = await payload.create({
-      collection: 'users',
-      data: profileData,
-      overrideAccess: true,
-      disableTransaction: true,
-      req: request,
-    })
-    profileProjectionId = createdProfile.id
   } catch (error) {
     try {
       await rollbackPayloadProfile()
