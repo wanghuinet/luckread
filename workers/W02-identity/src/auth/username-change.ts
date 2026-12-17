@@ -141,6 +141,7 @@ function replayResponse(context: UsernameContext, now = new Date()): Response {
   return json({
     data: {
       username: context.replayUsername,
+      previousUsername: context.previousUsername,
       usernameVersion: context.usernameVersion,
       changedAt: context.replayChangedAt,
       canChangeAt: cooldownEndsAt(context.replayChangedAt, now),
