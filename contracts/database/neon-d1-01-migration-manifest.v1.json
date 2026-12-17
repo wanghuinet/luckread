@@ -853,10 +853,6 @@
       "migrationId": "D1-01-W02-0010_AUTH_007_MFA_OPERATION_RECEIPTS"
     },
     {
-      "order": 310,
-      "migrationId": "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY"
-    },
-    {
       "order": 500,
       "migrationId": "D1-01-W07-MEMBERSHIP-SCHEMA-0001"
     },
