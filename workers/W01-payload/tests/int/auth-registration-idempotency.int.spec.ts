@@ -32,13 +32,14 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(fingerprint).toContain('hmac-sha256:k1:')
   })
 
-  it('cleans only the W01 profile projection and never issues a second W02 RPC on failure', () => {
+  it('preserves W01 profile projections on failure and never issues a W02 rollback RPC', () => {
     const source = read('src/app/auth/register/route.ts')
     const client = read('src/auth/w02-session-client.ts')
     expect(source).toContain('const releaseReservation = async')
     expect(source).toContain('await releaseReservation()')
     expect(source).toContain("event: 'auth.register.profile_projection_failure'")
-    expect(source).toContain('await rollbackPayloadProfile()')
+    expect(source).toContain('no registration error path deletes it')
+    expect(source).not.toContain('rollbackPayloadProfile')
     expect(source).not.toContain('rollbackRegistrationIdentity')
     expect(source).not.toContain('rollbackNewIdentity')
     expect(client).toContain('/internal/auth/registration/prepare')
@@ -46,19 +47,20 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(source).toContain("return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')")
   })
 
-  it('reuses only an exact existing identity projection and never deletes a competing profile', () => {
+  it('reuses only an exact existing identity projection and never deletes a profile', () => {
     const route = read('src/app/auth/register/route.ts')
     const identityProbe = route.indexOf('const existingIdentityProfile = await payload.find({')
     const exactMatch = route.indexOf('existingProfile.identityId !== userId', identityProbe)
-    const profileCreate = route.indexOf('const createdProfile = await payload.create({', identityProbe)
+    const profileCreate = route.indexOf('await payload.create({', identityProbe)
     const completion = route.indexOf('await persistence.completeRegistration(', profileCreate)
     expect(identityProbe).toBeGreaterThanOrEqual(0)
     expect(exactMatch).toBeGreaterThan(identityProbe)
     expect(profileCreate).toBeGreaterThan(exactMatch)
     expect(completion).toBeGreaterThan(profileCreate)
-    expect(route).toContain('Payload profile projection is deliberately never compensated after creation')
-    expect(route).toContain('const rollbackPayloadProfile = async (): Promise<void> => {}')
-    expect(route).not.toContain('collection: \'users\',\n        id: targetId')
+    expect(route).toContain('Payload profile projection is immutable after creation')
+    expect(route).not.toContain('rollbackPayloadProfile')
+    expect(route).not.toContain('profileProjectionId')
+    expect(route).not.toContain('payload.delete(')
   })
 
   it('validates email, username and password policy at the registration API boundary', () => {
