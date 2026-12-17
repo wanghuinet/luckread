@@ -293,10 +293,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     if (!existing.leaseExpiresAt || !existing.consentRecordId || !existing.createdAt) {
       return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration recovery metadata is unavailable', { 'retry-after': '30' })
     }
-    if (Date.parse(existing.leaseExpiresAt) > Date.now()) {
-      return errorResponse(409, 'IDEMPOTENCY_IN_PROGRESS', 'A registration with this Idempotency-Key is already in progress', { 'retry-after': '1' })
-    }
-
+    // The database clock and conditional UPDATE are authoritative for claim;
+    // the Worker clock is deliberately not used to decide lease expiry.
     let recoveryLease: RegistrationLease | null = null
     try {
       recoveryLease = await persistence.claimRecoveryLease(existing.id)
@@ -327,7 +325,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         req: request,
       })
 
-      let recoveredProfile: PayloadUser | null = null
       if (existingProfiles.docs.length > 1) {
         throw new Error('AUTH001_RECOVERY_PROFILE_DUPLICATE')
       }
@@ -340,10 +337,9 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         ) {
           throw new Error('AUTH001_RECOVERY_PROFILE_CONFLICT')
         }
-        recoveredProfile = candidate
       } else {
         try {
-          recoveredProfile = await recoveryPayload.create({
+          await recoveryPayload.create({
             collection: 'users',
             data: {
               identityId: identityProof.userId,
@@ -372,7 +368,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
             candidate.email?.trim().toLowerCase() !== normalized.identity ||
             candidate.username?.trim() !== normalized.username
           ) throw new Error('AUTH001_RECOVERY_PROFILE_CONFLICT')
-          recoveredProfile = candidate
         }
       }
 
