@@ -121,6 +121,12 @@ async function inTransaction<T>(client: PoolClient, operation: () => Promise<T>)
     result = await operation()
   } catch (error) {
     try { await client.query('ROLLBACK') } catch {}
+    if (
+      error && typeof error === 'object' &&
+      (error as { message?: unknown }).message === 'AUTH001_FENCING_REJECTED'
+    ) {
+      throw new RegistrationLeaseLostError()
+    }
     throw error
   }
 
