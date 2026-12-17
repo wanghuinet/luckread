@@ -14,7 +14,7 @@
   },
   "review": {
     "reviewer": "GPT-6",
-    "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation, including AUTH-USERNAME-REDIRECT-W02 additive schema and W01 adapter boundaries",
+    "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-17",
     "reviewedMainSha": "460380b07e497cba11b0d90a6c3c3f9ee6f30a75",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
