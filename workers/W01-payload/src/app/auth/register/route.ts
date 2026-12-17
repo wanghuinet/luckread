@@ -87,11 +87,6 @@ const canonicalize = (value: unknown): unknown => {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 
-const isExpired = (expiresAt: string, now: Date) => {
-  const value = Date.parse(expiresAt)
-  return !Number.isFinite(value) || value <= now.getTime()
-}
-
 const parseReplay = (value: ExistingEnvelope['committedResponse']): RegistrationResponse | null => {
   if (!value) return null
 
@@ -417,7 +412,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     }
   }
 
-  if (existing && !isExpired(existing.expiresAt, now)) {
+  if (existing && !existing.retentionExpired) {
     if (!matchesRegistrationPayloadHash(existing.payloadHash, payloadFingerprints)) return errorResponse(422, 'IDEMPOTENCY_KEY_REUSE_CONFLICT', 'Idempotency key cannot be reused with different input')
     if (existing.state === 'COMPLETED') {
       const replay = parseReplay(existing.committedResponse)
