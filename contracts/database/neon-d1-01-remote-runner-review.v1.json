@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "abed4bb5cb945c6244f5b078cc77ea2ed7eb1953"
+        "gitBlobSha1": "c8c7587c6d82980ca35a0db367ef8c6bc5bba297"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -119,7 +119,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "fe203b43ec5d1c5df05a2cb7a3e3ea9965d627ee"
+        "gitBlobSha1": "8a027a5a1a954bc650870cc3286b6c6bac6789b1"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -191,7 +191,11 @@
       },
       {
         "path": "contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json",
-        "gitBlobSha1": "eec9c54a662e1f8322560b29ee1574d9486b2015"
+        "gitBlobSha1": "229fd3b3b2c00294c5136db5e636702f055dfd6b"
+      },
+      {
+        "path": "docs/security/AUTH-001-STALE-RESERVATION-RECOVERY-DESIGN-2026-12-17.md",
+        "gitBlobSha1": "e1d1568fbbd82fc47575927fcf8929921dfe0bf0"
       }
     ],
     "controlsChecked": [
@@ -338,7 +342,7 @@
   "findings": [],
   "followUpReview": {
     "reviewedAt": "2026-12-17",
-    "scope": "AUTH-001 stale registration recovery implementation PR #2626. Reviewed W01 execution lease persistence and registration route, W02 recovery-only pending identity proof, forward-only D1-01 migration 0002, 32-entry migration manifest and runner guards, and the PostgreSQL 18 rehearsal. Current source blob hashes are pinned in review.reviewedFiles. The full PR head passed 43 checks; 3 skips are documented, including the remote Neon apply job. W01 lease/fencing runtime, ordered W01/W02/W07/W08 local schema rehearsal, W01 Payload schema bootstrap, W02 Better Auth schema, W02 identity boundary tests, full contract admission, shared migration ledger and shared runner evidence all passed.",
+    "scope": "AUTH-001 stale registration recovery implementation PR #2626. Reviewed W01 execution lease persistence and registration route, W02 recovery-only pending identity proof, forward-only D1-01 migration 0002, 32-entry migration manifest and runner guards, and the PostgreSQL 18 rehearsal. Current source blob hashes are pinned in review.reviewedFiles. The full PR head passed 43 checks; 3 skips are documented, including the remote Neon apply job. W01 lease/fencing runtime, ordered W01/W02/W07/W08 local schema rehearsal, W01 Payload schema bootstrap, W02 Better Auth schema, W02 identity boundary tests, full contract admission, shared migration ledger and shared runner evidence all passed. W01 no longer attempts to delete or mutate Payload profile projections after creation on any error/lease-loss path; this avoids an unfenced side effect across the separate Payload/Neon transaction boundary. Exact unique identityId/email/username reconciliation is the only reuse path.",
     "result": "PASS_CURRENT_PR_CI_AND_POSTGRES18_REHEARSAL",
     "formalGitHubReviewSubmissions": 0,
     "limitations": "This is an automated source/CI evidence reconciliation, not a formal human GitHub approval. Remote Neon DDL, production data mutation, Cloudflare secret/configuration changes, and Worker deployments were not performed or authorized."
