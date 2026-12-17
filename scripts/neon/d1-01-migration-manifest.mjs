@@ -128,10 +128,14 @@ if (w01Package.dependencies?.payload !== '3.90.2' ||
     w01Package.devDependencies?.['@payloadcms/db-postgres'] !== '3.90.2') {
   fail('W01 Payload and official PostgreSQL adapter must remain pinned to 3.90.2')
 }
-if (w02Package.dependencies?.['better-auth'] !== '1.7.8' ||
-    w02Package.devDependencies?.auth !== '1.7.8' ||
-    w02Package.devDependencies?.pg !== '8.20.0') {
-  fail('W02 Better Auth CLI/runtime and PostgreSQL driver pins drifted')
+const betterAuthVersionContract = JSON.parse(readFileSync(
+  resolve(repositoryRoot, 'contracts/dependencies/better-auth-version.v1.json'), 'utf8'
+))
+if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targetVersion ||
+    w02Package.devDependencies?.auth !== betterAuthVersionContract.targetVersion ||
+    w02Package.dependencies?.['@better-auth/utils'] !== betterAuthVersionContract.independentlyVersionedPackages?.['@better-auth/utils'] ||
+    w02Package.devDependencies?.pg !== betterAuthVersionContract.postgresDriver) {
+  fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
 if (manifest.entries.length !== 31) {
   fail('D1-01 must contain exactly 31 ordered migration entries including W07 Group Workspace and ArticleOffer IP authority inventory')
