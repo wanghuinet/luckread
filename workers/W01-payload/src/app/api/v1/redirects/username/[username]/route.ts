@@ -72,7 +72,7 @@ async function resolveLegacyRedirect(request: Request, username: string): Promis
   })
   if (ownerResponse.status === 404) return null
   if (!ownerResponse.ok) throw new Error('W02_LEGACY_REDIRECT_OWNER_UNAVAILABLE')
-  const envelope: unknown = await ownerResponse.json().catch(() => null)
+  const envelope: unknown = await ownerResponse.json().catch((): null => null)
   const owner = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
     ? (envelope as { data?: unknown }).data
     : null
