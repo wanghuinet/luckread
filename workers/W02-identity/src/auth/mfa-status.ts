@@ -1,6 +1,6 @@
 import { resolveBetterAuthPrincipal } from './principal.js'
 import type { AuthenticatedPrincipal } from './principal.js'
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 
 export type AuthoritativeMfaStatus = {
   enabled: boolean
@@ -15,7 +15,7 @@ export interface MfaStatusStore {
 export type MfaStatusHandlerDependencies = {
   store?: MfaStatusStore
   resolvePrincipal?: (
-    env: BetterAuthEnv,
+    env: IdentityProviderEnv,
     request: Request,
   ) => Promise<Pick<AuthenticatedPrincipal, 'userId' | 'accountState'> | null>
 }
