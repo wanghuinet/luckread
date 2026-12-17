@@ -215,7 +215,7 @@
       },
       {
         "path": "workers/W02-identity/scripts/neon/verify-username-change-state-postgres-schema.mjs",
-        "gitBlobSha1": "e63103dbfd4dde3baac805ec752b99c203c4e876"
+        "gitBlobSha1": "36b507326a65887ae832a84dd84b67e7041e0ab5"
       },
       {
         "path": "workers/W02-identity/scripts/neon/w02-username-change-postgres-runtime-rehearsal.ts",
