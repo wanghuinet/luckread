@@ -9,6 +9,7 @@ import { handleMfaEnrollmentStartRequest } from '../../src/auth/mfa-enrollment-s
 import { handleMfaEnrollmentConfirmRequest } from '../../src/auth/mfa-enrollment-confirm.js'
 import { handleMfaStatusRequest } from '../../src/auth/mfa-status.js'
 import { buildLuckReadAuth } from '../../src/auth/better-auth.js'
+import { createIdentityProviderFromAdapter } from '../../src/auth/identity-provider.js'
 import { buildMfaAuditEvent } from '../../src/auth/mfa-audit-events.js'
 import { handleCurrentUserSessionList } from '../../src/auth/session-list.js'
 import { handleCurrentUserSessionLogout } from '../../src/auth/session-logout.js'
@@ -18,6 +19,7 @@ import { getW02PostgresRuntime } from '../../src/neon/runtime.js'
 import { handleCurrentUserSessionRevoke } from '../../src/auth/session-revoke.js'
 import {
   auth,
+  identityProvider,
   postgresLifecycleAdapters,
   postgresPool,
 } from '../../src/auth/neon-postgres-runtime-test.config.js'
@@ -625,7 +627,7 @@ try {
     },
   )
   const sessionLogoutDependencies = {
-    auth,
+    auth: identityProvider,
     store: sessionLogoutStore,
     getSession: (headers: Headers) => auth.api.getSession({
       headers,
@@ -727,7 +729,7 @@ try {
     },
   )
   const mfaEnrollmentDependencies = {
-    auth,
+    auth: identityProvider,
     store: mfaEnrollmentStore,
     resolvePrincipal: async (_env: unknown, request: Request) => {
       const activeSession = await auth.api.getSession({ headers: request.headers, query: {} })
@@ -863,7 +865,7 @@ try {
     },
   )
   const mfaEnrollmentConfirmDependencies = {
-    auth: mfaConfirmAuth,
+    auth: createIdentityProviderFromAdapter(mfaConfirmAuth),
     store: createPostgresMfaEnrollmentConfirmStore(postgresPool),
     receiptStore: mfaConfirmReceiptStore,
     statusStore: createPostgresMfaStatusStore(postgresPool),
