@@ -2,6 +2,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
+import { callW02, W02AuthClientError } from '../auth/w02-session-client.js'
 import {
   resolveContentPrincipal,
   resolveCookieContentPrincipal,
@@ -55,26 +56,42 @@ export async function resolveSocialMentionTargets(body: string): Promise<Resolve
   )).slice(0, 20)
   if (!unique.length) return []
 
-  const payload = await getPayload({ config })
-  const result = await payload.find({
-    collection: 'users',
-    where: { username: { in: unique } },
-    depth: 0,
-    limit: unique.length,
-    overrideAccess: true,
-    select: { identityId: true, username: true } as any,
+  const response = await callW02('/internal/identity/mentions/resolve', {
+    request: new Request('https://luckread-w02.internal/internal/identity/mentions/resolve', {
+      method: 'POST',
+      headers: {
+        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Transport-Version': '1.0',
+      },
+    }),
+    method: 'POST',
+    body: { handles: unique },
+    timeoutMs: 5_000,
+    headers: {
+      'X-LuckRead-Caller': 'W01',
+      'X-LuckRead-Transport-Version': '1.0',
+    },
   })
 
-  return result.docs
-    .map((user) => {
-      const identityId = typeof user.identityId === 'string' ? user.identityId.trim() : ''
-      const username = typeof user.username === 'string' ? user.username.trim() : ''
-      // W05 compares mention targets with the W02 principal ID. Payload's own
-      // numeric profile ID belongs to a different identity namespace.
-      if (!identityId || !username) return null
-      return { userId: identityId, handle: username }
-    })
-    .filter((value): value is ResolvedSocialMention => Boolean(value))
+  let payload: unknown = null
+  try { payload = await response.json() } catch {}
+  const data = payload && typeof payload === 'object'
+    ? (payload as { data?: unknown }).data
+    : null
+  if (!response.ok || !Array.isArray(data)) {
+    throw new W05SocialClientError(
+      response.status || 503,
+      'IDENTITY_LOOKUP_UNAVAILABLE',
+      'Identity lookup unavailable',
+    )
+  }
+  return data.flatMap((item): ResolvedSocialMention[] => {
+    if (!item || typeof item !== 'object') return []
+    const value = item as { userId?: unknown; handle?: unknown }
+    if (typeof value.userId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(value.userId) ||
+        typeof value.handle !== 'string' || !/^[A-Za-z0-9]{6,32}$/.test(value.handle)) return []
+    return [{ userId: value.userId, handle: value.handle }]
+  })
 }
 
 const isPayloadNotFound = (error: unknown): boolean => {
