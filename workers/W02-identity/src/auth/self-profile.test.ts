@@ -28,7 +28,7 @@ describe('W02 self profile authority', () => {
     })
     const updated = await updateSelfIdentityProfile({ query }, 'user-1', {
       displayName: 'Alice New', bio: 'Updated',
-    }, etag)
+    }, etag.replace(/^W\//, ''))
     expect(updated?.displayName).toBe('Alice New')
     expect(query).toHaveBeenCalledTimes(2)
     expect(String(query.mock.calls[1][0])).toContain('IS NOT DISTINCT FROM')
