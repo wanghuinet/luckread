@@ -136,4 +136,33 @@ describe('W02 single registration prepare service boundary', () => {
     expect(registrationRollbackStore.rollback).not.toHaveBeenCalled()
   })
 
+
+  it('exposes recovery-only proof to W01 and never signs up when the identity is missing', async () => {
+    registrationRollbackStore.findIdentityByEmail.mockResolvedValueOnce(null)
+    authHandler.mockClear()
+    const response = await worker.fetch(new Request(
+      'https://luckread-w02.internal/internal/auth/registration/recover-existing',
+      { method: 'POST', headers, body: JSON.stringify(body) },
+    ), env)
+
+    expect(response.status).toBe(409)
+    expect(authHandler).not.toHaveBeenCalled()
+    expect(registrationRollbackStore.findIdentityByEmail).toHaveBeenCalledWith(body.email)
+    expect(registrationRollbackStore.confirmIdentity).not.toHaveBeenCalled()
+    expect(registrationRollbackStore.rollback).not.toHaveBeenCalled()
+  })
+
+  it('rejects recovery callers outside W01 before touching Better Auth or Neon', async () => {
+    registrationRollbackStore.findIdentityByEmail.mockClear()
+    authHandler.mockClear()
+    const response = await worker.fetch(new Request(
+      'https://luckread-w02.internal/internal/auth/registration/recover-existing',
+      { method: 'POST', headers: { ...headers, 'X-LuckRead-Caller': 'browser' }, body: JSON.stringify(body) },
+    ), env)
+
+    expect(response.status).toBe(403)
+    expect(authHandler).not.toHaveBeenCalled()
+    expect(registrationRollbackStore.findIdentityByEmail).not.toHaveBeenCalled()
+  })
+
 })
