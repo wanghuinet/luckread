@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { findByID, find } = vi.hoisted(() => ({ findByID: vi.fn(), find: vi.fn() }))
+const { callW02 } = vi.hoisted(() => ({ callW02: vi.fn() }))
 
-vi.mock('payload', () => ({
-  getPayload: vi.fn(async () => ({ findByID, find })),
-}))
-vi.mock('@payload-config', () => ({ default: {} }))
+vi.mock('../../src/auth/w02-session-client.js', () => ({ callW02 }))
 vi.mock('../../src/auth/traffic-limit.js', () => ({
   enforcePublicReadRateLimit: vi.fn(async () => undefined),
   TrafficLimitError: class TrafficLimitError extends Error {},
@@ -21,56 +18,52 @@ vi.mock('../../src/lib/public-response-cache.js', () => ({
 
 import { GET } from '../../src/app/api/v1/users/[userId]/route.js'
 
-describe('public profile lookup by Payload user ID', () => {
-  beforeEach(() => {
-    findByID.mockReset()
-    find.mockReset().mockResolvedValue({ docs: [] })
-  })
+describe('public profile lookup through W02 identity', () => {
+  beforeEach(() => callW02.mockReset())
 
-  it('returns the documented 404 for a Payload not-found exception', async () => {
-    findByID.mockRejectedValueOnce(Object.assign(new Error('User not found'), { status: 404 }))
+  it('returns the documented 404 when W02 has no active canonical identity', async () => {
+    callW02.mockResolvedValueOnce(Response.json({
+      error: { code: 'NOT_FOUND', message: 'user not found' },
+    }, { status: 404 }))
 
     const response = await GET(
-      new Request('https://api.luckread.com/v1/users/999999'),
-      { params: Promise.resolve({ userId: '999999' }) },
+      new Request('https://api.luckread.com/v1/users/missing-user'),
+      { params: Promise.resolve({ userId: 'missing-user' }) },
     )
 
     expect(response.status).toBe(404)
     await expect(response.json()).resolves.toMatchObject({
       error: { code: 'NOT_FOUND', message: 'User not found' },
     })
+    expect(callW02).toHaveBeenCalledWith(expect.stringContaining('/internal/identity/profiles/missing-user'), expect.any(Object))
   })
 
-  it('falls back to canonical identity lookup for numeric IDs when no Payload row exists', async () => {
-    findByID.mockRejectedValueOnce(Object.assign(new Error('User not found'), { status: 404 }))
-    find.mockResolvedValueOnce({
-      docs: [{ id: 42, identityId: '999999', username: 'numeric-identity' }],
-    })
+  it('returns the canonical W02 public profile DTO', async () => {
+    callW02.mockResolvedValueOnce(Response.json({
+      data: {
+        id: 'w02-user-27', username: 'alice27', displayName: 'Alice',
+        bio: 'Hello', avatar: null,
+      },
+    }))
 
     const response = await GET(
-      new Request('https://api.luckread.com/v1/users/999999'),
-      { params: Promise.resolve({ userId: '999999' }) },
+      new Request('https://api.luckread.com/v1/users/w02-user-27'),
+      { params: Promise.resolve({ userId: 'w02-user-27' }) },
     )
 
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({
-      collection: 'users',
-      where: { identityId: { equals: '999999' } },
-      limit: 1,
-    }))
     expect(response.status).toBe(200)
     await expect(response.json()).resolves.toMatchObject({
-      id: '42',
-      identityId: '999999',
-      username: 'numeric-identity',
+      id: 'w02-user-27', identityId: 'w02-user-27', username: 'alice27',
+      displayName: 'Alice', bio: 'Hello', avatar: null,
     })
   })
 
-  it('keeps infrastructure failures as 503 instead of misclassifying them as missing users', async () => {
-    findByID.mockRejectedValueOnce(new Error('database unavailable'))
+  it('keeps W02 infrastructure failures as 503 instead of misclassifying them as missing users', async () => {
+    callW02.mockRejectedValueOnce(new Error('W02 unavailable'))
 
     const response = await GET(
-      new Request('https://api.luckread.com/v1/users/999999'),
-      { params: Promise.resolve({ userId: '999999' }) },
+      new Request('https://api.luckread.com/v1/users/w02-user-27'),
+      { params: Promise.resolve({ userId: 'w02-user-27' }) },
     )
 
     expect(response.status).toBe(503)
