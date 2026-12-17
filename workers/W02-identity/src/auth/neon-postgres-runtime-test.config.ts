@@ -16,8 +16,9 @@ import { createPostgresMfaFactorStateStore } from '../neon/mfa-factor-state-post
 
 import {
   buildLuckReadAuth,
-  type BetterAuthEnv,
+
 } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 
 const connectionString = process.env.W02_RUNTIME_DATABASE_URL
 if (!connectionString) {
@@ -43,7 +44,7 @@ export const postgresPool = new Pool({
 
 const rehearsalEnvironment = {
   CLOUDFLARE_ENV: 'development',
-} satisfies BetterAuthEnv
+} satisfies IdentityProviderEnv
 
 export const postgresLifecycleAdapters = {
   afterUserCreated: (userId: string) => ensureBaseUserRolePostgres(postgresPool, userId),
