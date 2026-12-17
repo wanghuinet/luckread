@@ -30,7 +30,7 @@ function collectSourceFiles(directory) {
     if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === 'artifacts') continue
     const absolute = resolve(directory, entry.name)
     if (entry.isDirectory()) collectSourceFiles(absolute)
-    else if (/\\.(?:ts|tsx|js|mjs|cjs)$/.test(entry.name)) sourceFiles.push(absolute)
+    else if (/\.(?:ts|tsx|js|mjs|cjs)$/.test(entry.name)) sourceFiles.push(absolute)
   }
 }
 collectSourceFiles(resolve(workerRoot, 'src'))
@@ -38,11 +38,11 @@ collectSourceFiles(resolve(workerRoot, 'scripts'))
 for (const absolute of sourceFiles) {
   const relative = absolute.slice(workerRoot.length + 1).replaceAll('\\', '/')
   const source = readFileSync(absolute, 'utf8')
-  const providerImports = /(?:from\\s*|import\\s*\\()\\s*['"](?:better-auth(?:\\/[^'"]*)?|@better-auth\\/[^'"]+)['"]/
+  const providerImports = /(?:from\s*|import\s*\()\s*['"](?:better-auth(?:\/[^'"]*)?|@better-auth\/[^'"]+)['"]/
   if (providerImports.test(source) && !providerPackageImportAllowlist.has(relative)) {
     throw new Error('Better Auth package import escaped the provider adapter: ' + relative)
   }
-  const importsProviderImplementation = /from\\s*['"][^'"]*\\/better-auth\\.js['"]/.test(source)
+  const importsProviderImplementation = /from\s*['"][^'"]*\/better-auth\.js['"]/.test(source)
   if (importsProviderImplementation && !providerImplementationImportAllowlist.has(relative)) {
     throw new Error('Better Auth implementation import escaped approved adapter/config/test boundary: ' + relative)
   }
