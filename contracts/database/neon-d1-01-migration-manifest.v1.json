@@ -371,8 +371,7 @@
       "sourcePaths": [
         "workers/W02-identity/migrations/0013_auth_username_redirect_eligibility.sql",
         "workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs",
-        "workers/W02-identity/package.json",
-        "docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md"
+        "workers/W02-identity/package.json"
       ],
       "dependsOn": [
         "D1-01-W02-0010_AUTH_007_MFA_OPERATION_RECEIPTS"
