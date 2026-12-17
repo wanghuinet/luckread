@@ -36,7 +36,7 @@
 
 Payload Local API 的 profile create 与 envelope lease 是两个独立事务。一个在租约到期前已经发起的 create 可能在租约过期后才完成，因此不能声称数据库 trigger 能取消这类已在途的 Payload 操作。`users.identityId` 的唯一约束必须作为第二道幂等保护；旧请求失去租约后不能再 finalize 或删除投影，新 owner 必须重新读取并只复用 identityId、email、username 完全匹配的唯一记录。
 
-旧请求可能在新恢复者 claim 前已通过检查，之后仍尝试创建 Payload profile。因此不能用“先查后建 + 失败时按 identityId 查找并删除”作为清理策略。清理只能针对本次请求确切创建的 Payload document ID，并且必须重新验证当前 fencing generation/token。遇到唯一约束竞争时，只能重新读取并核验赢家的 profile，不能删除赢家记录。
+旧请求可能在新恢复者 claim 前已通过检查，之后仍尝试创建 Payload profile。因此不能用“先查后建 + 失败时按 identityId 查找并删除”作为清理策略。W01 在此流程中永远不删除或修改已创建的 Payload profile，包括本次请求创建的 profile。Payload Local API 与 Neon envelope lease 是独立事务，无法把删除操作与租约 fencing 原子绑定。遇到失败或唯一约束竞争时，保留投影；下一位 fenced owner 重新读取并核验 identityId、email、username 后复用，任何不匹配都 fail-closed。
 
 ## 6. 初始 reservation COMMIT ACK 丢失
 
