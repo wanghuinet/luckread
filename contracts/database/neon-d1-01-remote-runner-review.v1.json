@@ -95,7 +95,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "ba3c08f2ef7310aaac58feea4c385eeb7ab46d2f"
+        "gitBlobSha1": "afad49eb38fb84ac23c248d3ed68d956bdfd7f83"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -119,7 +119,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "c07697621fddaa1f363ce089d530ee6863480dc2"
+        "gitBlobSha1": "451d51c8f8f90c4d5e1bea53a99320df567e43f4"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -224,10 +224,10 @@
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
       "reviewedAt": "2026-12-17",
-      "scope": "Scoped source review of AUTH-001 uncertain PostgreSQL COMMIT acknowledgement handling. Reviewed the W01 registration route, Neon registration persistence, and registration idempotency integration test at the exact blob pins recorded above. The code distinguishes COMMIT acknowledgement loss from confirmed rollback, discards the uncertain connection, reconciles only through a fresh pooled connection, returns a response only for an exact COMPLETED envelope match, and preserves the Payload projection and IN_PROGRESS reservation when the result remains unknown. This does not implement stale-reservation recovery and does not claim a live network fault-injection test. The PoolClient release type declaration was also reviewed and its exact blob pin is refreshed.",
+      "scope": "Scoped source review for AUTH-001 uncertain PostgreSQL COMMIT acknowledgement and expiry-only stale IN_PROGRESS reservation guard. Reviewed exact pinned W01 registration route, persistence adapter, and idempotency regression test. The route now returns retryable 503 for expired IN_PROGRESS envelopes before attempting reserveEnvelope; the contract prohibits deleting/replacing such envelopes based on expiry alone. This does not implement lease-based recovery or live network fault-injection.",
       "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "Scoped GPT-6 source review, not formal human GitHub approval or independent third-party review. CI validation is pending; no production Neon access, schema mutation, secret change, Worker deployment, or production registration test was performed."
+      "limitations": "Scoped source review only, not formal human GitHub approval or independent third-party review. CI validation pending; no remote Neon DDL, production data mutation, secret provisioning, or Worker deployment."
     }
   },
   "verificationEvidence": {
