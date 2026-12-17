@@ -53,7 +53,9 @@ function createEnv(row: TestRow = { ...defaultRow }) {
   stores.set(env, store)
   return { env, limiter, store }
 }
-function changeRequest(input: { username?: string; ifMatch?: string; idempotencyKey?: string; redirectEligible?: boolean } = {}): Request {
+function changeRequest(input: { username?: string; ifMatch?: string; idempotencyKey?: string; redirectEligible?: boolean; includeEligibility?: boolean } = {}): Request {
+  const body: Record<string, unknown> = { username: input.username ?? 'NewHandle' }
+  if (input.includeEligibility !== false) body.redirectEligible = input.redirectEligible ?? false
   return new Request('https://luckread-w02.internal/internal/auth/username/change', {
     method: 'POST',
     headers: {
@@ -61,7 +63,7 @@ function changeRequest(input: { username?: string; ifMatch?: string; idempotency
       'Idempotency-Key': input.idempotencyKey ?? 'username-change-key-0001',
       'If-Match': input.ifMatch ?? '"username-v0"', 'content-type': 'application/json',
     },
-    body: JSON.stringify({ username: input.username ?? 'NewHandle', redirectEligible: input.redirectEligible ?? false }),
+    body: JSON.stringify(body),
   })
 }
 
@@ -172,7 +174,7 @@ describe('W02 username change authority', () => {
       replayChangedAt: '2026-11-02T12:00:00.000Z',
       replayExpiresAt: '2026-11-03T12:00:00.000Z',
     })
-    const response = await handleUsernameChangeWithFixture(env, changeRequest(), new Date('2026-11-02T12:05:00.000Z'))
+    const response = await handleUsernameChangeWithFixture(env, changeRequest({ includeEligibility: false }), new Date('2026-11-02T12:05:00.000Z'))
     expect(response.status).toBe(200)
     expect(response.headers.get('etag')).toBe('"username-v1"')
     expect(await response.json()).toMatchObject({
@@ -216,6 +218,14 @@ describe('W02 username change authority', () => {
       },
       meta: { idempotentReplay: false },
     })
+  })
+
+  it('requests W03 eligibility only after an admissible new rename and performs no write during preflight', async () => {
+    const { env, store } = createEnv()
+    const response = await handleUsernameChangeWithFixture(env, changeRequest({ includeEligibility: false }))
+    expect(response.status).toBe(428)
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'REDIRECT_ELIGIBILITY_REQUIRED' } })
+    expect(store.applyChange).not.toHaveBeenCalled()
   })
 
   it('persists W03-confirmed public-content eligibility in the atomic username change command', async () => {
