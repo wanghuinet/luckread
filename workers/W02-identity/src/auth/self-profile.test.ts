@@ -47,7 +47,7 @@ describe('W02 self profile authority', () => {
     const query = vi.fn().mockResolvedValue({ rows: [row] })
     const etag = await selfProfileEtag({
       id: row.id, username: row.username, email: row.email, displayName: row.name,
-      bio: row.bio, avatar: row.image, locale: row.locale, timezone: row.timezone,
+      bio: row.bio, avatar: row.image, locale: row.locale, timezone: row.timezone, updatedAt: row.updated_at,
     })
     await expect(updateSelfIdentityProfile({ query }, 'user-1', { email: 'takeover@example.test' }, etag))
       .rejects.toThrow('PROFILE_FIELDS_INVALID')
