@@ -358,7 +358,7 @@ export default {
     if (request.method === 'POST' && url.pathname === '/internal/auth/session/logout') {
       return handleCurrentUserSessionLogout(env, request, {
         store: postgres.sessionLogoutStore,
-        auth: createLuckReadAuth(env),
+        auth: createIdentityProvider(env),
       })
     }
 
