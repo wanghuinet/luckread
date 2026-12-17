@@ -54,7 +54,8 @@
       "0007_auth_007_mfa_lifecycle.sql",
       "0008_auth_username_change_state.sql",
       "0009_auth_007_mfa_publication_journal.sql",
-      "0010_auth_007_mfa_operation_receipts.sql"
+      "0010_auth_007_mfa_operation_receipts.sql",
+      "0011_auth_username_redirect_eligibility.sql"
     ],
     "generatedByExistingPackageScripts": [
       "neon:schema:generate",
@@ -66,7 +67,8 @@
       "neon:auth007-mfa:generate",
       "neon:username-change:generate",
       "neon:auth007-mfa-journal:generate",
-      "neon:auth007-mfa-receipts:generate"
+      "neon:auth007-mfa-receipts:generate",
+      "neon:username-redirect:generate"
     ],
     "deferredSources": [
       {
@@ -89,7 +91,8 @@
         "auth_identities",
         "auth_credentials",
         "identity publication and lifecycle journals",
-        "username change state"
+        "username change state",
+        "username redirect eligibility and Better Auth-owned redirect resolution"
       ],
       "writes": "D1-01 / Neon luckread staged schema only"
     },
@@ -125,13 +128,15 @@
       "scripts/neon/verify-auth007-mfa-lifecycle-postgres-schema.mjs",
       "scripts/neon/verify-username-change-state-postgres-schema.mjs",
       "scripts/neon/verify-auth007-mfa-publication-journal-postgres-schema.mjs",
-      "scripts/neon/verify-auth007-mfa-operation-receipts-postgres-schema.mjs"
+      "scripts/neon/verify-auth007-mfa-operation-receipts-postgres-schema.mjs",
+      "scripts/neon/verify-username-change-state-postgres-schema.mjs"
     ],
     "postflightAssertions": [
       "Exactly the five Better Auth tables and nine admitted W02 custom tables exist.",
       "No Payload users table is created by W02.",
       "No unapproved l8_genesis_bootstrap_audit table is created.",
-      "All synthetic verifier rows are cleaned and all fourteen W02 schema tables are empty at the end."
+      "All synthetic verifier rows are cleaned and all fourteen W02 schema tables are empty at the end.",
+      "auth_username_change_state.redirect_eligible is BOOLEAN NOT NULL DEFAULT FALSE; legacy rows are not implicitly granted redirects."
     ],
     "localRehearsalEvidence": {
       "workflowRunId": 42485297923,
