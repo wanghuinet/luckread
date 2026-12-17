@@ -246,6 +246,7 @@ it('resolves public profile projections by Better Auth identity id without expos
 describe('username-resolved public profile API contract', () => {
   it('declares the existing anonymous lookup route across API sources and generated alignment', () => {
     const route = read('src/app/api/v1/users/by-username/[username]/route.ts')
+    const profileReader = read('src/users/public-user-profile-reader.ts')
     const page = read('src/app/(twitter-clone)/[username]/page.tsx')
     const openapi = read('../../contracts/openapi/v1/openapi.yaml')
     const inventory = JSON.parse(read('../../contracts/api/api-inventory.v1.json')) as { domains: Record<string, { endpoint_groups: string[] }> }
