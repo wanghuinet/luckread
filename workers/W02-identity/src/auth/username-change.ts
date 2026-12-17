@@ -1,5 +1,5 @@
 import usernameReservationPolicy from '../../../../contracts/security/username-reservation-policy.v1.json'
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import { resolveBetterAuthPrincipal, type AuthenticatedPrincipal } from './principal.js'
 import type { UsernameChangeContext, UsernameChangeStore } from './username-change-store.js'
 
@@ -60,7 +60,7 @@ type UsernameAuthentication =
   | { ok: true; principal: AuthenticatedPrincipal }
   | { ok: false; response: Response }
 
-async function authenticate(env: BetterAuthEnv, request: Request): Promise<UsernameAuthentication> {
+async function authenticate(env: IdentityProviderEnv, request: Request): Promise<UsernameAuthentication> {
   try {
     const principal = await resolveBetterAuthPrincipal(env, request)
     if (!principal) return { ok: false, response: error(401, 'UNAUTHENTICATED', 'Authentication required') }
