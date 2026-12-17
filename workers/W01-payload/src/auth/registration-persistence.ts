@@ -184,8 +184,10 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
         expiresAt: '',
       }
       let leaseExpiresAt = ''
+      let discardClient = false
       try {
-        await inTransaction(client, async () => {
+        try {
+          await inTransaction(client, async () => {
           if (input.existing?.state === 'IN_PROGRESS') {
             throw new Error('AUTH001_ACTIVE_RESERVATION_CANNOT_BE_REPLACED')
           }
@@ -231,15 +233,59 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
           }
           leaseExpiresAt = inserted.rows[0]?.leaseExpiresAt ?? ''
           if (!leaseExpiresAt) throw new Error('AUTH001_LEASE_EXPIRY_UNAVAILABLE')
-        })
+          })
+        } catch (error) {
+          if (error instanceof RegistrationCommitOutcomeUnknownError) {
+            discardClient = true
+            try {
+              const observed = await pool.query<{
+                id: string
+                idempotency_key: string
+                payload_hash: string
+                response_digest: string
+                state: string
+                consent_record_id: string | null
+                fencing_generation: string | number
+                fencing_token: string | null
+                lease_expires_at: string | null
+              } & Record<string, unknown>>(
+                `SELECT id, idempotency_key, payload_hash, response_digest, state,
+                   consent_record_id, fencing_generation, fencing_token,
+                   to_char(lease_expires_at AT TIME ZONE 'UTC',
+                     'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS lease_expires_at
+                 FROM auth_registration_envelopes WHERE id = $1 LIMIT 1`,
+                [input.reservationId],
+              )
+              const row = observed.rows[0]
+              if (
+                row?.id === input.reservationId &&
+                row.idempotency_key === input.idempotencyKey &&
+                row.payload_hash === input.payloadHash &&
+                row.response_digest === input.responseDigest &&
+                row.state === 'IN_PROGRESS' &&
+                row.consent_record_id === input.consentRecordId &&
+                Number(row.fencing_generation) === lease.generation &&
+                row.fencing_token === lease.token &&
+                typeof row.lease_expires_at === 'string'
+              ) {
+                return { ...lease, expiresAt: row.lease_expires_at }
+              }
+            } catch {
+              // Keep the outcome unknown; a fresh read failure cannot authorize
+              // a replacement reservation or any compensating write.
+            }
+          }
+          throw error
+        }
         return { ...lease, expiresAt: leaseExpiresAt }
       } finally {
-        client.release()
+        client.release(discardClient)
       }
     },
 
     async claimRecoveryLease(reservationId) {
       const client = await pool.connect()
+      let discardClient = false
       try {
         return await inTransaction(client, async () => {
           await client.query("SELECT set_config('luckread.auth001.recovery_claim', '1', true)")
@@ -267,13 +313,17 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
             ? { generation: Number(row.fencingGeneration), token: row.fencingToken, expiresAt: row.leaseExpiresAt }
             : null
         })
+      } catch (error) {
+        if (error instanceof RegistrationCommitOutcomeUnknownError) discardClient = true
+        throw error
       } finally {
-        client.release()
+        client.release(discardClient)
       }
     },
 
     async renewReservationLease(reservationId, lease) {
       const client = await pool.connect()
+      let discardClient = false
       try {
         return await inTransaction(client, async () => {
           await setFencingContext(client, lease)
@@ -291,13 +341,17 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
           const row = result.rows[0]
           return row ? { ...lease, expiresAt: row.leaseExpiresAt } : null
         })
+      } catch (error) {
+        if (error instanceof RegistrationCommitOutcomeUnknownError) discardClient = true
+        throw error
       } finally {
-        client.release()
+        client.release(discardClient)
       }
     },
 
     async releaseReservation(reservationId, lease) {
       const client = await pool.connect()
+      let discardClient = false
       try {
         await inTransaction(client, async () => {
           await setFencingContext(client, lease)
@@ -310,12 +364,15 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
           )
           if (result.rowCount !== 1) throw new RegistrationLeaseLostError()
         })
+      } catch (error) {
+        if (error instanceof RegistrationCommitOutcomeUnknownError) discardClient = true
+        throw error
       } finally {
-        client.release()
+        client.release(discardClient)
       }
     },
 
-    async completeRegistration(input) {
+    async completeRegistration(input)
       const client = await pool.connect()
       let discardClient = false
       try {
