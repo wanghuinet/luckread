@@ -274,7 +274,7 @@ export default {
       }
     }
 
-    const usernameRedirectMatch = /^\\/internal\\/identity\\/username-redirects\\/([A-Za-z0-9]{6,32})$/.exec(url.pathname)
+    const usernameRedirectMatch = /^\/internal\/identity\/username-redirects\/([A-Za-z0-9]{6,32})$/.exec(url.pathname)
     if (usernameRedirectMatch && request.method === 'GET') {
       if (
         url.hostname !== 'luckread-w02.internal' ||
