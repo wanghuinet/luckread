@@ -369,7 +369,7 @@
         "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql"
       ],
       "sourcePaths": [
-        "workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql",
+        "workers/W02-identity/migrations/0013_auth_username_redirect_eligibility.sql",
         "workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs",
         "workers/W02-identity/package.json",
         "docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md"
