@@ -419,7 +419,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
 
   if (existing && !isExpired(existing.expiresAt, now)) {
     if (!matchesRegistrationPayloadHash(existing.payloadHash, payloadFingerprints)) return errorResponse(422, 'IDEMPOTENCY_KEY_REUSE_CONFLICT', 'Idempotency key cannot be reused with different input')
-    if (existing.state === 'IN_PROGRESS') return errorResponse(409, 'IDEMPOTENCY_IN_PROGRESS', 'A registration with this Idempotency-Key is already in progress', { 'retry-after': '1' })
     if (existing.state === 'COMPLETED') {
       const replay = parseReplay(existing.committedResponse)
       return replay
