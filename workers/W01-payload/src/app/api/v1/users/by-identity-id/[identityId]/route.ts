@@ -1,61 +1,13 @@
-import { getPayload } from 'payload'
-
-import config from '@payload-config'
-import { enforcePublicReadRateLimit, TrafficLimitError, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
-import { cachedPublicGet } from '../../../../../../lib/public-response-cache.js'
+import { TrafficLimitError, rateLimitResponse } from '../../../../../../auth/traffic-limit.js'
+import { getPublicUserProfileResponse } from '../../../../../../users/public-user-profile-reader.js'
 
 export async function GET(
   request: Request,
   context: { params: Promise<{ identityId: string }> },
 ): Promise<Response> {
   try {
-    await enforcePublicReadRateLimit(request)
-    const { identityId: rawIdentityId } = await context.params
-    const identityId = rawIdentityId?.trim() ?? ''
-    if (!identityId || identityId.length > 128) {
-      return Response.json(
-        { error: { code: 'VALIDATION_FAILED', message: 'Invalid identity id', details: {} }, requestId: `req_${crypto.randomUUID()}` },
-        { status: 422, headers: { 'cache-control': 'no-store' } },
-      )
-    }
-
-    return await cachedPublicGet(
-      request,
-      'user-profile',
-      async () => {
-        const payload = await getPayload({ config })
-        const result = await payload.find({
-          collection: 'users',
-          where: { identityId: { equals: identityId } },
-          limit: 1,
-          depth: 0,
-          overrideAccess: true,
-        })
-        const user = result.docs[0]
-        if (!user) {
-          return Response.json(
-            { error: { code: 'NOT_FOUND', message: 'User not found', details: {} }, requestId: `req_${crypto.randomUUID()}` },
-            { status: 404, headers: { 'cache-control': 'no-store' } },
-          )
-        }
-
-        const publicUser = user as unknown as Record<string, unknown>
-        return Response.json({
-          id: String(publicUser.id ?? ''),
-          identityId: typeof publicUser.identityId === 'string' ? publicUser.identityId : null,
-          username: typeof publicUser.username === 'string' ? publicUser.username : '',
-          displayName: typeof publicUser.displayName === 'string' ? publicUser.displayName : null,
-          bio: typeof publicUser.bio === 'string' ? publicUser.bio : null,
-          avatar: typeof publicUser.avatar === 'string' ? publicUser.avatar : null,
-          requestId: `req_${crypto.randomUUID()}`,
-        }, {
-          headers: {
-            'cache-control': 'public, max-age=30, stale-while-revalidate=120',
-          },
-        })
-      },
-      30,
-    )
+    const { identityId } = await context.params
+    return await getPublicUserProfileResponse(request, identityId?.trim() ?? '')
   } catch (error) {
     if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     return Response.json(
