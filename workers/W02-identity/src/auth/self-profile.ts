@@ -7,6 +7,7 @@ export type SelfIdentityProfile = {
   avatar: string | null
   locale: string | null
   timezone: string | null
+  updatedAt: string
 }
 
 export interface SelfProfileQuery {
@@ -17,9 +18,16 @@ type ProfileRow = {
   id: unknown; username: unknown; email: unknown; name: unknown
   bio: unknown; image: unknown; locale: unknown; timezone: unknown
   account_state: unknown
+  updated_at: unknown
 }
 
 const fields = ['displayName', 'bio', 'avatar', 'locale', 'timezone'] as const
+
+const storedText = (value: unknown, max: number, field: string): string | null => {
+  if (value === null || value === undefined) return null
+  if (typeof value !== 'string' || value.length > max) throw new Error('PROFILE_ROW_INVALID:' + field)
+  return value
+}
 type MutableField = typeof fields[number]
 
 const nullableText = (value: unknown, max: number, field: string): string | null => {
@@ -44,7 +52,8 @@ function mapProfile(row: ProfileRow): SelfIdentityProfile {
     bio: nullableText(row.bio, 300, 'bio'),
     avatar: nullableText(row.image, 2048, 'avatar'),
     locale: nullableText(row.locale, 35, 'locale'),
-    timezone: nullableText(row.timezone, 64, 'timezone'),
+    timezone: storedText(row.timezone, 64, 'timezone'),
+    updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : typeof row.updated_at === 'string' ? new Date(row.updated_at).toISOString() : (() => { throw new Error('PROFILE_ROW_INVALID:updatedAt') })(),
   }
 }
 
@@ -56,6 +65,7 @@ export async function selfProfileEtag(profile: SelfIdentityProfile): Promise<str
     avatar: profile.avatar,
     locale: profile.locale,
     timezone: profile.timezone,
+    updatedAt: profile.updatedAt,
   }
   // Keep byte-for-byte parity with W01's established profile ETag contract.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(snapshot)))
@@ -65,7 +75,7 @@ export async function selfProfileEtag(profile: SelfIdentityProfile): Promise<str
 
 export async function readSelfIdentityProfile(database: SelfProfileQuery, userId: string) {
   const result = await database.query<ProfileRow>(
-    'SELECT id, username, email, name, bio, image, locale, timezone, account_state FROM "user" WHERE id = $1 AND account_state = $2 LIMIT 1',
+    'SELECT id, username, email, name, bio, image, locale, timezone, account_state, updated_at FROM "user" WHERE id = $1 AND account_state = $2 LIMIT 1',
     [userId, 'ACTIVE'],
   )
   const row = result.rows[0]
@@ -96,8 +106,8 @@ export async function updateSelfIdentityProfile(
   if (next.displayName === null) throw new Error('PROFILE_DISPLAY_NAME_REQUIRED')
 
   const result = await database.query<ProfileRow>(
-    'UPDATE "user" SET name = $2, bio = $3, image = $4, locale = $5, timezone = $6, updated_at = NOW() WHERE id = $1 AND account_state = $7 AND name IS NOT DISTINCT FROM $8 AND bio IS NOT DISTINCT FROM $9 AND image IS NOT DISTINCT FROM $10 AND locale IS NOT DISTINCT FROM $11 AND timezone IS NOT DISTINCT FROM $12 RETURNING id, username, email, name, bio, image, locale, timezone, account_state',
-    [userId, next.displayName, next.bio, next.avatar, next.locale, next.timezone, 'ACTIVE', current.displayName, current.bio, current.avatar, current.locale, current.timezone],
+    'UPDATE "user" SET name = $2, bio = $3, image = $4, locale = $5, timezone = $6, updated_at = NOW() WHERE id = $1 AND account_state = $7 AND name IS NOT DISTINCT FROM $8 AND bio IS NOT DISTINCT FROM $9 AND image IS NOT DISTINCT FROM $10 AND locale IS NOT DISTINCT FROM $11 AND timezone IS NOT DISTINCT FROM $12 AND updated_at = $13 RETURNING id, username, email, name, bio, image, locale, timezone, account_state, updated_at',
+    [userId, next.displayName, next.bio, next.avatar, next.locale, next.timezone, 'ACTIVE', current.displayName, current.bio, current.avatar, current.locale, current.timezone, current.updatedAt],
   )
   if (!result.rows[0]) throw new Error('PROFILE_PRECONDITION_FAILED')
   return mapProfile(result.rows[0])
