@@ -145,7 +145,7 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
   return {
     async getExistingEnvelope(idempotencyKey) {
       const result = await pool.query<RegistrationEnvelope & Record<string, unknown>>(
-        \`SELECT
+        `SELECT
            id,
            payload_hash AS "payloadHash",
            state,
@@ -157,7 +157,7 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
          FROM auth_registration_envelopes
          WHERE idempotency_key = $1 AND scope = $2 AND endpoint = $3
          ORDER BY created_at DESC
-         LIMIT 1\`,
+         LIMIT 1`,
         [idempotencyKey, REGISTRATION_SCOPE, REGISTRATION_ENDPOINT],
       )
       return result.rows[0] ?? null
@@ -177,8 +177,8 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
           }
           if (input.existing && Date.parse(input.existing.expiresAt) <= Date.parse(input.now)) {
             const deleted = await client.query(
-              \`DELETE FROM auth_registration_envelopes
-               WHERE id = $1 AND active_key = $2 AND state <> 'IN_PROGRESS' AND expires_at <= $3::timestamptz\`,
+              `DELETE FROM auth_registration_envelopes
+               WHERE id = $1 AND active_key = $2 AND state <> 'IN_PROGRESS' AND expires_at <= $3::timestamptz`,
               [input.existing.id, input.idempotencyKey, input.now],
             )
             if (deleted.rowCount !== 1) {
@@ -187,14 +187,14 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
           }
           await setFencingContext(client, lease)
           const inserted = await client.query(
-            \`INSERT INTO auth_registration_envelopes (
+            `INSERT INTO auth_registration_envelopes (
               id, idempotency_key, active_key, scope, endpoint, payload_hash,
               state, response_digest, committed_response, expires_at,
               consent_record_id, fencing_generation, fencing_token, lease_expires_at,
               updated_at, created_at
             ) VALUES ($1, $2, $2, $3, $4, $5, 'IN_PROGRESS', $6, NULL,
               $7::timestamptz, $8, $9, $10::uuid, $11::timestamptz,
-              $12::timestamptz, $12::timestamptz)\`,
+              $12::timestamptz, $12::timestamptz)`,
             [
               input.reservationId,
               input.idempotencyKey,
@@ -231,7 +231,7 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
             fencingToken: string
             leaseExpiresAt: string
           } & Record<string, unknown>>(
-            \`UPDATE auth_registration_envelopes
+            `UPDATE auth_registration_envelopes
              SET fencing_generation = fencing_generation + 1,
                  fencing_token = $2::uuid,
                  lease_expires_at = clock_timestamp() + interval '90 seconds',
@@ -241,7 +241,7 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
              RETURNING fencing_generation AS "fencingGeneration",
                fencing_token AS "fencingToken",
                to_char(lease_expires_at AT TIME ZONE 'UTC',
-                 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "leaseExpiresAt"\`,
+                 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "leaseExpiresAt"`,
             [reservationId, token],
           )
           const row = result.rows[0]
@@ -260,14 +260,14 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
         return await inTransaction(client, async () => {
           await setFencingContext(client, lease)
           const result = await client.query<{ leaseExpiresAt: string } & Record<string, unknown>>(
-            \`UPDATE auth_registration_envelopes
+            `UPDATE auth_registration_envelopes
              SET lease_expires_at = clock_timestamp() + interval '90 seconds',
                  updated_at = clock_timestamp()
              WHERE id = $1 AND state = 'IN_PROGRESS'
                AND fencing_generation = $2 AND fencing_token = $3::uuid
                AND lease_expires_at > clock_timestamp()
              RETURNING to_char(lease_expires_at AT TIME ZONE 'UTC',
-               'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "leaseExpiresAt"\`,
+               'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "leaseExpiresAt"`,
             [reservationId, lease.generation, lease.token],
           )
           const row = result.rows[0]
@@ -284,10 +284,10 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
         await inTransaction(client, async () => {
           await setFencingContext(client, lease)
           const result = await client.query(
-            \`UPDATE auth_registration_envelopes
+            `UPDATE auth_registration_envelopes
              SET lease_expires_at = clock_timestamp(), updated_at = clock_timestamp()
              WHERE id = $1 AND state = 'IN_PROGRESS'
-               AND fencing_generation = $2 AND fencing_token = $3::uuid\`,
+               AND fencing_generation = $2 AND fencing_token = $3::uuid`,
             [reservationId, lease.generation, lease.token],
           )
           if (result.rowCount !== 1) throw new RegistrationLeaseLostError()
@@ -305,12 +305,12 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
           return await inTransaction(client, async () => {
             await setFencingContext(client, input.lease)
             await client.query(
-              \`INSERT INTO consents (
+              `INSERT INTO consents (
                 id, actor_subject_id, owner_subject_id, resource_id, resource_type,
                 purpose, state, policy_version, legal_basis, retention_class,
                 retention_until, source_authority
               ) VALUES ($1, $2, $3, $4, 'User', 'ACCOUNT_REGISTRATION', 'GRANTED',
-                $5, 'CONSENT', 'LEGAL_AUDIT', $6::timestamptz, $7)\`,
+                $5, 'CONSENT', 'LEGAL_AUDIT', $6::timestamptz, $7)`,
               [
                 input.consentRecordId,
                 input.userId,
@@ -322,13 +322,13 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
               ],
             )
             const updated = await client.query(
-              \`UPDATE auth_registration_envelopes
+              `UPDATE auth_registration_envelopes
                SET state = 'COMPLETED', committed_response = $1,
                    fencing_token = NULL, lease_expires_at = NULL,
                    updated_at = $2::timestamptz
                WHERE id = $3 AND state = 'IN_PROGRESS'
                  AND fencing_generation = $4 AND fencing_token = $5::uuid
-                 AND lease_expires_at > clock_timestamp()\`,
+                 AND lease_expires_at > clock_timestamp()`,
               [input.committedResponse, input.now, input.reservationId, input.lease.generation, input.lease.token],
             )
             if (updated.rowCount !== 1) throw new RegistrationLeaseLostError()
