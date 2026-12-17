@@ -82,7 +82,8 @@
         "0009_auth_007_mfa_operation_receipts.sql",
         "0010_auth_username_change_state.sql",
         "0011_auth_015_lifecycle_windows.sql",
-        "0012_auth_010_session_revocation_journal.sql"
+        "0012_auth_010_session_revocation_journal.sql",
+        "0013_auth_username_redirect_eligibility.sql"
       ],
       "expectedBetterAuthTables": [
         "user",
