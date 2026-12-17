@@ -74,7 +74,7 @@ async function authenticate(env: IdentityProviderEnv, request: Request): Promise
 }
 
 async function checkLimits(
-  binding: BetterAuthEnv['AUTH_SESSION_READ_LIMITER'] | BetterAuthEnv['AUTH_SESSION_WRITE_LIMITER'],
+  binding: IdentityProviderEnv['AUTH_SESSION_READ_LIMITER'] | IdentityProviderEnv['AUTH_SESSION_WRITE_LIMITER'],
   keys: string[],
 ): Promise<'limited' | 'unavailable' | null> {
   if (!binding) return 'unavailable'
@@ -93,14 +93,14 @@ function rateLimitResponse(result: 'limited' | 'unavailable'): Response {
   return error(503, 'SERVICE_UNAVAILABLE', 'Username rate limiter unavailable')
 }
 
-async function enforceReadLimits(env: BetterAuthEnv, userId: string): Promise<Response | null> {
+async function enforceReadLimits(env: IdentityProviderEnv, userId: string): Promise<Response | null> {
   const result = await checkLimits(env.AUTH_SESSION_READ_LIMITER, [
     'username-state:account:' + userId, 'username-state:endpoint',
   ])
   return result ? rateLimitResponse(result) : null
 }
 
-async function enforceWriteLimits(env: BetterAuthEnv, request: Request, userId: string): Promise<Response | null> {
+async function enforceWriteLimits(env: IdentityProviderEnv, request: Request, userId: string): Promise<Response | null> {
   const deviceMaterial = [request.headers.get('cf-connecting-ip') ?? '', request.headers.get('user-agent') ?? ''].join('\0')
   const deviceHash = await sha256Hex(deviceMaterial)
   const result = await checkLimits(env.AUTH_SESSION_WRITE_LIMITER, [
@@ -150,7 +150,7 @@ function replayResponse(context: UsernameContext, now = new Date()): Response {
 }
 
 export async function handleUsernameStateRequest(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   request: Request,
   now = new Date(),
   store?: UsernameChangeStore,
@@ -184,7 +184,7 @@ export async function handleUsernameStateRequest(
 }
 
 export async function handleUsernameChangeRequest(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   request: Request,
   now = new Date(),
   store?: UsernameChangeStore,
