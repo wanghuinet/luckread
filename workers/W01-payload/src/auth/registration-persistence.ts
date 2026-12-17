@@ -352,8 +352,8 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
               consentRow.owner_subject_id !== input.userId ||
               consentRow.resource_id !== input.userId ||
               consentRow.policy_version !== input.policyVersion ||
-              consentRow.retention_until !== new Date(input.retentionUntil).toISOString().replace('T', ' ').replace('Z', '') &&
-                Date.parse(consentRow.retention_until) !== Date.parse(input.retentionUntil) ||
+              !Number.isFinite(Date.parse(consentRow.retention_until)) ||
+              Date.parse(consentRow.retention_until) !== Date.parse(input.retentionUntil) ||
               consentRow.source_authority !== input.sourceAuthority
             ) throw new Error('AUTH001_CONSENT_RECONCILIATION_CONFLICT')
             const updated = await client.query(
