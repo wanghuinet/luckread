@@ -128,8 +128,7 @@
       "scripts/neon/verify-auth007-mfa-lifecycle-postgres-schema.mjs",
       "scripts/neon/verify-username-change-state-postgres-schema.mjs",
       "scripts/neon/verify-auth007-mfa-publication-journal-postgres-schema.mjs",
-      "scripts/neon/verify-auth007-mfa-operation-receipts-postgres-schema.mjs",
-      "scripts/neon/verify-username-change-state-postgres-schema.mjs"
+      "scripts/neon/verify-auth007-mfa-operation-receipts-postgres-schema.mjs"
     ],
     "postflightAssertions": [
       "Exactly the five Better Auth tables and nine admitted W02 custom tables exist.",
