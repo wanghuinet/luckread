@@ -48,6 +48,18 @@ Payload Local API 的 profile create 与 envelope lease 是两个独立事务。
 6. 刷新 D1-01 migration manifest / review blob pins，跑完整 CI。
 7. 生产 Neon DDL、密钥或 Worker 部署必须另行授权；本合同不授予这些权限。
 
-## 7. 明确不做
+## 7. 发布顺序与可用性窗口
+
+生产发布必须采用受控顺序，不能把 Worker 与 Schema 当成可任意先后部署的独立变更：
+
+1. 先部署 W02 recovery-only endpoint（尚未被 W01 调用，不改变现有注册路径）。
+2. 为 W01 注册入口开启短时维护/暂停，避免旧 Worker 在 Schema 切换期间继续接收注册。
+3. 对 D1-01 执行经过单独授权的 forward-only migration 0002。数据库 trigger 会立即拒绝旧版 Worker 的 unfenced envelope 写入。
+4. 部署包含 lease/fencing 的 W01 版本。
+5. 执行注册、重复请求、过期恢复、W02 pending identity proof 与 Payload projection 的 smoke test 后，再恢复注册入口。
+
+这意味着 Schema 应用到 W01 新版本部署之间存在短暂注册不可用窗口；这是避免旧 Worker 在新 fencing 模型下继续写入的 fail-closed 选择。本 PR 不执行该生产发布，也不授予远程 DDL 或部署权限。
+
+## 8. 明确不做
 
 不修改 Better Auth Core 或 Payload CMS Core；不新增 Worker、Queue、KV、Redis；不让 W01 读写 W02 身份表；不自动删除 pending identity；不因 TTL 删除 IN_PROGRESS envelope；不把本阶段标记为 Stage 1 CLOSED，直到代码、测试和发布证据全部通过。
