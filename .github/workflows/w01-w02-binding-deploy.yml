@@ -198,7 +198,7 @@ jobs:
 
       - name: Install W02 runtime dependencies before deployment
         working-directory: workers/W02-identity
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Verify Better Auth runtime, CLI, utils and imports
         run: node scripts/verify-better-auth-version.mjs
