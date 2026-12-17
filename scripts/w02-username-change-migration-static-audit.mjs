@@ -22,6 +22,10 @@ for (const required of [
 ]) assert.ok(migration.includes(required), 'migration missing ' + required)
 assert.doesNotMatch(migration, /DROP TABLE|DROP COLUMN|ALTER TABLE|RENAME TABLE/i)
 assert.doesNotMatch(migration, /UNIQUE\s*\(\s*previous_username_normalized\s*\)/i)
+for (const required of ['ALTER TABLE auth_username_change_state', 'ADD COLUMN redirect_eligible INTEGER NOT NULL DEFAULT 0', 'CHECK (redirect_eligible IN (0, 1))']) {
+  assert.ok(redirectMigration.includes(required), 'redirect migration missing ' + required)
+}
+assert.doesNotMatch(redirectMigration, /DROP TABLE|DROP COLUMN|RENAME TABLE/i)
 
 const db = new DatabaseSync(':memory:')
 try {
