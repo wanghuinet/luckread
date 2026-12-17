@@ -180,6 +180,10 @@
       {
         "path": "workers/W01-payload/src/auth/registration-fingerprint.test.ts",
         "gitBlobSha1": "19d7392ed7e6b2e52846e56d5728985e99e69262"
+      },
+      {
+        "path": "workers/W01-payload/src/auth/registration-fingerprint-env.d.ts",
+        "gitBlobSha1": "f5a945823028672e5336c1deedc07ec9048dea76"
       }
     ],
     "controlsChecked": [
@@ -201,7 +205,8 @@
       "AUTH-001 single W01-to-W02 prepare RPC preserved. W01 failure cleanup is limited to its own Payload projection and registration reservation; no second W02 rollback RPC is issued. Pending W02 identities remain subject to the existing credential-proven retry contract.",
       "AUTH-001 keyed registration payload fingerprint uses HMAC-SHA-256 with explicit domain separation; legacy SHA-256 is read-only until original 24-hour expiry",
       "registration fingerprint key is W01-only, fails closed when absent, and is not persisted, logged, or included in repository source",
-      "AUTH-001 fingerprint change does not alter SQL, migration artifacts, database schema, remote runner, D1, or production authorization"
+      "AUTH-001 fingerprint change does not alter SQL, migration artifacts, database schema, remote runner, D1, or production authorization",
+      "W01 registration fingerprint secret binding is declared in a dedicated source-owned ambient type extension; generated Wrangler type output remains unmodified and reproducible"
     ],
     "findings": [],
     "limitations": [
