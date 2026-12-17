@@ -1,7 +1,7 @@
 # AUTH-001 原子租约恢复设计（2026-12-17）
 
 **Feature:** AUTH-001-STALE-RESERVATION-RECOVERY  
-**状态：** 合同已拟定，等待实现与验证  
+**状态：** 代码已实现；W01/W02 单元测试与 PostgreSQL 18 演练已通过，等待最终 PR 检查和合并  
 **唯一权威合同：** `contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json`
 
 ## 1. 当前问题
@@ -46,7 +46,7 @@ Payload Local API 的 profile create 与 envelope lease 是两个独立事务。
 
 1. 增加 W01 D1-01 forward-only migration 与数据库侧 fencing guard；不修改历史 0001 migration。
 2. 实现 W02 recovery-only identity proof 与路由测试。
-3. 扩展 W01 persistence 接口：原子 claim、租约释放、fenced projection/finalization。
+3. 扩展 W01 persistence 接口：原子 claim、租约释放、fenced consent/finalization；Payload projection 通过 identityId 唯一约束与精确读取进行幂等协调，不做任何补偿删除。
 4. 接入 W01 注册 route 的过期预留恢复分支，并保持同 key/different payload 的 422 优先级。
 5. 在 disposable PostgreSQL 18 做并发 claim、旧 owner fencing、旧 runtime unfenced write rejection、COMMIT ACK loss、Worker interruption、W02 timeout 和重复 profile 场景演练。
 6. 刷新 D1-01 migration manifest / review blob pins，跑完整 CI。
