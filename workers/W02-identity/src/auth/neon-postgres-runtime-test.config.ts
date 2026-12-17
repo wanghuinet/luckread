@@ -9,6 +9,7 @@
  * This file is never imported by the deployed Worker.
  */
 import { Pool } from 'pg'
+import { createIdentityProviderFromAdapter } from './identity-provider.js'
 
 import { activateEmailVerifiedAccountPostgres } from '../neon/email-verification-activation-postgres.js'
 import { ensureBaseUserRolePostgres } from '../neon/role-assignment-postgres.js'
@@ -56,3 +57,5 @@ export const auth = buildLuckReadAuth(
   createPostgresMfaFactorStateStore(postgresPool),
   postgresLifecycleAdapters,
 )
+
+export const identityProvider = createIdentityProviderFromAdapter(auth)
