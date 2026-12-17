@@ -35,6 +35,11 @@ on:
       - 'docs/change-control/CC-AUTH-015-W02-LIFECYCLE-WINDOW-PERSISTENCE-2026-11-06.md'
       - 'contracts/authz/layers.json'
       - 'workers/W02-identity/package.json'
+      - 'workers/W02-identity/package-lock.json'
+      - 'contracts/dependencies/better-auth-version.v1.json'
+      - 'scripts/verify-better-auth-version.mjs'
+      - 'app/package.json'
+      - 'workers/W01-payload/package.json'
       - 'workers/W02-identity/src/auth/better-auth.ts'
       - 'workers/W02-identity/src/index.ts'
       - 'workers/W02-identity/src/auth/mfa-factor-state-store.ts'
@@ -123,7 +128,7 @@ jobs:
 
       - name: Install pinned W02 toolchain
         working-directory: workers/W02-identity
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Verify L8 PostgreSQL migration generator is deterministic and isolated from D1-01 baseline
         working-directory: workers/W02-identity
@@ -136,25 +141,8 @@ jobs:
           git diff --exit-code -- "$migration"
           grep -F "outside the reviewed fourteen-entry D1-01 shared ledger" "$migration"
 
-      - name: Verify Better Auth and CLI versions are pinned together
-        working-directory: workers/W02-identity
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFile } from 'node:fs/promises'
-          const pkg = JSON.parse(await readFile('./package.json', 'utf8'))
-          const auth = JSON.parse(await readFile('./node_modules/better-auth/package.json', 'utf8'))
-          const cli = JSON.parse(await readFile('./node_modules/auth/package.json', 'utf8'))
-          if (pkg.dependencies['better-auth'] !== '1.7.8' || auth.version !== '1.7.8') {
-            throw new Error('W02 Better Auth runtime must remain pinned to 1.7.8')
-          }
-          if (pkg.devDependencies.auth !== '1.7.8' || cli.version !== '1.7.8') {
-            throw new Error('W02 Better Auth schema CLI must match runtime version 1.7.8')
-          }
-          if (pkg.devDependencies.pg !== '8.20.0') {
-            throw new Error('W02 schema-generation PostgreSQL driver pin drifted')
-          }
-          console.log('Better Auth runtime, schema CLI, and PostgreSQL driver pins: PASS')
-          NODE
+      - name: Verify Better Auth runtime, CLI, utils and imports against the version contract
+        run: node scripts/verify-better-auth-version.mjs
 
       - name: Generate PostgreSQL DDL twice and prove deterministic output
         working-directory: workers/W02-identity

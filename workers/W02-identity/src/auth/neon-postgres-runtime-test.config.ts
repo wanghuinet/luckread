@@ -9,15 +9,14 @@
  * This file is never imported by the deployed Worker.
  */
 import { Pool } from 'pg'
+import { createIdentityProviderFromAdapter } from './identity-provider.js'
 
 import { activateEmailVerifiedAccountPostgres } from '../neon/email-verification-activation-postgres.js'
 import { ensureBaseUserRolePostgres } from '../neon/role-assignment-postgres.js'
 import { createPostgresMfaFactorStateStore } from '../neon/mfa-factor-state-postgres.js'
 
-import {
-  buildLuckReadAuth,
-  type BetterAuthEnv,
-} from './better-auth.js'
+import { buildLuckReadAuth } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 
 const connectionString = process.env.W02_RUNTIME_DATABASE_URL
 if (!connectionString) {
@@ -43,7 +42,7 @@ export const postgresPool = new Pool({
 
 const rehearsalEnvironment = {
   CLOUDFLARE_ENV: 'development',
-} satisfies BetterAuthEnv
+} satisfies IdentityProviderEnv
 
 export const postgresLifecycleAdapters = {
   afterUserCreated: (userId: string) => ensureBaseUserRolePostgres(postgresPool, userId),
@@ -58,3 +57,5 @@ export const auth = buildLuckReadAuth(
   createPostgresMfaFactorStateStore(postgresPool),
   postgresLifecycleAdapters,
 )
+
+export const identityProvider = createIdentityProviderFromAdapter(auth)

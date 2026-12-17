@@ -9,6 +9,7 @@ import { handleMfaEnrollmentStartRequest } from '../../src/auth/mfa-enrollment-s
 import { handleMfaEnrollmentConfirmRequest } from '../../src/auth/mfa-enrollment-confirm.js'
 import { handleMfaStatusRequest } from '../../src/auth/mfa-status.js'
 import { buildLuckReadAuth } from '../../src/auth/better-auth.js'
+import { createIdentityProviderFromAdapter } from '../../src/auth/identity-provider.js'
 import { buildMfaAuditEvent } from '../../src/auth/mfa-audit-events.js'
 import { handleCurrentUserSessionList } from '../../src/auth/session-list.js'
 import { handleCurrentUserSessionLogout } from '../../src/auth/session-logout.js'
@@ -18,6 +19,7 @@ import { getW02PostgresRuntime } from '../../src/neon/runtime.js'
 import { handleCurrentUserSessionRevoke } from '../../src/auth/session-revoke.js'
 import {
   auth,
+  identityProvider,
   postgresLifecycleAdapters,
   postgresPool,
 } from '../../src/auth/neon-postgres-runtime-test.config.js'
@@ -625,7 +627,7 @@ try {
     },
   )
   const sessionLogoutDependencies = {
-    auth,
+    auth: identityProvider,
     store: sessionLogoutStore,
     getSession: (headers: Headers) => auth.api.getSession({
       headers,
@@ -727,7 +729,7 @@ try {
     },
   )
   const mfaEnrollmentDependencies = {
-    auth,
+    auth: identityProvider,
     store: mfaEnrollmentStore,
     resolvePrincipal: async (_env: unknown, request: Request) => {
       const activeSession = await auth.api.getSession({ headers: request.headers, query: {} })
@@ -863,7 +865,7 @@ try {
     },
   )
   const mfaEnrollmentConfirmDependencies = {
-    auth: mfaConfirmAuth,
+    auth: createIdentityProviderFromAdapter(mfaConfirmAuth),
     store: createPostgresMfaEnrollmentConfirmStore(postgresPool),
     receiptStore: mfaConfirmReceiptStore,
     statusStore: createPostgresMfaStatusStore(postgresPool),
@@ -1269,7 +1271,7 @@ try {
     reportVersion: 8,
     status: 'W02_BETTER_AUTH_POSTGRES_RUNTIME_REHEARSAL_PASS',
     scope: 'Better Auth core PostgreSQL runtime and the real W02 Worker entrypoint in Neon mode: W01-to-W02 verification-mail service call, Better Auth verification URL callback, sign-in, session read and W01 principal resolution; existing provider-bound principal, L1/L2 role materialization, AUTH-013 activation, AUTH-007 MFA, and AUTH-010 rehearsals remain covered; D1 production remains authoritative.',
-    betterAuthVersion: '1.7.8',
+    betterAuthVersion: '1.7.30',
     adapter: 'Better Auth native PostgreSQL dialect via pg.Pool plus W02 PostgreSQL identity lifecycle, AUTH-007 MFA status/enrollment-start/enrollment-confirm and durable receipt hooks, AUTH-010 session-list, atomic session-revocation and current-session logout adapters',
     operationsVerified: [
       'SIGN_UP_EMAIL',

@@ -42,7 +42,7 @@
       "id": "W02-identity",
       "manifest": "workers/W02-identity/package.json",
       "node": ">=24",
-      "betterAuth": "1.7.8",
+      "betterAuth": "1.7.30",
       "pg": "8.20.0",
       "validation": [
         "isolated install",

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ resolveBetterAuthPrincipal: vi.fn() }))
 vi.mock('./principal.js', () => ({ resolveBetterAuthPrincipal: mocks.resolveBetterAuthPrincipal }))
 
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import {
   fingerprintUsernameChange, hashUsernameIdempotencyKey,
   handleUsernameChangeRequest, handleUsernameStateRequest,
@@ -11,10 +11,10 @@ import {
 } from './username-change.js'
 import type { UsernameChangeStore } from './username-change-store.js'
 
-const stores = new WeakMap<BetterAuthEnv, UsernameChangeStore>()
-const handleUsernameStateWithFixture = (env: BetterAuthEnv, request: Request, now = new Date()) =>
+const stores = new WeakMap<IdentityProviderEnv, UsernameChangeStore>()
+const handleUsernameStateWithFixture = (env: IdentityProviderEnv, request: Request, now = new Date()) =>
   handleUsernameStateRequest(env, request, now, stores.get(env))
-const handleUsernameChangeWithFixture = (env: BetterAuthEnv, request: Request, now = new Date()) =>
+const handleUsernameChangeWithFixture = (env: IdentityProviderEnv, request: Request, now = new Date()) =>
   handleUsernameChangeRequest(env, request, now, stores.get(env))
 
 const activePrincipal = {
@@ -48,7 +48,7 @@ function createEnv(row: TestRow = { ...defaultRow }) {
     applyChange: vi.fn(async (_command) => ({ updated: 1, saved: 1 })),
   }
   const limiter = { limit: vi.fn().mockResolvedValue({ success: true }) }
-  const env = { AUTH_SESSION_READ_LIMITER: limiter, AUTH_SESSION_WRITE_LIMITER: limiter } as unknown as BetterAuthEnv
+  const env = { AUTH_SESSION_READ_LIMITER: limiter, AUTH_SESSION_WRITE_LIMITER: limiter } as unknown as IdentityProviderEnv
   stores.set(env, store)
   return { env, limiter, store }
 }

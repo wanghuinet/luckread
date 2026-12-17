@@ -6,15 +6,15 @@ const mocks = vi.hoisted(() => ({
   defaultStore: { revoke: vi.fn() },
 }))
 
-vi.mock('./better-auth.js', () => ({
-  createLuckReadAuth: () => ({ api: { getSession: mocks.getSession } }),
+vi.mock('./identity-provider.js', () => ({
+  createIdentityProvider: () => ({ getSession: mocks.getSession }),
 }))
 
 vi.mock('../neon/runtime.js', () => ({
   getW02PostgresRuntime: mocks.getW02PostgresRuntime,
 }))
 
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import { handleCurrentUserSessionRevoke } from './session-revoke.js'
 import type { SessionRevocationStore } from './session-revoke-store.js'
 
@@ -38,7 +38,7 @@ const makeEnv = () => ({
   AUTH_SESSION_WRITE_LIMITER: {
     limit: vi.fn().mockResolvedValue({ success: true }),
   },
-}) as BetterAuthEnv
+}) as IdentityProviderEnv
 
 describe('W02 policy-scoped session revoke', () => {
   beforeEach(() => {

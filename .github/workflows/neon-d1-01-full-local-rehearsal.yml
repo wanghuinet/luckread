@@ -22,6 +22,9 @@ on:
       - 'workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs'
       - 'workers/W01-payload/scripts/neon/**'
       - 'workers/W02-identity/package.json'
+      - 'workers/W02-identity/package-lock.json'
+      - 'contracts/dependencies/better-auth-version.v1.json'
+      - 'scripts/verify-better-auth-version.mjs'
       - 'workers/W02-identity/src/index.ts'
       - 'workers/W02-identity/src/neon/**'
       - 'workers/W02-identity/wrangler.jsonc'
@@ -88,26 +91,13 @@ jobs:
 
       - name: Install pinned W02 Better Auth PostgreSQL toolchain
         working-directory: workers/W02-identity
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Verify pinned W02 generator and unit-test the combined verifier
         working-directory: workers/W02-identity
         run: |
           set -euo pipefail
-          node --input-type=module <<'NODE'
-          import { readFile } from 'node:fs/promises'
-          const pkg = JSON.parse(await readFile('./package.json', 'utf8'))
-          const runtime = JSON.parse(await readFile('./node_modules/better-auth/package.json', 'utf8'))
-          const cli = JSON.parse(await readFile('./node_modules/auth/package.json', 'utf8'))
-          if (pkg.dependencies['better-auth'] !== '1.7.8' || runtime.version !== '1.7.8') {
-            throw new Error('Better Auth runtime pin drifted')
-          }
-          if (pkg.devDependencies.auth !== '1.7.8' || cli.version !== '1.7.8' ||
-              pkg.devDependencies.pg !== '8.20.0') {
-            throw new Error('Better Auth CLI / pg pin drifted')
-          }
-          console.log('W02 schema toolchain pins: PASS')
-          NODE
+          node ../../scripts/verify-better-auth-version.mjs
           node --test ../../scripts/neon/d1-01/verify-combined-local-rehearsal.test.mjs
           node --test ../../scripts/neon/run-schema-migrations.test.mjs
 

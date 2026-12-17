@@ -23,7 +23,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "4f96dacd27fd111f73868fe09f34bfd4ffa07a04"
+        "gitBlobSha1": "b7386d114433f0c13e965cb43d4b6fff36d55e4f"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
@@ -55,7 +55,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "006e1e4b2e008d0efb931afb19e33e3907c8518d"
+        "gitBlobSha1": "18618111a1064b21771065b0712ec74fe6f26337"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -127,7 +127,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "4987f25f3a0ea68386c7ed74877ba05890fe328f"
+        "gitBlobSha1": "de0919c2b14a907733fce75624ffcf16a4b4b18f"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
@@ -171,7 +171,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
-        "gitBlobSha1": "4d473bef1ebbfede82795582115b5773104ebff7"
+        "gitBlobSha1": "5c98b927cbda75627df44fdc5aa599c9c1c88bb8"
       }
     ],
     "controlsChecked": [
@@ -205,11 +205,11 @@
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
-      "reviewedAt": "2026-12-16",
-      "scope": "Re-reviewed the AUTH-001 registration diagnostics change after removing the unauthorized second W01-to-W02 rollback RPC. Exact reviewed source hashes refreshed. W01 still performs one prepare RPC; on W01 failure it only cleans its own projection/reservation. No schema or DDL changes.",
-      "result": "NO_BLOCKING_FINDINGS_WITHIN_SCOPED_DIAGNOSTICS_CHANGE",
+      "reviewedAt": "2026-12-17",
+      "scope": "Scoped re-review of the Better Auth 1.7.30 dependency admission and LuckRead identity-provider isolation changes. The D1-01 full local PostgreSQL rehearsal workflow installs the exact W02 npm lockfile with npm ci. The D1-01 migration-manifest validator reads the central provider version contract. W02 index and registration-prepare route test now use the LuckRead-owned IdentityProvider facade instead of exposing the raw Better Auth instance; request paths, registration state machine, rollback behavior, W01/W02 service boundary, and data authority remain unchanged. The remote schema runner, target allowlist, TLS/channel binding, advisory locking, SQL transaction ownership, ledger checks, migration artifacts, and production authorization semantics are unchanged. Historical applied migration D1-01-W02-BETTER-AUTH-CORE-1.7.8 remains immutable.",
+      "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCOPED_DEPENDENCY_AND_ADAPTER_CHANGE",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "This is a GPT-6 source audit, not formal human GitHub approval. Durable cleanup of identities left pending after W01 failure is not implemented; existing credential-proven pending-identity retry behavior remains the only admitted recovery. Any broader compensation or background cleanup requires an explicit AUTH-001 change-control update before implementation."
+      "limitations": "Scoped GPT-6 source review of exact diffs, not formal human GitHub approval or independent third-party review. This review does not authorize remote Neon DDL, production schema mutation, business data import, or production cutover. Fresh CI evidence on the current PR head remains required."
     }
   },
   "verificationEvidence": {

@@ -5,14 +5,14 @@ const mocks = vi.hoisted(() => ({
   resolvePrincipal: vi.fn(),
 }))
 
-vi.mock('./better-auth.js', () => ({
-  createLuckReadAuth: vi.fn(),
+vi.mock('./identity-provider.js', () => ({
+  createIdentityProvider: vi.fn(() => ({ handleRequest: mocks.handler })),
 }))
 vi.mock('./principal.js', () => ({
   resolveBetterAuthPrincipal: mocks.resolvePrincipal,
 }))
 
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import type { MfaAuditOperationReceiptStore } from './mfa-audit-operation-receipt-store.js'
 import type { MfaEnrollmentConfirmStore, MfaEnrollmentConfirmState } from './mfa-enrollment-confirm-store.js'
 import type { MfaStatusStore } from './mfa-status.js'
@@ -82,7 +82,7 @@ function makeHarness(initial: Partial<MfaEnrollmentConfirmState> = {}) {
     finalize: vi.fn(async () => true),
     reconcile: vi.fn(async () => ({ selected: 1, emitted: 1, failed: 0, unknown: 0 })),
   }
-  const auth = { handler: mocks.handler }
+  const auth = { handleRequest: mocks.handler }
   const dependencies = {
     store,
     statusStore,
@@ -112,7 +112,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
 
   it('verifies the pending factor through Better Auth and returns only Neon-store read-back', async () => {
     const h = makeHarness()
-    const response = await handleMfaEnrollmentConfirmRequest({} as BetterAuthEnv, makeRequest(), h.dependencies)
+    const response = await handleMfaEnrollmentConfirmRequest({} as IdentityProviderEnv, makeRequest(), h.dependencies)
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
     await expect(response.json()).resolves.toEqual({ data: status })
@@ -169,7 +169,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
         : { userEnabled: true, confirmationKeyHash: keyHash, confirmationRequestHash: requestHash, factorVerified: true }
     })
     const response = await handleMfaEnrollmentConfirmRequest(
-      {} as BetterAuthEnv,
+      {} as IdentityProviderEnv,
       makeRequest({ code: '123456' }, true, key),
       h.dependencies,
     )
@@ -183,7 +183,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
     const h = makeHarness()
     mocks.handler.mockRejectedValueOnce(new Error('ambiguous internal failure'))
     vi.mocked(h.statusStore.read).mockResolvedValueOnce(null)
-    const response = await handleMfaEnrollmentConfirmRequest({} as BetterAuthEnv, makeRequest(), h.dependencies)
+    const response = await handleMfaEnrollmentConfirmRequest({} as IdentityProviderEnv, makeRequest(), h.dependencies)
     expect(response.status).toBe(503)
     expect(h.receiptStore.finalize).not.toHaveBeenCalled()
     expect(h.receiptStore.reconcile).not.toHaveBeenCalled()
@@ -192,7 +192,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
   it('records a verified enrollment when the upstream response is lost but PostgreSQL proves success', async () => {
     const h = makeHarness()
     mocks.handler.mockRejectedValueOnce(new Error('response lost after mutation'))
-    const response = await handleMfaEnrollmentConfirmRequest({} as BetterAuthEnv, makeRequest(), h.dependencies)
+    const response = await handleMfaEnrollmentConfirmRequest({} as IdentityProviderEnv, makeRequest(), h.dependencies)
     expect(response.status).toBe(503)
     expect(h.receiptStore.finalize).toHaveBeenCalledWith(receiptId, [
       expect.objectContaining({
@@ -206,7 +206,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
   it('requires an idempotency key before resolving the principal or verifying TOTP', async () => {
     const h = makeHarness()
     const response = await handleMfaEnrollmentConfirmRequest(
-      {} as BetterAuthEnv,
+      {} as IdentityProviderEnv,
       makeRequest({ code: '123456' }, true, ''),
       h.dependencies,
     )
@@ -224,7 +224,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
       confirmationRequestHash: await hash(key + String.fromCharCode(0) + '123456'),
     })
     const replay = await handleMfaEnrollmentConfirmRequest(
-      {} as BetterAuthEnv,
+      {} as IdentityProviderEnv,
       makeRequest({ code: '123456' }, true, key),
       h.dependencies,
     )
@@ -232,7 +232,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
     expect(mocks.handler).not.toHaveBeenCalled()
 
     const differentPayload = await handleMfaEnrollmentConfirmRequest(
-      {} as BetterAuthEnv,
+      {} as IdentityProviderEnv,
       makeRequest({ code: '654321' }, true, key),
       h.dependencies,
     )
@@ -243,7 +243,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
   it('rejects calls that did not arrive through the W01 service contract', async () => {
     const h = makeHarness()
     const response = await handleMfaEnrollmentConfirmRequest(
-      {} as BetterAuthEnv, makeRequest({ code: '123456' }, false), h.dependencies,
+      {} as IdentityProviderEnv, makeRequest({ code: '123456' }, false), h.dependencies,
     )
     expect(response.status).toBe(403)
     expect(mocks.resolvePrincipal).not.toHaveBeenCalled()
@@ -253,23 +253,23 @@ describe('W02 MFA enrollment confirmation authority', () => {
   it('requires an authenticated ACTIVE identity and a six-digit TOTP code', async () => {
     const h = makeHarness()
     mocks.resolvePrincipal.mockResolvedValueOnce(null)
-    expect((await handleMfaEnrollmentConfirmRequest({} as BetterAuthEnv, makeRequest(), h.dependencies)).status).toBe(401)
+    expect((await handleMfaEnrollmentConfirmRequest({} as IdentityProviderEnv, makeRequest(), h.dependencies)).status).toBe(401)
     expect(mocks.handler).not.toHaveBeenCalled()
 
     mocks.resolvePrincipal.mockResolvedValueOnce({ ...principal, accountState: 'SUSPENDED' })
-    expect((await handleMfaEnrollmentConfirmRequest({} as BetterAuthEnv, makeRequest(), h.dependencies)).status).toBe(401)
+    expect((await handleMfaEnrollmentConfirmRequest({} as IdentityProviderEnv, makeRequest(), h.dependencies)).status).toBe(401)
     expect(mocks.handler).not.toHaveBeenCalled()
 
     mocks.resolvePrincipal.mockResolvedValueOnce(principal)
     expect((await handleMfaEnrollmentConfirmRequest(
-      {} as BetterAuthEnv, makeRequest({ code: '12345' }), h.dependencies,
+      {} as IdentityProviderEnv, makeRequest({ code: '12345' }), h.dependencies,
     )).status).toBe(400)
     expect(mocks.handler).not.toHaveBeenCalled()
   })
 
   it('does not allow confirmation to replace a factor that is already enabled or verified', async () => {
     const h = makeHarness({ userEnabled: true, factorVerified: true })
-    const response = await handleMfaEnrollmentConfirmRequest({} as BetterAuthEnv, makeRequest(), h.dependencies)
+    const response = await handleMfaEnrollmentConfirmRequest({} as IdentityProviderEnv, makeRequest(), h.dependencies)
     expect(response.status).toBe(409)
     expect(mocks.handler).not.toHaveBeenCalled()
   })
@@ -280,7 +280,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
       { message: 'private Better Auth internals' },
       { status: 401 },
     ))
-    const invalidCode = await handleMfaEnrollmentConfirmRequest({} as BetterAuthEnv, makeRequest(), h.dependencies)
+    const invalidCode = await handleMfaEnrollmentConfirmRequest({} as IdentityProviderEnv, makeRequest(), h.dependencies)
     expect(invalidCode.status).toBe(401)
     expect(await invalidCode.text()).not.toContain('private Better Auth internals')
     expect(h.receiptStore.finalize).toHaveBeenCalledWith(receiptId, [
@@ -299,7 +299,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
       enrolledAt: null,
     })
     const failedReadback = await handleMfaEnrollmentConfirmRequest(
-      {} as BetterAuthEnv, makeRequest(), falsePositive.dependencies,
+      {} as IdentityProviderEnv, makeRequest(), falsePositive.dependencies,
     )
     expect(failedReadback.status).toBe(503)
     expect(falsePositive.receiptStore.finalize).not.toHaveBeenCalled()

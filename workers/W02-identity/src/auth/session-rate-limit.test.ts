@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import {
   enforceSessionListRateLimits,
   enforceSessionRevokeRateLimits,
   SessionRateLimitError,
 } from './session-rate-limit.js'
 
-const makeEnv = (overrides: Partial<BetterAuthEnv> = {}): BetterAuthEnv => ({
+const makeEnv = (overrides: Partial<IdentityProviderEnv> = {}): IdentityProviderEnv => ({
   AUTH_SESSION_READ_LIMITER: { limit: vi.fn().mockResolvedValue({ success: true }) },
   AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn().mockResolvedValue({ success: true }) },
   ...overrides,

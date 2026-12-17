@@ -1,4 +1,4 @@
-import { createOTP } from '@better-auth/utils/otp'
+import { createProviderTotp } from './provider/better-auth-otp.js'
 
 export type TotpStepMatch =
   | { kind: 'invalid' }
@@ -43,7 +43,7 @@ export async function matchTotpTimeStep(
   }
 
   const currentStep = Math.floor(nowMs / (periodSeconds * 1000))
-  const totp = createOTP(secret, { digits: 6, period: periodSeconds })
+  const totp = createProviderTotp(secret, 6, periodSeconds)
   const matches: number[] = []
   for (let step = Math.max(0, currentStep - window); step <= currentStep + window; step += 1) {
     const expected = await totp.hotp(step)

@@ -1,4 +1,5 @@
-import { createLuckReadAuth, type RateLimitBinding } from './auth/better-auth.js'
+import { createIdentityProvider } from './auth/identity-provider.js'
+import type { IdentityProviderEnv, RateLimitBinding } from './auth/identity-provider-contract.js'
 import { getW02PostgresRuntime } from './neon/runtime.js'
 import { publishPendingAccountStateEventsPostgres } from './neon/account-state-publication-journal-publisher-postgres.js'
 import { publishPendingSessionRevocationEventsPostgres } from './neon/session-revocation-publisher-postgres.js'
@@ -24,16 +25,11 @@ import { L8BootstrapCommandError } from './authz/l8-genesis-bootstrap-command.js
 import { L8BootstrapReadinessError } from './authz/l8-genesis-bootstrap-readiness.js'
 import { bootstrapSuperAdminPostgres, checkL8BootstrapReadinessPostgres } from './neon/l8-genesis-bootstrap-postgres.js'
 
-interface Env {
+interface Env extends IdentityProviderEnv {
   AUTH_SESSION_READ_LIMITER: RateLimitBinding
   AUTH_SESSION_WRITE_LIMITER: RateLimitBinding
-  W02_DATABASE_DRIVER?: string
-  HYPERDRIVE?: { connectionString: string }
-  RESEND_API_KEY?: string
-  AUTH_EMAIL_FROM?: string
   AUTH013_QUEUE: Queue
   AUTH013_PROJECTION_QUEUE: Queue
-  CLOUDFLARE_ENV?: string
 }
 
 const readJsonBody = async <T>(request: Request): Promise<T | null> => {
@@ -73,7 +69,7 @@ export default {
         }))
       }
       try {
-        const response = await createLuckReadAuth(env).handler(request)
+        const response = await createIdentityProvider(env).handleRequest(request)
         if (developmentDiagnostics) {
           console.info(JSON.stringify({
             event: 'w02.better_auth.request_completed',
@@ -220,7 +216,7 @@ export default {
       }
 
       try {
-        const auth = createLuckReadAuth(env)
+        const auth = createIdentityProvider(env)
         const result = await prepareRegistrationIdentity({
           request,
           body: {
@@ -228,7 +224,7 @@ export default {
             username: body.username,
             password: body.password,
           },
-          authHandler: (authRequest) => auth.handler(authRequest),
+          authHandler: (authRequest) => auth.handleRequest(authRequest),
           store: postgres.registrationRollbackStore,
         })
         return json(result)
@@ -326,7 +322,7 @@ export default {
     if (request.method === 'POST' && url.pathname === '/internal/auth/mfa/enrollment/start') {
       return handleMfaEnrollmentStartRequest(env, request, {
         store: postgres.mfaEnrollmentStartStore,
-        auth: createLuckReadAuth(env),
+        auth: createIdentityProvider(env),
       })
     }
 
@@ -335,7 +331,7 @@ export default {
         store: postgres.mfaEnrollmentConfirmStore,
         receiptStore: postgres.mfaAuditOperationReceiptStore,
         statusStore: postgres.mfaStatusStore,
-        auth: createLuckReadAuth(env),
+        auth: createIdentityProvider(env),
       })
     }
 
@@ -362,7 +358,7 @@ export default {
     if (request.method === 'POST' && url.pathname === '/internal/auth/session/logout') {
       return handleCurrentUserSessionLogout(env, request, {
         store: postgres.sessionLogoutStore,
-        auth: createLuckReadAuth(env),
+        auth: createIdentityProvider(env),
       })
     }
 

@@ -1,0 +1,23 @@
+{
+  "version": "1.0.0",
+  "status": "UPGRADE_IN_PROGRESS",
+  "provider": "better-auth",
+  "baselineVersion": "1.7.8",
+  "targetVersion": "1.7.30",
+  "runtimePackage": "better-auth",
+  "cliPackage": "auth",
+  "independentlyVersionedPackages": {
+    "@better-auth/utils": "0.5.0"
+  },
+  "postgresDriver": "8.20.0",
+  "migrationHistory": {
+    "immutableBaselineMigrationId": "D1-01-W02-BETTER-AUTH-CORE-1.7.8",
+    "historicalMigrationMustRemainUnchanged": true,
+    "appendOnly": true
+  },
+  "releasePolicy": {
+    "productionSchemaMutationAuthorized": false,
+    "productionWorkerDeploymentAuthorized": false,
+    "registrationRefactorMayStartAfterUpgradeAcceptance": true
+  }
+}

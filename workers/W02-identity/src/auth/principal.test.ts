@@ -9,10 +9,8 @@ const mocks = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('./better-auth.js', () => ({
-  createLuckReadAuth: () => ({
-    api: { getSession: mocks.getSession },
-  }),
+vi.mock('./identity-provider.js', () => ({
+  createIdentityProvider: () => ({ getSession: mocks.getSession }),
 }))
 
 import { resolveBetterAuthPrincipal } from './principal.js'

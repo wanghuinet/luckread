@@ -21,19 +21,10 @@ import {
   setMfaAuditHookState,
 } from './mfa-audit-hooks.js'
 
-export interface RateLimitBinding {
-  limit(input: { key: string }): Promise<{ success: boolean }>
-}
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
+export type { RateLimitBinding } from './identity-provider-contract.js'
+export type BetterAuthEnv = IdentityProviderEnv
 
-export interface BetterAuthEnv {
-  W02_DATABASE_DRIVER?: string
-  HYPERDRIVE?: { connectionString: string }
-  RESEND_API_KEY?: string
-  AUTH_EMAIL_FROM?: string
-  CLOUDFLARE_ENV?: string
-  AUTH_SESSION_READ_LIMITER?: RateLimitBinding
-  AUTH_SESSION_WRITE_LIMITER?: RateLimitBinding
-}
 
 const escapeHtml = (value: string): string =>
   value

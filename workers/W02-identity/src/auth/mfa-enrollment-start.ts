@@ -1,13 +1,14 @@
-import { createLuckReadAuth, type BetterAuthEnv } from './better-auth.js'
+import { createIdentityProvider } from './identity-provider.js'
+import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
 import { buildMfaAuditEvent } from './mfa-audit-events.js'
 import type { MfaEnrollmentStartStore } from './mfa-enrollment-start-store.js'
 import { resolveBetterAuthPrincipal, type AuthenticatedPrincipal } from './principal.js'
 
 export type MfaEnrollmentStartHandlerDependencies = {
   store?: MfaEnrollmentStartStore
-  auth?: ReturnType<typeof createLuckReadAuth>
+  auth?: IdentityProvider
   resolvePrincipal?: (
-    env: BetterAuthEnv,
+    env: IdentityProviderEnv,
     request: Request,
   ) => Promise<Pick<AuthenticatedPrincipal, 'userId' | 'accountState'> | null>
 }
@@ -29,7 +30,7 @@ const sha256Hex = async (value: string): Promise<string> => {
  * never replace a factor or redisclose recovery codes.
  */
 export async function handleMfaEnrollmentStartRequest(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   request: Request,
   dependencies: MfaEnrollmentStartHandlerDependencies = {},
 ): Promise<Response> {
@@ -151,7 +152,7 @@ export async function handleMfaEnrollmentStartRequest(
 
   let upstream: Response
   try {
-    upstream = await (dependencies.auth ?? createLuckReadAuth(env)).handler(authRequest)
+    upstream = await (dependencies.auth ?? createIdentityProvider(env)).handleRequest(authRequest)
   } catch {
     await recordEnrollmentFailure('UPSTREAM_UNAVAILABLE')
     await releaseReservation()

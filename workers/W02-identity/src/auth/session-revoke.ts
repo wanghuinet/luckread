@@ -1,6 +1,7 @@
 import permissions from '../../../../contracts/authz/permissions.json'
 import { getW02PostgresRuntime } from '../neon/runtime.js'
-import { createLuckReadAuth, type BetterAuthEnv } from './better-auth.js'
+import { createIdentityProvider } from './identity-provider.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import type { SessionRevocationStore } from './session-revoke-store.js'
 import {
   enforceSessionRevokeRateLimits,
@@ -26,7 +27,7 @@ export type SessionRevokeHandlerDependencies = {
 
 /** Revoke a native Better Auth session under self-scope. */
 export async function handleCurrentUserSessionRevoke(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   request: Request,
   dependencies: SessionRevokeHandlerDependencies = {},
 ): Promise<Response> {
@@ -51,8 +52,7 @@ export async function handleCurrentUserSessionRevoke(
     if (dependencies.getSession) {
       current = await dependencies.getSession(request.headers)
     } else {
-      const auth = createLuckReadAuth(env)
-      current = await auth.api.getSession({ headers: request.headers, query: {} }) as SessionIdentity
+      current = await createIdentityProvider(env).getSession(request.headers) as SessionIdentity
     }
   } catch {
     return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Session service unavailable' } }, 503)

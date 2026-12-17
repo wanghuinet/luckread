@@ -1,0 +1,40 @@
+/** LuckRead-owned identity provider contract. No upstream provider types are exposed here. */
+export interface RateLimitBinding {
+  limit(input: { key: string }): Promise<{ success: boolean }>
+}
+
+export interface IdentityProviderEnv {
+  W02_DATABASE_DRIVER?: string
+  HYPERDRIVE?: { connectionString: string }
+  RESEND_API_KEY?: string
+  AUTH_EMAIL_FROM?: string
+  CLOUDFLARE_ENV?: string
+  AUTH_SESSION_READ_LIMITER?: RateLimitBinding
+  AUTH_SESSION_WRITE_LIMITER?: RateLimitBinding
+}
+
+export type IdentitySession = {
+  user: {
+    id: string
+    email?: string
+    emailVerified?: boolean
+    accountState?: string | null
+    accountStateVersion?: number | null
+  }
+  session: {
+    id: string
+    expiresAt: Date | string
+  }
+}
+
+export type IdentitySessionReadOptions = {
+  /** Bypass provider cookie cache and automatic refresh for security-sensitive reads. */
+  fresh?: boolean
+}
+
+export interface IdentityProvider {
+  handleRequest(request: Request): Promise<Response>
+  getSession(headers: Headers, options?: IdentitySessionReadOptions): Promise<IdentitySession | null>
+  getSessionTokenCookieName(): Promise<string>
+  isTrustedOrigin(origin: string): Promise<boolean>
+}

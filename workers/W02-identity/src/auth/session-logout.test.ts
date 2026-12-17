@@ -5,19 +5,17 @@ const mocks = vi.hoisted(() => ({
   handler: vi.fn(),
 }))
 
-vi.mock('./better-auth.js', () => ({
-  createLuckReadAuth: () => ({
-    api: { getSession: mocks.getSession },
-    handler: mocks.handler,
-    $context: Promise.resolve({
-      authCookies: { sessionToken: { name: 'better-auth.session_token' } },
-      options: { advanced: {} },
-      isTrustedOrigin: (origin: string) => origin === 'https://luckread.com' || origin === 'https://luckread-w02.internal',
-    }),
+vi.mock('./identity-provider.js', () => ({
+  createIdentityProvider: () => ({
+    getSession: mocks.getSession,
+    handleRequest: mocks.handler,
+    getSessionTokenCookieName: async () => 'better-auth.session_token',
+    isTrustedOrigin: async (origin: string) => origin === 'https://luckread.com' || origin === 'https://luckread-w02.internal',
   }),
 }))
 
-import { createLuckReadAuth, type BetterAuthEnv } from './better-auth.js'
+import { createIdentityProvider } from './identity-provider.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import type {
   SessionLogoutStore,
   SessionLogoutStoreInput,
@@ -49,7 +47,7 @@ const makeEnv = () => {
   }
   const env = {
     AUTH_SESSION_WRITE_LIMITER: limiter,
-  } as unknown as BetterAuthEnv
+  } as unknown as IdentityProviderEnv
   return { env, limiter, keys }
 }
 
@@ -83,12 +81,13 @@ describe('W02 authenticated current-session logout', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.get('set-cookie')).toContain('Max-Age=0')
-    expect(mocks.getSession).toHaveBeenCalledWith(expect.objectContaining({
-      query: { disableCookieCache: true, disableRefresh: true },
-    }))
-    const authInput = mocks.getSession.mock.calls[0]?.[0]
-    expect((authInput?.headers as Headers).get('authorization')).toBe('Bearer native-credential')
-    expect((authInput?.headers as Headers).get('cookie')).toContain('browser-credential')
+    expect(mocks.getSession).toHaveBeenCalledWith(
+      expect.any(Headers),
+      { fresh: true },
+    )
+    const authInput = mocks.getSession.mock.calls[0]?.[0] as Headers
+    expect(authInput.get('authorization')).toBe('Bearer native-credential')
+    expect(authInput.get('cookie')).toContain('browser-credential')
 
     expect(keys).toEqual([
       'auth010:session-logout:account:user-1',
@@ -124,7 +123,7 @@ describe('W02 authenticated current-session logout', () => {
       user: { id: 'user-1' },
       session: { id: 'current-session' },
     })
-    const auth = createLuckReadAuth(env)
+    const auth = createIdentityProvider(env)
 
     const response = await handleCurrentUserSessionLogout(env, makeRequest(), {
       auth,
