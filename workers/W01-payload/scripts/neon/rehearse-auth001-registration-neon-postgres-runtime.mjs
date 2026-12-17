@@ -175,10 +175,25 @@ try {
   leases.set(reservationId, recoveryLease)
   checks.concurrentRecoveryClaimsHaveExactlyOneWinner = true
 
-  await assert.rejects(
-    store.renewReservationLease(reservationId, initialLease),
-    (error) => error instanceof RegistrationLeaseLostError,
-  )
+  assert.equal(await store.renewReservationLease(reservationId, initialLease), null)
+  const staleOwnerClient = await adminPool.connect()
+  try {
+    await staleOwnerClient.query('BEGIN')
+    await staleOwnerClient.query(
+      "SELECT set_config('luckread.auth001.fencing_generation', $1, true), set_config('luckread.auth001.fencing_token', $2, true)",
+      [String(initialLease.generation), initialLease.token],
+    )
+    await assert.rejects(
+      staleOwnerClient.query(
+        "UPDATE auth_registration_envelopes SET lease_expires_at = clock_timestamp() + interval '30 seconds' WHERE id = $1",
+        [reservationId],
+      ),
+      (error) => error?.code === 'P0001' && error?.message === 'AUTH001_FENCING_REJECTED',
+    )
+    await staleOwnerClient.query('ROLLBACK')
+  } finally {
+    staleOwnerClient.release()
+  }
   checks.staleOwnerIsFencedAfterRecoveryClaim = true
 
   const renewedRecoveryLease = await store.renewReservationLease(reservationId, recoveryLease)
@@ -248,6 +263,7 @@ try {
     /AUTH001_ACTIVE_RESERVATION_CANNOT_BE_REPLACED/,
   )
   checks.retentionExpiryDoesNotDeleteInProgressEnvelope = true
+  await expireLease(inProgressId, inProgressLease)
   const inProgressClaim = await store.claimRecoveryLease(inProgressId)
   assert.ok(inProgressClaim)
   leases.set(inProgressId, inProgressClaim)
