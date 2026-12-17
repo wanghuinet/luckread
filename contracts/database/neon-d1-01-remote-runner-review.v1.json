@@ -222,6 +222,14 @@
         "gitBlobSha1": "c35e6fd3afba071f0a21c36c3e7d1fe1923af6fb"
       },
       {
+        "path": "workers/W01-payload/tests/int/public-user-profile.int.spec.ts",
+        "gitBlobSha1": "60a04e7aa326504e74500febe3ec441066cd1d78"
+      },
+      {
+        "path": "workers/W01-payload/tests/int/public-username-routes.int.spec.ts",
+        "gitBlobSha1": "72090ff1f96ae3e5501dc078a71835bed1287947"
+      },
+      {
         "path": "workers/W01-payload/tests/int/username-change-v1-adapter.int.spec.ts",
         "gitBlobSha1": "9a109151d28d2891e8ae3a5b532c1adef44928ab"
       },
