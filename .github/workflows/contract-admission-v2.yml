@@ -165,11 +165,6 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - run: node --test scripts/mapping-0-evidence-v1-external-provenance-audit.test.mjs
-      - name: Audit external v1 evidence provenance metadata
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-        run: node scripts/mapping-0-evidence-v1-external-provenance-audit.mjs --format=markdown > artifacts/mapping-0/evidence-v1-external-provenance-audit.md
       - name: Generate external evidence provenance audit report
         env:
           GITHUB_TOKEN: ${{ github.token }}
