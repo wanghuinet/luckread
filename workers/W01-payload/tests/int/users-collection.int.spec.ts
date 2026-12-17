@@ -23,8 +23,13 @@ describe('W01 Users collection contract', () => {
     }))
     expect(await Users.access?.create?.({} as never)).toBe(false)
     expect(Users.access?.read).toBe(payloadAdminOnly)
-    expect(Users.access?.update).toBe(payloadAdminOnly)
-    expect(Users.access?.delete).toBe(payloadAdminOnly)
+    const updateAccess = Users.access?.update
+    const deleteAccess = Users.access?.delete
+    expect(typeof updateAccess).toBe('function')
+    expect(typeof deleteAccess).toBe('function')
+    if (typeof updateAccess !== 'function' || typeof deleteAccess !== 'function') throw new Error('Users projection must disable writes')
+    expect(await Promise.resolve(updateAccess({} as never))).toBe(false)
+    expect(await Promise.resolve(deleteAccess({} as never))).toBe(false)
 
     expect(fields).toEqual(
       expect.arrayContaining([

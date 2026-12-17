@@ -23,6 +23,7 @@ const activePrincipal = {
 }
 type TestRow = {
   username: string | null
+  previousUsername: string | null
   accountState: string
   usernameVersion: number
   lastChangedAt: string | null
@@ -34,7 +35,7 @@ type TestRow = {
 }
 
 const defaultRow: TestRow = {
-  username: 'OldHandle', accountState: 'ACTIVE', usernameVersion: 0, lastChangedAt: null,
+  username: 'OldHandle', previousUsername: null, accountState: 'ACTIVE', usernameVersion: 0, lastChangedAt: null,
   replayKeyHash: null, replayUsername: null, replayFingerprint: null, replayChangedAt: null, replayExpiresAt: null,
 }
 
@@ -52,7 +53,9 @@ function createEnv(row: TestRow = { ...defaultRow }) {
   stores.set(env, store)
   return { env, limiter, store }
 }
-function changeRequest(input: { username?: string; ifMatch?: string; idempotencyKey?: string } = {}): Request {
+function changeRequest(input: { username?: string; ifMatch?: string; idempotencyKey?: string; redirectEligible?: boolean; includeEligibility?: boolean } = {}): Request {
+  const body: Record<string, unknown> = { username: input.username ?? 'NewHandle' }
+  if (input.includeEligibility !== false) body.redirectEligible = input.redirectEligible ?? false
   return new Request('https://luckread-w02.internal/internal/auth/username/change', {
     method: 'POST',
     headers: {
@@ -60,7 +63,7 @@ function changeRequest(input: { username?: string; ifMatch?: string; idempotency
       'Idempotency-Key': input.idempotencyKey ?? 'username-change-key-0001',
       'If-Match': input.ifMatch ?? '"username-v0"', 'content-type': 'application/json',
     },
-    body: JSON.stringify({ username: input.username ?? 'NewHandle' }),
+    body: JSON.stringify(body),
   })
 }
 
@@ -166,17 +169,18 @@ describe('W02 username change authority', () => {
     const keyHash = await hashUsernameIdempotencyKey('username-change-key-0001')
     const fingerprint = await fingerprintUsernameChange('NewHandle', '"username-v0"')
     const { env, store } = createEnv({
-      ...defaultRow, username: 'NewHandle', usernameVersion: 1,
+      ...defaultRow, username: 'NewHandle', previousUsername: 'OldHandle', usernameVersion: 1,
       replayKeyHash: keyHash, replayUsername: 'NewHandle', replayFingerprint: fingerprint,
       replayChangedAt: '2026-11-02T12:00:00.000Z',
       replayExpiresAt: '2026-11-03T12:00:00.000Z',
     })
-    const response = await handleUsernameChangeWithFixture(env, changeRequest(), new Date('2026-11-02T12:05:00.000Z'))
+    const response = await handleUsernameChangeWithFixture(env, changeRequest({ includeEligibility: false }), new Date('2026-11-02T12:05:00.000Z'))
     expect(response.status).toBe(200)
     expect(response.headers.get('etag')).toBe('"username-v1"')
     expect(await response.json()).toMatchObject({
       data: {
         username: 'NewHandle',
+        previousUsername: 'OldHandle',
         changedAt: '2026-11-02T12:00:00.000Z',
         previousUsernameReservedUntil: '2026-12-02T12:00:00.000Z',
       },
@@ -204,15 +208,31 @@ describe('W02 username change authority', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('etag')).toBe('"username-v1"')
     expect(store.applyChange).toHaveBeenCalledTimes(1)
+    expect(store.applyChange).toHaveBeenCalledWith(expect.objectContaining({ redirectEligible: false }))
     expect(limiter.limit).toHaveBeenCalled()
     expect(await response.json()).toMatchObject({
       data: {
-        username: 'NewHandle', usernameVersion: 1,
+        username: 'NewHandle', previousUsername: 'OldHandle', usernameVersion: 1,
         changedAt: '2026-11-02T12:00:00.000Z',
         previousUsernameReservedUntil: '2026-12-02T12:00:00.000Z',
       },
       meta: { idempotentReplay: false },
     })
+  })
+
+  it('requests W03 eligibility only after an admissible new rename and performs no write during preflight', async () => {
+    const { env, store } = createEnv()
+    const response = await handleUsernameChangeWithFixture(env, changeRequest({ includeEligibility: false }))
+    expect(response.status).toBe(428)
+    await expect(response.json()).resolves.toMatchObject({ error: { code: 'REDIRECT_ELIGIBILITY_REQUIRED' } })
+    expect(store.applyChange).not.toHaveBeenCalled()
+  })
+
+  it('persists W03-confirmed public-content eligibility in the atomic username change command', async () => {
+    const { env, store } = createEnv()
+    const response = await handleUsernameChangeWithFixture(env, changeRequest({ redirectEligible: true }))
+    expect(response.status).toBe(200)
+    expect(store.applyChange).toHaveBeenCalledWith(expect.objectContaining({ redirectEligible: true }))
   })
 
   it('fails closed when the existing write limiter is unavailable', async () => {

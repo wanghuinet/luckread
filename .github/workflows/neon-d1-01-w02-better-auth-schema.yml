@@ -26,6 +26,17 @@ on:
       - 'workers/W02-identity/migrations/0009_auth_007_mfa_operation_receipts.sql'
       - 'workers/W02-identity/src/auth/mfa-audit-receipts.ts'
       - 'workers/W02-identity/migrations/0010_auth_username_change_state.sql'
+      - 'workers/W02-identity/migrations/0013_auth_username_redirect_eligibility.sql'
+      - 'workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql'
+      - 'workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs'
+      - 'workers/W02-identity/scripts/neon/verify-username-change-state-postgres-schema.mjs'
+      - 'workers/W02-identity/src/auth/username-redirects.ts'
+      - 'workers/W02-identity/src/auth/username-redirects.test.ts'
+      - 'workers/W02-identity/src/neon/username-change-postgres.ts'
+      - 'workers/W02-identity/scripts/neon/w02-username-change-postgres-runtime-rehearsal.ts'
+      - 'docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md'
+      - 'contracts/transport/W01-W02-username-change-http-binding.v1.json'
+      - 'scripts/neon/d1-01-migration-manifest.mjs'
       - 'docs/change-control/CC-W02-USERNAME-CHANGE-AUTHORITY-2026-11-02.md'
       - 'contracts/security/username-reservation-policy.v1.json'
       - 'scripts/w02-username-change-migration-static-audit.mjs'
@@ -199,6 +210,7 @@ jobs:
           npm run neon:auth010:generate
           npm run neon:auth007-mfa:generate
           npm run neon:username-change:generate
+          npm run neon:username-redirect:generate
           npm run neon:auth007-mfa-journal:generate
           npm run neon:auth007-mfa-receipts:generate
           (cd ../.. && node scripts/auth-010-session-revocation-journal-static-audit.mjs)
@@ -213,7 +225,8 @@ jobs:
             src/neon-postgres-migrations/0007_auth_007_mfa_lifecycle.sql \
             src/neon-postgres-migrations/0008_auth_username_change_state.sql \
             src/neon-postgres-migrations/0009_auth_007_mfa_publication_journal.sql \
-            src/neon-postgres-migrations/0010_auth_007_mfa_operation_receipts.sql
+            src/neon-postgres-migrations/0010_auth_007_mfa_operation_receipts.sql \
+            src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql
 
       - name: Confirm all generated DDL is PostgreSQL-native
         working-directory: workers/W02-identity
@@ -343,6 +356,15 @@ jobs:
           psql --host 127.0.0.1 --port 5432 --username schema_generator \
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file src/neon-postgres-migrations/0010_auth_007_mfa_operation_receipts.sql
+
+      - name: Apply generated W02 username redirect eligibility PostgreSQL migration
+        working-directory: workers/W02-identity
+        env:
+          PGPASSWORD: schema_generator_local_only
+        run: |
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --file src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql
 
       - name: Rehearse Better Auth PostgreSQL registration, credentials, and session lifecycle
         working-directory: workers/W02-identity

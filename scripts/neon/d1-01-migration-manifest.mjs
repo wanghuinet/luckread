@@ -137,8 +137,8 @@ if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targe
     w02Package.devDependencies?.pg !== betterAuthVersionContract.postgresDriver) {
   fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 32) {
-  fail('D1-01 must contain exactly 32 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
+if (manifest.entries.length !== 33) {
+  fail('D1-01 must contain exactly 33 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
 }
 const historicalAppliedPrefix = [
   [100, 'D1-01-W01-PAYLOAD-BASELINE-20261107'],
@@ -204,6 +204,7 @@ const requiredEntries = [
   [730, 'W07', 'D1-01-W07-GROUP-SEAT-TRANSFER-0012', 'POSTGRESQL_SQL'],
   [740, 'W07', 'D1-01-W07-ARTICLE-OFFER-IP-AUTHORITY-SNAPSHOTS-0014', 'POSTGRESQL_SQL'],
   [600, 'W08', 'D1-01-W08-CREATOR-AUTHORIZATION-0001', 'POSTGRESQL_SQL'],
+  [615, 'W02', 'D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY', 'POSTGRESQL_SQL'],
   [610, 'W08', 'D1-01-W08-GROUP-WORKSPACE-0002', 'POSTGRESQL_SQL'],
   [620, 'W08', 'D1-01-W08-GROUP-WORKSPACE-INVITATIONS-0003', 'POSTGRESQL_SQL'],
   [750, 'W08', 'D1-01-W08-CREATOR-MCN-REPRESENTATION-0004', 'POSTGRESQL_SQL'],
@@ -232,12 +233,13 @@ const expectedW02Files = [
   '0008_auth_username_change_state.sql',
   '0009_auth_007_mfa_publication_journal.sql',
   '0010_auth_007_mfa_operation_receipts.sql',
+  '0011_auth_username_redirect_eligibility.sql',
 ]
 const actualW02Files = manifest.entries
   .filter((entry) => entry.ownerWorker === 'W02' && entry.migrationId !== 'D1-01-W02-BETTER-AUTH-CORE-1.7.8')
   .map((entry) => entry.artifactPaths[0]?.split('/').pop())
 if (JSON.stringify(actualW02Files) !== JSON.stringify(expectedW02Files)) {
-  fail('W02 custom PostgreSQL migrations must remain in the verified 0001..0010 order')
+  fail('W02 custom PostgreSQL migrations must remain in the verified 0001..0011 order')
 }
 const seenIds = new Set()
 const seenOrders = new Set()

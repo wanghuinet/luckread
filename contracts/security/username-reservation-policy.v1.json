@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/security/username-reservation-policy.json",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "status": "OWNER_DELEGATED_POLICY",
   "ownerDecision": {
     "renameCooldownDays": 30,
@@ -184,7 +184,7 @@
     ]
   },
   "redirectPolicy": {
-    "recordOwner": "W01_PAYLOAD_REDIRECTS_PLUGIN",
+    "recordOwner": "W02_BETTER_AUTH_USERNAME_CHANGE_STATE",
     "onlyCreateWhen": "W03 reports at least one existing publicly published post, article, video, or short for the identity",
     "redirectPath": "Preserve /@oldUsername and the complete post/article/video/short suffix and query string; replace only the username",
     "statusCode": 301,
@@ -202,16 +202,17 @@
       "removed",
       "moderation_blocked"
     ],
-    "sourcePathUniqueness": "Payload redirects plugin enforces a unique from value",
-    "expiredRecordReuse": "When an expired source path is reclaimed and later needs a redirect for another identity, update the existing unique-from Payload document in place with the new identity, destination, type and new expiresAt; never create a duplicate from path",
-    "activeOwnership": "Resolve only when expiresAt is in the future and redirect identity matches the current source-username lease owner",
-    "lookup": "Filter by source path, username scope and expiresAt greater than current UTC time before resolving or reserving"
+    "sourcePathUniqueness": "The Better Auth current username and previous-username lease are unique under W02 PostgreSQL constraints and guards.",
+    "expiredRecordReuse": "At lease expiry the previous handle is reusable; the compact W02 state row is overwritten on the next rename. No expired Payload redirect row is created for new changes.",
+    "activeOwnership": "Resolve only when the W02 previous-username lease is live, redirect_eligible is true, the Better Auth account is ACTIVE and its current username matches the committed change state.",
+    "lookup": "W01 calls the private W02 redirect resolver; W02 reads auth_username_change_state joined to Better Auth user. Payload Redirects are a legacy read-only fallback until reconciled.",
+    "storage": "The redirect eligibility flag and immediately previous username lease share the compact W02 auth_username_change_state row; no separate alias or redirect table is created."
   },
   "rationale": {
     "platformRoutes": "Protects active frontend route segments, API/auth paths, system endpoints and technical hostnames found in the LuckRead W01 route tree.",
     "privilegedIdentities": "Protects platform administration, support, security, legal, trust and moderation identities.",
     "brand": "Protects LuckRead brand and official-account variants from impersonation.",
     "leastPrivilege": "Exact names only; no broad prefix or suffix reservation is applied.",
-    "lightweight": "W02 stores operational username state only; the Payload redirects plugin stores time-limited 301 documents only when they preserve existing public-content URLs."
+    "lightweight": "W02 stores the current username, one prior-handle lease, idempotency receipt and redirect eligibility in one compact row; W03 remains the authority for published-content eligibility. W01 Payload Users is never a username authority."
   }
 }

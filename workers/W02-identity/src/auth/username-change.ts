@@ -121,7 +121,7 @@ function cooldownEndsAt(lastChangedAt: string | null, now: Date = new Date()): s
   return cooldownEnd > now.getTime() ? new Date(cooldownEnd).toISOString() : null
 }
 
-function stateDto(context: UsernameContext, now: Date = new Date()) {
+function stateDto(context: Pick<UsernameContext, 'username' | 'accountState' | 'usernameVersion' | 'lastChangedAt' | 'replayKeyHash' | 'replayUsername' | 'replayFingerprint' | 'replayChangedAt' | 'replayExpiresAt'>, now: Date = new Date()) {
   return {
     username: context.username,
     usernameVersion: context.usernameVersion,
@@ -140,6 +140,7 @@ function replayResponse(context: UsernameContext, now = new Date()): Response {
   return json({
     data: {
       username: context.replayUsername,
+      previousUsername: context.previousUsername,
       usernameVersion: context.usernameVersion,
       changedAt: context.replayChangedAt,
       canChangeAt: cooldownEndsAt(context.replayChangedAt, now),
@@ -206,7 +207,13 @@ export async function handleUsernameChangeRequest(
   try { body = await request.json() } catch { return error(422, 'VALIDATION_FAILED', 'Invalid username request') }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return error(422, 'VALIDATION_FAILED', 'Invalid username request')
   const input = body as Record<string, unknown>
-  if (Object.keys(input).length !== 1 || typeof input.username !== 'string') return error(422, 'VALIDATION_FAILED', 'Only the username field is accepted')
+  const inputKeys = Object.keys(input)
+  if (typeof input.username !== 'string' || inputKeys.some(key => key !== 'username' && key !== 'redirectEligible') ||
+      inputKeys.length < 1 || inputKeys.length > 2 ||
+      (input.redirectEligible !== undefined && typeof input.redirectEligible !== 'boolean')) {
+    return error(422, 'VALIDATION_FAILED', 'Invalid username change request')
+  }
+  const redirectEligible = typeof input.redirectEligible === 'boolean' ? input.redirectEligible : null
   const candidate = normalizeUsernameCandidate(input.username)
   if (!candidate) return error(422, 'VALIDATION_FAILED', 'Username must be 6–32 ASCII letters or digits')
   if (isReservedUsername(candidate.normalized)) return error(422, 'USERNAME_RESERVED', 'This username is reserved by LuckRead')
@@ -248,9 +255,14 @@ export async function handleUsernameChangeRequest(
     return error(409, 'USERNAME_CHANGE_COOLDOWN', 'Username can only be changed once every 30 days', { canChangeAt, retryAfter }, { 'retry-after': String(retryAfter) })
   }
 
+  if (redirectEligible === null) {
+    return error(428, 'REDIRECT_ELIGIBILITY_REQUIRED', 'W03 redirect eligibility must be supplied by the W01 service adapter')
+  }
+
   try {
     const result = await store.applyChange({
       userId: auth.principal.userId,
+      redirectEligible,
       currentUsername: context.username,
       nextUsername: candidate.display,
       currentUsernameNormalized: oldNormalized,
@@ -284,6 +296,7 @@ export async function handleUsernameChangeRequest(
   return json({
     data: {
       username: candidate.display,
+      previousUsername: context.username,
       usernameVersion: expectedVersion + 1,
       changedAt: nowIso,
       canChangeAt: new Date(now.getTime() + COOLDOWN_MS).toISOString(),

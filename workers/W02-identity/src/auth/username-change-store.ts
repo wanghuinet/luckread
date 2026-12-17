@@ -1,5 +1,6 @@
 export type UsernameChangeContext = {
   username: string | null
+  previousUsername: string | null
   accountState: string
   usernameVersion: number
   lastChangedAt: string | null
@@ -27,6 +28,7 @@ export type UsernameChangeCommand = {
   idempotencyKeyHash: string
   requestFingerprint: string
   idempotencyExpiresAt: string
+  redirectEligible: boolean
 }
 
 export type UsernameChangeWriteResult = {

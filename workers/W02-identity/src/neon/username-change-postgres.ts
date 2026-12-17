@@ -9,6 +9,7 @@ import type {
 
 type ContextRow = {
   username: string | null
+  previousUsername: string | null
   accountState: string
   usernameVersion: number | string
   lastChangedAt: Date | string | null
@@ -36,6 +37,7 @@ function mapContext(row: ContextRow | undefined): UsernameChangeContext | null {
   }
   return {
     username: row.username,
+    previousUsername: row.previousUsername,
     accountState: row.accountState,
     usernameVersion,
     lastChangedAt: isoOrNull(row.lastChangedAt),
@@ -58,7 +60,7 @@ export function createPostgresUsernameChangeStore(pool: Pool): UsernameChangeSto
   return {
     async loadContext(userId, idempotencyKeyHash, nowIso) {
       const result = await pool.query<ContextRow>(
-        'SELECT u.username AS username, u.account_state AS "accountState", ' +
+        'SELECT u.username AS username, s.previous_username AS "previousUsername", u.account_state AS "accountState", ' +
           'COALESCE(s.username_version, 0) AS "usernameVersion", s.last_changed_at AS "lastChangedAt", ' +
           'CASE WHEN s.idempotency_key_hash = $2 AND s.idempotency_expires_at > $3 THEN s.idempotency_key_hash END AS "replayKeyHash", ' +
           'CASE WHEN s.idempotency_key_hash = $2 AND s.idempotency_expires_at > $3 THEN s.changed_username END AS "replayUsername", ' +
@@ -142,8 +144,8 @@ export function createPostgresUsernameChangeStore(pool: Pool): UsernameChangeSto
         const savedState = await client.query<{ userId: string }>(
           'INSERT INTO auth_username_change_state (' +
             'user_id, username_version, last_changed_at, previous_username, previous_username_normalized, ' +
-            'previous_username_expires_at, idempotency_key_hash, request_fingerprint, idempotency_expires_at, changed_username' +
-          ') SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10 ' +
+            'previous_username_expires_at, idempotency_key_hash, request_fingerprint, idempotency_expires_at, changed_username, redirect_eligible' +
+          ') SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11 ' +
           'WHERE EXISTS (SELECT 1 FROM "user" WHERE id = $1 AND username = $10 AND updated_at = $3 AND account_state = \'ACTIVE\') ' +
           'ON CONFLICT (user_id) DO UPDATE SET ' +
             'username_version = EXCLUDED.username_version, ' +
@@ -154,8 +156,9 @@ export function createPostgresUsernameChangeStore(pool: Pool): UsernameChangeSto
             'idempotency_key_hash = EXCLUDED.idempotency_key_hash, ' +
             'request_fingerprint = EXCLUDED.request_fingerprint, ' +
             'idempotency_expires_at = EXCLUDED.idempotency_expires_at, ' +
-            'changed_username = EXCLUDED.changed_username ' +
-          'WHERE auth_username_change_state.username_version = $11 ' +
+            'changed_username = EXCLUDED.changed_username, ' +
+            'redirect_eligible = EXCLUDED.redirect_eligible ' +
+          'WHERE auth_username_change_state.username_version = $12 ' +
           'RETURNING user_id AS "userId"',
           [
             command.userId,
@@ -168,6 +171,7 @@ export function createPostgresUsernameChangeStore(pool: Pool): UsernameChangeSto
             command.requestFingerprint,
             new Date(command.idempotencyExpiresAt),
             command.nextUsername,
+            command.redirectEligible,
             command.expectedVersion,
           ],
         )

@@ -9,6 +9,7 @@ import { Pool } from 'pg'
 import {
   createPostgresUsernameChangeStore,
 } from '../../src/neon/username-change-postgres.js'
+import { resolveUsernameRedirectTarget } from '../../src/auth/username-redirects.js'
 import type { UsernameChangeCommand } from '../../src/auth/username-change-store.js'
 
 const connectionString = process.env.W02_RUNTIME_DATABASE_URL
@@ -63,6 +64,7 @@ const checks: Record<string, boolean> = {
   livePreviousUsernameLeaseCannotBeReclaimed: false,
   idempotencyReceiptCanBeReplayedFromTheStoredContext: false,
   concurrentSameVersionChangesHaveExactlyOneWinner: false,
+  redirectEligibilityIsPersistedAndEnforcedAtResolution: false,
   syntheticUsernameRowsAreRemoved: false,
 }
 
@@ -73,6 +75,7 @@ function command(input: {
   expectedVersion: number
   idempotencyKeyHash: string
   requestFingerprint: string
+  redirectEligible?: boolean
 }): UsernameChangeCommand {
   return {
     ...input,
@@ -81,6 +84,7 @@ function command(input: {
     nowIso: now.toISOString(),
     reservationExpiresAt: reservationExpiresAt.toISOString(),
     idempotencyExpiresAt: idempotencyExpiresAt.toISOString(),
+    redirectEligible: input.redirectEligible ?? false,
   }
 }
 
@@ -132,6 +136,7 @@ try {
   const initial = await store.loadContext(userA, hashA, now.toISOString())
   assert.deepEqual(initial, {
     username: oldUsername,
+    previousUsername: null,
     accountState: 'ACTIVE',
     usernameVersion: 0,
     lastChangedAt: null,
@@ -153,6 +158,7 @@ try {
     expectedVersion: 0,
     idempotencyKeyHash: hashA,
     requestFingerprint: 'd'.repeat(64),
+    redirectEligible: true,
   })
   const firstWrite = await store.applyChange(firstCommand)
   assert.deepEqual(firstWrite, { updated: 1, saved: 1 })
@@ -180,8 +186,10 @@ try {
   })
   checks.usernameAndCompactLeaseCommitAtomically = true
   checks.identityUsernameProjectionSynchronizesInTheSameTransaction = true
+  assert.deepEqual(await resolveUsernameRedirectTarget(pool, oldUsername, now), { targetUsername: newUsername })
 
   const replay = await store.loadContext(userA, hashA, now.toISOString())
+  assert.equal(replay?.previousUsername, oldUsername)
   assert.equal(replay?.replayKeyHash, hashA)
   assert.equal(replay?.replayUsername, newUsername)
   assert.equal(replay?.replayFingerprint, 'd'.repeat(64))
@@ -200,6 +208,19 @@ try {
   assert.deepEqual(reservedAttempt, { updated: 0, saved: 0 })
   assert.equal((await store.loadState(userB))?.username, 'SecondHandle')
   checks.livePreviousUsernameLeaseCannotBeReclaimed = true
+
+  const noRedirectWrite = await store.applyChange(command({
+    userId: userB,
+    currentUsername: 'SecondHandle',
+    nextUsername: 'SecondNext',
+    expectedVersion: 0,
+    idempotencyKeyHash: '2'.repeat(64),
+    requestFingerprint: '3'.repeat(64),
+    redirectEligible: false,
+  }))
+  assert.deepEqual(noRedirectWrite, { updated: 1, saved: 1 })
+  assert.equal(await resolveUsernameRedirectTarget(pool, 'SecondHandle', now), null)
+  checks.redirectEligibilityIsPersistedAndEnforcedAtResolution = true
 
   const concurrentResults = await Promise.all([
     store.applyChange(command({

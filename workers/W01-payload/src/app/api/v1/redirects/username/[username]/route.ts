@@ -2,6 +2,7 @@ import { getPayload } from 'payload'
 
 import config from '@payload-config'
 import { enforcePublicReadRateLimit, TrafficLimitError, rateLimitResponse } from '@/auth/traffic-limit'
+import { callW02 } from '@/auth/w02-session-client'
 import {
   normalizeUsernameRedirectHandle,
   isUsernameRedirectActive,
@@ -36,6 +37,53 @@ const notFound = () => Response.json(
   { status: 404, headers: { 'cache-control': 'no-store' } },
 )
 
+const w02Headers = {
+  'X-LuckRead-Caller': 'W01',
+  'X-LuckRead-Transport-Version': '1.0',
+}
+
+async function resolveLegacyRedirect(request: Request, username: string): Promise<string | null> {
+  const now = new Date()
+  const payload = await getPayload({ config })
+  const result = await redirectAPI(payload).find({
+    collection: 'redirects',
+    where: { and: [
+      { from: { equals: usernameRedirectFromPath(username) } },
+      { redirectScope: { equals: 'username' } },
+      { expiresAt: { greater_than: now.toISOString() } },
+    ] },
+    depth: 0, limit: 1, overrideAccess: true,
+  })
+  const redirect = result.docs[0]
+  const identityId = typeof redirect?.identityId === 'string' ? redirect.identityId.trim() : ''
+  const destinationUsername = normalizeUsernameRedirectHandle(redirect?.destinationUsername)
+  const destinationPath = destinationUsername ? usernameRedirectTargetPath(destinationUsername) : null
+  if (!redirect || redirect.type !== '301' || redirect.redirectScope !== 'username' || !identityId ||
+      !isUsernameRedirectActive(redirect.expiresAt, now) || redirect.to?.type !== 'custom' ||
+      !destinationPath || redirect.to.url !== destinationPath) return null
+
+  // Legacy redirect documents may remain in Payload during staged migration,
+  // but identity ownership is always checked against Better Auth / W02.
+  const ownerResponse = await callW02('/internal/identity/profiles/' + encodeURIComponent(identityId), {
+    request,
+    method: 'GET',
+    timeoutMs: 5_000,
+    headers: w02Headers,
+  })
+  if (ownerResponse.status === 404) return null
+  if (!ownerResponse.ok) throw new Error('W02_LEGACY_REDIRECT_OWNER_UNAVAILABLE')
+  const envelope: unknown = await ownerResponse.json().catch((): null => null)
+  const owner = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+    ? (envelope as { data?: unknown }).data
+    : null
+  if (!owner || typeof owner !== 'object' || Array.isArray(owner) ||
+      (owner as { id?: unknown }).id !== identityId ||
+      normalizeUsernameRedirectHandle((owner as { username?: unknown }).username)?.toLowerCase() !== destinationUsername?.toLowerCase()) {
+    return null
+  }
+  return destinationUsername
+}
+
 export async function GET(
   request: Request,
   context: { params: Promise<{ username: string }> },
@@ -45,35 +93,31 @@ export async function GET(
     const { username: rawUsername } = await context.params
     const username = normalizeUsernameRedirectHandle(rawUsername)
     if (!username) return notFound()
-    const now = new Date()
-    const payload = await getPayload({ config })
-    const result = await redirectAPI(payload).find({
-      collection: 'redirects',
-      where: { and: [
-        { from: { equals: usernameRedirectFromPath(username) } },
-        { redirectScope: { equals: 'username' } },
-        { expiresAt: { greater_than: now.toISOString() } },
-      ] },
-      depth: 0, limit: 1, overrideAccess: true,
+
+    const response = await callW02('/internal/identity/username-redirects/' + encodeURIComponent(username), {
+      request,
+      method: 'GET',
+      timeoutMs: 5_000,
+      headers: w02Headers,
     })
-    const redirect = result.docs[0]
-    const identityId = typeof redirect?.identityId === 'string' ? redirect.identityId.trim() : ''
-    const destinationUsername = normalizeUsernameRedirectHandle(redirect?.destinationUsername)
-    const destinationPath = destinationUsername ? usernameRedirectTargetPath(destinationUsername) : null
-    if (!redirect || redirect.type !== '301' || redirect.redirectScope !== 'username' || !identityId ||
-        !isUsernameRedirectActive(redirect.expiresAt, now) || redirect.to?.type !== 'custom' ||
-        !destinationPath || redirect.to.url !== destinationPath) return notFound()
-    // Never trust a historical row if the recorded identity no longer owns the destination handle.
-    const ownerResult = await payload.find({
-      collection: 'users',
-      where: { identityId: { equals: identityId } },
-      depth: 0, limit: 1, overrideAccess: true,
-    })
-    const currentOwner = ownerResult.docs[0]
-    const currentOwnerUsername = normalizeUsernameRedirectHandle(currentOwner?.username)
-    if (!currentOwner || currentOwner.identityId !== identityId || !currentOwnerUsername ||
-        currentOwnerUsername.toLowerCase() !== destinationUsername.toLowerCase()) return notFound()
-    return Response.json({ targetUsername: destinationUsername }, { headers: { 'cache-control': 'no-store' } })
+    if (response.ok) {
+      const envelope: unknown = await response.json().catch((): null => null)
+      const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+        ? (envelope as { data?: unknown }).data
+        : null
+      const targetUsername = data && typeof data === 'object' && !Array.isArray(data)
+        ? normalizeUsernameRedirectHandle((data as { targetUsername?: unknown }).targetUsername)
+        : null
+      return targetUsername
+        ? Response.json({ targetUsername }, { headers: { 'cache-control': 'no-store' } })
+        : notFound()
+    }
+    if (response.status !== 404) throw new Error('W02_USERNAME_REDIRECT_LOOKUP_UNAVAILABLE')
+
+    const legacyTarget = await resolveLegacyRedirect(request, username)
+    return legacyTarget
+      ? Response.json({ targetUsername: legacyTarget }, { headers: { 'cache-control': 'no-store' } })
+      : notFound()
   } catch (error) {
     if (error instanceof TrafficLimitError) return rateLimitResponse(request)
     return Response.json(

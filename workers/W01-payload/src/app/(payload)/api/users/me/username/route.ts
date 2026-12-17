@@ -1,8 +1,6 @@
-import { getPayload } from 'payload'
-
 import { TrafficLimitError, enforcePublicReadRateLimit, enforceW01WriteRateLimit, rateLimitResponse } from '@/auth/traffic-limit'
-import config from '@payload-config'
 import { callW02, getBetterAuthPrincipal, W02AuthClientError } from '@/auth/w02-session-client'
+import { callW03Content } from '@/content/w03-content-client'
 import { invalidatePublicUserProfile, invalidatePublicUserProfileByUsername } from '@/lib/public-response-cache'
 
 type JsonRecord = Record<string, unknown>
@@ -10,6 +8,7 @@ type JsonRecord = Record<string, unknown>
 type UsernameState = {
   data?: {
     username?: unknown
+    previousUsername?: unknown
     usernameVersion?: unknown
     canChangeAt?: unknown
   }
@@ -99,6 +98,9 @@ export async function PATCH(request: Request): Promise<Response> {
     return errorResponse(422, 'VALIDATION_FAILED', 'Only the username field is accepted')
   }
 
+  // First ask W02 to replay an existing idempotency receipt or validate that a
+  // new rename is otherwise admissible. W02 requests W03 eligibility only for
+  // a genuinely new mutation, so retries never depend on W03 availability.
   let response: Response
   let payload: unknown
   try {
@@ -116,48 +118,69 @@ export async function PATCH(request: Request): Promise<Response> {
   } catch (error) {
     return authErrorResponse(error)
   }
+
+  const firstErrorCode = payload && typeof payload === 'object' && !Array.isArray(payload)
+    ? (payload as { error?: { code?: unknown } }).error?.code
+    : undefined
+  if (response.status === 428 && firstErrorCode === 'REDIRECT_ELIGIBILITY_REQUIRED') {
+    let redirectEligible: boolean
+    try {
+      const eligibilityResponse = await callW03Content({
+        request,
+        pathname: '/internal/content/username-redirect-eligibility/' + encodeURIComponent(principal.userId),
+        method: 'GET',
+      })
+      if (!eligibilityResponse.ok) return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility service unavailable')
+      const envelope: unknown = await eligibilityResponse.json().catch((): null => null)
+      const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+        ? (envelope as { data?: unknown }).data
+        : null
+      if (!data || typeof data !== 'object' || Array.isArray(data) ||
+          typeof (data as { eligible?: unknown }).eligible !== 'boolean') {
+        return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility response invalid')
+      }
+      redirectEligible = (data as { eligible: boolean }).eligible
+    } catch {
+      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility service unavailable')
+    }
+
+    try {
+      response = await callW02('/internal/auth/username/change', {
+        request,
+        method: 'POST',
+        body: { username: record.username, redirectEligible },
+        headers: {
+          ...w02Headers,
+          'Idempotency-Key': idempotencyKey,
+          'If-Match': ifMatch,
+        },
+      })
+      payload = await readJson(response)
+    } catch (error) {
+      return authErrorResponse(error)
+    }
+  }
   if (!response.ok) return forwardW02Response(response, payload)
 
   const state = payload && typeof payload === 'object'
     ? (payload as UsernameState).data
     : null
   const changedUsername = state && typeof state.username === 'string' ? state.username : null
-  if (!changedUsername) return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username service returned an invalid result')
+  const previousUsername = state && typeof state.previousUsername === 'string' ? state.previousUsername : null
+  if (!changedUsername || !previousUsername) {
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username service returned an invalid result')
+  }
 
   try {
-    const payloadClient = await getPayload({ config })
-    const existing = await payloadClient.find({
-      collection: 'users',
-      where: { identityId: { equals: principal.userId } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    })
-    const user = existing.docs[0] as unknown as JsonRecord | undefined
-    if (!user || typeof user.id !== 'string') {
-      return errorResponse(503, 'PROFILE_PROJECTION_PENDING', 'Username changed but profile projection is not available; retry with the same Idempotency-Key')
-    }
-
-    const previousUsername = typeof user.username === 'string' ? user.username : ''
-    if (previousUsername !== changedUsername) {
-      // W02 remains authoritative. This is only W01's Payload read projection;
-      // the Users collection hooks own the public URL history side effect.
-      await payloadClient.update({
-        collection: 'users',
-        id: user.id,
-        data: { username: changedUsername },
-        depth: 0,
-        overrideAccess: true,
-      })
-    }
-
+    // W02 is authoritative; W01 performs cache invalidation only. No Payload
+    // Users read/write or username-history hook participates in this mutation.
     await invalidatePublicUserProfile(request, principal.userId)
-    const usernames = new Set([previousUsername, changedUsername].filter(Boolean))
+    const usernames = new Set([previousUsername, changedUsername])
     await Promise.all([...usernames].map(username => invalidatePublicUserProfileByUsername(request, username)))
   } catch {
     // The W02 mutation is durable and idempotent. Retrying with the same key
-    // replays its exact result and completes this W01 projection step safely.
-    return errorResponse(503, 'PROFILE_PROJECTION_PENDING', 'Username changed but profile projection is pending; retry with the same Idempotency-Key')
+    // replays the committed result and completes cache invalidation safely.
+    return errorResponse(503, 'CACHE_INVALIDATION_PENDING', 'Username changed; profile cache invalidation is pending')
   }
 
   return forwardW02Response(response, payload)
