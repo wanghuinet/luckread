@@ -9,6 +9,7 @@ import { getW01RegistrationPersistenceStore } from '../../../auth/registration-p
 import { prepareRegistrationIdentity, W02AuthClientError } from '../../../auth/w02-session-client.js'
 import type { User as PayloadUser } from '../../../payload-types'
 import { countPasswordCodePoints } from '../../../auth/password-policy.js'
+import { createRegistrationPayloadFingerprints, matchesRegistrationPayloadHash } from '../../../auth/registration-fingerprint.js'
 
 const ACCOUNT_STATE = 'PENDING_VERIFICATION'
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000
@@ -57,23 +58,6 @@ const errorResponse = (status: number, code: string, message: string, headers: R
     status,
     headers,
   )
-
-const canonicalize = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(canonicalize)
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, nested]) => [key, canonicalize(nested)]),
-    )
-  }
-  return value
-}
-
-const sha256Hex = async (value: string): Promise<string> => {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
-}
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
@@ -210,21 +194,43 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     username: username.trim(),
     consent: { purpose: SCOPE, policyVersion: consent.policyVersion },
   }
-  const payloadHash = await sha256Hex(JSON.stringify(canonicalize(normalized)))
-  const responseDigest = await sha256Hex(
-    JSON.stringify(
-      canonicalize({
-        schema: 'AUTH-001.response-digest.v1',
-        operationId: 'authRegister',
-        endpoint: '/auth/register',
-        idempotencyKey,
-        payloadHash,
-        status: 201,
-        accountState: ACCOUNT_STATE,
-      }),
-    ),
-  )
-  const { env } = await getCloudflareContext({ async: true })
+  let env: CloudflareEnv
+  try {
+    ;({ env } = await getCloudflareContext({ async: true }))
+  } catch {
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
+  }
+  const fingerprintKey = env.REGISTRATION_FINGERPRINT_KEY_K1
+  if (typeof fingerprintKey !== 'string' || new TextEncoder().encode(fingerprintKey).byteLength < 32) {
+    console.error(JSON.stringify({
+      event: 'auth.register.fingerprint_unavailable',
+      diagnosticCode: 'AUTH001_FINGERPRINT_KEY_UNAVAILABLE',
+    }))
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
+  }
+  let payloadFingerprints: Awaited<ReturnType<typeof createRegistrationPayloadFingerprints>>
+  try {
+    payloadFingerprints = await createRegistrationPayloadFingerprints(normalized, fingerprintKey)
+  } catch {
+    console.error(JSON.stringify({
+      event: 'auth.register.fingerprint_unavailable',
+      diagnosticCode: 'AUTH001_FINGERPRINT_COMPUTATION_FAILED',
+    }))
+    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
+  }
+  const payloadHash = payloadFingerprints.current
+  const responseDigest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify({
+      schema: 'AUTH-001.response-digest.v1',
+      operationId: 'authRegister',
+      endpoint: '/auth/register',
+      idempotencyKey,
+      payloadHash,
+      status: 201,
+      accountState: ACCOUNT_STATE,
+    })),
+  ).then((digest) => Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(''))
   let persistence: ReturnType<typeof getW01RegistrationPersistenceStore>
   try {
     persistence = getW01RegistrationPersistenceStore(
@@ -252,7 +258,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
   }
   if (existing && !isExpired(existing.expiresAt, now)) {
-    if (existing.payloadHash !== payloadHash) return errorResponse(422, 'IDEMPOTENCY_KEY_REUSE_CONFLICT', 'Idempotency key cannot be reused with different input')
+    if (!matchesRegistrationPayloadHash(existing.payloadHash, payloadFingerprints)) return errorResponse(422, 'IDEMPOTENCY_KEY_REUSE_CONFLICT', 'Idempotency key cannot be reused with different input')
     if (existing.state === 'IN_PROGRESS') return errorResponse(409, 'IDEMPOTENCY_IN_PROGRESS', 'A registration with this Idempotency-Key is already in progress', { 'retry-after': '1' })
     if (existing.state === 'COMPLETED') {
       const replay = parseReplay(existing.committedResponse)
@@ -291,7 +297,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         }))
         return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
       }
-      if (current && current.payloadHash !== payloadHash) {
+      if (current && !matchesRegistrationPayloadHash(current.payloadHash, payloadFingerprints)) {
         return errorResponse(422, 'IDEMPOTENCY_KEY_REUSE_CONFLICT', 'Idempotency key cannot be reused with different input')
       }
       if (current?.state === 'IN_PROGRESS') {
