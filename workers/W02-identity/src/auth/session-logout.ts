@@ -99,10 +99,7 @@ export async function handleCurrentUserSessionLogout(
 
     current = dependencies.getSession
       ? await dependencies.getSession(request.headers)
-      : await auth.api.getSession({
-          headers: request.headers,
-          query: { disableCookieCache: true, disableRefresh: true },
-        }) as SessionIdentity
+      : await auth.getSession(request.headers, { fresh: true }) as SessionIdentity
   } catch {
     return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'Session service unavailable' } }, 503)
   }
