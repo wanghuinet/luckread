@@ -150,6 +150,14 @@ The single W02 Better Auth pending/unverified user has no W01 Payload profile, n
 
 The W01 Payload `users` schema still contains legacy Payload auth columns such as `hash`, `salt`, and reset-token fields, but the table currently has zero rows and aggregate checks found zero populated legacy password/reset-token fields. The schema residue is not proof that plaintext or password hashes are currently being written; continue enforcing the existing no-Payload-credential contract and verify on each registration test.
 
+### Email verification and resend baseline
+
+- W02 Better Auth explicitly sets `requireEmailVerification: true`, disables automatic sign-in, and sets verification token expiry to one hour.
+- Automatic send-on-sign-up and send-on-sign-in are disabled. W01 commits the profile and registration envelope before calling the public verification resend flow.
+- W01 `/api/v1/auth/verification/send` applies the same `AUTH_REGISTER_LIMITER` IP bucket (10/minute) before parsing the email, strips the browser cookie, proxies through W02, and normalizes expected no-op responses to HTTP 202 to reduce account enumeration.
+- The visible W01 resend route and W02 Resend adapter do not implement a separate per-normalized-email cooldown, source/email correlation quota, or explicit provider budget ledger. Better Auth's installed-version built-in throttling still requires verification against 1.7.8 behavior and must not be assumed absent.
+- W02 sends through Resend synchronously with a 10-second timeout, safe provider diagnostics, and no explicit durable retry/backoff or budget enforcement in the inspected adapter. A failed send does not itself delete the W02 identity, but durable delivery recovery and spending controls remain unproven.
+
 ## 4. Findings register
 
 | ID | Severity | Status | Finding | Required treatment |
@@ -164,6 +172,8 @@ The W01 Payload `users` schema still contains legacy Payload auth columns such a
 | REGSEC-008 | P2 | OPEN | Current AUTH-001 schema contract is marked `CONTRACTED_PARTIAL`; operational evidence and full anti-abuse acceptance must be distinguished from contract existence. | Reconcile contract status only with exact-SHA schema/runtime/test evidence; do not relabel by assumption. |
 | REGSEC-009 | P2 | OPEN | Registration fingerprint is an unkeyed SHA-256 over normalized registration JSON including the password; stored payload hash may permit offline candidate checking if the envelope table is exposed. | Security review the existing AUTH-001 fingerprint requirement and evaluate a compatible keyed fingerprint design; do not change canonical semantics without contract revision. |
 | REGSEC-010 | P1 | VERIFYING | Neon production contains one pending/unverified W02 Better Auth user with one credential account and one role assignment, but no W01 profile, AUTH-001 envelope, session or verification row. Its provenance is not yet established. | Preserve the record. Verify whether it is an intentional bootstrap/test identity; test credential-proven recovery with synthetic accounts and reconcile the real row only through an authorized non-destructive procedure. |
+| REGSEC-011 | P2 | OPEN | The public verification resend route is protected by the shared per-IP registration limiter but has no explicit per-email cooldown/quota in the inspected W01/W02 adapter path. | Verify Better Auth 1.7.8 built-in limits, then add email-hash and source correlation quotas without exposing whether an address exists. |
+| REGSEC-012 | P2 | OPEN | Resend delivery is synchronous with a 10-second timeout; the inspected adapter has no durable retry/backoff or explicit provider budget ledger. | Reuse existing persistence/queue primitives only if required; add bounded retry, deduplication and budget enforcement without adding a duplicate queue/store. |
 
 No production data or configuration was modified while recording these findings.
 
