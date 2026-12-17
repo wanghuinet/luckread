@@ -5,14 +5,14 @@ const mocks = vi.hoisted(() => ({
   resolvePrincipal: vi.fn(),
 }))
 
-vi.mock('./better-auth.js', () => ({
-  createLuckReadAuth: vi.fn(),
+vi.mock('./identity-provider.js', () => ({
+  createIdentityProvider: vi.fn(() => ({ handleRequest: mocks.handler })),
 }))
 vi.mock('./principal.js', () => ({
   resolveBetterAuthPrincipal: mocks.resolvePrincipal,
 }))
 
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import type { MfaAuditOperationReceiptStore } from './mfa-audit-operation-receipt-store.js'
 import type { MfaEnrollmentConfirmStore, MfaEnrollmentConfirmState } from './mfa-enrollment-confirm-store.js'
 import type { MfaStatusStore } from './mfa-status.js'
@@ -82,7 +82,7 @@ function makeHarness(initial: Partial<MfaEnrollmentConfirmState> = {}) {
     finalize: vi.fn(async () => true),
     reconcile: vi.fn(async () => ({ selected: 1, emitted: 1, failed: 0, unknown: 0 })),
   }
-  const auth = { handler: mocks.handler }
+  const auth = { handleRequest: mocks.handler }
   const dependencies = {
     store,
     statusStore,
@@ -112,7 +112,7 @@ describe('W02 MFA enrollment confirmation authority', () => {
 
   it('verifies the pending factor through Better Auth and returns only Neon-store read-back', async () => {
     const h = makeHarness()
-    const response = await handleMfaEnrollmentConfirmRequest({} as BetterAuthEnv, makeRequest(), h.dependencies)
+    const response = await handleMfaEnrollmentConfirmRequest({} as IdentityProviderEnv, makeRequest(), h.dependencies)
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
     await expect(response.json()).resolves.toEqual({ data: status })
