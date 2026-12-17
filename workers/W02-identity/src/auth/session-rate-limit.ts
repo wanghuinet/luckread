@@ -30,7 +30,7 @@ export async function enforceSessionListRateLimits(env: IdentityProviderEnv, use
 
 /** Apply account, authenticated-caller-session, and endpoint limits before reading a target row. */
 export async function enforceSessionRevokeRateLimits(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   userId: string,
   currentSessionId: string,
 ): Promise<void> {
@@ -41,7 +41,7 @@ export async function enforceSessionRevokeRateLimits(
 
 /** Apply account, caller-session, and endpoint limits to self-logout. */
 export async function enforceSessionLogoutRateLimits(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   userId: string,
   currentSessionId: string,
 ): Promise<void> {
