@@ -201,9 +201,15 @@ describe('username redirect resolver authority', () => {
     expect(payloadFind).not.toHaveBeenCalled()
   })
 
-  it('keeps the Payload Users projection free of username mutation hooks', () => {
+  it('keeps the Payload Users projection free of username mutation hooks and admin writes', async () => {
     expect(Users.hooks?.beforeChange).toBeUndefined()
     expect(Users.hooks?.afterChange).toBeUndefined()
+    const updateAccess = Users.access?.update
+    const deleteAccess = Users.access?.delete
+    expect(typeof updateAccess).toBe('function')
+    expect(typeof deleteAccess).toBe('function')
+    expect(await Promise.resolve((updateAccess as (args: unknown) => unknown)({}))).toBe(false)
+    expect(await Promise.resolve((deleteAccess as (args: unknown) => unknown)({}))).toBe(false)
     const username = Users.fields?.find(field => 'name' in field && field.name === 'username')
     expect(username && 'admin' in username ? username.admin : null).toMatchObject({ readOnly: true })
   })
