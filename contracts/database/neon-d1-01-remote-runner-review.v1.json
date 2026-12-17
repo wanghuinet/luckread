@@ -35,7 +35,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
-        "gitBlobSha1": "75528d9b4553da2be549752562bb29320febf8e1"
+        "gitBlobSha1": "9bf45fc87b618aa9ad567c5892be2732b9a2a56f"
       },
       {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
@@ -47,11 +47,15 @@
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
-        "gitBlobSha1": "2a2ca177383fab4576c40b79930610baa195a026"
+        "gitBlobSha1": "d28e73c2104c8ed32b22f4a60076fad03afd8b8e"
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "1ebdaa29b49122ac8778fc0c8f428741b10339fc"
+        "gitBlobSha1": "95d478d6e70f66b6daa4ee55e0062dd3e324c2ac"
+      },
+      {
+        "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
+        "gitBlobSha1": "f9cd6705711ad92c7824dae4e15f2e8e3667a8c5"
       },
       {
         "path": "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
@@ -123,7 +127,7 @@
       },
       {
         "path": "scripts/w02-username-change-migration-static-audit.mjs",
-        "gitBlobSha1": "9110c324376cab6b6730ff691cc17a1ff7c2408a"
+        "gitBlobSha1": "c1774820cc0db1ad08d04e61215dfbe4f7166462"
       },
       {
         "path": "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs",
@@ -135,7 +139,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/api/v1/redirects/username/[username]/route.ts",
-        "gitBlobSha1": "0e4b71fb4fff04dd801f9ae6403445ec48a2cd19"
+        "gitBlobSha1": "c13ef2bf8f8664044d460865ff59b0a5dbf69866"
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
@@ -194,7 +198,7 @@
         "gitBlobSha1": "20f9ea1ca52383a27ac627337c6413f8e0a85aab"
       },
       {
-        "path": "workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql",
+        "path": "workers/W02-identity/migrations/0013_auth_username_redirect_eligibility.sql",
         "gitBlobSha1": "3b71c03a221c2d73e64cfa5434bc001be8e154ff"
       },
       {
@@ -207,7 +211,7 @@
       },
       {
         "path": "workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs",
-        "gitBlobSha1": "c374644300d57ecb3b565c8035c3b5a9b8abd279"
+        "gitBlobSha1": "6f958804a0b1e77fcbf65a1d883637e04a87eece"
       },
       {
         "path": "workers/W02-identity/scripts/neon/verify-username-change-state-postgres-schema.mjs",
@@ -267,7 +271,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
-        "gitBlobSha1": "2ec60071f7ed4c98ee863cdc7bf769ad399b31b7"
+        "gitBlobSha1": "358f9d0ec1625d58afdf9d1cd43ff33016654aa4"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
