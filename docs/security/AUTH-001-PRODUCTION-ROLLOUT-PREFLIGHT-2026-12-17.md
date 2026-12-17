@@ -48,9 +48,9 @@ Cloudflare account 的只读脚本列表确认：
 本专项指纹密钥不应配置到 W02；它只属于 W01。
 
 
-## 3A. Cloudflare Hyperdrive target reconciliation
+## 3A. Cloudflare Hyperdrive 连接目标核对
 
-The W01 and W02 `HYPERDRIVE` bindings both point to the same Cloudflare Hyperdrive config:
+W01 和 W02 的 `HYPERDRIVE` 绑定目前指向同一个 Cloudflare Hyperdrive 配置：
 
 - Config: `luckread-identity-neon` / `f30f4ca1127042208ae7108722c1f531`.
 - Origin host: `ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech`.
@@ -58,9 +58,9 @@ The W01 and W02 `HYPERDRIVE` bindings both point to the same Cloudflare Hyperdri
 - Hyperdrive caching is disabled.
 - Neon lists the production read-write endpoint as `ep-icy-breeze-azdp8x8q.c-3.ap-southeast-1.aws.neon.tech` with `pooler_enabled=false`.
 
-**Reconciliation required:** Cloudflare Hyperdrive is configured with the pooled hostname (`-pooler`), while the Neon endpoint metadata reports `pooler_enabled=false`. The current read-only inspection does not establish whether this is a valid provider-side pooled hostname for this endpoint or stale/mismatched configuration. Do not modify Hyperdrive or Neon endpoint settings until the endpoint mapping is verified with Neon endpoint configuration/API and the W01/W02 connection architecture owner.
+**待核实：** Cloudflare Hyperdrive 配置使用带 `-pooler` 的主机名，而 Neon endpoint 元数据显示 `pooler_enabled=false`。当前只读检查无法证明该 pooled hostname 对此 endpoint 仍然有效，也无法排除配置陈旧或不匹配。必须先通过 Neon endpoint 配置/API 及 W01/W02 数据库连接架构责任方核实映射，不得先修改 Hyperdrive 或 Neon endpoint。
 
-Both W01 and W02 currently share this one Hyperdrive config and origin connection limit. This report does not claim they have independent database compute clusters.
+W01 和 W02 目前共用这一个 Hyperdrive 配置及其 60 个 origin connection limit。本报告不声称两者拥有独立数据库计算集群。
 
 ## 4. 发布阻塞项
 
@@ -73,13 +73,15 @@ Both W01 and W02 currently share this one Hyperdrive config and origin connectio
 5. 使用 main 上已审查的 D1-01 runner，单独授权后执行 forward-only migration 0002；确认 ledger order 780、字段、trigger、索引与 postflight。
 6. 部署包含 lease/fencing 的 W01 版本。
 7. 完成注册、重复请求、同 key 不同 payload、过期恢复、pending identity proof、Payload projection 精确复用、consent exactly-once 的 smoke/E2E。
-8. 核实 W01/W02 共用的 Hyperdrive config 与 Neon pooled/direct endpoint 元数据一致，确认 origin connection limit 60 足以覆盖两 Worker 的连接预算；否则先走独立配置变更审查。\n9. 通过后恢复注册入口，并保存部署 SHA、migration ledger、Worker version IDs 与验收结果。
+8. 核实 W01/W02 共用的 Hyperdrive config 与 Neon pooled/direct endpoint 元数据一致，确认 origin connection limit 60 足以覆盖两 Worker 的连接预算；否则先走独立配置变更审查。
+9. 通过后恢复注册入口，并保存部署 SHA、migration ledger、Worker version IDs 与验收结果。
 
 ## 5. 本次没有执行的操作
 
 - 没有执行 Neon DDL/DML 或迁移。
 - 没有新增、轮换或删除 Cloudflare Secret。
-- 没有修改 Worker bindings、routes、traffic percentage 或 deployment。\n- 没有修改 Hyperdrive origin、连接限制或缓存设置。
+- 没有修改 Worker bindings、routes、traffic percentage 或 deployment。
+- 没有修改 Hyperdrive origin、连接限制或缓存设置。
 - 没有修改 Neon branch protection、compute、pooler 或数据库内容。
 - 没有读取或输出任何 Secret 值。
 
