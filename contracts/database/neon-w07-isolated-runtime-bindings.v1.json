@@ -71,6 +71,16 @@
       "scripts/neon/verify-d1-01-schema-sources.mjs",
       "W07 Subscription Runtime CI",
       "W07 runtime cutover preflight"
-    ]
+    ],
+    "repairValidation": {
+      "observedOn": "2026-12-17",
+      "cloudflareResourceReadbackVerified": true,
+      "replacementHyperdriveId": "2e6766188a90450ebd963fda6544a9e7",
+      "originHost": "ep-shy-pine-biudhqmc.c-5.ap-southeast-1.aws.neon.tech",
+      "originConnectionLimit": 60,
+      "hyperdriveCachingDisabled": true,
+      "liveWorkerFinanceBindingReconciled": false,
+      "productionRepairRequired": true
+    }
   }
 }
