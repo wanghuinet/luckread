@@ -19,7 +19,7 @@
 
 ## 3. 原子接管与 fencing
 
-恢复必须先通过单条条件 UPDATE 原子 claim 过期 `IN_PROGRESS` envelope。claim 成功时递增单调 fencing generation，写入随机 fencing token 与数据库时钟计算的 lease expiry。并发请求只有一个可以成功。
+恢复必须先通过单条条件 UPDATE 原子 claim execution lease 已过期的 `IN_PROGRESS` envelope。`expires_at` 是 24 小时幂等保留期限，不是执行租约；初始注册 owner 也必须持有 90 秒租约。claim 成功时递增单调 fencing generation，写入随机 fencing token 与数据库时钟计算的 lease expiry。租约到期决定是否可接管，幂等保留期限不决定活跃 owner 是否失效。并发请求只有一个可以成功。
 
 每次恢复写入都必须同时验证 generation 与 token。仅在应用层检查 lease 不够；数据库必须拒绝旧 Worker 或旧 generation 的 unfenced mutation。迁移上线期间允许注册暂时 fail-closed，不允许旧版本绕过 fencing 继续写入。
 
