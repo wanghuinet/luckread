@@ -190,7 +190,7 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
           if (input.existing && Date.parse(input.existing.expiresAt) <= Date.parse(input.now)) {
             const deleted = await client.query(
               `DELETE FROM auth_registration_envelopes
-               WHERE id = $1 AND active_key = $2 AND state <> 'IN_PROGRESS' AND expires_at <= $3::timestamptz`,
+               WHERE id = $1 AND active_key = $2 AND state <> 'IN_PROGRESS' AND expires_at <= clock_timestamp()`,
               [input.existing.id, input.idempotencyKey, input.now],
             )
             if (deleted.rowCount !== 1) {
