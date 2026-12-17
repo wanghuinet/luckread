@@ -138,6 +138,9 @@ describe('W02 single registration prepare service boundary', () => {
 
 
   it('exposes recovery-only proof to W01 and never signs up when the identity is missing', async () => {
+    registrationRollbackStore.findIdentityByEmail.mockClear()
+    registrationRollbackStore.confirmIdentity.mockClear()
+    registrationRollbackStore.rollback.mockClear()
     registrationRollbackStore.findIdentityByEmail.mockResolvedValueOnce(null)
     authHandler.mockClear()
     const response = await worker.fetch(new Request(
