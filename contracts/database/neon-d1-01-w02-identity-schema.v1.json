@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-01-w02-identity-schema.v1.json",
   "title": "LuckRead D1-01 W02 Better Auth Identity PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "W02_SOURCE_BASELINE_READY_LOCAL_REHEARSAL_PASSED",
+  "status": "W02_USERNAME_REDIRECT_SCHEMA_ADDED_LOCAL_REHEARSAL_PENDING",
   "target": {
     "domainId": "D1-01",
     "databaseName": "luckread",
@@ -154,7 +154,8 @@
       "remoteNeonTouched": false,
       "cloudflareD1Touched": false,
       "productionCutoverAuthorized": false
-    }
+    },
+    "nextRehearsal": "Run the W02 username redirect migration through the disposable PostgreSQL 18 D1-01 local rehearsal and assert redirect_eligible defaults false, is persisted atomically, and is read only for live ACTIVE identity leases."
   },
   "safety": {
     "remoteConnectionAttempted": false,
