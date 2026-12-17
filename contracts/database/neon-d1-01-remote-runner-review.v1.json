@@ -207,7 +207,7 @@
       },
       {
         "path": "workers/W02-identity/scripts/neon/generate-username-change-state-postgres-migration.mjs",
-        "gitBlobSha1": "8e1a064775ef292683fb64bcad5b87b9cb4f6212"
+        "gitBlobSha1": "ddf114bfcb5ab660485b622551af8df6b5b84d93"
       },
       {
         "path": "workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs",
