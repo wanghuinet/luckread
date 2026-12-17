@@ -88,7 +88,7 @@
 | 上游项目 | LuckRead 用途 / 位置证据 | 记录规则 |
 |---|---|---|
 | [Payload CMS](https://github.com/payloadcms/payload) | W01 使用 payload、@payloadcms/* 包；W01 package manifest 当前版本 3.90.2 | 使用官方包和扩展 API，不等于复制 Payload Core |
-| [Better Auth](https://github.com/better-auth/better-auth) | W02 package manifest 使用 better-auth@1.7.8、@better-auth/utils@0.5.0 | 官方身份认证依赖；LuckRead 自有适配和权限边界单独记录 |
+| [Better Auth](https://github.com/better-auth/better-auth) | W02 package manifest 使用 better-auth@1.7.30、@better-auth/utils@0.5.0（独立版本） | 官方身份认证依赖；LuckRead 自有适配和权限边界单独记录 |
 | [CASL](https://github.com/stalniy/casl) | W08 package manifest 使用 @casl/ability@7.1.1 | 使用授权引擎包；LuckRead 自己维护授权策略和规则 |
 | [Expo](https://github.com/expo/expo) | APP Expo SDK 58 及 Expo 模块，详见 APP 开源复用登记表 | 以当前锁文件为准，登记表版本快照需随升级更新 |
 | [React Navigation](https://github.com/react-navigation/react-navigation) | APP 导航依赖，详见 APP 开源复用登记表 | 包依赖，不代表复制整个上游仓库 |
