@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createOTP } from '@better-auth/utils/otp'
+import { createProviderTotp } from './provider/better-auth-otp.js'
 import { matchTotpTimeStep } from './totp-replay-guard.js'
 
 const SECRET = 'luckread-totp-test-secret'
