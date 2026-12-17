@@ -81,9 +81,10 @@ describe('W02 authenticated current-session logout', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.get('set-cookie')).toContain('Max-Age=0')
-    expect(mocks.getSession).toHaveBeenCalledWith(expect.objectContaining({
-      query: { disableCookieCache: true, disableRefresh: true },
-    }))
+    expect(mocks.getSession).toHaveBeenCalledWith(
+      expect.any(Headers),
+      { fresh: true },
+    )
     const authInput = mocks.getSession.mock.calls[0]?.[0]
     expect((authInput?.headers as Headers).get('authorization')).toBe('Bearer native-credential')
     expect((authInput?.headers as Headers).get('cookie')).toContain('browser-credential')
