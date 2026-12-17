@@ -32,5 +32,10 @@ export function createIdentityProvider(env: IdentityProviderEnv): IdentityProvid
       const context = await provider.$context
       return context.authCookies.sessionToken.name
     },
+
+    async isTrustedOrigin(origin: string) {
+      const context = await provider.$context
+      return context.isTrustedOrigin(origin, { allowRelativePaths: false })
+    },
   }
 }
