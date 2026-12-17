@@ -110,7 +110,7 @@ export async function updateSelfIdentityProfile(
     locale: 'locale' in input ? nullableText(input.locale, 35, 'locale') : current.locale,
     timezone: 'timezone' in input ? nullableText(input.timezone, 64, 'timezone') : current.timezone,
   }
-  if (next.displayName === null) throw new Error('PROFILE_DISPLAY_NAME_REQUIRED')
+  if (next.displayName === null || !next.displayName.trim()) throw new Error('PROFILE_DISPLAY_NAME_REQUIRED')
 
   const result = await database.query<ProfileRow>(
     'UPDATE "user" SET name = $2, bio = $3, image = $4, locale = $5, timezone = $6, updated_at = NOW() WHERE id = $1 AND account_state = $7 AND name IS NOT DISTINCT FROM $8 AND bio IS NOT DISTINCT FROM $9 AND image IS NOT DISTINCT FROM $10 AND locale IS NOT DISTINCT FROM $11 AND timezone IS NOT DISTINCT FROM $12 AND updated_at = $13 RETURNING id, username, email, name, bio, image, locale, timezone, account_state, updated_at',
