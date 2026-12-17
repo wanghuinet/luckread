@@ -46,16 +46,19 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(source).toContain("return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')")
   })
 
-  it('rejects an already projected identity before attempting another Payload profile', () => {
+  it('reuses only an exact existing identity projection and never deletes a competing profile', () => {
     const route = read('src/app/auth/register/route.ts')
     const identityProbe = route.indexOf('const existingIdentityProfile = await payload.find({')
-    const profileCreate = route.indexOf('await payload.create({')
+    const exactMatch = route.indexOf('existingProfile.identityId !== userId', identityProbe)
+    const profileCreate = route.indexOf('const createdProfile = await payload.create({', identityProbe)
     const completion = route.indexOf('await persistence.completeRegistration(')
     expect(identityProbe).toBeGreaterThanOrEqual(0)
-    expect(profileCreate).toBeGreaterThan(identityProbe)
+    expect(exactMatch).toBeGreaterThan(identityProbe)
+    expect(profileCreate).toBeGreaterThan(exactMatch)
     expect(completion).toBeGreaterThan(profileCreate)
-    expect(route).toContain('where: { identityId: { equals: userId } }')
-    expect(route).toContain("'EMAIL_ALREADY_REGISTERED'")
+    expect(route).toContain('profileProjectionId remains null')
+    expect(route).toContain('const targetId = profileProjectionId')
+    expect(route).not.toContain('targetId = existingProfile.docs[0]?.id')
   })
 
   it('validates email, username and password policy at the registration API boundary', () => {
