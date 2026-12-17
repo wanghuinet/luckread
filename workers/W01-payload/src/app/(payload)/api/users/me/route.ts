@@ -92,6 +92,9 @@ export async function PATCH(request: Request): Promise<Response> {
     return errorResponse(422, 'VALIDATION_FAILED', 'Invalid request body')
   }
 
+  const input = body as Record<string, unknown>
+  if ('username' in input) return errorResponse(409, 'USERNAME_CHANGE_ENDPOINT_REQUIRED', 'Use the dedicated username change endpoint')
+
   const ifMatch = request.headers.get('If-Match')?.trim() ?? ''
   if (!ifMatch) return errorResponse(428, 'PRECONDITION_REQUIRED', 'If-Match is required')
 
