@@ -63,5 +63,7 @@ describe('W02 self profile authority', () => {
       .rejects.toThrow('PROFILE_FIELDS_INVALID')
     await expect(updateSelfIdentityProfile({ query }, 'user-1', { bio: 'x'.repeat(301) }, etag))
       .rejects.toThrow('PROFILE_FIELD_TOO_LONG:bio')
+    await expect(updateSelfIdentityProfile({ query }, 'user-1', { displayName: '   ' }, etag))
+      .rejects.toThrow('PROFILE_DISPLAY_NAME_REQUIRED')
   })
 })
