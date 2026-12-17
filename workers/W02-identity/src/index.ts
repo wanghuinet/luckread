@@ -397,6 +397,7 @@ export default {
 
     if (url.pathname === '/internal/identity/mentions/resolve' && request.method === 'POST') {
       if (
+        url.hostname !== 'luckread-w02.internal' ||
         request.headers.get('X-LuckRead-Caller') !== 'W01' ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
       ) {
