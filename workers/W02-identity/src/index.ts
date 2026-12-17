@@ -396,7 +396,7 @@ export default {
       return handleMfaStatusRequest(env, request, { store: postgres.mfaStatusStore })
     }
 
-    const publicProfileMatch = /^\\/internal\\/identity\\/profiles\\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
+    const publicProfileMatch = /^\/internal\/identity\/profiles\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
     if (publicProfileMatch && request.method === 'GET') {
       if (
         url.hostname !== 'luckread-w02.internal' ||
