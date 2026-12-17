@@ -18,6 +18,7 @@ import { handleCurrentUserSessionRevoke } from './auth/session-revoke.js'
 import { handleCurrentUserSessionLogout } from './auth/session-logout.js'
 import { handleUsernameChangeRequest, handleUsernameStateRequest } from './auth/username-change.js'
 import { normalizeMentionHandles, resolveCanonicalMentionTargets } from './auth/mention-identity.js'
+import { readPublicIdentityProfile } from './auth/public-profile.js'
 import { handleMfaStatusRequest } from './auth/mfa-status.js'
 import { handleMfaEnrollmentStartRequest } from './auth/mfa-enrollment-start.js'
 import { handleMfaEnrollmentConfirmRequest } from './auth/mfa-enrollment-confirm.js'
@@ -393,6 +394,25 @@ export default {
 
     if (request.method === 'POST' && url.pathname === '/internal/auth/mfa/status') {
       return handleMfaStatusRequest(env, request, { store: postgres.mfaStatusStore })
+    }
+
+    const publicProfileMatch = /^\\/internal\\/identity\\/profiles\\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
+    if (publicProfileMatch && request.method === 'GET') {
+      if (
+        url.hostname !== 'luckread-w02.internal' ||
+        request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+        request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
+      ) {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
+      }
+      try {
+        const data = await readPublicIdentityProfile(postgres.pool, publicProfileMatch[1])
+        return data
+          ? json({ data })
+          : json({ error: { code: 'NOT_FOUND', message: 'user not found' } }, 404)
+      } catch {
+        return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'profile lookup unavailable' } }, 503)
+      }
     }
 
     if (url.pathname === '/internal/identity/mentions/resolve' && request.method === 'POST') {
