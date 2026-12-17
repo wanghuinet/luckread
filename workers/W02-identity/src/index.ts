@@ -19,6 +19,7 @@ import { handleCurrentUserSessionLogout } from './auth/session-logout.js'
 import { handleUsernameChangeRequest, handleUsernameStateRequest } from './auth/username-change.js'
 import { normalizeMentionHandles, resolveCanonicalMentionTargets } from './auth/mention-identity.js'
 import { readPublicIdentityProfile } from './auth/public-profile.js'
+import { readSelfIdentityProfile, selfProfileEtag, updateSelfIdentityProfile } from './auth/self-profile.js'
 import { handleMfaStatusRequest } from './auth/mfa-status.js'
 import { handleMfaEnrollmentStartRequest } from './auth/mfa-enrollment-start.js'
 import { handleMfaEnrollmentConfirmRequest } from './auth/mfa-enrollment-confirm.js'
@@ -394,6 +395,45 @@ export default {
 
     if (request.method === 'POST' && url.pathname === '/internal/auth/mfa/status') {
       return handleMfaStatusRequest(env, request, { store: postgres.mfaStatusStore })
+    }
+
+    if (url.pathname === '/internal/identity/profile/me' && (request.method === 'GET' || request.method === 'PATCH')) {
+      if (
+        url.hostname !== 'luckread-w02.internal' ||
+        request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+        request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
+      ) {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
+      }
+      try {
+        const principal = await resolveBetterAuthPrincipal(env, request)
+        if (!principal) return json({ error: { code: 'UNAUTHENTICATED', message: 'authentication required' } }, 401)
+        if (principal.accountState !== 'ACTIVE') return json({ error: { code: 'ACCOUNT_NOT_ELIGIBLE', message: 'account is not active' } }, 403)
+        if (request.method === 'GET') {
+          const data = await readSelfIdentityProfile(postgres.pool, principal.userId)
+          if (!data) return json({ error: { code: 'NOT_FOUND', message: 'profile not found' } }, 404)
+          return new Response(JSON.stringify({ data }), {
+            headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ETag: await selfProfileEtag(data) },
+          })
+        }
+        const ifMatch = request.headers.get('If-Match')?.trim() ?? ''
+        if (!ifMatch) return json({ error: { code: 'PRECONDITION_REQUIRED', message: 'If-Match is required' } }, 428)
+        const body = await readJsonBody<Record<string, unknown>>(request)
+        if (!body || Array.isArray(body)) return json({ error: { code: 'VALIDATION_FAILED', message: 'invalid profile request' } }, 422)
+        const data = await updateSelfIdentityProfile(postgres.pool, principal.userId, body, ifMatch)
+        if (!data) return json({ error: { code: 'NOT_FOUND', message: 'profile not found' } }, 404)
+        return new Response(JSON.stringify({ data }), {
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ETag: await selfProfileEtag(data) },
+        })
+      } catch (error) {
+        const message = error instanceof Error ? error.message : ''
+        if (message === 'PROFILE_PRECONDITION_FAILED') return json({ error: { code: 'PRECONDITION_FAILED', message: 'profile changed before this request was applied' } }, 412)
+        if (message === 'PROFILE_ETAG_INVALID') return json({ error: { code: 'PRECONDITION_REQUIRED', message: 'valid If-Match is required' } }, 428)
+        if (message === 'PROFILE_FIELDS_INVALID' || message.startsWith('PROFILE_FIELD_') || message === 'PROFILE_DISPLAY_NAME_REQUIRED') {
+          return json({ error: { code: 'VALIDATION_FAILED', message: 'invalid profile fields' } }, 422)
+        }
+        return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'profile service unavailable' } }, 503)
+      }
     }
 
     const publicProfileMatch = /^\/internal\/identity\/profiles\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
