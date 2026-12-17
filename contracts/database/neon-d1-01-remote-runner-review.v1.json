@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-17",
-    "reviewedMainSha": "7612711fac33348d9edf1921a4ae51aacdc87acb",
+    "reviewedMainSha": "9e7e557bf93e2a493434df8d6347351fd6bd3204",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -35,7 +35,7 @@
       },
       {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
-        "gitBlobSha1": "82cd9e5863cc83df63f26244c7538231dacccebd"
+        "gitBlobSha1": "fdca289456414d6b3fbae3632c422bd0fa5c68a7"
       },
       {
         "path": ".github/workflows/w01-auth-me-import-verification.yml",
@@ -43,7 +43,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "abbbc4caa1a5250aea4825d452c63e8cfbe8f18a"
+        "gitBlobSha1": "b439a1562c99ac91aafa9226ddf209b753c93922"
       },
       {
         "path": "contracts/database/neon-schema-migration-ledger.v1.json",
@@ -55,7 +55,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "18618111a1064b21771065b0712ec74fe6f26337"
+        "gitBlobSha1": "ad270965e13de8b2ca121e0a23bea38add61d369"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -91,19 +91,19 @@
       },
       {
         "path": "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs",
-        "gitBlobSha1": "5b4f6c00378f217fd2a6f76fe0519792366432b1"
+        "gitBlobSha1": "687765c1f45c56e530a83cb2559c1f778119128c"
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "edcf39c6b8e5baa3f01f20d2253cba6b9781c447"
+        "gitBlobSha1": "15e671d40c0e97d41f95a7f8f39740903b240eaf"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
-        "gitBlobSha1": "292a95e5a1dc90c32e3e49f1d146dc9fc28141ce"
+        "gitBlobSha1": "214cb526ecfa561a528923e3d58494a0cbd537d0"
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
-        "gitBlobSha1": "ad777c09211162c6fe7d6695c8c24265387e4df2"
+        "gitBlobSha1": "2f091b2ead478367df49957ea76ebd53ce123117"
       },
       {
         "path": "workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts",
@@ -119,7 +119,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "4080f21c630a1c02fda157e60997b412e4456031"
+        "gitBlobSha1": "1366393a5000306f073c6d5df97880477a213a26"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -127,7 +127,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "de0919c2b14a907733fce75624ffcf16a4b4b18f"
+        "gitBlobSha1": "ef1e56581b77bc5a2e0f26048ab076ec544258c0"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
@@ -163,15 +163,15 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.ts",
-        "gitBlobSha1": "ff82313e9a8db8aa6b96af97e3d4850471341dc0"
+        "gitBlobSha1": "1a1d19ee91989f90a75d4357181280875246f8f9"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
-        "gitBlobSha1": "cfa1e4f38e43b32f3433dbe031620047dce0f1c2"
+        "gitBlobSha1": "bedab163857d93d1017e6110deec6548cde397a7"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
-        "gitBlobSha1": "5c98b927cbda75627df44fdc5aa599c9c1c88bb8"
+        "gitBlobSha1": "88b3175272e06cfe620b2c3d54d6af2b7537406e"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-fingerprint.ts",
@@ -184,6 +184,10 @@
       {
         "path": "workers/W01-payload/src/auth/registration-fingerprint-env.d.ts",
         "gitBlobSha1": "f5a945823028672e5336c1deedc07ec9048dea76"
+      },
+      {
+        "path": "workers/W01-payload/src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql",
+        "gitBlobSha1": "f87fc69802458adbc26585499dd8cad8d279ab2a"
       }
     ],
     "controlsChecked": [
@@ -268,11 +272,11 @@
   },
   "findings": [],
   "followUpReview": {
-    "reviewedAt": "2026-11-25",
-    "scope": "Follow-up source audit on the current PR head for the narrowly scoped W01 registration password-length change. Reviewed the exact diff: the route now counts password Unicode code points through the shared password-policy helper; registration persistence, idempotency reservation/commit, rollback, Payload profile projection, W02 identity confirmation, SQL migrations, and D1-01 migration artifacts are unchanged. Reconciled the reviewed registration route pin to its exact current Git blob SHA. This updates the source-integrity pin only after review; it does not alter migration authorization, runner behavior, database schema, business data, or production cutover permissions. Re-run the full disposable PostgreSQL 18 rehearsal and shared migration-ledger CI on this exact PR head; remote Neon DDL remains unexecuted.",
-    "result": "NO_NEW_BLOCKING_FINDINGS",
+    "reviewedAt": "2026-12-17",
+    "scope": "Source pins refreshed for AUTH-001 stale registration recovery implementation PR #2626: W01 execution lease persistence and route, W02 recovery-only identity proof, forward-only D1-01 migration 0002, manifest validator, PostgreSQL 18 rehearsal and its workflow. The exact current Git blob hashes are pinned. Current PR CI and disposable PostgreSQL 18 runtime rehearsal remain pending; historical evidence above applies only to the previously merged shared runner baseline.",
+    "result": "CURRENT_IMPLEMENTATION_CI_AND_POSTGRES18_REHEARSAL_PENDING",
     "formalGitHubReviewSubmissions": 0,
-    "limitations": "Narrow GPT-6 source audit and exact Git blob reconciliation for the registration password-length check, not a human GitHub approval or independent third-party review. No remote Neon DDL, business data import, or production cutover was executed or authorized. Full local PostgreSQL 18 and shared migration-ledger workflows must pass on the current PR head."
+    "limitations": "This pin refresh is not a CI pass or formal human GitHub approval. No remote Neon DDL, production data mutation, Cloudflare secret/configuration change, or Worker deployment has occurred."
   },
   "limitations": [
     "The AUTH-001 PostgreSQL migration is staged in the D1-01 shared manifest and has local PostgreSQL 18 evidence only; remote Neon application and production Worker cutover are not performed by PR validation."
