@@ -36,6 +36,7 @@ type ExistingEnvelope = {
   fencingGeneration: number
   consentRecordId: string | null
   createdAt: string
+  retentionExpired: boolean
 }
 
 type AuthRegisterRequest = {
