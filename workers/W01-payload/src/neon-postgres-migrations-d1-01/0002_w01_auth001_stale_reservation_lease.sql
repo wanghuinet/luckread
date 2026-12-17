@@ -61,12 +61,14 @@ BEGIN
     IF expected_generation = OLD.fencing_generation
        AND expected_token = OLD.fencing_token
        AND OLD.lease_expires_at > db_now THEN
-      IF TG_OP = 'UPDATE' AND NEW.state = 'IN_PROGRESS' AND (
-        NEW.fencing_generation <> OLD.fencing_generation
-        OR NEW.fencing_token <> OLD.fencing_token
-        OR NEW.lease_expires_at > db_now + interval '90 seconds'
-      ) THEN
-        RAISE EXCEPTION 'AUTH001_FENCING_REJECTED' USING ERRCODE = 'P0001';
+      IF TG_OP = 'UPDATE' THEN
+        IF NEW.state = 'IN_PROGRESS' AND (
+          NEW.fencing_generation <> OLD.fencing_generation
+          OR NEW.fencing_token <> OLD.fencing_token
+          OR NEW.lease_expires_at > db_now + interval '90 seconds'
+        ) THEN
+          RAISE EXCEPTION 'AUTH001_FENCING_REJECTED' USING ERRCODE = 'P0001';
+        END IF;
       END IF;
       IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
       RETURN NEW;
@@ -74,15 +76,17 @@ BEGIN
 
     -- Recovery claim is the only mutation allowed without the old owner's
     -- token. It must atomically advance exactly one generation after expiry.
-    IF TG_OP = 'UPDATE' AND recovery_claim
-       AND OLD.lease_expires_at <= db_now
-       AND NEW.state = 'IN_PROGRESS'
-       AND NEW.fencing_generation = OLD.fencing_generation + 1
-       AND NEW.fencing_token IS NOT NULL
-       AND NEW.fencing_token <> OLD.fencing_token
-       AND NEW.lease_expires_at > db_now
-       AND NEW.lease_expires_at <= db_now + interval '90 seconds' THEN
-      RETURN NEW;
+    IF TG_OP = 'UPDATE' THEN
+      IF recovery_claim
+         AND OLD.lease_expires_at <= db_now
+         AND NEW.state = 'IN_PROGRESS'
+         AND NEW.fencing_generation = OLD.fencing_generation + 1
+         AND NEW.fencing_token IS NOT NULL
+         AND NEW.fencing_token <> OLD.fencing_token
+         AND NEW.lease_expires_at > db_now
+         AND NEW.lease_expires_at <= db_now + interval '90 seconds' THEN
+        RETURN NEW;
+      END IF;
     END IF;
 
     RAISE EXCEPTION 'AUTH001_FENCING_REJECTED' USING ERRCODE = 'P0001';
