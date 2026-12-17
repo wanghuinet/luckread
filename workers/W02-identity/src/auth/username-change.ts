@@ -124,7 +124,6 @@ function cooldownEndsAt(lastChangedAt: string | null, now: Date = new Date()): s
 function stateDto(context: UsernameContext, now: Date = new Date()) {
   return {
     username: context.username,
-    previousUsername: context.previousUsername,
     usernameVersion: context.usernameVersion,
     lastChangedAt: context.lastChangedAt,
     canChangeAt: cooldownEndsAt(context.lastChangedAt, now),
