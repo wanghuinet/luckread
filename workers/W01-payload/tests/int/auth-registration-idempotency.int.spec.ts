@@ -51,7 +51,7 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     const identityProbe = route.indexOf('const existingIdentityProfile = await payload.find({')
     const exactMatch = route.indexOf('existingProfile.identityId !== userId', identityProbe)
     const profileCreate = route.indexOf('const createdProfile = await payload.create({', identityProbe)
-    const completion = route.indexOf('await persistence.completeRegistration(')
+    const completion = route.indexOf('await persistence.completeRegistration(', profileCreate)
     expect(identityProbe).toBeGreaterThanOrEqual(0)
     expect(exactMatch).toBeGreaterThan(identityProbe)
     expect(profileCreate).toBeGreaterThan(exactMatch)
