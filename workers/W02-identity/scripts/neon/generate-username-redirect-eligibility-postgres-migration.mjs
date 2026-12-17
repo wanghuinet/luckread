@@ -29,6 +29,6 @@ const sql = [
   'ALTER TABLE auth_username_change_state',
   '  ADD COLUMN redirect_eligible BOOLEAN NOT NULL DEFAULT FALSE;',
   '',
-].join('\\n')
+].join('\n')
 writeFileSync(outputPath, sql)
 console.log('W02_USERNAME_REDIRECT_POSTGRES_MIGRATION_GENERATION_PASS')
