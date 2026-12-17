@@ -43,13 +43,27 @@
         "changedAt",
         "canChangeAt",
         "ETag",
-        "previousUsernameReservedUntil"
-      ]
+        "previousUsernameReservedUntil",
+        "previousUsername"
+      ],
+      "preflight": "W01 may first omit redirectEligible. W02 authenticates the subject and checks idempotent replay, version, cooldown and username availability without writing. Only an otherwise-admissible new rename returns 428 REDIRECT_ELIGIBILITY_REQUIRED. W01 then obtains the boolean from W03 and retries the same idempotent request with redirectEligible."
     },
     {
       "method": "GET",
       "path": "/internal/identity/username-redirects/{previousUsername}",
       "purpose": "Resolve a live username 301 from W02 Better Auth username state",
+      "requiredHeaders": [
+        "X-LuckRead-Caller: W01",
+        "X-LuckRead-Transport-Version: 1.0"
+      ],
+      "response": [
+        "targetUsername"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/internal/identity/username-redirects/{previousUsername}",
+      "purpose": "Resolve a live username redirect from W02 Better Auth state",
       "requiredHeaders": [
         "X-LuckRead-Caller: W01",
         "X-LuckRead-Transport-Version: 1.0"
