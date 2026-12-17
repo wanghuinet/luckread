@@ -331,7 +331,7 @@ export default {
         store: postgres.mfaEnrollmentConfirmStore,
         receiptStore: postgres.mfaAuditOperationReceiptStore,
         statusStore: postgres.mfaStatusStore,
-        auth: createLuckReadAuth(env),
+        auth: createIdentityProvider(env),
       })
     }
 
