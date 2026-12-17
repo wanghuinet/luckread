@@ -9,6 +9,8 @@ on:
       - 'workers/W02-identity/package-lock.json'
       - 'contracts/dependencies/better-auth-version.v1.json'
       - 'scripts/verify-better-auth-version.mjs'
+      - 'app/package.json'
+      - 'workers/W01-payload/package.json'
       - '.github/workflows/w02-deploy.yml'
       - '.github/workflows/w02-better-auth-validation.yml'
 
