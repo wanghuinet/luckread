@@ -273,6 +273,24 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     }))
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
   }
+  // Expiry is not proof that an in-flight registration failed. W02 may
+  // already own a pending identity, or the prior W01 COMMIT may be unresolved.
+  // Until an atomic lease-based recovery path is admitted, never delete or
+  // replace an expired IN_PROGRESS envelope.
+  if (existing?.state === 'IN_PROGRESS' && isExpired(existing.expiresAt, now)) {
+    console.warn(JSON.stringify({
+      event: 'auth.register.stale_reservation_recovery_required',
+      diagnosticCode: 'AUTH001_STALE_RESERVATION_RECOVERY_REQUIRED',
+      cfRay: request.headers.get('cf-ray') ?? null,
+    }))
+    return errorResponse(
+      503,
+      'SERVICE_UNAVAILABLE',
+      'Registration is awaiting safe recovery. Retry later with the same Idempotency-Key.',
+      { 'retry-after': '30' },
+    )
+  }
+
   if (existing && !isExpired(existing.expiresAt, now)) {
     if (!matchesRegistrationPayloadHash(existing.payloadHash, payloadFingerprints)) return errorResponse(422, 'IDEMPOTENCY_KEY_REUSE_CONFLICT', 'Idempotency key cannot be reused with different input')
     if (existing.state === 'IN_PROGRESS') return errorResponse(409, 'IDEMPOTENCY_IN_PROGRESS', 'A registration with this Idempotency-Key is already in progress', { 'retry-after': '1' })
