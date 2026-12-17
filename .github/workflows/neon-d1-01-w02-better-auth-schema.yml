@@ -140,7 +140,7 @@ jobs:
           grep -F "outside the reviewed fourteen-entry D1-01 shared ledger" "$migration"
 
       - name: Verify Better Auth runtime, CLI, utils and imports against the version contract
-        run: node ../../scripts/verify-better-auth-version.mjs
+        run: node scripts/verify-better-auth-version.mjs
 
       - name: Generate PostgreSQL DDL twice and prove deterministic output
         working-directory: workers/W02-identity
