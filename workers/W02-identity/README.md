@@ -78,3 +78,11 @@ No Worker deployment is implied by source changes. Remote D1 mutation and contro
 - Replaced the D1-only handler and adapter fixtures with provider-neutral Store contract tests, retaining authenticated-session derivation, CSRF/Origin checks, rate-limit ordering, fail-closed storage errors, idempotent replay and Better Auth cookie clearing.
 - Removed the D1-only session-revocation outbox SQL builder after its final caller (the retired logout adapter) was removed. The event builder and validator remain provider-neutral.
 - Historical D1/SQLite migrations, W02 source Wrangler configuration, Neon schema artifacts, Queue names/bindings, and production runtime are unchanged.
+
+## LuckRead identity provider boundary
+
+- W02 business/domain handlers use the LuckRead-owned `src/auth/identity-provider-contract.ts` and `src/auth/identity-provider.ts` port. They do not receive a raw Better Auth instance or import upstream provider types.
+- `src/auth/better-auth.ts` is the Better Auth implementation adapter. It is the only production module that imports `better-auth` packages directly. The isolated `src/auth/provider/better-auth-otp.ts` adapter contains the independently versioned `@better-auth/utils` OTP dependency.
+- The stable port currently exposes only the required operations: request handling, session lookup (including an explicit fresh-read mode), session-cookie metadata, and trusted-origin validation. New methods require a LuckRead-owned DTO/contract and tests; do not leak Better Auth context, API options, plugin types, or ORM objects.
+- `scripts/verify-better-auth-version.mjs` verifies exact runtime/CLI/companion-package pins and enforces the import boundary in CI. Provider package changes should normally be confined to the adapter, the version contract/lockfile, schema tooling when required, and compatibility tests.
+- The schema-generation and disposable runtime-rehearsal profiles may import the canonical adapter builder. They are not production business modules and must never be wired into the deployed Worker entrypoint.
