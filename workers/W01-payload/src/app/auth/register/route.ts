@@ -437,8 +437,9 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   const reservationId = crypto.randomUUID()
   const consentRecordId = crypto.randomUUID()
   const expiresAt = new Date(now.getTime() + IDEMPOTENCY_TTL_MS).toISOString()
+  let reservationLease: RegistrationLease | null = null
   try {
-    await persistence.reserveEnvelope({
+    reservationLease = await persistence.reserveEnvelope({
       reservationId,
       idempotencyKey,
       payloadHash,
@@ -480,8 +481,9 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   }
 
   const releaseReservation = async (): Promise<void> => {
+    if (!reservationLease) return
     try {
-      await persistence.releaseReservation(reservationId)
+      await persistence.releaseReservation(reservationId, reservationLease)
     } catch (error) {
       console.error(JSON.stringify({
         event: 'auth.register.reservation_release_failure',
@@ -536,19 +538,9 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   // identity that a credential-proven retry can safely reuse.
   const rollbackPayloadProfile = async (): Promise<void> => {
     const payloadClient = payload ?? await getPayload({ config })
-    let targetId = profileProjectionId
-    if (targetId === null) {
-      const existingProfile = await payloadClient.find({
-        collection: 'users',
-        where: { identityId: { equals: userId } },
-        limit: 1,
-        depth: 0,
-        overrideAccess: true,
-        req: request,
-      })
-      targetId = existingProfile.docs[0]?.id ?? null
-    }
-
+    // Roll back only the exact document created by this request. Never
+    // discover a profile by identityId and delete a competing projection.
+    const targetId = profileProjectionId
     if (targetId !== null) {
       await payloadClient.delete({
         collection: 'users',
@@ -562,6 +554,10 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   }
 
   try {
+    if (!reservationLease) throw new RegistrationLeaseLostError()
+    const renewedLease = await persistence.renewReservationLease(reservationId, reservationLease)
+    if (!renewedLease) throw new RegistrationLeaseLostError()
+    reservationLease = renewedLease
     payload = await getPayload({ config })
     const existingIdentityProfile = await payload.find({
       collection: 'users',
@@ -660,6 +656,10 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   const committedResponseFinal = JSON.stringify({ userId, accountState: ACCOUNT_STATE })
 
   try {
+    if (!reservationLease) throw new RegistrationLeaseLostError()
+    const renewedLease = await persistence.renewReservationLease(reservationId, reservationLease)
+    if (!renewedLease) throw new RegistrationLeaseLostError()
+    reservationLease = renewedLease
     const committedResponse = await persistence.completeRegistration({
       reservationId,
       consentRecordId,
@@ -668,7 +668,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       retentionUntil: policy.retentionUntil,
       sourceAuthority: policy.sourceAuthority,
       committedResponse: committedResponseFinal,
-      now: now.toISOString(),
+      now: new Date().toISOString(),
+      lease: reservationLease,
     })
     if (typeof committedResponse !== 'string') {
       throw new Error('AUTH001_COMMITTED_RESPONSE_UNAVAILABLE')
@@ -681,6 +682,16 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
 
     return json({ ...responseBody, requestId: `req_${crypto.randomUUID()}` }, 201)
   } catch (error) {
+    if (error instanceof RegistrationLeaseLostError) {
+      console.error(JSON.stringify({
+        event: 'auth.register.lease_lost',
+        diagnosticCode: 'AUTH001_REGISTRATION_LEASE_LOST',
+        cfRay: request.headers.get('cf-ray') ?? null,
+      }))
+      // The current owner can no longer prove authority to compensate or
+      // release. Preserve the projection and let the next fenced owner reconcile.
+      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration is awaiting safe recovery. Retry with the same Idempotency-Key.', { 'retry-after': '30' })
+    }
     if (error instanceof RegistrationCommitOutcomeUnknownError) {
       console.error(JSON.stringify({
         event: 'auth.register.commit_outcome_unknown',
