@@ -6,7 +6,6 @@ interface CloudflareEnv {
   R2: R2Bucket
   ASSETS: Fetcher
   PAYLOAD_SECRET: string
-  REGISTRATION_FINGERPRINT_KEY_K1: string
 }
 
 declare namespace NodeJS {
