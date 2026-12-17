@@ -142,22 +142,40 @@ Still not completed by this slice:
 - CI must pass before this slice can be marked VERIFIED.
 
 
-## 10. Implementation slice — public profile and social target reads
+## 10. Verified implementation — canonical identity, profile and username authority
 
-Status: CODE_SUBMITTED / CI_NOT_YET_VERIFIED
+Status: VERIFIED / MERGED
 
-Implemented on the contract PR branch:
-- W02 `src/auth/public-profile.ts` reads an allowlisted public profile from Better Auth's canonical `"user"` table: ID, username, name, bio and image. Only ACTIVE accounts are returned.
-- W02 exposes the internal `GET /internal/identity/profiles/{userId}` endpoint, restricted to the internal W02 service origin and W01 caller/version headers.
-- W01 public profile reader now uses W02 as the primary and canonical source; its response maps Better Auth `name/image` to the existing public DTO's `displayName/avatar` names. Email, locale, timezone and account-state internals are not returned.
-- W01 social target resolution now validates opaque canonical IDs through W02 rather than looking up their Payload projection. Numeric legacy Payload row IDs retain a temporary compatibility lookup.
-- W02/W01 public profile and social ID tests were added/updated.
+Merged implementation:
+- W02 / Better Auth is the canonical identity and account-profile authority. Public profile fields are allowlisted and only ACTIVE identities are returned.
+- W01 public profile by immutable ID and self-profile routes use W02; W01 retains existing public DTOs, rate limits and cache behavior.
+- W02 owns username mutation, cooldown, previous-name reservation, idempotency and redirect eligibility. W03 remains the authority for published-content eligibility.
+- W01 username mutation is now a compatibility orchestrator only. It no longer reads or writes Payload Users username fields or creates new username-history/redirect records there.
+- W02 resolves new username redirects. Existing Payload Redirects documents are read-only legacy fallback and are validated against W02 canonical identity.
+- W01 social mention resolution and opaque social profile identity validation use W02; W05 continues to persist immutable Better Auth user IDs in social relations.
+- W01 Payload Users is now a read-only transitional projection: collection update/delete access is denied and username reservation/history hooks are removed.
 
-Still not completed:
-- **Self-profile read/write has now been submitted to W02.** W02 resolves the caller from the Better Auth session, reads/writes only that user's Better Auth row, and performs a database-versioned ETag compare-and-set. W01 retains rate limiting, the stable `/api/v1/users/me` DTO and cache invalidation, but no longer reads or writes Payload Users for this route.
-- Profile-editable fields are restricted to display name, bio, avatar, locale and timezone. Username remains excluded and must use the dedicated W02 username-change operation. The W02 SQL uses existing Better Auth columns (`name`, `image`, `bio`, `locale`, `timezone`, `updated_at`); no schema migration is required by this slice.
-- W01 username PATCH still performs a Payload profile projection update after the authoritative W02 change; Payload Users hooks still create username redirect history after W03 eligibility checks. This must be migrated through a durable W02-owned username-history/event design without losing 30-day reservation/cooldown semantics, redirect expiry, W03 public-content eligibility, route suffix/query preservation, and rollback/retry guarantees.
-- Numeric legacy Payload IDs and the `by-identity-id` compatibility endpoint remain until URL/reference reconciliation proves they can be retired.
-- W02 profile mutation and W01 route tests were added/updated. CI and runtime acceptance remain pending; this is code submitted, not production-verified.
-- No migration, production deployment, or data deletion was performed.
-- CI must pass before this implementation is VERIFIED.
+Remaining retirement gates:
+- Direct registration cutover to W02 must preserve registration consent, rate limits, idempotency, email verification, durable projection/outbox and rollback/reconciliation guarantees. The production W01 fingerprint secret prerequisite remains separately blocked.
+- Numeric legacy Payload user IDs still exist in older content/media relationships. Keep only the immutable `identityId` mapping bridge until all references are reconciled; do not delete the projection prematurely.
+- Retire legacy Payload Redirects fallback only after active legacy redirect rows are reconciled.
+- No production migration or Worker deployment is implied by this verified code work.
+
+## 11. Implementation slice — W02 public username lookup and author enrichment
+
+Status: CODE_SUBMITTED / CI_PENDING
+
+Submitted in the current implementation branch:
+- W02 adds internal `GET /internal/identity/profiles/by-username/{username}` and bounded `POST /internal/identity/profiles/resolve` (maximum 100 IDs, one query, request-order output).
+- W01 `by-username` and `by-identity-id` public API routes now use W02 as their profile source while preserving the existing DTO and rate-limit/cache behavior.
+- Public content/comment author enrichment now reads username, display name and avatar from W02. Canonical Better Auth IDs are resolved directly in batches.
+- For legacy numeric Payload relationship IDs only, W01 reads the immutable `identityId` mapping from Payload Users, then fetches every public profile field from W02. Payload username/displayName/avatar are never used as fallback.
+- W02 profile responses expose only `id`, `username`, `displayName`, `bio` and `avatar`; private account/security fields are excluded.
+- A versioned W01/W02 transport contract and W01/W02 integration tests were added. No database migration is required.
+
+Acceptance:
+- W02 public-profile unit tests and internal endpoint checks.
+- W01 by-username/by-identity route tests and canonical/legacy author-enrichment tests.
+- W01 typecheck/build and W02 identity CI.
+- W02 outage must fail closed for direct profile lookup; author enrichment may preserve the original content response without leaking stale Payload profile data.
+- No production deployment, data migration or deletion is included.
