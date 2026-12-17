@@ -29,7 +29,7 @@ const response = (body: unknown, status = 200): Response =>
  * from the request body or query string.
  */
 export async function handleMfaStatusRequest(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   request: Request,
   dependencies: MfaStatusHandlerDependencies = {},
 ): Promise<Response> {
