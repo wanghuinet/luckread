@@ -22,8 +22,8 @@ export const Users: CollectionConfig = {
   access: {
     create: () => false,
     read: payloadAdminOnly,
-    update: payloadAdminOnly,
-    delete: payloadAdminOnly,
+    update: () => false,
+    delete: () => false,
     admin: payloadAdminOnly,
   },
   fields: [
