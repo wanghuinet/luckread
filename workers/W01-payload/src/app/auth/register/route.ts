@@ -396,7 +396,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       })
       const replay = parseReplay(committedResponse)
       if (!replay) throw new Error('AUTH001_COMMITTED_RESPONSE_INVALID')
-      return json({ ...replay, requestId: \`req_\${crypto.randomUUID()}\` }, 201)
+      return json({ ...replay, requestId: `req_${crypto.randomUUID()}` }, 201)
     } catch (error) {
       if (error instanceof RegistrationCommitOutcomeUnknownError) {
         console.error(JSON.stringify({
