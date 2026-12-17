@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -36,9 +36,9 @@ function collectSourceFiles(directory) {
 collectSourceFiles(resolve(workerRoot, 'src'))
 collectSourceFiles(resolve(workerRoot, 'scripts'))
 for (const absolute of sourceFiles) {
-  const relative = absolute.slice(workerRoot.length + 1).replaceAll('\\\\', '/')
+  const relative = absolute.slice(workerRoot.length + 1).replaceAll('\\', '/')
   const source = readFileSync(absolute, 'utf8')
-  const providerImports = /(?:from\\s*|import\\s*\\()\\s*['"](?:better-auth(?:\\/[^'"]*)?|@better-auth\\/[^'"]+)['"]/g
+  const providerImports = /(?:from\\s*|import\\s*\\()\\s*['"](?:better-auth(?:\\/[^'"]*)?|@better-auth\\/[^'"]+)['"]/
   if (providerImports.test(source) && !providerPackageImportAllowlist.has(relative)) {
     throw new Error('Better Auth package import escaped the provider adapter: ' + relative)
   }
