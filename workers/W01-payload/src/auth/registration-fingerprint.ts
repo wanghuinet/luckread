@@ -44,7 +44,7 @@ export async function createRegistrationPayloadFingerprints(
     throw new Error('AUTH001_FINGERPRINT_PAYLOAD_INVALID')
   }
   const canonicalBytes = encoder.encode(canonicalJson)
-  const hmacBytes = encoder.encode(`luckread:AUTH-001:REGISTRATION:PAYLOAD:k1\\0${canonicalJson}`)
+  const hmacBytes = encoder.encode(`luckread:AUTH-001:REGISTRATION:PAYLOAD:k1\0${canonicalJson}`)
   const [legacyDigest, hmacKey] = await Promise.all([
     crypto.subtle.digest('SHA-256', canonicalBytes),
     crypto.subtle.importKey(
