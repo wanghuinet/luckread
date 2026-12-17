@@ -21,7 +21,7 @@ import {
   setMfaAuditHookState,
 } from './mfa-audit-hooks.js'
 
-import type { IdentityProviderEnv, RateLimitBinding } from './identity-provider-contract.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 export type { RateLimitBinding } from './identity-provider-contract.js'
 export type BetterAuthEnv = IdentityProviderEnv
 
