@@ -1,4 +1,5 @@
-import { createLuckReadAuth, type BetterAuthEnv } from './better-auth.js'
+import { createIdentityProvider } from './identity-provider.js'
+import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
 import type { MfaAuditOperationReceiptStore } from './mfa-audit-operation-receipt-store.js'
 import type { MfaEnrollmentConfirmStore } from './mfa-enrollment-confirm-store.js'
 import { resolveBetterAuthPrincipal } from './principal.js'
@@ -9,7 +10,7 @@ const json = (body: unknown, status = 200): Response => Response.json(body, {
   headers: { 'cache-control': 'no-store' },
 })
 
-type AuthHandler = Pick<ReturnType<typeof createLuckReadAuth>, 'handler'>
+type AuthHandler = Pick<IdentityProvider, 'handleRequest'>
 
 export type MfaEnrollmentConfirmHandlerDependencies = {
   store?: MfaEnrollmentConfirmStore
@@ -102,7 +103,7 @@ const sha256Hex = async (value: string): Promise<string> => {
  * production W02 entrypoint supplies Neon PostgreSQL Stores.
  */
 export async function handleMfaEnrollmentConfirmRequest(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   request: Request,
   dependencies: MfaEnrollmentConfirmHandlerDependencies = {},
 ): Promise<Response> {
@@ -144,7 +145,7 @@ export async function handleMfaEnrollmentConfirmRequest(
   if (!store || !statusStore || !receiptStore) {
     return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'MFA confirmation unavailable' } }, 503)
   }
-  const auth = dependencies.auth ?? createLuckReadAuth(env)
+  const auth = dependencies.auth ?? createIdentityProvider(env)
 
   try {
     const pending = await store.read(principal.userId)
@@ -209,7 +210,7 @@ export async function handleMfaEnrollmentConfirmRequest(
     // header, and only after the authoritative read-back succeeds.
     let verified: Response
     try {
-      verified = await auth.handler(authRequest)
+      verified = await auth.handleRequest(authRequest)
     } catch {
       try {
         await reconcileAmbiguousEnrollmentOutcome(receiptStore, statusStore, receiptId, principal.userId)
