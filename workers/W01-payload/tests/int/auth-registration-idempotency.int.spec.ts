@@ -104,6 +104,8 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(staleGuard).toBeGreaterThanOrEqual(0)
     expect(reservation).toBeGreaterThan(staleGuard)
     expect(route.slice(staleGuard, reservation)).toContain('AUTH001_STALE_RESERVATION_RECOVERY_REQUIRED')
+    expect(route.slice(staleGuard, reservation)).toContain('matchesRegistrationPayloadHash(existing.payloadHash, payloadFingerprints)')
+    expect(route.slice(staleGuard, reservation)).toContain("'IDEMPOTENCY_KEY_REUSE_CONFLICT'")
     expect(route.slice(staleGuard, reservation)).toContain("return errorResponse(\n      503")
   })
 
