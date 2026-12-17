@@ -338,6 +338,29 @@
     },
     {
       "order": 610,
+      "ownerWorker": "W08",
+      "migrationId": "D1-01-W08-GROUP-WORKSPACE-0002",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql"
+      ],
+      "sourcePaths": [
+        "workers/W08-creator/src/group-workspace-store.ts",
+        "workers/W08-creator/src/group-workspace-store.test.ts",
+        "workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql"
+      ],
+      "dependsOn": [
+        "D1-01-W08-CREATOR-AUTHORIZATION-0001"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W08-creator",
+        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
+      }
+    },
+    {
+      "order": 615,
       "ownerWorker": "W02",
       "migrationId": "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY",
       "kind": "POSTGRESQL_SQL",
@@ -358,29 +381,6 @@
         "executor": "POSTGRESQL_SQL_EXECUTOR",
         "packageDirectory": "workers/W02-identity",
         "generatorFamily": "neon-username-redirect-generator",
-        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
-      }
-    },
-    {
-      "order": 610,
-      "ownerWorker": "W08",
-      "migrationId": "D1-01-W08-GROUP-WORKSPACE-0002",
-      "kind": "POSTGRESQL_SQL",
-      "artifactState": "COMMITTED",
-      "artifactPaths": [
-        "workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql"
-      ],
-      "sourcePaths": [
-        "workers/W08-creator/src/group-workspace-store.ts",
-        "workers/W08-creator/src/group-workspace-store.test.ts",
-        "workers/W08-creator/src/neon-postgres-migrations/0002_group_workspace.sql"
-      ],
-      "dependsOn": [
-        "D1-01-W08-CREATOR-AUTHORIZATION-0001"
-      ],
-      "execution": {
-        "executor": "POSTGRESQL_SQL_EXECUTOR",
-        "packageDirectory": "workers/W08-creator",
         "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
       }
     },
