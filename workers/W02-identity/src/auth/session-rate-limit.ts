@@ -1,4 +1,4 @@
-import type { BetterAuthEnv, RateLimitBinding } from './better-auth.js'
+import type { IdentityProviderEnv, RateLimitBinding } from './identity-provider-contract.js'
 
 export class SessionRateLimitError extends Error {
   constructor(readonly reason: 'limited' | 'unavailable') {
@@ -23,7 +23,7 @@ async function checkLimit(binding: RateLimitBinding | undefined, key: string): P
 }
 
 /** Apply account and endpoint limits after W02 authenticates the current user. */
-export async function enforceSessionListRateLimits(env: BetterAuthEnv, userId: string): Promise<void> {
+export async function enforceSessionListRateLimits(env: IdentityProviderEnv, userId: string): Promise<void> {
   await checkLimit(env.AUTH_SESSION_READ_LIMITER, 'auth010:session-list:account:' + userId)
   await checkLimit(env.AUTH_SESSION_READ_LIMITER, 'auth010:session-list:endpoint')
 }
