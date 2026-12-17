@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/v1/persistence/AUTH-001-stale-reservation-recovery.v1.json",
+  "title": "AUTH-001 Atomic Stale Registration Reservation Recovery",
+  "version": "1.0.0",
+  "status": "CONTRACTED_PENDING_IMPLEMENTATION",
+  "canonicalFeatureId": "AUTH-001-STALE-RESERVATION-RECOVERY",
+  "governingContract": "contracts/persistence/AUTH-001-registration-envelope-contract.v1.json",
+  "scope": "Recover only an expired W01 IN_PROGRESS registration envelope after proving the existing pending W02 identity and reconciling the W01 Payload projection, consent, and committed response.",
+  "authorities": {
+    "identityAndCredentials": "W02 Better Auth and its Neon-owned identity store",
+    "profileProjection": "W01 Payload users collection",
+    "reservationAndConsent": "W01 D1-01 Neon auth_registration_envelopes and consents tables",
+    "prohibitedAuthorityTransfer": "W01 must never read or write Better Auth identity, credential, verification, or session tables directly."
+  },
+  "eligibility": {
+    "required": [
+      "The request uses the original Idempotency-Key and the same canonical payload fingerprint.",
+      "The existing envelope is IN_PROGRESS and expires_at is at or before the database server clock.",
+      "The registration fingerprint comparison succeeds using the current versioned HMAC or the existing bounded legacy-read compatibility rule.",
+      "The caller passes the existing W01 registration validation, origin, and rate-limit gates.",
+      "No terminal COMPLETED or FAILED envelope supersedes the selected reservation."
+    ],
+    "conflictPrecedence": "Same-key/different-payload is rejected with HTTP 422 before attempting to claim a recovery lease.",
+    "expirySemantics": "expires_at makes a reservation eligible for recovery only; it is never proof that W02 identity creation or W01 projection creation failed."
+  },
+  "leaseAndFencing": {
+    "claim": "One atomic conditional UPDATE ... RETURNING on the existing envelope row. Only one claimant may increment the monotonic fencing_generation and install a fresh opaque fencing_token and lease_expires_at.",
+    "databaseClock": "All expiry and lease comparisons use clock_timestamp() or an equivalent database-server timestamp, never a client-supplied clock as the concurrency authority.",
+    "leaseDurationSeconds": 60,
+    "leaseFields": {
+      "fencing_generation": "BIGINT NOT NULL DEFAULT 1; monotonically increases on every successful recovery claim and is never decremented or reused.",
+      "fencing_token": "Opaque random per-owner token; never returned to a client, logged, or persisted outside the W01 reservation record.",
+      "lease_expires_at": "TIMESTAMPTZ; a lease is claimable only when absent or expired according to the database clock."
+    },
+    "writeFence": "Every insert, update, completion, release, and delete that can mutate an IN_PROGRESS reservation must prove the current fencing_generation and fencing_token in the same database transaction. A stale generation must affect zero rows and must never compensate or overwrite a newer owner.",
+    "legacyRuntimeBarrier": "The migration must install a database-side fence for IN_PROGRESS mutations so an old in-flight Worker version that does not supply the fencing context cannot complete, release, or replace a reservation after the schema is activated. Registration may fail closed during the controlled rollout window; it must not silently fall back to unfenced writes.",
+    "leaseLoss": "A worker that loses its lease stops all further writes. It may read for reconciliation but may not create/delete a profile, write consent, complete an envelope, or release another owner's lease.",
+    "leaseRelease": "On a recoverable failure, clear/expire only the claimant's own lease using token+generation predicates; preserve the IN_PROGRESS envelope and all identity/projection evidence."
+  },
+  "w02IdentityProof": {
+    "endpoint": "POST /internal/auth/registration/recover-existing",
+    "caller": "W01 only, with the existing X-LuckRead-Caller and X-LuckRead-Transport-Version service-boundary headers.",
+    "input": [
+      "normalized email",
+      "normalized username",
+      "plaintext password in the request body only; never log or persist it"
+    ],
+    "requiredChecks": [
+      "Find the identity through the W02 authoritative registration store by normalized email.",
+      "Require exact normalized email and username match.",
+      "Require account_state=PENDING_VERIFICATION and email_verified=false.",
+      "Prove the supplied password using Better Auth and require the existing EMAIL_NOT_VERIFIED response semantics.",
+      "If Better Auth unexpectedly creates a session, revoke it and reject recovery; no session or cookie is returned to W01."
+    ],
+    "forbidden": [
+      "No sign-up, create-user, identity insert, credential update, password reset, email verification, session creation, identity deletion, or rollback.",
+      "No fallback to the existing prepare endpoint when identity lookup returns no row.",
+      "No direct W01 database access to W02-owned tables."
+    ],
+    "identityMissingOrUnprovable": "Return a generic fail-closed response. Preserve the envelope and projection, do not create a new identity, and do not infer that an earlier W02 request failed merely because the identity is not currently visible."
+  },
+  "w01ProjectionReconciliation": {
+    "lookup": "Use the existing Payload Local API to locate users by the immutable W02 identityId.",
+    "existingProjection": "Reuse only when exactly one profile exists and its identityId, normalized email, and username match the proven W02 identity and original request. A mismatch or duplicate is a conflict requiring manual review; never delete it.",
+    "missingProjection": "Create the profile only after successful W02 existing-identity proof and a fresh fencing check. Record the exact created Payload document ID in request-local memory.",
+    "concurrentCreate": "If a unique constraint wins elsewhere, re-read by identityId and reuse only an exact matching projection. Never perform a broad lookup-and-delete rollback when this request did not create the exact document.",
+    "cleanup": "A recovery attempt may delete only the exact Payload document ID it created, and only while its fencing token/generation remains current. It must never delete a pre-existing or competing projection."
+  },
+  "finalization": {
+    "transaction": "Within one W01 Neon transaction, insert the original consent_record_id and mark the same envelope COMPLETED with the exact committed_response. Both writes are idempotent and guarded by the current fencing token and generation.",
+    "replay": "The committed response is the original canonical {userId, accountState} body; a successful recovered registration returns HTTP 201 and subsequent same-key/same-payload retries replay that exact body.",
+    "commitAcknowledgement": "Reuse AUTH-001 unknown-COMMIT handling: discard an uncertain connection, reconcile through a fresh pooled connection, and preserve the Payload projection and reservation unless the exact COMPLETED committed_response is proven.",
+    "consent": "Never create a second consent record. Reuse the consent_record_id allocated by the original reservation and the policy version committed by the matching original payload."
+  },
+  "failureSemantics": {
+    "sameKeyDifferentPayload": {
+      "httpStatus": 422,
+      "code": "IDEMPOTENCY_KEY_REUSE_CONFLICT"
+    },
+    "activeLease": {
+      "httpStatus": 409,
+      "code": "IDEMPOTENCY_IN_PROGRESS",
+      "retryAfterSeconds": 1
+    },
+    "leaseLostOrRecoveryUncertain": {
+      "httpStatus": 503,
+      "code": "AUTH001_STALE_RESERVATION_RECOVERY_REQUIRED",
+      "retryAfterSeconds": 30
+    },
+    "identityMissingOrProofRejected": "Preserve the envelope; do not sign up, delete the identity, delete a projection, or create a replacement reservation.",
+    "projectionMismatchOrDuplicate": "Preserve all records and fail closed for manual reconciliation.",
+    "databaseOrW02Unavailable": "Preserve all records, release only the caller's own lease if its fence is still current, and return retryable 503."
+  },
+  "schemaAdmission": {
+    "target": "W01 D1-01 only",
+    "forwardOnlyMigration": true,
+    "requiredAdditions": [
+      "fencing_generation BIGINT NOT NULL DEFAULT 1",
+      "fencing_token UUID NULL",
+      "lease_expires_at TIMESTAMPTZ NULL",
+      "database-side mutation fence for IN_PROGRESS envelope writes"
+    ],
+    "requiredIndexes": [
+      "A narrowly scoped partial index supporting expired IN_PROGRESS envelope lease claims, if PostgreSQL 18 EXPLAIN and concurrency rehearsal demonstrate a benefit."
+    ],
+    "migrationRules": [
+      "Do not edit or regenerate the historical 0001 migration.",
+      "Add a new forward-only W01 D1-01 migration with a new immutable migration identity and checksum.",
+      "Rehearse on disposable PostgreSQL 18, including old-runtime unfenced write rejection, one-winner lease claims, fencing races, rollback, and retry.",
+      "Refresh exact source blob pins and review evidence after the final source changes.",
+      "Do not apply remote Neon DDL or change production data in this implementation phase."
+    ]
+  },
+  "acceptanceTests": [
+    "100 concurrent claim attempts for one expired IN_PROGRESS envelope produce exactly one lease owner and one generation increment.",
+    "A stale owner cannot complete, release, delete, or overwrite a reservation after a newer generation is claimed.",
+    "An old/unfenced runtime mutation is rejected by the database fence.",
+    "Same key with a different payload returns 422 before lease claim.",
+    "A matching pending W02 identity is proven without creating a session or changing credentials.",
+    "A missing identity never triggers sign-up or reservation replacement.",
+    "An existing exact Payload projection is reused; mismatched or duplicate projections are never deleted.",
+    "A missing projection is created at most once under concurrent recovery and cleanup targets only the exact document created by that attempt.",
+    "Consent and envelope completion commit exactly once using the original consent_record_id and committed response.",
+    "COMMIT acknowledgement loss is reconciled without destructive compensation.",
+    "W02 timeout, database timeout, lease expiry, and Worker interruption preserve recoverable state.",
+    "No Better Auth Core or Payload CMS Core changes; no new Worker, Queue, KV, Redis, or generic idempotency platform."
+  ],
+  "nonAuthorizations": [
+    "No production Neon migration or data mutation.",
+    "No Cloudflare secret, environment, route, or Worker deployment changes.",
+    "No automatic W02 identity deletion or rollback.",
+    "No new identity or credential authority.",
+    "No Payload CMS Core or Better Auth Core modification.",
+    "No claim that Stage 1 is closed until implementation, PostgreSQL 18 rehearsal, fault-injection tests, and release evidence are complete."
+  ]
+}
