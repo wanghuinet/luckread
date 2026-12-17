@@ -74,3 +74,12 @@ Read from Cloudflare on 2026-12-16:
 - No D1-03 domain expansion was applied beyond the seven authorized partial migrations.
 - No push delivery was enabled.
 - No business data was imported, cleared, or rewritten.
+
+
+## Change-control and admission boundary
+
+- Canonical feature: W05-NEON-D1-02-D1-03-CUTOVER-PREFLIGHT-EVIDENCE.
+- Governing database contracts: `contracts/database/neon-d1-02-combined-schema.v1.json`, `contracts/database/neon-d1-02-migration-manifest.v1.json`, `contracts/database/neon-d1-03-shared-migration-manifest.v1.json`.
+- Ownership boundary: `contracts/database/w05-governance-endpoint-delegation.v1.json` and `contracts/persistence/NOTIFY-002-W05-D1-03-PUSH-ENDPOINT-PERSISTENCE.v1.json`.
+- This artifact is a read-only preflight snapshot, not production cutover authorization. D1-03 remains a partial schema domain; do not infer that the W05/W09 production cutover is ready from this evidence.
+- No production writes, migrations, Worker deployment, binding changes, push delivery enablement, or legacy-resource deletion are authorized by this document or PR #2611.
