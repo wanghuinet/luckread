@@ -10,7 +10,7 @@ const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const contract = readJson(resolve(repositoryRoot, 'contracts/dependencies/better-auth-version.v1.json'))
 const manifest = readJson(resolve(workerRoot, 'package.json'))
 const requireFromW02 = createRequire(pathToFileURL(resolve(workerRoot, 'package.json')))
-const readInstalled = (name) => readJson(requireFromW02.resolve(name + '/package.json'))
+const readInstalled = (name) => readJson(resolve(workerRoot, 'node_modules', ...name.split('/'), 'package.json'))
 
 assert.equal(manifest.dependencies?.[contract.runtimePackage], contract.targetVersion,
   'W02 runtime manifest must match the approved Better Auth target')
