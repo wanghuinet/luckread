@@ -26,7 +26,7 @@
   },
   "leaseAndFencing": {
     "claim": "One atomic conditional UPDATE ... RETURNING on the existing envelope row. Only one claimant may increment the monotonic fencing_generation and install a fresh opaque fencing_token and lease_expires_at.",
-    "databaseClock": "All expiry and lease comparisons use clock_timestamp() or an equivalent database-server timestamp, never a client-supplied clock as the concurrency authority.",
+    "databaseClock": "All execution lease and terminal reservation retention comparisons use PostgreSQL clock_timestamp() inside the authoritative SQL predicate. A Worker-supplied timestamp may be used only as a non-authoritative hint; it must never authorize deletion, claim, renewal, or completion.",
     "leaseDurationSeconds": 90,
     "initialOwnerLease": "The initial registration reservation must also receive fencing_generation=1, a fresh fencing_token, and lease_expires_at=database_now+90 seconds. The owner may renew only with a compare-and-set on its current generation and token.",
     "retentionVsLease": "expires_at remains the original idempotency/replay retention deadline (normally 24 hours). lease_expires_at controls active execution ownership and is intentionally independent. An IN_PROGRESS envelope becomes recoverable when its execution lease expires, even while its idempotency retention window remains open. An expired retention deadline never overrides an unexpired execution lease and never authorizes deletion of IN_PROGRESS.",
