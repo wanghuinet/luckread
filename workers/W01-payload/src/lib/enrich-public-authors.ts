@@ -183,10 +183,11 @@ async function enrichListAuthors(
   const list = usableList(value)
   if (!list) return response
 
-  const relevantItems = list.items.filter(options.shouldEnrich)
+  const hasEmbeddedAuthor = (item: JsonRecord): boolean =>
+    Boolean(asRecord(item.creator) || asRecord(item.author))
+  const relevantItems = list.items.filter((item) => options.shouldEnrich(item) || hasEmbeddedAuthor(item))
   if (!relevantItems.length) return response
   const ids = relevantItems.flatMap(options.idsForItem)
-  if (!ids.length) return response
 
   const buildResponse = (items: JsonRecord[]): Response => {
     const updatedContainer = { ...list.container, items }
@@ -206,17 +207,16 @@ async function enrichListAuthors(
 
   const withoutUntrustedProfiles = (): Response => {
     const items = list.items.map((item) => {
-      if (!options.shouldEnrich(item)) return item
-      if (options.outputField === 'author') {
-        const idOnly = authorIdOnly(item.author)
-        return idOnly ? { ...item, author: idOnly } : item
+      if (!options.shouldEnrich(item) && !hasEmbeddedAuthor(item)) return item
+      const output: JsonRecord = { ...item }
+      for (const field of ['creator', 'author'] as const) {
+        const existing = asRecord(item[field])
+        if (!existing) continue
+        const idOnly = authorIdOnly(existing)
+        if (idOnly) output[field] = idOnly
+        else delete output[field]
       }
-      const creator = asRecord(item.creator)
-      const author = asRecord(item.author)
-      const existing = creator ?? author
-      const idOnly = authorIdOnly(existing)
-      if (!idOnly) return item
-      return { ...item, [creator ? 'creator' : 'author']: idOnly }
+      return output
     })
     return buildResponse(items)
   }
@@ -224,22 +224,20 @@ async function enrichListAuthors(
   try {
     const authors = await loadPublicAuthors(ids)
     const items = list.items.map((item) => {
-      if (!options.shouldEnrich(item)) return item
+      if (!options.shouldEnrich(item) && !hasEmbeddedAuthor(item)) return item
       const author = options.idsForItem(item)
         .map((id) => authors.get(id))
         .find((candidate): candidate is PublicAuthorProjection => Boolean(candidate))
-      if (!author) {
-        if (options.outputField === 'author') {
-          const idOnly = authorIdOnly(item.author)
-          return idOnly ? { ...item, author: idOnly } : item
-        }
-        const creator = asRecord(item.creator)
-        const existingAuthor = asRecord(item.author)
-        const idOnly = authorIdOnly(creator ?? existingAuthor)
-        if (!idOnly) return item
-        return { ...item, [creator ? 'creator' : 'author']: idOnly }
+      const output: JsonRecord = { ...item }
+      for (const field of ['creator', 'author'] as const) {
+        const existing = asRecord(item[field])
+        if (!existing) continue
+        const idOnly = authorIdOnly(existing)
+        if (idOnly) output[field] = idOnly
+        else delete output[field]
       }
-      return { ...item, [options.outputField]: author }
+      if (author) output[options.outputField] = author
+      return output
     })
     return buildResponse(items)
   } catch {
