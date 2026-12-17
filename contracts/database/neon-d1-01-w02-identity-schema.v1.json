@@ -18,7 +18,7 @@
   "primaryOwner": {
     "worker": "W02",
     "role": "Better Auth identity/session core and identity/account domain state",
-    "betterAuthVersion": "1.7.8",
+    "betterAuthVersion": "1.7.30",
     "canonicalAuthConfig": "workers/W02-identity/src/auth/better-auth.ts",
     "schemaOnlyConfig": "workers/W02-identity/src/auth/neon-postgres-schema.config.ts",
     "schemaGenerator": "auth generate --config src/auth/neon-postgres-schema.config.ts --output artifacts/neon/w02-better-auth-postgres-schema.sql --yes",
