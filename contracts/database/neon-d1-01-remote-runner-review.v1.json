@@ -127,7 +127,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "ef1e56581b77bc5a2e0f26048ab076ec544258c0"
+        "gitBlobSha1": "7af1bc523bde48e11ecb7c6fb450c28d115031cd"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",

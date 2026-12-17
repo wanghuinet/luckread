@@ -2,6 +2,7 @@ import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
+import { callW02 } from '../auth/w02-session-client.js'
 import {
   resolveContentPrincipal,
   resolveCookieContentPrincipal,
@@ -55,26 +56,42 @@ export async function resolveSocialMentionTargets(body: string): Promise<Resolve
   )).slice(0, 20)
   if (!unique.length) return []
 
-  const payload = await getPayload({ config })
-  const result = await payload.find({
-    collection: 'users',
-    where: { username: { in: unique } },
-    depth: 0,
-    limit: unique.length,
-    overrideAccess: true,
-    select: { identityId: true, username: true } as any,
+  const response = await callW02('/internal/identity/mentions/resolve', {
+    request: new Request('https://luckread-w02.internal/internal/identity/mentions/resolve', {
+      method: 'POST',
+      headers: {
+        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Transport-Version': '1.0',
+      },
+    }),
+    method: 'POST',
+    body: { handles: unique },
+    timeoutMs: 5_000,
+    headers: {
+      'X-LuckRead-Caller': 'W01',
+      'X-LuckRead-Transport-Version': '1.0',
+    },
   })
 
-  return result.docs
-    .map((user) => {
-      const identityId = typeof user.identityId === 'string' ? user.identityId.trim() : ''
-      const username = typeof user.username === 'string' ? user.username.trim() : ''
-      // W05 compares mention targets with the W02 principal ID. Payload's own
-      // numeric profile ID belongs to a different identity namespace.
-      if (!identityId || !username) return null
-      return { userId: identityId, handle: username }
-    })
-    .filter((value): value is ResolvedSocialMention => Boolean(value))
+  let payload: unknown = null
+  try { payload = await response.json() } catch {}
+  const data = payload && typeof payload === 'object'
+    ? (payload as { data?: unknown }).data
+    : null
+  if (!response.ok || !Array.isArray(data)) {
+    throw new W05SocialClientError(
+      response.status || 503,
+      'IDENTITY_LOOKUP_UNAVAILABLE',
+      'Identity lookup unavailable',
+    )
+  }
+  return data.flatMap((item): ResolvedSocialMention[] => {
+    if (!item || typeof item !== 'object') return []
+    const value = item as { userId?: unknown; handle?: unknown }
+    if (typeof value.userId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(value.userId) ||
+        typeof value.handle !== 'string' || !/^[A-Za-z0-9]{6,32}$/.test(value.handle)) return []
+    return [{ userId: value.userId, handle: value.handle }]
+  })
 }
 
 const isPayloadNotFound = (error: unknown): boolean => {
@@ -103,40 +120,44 @@ export async function resolveSocialProfileIdentity(
     throw new W05SocialClientError(400, 'VALIDATION_FAILED', 'Invalid target user id')
   }
 
+  // Canonical opaque IDs are verified by W02. Only numeric legacy Payload
+  // row IDs use the temporary compatibility lookup below.
+  if (!/^[0-9]+$/.test(normalized)) {
+    const response = await callW02('/internal/identity/profiles/' + encodeURIComponent(normalized), {
+      request: new Request('https://luckread-w02.internal/internal/identity/profiles/' + encodeURIComponent(normalized), {
+        method: 'GET',
+        headers: {
+          'X-LuckRead-Caller': 'W01',
+          'X-LuckRead-Transport-Version': '1.0',
+        },
+      }),
+      method: 'GET',
+      timeoutMs: 5_000,
+      headers: {
+        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Transport-Version': '1.0',
+      },
+    })
+    if (response.status === 404) throw new W05SocialClientError(404, 'NOT_FOUND', 'Target user not found')
+    if (!response.ok) throw new W05SocialClientError(503, 'SERVICE_UNAVAILABLE', 'Profile identity lookup unavailable')
+    return { identityId: normalized, payloadProfileId: normalized }
+  }
+
+  // Numeric Payload IDs remain accepted only for historical links/data until
+  // the legacy projection and all inbound references are reconciled.
   const payload = await getPayload({ config })
   let user: unknown = null
-  const isLegacyPayloadId = /^[0-9]+$/.test(normalized)
-
-  // Better Auth IDs are opaque strings, whereas legacy Payload user row IDs
-  // are numeric. Resolve the common case with one authoritative lookup.
-  if (!isLegacyPayloadId) {
-    const byIdentity = await payload.find({
+  try {
+    user = await payload.findByID({
       collection: 'users',
-      where: { identityId: { equals: normalized } },
+      id: normalized,
       depth: 0,
-      limit: 1,
       overrideAccess: true,
-      select: { id: true, identityId: true } as any,
     })
-    user = byIdentity.docs[0] ?? null
+  } catch (error) {
+    if (!isPayloadNotFound(error)) throw error
   }
-
   if (!user) {
-    try {
-      user = await payload.findByID({
-        collection: 'users',
-        id: normalized,
-        depth: 0,
-        overrideAccess: true,
-      })
-    } catch (error) {
-      if (!isPayloadNotFound(error)) throw error
-    }
-  }
-
-  // Also support numeric identity IDs without treating a missing Payload lookup
-  // as a valid social ID.
-  if (!user && isLegacyPayloadId) {
     const byIdentity = await payload.find({
       collection: 'users',
       where: { identityId: { equals: normalized } },
@@ -147,21 +168,14 @@ export async function resolveSocialProfileIdentity(
     })
     user = byIdentity.docs[0] ?? null
   }
-
   if (!user) throw new W05SocialClientError(404, 'NOT_FOUND', 'Target user not found')
   const record = user as { id?: unknown; identityId?: unknown }
   const identityId = canonicalIdentityId(user)
-  if (!identityId) {
-    // Missing identity mappings must fail closed rather than create W05 rows
-    // in the wrong ID namespace.
-    throw new W05SocialClientError(503, 'SERVICE_UNAVAILABLE', 'Profile identity mapping unavailable')
-  }
+  if (!identityId) throw new W05SocialClientError(503, 'SERVICE_UNAVAILABLE', 'Profile identity mapping unavailable')
   const rawPayloadId = typeof record.id === 'number' || typeof record.id === 'string'
     ? String(record.id).trim()
     : ''
-  const payloadProfileId = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(rawPayloadId)
-    ? rawPayloadId
-    : normalized
+  const payloadProfileId = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(rawPayloadId) ? rawPayloadId : normalized
   return { identityId, payloadProfileId }
 }
 
