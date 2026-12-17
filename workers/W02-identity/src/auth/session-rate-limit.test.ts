@@ -6,7 +6,7 @@ import {
   SessionRateLimitError,
 } from './session-rate-limit.js'
 
-const makeEnv = (overrides: Partial<IdentityProviderEnv> = {}): BetterAuthEnv => ({
+const makeEnv = (overrides: Partial<IdentityProviderEnv> = {}): IdentityProviderEnv => ({
   AUTH_SESSION_READ_LIMITER: { limit: vi.fn().mockResolvedValue({ success: true }) },
   AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn().mockResolvedValue({ success: true }) },
   ...overrides,
