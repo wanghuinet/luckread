@@ -579,7 +579,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         email: normalized.identity,
         username: normalized.username,
       }
-      const createdProfile = await payload.create({
+      await payload.create({
         collection: 'users',
         data: profileData,
         overrideAccess: true,
