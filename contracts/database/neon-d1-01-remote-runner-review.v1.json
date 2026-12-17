@@ -14,9 +14,9 @@
   },
   "review": {
     "reviewer": "GPT-6",
-    "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
+    "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation, including AUTH-USERNAME-REDIRECT-W02 additive schema and W01 adapter boundaries",
     "reviewedAt": "2026-12-17",
-    "reviewedMainSha": "9e7e557bf93e2a493434df8d6347351fd6bd3204",
+    "reviewedMainSha": "460380b07e497cba11b0d90a6c3c3f9ee6f30a75",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -34,6 +34,10 @@
         "gitBlobSha1": "74267f41c6d14bf90bb41cdd0e29adba25d85166"
       },
       {
+        "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
+        "gitBlobSha1": "75528d9b4553da2be549752562bb29320febf8e1"
+      },
+      {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
         "gitBlobSha1": "fdca289456414d6b3fbae3632c422bd0fa5c68a7"
       },
@@ -42,12 +46,40 @@
         "gitBlobSha1": "542d0889f2f31227e3bbd167a75f599326639d55"
       },
       {
+        "path": ".github/workflows/w02-session-runtime-ci.yml",
+        "gitBlobSha1": "2a2ca177383fab4576c40b79930610baa195a026"
+      },
+      {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "b439a1562c99ac91aafa9226ddf209b753c93922"
+        "gitBlobSha1": "409986585266ccb086d4cd200e80a8d1ca80337b"
+      },
+      {
+        "path": "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
+        "gitBlobSha1": "11179fcbdfdb8d118bdb6b4586ee2466e1cad665"
       },
       {
         "path": "contracts/database/neon-schema-migration-ledger.v1.json",
         "gitBlobSha1": "8e0ed38ab3d30fa9994a80cb0361f914bf51f5f0"
+      },
+      {
+        "path": "contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json",
+        "gitBlobSha1": "f29e595ef9f1ef7df78a528217edef5fc0f590d7"
+      },
+      {
+        "path": "contracts/security/username-reservation-policy.v1.json",
+        "gitBlobSha1": "60376cb89d13805259876e1f759621b3ae030d03"
+      },
+      {
+        "path": "contracts/transport/W01-W02-username-change-http-binding.v1.json",
+        "gitBlobSha1": "f71ed302534ef9c1b7ff5827d40d7ab050667b8b"
+      },
+      {
+        "path": "docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md",
+        "gitBlobSha1": "690c8b6230d22a8e0d37f074aa05600908127f4d"
+      },
+      {
+        "path": "docs/security/AUTH-001-STALE-RESERVATION-RECOVERY-DESIGN-2026-12-17.md",
+        "gitBlobSha1": "283e81f5040494fb3b276487c5e7396034b0ac9d"
       },
       {
         "path": "scripts/neon/assert-d1-01-migration-ledger-ready.mjs",
@@ -55,7 +87,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "ad270965e13de8b2ca121e0a23bea38add61d369"
+        "gitBlobSha1": "0ef0f991b520aa3ad77dedd2d96c8d2b87f5692a"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -90,12 +122,36 @@
         "gitBlobSha1": "c5c91870d9d7f2f1dbc467014ef12d06eda8722d"
       },
       {
+        "path": "scripts/w02-username-change-migration-static-audit.mjs",
+        "gitBlobSha1": "5be817503e91bcdb98ce5498e22b6334449c25e2"
+      },
+      {
         "path": "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs",
         "gitBlobSha1": "687765c1f45c56e530a83cb2559c1f778119128c"
       },
       {
+        "path": "workers/W01-payload/src/app/(payload)/api/users/me/username/route.ts",
+        "gitBlobSha1": "fbf8a97554d80edd09a0d93e5ce0245f1ae7c031"
+      },
+      {
+        "path": "workers/W01-payload/src/app/api/v1/redirects/username/[username]/route.ts",
+        "gitBlobSha1": "67717be9af3cb3e69d20bf213e6ea02392b3fd50"
+      },
+      {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
         "gitBlobSha1": "85e9bd8bf3e17474a9d0871664509045edbe70d9"
+      },
+      {
+        "path": "workers/W01-payload/src/auth/registration-fingerprint-env.d.ts",
+        "gitBlobSha1": "f5a945823028672e5336c1deedc07ec9048dea76"
+      },
+      {
+        "path": "workers/W01-payload/src/auth/registration-fingerprint.test.ts",
+        "gitBlobSha1": "19d7392ed7e6b2e52846e56d5728985e99e69262"
+      },
+      {
+        "path": "workers/W01-payload/src/auth/registration-fingerprint.ts",
+        "gitBlobSha1": "0c6f1c73f757f0cc8516502bfca041a245670862"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
@@ -106,12 +162,20 @@
         "gitBlobSha1": "2f091b2ead478367df49957ea76ebd53ce123117"
       },
       {
+        "path": "workers/W01-payload/src/collections/Users.ts",
+        "gitBlobSha1": "c1e4e18b2d98fc62426f256452e9c594b2a93a88"
+      },
+      {
         "path": "workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts",
         "gitBlobSha1": "77ae87a7ecb6275d64c149b02347d1e4464491cc"
       },
       {
         "path": "workers/W01-payload/src/neon-postgres-migrations-d1-01/0001_w01_auth001_registration_batch.sql",
         "gitBlobSha1": "849545097a33ccebcc28b6fdddc340cbbde9a0d2"
+      },
+      {
+        "path": "workers/W01-payload/src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql",
+        "gitBlobSha1": "2571291da6734793e469c7e0bc9fac954852a928"
       },
       {
         "path": "workers/W01-payload/src/types/pg.d.ts",
@@ -122,12 +186,88 @@
         "gitBlobSha1": "1a08231eda9f4700da2927422cb04aed0409b159"
       },
       {
+        "path": "workers/W01-payload/tests/int/username-change-v1-adapter.int.spec.ts",
+        "gitBlobSha1": "9a109151d28d2891e8ae3a5b532c1adef44928ab"
+      },
+      {
+        "path": "workers/W01-payload/tests/int/username-redirects.int.spec.ts",
+        "gitBlobSha1": "20f9ea1ca52383a27ac627337c6413f8e0a85aab"
+      },
+      {
+        "path": "workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql",
+        "gitBlobSha1": "3b71c03a221c2d73e64cfa5434bc001be8e154ff"
+      },
+      {
+        "path": "workers/W02-identity/package.json",
+        "gitBlobSha1": "621b3793ae7bf54c52aa0293d202cd8b4d07b224"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/generate-username-change-state-postgres-migration.mjs",
+        "gitBlobSha1": "8e1a064775ef292683fb64bcad5b87b9cb4f6212"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs",
+        "gitBlobSha1": "c374644300d57ecb3b565c8035c3b5a9b8abd279"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/verify-username-change-state-postgres-schema.mjs",
+        "gitBlobSha1": "c49065fc557099ba0a338b34161d7433cd756710"
+      },
+      {
+        "path": "workers/W02-identity/scripts/neon/w02-username-change-postgres-runtime-rehearsal.ts",
+        "gitBlobSha1": "cca2825592fa431b547943fdaf22f4d9589e0caa"
+      },
+      {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
         "gitBlobSha1": "abcaca674415a7d06ab7c2190ac7b507bf1ee1f8"
       },
       {
+        "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
+        "gitBlobSha1": "1b44fd8343a7dccc53dd8bbb9bd26032238a7b3f"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
+        "gitBlobSha1": "bedab163857d93d1017e6110deec6548cde397a7"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-prepare.ts",
+        "gitBlobSha1": "1a1d19ee91989f90a75d4357181280875246f8f9"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
+        "gitBlobSha1": "5862eb1c15af0bb177f37e6cdbe24583d5ef80d5"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/registration-rollback-store.ts",
+        "gitBlobSha1": "0609373f4a9ce54ef20142b7aa23de4a949dff97"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/username-change-store.ts",
+        "gitBlobSha1": "6b3b5181dfe282b5a71cf816993bd7465d46f7d0"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/username-change.test.ts",
+        "gitBlobSha1": "3f48b502304b4480ba609d9727cfdd8af997b66d"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/username-change.ts",
+        "gitBlobSha1": "f4ff1871c0cbbcaa783eacf8e3ca465d567e32f4"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/username-redirects.test.ts",
+        "gitBlobSha1": "c8bf56118b5db5fd67bb7350551e4826d4366e07"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/username-redirects.ts",
+        "gitBlobSha1": "8a2e95d4e9a325b5dd85b87adf30626f2749c1b9"
+      },
+      {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "7af1bc523bde48e11ecb7c6fb450c28d115031cd"
+        "gitBlobSha1": "efb0667e2bc23a7360830bdb9f689c8756a2b6f4"
+      },
+      {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
+        "gitBlobSha1": "2ec60071f7ed4c98ee863cdc7bf769ad399b31b7"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
@@ -136,6 +276,10 @@
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
         "gitBlobSha1": "ccf772306a6529d1e832996e48ed578497a1e27d"
+      },
+      {
+        "path": "workers/W02-identity/src/neon/username-change-postgres.ts",
+        "gitBlobSha1": "b69389826cbc02a4722f83a8c97e42dbe966e86b"
       },
       {
         "path": "workers/W08-creator/README-neon-postgres-schema.md",
@@ -152,50 +296,6 @@
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "gitBlobSha1": "ef682b09266b70a6c4be6c53e03adbb888938581"
-      },
-      {
-        "path": "workers/W02-identity/src/auth/registration-rollback-store.ts",
-        "gitBlobSha1": "0609373f4a9ce54ef20142b7aa23de4a949dff97"
-      },
-      {
-        "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
-        "gitBlobSha1": "5862eb1c15af0bb177f37e6cdbe24583d5ef80d5"
-      },
-      {
-        "path": "workers/W02-identity/src/auth/registration-prepare.ts",
-        "gitBlobSha1": "1a1d19ee91989f90a75d4357181280875246f8f9"
-      },
-      {
-        "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
-        "gitBlobSha1": "bedab163857d93d1017e6110deec6548cde397a7"
-      },
-      {
-        "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
-        "gitBlobSha1": "1b44fd8343a7dccc53dd8bbb9bd26032238a7b3f"
-      },
-      {
-        "path": "workers/W01-payload/src/auth/registration-fingerprint.ts",
-        "gitBlobSha1": "0c6f1c73f757f0cc8516502bfca041a245670862"
-      },
-      {
-        "path": "workers/W01-payload/src/auth/registration-fingerprint.test.ts",
-        "gitBlobSha1": "19d7392ed7e6b2e52846e56d5728985e99e69262"
-      },
-      {
-        "path": "workers/W01-payload/src/auth/registration-fingerprint-env.d.ts",
-        "gitBlobSha1": "f5a945823028672e5336c1deedc07ec9048dea76"
-      },
-      {
-        "path": "workers/W01-payload/src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql",
-        "gitBlobSha1": "2571291da6734793e469c7e0bc9fac954852a928"
-      },
-      {
-        "path": "contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json",
-        "gitBlobSha1": "f29e595ef9f1ef7df78a528217edef5fc0f590d7"
-      },
-      {
-        "path": "docs/security/AUTH-001-STALE-RESERVATION-RECOVERY-DESIGN-2026-12-17.md",
-        "gitBlobSha1": "283e81f5040494fb3b276487c5e7396034b0ac9d"
       }
     ],
     "controlsChecked": [
@@ -359,7 +459,8 @@
     }
   },
   "limitations": [
-    "The AUTH-001 PostgreSQL migration is staged in the D1-01 shared manifest and has local PostgreSQL 18 evidence only; remote Neon application and production Worker cutover are not performed by PR validation."
+    "The AUTH-001 PostgreSQL migration is staged in the D1-01 shared manifest and has local PostgreSQL 18 evidence only; remote Neon application and production Worker cutover are not performed by PR validation.",
+    "AUTH-USERNAME-REDIRECT-W02 is an additive W02 username-state extension and W01 compatibility-adapter change. The new PR's W02/W01 CI and disposable PostgreSQL 18 rehearsal are pending; no remote Neon DDL, production data change, Cloudflare binding change, or Worker deployment is included."
   ],
   "supersession": {
     "status": "RESOLVED_BY_CURRENT_SOURCE_REVIEW",
