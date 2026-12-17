@@ -97,6 +97,16 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(route.slice(unknownOutcome, uniqueConflict)).toContain("'AUTH001_COMMIT_OUTCOME_UNKNOWN'")
   })
 
+  it('never deletes an expired IN_PROGRESS reservation before lease-based recovery is implemented', () => {
+    const route = read('src/app/auth/register/route.ts')
+    const staleGuard = route.indexOf("existing?.state === 'IN_PROGRESS' && isExpired(existing.expiresAt, now)")
+    const reservation = route.indexOf('await persistence.reserveEnvelope({')
+    expect(staleGuard).toBeGreaterThanOrEqual(0)
+    expect(reservation).toBeGreaterThan(staleGuard)
+    expect(route.slice(staleGuard, reservation)).toContain('AUTH001_STALE_RESERVATION_RECOVERY_REQUIRED')
+    expect(route.slice(staleGuard, reservation)).toContain("return errorResponse(\n      503")
+  })
+
   it('keeps consent and registration-envelope writes in the W01 Neon transaction', () => {
     const persistence = read('src/auth/registration-persistence.ts')
     expect(persistence).toContain('await inTransaction(client')
