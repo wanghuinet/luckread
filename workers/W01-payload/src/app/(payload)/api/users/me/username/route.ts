@@ -98,36 +98,16 @@ export async function PATCH(request: Request): Promise<Response> {
     return errorResponse(422, 'VALIDATION_FAILED', 'Only the username field is accepted')
   }
 
-  // W03 is the only authority for whether this identity already owns public
-  // published content. Resolve eligibility before the W02 identity mutation.
-  let redirectEligible: boolean
-  try {
-    const eligibilityResponse = await callW03Content({
-      request,
-      pathname: '/internal/content/username-redirect-eligibility/' + encodeURIComponent(principal.userId),
-      method: 'GET',
-    })
-    if (!eligibilityResponse.ok) return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility service unavailable')
-    const envelope: unknown = await eligibilityResponse.json().catch(() => null)
-    const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
-      ? (envelope as { data?: unknown }).data
-      : null
-    if (!data || typeof data !== 'object' || Array.isArray(data) ||
-        typeof (data as { eligible?: unknown }).eligible !== 'boolean') {
-      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility response invalid')
-    }
-    redirectEligible = (data as { eligible: boolean }).eligible
-  } catch {
-    return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility service unavailable')
-  }
-
+  // First ask W02 to replay an existing idempotency receipt or validate that a
+  // new rename is otherwise admissible. W02 requests W03 eligibility only for
+  // a genuinely new mutation, so retries never depend on W03 availability.
   let response: Response
   let payload: unknown
   try {
     response = await callW02('/internal/auth/username/change', {
       request,
       method: 'POST',
-      body: { username: record.username, redirectEligible },
+      body: { username: record.username },
       headers: {
         ...w02Headers,
         'Idempotency-Key': idempotencyKey,
@@ -137,6 +117,48 @@ export async function PATCH(request: Request): Promise<Response> {
     payload = await readJson(response)
   } catch (error) {
     return authErrorResponse(error)
+  }
+
+  const firstErrorCode = payload && typeof payload === 'object' && !Array.isArray(payload)
+    ? (payload as { error?: { code?: unknown } }).error?.code
+    : undefined
+  if (response.status === 428 && firstErrorCode === 'REDIRECT_ELIGIBILITY_REQUIRED') {
+    let redirectEligible: boolean
+    try {
+      const eligibilityResponse = await callW03Content({
+        request,
+        pathname: '/internal/content/username-redirect-eligibility/' + encodeURIComponent(principal.userId),
+        method: 'GET',
+      })
+      if (!eligibilityResponse.ok) return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility service unavailable')
+      const envelope: unknown = await eligibilityResponse.json().catch(() => null)
+      const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
+        ? (envelope as { data?: unknown }).data
+        : null
+      if (!data || typeof data !== 'object' || Array.isArray(data) ||
+          typeof (data as { eligible?: unknown }).eligible !== 'boolean') {
+        return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility response invalid')
+      }
+      redirectEligible = (data as { eligible: boolean }).eligible
+    } catch {
+      return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility service unavailable')
+    }
+
+    try {
+      response = await callW02('/internal/auth/username/change', {
+        request,
+        method: 'POST',
+        body: { username: record.username, redirectEligible },
+        headers: {
+          ...w02Headers,
+          'Idempotency-Key': idempotencyKey,
+          'If-Match': ifMatch,
+        },
+      })
+      payload = await readJson(response)
+    } catch (error) {
+      return authErrorResponse(error)
+    }
   }
   if (!response.ok) return forwardW02Response(response, payload)
 
