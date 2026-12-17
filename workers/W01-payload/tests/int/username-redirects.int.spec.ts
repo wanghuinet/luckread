@@ -206,10 +206,9 @@ describe('username redirect resolver authority', () => {
     expect(Users.hooks?.afterChange).toBeUndefined()
     const updateAccess = Users.access?.update
     const deleteAccess = Users.access?.delete
-    expect(typeof updateAccess).toBe('function')
-    expect(typeof deleteAccess).toBe('function')
-    expect(await Promise.resolve((updateAccess as (args: unknown) => unknown)({}))).toBe(false)
-    expect(await Promise.resolve((deleteAccess as (args: unknown) => unknown)({}))).toBe(false)
+    if (typeof updateAccess !== 'function' || typeof deleteAccess !== 'function') throw new Error('Users projection must disable writes')
+    expect(await Promise.resolve(updateAccess({} as never))).toBe(false)
+    expect(await Promise.resolve(deleteAccess({} as never))).toBe(false)
     const username = Users.fields?.find(field => 'name' in field && field.name === 'username')
     expect(username && 'admin' in username ? username.admin : null).toMatchObject({ readOnly: true })
   })
