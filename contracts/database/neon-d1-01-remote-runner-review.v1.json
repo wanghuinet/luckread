@@ -251,7 +251,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/username-change.ts",
-        "gitBlobSha1": "bdf0e782427628c607d6a84b08628f9bf1e08630"
+        "gitBlobSha1": "5c2c8f7099624a75cc0eb3fc8f0c857e51993e01"
       },
       {
         "path": "workers/W02-identity/src/auth/username-redirects.test.ts",
