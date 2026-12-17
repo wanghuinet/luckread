@@ -26,6 +26,8 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(route).toContain('REGISTRATION_FINGERPRINT_KEY_K1')
     expect(route).toContain('createRegistrationPayloadFingerprints')
     expect(route).toContain('matchesRegistrationPayloadHash')
+    expect(route).toContain('AUTH001_FINGERPRINT_KEY_UNAVAILABLE')
+    expect(route).toContain('AUTH001_FINGERPRINT_COMPUTATION_FAILED')
     expect(route).not.toContain('sha256Hex(JSON.stringify(canonicalize(normalized)))')
     expect(fingerprint).toContain('hmac-sha256:k1:')
   })
