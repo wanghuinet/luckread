@@ -8,11 +8,12 @@
  */
 import { Pool } from 'pg'
 
-import { buildLuckReadAuth, type BetterAuthEnv } from './better-auth.js'
+import { buildLuckReadAuth } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 
 const schemaEnvironment = {
   CLOUDFLARE_ENV: 'production',
-} satisfies BetterAuthEnv
+} satisfies IdentityProviderEnv
 
 const postgresPool = new Pool({
   host: process.env.W02_SCHEMA_PGHOST ?? '127.0.0.1',
