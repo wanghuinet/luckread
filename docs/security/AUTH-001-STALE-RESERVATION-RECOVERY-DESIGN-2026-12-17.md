@@ -38,7 +38,11 @@ Payload Local API 的 profile create 与 envelope lease 是两个独立事务。
 
 旧请求可能在新恢复者 claim 前已通过检查，之后仍尝试创建 Payload profile。因此不能用“先查后建 + 失败时按 identityId 查找并删除”作为清理策略。清理只能针对本次请求确切创建的 Payload document ID，并且必须重新验证当前 fencing generation/token。遇到唯一约束竞争时，只能重新读取并核验赢家的 profile，不能删除赢家记录。
 
-## 6. 实施与验收顺序
+## 6. 初始 reservation COMMIT ACK 丢失
+
+初始 reservation 的 INSERT 也必须处理 COMMIT ACK 不确定：丢弃原连接，通过新的 pooled connection 精确核验 reservation ID、Idempotency-Key、payload hash、response digest、consent_record_id、fencing generation 和 fencing token。全部匹配且状态仍为 `IN_PROGRESS` 才能把租约交给后续 W02 prepare；读取失败或任一字段不匹配时保持未知状态，不得启动 W02、替换 reservation 或做补偿。
+
+## 7. 实施与验收顺序
 
 1. 增加 W01 D1-01 forward-only migration 与数据库侧 fencing guard；不修改历史 0001 migration。
 2. 实现 W02 recovery-only identity proof 与路由测试。
@@ -48,7 +52,7 @@ Payload Local API 的 profile create 与 envelope lease 是两个独立事务。
 6. 刷新 D1-01 migration manifest / review blob pins，跑完整 CI。
 7. 生产 Neon DDL、密钥或 Worker 部署必须另行授权；本合同不授予这些权限。
 
-## 7. 发布顺序与可用性窗口
+## 8. 发布顺序与可用性窗口
 
 生产发布必须采用受控顺序，不能把 Worker 与 Schema 当成可任意先后部署的独立变更：
 
@@ -60,6 +64,6 @@ Payload Local API 的 profile create 与 envelope lease 是两个独立事务。
 
 这意味着 Schema 应用到 W01 新版本部署之间存在短暂注册不可用窗口；这是避免旧 Worker 在新 fencing 模型下继续写入的 fail-closed 选择。本 PR 不执行该生产发布，也不授予远程 DDL 或部署权限。
 
-## 8. 明确不做
+## 9. 明确不做
 
 不修改 Better Auth Core 或 Payload CMS Core；不新增 Worker、Queue、KV、Redis；不让 W01 读写 W02 身份表；不自动删除 pending identity；不因 TTL 删除 IN_PROGRESS envelope；不把本阶段标记为 Stage 1 CLOSED，直到代码、测试和发布证据全部通过。
