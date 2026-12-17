@@ -123,7 +123,7 @@
       },
       {
         "path": "scripts/w02-username-change-migration-static-audit.mjs",
-        "gitBlobSha1": "564efaaec26d151a28321d3d50916ef4f77eefc7"
+        "gitBlobSha1": "9110c324376cab6b6730ff691cc17a1ff7c2408a"
       },
       {
         "path": "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs",
@@ -211,7 +211,7 @@
       },
       {
         "path": "workers/W02-identity/scripts/neon/verify-username-change-state-postgres-schema.mjs",
-        "gitBlobSha1": "c49065fc557099ba0a338b34161d7433cd756710"
+        "gitBlobSha1": "bb1c9ecbaf83d33c815bc4e1f40923d1578e0589"
       },
       {
         "path": "workers/W02-identity/scripts/neon/w02-username-change-postgres-runtime-rehearsal.ts",
