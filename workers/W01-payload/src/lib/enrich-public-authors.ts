@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
+import { callW02 } from '../auth/w02-session-client.js'
 
 type JsonRecord = Record<string, unknown>
 
@@ -28,18 +29,6 @@ const normalizedId = (value: unknown): string | null => {
 const stringValue = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null
 
-const authorProjection = (value: unknown): PublicAuthorProjection | null => {
-  const row = asRecord(value)
-  if (!row) return null
-  const id = normalizedId(row.id)
-  if (!id) return null
-  return {
-    id,
-    username: stringValue(row.username) ?? '',
-    displayName: stringValue(row.displayName),
-    avatar: stringValue(row.avatar),
-  }
-}
 
 const looksHydrated = (value: unknown): boolean => {
   const author = asRecord(value)
@@ -57,41 +46,87 @@ async function loadPublicAuthors(ids: string[]): Promise<Map<string, PublicAutho
   const byLookupId = new Map<string, PublicAuthorProjection>()
   if (!uniqueIds.length) return byLookupId
 
-  const payload = await getPayload({ config })
-  // Each ID appears in both the id and identityId IN clauses. Keep each query
-  // bounded to 50 IDs so it does not exceed D1's bind-parameter budget.
-  for (let offset = 0; offset < uniqueIds.length; offset += MAX_AUTHOR_IDS_PER_QUERY) {
-    const batch = uniqueIds.slice(offset, offset + MAX_AUTHOR_IDS_PER_QUERY)
-    const result = await payload.find({
-      collection: 'users',
-      where: {
-        or: [
-          { id: { in: batch } },
-          { identityId: { in: batch } },
-        ],
-      },
-      depth: 0,
-      limit: batch.length,
-      overrideAccess: true,
-      select: {
-        id: true,
-        identityId: true,
-        username: true,
-        displayName: true,
-        avatar: true,
-      } as any,
-    })
-
-    for (const doc of result.docs) {
-      const record = doc as unknown as JsonRecord
-      const author = authorProjection(record)
-      if (!author) continue
-      byLookupId.set(author.id, author)
-      const identityId = normalizedId(record.identityId)
-      if (identityId) byLookupId.set(identityId, author)
+  // Numeric IDs are legacy Payload relationship IDs. Read only the immutable
+  // identityId mapping from that content projection; all public profile fields
+  // are fetched from W02 / Better Auth below.
+  const legacyIds = uniqueIds.filter((id) => /^[0-9]+$/.test(id))
+  const legacyIdentityById = new Map<string, string>()
+  if (legacyIds.length) {
+    const payload = await getPayload({ config })
+    for (let offset = 0; offset < legacyIds.length; offset += MAX_AUTHOR_IDS_PER_QUERY) {
+      const batch = legacyIds.slice(offset, offset + MAX_AUTHOR_IDS_PER_QUERY)
+      const result = await payload.find({
+        collection: 'users',
+        where: { id: { in: batch } },
+        depth: 0,
+        limit: batch.length,
+        overrideAccess: true,
+        select: { id: true, identityId: true } as any,
+      })
+      for (const doc of result.docs) {
+        const record = asRecord(doc)
+        const payloadId = normalizedId(record?.id)
+        const identityId = normalizedId(record?.identityId)
+        if (payloadId && identityId) legacyIdentityById.set(payloadId, identityId)
+      }
     }
   }
 
+  const identityIds = Array.from(new Set([
+    ...uniqueIds.filter((id) => !/^[0-9]+$/.test(id)),
+    ...legacyIdentityById.values(),
+  ]))
+  const profilesByIdentityId = new Map<string, PublicAuthorProjection>()
+  for (let offset = 0; offset < identityIds.length; offset += 100) {
+    const batch = identityIds.slice(offset, offset + 100)
+    const path = '/internal/identity/profiles/resolve'
+    const response = await callW02(path, {
+      request: new Request('https://luckread-w02.internal' + path, {
+        method: 'POST',
+        headers: {
+          'X-LuckRead-Caller': 'W01',
+          'X-LuckRead-Transport-Version': '1.0',
+        },
+      }),
+      method: 'POST',
+      body: { userIds: batch },
+      timeoutMs: 5_000,
+      headers: {
+        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Transport-Version': '1.0',
+      },
+    })
+    let envelope: unknown = null
+    try { envelope = await response.json() } catch {}
+    const data = envelope && typeof envelope === 'object'
+      ? (envelope as { data?: unknown }).data
+      : null
+    if (!response.ok || !Array.isArray(data)) throw new Error('W02_PUBLIC_AUTHOR_LOOKUP_UNAVAILABLE')
+
+    for (const item of data) {
+      const profile = asRecord(item)
+      const id = normalizedId(profile?.id)
+      const username = stringValue(profile?.username)
+      if (!id || !username) continue
+      profilesByIdentityId.set(id, {
+        id,
+        username,
+        displayName: stringValue(profile?.displayName),
+        avatar: stringValue(profile?.avatar),
+      })
+    }
+  }
+
+  for (const id of uniqueIds) {
+    if (/^[0-9]+$/.test(id)) {
+      const identityId = legacyIdentityById.get(id)
+      const profile = identityId ? profilesByIdentityId.get(identityId) : null
+      if (profile) byLookupId.set(id, { ...profile, id })
+      continue
+    }
+    const profile = profilesByIdentityId.get(id)
+    if (profile) byLookupId.set(id, profile)
+  }
   return byLookupId
 }
 
