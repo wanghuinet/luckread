@@ -137,8 +137,8 @@ if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targe
     w02Package.devDependencies?.pg !== betterAuthVersionContract.postgresDriver) {
   fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 31) {
-  fail('D1-01 must contain exactly 31 ordered migration entries including W07 Group Workspace and ArticleOffer IP authority inventory')
+if (manifest.entries.length !== 32) {
+  fail('D1-01 must contain exactly 32 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
 }
 const historicalAppliedPrefix = [
   [100, 'D1-01-W01-PAYLOAD-BASELINE-20261107'],
@@ -187,6 +187,7 @@ for (let i = 0; i < historicalAppliedPrefix.length; i++) {
 const requiredEntries = [
   [100, 'W01', 'D1-01-W01-PAYLOAD-BASELINE-20261107', 'PAYLOAD_NATIVE'],
   [760, 'W01', 'D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001', 'POSTGRESQL_SQL'],
+  [780, 'W01', 'D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002', 'POSTGRESQL_SQL'],
   [770, 'W07', 'D1-01-W07-RENEWAL-CYCLE-APPLICATIONS-0015', 'POSTGRESQL_SQL'],
   [200, 'W02', 'D1-01-W02-BETTER-AUTH-CORE-1.7.8', 'GENERATED_POSTGRESQL_SQL'],
   [500, 'W07', 'D1-01-W07-MEMBERSHIP-SCHEMA-0001', 'POSTGRESQL_SQL'],
