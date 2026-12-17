@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -11,6 +11,42 @@ const contract = readJson(resolve(repositoryRoot, 'contracts/dependencies/better
 const manifest = readJson(resolve(workerRoot, 'package.json'))
 const requireFromW02 = createRequire(pathToFileURL(resolve(workerRoot, 'package.json')))
 const readInstalled = (name) => readJson(resolve(workerRoot, 'node_modules', ...name.split('/'), 'package.json'))
+
+const providerPackageImportAllowlist = new Set([
+  'src/auth/better-auth.ts',
+  'src/auth/provider/better-auth-otp.ts',
+])
+const providerImplementationImportAllowlist = new Set([
+  'src/auth/identity-provider.ts',
+  'src/auth/identity-provider.test.ts',
+  'src/auth/better-auth.ts',
+  'src/auth/neon-postgres-schema.config.ts',
+  'src/auth/neon-postgres-runtime-test.config.ts',
+  'scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts',
+])
+const sourceFiles = []
+function collectSourceFiles(directory) {
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === 'artifacts') continue
+    const absolute = resolve(directory, entry.name)
+    if (entry.isDirectory()) collectSourceFiles(absolute)
+    else if (/\\.(?:ts|tsx|js|mjs|cjs)$/.test(entry.name)) sourceFiles.push(absolute)
+  }
+}
+collectSourceFiles(resolve(workerRoot, 'src'))
+collectSourceFiles(resolve(workerRoot, 'scripts'))
+for (const absolute of sourceFiles) {
+  const relative = absolute.slice(workerRoot.length + 1).replaceAll('\\\\', '/')
+  const source = readFileSync(absolute, 'utf8')
+  const providerImports = /(?:from\\s*|import\\s*\\()\\s*['"](?:better-auth(?:\\/[^'"]*)?|@better-auth\\/[^'"]+)['"]/g
+  if (providerImports.test(source) && !providerPackageImportAllowlist.has(relative)) {
+    throw new Error('Better Auth package import escaped the provider adapter: ' + relative)
+  }
+  const importsProviderImplementation = /from\\s*['"][^'"]*\\/better-auth\\.js['"]/.test(source)
+  if (importsProviderImplementation && !providerImplementationImportAllowlist.has(relative)) {
+    throw new Error('Better Auth implementation import escaped approved adapter/config/test boundary: ' + relative)
+  }
+}
 
 assert.equal(manifest.dependencies?.[contract.runtimePackage], contract.targetVersion,
   'W02 runtime manifest must match the approved Better Auth target')
