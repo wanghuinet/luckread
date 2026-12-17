@@ -154,8 +154,10 @@ Implemented on the contract PR branch:
 - W02/W01 public profile and social ID tests were added/updated.
 
 Still not completed:
-- W01 self-profile GET/PATCH still reads and writes the Payload projection. The next account-profile slice must move editable display name, avatar, bio, locale and timezone into W02 with optimistic concurrency and field-level validation.
-- W01 username PATCH still performs a Payload projection update; Payload Users hooks still create username redirect history after W03 eligibility checks. This must be migrated through a durable W02-owned username-history/event design without losing redirect expiry, W03 public-content eligibility, route suffix/query preservation, or rollback guarantees.
+- **Self-profile read/write has now been submitted to W02.** W02 resolves the caller from the Better Auth session, reads/writes only that user's Better Auth row, and performs a database-versioned ETag compare-and-set. W01 retains rate limiting, the stable `/api/v1/users/me` DTO and cache invalidation, but no longer reads or writes Payload Users for this route.
+- Profile-editable fields are restricted to display name, bio, avatar, locale and timezone. Username remains excluded and must use the dedicated W02 username-change operation. The W02 SQL uses existing Better Auth columns (`name`, `image`, `bio`, `locale`, `timezone`, `updated_at`); no schema migration is required by this slice.
+- W01 username PATCH still performs a Payload profile projection update after the authoritative W02 change; Payload Users hooks still create username redirect history after W03 eligibility checks. This must be migrated through a durable W02-owned username-history/event design without losing 30-day reservation/cooldown semantics, redirect expiry, W03 public-content eligibility, route suffix/query preservation, and rollback/retry guarantees.
 - Numeric legacy Payload IDs and the `by-identity-id` compatibility endpoint remain until URL/reference reconciliation proves they can be retired.
+- W02 profile mutation and W01 route tests were added/updated. CI and runtime acceptance remain pending; this is code submitted, not production-verified.
 - No migration, production deployment, or data deletion was performed.
 - CI must pass before this implementation is VERIFIED.
