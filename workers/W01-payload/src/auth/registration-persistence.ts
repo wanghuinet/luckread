@@ -20,6 +20,7 @@ export type RegistrationEnvelope = Readonly<{
   leaseExpiresAt: string | null
   fencingGeneration: number
   consentRecordId: string | null
+  createdAt: string
 }>
 
 export type RegistrationReservation = Readonly<{
