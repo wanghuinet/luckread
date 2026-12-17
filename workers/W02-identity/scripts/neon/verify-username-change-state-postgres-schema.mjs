@@ -77,7 +77,9 @@ try {
   ]) {
     assert(stateMap.get(name)?.data_type === 'text', name + ' must use TEXT')
   }
-  assert(stateMap.get('redirect_eligible')?.data_type === 'boolean' && stateMap.get('redirect_eligible')?.is_nullable === 'NO' && stateMap.get('redirect_eligible')?.column_default?.includes('false'),\n    'redirect_eligible must be BOOLEAN NOT NULL DEFAULT FALSE')\n  assert(stateMap.get('username_version')?.data_type === 'integer' &&
+  assert(stateMap.get('redirect_eligible')?.data_type === 'boolean' && stateMap.get('redirect_eligible')?.is_nullable === 'NO' && stateMap.get('redirect_eligible')?.column_default?.includes('false'),
+    'redirect_eligible must be BOOLEAN NOT NULL DEFAULT FALSE')
+  assert(stateMap.get('username_version')?.data_type === 'integer' &&
     stateMap.get('username_version')?.is_nullable === 'NO',
   'username_version must use INTEGER NOT NULL')
   for (const name of ['last_changed_at', 'idempotency_expires_at']) {
