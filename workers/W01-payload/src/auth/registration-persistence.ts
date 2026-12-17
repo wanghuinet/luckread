@@ -151,7 +151,11 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
            state,
            committed_response AS "committedResponse",
            fencing_generation AS "fencingGeneration",
-           lease_expires_at AS "leaseExpiresAt",
+           to_char(lease_expires_at AT TIME ZONE 'UTC',
+             'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "leaseExpiresAt",
+           consent_record_id AS "consentRecordId",
+           to_char(created_at AT TIME ZONE 'UTC',
+             'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAt",
            to_char(expires_at AT TIME ZONE 'UTC',
              'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "expiresAt"
          FROM auth_registration_envelopes
@@ -160,7 +164,8 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
          LIMIT 1`,
         [idempotencyKey, REGISTRATION_SCOPE, REGISTRATION_ENDPOINT],
       )
-      return result.rows[0] ?? null
+      const row = result.rows[0]
+      return row ? { ...row, fencingGeneration: Number(row.fencingGeneration) } : null
     },
 
     async reserveEnvelope(input) {
@@ -168,8 +173,9 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
       const lease: RegistrationLease = {
         generation: 1,
         token: crypto.randomUUID(),
-        expiresAt: new Date(Date.now() + 90_000).toISOString(),
+        expiresAt: '',
       }
+      let leaseExpiresAt = ''
       try {
         await inTransaction(client, async () => {
           if (input.existing?.state === 'IN_PROGRESS') {
@@ -193,8 +199,10 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
               consent_record_id, fencing_generation, fencing_token, lease_expires_at,
               updated_at, created_at
             ) VALUES ($1, $2, $2, $3, $4, $5, 'IN_PROGRESS', $6, NULL,
-              $7::timestamptz, $8, $9, $10::uuid, $11::timestamptz,
-              $12::timestamptz, $12::timestamptz)`,
+              $7::timestamptz, $8, $9, $10::uuid,
+              clock_timestamp() + interval '90 seconds', $11::timestamptz, $11::timestamptz)
+             RETURNING to_char(lease_expires_at AT TIME ZONE 'UTC',
+               'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "leaseExpiresAt"`,
             [
               input.reservationId,
               input.idempotencyKey,
@@ -206,15 +214,16 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
               input.consentRecordId,
               lease.generation,
               lease.token,
-              lease.expiresAt,
               input.now,
             ],
           )
           if (inserted.rowCount !== 1) {
             throw new Error('AUTH001_IDEMPOTENCY_RESERVATION_INCOMPLETE')
           }
+          leaseExpiresAt = inserted.rows[0]?.leaseExpiresAt ?? ''
+          if (!leaseExpiresAt) throw new Error('AUTH001_LEASE_EXPIRY_UNAVAILABLE')
         })
-        return lease
+        return { ...lease, expiresAt: leaseExpiresAt }
       } finally {
         client.release()
       }
@@ -310,7 +319,8 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
                 purpose, state, policy_version, legal_basis, retention_class,
                 retention_until, source_authority
               ) VALUES ($1, $2, $3, $4, 'User', 'ACCOUNT_REGISTRATION', 'GRANTED',
-                $5, 'CONSENT', 'LEGAL_AUDIT', $6::timestamptz, $7)`,
+                $5, 'CONSENT', 'LEGAL_AUDIT', $6::timestamptz, $7)
+              ON CONFLICT (id) DO NOTHING`,
               [
                 input.consentRecordId,
                 input.userId,
@@ -321,6 +331,31 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
                 input.sourceAuthority,
               ],
             )
+            const consent = await client.query<{
+              actor_subject_id: string
+              owner_subject_id: string
+              resource_id: string
+              policy_version: string
+              retention_until: string
+              source_authority: string
+            } & Record<string, unknown>>(
+              `SELECT actor_subject_id, owner_subject_id, resource_id, policy_version,
+                 to_char(retention_until AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS retention_until,
+                 source_authority
+               FROM consents WHERE id = $1 FOR UPDATE`,
+              [input.consentRecordId],
+            )
+            const consentRow = consent.rows[0]
+            if (
+              !consentRow ||
+              consentRow.actor_subject_id !== input.userId ||
+              consentRow.owner_subject_id !== input.userId ||
+              consentRow.resource_id !== input.userId ||
+              consentRow.policy_version !== input.policyVersion ||
+              consentRow.retention_until !== new Date(input.retentionUntil).toISOString().replace('T', ' ').replace('Z', '') &&
+                Date.parse(consentRow.retention_until) !== Date.parse(input.retentionUntil) ||
+              consentRow.source_authority !== input.sourceAuthority
+            ) throw new Error('AUTH001_CONSENT_RECONCILIATION_CONFLICT')
             const updated = await client.query(
               `UPDATE auth_registration_envelopes
                SET state = 'COMPLETED', committed_response = $1,
