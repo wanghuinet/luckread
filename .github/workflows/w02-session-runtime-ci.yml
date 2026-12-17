@@ -21,8 +21,8 @@ on:
       - 'workers/W02-identity/migrations/0008_auth_007_mfa_publication_journal.sql'
       - 'workers/W02-identity/migrations/0009_auth_007_mfa_operation_receipts.sql'
       - 'workers/W02-identity/migrations/0010_auth_username_change_history.sql'
-      - 'workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql'
-      - 'workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql'
+      - 'workers/W02-identity/migrations/0013_auth_username_redirect_eligibility.sql'
+      - 'workers/W02-identity/src/neon-postgres-migrations/0013_auth_username_redirect_eligibility.sql'
       - 'workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs'
       - 'docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md'
       - 'workers/W02-identity/migrations/0012_auth_010_session_revocation_journal.sql'
@@ -76,8 +76,8 @@ on:
       - 'workers/W02-identity/migrations/0008_auth_007_mfa_publication_journal.sql'
       - 'workers/W02-identity/migrations/0009_auth_007_mfa_operation_receipts.sql'
       - 'workers/W02-identity/migrations/0010_auth_username_change_history.sql'
-      - 'workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql'
-      - 'workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql'
+      - 'workers/W02-identity/migrations/0013_auth_username_redirect_eligibility.sql'
+      - 'workers/W02-identity/src/neon-postgres-migrations/0013_auth_username_redirect_eligibility.sql'
       - 'workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs'
       - 'docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md'
       - 'workers/W02-identity/migrations/0012_auth_010_session_revocation_journal.sql'
@@ -180,7 +180,7 @@ jobs:
         working-directory: workers/W02-identity
         run: npm run neon:username-redirect:generate
       - name: Verify generated username redirect migration is committed
-        run: git diff --exit-code -- workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql
+        run: git diff --exit-code -- workers/W02-identity/src/neon-postgres-migrations/0013_auth_username_redirect_eligibility.sql
       - name: Audit W02 username history migration with local SQLite only
         run: node scripts/w02-username-change-migration-static-audit.mjs
       - name: Run W02 identity, profile, mention, principal, Resend and session tests
