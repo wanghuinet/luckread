@@ -25,7 +25,8 @@ describe('W02-authoritative username change API', () => {
     expect(route).toContain('callW03Content({')
     expect(route).toContain('/internal/content/username-redirect-eligibility/')
     expect(route).toContain('body: { username: record.username, redirectEligible }')
-    expect(route.indexOf('callW03Content({')).toBeLessThan(route.indexOf("callW02('/internal/auth/username/change'"))
+    expect(route).toContain('body: { username: record.username }')
+    expect(route.indexOf('callW03Content({')).toBeLessThan(route.indexOf('body: { username: record.username, redirectEligible }'))
   })
 
   it('never reads or writes Payload Users during username changes', () => {
