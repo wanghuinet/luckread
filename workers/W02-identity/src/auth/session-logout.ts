@@ -1,4 +1,5 @@
-import { createLuckReadAuth, type BetterAuthEnv } from './better-auth.js'
+import { createIdentityProvider } from './identity-provider.js'
+import type { IdentityProvider, IdentityProviderEnv } from './identity-provider-contract.js'
 import type { SessionLogoutStore } from './session-logout-store.js'
 import {
   enforceSessionLogoutRateLimits,
@@ -12,7 +13,7 @@ type SessionIdentity = {
 
 export type SessionLogoutHandlerDependencies = {
   store: SessionLogoutStore
-  auth?: ReturnType<typeof createLuckReadAuth>
+  auth?: IdentityProvider
   getSession?: (headers: Headers) => Promise<SessionIdentity>
 }
 
@@ -20,15 +21,14 @@ const json = (body: unknown, status = 200): Response =>
   Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 
 async function clearBetterAuthSessionCookies(
-  auth: ReturnType<typeof createLuckReadAuth>,
+  auth: IdentityProvider,
   request: Request,
 ): Promise<Response> {
   // The authoritative session row is already revoked and audited. Remove only
   // that credential from the cleanup request. Keeping session-data cookies
   // lets Better Auth expire any chunked session cache through its own utility.
   const headers = new Headers(request.headers)
-  const authContext = await auth.$context
-  const sessionTokenCookieName = authContext.authCookies.sessionToken.name
+  const sessionTokenCookieName = await auth.getSessionTokenCookieName()
   const cookieHeader = headers.get('cookie')
   if (cookieHeader) {
     const retainedCookies = cookieHeader.split(';').filter((segment) => {
@@ -56,7 +56,7 @@ async function clearBetterAuthSessionCookies(
     method: 'POST',
     headers,
   })
-  const response = await auth.handler(cleanupRequest)
+  const response = await auth.handleRequest(cleanupRequest)
   const responseHeaders = new Headers(response.headers)
   responseHeaders.set('cache-control', 'no-store')
   return new Response(response.body, {
@@ -72,15 +72,14 @@ async function clearBetterAuthSessionCookies(
  * role/account-state gate is accepted for this self-termination operation.
  */
 export async function handleCurrentUserSessionLogout(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   request: Request,
   dependencies: SessionLogoutHandlerDependencies,
 ): Promise<Response> {
-  let auth: ReturnType<typeof createLuckReadAuth>
+  let auth: IdentityProvider
   let current: { user?: { id?: unknown }; session?: { id?: unknown } } | null
   try {
-    auth = dependencies.auth ?? createLuckReadAuth(env)
-    const authContext = await auth.$context
+    auth = dependencies.auth ?? createIdentityProvider(env)
 
     // Mirror Better Auth's default CSRF rule: unsafe requests carrying cookies
     // must present an explicit trusted Origin/Referer before any authoritative session mutation.
