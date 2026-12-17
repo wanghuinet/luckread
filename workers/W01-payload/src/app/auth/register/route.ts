@@ -59,6 +59,18 @@ const errorResponse = (status: number, code: string, message: string, headers: R
     headers,
   )
 
+const canonicalize = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(canonicalize)
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, nested]) => [key, canonicalize(nested)]),
+    )
+  }
+  return value
+}
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 
@@ -196,7 +208,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   }
   let env: CloudflareEnv
   try {
-    ;({ env } = await getCloudflareContext({ async: true }))
+    const cloudflareContext = await getCloudflareContext({ async: true })
+    env = cloudflareContext.env as CloudflareEnv
   } catch {
     return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Registration service unavailable')
   }
@@ -221,7 +234,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   const payloadHash = payloadFingerprints.current
   const responseDigest = await crypto.subtle.digest(
     'SHA-256',
-    new TextEncoder().encode(JSON.stringify({
+    new TextEncoder().encode(JSON.stringify(canonicalize({
       schema: 'AUTH-001.response-digest.v1',
       operationId: 'authRegister',
       endpoint: '/auth/register',
@@ -229,7 +242,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       payloadHash,
       status: 201,
       accountState: ACCOUNT_STATE,
-    })),
+    }))),
   ).then((digest) => Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(''))
   let persistence: ReturnType<typeof getW01RegistrationPersistenceStore>
   try {
