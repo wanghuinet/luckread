@@ -109,7 +109,8 @@ try {
     expiredHandleCanBeRegistered: 'PASS',
     identityProjectionTriggerSync: 'PASS',
     registrationAndUpdateReservationGuards: 'PASS',
-    expiredAliasIsNotReservedAndVersionIsPreserved: 'PASS',\n    redirectEligibilityStoredInW02State: 'PASS',
+    expiredAliasIsNotReservedAndVersionIsPreserved: 'PASS',
+    redirectEligibilityStoredInW02State: 'PASS',
     additiveOnly: 'PASS',
     productionD1Access: false,
     result: 'PASS'
