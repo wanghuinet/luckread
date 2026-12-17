@@ -297,31 +297,6 @@
       }
     },
     {
-      "order": 310,
-      "ownerWorker": "W02",
-      "migrationId": "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY",
-      "kind": "POSTGRESQL_SQL",
-      "artifactState": "COMMITTED",
-      "artifactPaths": [
-        "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql"
-      ],
-      "sourcePaths": [
-        "workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql",
-        "workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs",
-        "workers/W02-identity/package.json",
-        "docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md"
-      ],
-      "dependsOn": [
-        "D1-01-W02-0010_AUTH_007_MFA_OPERATION_RECEIPTS"
-      ],
-      "execution": {
-        "executor": "POSTGRESQL_SQL_EXECUTOR",
-        "packageDirectory": "workers/W02-identity",
-        "generatorFamily": "neon-username-redirect-generator",
-        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
-      }
-    },
-    {
       "order": 500,
       "ownerWorker": "W07",
       "migrationId": "D1-01-W07-MEMBERSHIP-SCHEMA-0001",
@@ -359,6 +334,31 @@
       "execution": {
         "executor": "POSTGRESQL_SQL_EXECUTOR",
         "transactionPolicy": "RUNNER_MUST_STRIP_EXACT_OUTER_BEGIN_COMMIT_AND_OWN_TRANSACTION"
+      }
+    },
+    {
+      "order": 610,
+      "ownerWorker": "W02",
+      "migrationId": "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql"
+      ],
+      "sourcePaths": [
+        "workers/W02-identity/migrations/0011_auth_username_redirect_eligibility.sql",
+        "workers/W02-identity/scripts/neon/generate-username-redirect-eligibility-postgres-migration.mjs",
+        "workers/W02-identity/package.json",
+        "docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md"
+      ],
+      "dependsOn": [
+        "D1-01-W02-0010_AUTH_007_MFA_OPERATION_RECEIPTS"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W02-identity",
+        "generatorFamily": "neon-username-redirect-generator",
+        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
       }
     },
     {
