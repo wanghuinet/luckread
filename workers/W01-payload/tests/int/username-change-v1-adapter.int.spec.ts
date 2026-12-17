@@ -20,12 +20,20 @@ describe('W02-authoritative username change API', () => {
     expect(route).toContain('principal.userId')
   })
 
-  it('updates only the W01 Payload projection after W02 commits and invalidates old/new profile keys', () => {
+  it('asks W03 for public-content eligibility before the W02 identity mutation', () => {
     const route = read('src/app/(payload)/api/users/me/username/route.ts')
-    expect(route).toContain("where: { identityId: { equals: principal.userId } }")
-    expect(route).toContain("collection: 'users'")
-    expect(route).toContain("data: { username: changedUsername }")
+    expect(route).toContain('callW03Content({')
+    expect(route).toContain('/internal/content/username-redirect-eligibility/')
+    expect(route).toContain('body: { username: record.username, redirectEligible }')
+    expect(route.indexOf('callW03Content({')).toBeLessThan(route.indexOf("callW02('/internal/auth/username/change'"))
+  })
+
+  it('never reads or writes Payload Users during username changes', () => {
+    const route = read('src/app/(payload)/api/users/me/username/route.ts')
+    expect(route).not.toContain("from 'payload'")
+    expect(route).not.toContain("collection: 'users'")
+    expect(route).not.toContain('PROFILE_PROJECTION_PENDING')
     expect(route).toContain('invalidatePublicUserProfileByUsername')
-    expect(route).toContain('PROFILE_PROJECTION_PENDING')
+    expect(route).toContain('previousUsername')
   })
 })
