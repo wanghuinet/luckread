@@ -110,14 +110,14 @@ export async function PATCH(request: Request): Promise<Response> {
     if (response.ok) {
       // The canonical identity ID is the public profile cache key. Username is
       // immutable within this operation and is handled by the dedicated W02 route.
-      const profileId = forwarded.headers.get('x-luckread-profile-id')
-      if (profileId) await invalidatePublicUserProfile(request, profileId)
-      else {
-        const responseCopy = forwarded.clone()
-        try {
-          const value = await responseCopy.json() as { identityId?: unknown }
-          if (typeof value.identityId === 'string') await invalidatePublicUserProfile(request, value.identityId)
-        } catch {}
+      const responseCopy = forwarded.clone()
+      try {
+        const value = await responseCopy.json() as { identityId?: unknown }
+        if (typeof value.identityId === 'string') {
+          await invalidatePublicUserProfile(request, value.identityId)
+        }
+      } catch {
+        // The W02 mutation is committed; cache invalidation is best-effort.
       }
     }
     return forwarded
