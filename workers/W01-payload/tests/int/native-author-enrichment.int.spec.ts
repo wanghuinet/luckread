@@ -67,6 +67,33 @@ describe('batched public author enrichment', () => {
     expect(body.requestId).toBe('req-content-list')
   })
 
+  it('replaces hydrated Payload profile fields with the W02 allowlist', async () => {
+    const response = Response.json({
+      data: {
+        items: [{
+          id: 'content-stale',
+          creatorId: 'identity-1',
+          creator: {
+            id: 'identity-1', username: 'oldname', displayName: 'Stale Name',
+            avatar: '/old.png', email: 'private@example.com',
+          },
+        }],
+      },
+      requestId: 'req-stale',
+    })
+
+    const enriched = await enrichContentListAuthors(response)
+    const body = await enriched.json() as {
+      data: { items: Array<{ creator?: Record<string, unknown> }> }
+    }
+
+    expect(body.data.items[0].creator).toEqual({
+      id: 'identity-1', username: 'reader1', displayName: 'Reader One', avatar: '/media/avatar-1',
+    })
+    expect(JSON.stringify(body)).not.toContain('private@example.com')
+    expect(body.data.items[0].creator?.username).not.toBe('oldname')
+  })
+
   it('hydrates comment authors through W02 canonical public profiles', async () => {
     const response = Response.json({
       data: {
@@ -120,7 +147,7 @@ describe('batched public author enrichment', () => {
   it('keeps the original successful response when W02 profile lookup fails', async () => {
     callW02.mockRejectedValue(new Error('W02 unavailable'))
     const response = Response.json({
-      data: { items: [{ id: 'content-1', creatorId: 'identity-1' }] },
+      data: { items: [{ id: 'content-1', creatorId: 'identity-1', creator: { id: 'identity-1', username: 'stale', displayName: 'Stale', avatar: '/stale.png' } }] },
       requestId: 'req-fallback',
     })
 
@@ -128,7 +155,7 @@ describe('batched public author enrichment', () => {
 
     expect(enriched.status).toBe(200)
     expect(await enriched.json()).toEqual({
-      data: { items: [{ id: 'content-1', creatorId: 'identity-1' }] },
+      data: { items: [{ id: 'content-1', creatorId: 'identity-1', creator: { id: 'identity-1' } }] },
       requestId: 'req-fallback',
     })
   })
