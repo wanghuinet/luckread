@@ -830,8 +830,10 @@ if (domain && !supported.includes(domain)) {
   process.exit(2)
 }
 
-await checkUpstreamImmutabilityContract()
-await checkGlobalJurisdictionCatalog()
+if (runAll || domain === 'common') {
+  await checkUpstreamImmutabilityContract()
+  await checkGlobalJurisdictionCatalog()
+}
 
 const common = runAll || domain === 'common' ? await checkCommon() : null
 const { enumValues } = runAll || domain === 'enums' ? await checkEnums() : { enumValues: {} }
