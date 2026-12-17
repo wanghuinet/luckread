@@ -14,10 +14,7 @@ import { activateEmailVerifiedAccountPostgres } from '../neon/email-verification
 import { ensureBaseUserRolePostgres } from '../neon/role-assignment-postgres.js'
 import { createPostgresMfaFactorStateStore } from '../neon/mfa-factor-state-postgres.js'
 
-import {
-  buildLuckReadAuth,
-
-} from './better-auth.js'
+import { buildLuckReadAuth } from './better-auth.js'
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
 
 const connectionString = process.env.W02_RUNTIME_DATABASE_URL
