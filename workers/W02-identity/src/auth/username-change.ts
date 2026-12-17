@@ -121,7 +121,7 @@ function cooldownEndsAt(lastChangedAt: string | null, now: Date = new Date()): s
   return cooldownEnd > now.getTime() ? new Date(cooldownEnd).toISOString() : null
 }
 
-function stateDto(context: Pick<UsernameContext, 'username' | 'accountState' | 'usernameVersion' | 'lastChangedAt'>, now: Date = new Date()) {
+function stateDto(context: Pick<UsernameContext, 'username' | 'accountState' | 'usernameVersion' | 'lastChangedAt' | 'replayKeyHash' | 'replayUsername' | 'replayFingerprint' | 'replayChangedAt' | 'replayExpiresAt'>, now: Date = new Date()) {
   return {
     username: context.username,
     usernameVersion: context.usernameVersion,
