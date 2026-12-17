@@ -522,14 +522,10 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     }))
   }
 
-  // The Payload profile is a projection of the W02 identity. Any failure
-  // after this insert removes only the W01 projection; W02 keeps a pending
-  // identity that a credential-proven retry can safely reuse.
-  // Payload profile projection is deliberately never compensated after creation.
-  // It is keyed by unique identityId and is reusable by a later fenced recovery
-  // owner. Payload Local API and the Neon lease are separate transactions, so a
-  // stale Worker cannot safely prove authority to delete even its own projection.
-  const rollbackPayloadProfile = async (): Promise<void> => {}
+  // Payload profile projection is immutable after creation. Payload Local API
+  // and the Neon envelope lease are separate transactions, so no failure path
+  // may delete or mutate the projection as compensation. A later fenced owner
+  // re-reads the unique identityId and reuses only an exact email/username match.
 
   try {
     if (!reservationLease) throw new RegistrationLeaseLostError()
@@ -540,7 +536,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
     const existingIdentityProfile = await payload.find({
       collection: 'users',
       where: { identityId: { equals: userId } },
-      limit: 1,
+      limit: 2,
       depth: 0,
       overrideAccess: true,
       req: request,
@@ -558,7 +554,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         throw new Error('AUTH001_PROFILE_PROJECTION_CONFLICT')
       }
       // Reuse the exact existing projection after a prior interrupted attempt.
-      // profileProjectionId remains null, so failure cleanup cannot delete it.
     } else {
       // Import the generated collection type directly so Next's isolated route
       // type-checker includes Payload's module augmentation for auth fields.
@@ -588,15 +583,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       })
     }
   } catch (error) {
-    try {
-      await rollbackPayloadProfile()
-    } catch (projectionRollbackError) {
-      console.error(JSON.stringify({
-        event: 'auth.register.profile_projection_rollback_failure',
-        diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
-        errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
-      }))
-    }
+    // Preserve any profile projection already created; it is reconciled by
+    // the next fenced owner rather than deleted as a cross-transaction rollback.
     await releaseReservation()
     const safeDatabaseCause = (value: unknown): Record<string, string> | null => {
       if (!value || typeof value !== 'object') return null
@@ -712,16 +700,7 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         diagnosticCode: 'AUTH001_COMMIT_CONFLICT',
         failureCategory,
       }))
-        try {
-        await rollbackPayloadProfile()
-        } catch (projectionRollbackError) {
-        console.error(JSON.stringify({
-          event: 'auth.register.profile_projection_rollback_failure',
-          diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
-          errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
-        }))
-      }
-      await releaseReservation()
+        await releaseReservation()
       return errorResponse(
         /auth_registration_envelopes|active_key/i.test(message)
           ? 409
@@ -738,15 +717,8 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
       )
     }
 
-    try {
-      await rollbackPayloadProfile()
-    } catch (projectionRollbackError) {
-      console.error(JSON.stringify({
-        event: 'auth.register.profile_projection_rollback_failure',
-        diagnosticCode: 'AUTH001_PROFILE_PROJECTION_ROLLBACK_FAILURE',
-        errorName: projectionRollbackError instanceof Error ? projectionRollbackError.name : typeof projectionRollbackError,
-      }))
-    }
+    // Keep the immutable Payload projection for exact recovery by the next
+    // fenced owner; no registration error path deletes it.
     await releaseReservation()
 
     console.error(
