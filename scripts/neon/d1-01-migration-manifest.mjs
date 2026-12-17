@@ -137,8 +137,8 @@ if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targe
     w02Package.devDependencies?.pg !== betterAuthVersionContract.postgresDriver) {
   fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 32) {
-  fail('D1-01 must contain exactly 32 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
+if (manifest.entries.length !== 33) {
+  fail('D1-01 must contain exactly 33 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
 }
 const historicalAppliedPrefix = [
   [100, 'D1-01-W01-PAYLOAD-BASELINE-20261107'],
