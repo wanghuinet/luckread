@@ -70,7 +70,9 @@ try {
     new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), 'NewName', 1
   )
 
-  assert.equal(db.prepare('SELECT redirect_eligible FROM auth_username_change_state WHERE user_id = ?').get('u1').redirect_eligible, 1)\n\n  const insertUser = db.prepare('INSERT INTO "user" (id, username, account_state, updated_at, created_at) VALUES (?, ?, ?, ?, ?)')
+  assert.equal(db.prepare('SELECT redirect_eligible FROM auth_username_change_state WHERE user_id = ?').get('u1').redirect_eligible, 1)
+
+  const insertUser = db.prepare('INSERT INTO "user" (id, username, account_state, updated_at, created_at) VALUES (?, ?, ?, ?, ?)')
   db.prepare('INSERT INTO "user" (id, username, account_state, updated_at, created_at) VALUES (?, ?, ?, ?, ?)')
     .run('u4', 'AvailableName', 'ACTIVE', new Date().toISOString(), new Date().toISOString())
   assert.throws(
