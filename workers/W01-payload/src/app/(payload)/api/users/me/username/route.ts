@@ -131,7 +131,7 @@ export async function PATCH(request: Request): Promise<Response> {
         method: 'GET',
       })
       if (!eligibilityResponse.ok) return errorResponse(503, 'SERVICE_UNAVAILABLE', 'Username eligibility service unavailable')
-      const envelope: unknown = await eligibilityResponse.json().catch(() => null)
+      const envelope: unknown = await eligibilityResponse.json().catch((): null => null)
       const data = envelope && typeof envelope === 'object' && !Array.isArray(envelope)
         ? (envelope as { data?: unknown }).data
         : null
