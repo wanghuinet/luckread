@@ -188,8 +188,8 @@ try {
     await client.query(
       'INSERT INTO auth_username_change_state (' +
         'user_id, username_version, last_changed_at, previous_username, previous_username_normalized, ' +
-        'previous_username_expires_at, idempotency_key_hash, request_fingerprint, idempotency_expires_at, changed_username, redirect_eligible' +
-      ') VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8, $9, TRUE)',
+        'previous_username_expires_at, idempotency_key_hash, request_fingerprint, idempotency_expires_at, changed_username' +
+      ') VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8, $9)',
       [
         userA, new Date('2026-11-02T00:01:00.000Z'), 'OldName', 'oldname', futureExpiry,
         'a'.repeat(64), 'b'.repeat(64), new Date('2026-11-03T00:01:00.000Z'), 'NewName',
@@ -220,7 +220,13 @@ try {
       [userC, 'username schema probe C', userC + '@example.invalid', 'oldname', createdAt],
     )
 
-    const redirectState = await client.query('SELECT redirect_eligible FROM auth_username_change_state WHERE user_id = $1', [userA])\n    assert(redirectState.rows[0]?.redirect_eligible === true, 'redirect eligibility must be persisted in the canonical W02 state row')\n\n    // The primary key is the compact current-state row, not an append-only alias ledger.
+    const legacyRedirectState = await client.query('SELECT redirect_eligible FROM auth_username_change_state WHERE user_id = $1', [userA])
+    assert(legacyRedirectState.rows[0]?.redirect_eligible === false, 'legacy rows must default to no redirect')
+    await client.query('UPDATE auth_username_change_state SET redirect_eligible = TRUE WHERE user_id = $1', [userA])
+    const redirectState = await client.query('SELECT redirect_eligible FROM auth_username_change_state WHERE user_id = $1', [userA])
+    assert(redirectState.rows[0]?.redirect_eligible === true, 'redirect eligibility must be persisted in the canonical W02 state row')
+
+    // The primary key is the compact current-state row, not an append-only alias ledger.
     const stateRows = await client.query(
       'SELECT COUNT(*)::int AS count FROM auth_username_change_state WHERE user_id = $1',
       [userA],
@@ -275,7 +281,7 @@ try {
       syntheticUsernameLifecycleTransactionRolledBack: true,
       userIdentityAndStateTablesRemainEmpty: true,
     },
-    verifiedCheckCount: 15,
+    verifiedCheckCount: 16,
     tableRows: { user: 0, auth_identities: 0, auth_username_change_state: 0 },
     productionDatabaseTouched: false,
     userRowsOrUsernameAliasesImported: false,
