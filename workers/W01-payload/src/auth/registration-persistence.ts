@@ -372,7 +372,7 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
       }
     },
 
-    async completeRegistration(input)
+    async completeRegistration(input) {
       const client = await pool.connect()
       let discardClient = false
       try {
