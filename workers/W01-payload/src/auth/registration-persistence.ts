@@ -191,7 +191,7 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
             const deleted = await client.query(
               `DELETE FROM auth_registration_envelopes
                WHERE id = $1 AND active_key = $2 AND state <> 'IN_PROGRESS' AND expires_at <= clock_timestamp()`,
-              [input.existing.id, input.idempotencyKey, input.now],
+              [input.existing.id, input.idempotencyKey],
             )
             if (deleted.rowCount !== 1) {
               throw new Error('AUTH001_IDEMPOTENCY_RESERVATION_INCOMPLETE')
