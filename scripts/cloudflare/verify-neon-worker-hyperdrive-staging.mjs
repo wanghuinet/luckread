@@ -49,7 +49,8 @@ export const STAGED_WORKERS = Object.freeze([
     script: 'luckread-w07',
     configPath: 'workers/W07-subscription-commerce/wrangler.neon.jsonc',
     binding: 'HYPERDRIVE_FINANCE_DB',
-    hyperdriveId: '6c44637938024802baf939471db8edb1',
+    hyperdriveId: '2e6766188a90450ebd963fda6544a9e7',
+    lifecycleState: 'DEPLOYED_REBIND_REQUIRED',
     additionalBindings: [{ binding: 'HYPERDRIVE_MEMBERSHIP_DB', hyperdriveId: 'f30f4ca1127042208ae7108722c1f531' }],
     d1Bindings: [],
   },
@@ -143,7 +144,7 @@ export async function inspectNeonWorkerHyperdriveStaging(rootDir = REPO_ROOT) {
 
   return {
     schemaVersion: 1,
-    status: 'SOURCE_CONFIG_STAGED_ONLY',
+    status: 'MIXED_STAGED_AND_DEPLOYED_REPAIR_REQUIRED',
     stagedWorkerCount: workers.length,
     workers,
     analyticsRuntime: {
@@ -156,8 +157,9 @@ export async function inspectNeonWorkerHyperdriveStaging(rootDir = REPO_ROOT) {
     },
     expectedD1BindingSetsVerified: true,
     runtimeDriversEnabled: false,
-    productionDeployPerformed: false,
-    productionCutoverPerformed: false,
+    productionDeployPerformed: true,
+    productionCutoverPerformed: true,
+    productionRepairRequired: true,
     businessDataImported: false,
   }
 }
