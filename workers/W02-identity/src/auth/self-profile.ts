@@ -48,7 +48,7 @@ function mapProfile(row: ProfileRow): SelfIdentityProfile {
   }
 }
 
-export function selfProfileEtag(profile: SelfIdentityProfile): string {
+export async function selfProfileEtag(profile: SelfIdentityProfile): Promise<string> {
   const snapshot = {
     username: profile.username,
     displayName: profile.displayName,
@@ -58,7 +58,9 @@ export function selfProfileEtag(profile: SelfIdentityProfile): string {
     timezone: profile.timezone,
   }
   // Keep byte-for-byte parity with W01's established profile ETag contract.
-  return 'W/"' + '__HASH__' + '"'
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(snapshot)))
+  const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+  return 'W/"' + hex + '"'
 }
 
 export async function readSelfIdentityProfile(database: SelfProfileQuery, userId: string) {
@@ -82,7 +84,7 @@ export async function updateSelfIdentityProfile(
   }
   const current = await readSelfIdentityProfile(database, userId)
   if (!current) return null
-  if (selfProfileEtag(current) !== expectedEtag) throw new Error('PROFILE_PRECONDITION_FAILED')
+  if (await selfProfileEtag(current) !== expectedEtag) throw new Error('PROFILE_PRECONDITION_FAILED')
 
   const next = {
     displayName: 'displayName' in input ? nullableText(input.displayName, 80, 'displayName') : current.displayName,
