@@ -14,6 +14,7 @@ export type PublicAuthorProjection = {
 
 const MAX_AUTHOR_IDS_PER_PAGE = 200
 const MAX_AUTHOR_IDS_PER_QUERY = 50
+const isCanonicalIdentityId = (id: string): boolean => /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)
 
 const asRecord = (value: unknown): JsonRecord | null =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -64,13 +65,13 @@ async function loadPublicAuthors(ids: string[]): Promise<Map<string, PublicAutho
         const record = asRecord(doc)
         const payloadId = normalizedId(record?.id)
         const identityId = normalizedId(record?.identityId)
-        if (payloadId && identityId) legacyIdentityById.set(payloadId, identityId)
+        if (payloadId && identityId && isCanonicalIdentityId(identityId)) legacyIdentityById.set(payloadId, identityId)
       }
     }
   }
 
   const identityIds = Array.from(new Set([
-    ...uniqueIds.filter((id) => !/^[0-9]+$/.test(id)),
+    ...uniqueIds.filter((id) => !/^[0-9]+$/.test(id) && isCanonicalIdentityId(id)),
     ...legacyIdentityById.values(),
   ]))
   const profilesByIdentityId = new Map<string, PublicAuthorProjection>()
