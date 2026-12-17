@@ -23,6 +23,7 @@ const activePrincipal = {
 }
 type TestRow = {
   username: string | null
+  previousUsername: string | null
   accountState: string
   usernameVersion: number
   lastChangedAt: string | null
@@ -34,7 +35,7 @@ type TestRow = {
 }
 
 const defaultRow: TestRow = {
-  username: 'OldHandle', accountState: 'ACTIVE', usernameVersion: 0, lastChangedAt: null,
+  username: 'OldHandle', previousUsername: null, accountState: 'ACTIVE', usernameVersion: 0, lastChangedAt: null,
   replayKeyHash: null, replayUsername: null, replayFingerprint: null, replayChangedAt: null, replayExpiresAt: null,
 }
 
@@ -60,7 +61,7 @@ function changeRequest(input: { username?: string; ifMatch?: string; idempotency
       'Idempotency-Key': input.idempotencyKey ?? 'username-change-key-0001',
       'If-Match': input.ifMatch ?? '"username-v0"', 'content-type': 'application/json',
     },
-    body: JSON.stringify({ username: input.username ?? 'NewHandle' }),
+    body: JSON.stringify({ username: input.username ?? 'NewHandle', redirectEligible: false }),
   })
 }
 
@@ -177,6 +178,7 @@ describe('W02 username change authority', () => {
     expect(await response.json()).toMatchObject({
       data: {
         username: 'NewHandle',
+        previousUsername: 'OldHandle',
         changedAt: '2026-11-02T12:00:00.000Z',
         previousUsernameReservedUntil: '2026-12-02T12:00:00.000Z',
       },
@@ -204,10 +206,11 @@ describe('W02 username change authority', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('etag')).toBe('"username-v1"')
     expect(store.applyChange).toHaveBeenCalledTimes(1)
+    expect(store.applyChange).toHaveBeenCalledWith(expect.objectContaining({ redirectEligible: false }))
     expect(limiter.limit).toHaveBeenCalled()
     expect(await response.json()).toMatchObject({
       data: {
-        username: 'NewHandle', usernameVersion: 1,
+        username: 'NewHandle', previousUsername: 'OldHandle', usernameVersion: 1,
         changedAt: '2026-11-02T12:00:00.000Z',
         previousUsernameReservedUntil: '2026-12-02T12:00:00.000Z',
       },
