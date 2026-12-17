@@ -357,6 +357,15 @@ jobs:
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file src/neon-postgres-migrations/0010_auth_007_mfa_operation_receipts.sql
 
+      - name: Apply generated W02 username redirect eligibility PostgreSQL migration
+        working-directory: workers/W02-identity
+        env:
+          PGPASSWORD: schema_generator_local_only
+        run: |
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --file src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql
+
       - name: Rehearse Better Auth PostgreSQL registration, credentials, and session lifecycle
         working-directory: workers/W02-identity
         env:
