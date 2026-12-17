@@ -36,6 +36,16 @@ describe('W02 self profile authority', () => {
     expect(query.mock.calls[1][1]).toContain('ACTIVE')
   })
 
+  it('binds the ETag to the persisted row version to prevent change-and-revert replay', async () => {
+    const base = {
+      id: row.id, username: row.username, email: row.email, displayName: row.name,
+      bio: row.bio, avatar: row.image, locale: row.locale, timezone: row.timezone,
+    }
+    const first = await selfProfileEtag({ ...base, updatedAt: '2026-12-17T00:00:00.000Z' })
+    const later = await selfProfileEtag({ ...base, updatedAt: '2026-12-17T00:00:01.000Z' })
+    expect(later).not.toBe(first)
+  })
+
   it('rejects stale ETags without issuing an UPDATE', async () => {
     const query = vi.fn().mockResolvedValue({ rows: [row] })
     await expect(updateSelfIdentityProfile({ query }, 'user-1', { bio: 'stale' }, '"stale"'))
