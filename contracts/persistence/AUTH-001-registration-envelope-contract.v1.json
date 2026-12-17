@@ -161,6 +161,7 @@
     "canonicalization": "Recursively sort object keys and JSON-encode the normalized registration payload; preserve array order and scalar values.",
     "newWrites": "Only the versioned keyed HMAC format is written.",
     "legacyReadCompatibility": "An existing unprefixed 64-character lowercase SHA-256 value may be compared using the legacy digest only while that record remains within its original 24-hour expiry. Legacy hashes are never written again.",
-    "keyHandling": "The secret is never stored in Neon, returned to clients, logged, or committed to source control. Rotation uses a new key ID with temporary dual-read and new-key-only writes."
+    "keyHandling": "The secret is never stored in Neon, returned to clients, logged, or committed to source control. Rotation uses a new key ID with temporary dual-read and new-key-only writes.",
+    "domainSeparation": "HMAC input is UTF-8 `luckread:AUTH-001:REGISTRATION:PAYLOAD:k1\\0` followed by canonical JSON; the legacy SHA-256 compatibility digest is computed over canonical JSON only."
   }
 }
