@@ -484,7 +484,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   }
 
   let payload: Awaited<ReturnType<typeof getPayload>> | null = null
-  let profileProjectionId: string | number | null = null
 
   let identityPreparation: Awaited<ReturnType<typeof prepareRegistrationIdentity>>
   try {
@@ -526,22 +525,11 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
   // The Payload profile is a projection of the W02 identity. Any failure
   // after this insert removes only the W01 projection; W02 keeps a pending
   // identity that a credential-proven retry can safely reuse.
-  const rollbackPayloadProfile = async (): Promise<void> => {
-    const payloadClient = payload ?? await getPayload({ config })
-    // Roll back only the exact document created by this request. Never
-    // discover a profile by identityId and delete a competing projection.
-    const targetId = profileProjectionId
-    if (targetId !== null) {
-      await payloadClient.delete({
-        collection: 'users',
-        id: targetId,
-        overrideAccess: true,
-        disableTransaction: true,
-        req: request,
-      })
-      profileProjectionId = null
-    }
-  }
+  // Payload profile projection is deliberately never compensated after creation.
+  // It is keyed by unique identityId and is reusable by a later fenced recovery
+  // owner. Payload Local API and the Neon lease are separate transactions, so a
+  // stale Worker cannot safely prove authority to delete even its own projection.
+  const rollbackPayloadProfile = async (): Promise<void> => {}
 
   try {
     if (!reservationLease) throw new RegistrationLeaseLostError()
@@ -598,7 +586,6 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
         disableTransaction: true,
         req: request,
       })
-      profileProjectionId = createdProfile.id
     }
   } catch (error) {
     try {
