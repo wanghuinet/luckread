@@ -10,6 +10,7 @@ vi.mock('./identity-provider.js', () => ({
     getSession: mocks.getSession,
     handleRequest: mocks.handler,
     getSessionTokenCookieName: async () => 'better-auth.session_token',
+    isTrustedOrigin: async (origin: string) => origin === 'https://luckread.com' || origin === 'https://luckread-w02.internal',
   }),
 }))
 
