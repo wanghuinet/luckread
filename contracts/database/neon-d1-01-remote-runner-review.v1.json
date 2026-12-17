@@ -198,6 +198,10 @@
         "gitBlobSha1": "86ee54bdc2969a8789a3d101ff5921d643d3a0e4"
       },
       {
+        "path": "workers/W01-payload/tests/int/users-collection.int.spec.ts",
+        "gitBlobSha1": "2dad9b3881eb8f7a2d75241f4120301328e993a2"
+      },
+      {
         "path": "workers/W02-identity/migrations/0013_auth_username_redirect_eligibility.sql",
         "gitBlobSha1": "3b71c03a221c2d73e64cfa5434bc001be8e154ff"
       },
@@ -255,7 +259,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/username-change.ts",
-        "gitBlobSha1": "5c2c8f7099624a75cc0eb3fc8f0c857e51993e01"
+        "gitBlobSha1": "a316159468656f6dd45b11c4e1ed22e6b181b117"
       },
       {
         "path": "workers/W02-identity/src/auth/username-redirects.test.ts",
