@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/persistence/AUTH-001-registration-envelope.v1.json",
   "title": "AUTH-001 Registration Envelope",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "CONTRACTED_PARTIAL",
   "sourceOfTruth": "docs/change-control/CC-MAPPING-0-AUTH-001-REGISTRATION-TRANSPORT-AND-ATOMICITY-2026-09-27.md",
   "canonicalIdempotencySource": "docs/305-CONCURRENCY-ETAG-CONDITIONAL-REQUEST-AND-IDEMPOTENCY-CONTRACT-v1.0.md",
@@ -48,8 +48,9 @@
     },
     "payload_hash": {
       "type": "string",
-      "encoding": "SHA-256 of normalized JSON payload",
-      "source": "docs/305-CONCURRENCY-ETAG-CONDITIONAL-REQUEST-AND-IDEMPOTENCY-CONTRACT-v1.0.md"
+      "encoding": "New writes: HMAC-SHA-256 over the canonical normalized registration JSON, encoded as hmac-sha256:k1:<lowercase hex>; legacy unprefixed SHA-256 values are read-only compatible until their existing 24-hour expiry.",
+      "source": "docs/305-CONCURRENCY-ETAG-CONDITIONAL-REQUEST-AND-IDEMPOTENCY-CONTRACT-v1.0.md",
+      "description": "Keyed registration payload fingerprint. The password is part of the canonical input but the stored value is a keyed HMAC, preventing offline candidate verification from a database-only disclosure."
     },
     "state": {
       "type": "string",
@@ -126,7 +127,10 @@
     "HTTP 201 is a deterministic operation-level response status from the canonical authRegister contract and does not require a second persisted status field",
     "the registration envelope records consent_record_id for the committed ENT-CONSENT record",
     "a COMPLETED replay does not create another consent record and reuses the first committed consent_record_id",
-    "response_digest is a pre-commit replay commitment; committed_response remains the authoritative lossless replay body"
+    "response_digest is a pre-commit replay commitment; committed_response remains the authoritative lossless replay body",
+    "new AUTH-001 payload_hash values use HMAC-SHA-256 with W01 secret REGISTRATION_FINGERPRINT_KEY_K1 and the hmac-sha256:k1: prefix; the secret is not persisted or logged",
+    "legacy unprefixed 64-character SHA-256 payload_hash values are accepted only for replay/conflict comparison until their original 24-hour expiry; no new legacy SHA-256 values are written",
+    "missing, malformed, or undersized registration fingerprint secret fails closed before any identity or persistence side effect"
   ],
   "blockedBindings": {},
   "nonAuthorizations": [
@@ -147,5 +151,17 @@
     "ownerBinding": "ENT-USER.id",
     "retentionClass": "LEGAL_AUDIT",
     "retentionUntilRule": "SERVER_CALCULATED_FROM_APPLICABLE_RETENTION_POLICY"
+  },
+  "fingerprint": {
+    "algorithm": "HMAC-SHA-256",
+    "keyId": "k1",
+    "storageEncoding": "hmac-sha256:k1:<64 lowercase hexadecimal characters>",
+    "keySource": "W01 Cloudflare Worker secret REGISTRATION_FINGERPRINT_KEY_K1",
+    "minimumSecretEntropy": "32 random bytes; operational generation uses 64 hexadecimal characters",
+    "canonicalization": "Recursively sort object keys and JSON-encode the normalized registration payload; preserve array order and scalar values.",
+    "newWrites": "Only the versioned keyed HMAC format is written.",
+    "legacyReadCompatibility": "An existing unprefixed 64-character lowercase SHA-256 value may be compared using the legacy digest only while that record remains within its original 24-hour expiry. Legacy hashes are never written again.",
+    "keyHandling": "The secret is never stored in Neon, returned to clients, logged, or committed to source control. Rotation uses a new key ID with temporary dual-read and new-key-only writes.",
+    "domainSeparation": "HMAC input is UTF-8 `luckread:AUTH-001:REGISTRATION:PAYLOAD:k1\\0` followed by canonical JSON; the legacy SHA-256 compatibility digest is computed over canonical JSON only."
   }
 }

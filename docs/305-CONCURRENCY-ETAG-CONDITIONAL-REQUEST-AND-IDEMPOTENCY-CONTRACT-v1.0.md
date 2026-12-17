@@ -127,7 +127,7 @@ IdempotencyRecord {
   idempotency_key,       // 客户端 Key 或自然 Key
   scope,                 // user_id / org_id / service
   endpoint,              // 或 command 名
-  payload_hash,          // 规范化请求体的 SHA-256
+  payload_hash,          // 规范化请求体的摘要；敏感凭据端点必须按专属合同使用带密钥 HMAC
   state,                 // IN_PROGRESS | COMPLETED | FAILED
   response_digest,       // COMPLETED 时保存；由具体操作合同定义其 replay commitment 语义
 
@@ -149,7 +149,10 @@ IdempotencyRecord {
 **规则：**
 
 - 幂等记录**必须**与业务写入在**同一事务**内落库（D1-01/D1-03 `ops_`）。
-- `payload_hash` 必须对**规范化**后的 JSON（排序键、去空白）计算。
+- `payload_hash` 必须对**规范化**后的 JSON（排序键、去空白）计算；具体摘要算法由端点专属合同定义。
+- 不包含认证凭据的普通请求可使用 SHA-256；包含密码、认证凭据或其他可离线猜测的低熵秘密的请求，**禁止持久化未加密的 SHA-256 摘要**，必须使用带独立密钥的 HMAC-SHA-256 或经安全评审的等效方案。
+- 带密钥摘要必须使用版本化存储格式；密钥不得写入数据库、日志、客户端响应或源码。密钥缺失时必须失败关闭，不得降级为未加密摘要。
+- 已存在的旧格式摘要只能按端点专属合同限定的兼容窗口读取；不得继续创建新的未加密摘要。
 - 响应体 `digest` 的具体生成语义由操作合同定义；AUTH-001 使用预提交 replay commitment，实际重放 body 由 `committed_response` 权威保存。
 - 幂等记录过期由 W08 清理，默认保留 24h。
 
