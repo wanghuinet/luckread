@@ -6,11 +6,11 @@ const mocks = vi.hoisted(() => ({
   limiter: { limit: vi.fn() },
 }))
 vi.mock('./principal.js', () => ({ resolveBetterAuthPrincipal: mocks.resolvePrincipal }))
-vi.mock('./better-auth.js', () => ({
-  createLuckReadAuth: vi.fn(() => ({ handler: mocks.handler })),
+vi.mock('./identity-provider.js', () => ({
+  createIdentityProvider: vi.fn(() => ({ handleRequest: mocks.handler })),
 }))
 
-import type { BetterAuthEnv } from './better-auth.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import type { MfaEnrollmentStartStore } from './mfa-enrollment-start-store.js'
 import type { MfaEnrollmentStartHandlerDependencies } from './mfa-enrollment-start.js'
 import { handleMfaEnrollmentStartRequest } from './mfa-enrollment-start.js'
@@ -58,8 +58,8 @@ function makeMemoryStore() {
 }
 
 const makeAuth = (): NonNullable<MfaEnrollmentStartHandlerDependencies['auth']> =>
-  ({ handler: mocks.handler }) as unknown as NonNullable<MfaEnrollmentStartHandlerDependencies['auth']>
-const makeEnv = (): BetterAuthEnv => ({
+  ({ handleRequest: mocks.handler }) as unknown as NonNullable<MfaEnrollmentStartHandlerDependencies['auth']>
+const makeEnv = (): IdentityProviderEnv => ({
   AUTH_SESSION_WRITE_LIMITER: mocks.limiter,
 } as unknown as BetterAuthEnv)
 
