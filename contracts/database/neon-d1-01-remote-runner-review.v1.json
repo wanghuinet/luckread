@@ -35,7 +35,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
-        "gitBlobSha1": "90d9a703ff68172ae30dffcf3540def3b568aaaf"
+        "gitBlobSha1": "d388c3c8a33febd187ffdf6869d7168861d626fe"
       },
       {
         "path": ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml",
