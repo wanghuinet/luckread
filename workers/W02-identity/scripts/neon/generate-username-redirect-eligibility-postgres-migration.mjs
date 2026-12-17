@@ -7,7 +7,7 @@ const workerRoot = resolve(scriptDirectory, '../..')
 const repositoryRoot = resolve(workerRoot, '../..')
 const sourcePath = resolve(workerRoot, 'migrations/0013_auth_username_redirect_eligibility.sql')
 const contractPath = resolve(repositoryRoot, 'docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md')
-const outputPath = resolve(workerRoot, 'src/neon-postgres-migrations/0013_auth_username_redirect_eligibility.sql')
+const outputPath = resolve(workerRoot, 'src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql')
 const source = readFileSync(sourcePath, 'utf8')
 const contract = readFileSync(contractPath, 'utf8')
 
