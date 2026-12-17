@@ -19,7 +19,7 @@ import { handleCurrentUserSessionLogout } from './auth/session-logout.js'
 import { handleUsernameChangeRequest, handleUsernameStateRequest } from './auth/username-change.js'
 import { normalizeMentionHandles, resolveCanonicalMentionTargets } from './auth/mention-identity.js'
 import { resolveUsernameRedirectTarget } from './auth/username-redirects.js'
-import { readPublicIdentityProfile } from './auth/public-profile.js'
+import { normalizePublicProfileUserIds, readPublicIdentityProfile, readPublicIdentityProfileByUsername, readPublicIdentityProfiles } from './auth/public-profile.js'
 import { readSelfIdentityProfile, selfProfileEtag, updateSelfIdentityProfile } from './auth/self-profile.js'
 import { handleMfaStatusRequest } from './auth/mfa-status.js'
 import { handleMfaEnrollmentStartRequest } from './auth/mfa-enrollment-start.js'
@@ -250,6 +250,46 @@ export default {
           : json({ error: { code: 'NOT_FOUND', message: 'user not found' } }, 404)
       } catch {
         return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'profile lookup unavailable' } }, 503)
+      }
+    }
+
+    const publicProfileByUsernameMatch = /^\/internal\/identity\/profiles\/by-username\/([A-Za-z0-9]{6,32})$/.exec(url.pathname)
+    if (publicProfileByUsernameMatch && request.method === 'GET') {
+      if (
+        url.hostname !== 'luckread-w02.internal' ||
+        request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+        request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
+      ) {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
+      }
+      try {
+        const data = await readPublicIdentityProfileByUsername(postgres.pool, publicProfileByUsernameMatch[1])
+        return data
+          ? json({ data })
+          : json({ error: { code: 'NOT_FOUND', message: 'user not found' } }, 404)
+      } catch {
+        return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'profile lookup unavailable' } }, 503)
+      }
+    }
+
+    if (url.pathname === '/internal/identity/profiles/resolve' && request.method === 'POST') {
+      if (
+        url.hostname !== 'luckread-w02.internal' ||
+        request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+        request.headers.get('X-LuckRead-Transport-Version') !== '1.0'
+      ) {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
+      }
+      const body = await readJsonBody<{ userIds?: unknown }>(request)
+      const userIds = normalizePublicProfileUserIds(body?.userIds)
+      if (!userIds) {
+        return json({ error: { code: 'VALIDATION_FAILED', message: 'invalid public profile batch request' } }, 400)
+      }
+      try {
+        const data = await readPublicIdentityProfiles(postgres.pool, userIds)
+        return json({ data })
+      } catch {
+        return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'profile batch lookup unavailable' } }, 503)
       }
     }
 
