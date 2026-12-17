@@ -58,8 +58,8 @@ try {
     INSERT INTO auth_username_change_state (
       user_id, username_version, last_changed_at, previous_username,
       previous_username_normalized, previous_username_expires_at,
-      idempotency_key_hash, request_fingerprint, idempotency_expires_at, changed_username
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      idempotency_key_hash, request_fingerprint, idempotency_expires_at, changed_username, redirect_eligible
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     'u1', 1, '2026-11-02T00:01:00.000Z', 'OldName', 'oldname',
     new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), 'a'.repeat(64), 'b'.repeat(64),
