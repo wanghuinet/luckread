@@ -30,15 +30,12 @@ const stringValue = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null
 
 
-const looksHydrated = (value: unknown): boolean => {
-  const author = asRecord(value)
-  return Boolean(
-    author &&
-    ['username', 'displayName', 'avatar'].every((key) =>
-      Object.prototype.hasOwnProperty.call(author, key),
-    ),
-  )
+const authorIdOnly = (value: unknown): JsonRecord | null => {
+  const record = asRecord(value)
+  const id = normalizedId(record?.id)
+  return id ? { id } : null
 }
+
 
 async function loadPublicAuthors(ids: string[]): Promise<Map<string, PublicAuthorProjection>> {
   const uniqueIds = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)))
@@ -187,63 +184,67 @@ async function enrichListAuthors(
 
   const relevantItems = list.items.filter(options.shouldEnrich)
   if (!relevantItems.length) return response
-
   const ids = relevantItems.flatMap(options.idsForItem)
   if (!ids.length) return response
 
-  try {
-    const authors = await loadPublicAuthors(ids)
-    if (!authors.size) return response
-
-    const items = list.items.map((item) => {
-      if (!options.shouldEnrich(item)) return item
-      const author = options.idsForItem(item)
-        .map((id) => authors.get(id))
-        .find((candidate): candidate is PublicAuthorProjection => Boolean(candidate))
-      if (!author) return item
-
-      if (options.outputField === 'author') {
-        const existing = asRecord(item.author) ?? {}
-        return { ...item, author: { ...author, ...existing,
-          username: stringValue(existing.username) ?? author.username,
-          displayName: stringValue(existing.displayName) ?? author.displayName,
-          avatar: stringValue(existing.avatar) ?? author.avatar,
-        } }
-      }
-
-      const existingCreator = asRecord(item.creator)
-      const existingAuthor = asRecord(item.author)
-      const field = existingCreator ? 'creator' : existingAuthor ? 'author' : 'creator'
-      const existing = existingCreator ?? existingAuthor ?? {}
-      const merged = {
-        ...author,
-        ...existing,
-        username: stringValue(existing.username) ?? author.username,
-        displayName: stringValue(existing.displayName) ?? author.displayName,
-        avatar: stringValue(existing.avatar) ?? author.avatar,
-      }
-      return { ...item, [field]: merged }
-    })
-
+  const buildResponse = (items: JsonRecord[]): Response => {
     const updatedContainer = { ...list.container, items }
     const output = list.nested
       ? { ...list.root, data: updatedContainer }
       : updatedContainer
-
     const headers = new Headers(response.headers)
     headers.delete('content-length')
     headers.delete('content-encoding')
-    // The enriched JSON representation is not byte-for-byte the upstream body.
     headers.delete('etag')
     return new Response(JSON.stringify(output), {
       status: response.status,
       statusText: response.statusText,
       headers,
     })
+  }
+
+  const withoutUntrustedProfiles = (): Response => {
+    const items = list.items.map((item) => {
+      if (!options.shouldEnrich(item)) return item
+      if (options.outputField === 'author') {
+        const idOnly = authorIdOnly(item.author)
+        return idOnly ? { ...item, author: idOnly } : item
+      }
+      const creator = asRecord(item.creator)
+      const author = asRecord(item.author)
+      const existing = creator ?? author
+      const idOnly = authorIdOnly(existing)
+      if (!idOnly) return item
+      return { ...item, [creator ? 'creator' : 'author']: idOnly }
+    })
+    return buildResponse(items)
+  }
+
+  try {
+    const authors = await loadPublicAuthors(ids)
+    const items = list.items.map((item) => {
+      if (!options.shouldEnrich(item)) return item
+      const author = options.idsForItem(item)
+        .map((id) => authors.get(id))
+        .find((candidate): candidate is PublicAuthorProjection => Boolean(candidate))
+      if (!author) {
+        if (options.outputField === 'author') {
+          const idOnly = authorIdOnly(item.author)
+          return idOnly ? { ...item, author: idOnly } : item
+        }
+        const creator = asRecord(item.creator)
+        const existingAuthor = asRecord(item.author)
+        const idOnly = authorIdOnly(creator ?? existingAuthor)
+        if (!idOnly) return item
+        return { ...item, [creator ? 'creator' : 'author']: idOnly }
+      }
+      return { ...item, [options.outputField]: author }
+    })
+    return buildResponse(items)
   } catch {
-    // Author projection is an enhancement; never turn a valid content/comment
-    // page into a failure if the profile projection lookup is temporarily down.
-    return response
+    // Never return stale Payload profile fields when W02 is unavailable.
+    // Preserve the content page and immutable author ID only.
+    return withoutUntrustedProfiles()
   }
 }
 
@@ -252,10 +253,7 @@ export function enrichContentListAuthors(response: Response): Promise<Response> 
   return enrichListAuthors(response, {
     idsForItem: contentAuthorIds,
     outputField: 'creator',
-    shouldEnrich: (item) => {
-      const current = asRecord(item.creator) ?? asRecord(item.author)
-      return !looksHydrated(current) && contentAuthorIds(item).length > 0
-    },
+    shouldEnrich: (item) => contentAuthorIds(item).length > 0,
   })
 }
 
@@ -264,6 +262,6 @@ export function enrichCommentListAuthors(response: Response): Promise<Response> 
   return enrichListAuthors(response, {
     idsForItem: commentAuthorIds,
     outputField: 'author',
-    shouldEnrich: (item) => !looksHydrated(item.author) && commentAuthorIds(item).length > 0,
+    shouldEnrich: (item) => commentAuthorIds(item).length > 0,
   })
 }
