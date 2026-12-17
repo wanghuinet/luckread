@@ -21,6 +21,7 @@ export type RegistrationEnvelope = Readonly<{
   fencingGeneration: number
   consentRecordId: string | null
   createdAt: string
+  retentionExpired: boolean
 }>
 
 export type RegistrationReservation = Readonly<{
@@ -163,7 +164,8 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
            to_char(created_at AT TIME ZONE 'UTC',
              'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "createdAt",
            to_char(expires_at AT TIME ZONE 'UTC',
-             'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "expiresAt"
+             'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "expiresAt",
+           expires_at <= clock_timestamp() AS "retentionExpired"
          FROM auth_registration_envelopes
          WHERE idempotency_key = $1 AND scope = $2 AND endpoint = $3
          ORDER BY created_at DESC
@@ -187,14 +189,15 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
           if (input.existing?.state === 'IN_PROGRESS') {
             throw new Error('AUTH001_ACTIVE_RESERVATION_CANNOT_BE_REPLACED')
           }
-          if (input.existing && Date.parse(input.existing.expiresAt) <= Date.parse(input.now)) {
+          if (input.existing) {
             const deleted = await client.query(
               `DELETE FROM auth_registration_envelopes
-               WHERE id = $1 AND active_key = $2 AND state <> 'IN_PROGRESS' AND expires_at <= clock_timestamp()`,
+               WHERE id = $1 AND active_key = $2 AND state <> 'IN_PROGRESS'
+                 AND expires_at <= clock_timestamp()`,
               [input.existing.id, input.idempotencyKey],
             )
             if (deleted.rowCount !== 1) {
-              throw new Error('AUTH001_IDEMPOTENCY_RESERVATION_INCOMPLETE')
+              throw new Error('AUTH001_IDEMPOTENCY_RESERVATION_NOT_EXPIRED')
             }
           }
           await setFencingContext(client, lease)
