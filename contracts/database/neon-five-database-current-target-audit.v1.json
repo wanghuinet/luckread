@@ -121,9 +121,12 @@
         "update": 29,
         "delete": 29
       },
-      "hyperdriveConfigId": "6c44637938024802baf939471db8edb1",
+      "hyperdriveConfigId": "2e6766188a90450ebd963fda6544a9e7",
       "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
-      "neonHost": "ep-shy-pine-biudhqmc-pooler.c-5.ap-southeast-1.aws.neon.tech"
+      "neonHost": "ep-shy-pine-biudhqmc.c-5.ap-southeast-1.aws.neon.tech",
+      "hyperdriveObservedOn": "2026-12-17",
+      "hyperdriveOriginConnectionLimit": 60,
+      "hyperdriveCachingDisabled": true
     },
     "D1-05": {
       "databaseName": "allluck",
