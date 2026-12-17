@@ -7,7 +7,6 @@ import { dirname } from 'node:path'
 import {
   closeW01RegistrationPostgresRuntimeForTest,
   getW01RegistrationPersistenceStore,
-  RegistrationLeaseLostError,
 } from '../../src/auth/registration-persistence.ts'
 
 const requireFromW01 = createRequire(new URL('../../package.json', import.meta.url))
