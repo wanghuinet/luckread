@@ -95,11 +95,11 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "ef0a5f326b10c4fdb91c5fb015154db64dd683c8"
+        "gitBlobSha1": "edcf39c6b8e5baa3f01f20d2253cba6b9781c447"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-persistence.ts",
-        "gitBlobSha1": "b85586869de551121ec5f37e84fa2eed01139452"
+        "gitBlobSha1": "292a95e5a1dc90c32e3e49f1d146dc9fc28141ce"
       },
       {
         "path": "workers/W01-payload/src/auth/w02-session-client.ts",
@@ -115,11 +115,11 @@
       },
       {
         "path": "workers/W01-payload/src/types/pg.d.ts",
-        "gitBlobSha1": "6f47e0a98cbc16ab0584ed9ebba18fd67f709b92"
+        "gitBlobSha1": "141d18c3be45d8460d903c93e9513847d810c3d2"
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "6b14054b9b5e6902e7f753f5a91bfd7886f7f7e6"
+        "gitBlobSha1": "4080f21c630a1c02fda157e60997b412e4456031"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -224,10 +224,10 @@
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
       "reviewedAt": "2026-12-17",
-      "scope": "Scoped exact-source review of AUTH-001 registration fingerprint hardening. W01 now writes versioned HMAC-SHA-256 fingerprints with domain separation; old unprefixed SHA-256 values are accepted only for comparison while their original 24-hour envelope is unexpired. Missing/undersized W01 secret fails closed before Neon reservation or W02 identity preparation. Canonical response-digest key ordering is preserved. Exact Git blob pins for the W01 route, AUTH-001 integration test, fingerprint helper and helper tests are refreshed. No SQL, migration artifact, DDL, Neon data, D1 runner, or production authorization behavior changed.",
+      "scope": "Scoped source review for AUTH-001 uncertain PostgreSQL COMMIT acknowledgement and expiry-only stale IN_PROGRESS reservation guard. Reviewed exact pinned W01 registration route, persistence adapter, and idempotency regression test. The route now returns retryable 503 for expired IN_PROGRESS envelopes before attempting reserveEnvelope; the contract prohibits deleting/replacing such envelopes based on expiry alone. This does not implement lease-based recovery or live network fault-injection. Follow-up: expired IN_PROGRESS retries now also preserve same-key/different-payload conflict semantics (HTTP 422) before returning the retryable stale-recovery response.",
       "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "Scoped GPT-6 source audit, not formal human GitHub approval or independent third-party review. The W01 secret has not been configured and no Worker deployment or production registration test was performed. This does not authorize remote Neon DDL, production schema mutation, business data import, or production cutover."
+      "limitations": "Scoped source review only, not formal human GitHub approval or independent third-party review. CI validation pending; no remote Neon DDL, production data mutation, secret provisioning, or Worker deployment."
     }
   },
   "verificationEvidence": {

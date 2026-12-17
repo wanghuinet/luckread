@@ -87,16 +87,31 @@ function getPool(binding: object, connectionString: string): Pool {
   return pool
 }
 
+export class RegistrationCommitOutcomeUnknownError extends Error {
+  constructor() {
+    super('AUTH001_COMMIT_OUTCOME_UNKNOWN')
+    this.name = 'RegistrationCommitOutcomeUnknownError'
+  }
+}
+
 async function inTransaction<T>(client: PoolClient, operation: () => Promise<T>): Promise<T> {
   await client.query('BEGIN')
+  let result: T
   try {
-    const result = await operation()
-    await client.query('COMMIT')
-    return result
+    result = await operation()
   } catch (error) {
     try { await client.query('ROLLBACK') } catch {}
     throw error
   }
+
+  // A failed COMMIT acknowledgement is not proof that PostgreSQL rolled back.
+  // Never issue compensating writes until a fresh connection resolves the outcome.
+  try {
+    await client.query('COMMIT')
+  } catch {
+    throw new RegistrationCommitOutcomeUnknownError()
+  }
+  return result
 }
 
 function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPersistenceStore {
@@ -171,40 +186,73 @@ function createPostgresRegistrationPersistenceStore(pool: Pool): RegistrationPer
 
     async completeRegistration(input) {
       const client = await pool.connect()
+      let discardClient = false
       try {
-        return await inTransaction(client, async () => {
-          await client.query(
-            `INSERT INTO consents (
-              id, actor_subject_id, owner_subject_id, resource_id, resource_type,
-              purpose, state, policy_version, legal_basis, retention_class,
-              retention_until, source_authority
-            ) VALUES ($1, $2, $3, $4, 'User', 'ACCOUNT_REGISTRATION', 'GRANTED',
-              $5, 'CONSENT', 'LEGAL_AUDIT', $6::timestamptz, $7)`,
-            [
-              input.consentRecordId,
-              input.userId,
-              input.userId,
-              input.userId,
-              input.policyVersion,
-              input.retentionUntil,
-              input.sourceAuthority,
-            ],
-          )
-          const updated = await client.query(
-            `UPDATE auth_registration_envelopes
-             SET state = 'COMPLETED', committed_response = $1, updated_at = $2::timestamptz
-             WHERE id = $3 AND state = 'IN_PROGRESS'`,
-            [input.committedResponse, input.now, input.reservationId],
-          )
-          if (updated.rowCount !== 1) throw new Error('AUTH001_COMMIT_BATCH_INCOMPLETE')
-          const row = await client.query<{ committed_response: string } & Record<string, unknown>>(
-            'SELECT committed_response FROM auth_registration_envelopes WHERE id = $1 LIMIT 1',
-            [input.reservationId],
-          )
-          return row.rows[0]?.committed_response ?? null
-        })
+        try {
+          return await inTransaction(client, async () => {
+            await client.query(
+              `INSERT INTO consents (
+                id, actor_subject_id, owner_subject_id, resource_id, resource_type,
+                purpose, state, policy_version, legal_basis, retention_class,
+                retention_until, source_authority
+              ) VALUES ($1, $2, $3, $4, 'User', 'ACCOUNT_REGISTRATION', 'GRANTED',
+                $5, 'CONSENT', 'LEGAL_AUDIT', $6::timestamptz, $7)`,
+              [
+                input.consentRecordId,
+                input.userId,
+                input.userId,
+                input.userId,
+                input.policyVersion,
+                input.retentionUntil,
+                input.sourceAuthority,
+              ],
+            )
+            const updated = await client.query(
+              `UPDATE auth_registration_envelopes
+               SET state = 'COMPLETED', committed_response = $1, updated_at = $2::timestamptz
+               WHERE id = $3 AND state = 'IN_PROGRESS'`,
+              [input.committedResponse, input.now, input.reservationId],
+            )
+            if (updated.rowCount !== 1) throw new Error('AUTH001_COMMIT_BATCH_INCOMPLETE')
+            const row = await client.query<{ committed_response: string } & Record<string, unknown>>(
+              'SELECT committed_response FROM auth_registration_envelopes WHERE id = $1 LIMIT 1',
+              [input.reservationId],
+            )
+            return row.rows[0]?.committed_response ?? null
+          })
+        } catch (error) {
+          if (!(error instanceof RegistrationCommitOutcomeUnknownError)) throw error
+          discardClient = true
+
+          // Resolve on a fresh pooled connection. A matching COMPLETED row proves
+          // the transaction committed despite the lost acknowledgement.
+          let outcome: Awaited<ReturnType<typeof pool.query>>
+          try {
+            outcome = await pool.query<{
+              state: string
+              committed_response: string | null
+            } & Record<string, unknown>>(
+              'SELECT state, committed_response FROM auth_registration_envelopes WHERE id = $1 LIMIT 1',
+              [input.reservationId],
+            )
+          } catch {
+            // Failure to resolve is still an unknown commit outcome.
+            throw error
+          }
+          const row = outcome.rows[0] as {
+            state?: string
+            committed_response?: string | null
+          } | undefined
+          if (row?.state === 'COMPLETED' && row.committed_response === input.committedResponse) {
+            return row.committed_response
+          }
+
+          // IN_PROGRESS, missing, conflicting, or unreadable outcomes remain
+          // unknown. The caller must preserve the Payload projection/reservation.
+          throw error
+        }
       } finally {
-        client.release()
+        client.release(discardClient)
       }
     },
   }

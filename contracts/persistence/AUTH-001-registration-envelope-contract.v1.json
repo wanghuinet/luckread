@@ -113,7 +113,6 @@
     "same key + same payload + COMPLETED returns the first registration result without creating another User",
     "same key + same payload + IN_PROGRESS returns IDEMPOTENCY_IN_PROGRESS",
     "same key + different payload returns IDEMPOTENCY_KEY_REUSE_CONFLICT",
-    "expired key is treated as a new request",
     "consent and registration envelope share one W01 Neon transaction; the Payload profile projection is a separate guarded write with compensating cleanup on failure",
     "W02 Neon is the sole authoritative writer for Better Auth Identity, Credential, account state, and sessions; W01 Payload User is a profile projection",
     "the W01 Payload profile, consent record, and registration envelope share one W01 Payload transaction; this is not a distributed transaction with W02",
@@ -130,7 +129,13 @@
     "response_digest is a pre-commit replay commitment; committed_response remains the authoritative lossless replay body",
     "new AUTH-001 payload_hash values use HMAC-SHA-256 with W01 secret REGISTRATION_FINGERPRINT_KEY_K1 and the hmac-sha256:k1: prefix; the secret is not persisted or logged",
     "legacy unprefixed 64-character SHA-256 payload_hash values are accepted only for replay/conflict comparison until their original 24-hour expiry; no new legacy SHA-256 values are written",
-    "missing, malformed, or undersized registration fingerprint secret fails closed before any identity or persistence side effect"
+    "missing, malformed, or undersized registration fingerprint secret fails closed before any identity or persistence side effect",
+    "a PostgreSQL COMMIT acknowledgement failure is an unknown outcome, not proof of rollback; W01 must discard the uncertain connection and reconcile the envelope through a fresh connection",
+    "if the fresh read confirms the exact expected COMPLETED committed_response, return the committed result; otherwise preserve the W01 Payload projection and IN_PROGRESS reservation and fail closed without compensating deletion",
+    "automatic stale-reservation recovery after an unresolved commit outcome is not admitted by this partial contract and must be separately implemented and tested before Stage 1 closeout",
+    "an expired COMPLETED or FAILED envelope may be retired under the existing atomic reservation transaction, but expiry alone never authorizes deletion or replacement of an IN_PROGRESS envelope",
+    "an expired IN_PROGRESS envelope must fail closed and remain intact until an explicitly admitted atomic lease-based recovery process verifies the W02 identity and W01 Payload projection; created_at or expires_at age alone is never proof that registration failed",
+    "while stale-reservation recovery is not implemented, retries against an expired IN_PROGRESS envelope return a retryable service-unavailable response and must reuse the same Idempotency-Key; they must not invoke W02 preparation or create a replacement reservation"
   ],
   "blockedBindings": {},
   "nonAuthorizations": [
