@@ -4,7 +4,7 @@ import { readSelfIdentityProfile, selfProfileEtag, updateSelfIdentityProfile } f
 const row = {
   id: 'user-1', username: 'alice01', email: 'alice@example.test', name: 'Alice',
   bio: 'Hello', image: 'https://cdn.example/avatar.png', locale: 'en-US',
-  timezone: 'America/Los_Angeles', account_state: 'ACTIVE',
+  timezone: 'America/Los_Angeles', account_state: 'ACTIVE', updated_at: '2026-12-17T00:00:00.000Z',
 }
 
 describe('W02 self profile authority', () => {
@@ -13,7 +13,7 @@ describe('W02 self profile authority', () => {
     await expect(readSelfIdentityProfile({ query }, 'user-1')).resolves.toEqual({
       id: 'user-1', username: 'alice01', email: 'alice@example.test', displayName: 'Alice',
       bio: 'Hello', avatar: 'https://cdn.example/avatar.png', locale: 'en-US',
-      timezone: 'America/Los_Angeles',
+      timezone: 'America/Los_Angeles', updatedAt: '2026-12-17T00:00:00.000Z',
     })
     expect(query.mock.calls[0][1]).toEqual(['user-1', 'ACTIVE'])
   })
@@ -24,7 +24,7 @@ describe('W02 self profile authority', () => {
       .mockResolvedValueOnce({ rows: [{ ...row, name: 'Alice New', bio: 'Updated' }] })
     const etag = await selfProfileEtag({
       id: row.id, username: row.username, email: row.email, displayName: row.name,
-      bio: row.bio, avatar: row.image, locale: row.locale, timezone: row.timezone,
+      bio: row.bio, avatar: row.image, locale: row.locale, timezone: row.timezone, updatedAt: row.updated_at,
     })
     const updated = await updateSelfIdentityProfile({ query }, 'user-1', {
       displayName: 'Alice New', bio: 'Updated',
@@ -32,6 +32,7 @@ describe('W02 self profile authority', () => {
     expect(updated?.displayName).toBe('Alice New')
     expect(query).toHaveBeenCalledTimes(2)
     expect(String(query.mock.calls[1][0])).toContain('IS NOT DISTINCT FROM')
+    expect(String(query.mock.calls[1][0])).toContain('updated_at = $13')
     expect(query.mock.calls[1][1]).toContain('ACTIVE')
   })
 
