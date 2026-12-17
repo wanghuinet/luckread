@@ -5,7 +5,10 @@ import config from '@payload-config'
 import priv004DevPolicy from '../../../../../../artifacts/mapping-0/priv004-approved-policy-instance-2026-09-27.json'
 import priv004ProdPolicy from '../../../../../../artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json'
 import { enforceAuthRateLimit, TrafficLimitError, rateLimitResponse } from '../../../auth/traffic-limit.js'
-import { getW01RegistrationPersistenceStore } from '../../../auth/registration-persistence.js'
+import {
+  getW01RegistrationPersistenceStore,
+  RegistrationCommitOutcomeUnknownError,
+} from '../../../auth/registration-persistence.js'
 import { prepareRegistrationIdentity, W02AuthClientError } from '../../../auth/w02-session-client.js'
 import type { User as PayloadUser } from '../../../payload-types'
 import { countPasswordCodePoints } from '../../../auth/password-policy.js'
@@ -529,6 +532,22 @@ const idempotencyKey = request.headers.get('Idempotency-Key')?.trim() ?? ''
 
     return json({ ...responseBody, requestId: `req_${crypto.randomUUID()}` }, 201)
   } catch (error) {
+    if (error instanceof RegistrationCommitOutcomeUnknownError) {
+      console.error(JSON.stringify({
+        event: 'auth.register.commit_outcome_unknown',
+        diagnosticCode: 'AUTH001_COMMIT_OUTCOME_UNKNOWN',
+        cfRay: request.headers.get('cf-ray') ?? null,
+      }))
+      // Do not delete the Payload projection or release the reservation:
+      // Neon may have committed even though its acknowledgement was lost.
+      return errorResponse(
+        503,
+        'SERVICE_UNAVAILABLE',
+        'Registration result is being reconciled. Retry with the same Idempotency-Key.',
+        { 'retry-after': '2' },
+      )
+    }
+
     const message = error instanceof Error ? error.message : String(error)
     if (isUniqueConstraintError(error)) {
       const failureCategory =
