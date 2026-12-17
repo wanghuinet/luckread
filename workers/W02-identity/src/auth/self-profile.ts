@@ -49,9 +49,9 @@ function mapProfile(row: ProfileRow): SelfIdentityProfile {
     username: row.username,
     email: row.email,
     displayName: row.name,
-    bio: nullableText(row.bio, 300, 'bio'),
-    avatar: nullableText(row.image, 2048, 'avatar'),
-    locale: nullableText(row.locale, 35, 'locale'),
+    bio: storedText(row.bio, 300, 'bio'),
+    avatar: storedText(row.image, 2048, 'avatar'),
+    locale: storedText(row.locale, 35, 'locale'),
     timezone: storedText(row.timezone, 64, 'timezone'),
     updatedAt: row.updated_at instanceof Date ? row.updated_at.toISOString() : typeof row.updated_at === 'string' ? new Date(row.updated_at).toISOString() : (() => { throw new Error('PROFILE_ROW_INVALID:updatedAt') })(),
   }
@@ -67,7 +67,7 @@ export async function selfProfileEtag(profile: SelfIdentityProfile): Promise<str
     timezone: profile.timezone,
     updatedAt: profile.updatedAt,
   }
-  // Keep byte-for-byte parity with W01's established profile ETag contract.
+  // Include updated_at so a change-and-revert cannot revive a stale ETag.
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(snapshot)))
   const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
   return 'W/"' + hex + '"'
