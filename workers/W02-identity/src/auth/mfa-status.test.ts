@@ -42,7 +42,7 @@ describe('W02 private MFA status service-binding boundary', () => {
   })
 
   it('requires an ACTIVE Better Auth principal and returns only the public PostgreSQL status projection', async () => {
-    const env = {} as BetterAuthEnv
+    const env = {} as IdentityProviderEnv
     const store: MfaStatusStore = { read: vi.fn().mockResolvedValue(publicStatus) }
     mocks.resolvePrincipal.mockResolvedValue(activePrincipal)
     const request = internalRequest()
@@ -54,7 +54,7 @@ describe('W02 private MFA status service-binding boundary', () => {
   })
 
   it('uses an explicitly injected store and principal resolver', async () => {
-    const env = {} as BetterAuthEnv
+    const env = {} as IdentityProviderEnv
     const store: MfaStatusStore = {
       read: vi.fn().mockResolvedValue({ enabled: false, verified: false, enrolledAt: null }),
     }
@@ -70,7 +70,7 @@ describe('W02 private MFA status service-binding boundary', () => {
   })
 
   it('does not return an invented disabled state when authentication is absent or account is not active', async () => {
-    const env = {} as BetterAuthEnv
+    const env = {} as IdentityProviderEnv
     const store: MfaStatusStore = { read: vi.fn().mockResolvedValue(publicStatus) }
     for (const principal of [null, { userId: 'user-1', accountState: 'SUSPENDED' }]) {
       mocks.resolvePrincipal.mockResolvedValueOnce(principal)
@@ -82,7 +82,7 @@ describe('W02 private MFA status service-binding boundary', () => {
   })
 
   it('fails closed when the Neon store is missing or unavailable', async () => {
-    const env = {} as BetterAuthEnv
+    const env = {} as IdentityProviderEnv
     mocks.resolvePrincipal.mockResolvedValue(activePrincipal)
     const missing = await handleMfaStatusRequest(env, internalRequest())
     expect(missing.status).toBe(503)
