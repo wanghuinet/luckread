@@ -77,7 +77,8 @@
     "transaction": "Within one W01 Neon transaction, insert the original consent_record_id and mark the same envelope COMPLETED with the exact committed_response. Both writes are idempotent and guarded by the current fencing token and generation.",
     "replay": "The committed response is the original canonical {userId, accountState} body; a successful recovered registration returns HTTP 201 and subsequent same-key/same-payload retries replay that exact body.",
     "commitAcknowledgement": "Reuse AUTH-001 unknown-COMMIT handling: discard an uncertain connection, reconcile through a fresh pooled connection, and preserve the Payload projection and reservation unless the exact COMPLETED committed_response is proven.",
-    "consent": "Never create a second consent record. Reuse the consent_record_id allocated by the original reservation and the policy version committed by the matching original payload."
+    "consent": "Never create a second consent record. Reuse the consent_record_id allocated by the original reservation and the policy version committed by the matching original payload.",
+    "initialReservationCommitAcknowledgement": "If the initial reservation INSERT transaction loses its COMMIT acknowledgement, discard the uncertain connection and use a fresh pooled connection to verify the exact reservation id, idempotency key, payload hash, response digest, consent_record_id, fencing_generation, and fencing_token. Return the initial lease only when every field matches an IN_PROGRESS row; otherwise preserve the unknown outcome and do not invoke W02 prepare, replace the reservation, or perform compensation."
   },
   "failureSemantics": {
     "sameKeyDifferentPayload": {
@@ -131,7 +132,8 @@
     "COMMIT acknowledgement loss is reconciled without destructive compensation.",
     "W02 timeout, database timeout, lease expiry, and Worker interruption preserve recoverable state.",
     "No Better Auth Core or Payload CMS Core changes; no new Worker, Queue, KV, Redis, or generic idempotency platform.",
-    "A Payload profile create already in flight at lease expiry can finish without creating a duplicate; the stale owner cannot finalize or delete it, and a new owner reuses the exact unique identityId projection."
+    "A Payload profile create already in flight at lease expiry can finish without creating a duplicate; the stale owner cannot finalize or delete it, and a new owner reuses the exact unique identityId projection.",
+    "Initial reservation COMMIT acknowledgement loss is reconciled on a fresh connection against the complete reservation identity/fingerprint/consent/fencing tuple before W02 identity preparation."
   ],
   "nonAuthorizations": [
     "No production Neon migration or data mutation.",
