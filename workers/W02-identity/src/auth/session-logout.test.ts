@@ -85,9 +85,9 @@ describe('W02 authenticated current-session logout', () => {
       expect.any(Headers),
       { fresh: true },
     )
-    const authInput = mocks.getSession.mock.calls[0]?.[0]
-    expect((authInput?.headers as Headers).get('authorization')).toBe('Bearer native-credential')
-    expect((authInput?.headers as Headers).get('cookie')).toContain('browser-credential')
+    const authInput = mocks.getSession.mock.calls[0]?.[0] as Headers
+    expect(authInput.get('authorization')).toBe('Bearer native-credential')
+    expect(authInput.get('cookie')).toContain('browser-credential')
 
     expect(keys).toEqual([
       'auth010:session-logout:account:user-1',
