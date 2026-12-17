@@ -167,7 +167,7 @@
       },
       {
         "path": "workers/W01-payload/src/collections/Users.ts",
-        "gitBlobSha1": "c1e4e18b2d98fc62426f256452e9c594b2a93a88"
+        "gitBlobSha1": "3f3cc6fbb1ccb41b1b5d444a4249bd510de6dd86"
       },
       {
         "path": "workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts",
@@ -195,7 +195,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/username-redirects.int.spec.ts",
-        "gitBlobSha1": "20f9ea1ca52383a27ac627337c6413f8e0a85aab"
+        "gitBlobSha1": "86ee54bdc2969a8789a3d101ff5921d643d3a0e4"
       },
       {
         "path": "workers/W02-identity/migrations/0013_auth_username_redirect_eligibility.sql",
