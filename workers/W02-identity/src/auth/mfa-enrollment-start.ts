@@ -30,7 +30,7 @@ const sha256Hex = async (value: string): Promise<string> => {
  * never replace a factor or redisclose recovery codes.
  */
 export async function handleMfaEnrollmentStartRequest(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   request: Request,
   dependencies: MfaEnrollmentStartHandlerDependencies = {},
 ): Promise<Response> {
