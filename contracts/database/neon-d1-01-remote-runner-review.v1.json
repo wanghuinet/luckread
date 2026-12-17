@@ -115,7 +115,7 @@
       },
       {
         "path": "workers/W01-payload/src/types/pg.d.ts",
-        "gitBlobSha1": "6f47e0a98cbc16ab0584ed9ebba18fd67f709b92"
+        "gitBlobSha1": "141d18c3be45d8460d903c93e9513847d810c3d2"
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
@@ -224,7 +224,7 @@
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
       "reviewedAt": "2026-12-17",
-      "scope": "Scoped source review of AUTH-001 uncertain PostgreSQL COMMIT acknowledgement handling. Reviewed the W01 registration route, Neon registration persistence, and registration idempotency integration test at the exact blob pins recorded above. The code distinguishes COMMIT acknowledgement loss from confirmed rollback, discards the uncertain connection, reconciles only through a fresh pooled connection, returns a response only for an exact COMPLETED envelope match, and preserves the Payload projection and IN_PROGRESS reservation when the result remains unknown. This does not implement stale-reservation recovery and does not claim a live network fault-injection test.",
+      "scope": "Scoped source review of AUTH-001 uncertain PostgreSQL COMMIT acknowledgement handling. Reviewed the W01 registration route, Neon registration persistence, and registration idempotency integration test at the exact blob pins recorded above. The code distinguishes COMMIT acknowledgement loss from confirmed rollback, discards the uncertain connection, reconciles only through a fresh pooled connection, returns a response only for an exact COMPLETED envelope match, and preserves the Payload projection and IN_PROGRESS reservation when the result remains unknown. This does not implement stale-reservation recovery and does not claim a live network fault-injection test. The PoolClient release type declaration was also reviewed and its exact blob pin is refreshed.",
       "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
       "limitations": "Scoped GPT-6 source review, not formal human GitHub approval or independent third-party review. CI validation is pending; no production Neon access, schema mutation, secret change, Worker deployment, or production registration test was performed."
