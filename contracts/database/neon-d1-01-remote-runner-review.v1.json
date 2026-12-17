@@ -343,9 +343,20 @@
   "followUpReview": {
     "reviewedAt": "2026-12-17",
     "scope": "AUTH-001 stale registration recovery implementation PR #2626. Reviewed W01 execution lease persistence and registration route, W02 recovery-only pending identity proof, forward-only D1-01 migration 0002, 32-entry migration manifest and runner guards, and the PostgreSQL 18 rehearsal. Current source blob hashes are pinned in review.reviewedFiles. The full PR head passed 43 checks; 3 skips are documented, including the remote Neon apply job. W01 lease/fencing runtime, ordered W01/W02/W07/W08 local schema rehearsal, W01 Payload schema bootstrap, W02 Better Auth schema, W02 identity boundary tests, full contract admission, shared migration ledger and shared runner evidence all passed. W01 no longer attempts to delete or mutate Payload profile projections after creation on any error/lease-loss path; this avoids an unfenced side effect across the separate Payload/Neon transaction boundary. Exact unique identityId/email/username reconciliation is the only reuse path. The projection create result is intentionally unused; W01 preserves the immutable Payload projection and never issues an unfenced delete. The current W01 registration route preserves any Payload projection after a failure and only releases the matching lease; there is no profile delete/compensation path. W01 profile projection compensation is now removed entirely: no registration failure path deletes or mutates a Payload user profile. The recovery contract and design now state that all created projections are immutable and only reused after exact identityId/email/username reconciliation. Contract wording for concurrent projection creation is fully non-destructive: all winners are re-read and reused only when exact; no projection is ever deleted or mutated as compensation. The contract no longer asks W01 to retain a request-local document ID for compensation; created Payload projections are immutable and reconciled by exact identity fields. W01 profile compensation has been removed entirely: the route no longer has a rollback helper or delete path; all failure paths preserve any Payload projection for exact reconciliation by a later fenced owner. The contract now prohibits all profile deletion/mutation, including by the request that created it. The reviewed design document pin was refreshed after clarifying that profile projections are immutable and are never deleted as compensation.",
-    "result": "IMPLEMENTATION_REQUIRES_FINAL_CI_AFTER_IMMUTABLE_PROJECTION_CHANGE",
+    "result": "MERGED_AND_VERIFIED",
     "formalGitHubReviewSubmissions": 0,
-    "limitations": "Previous CI and PostgreSQL 18 evidence applies to the prior route revision. The current no-delete route, regression tests, and updated contract require a final rerun before merge. No remote Neon DDL, production data mutation, Cloudflare secret/configuration change, or Worker deployment."
+    "limitations": "The remote Neon D1-01 apply job was skipped. Only the guard-validation job ran successfully without Neon credentials. No remote Neon DDL, production data mutation, Cloudflare secret/configuration change, or Worker deployment was performed.",
+    "mergedPr": {
+      "number": 2626,
+      "mergeCommit": "9c8ded7a2fbc44256f74ce75b0bc4f3671eb2019",
+      "mergedAt": "2026-12-17T05:51:12Z",
+      "headSha": "1914a866594d6aa413a2efa805345cd9d0951166"
+    },
+    "ci": {
+      "success": 42,
+      "skipped": 3,
+      "failure": 0
+    }
   },
   "limitations": [
     "The AUTH-001 PostgreSQL migration is staged in the D1-01 shared manifest and has local PostgreSQL 18 evidence only; remote Neon application and production Worker cutover are not performed by PR validation."
