@@ -8,7 +8,7 @@ ALTER TABLE public.auth_registration_envelopes
   ADD COLUMN lease_expires_at timestamptz;
 
 -- Retention expiry and execution ownership are separate clocks. Existing
--- IN_PROGRESS rows receive a bounded grace lease based on their last update.
+-- IN_PROGRESS rows receive a bounded drain lease from the database clock.
 UPDATE public.auth_registration_envelopes
 SET fencing_token = gen_random_uuid(),
     lease_expires_at = clock_timestamp() + interval '90 seconds'
