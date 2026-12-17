@@ -1,33 +1,34 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { find } = vi.hoisted(() => ({ find: vi.fn() }))
+const { find, callW02 } = vi.hoisted(() => ({ find: vi.fn(), callW02: vi.fn() }))
 
 vi.mock('payload', () => ({
   getPayload: vi.fn(async () => ({ find })),
 }))
 vi.mock('@payload-config', () => ({ default: {} }))
+vi.mock('../../src/auth/w02-session-client.js', () => ({ callW02 }))
 
 import {
   enrichCommentListAuthors,
   enrichContentListAuthors,
 } from '../../src/lib/enrich-public-authors.js'
 
+const publicProfile = {
+  id: 'identity-1',
+  username: 'reader1',
+  displayName: 'Reader One',
+  bio: 'Public bio',
+  avatar: '/media/avatar-1',
+}
+
 describe('batched public author enrichment', () => {
   beforeEach(() => {
     find.mockReset()
-    find.mockResolvedValue({
-      docs: [{
-        id: 'profile-1',
-        identityId: 'identity-1',
-        username: 'reader1',
-        displayName: 'Reader One',
-        avatar: '/media/avatar-1',
-        email: 'must-not-be-public@example.com',
-      }],
-    })
+    callW02.mockReset()
+    callW02.mockResolvedValue(Response.json({ data: [publicProfile] }))
   })
 
-  it('hydrates a content page with one profile query for multiple items', async () => {
+  it('hydrates canonical content author IDs from W02 in one batch without querying Payload Users', async () => {
     const response = Response.json({
       data: {
         items: [
@@ -46,30 +47,27 @@ describe('batched public author enrichment', () => {
       requestId: string
     }
 
-    expect(find).toHaveBeenCalledTimes(1)
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({
-      collection: 'users',
-      overrideAccess: true,
-      depth: 0,
-      where: {
-        or: [
-          { id: { in: ['identity-1'] } },
-          { identityId: { in: ['identity-1'] } },
-        ],
-      },
-    }))
+    expect(find).not.toHaveBeenCalled()
+    expect(callW02).toHaveBeenCalledTimes(1)
+    expect(callW02).toHaveBeenCalledWith(
+      '/internal/identity/profiles/resolve',
+      expect.objectContaining({
+        method: 'POST',
+        body: { userIds: ['identity-1'] },
+      }),
+    )
     expect(body.data.items[0].creator).toMatchObject({
-      id: 'profile-1',
+      id: 'identity-1',
       username: 'reader1',
       displayName: 'Reader One',
       avatar: '/media/avatar-1',
     })
     expect(body.data.items[1].creator?.username).toBe('reader1')
-    expect(JSON.stringify(body)).not.toContain('must-not-be-public@example.com')
+    expect(JSON.stringify(body)).not.toContain('private')
     expect(body.requestId).toBe('req-content-list')
   })
 
-  it('hydrates comment authors in the existing comment list response', async () => {
+  it('hydrates comment authors through W02 canonical public profiles', async () => {
     const response = Response.json({
       data: {
         items: [{ id: 'comment-1', authorUserId: 'identity-1', body: 'Hello' }],
@@ -84,17 +82,43 @@ describe('batched public author enrichment', () => {
       data: { items: Array<{ author?: Record<string, unknown> }> }
     }
 
-    expect(find).toHaveBeenCalledTimes(1)
+    expect(find).not.toHaveBeenCalled()
     expect(body.data.items[0].author).toMatchObject({
-      id: 'profile-1',
+      id: 'identity-1',
       username: 'reader1',
       displayName: 'Reader One',
       avatar: '/media/avatar-1',
     })
   })
 
-  it('keeps the original successful response when profile projection lookup fails', async () => {
-    find.mockRejectedValue(new Error('profile projection unavailable'))
+  it('uses Payload only to translate a numeric legacy content reference, then reads the profile from W02', async () => {
+    find.mockResolvedValueOnce({ docs: [{ id: 27, identityId: 'identity-1' }] })
+    const response = Response.json({
+      data: { items: [{ id: 'content-legacy', creatorId: '27', title: 'Legacy' }] },
+      requestId: 'req-legacy',
+    })
+
+    const enriched = await enrichContentListAuthors(response)
+    const body = await enriched.json() as {
+      data: { items: Array<{ creator?: Record<string, unknown> }> }
+    }
+
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({
+      collection: 'users',
+      where: { id: { in: ['27'] } },
+      select: { id: true, identityId: true },
+    }))
+    expect(callW02).toHaveBeenCalledWith(
+      '/internal/identity/profiles/resolve',
+      expect.objectContaining({ body: { userIds: ['identity-1'] } }),
+    )
+    expect(body.data.items[0].creator).toMatchObject({
+      id: '27', username: 'reader1', displayName: 'Reader One',
+    })
+  })
+
+  it('keeps the original successful response when W02 profile lookup fails', async () => {
+    callW02.mockRejectedValue(new Error('W02 unavailable'))
     const response = Response.json({
       data: { items: [{ id: 'content-1', creatorId: 'identity-1' }] },
       requestId: 'req-fallback',
