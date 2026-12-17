@@ -1269,7 +1269,7 @@ try {
     reportVersion: 8,
     status: 'W02_BETTER_AUTH_POSTGRES_RUNTIME_REHEARSAL_PASS',
     scope: 'Better Auth core PostgreSQL runtime and the real W02 Worker entrypoint in Neon mode: W01-to-W02 verification-mail service call, Better Auth verification URL callback, sign-in, session read and W01 principal resolution; existing provider-bound principal, L1/L2 role materialization, AUTH-013 activation, AUTH-007 MFA, and AUTH-010 rehearsals remain covered; D1 production remains authoritative.',
-    betterAuthVersion: '1.7.8',
+    betterAuthVersion: '1.7.30',
     adapter: 'Better Auth native PostgreSQL dialect via pg.Pool plus W02 PostgreSQL identity lifecycle, AUTH-007 MFA status/enrollment-start/enrollment-confirm and durable receipt hooks, AUTH-010 session-list, atomic session-revocation and current-session logout adapters',
     operationsVerified: [
       'SIGN_UP_EMAIL',
