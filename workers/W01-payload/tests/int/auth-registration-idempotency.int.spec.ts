@@ -9,6 +9,7 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     const route = read('src/app/auth/register/route.ts')
     const client = read('src/auth/w02-session-client.ts')
     const persistence = read('src/auth/registration-persistence.ts')
+    const fingerprint = read('src/auth/registration-fingerprint.ts')
 
     const reservation = route.indexOf('await persistence.reserveEnvelope({')
     const prepare = route.indexOf('await prepareRegistrationIdentity(request, {')
@@ -22,6 +23,11 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(client).toContain("'X-LuckRead-Caller': 'W01'")
     expect(persistence).toContain('INSERT INTO auth_registration_envelopes')
     expect(persistence).toContain('active_key')
+    expect(route).toContain('REGISTRATION_FINGERPRINT_KEY_K1')
+    expect(route).toContain('createRegistrationPayloadFingerprints')
+    expect(route).toContain('matchesRegistrationPayloadHash')
+    expect(route).not.toContain('sha256Hex(JSON.stringify(canonicalize(normalized)))')
+    expect(fingerprint).toContain('hmac-sha256:k1:')
   })
 
   it('cleans only the W01 profile projection and never issues a second W02 RPC on failure', () => {
