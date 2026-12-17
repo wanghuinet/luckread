@@ -80,6 +80,23 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(route).not.toContain('authPayload')
   })
 
+
+  it('preserves the W01 projection when the Neon COMMIT acknowledgement is uncertain', () => {
+    const persistence = read('src/auth/registration-persistence.ts')
+    const route = read('src/app/auth/register/route.ts')
+    expect(persistence).toContain('RegistrationCommitOutcomeUnknownError')
+    expect(persistence).toContain('SELECT state, committed_response FROM auth_registration_envelopes')
+    expect(persistence).toContain('client.release(discardClient)')
+    const unknownOutcome = route.indexOf('if (error instanceof RegistrationCommitOutcomeUnknownError)')
+    const uniqueConflict = route.indexOf('if (isUniqueConstraintError(error))', unknownOutcome)
+    expect(unknownOutcome).toBeGreaterThanOrEqual(0)
+    expect(uniqueConflict).toBeGreaterThan(unknownOutcome)
+    expect(route.slice(unknownOutcome, uniqueConflict)).toContain('Do not delete the Payload projection or release the reservation')
+    expect(route.slice(unknownOutcome, uniqueConflict)).not.toContain('rollbackPayloadProfile()')
+    expect(route.slice(unknownOutcome, uniqueConflict)).not.toContain('releaseReservation()')
+    expect(route.slice(unknownOutcome, uniqueConflict)).toContain("'AUTH001_COMMIT_OUTCOME_UNKNOWN'")
+  })
+
   it('keeps consent and registration-envelope writes in the W01 Neon transaction', () => {
     const persistence = read('src/auth/registration-persistence.ts')
     expect(persistence).toContain('await inTransaction(client')
