@@ -187,7 +187,7 @@
       },
       {
         "path": "workers/W01-payload/src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql",
-        "gitBlobSha1": "71411d6e5a272d5ec99470358bf006da31fe91ca"
+        "gitBlobSha1": "3181c98a698c3fcc7cd1e39876858c7b20d4fa30"
       },
       {
         "path": "contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json",
