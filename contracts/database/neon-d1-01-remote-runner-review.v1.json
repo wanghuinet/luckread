@@ -47,7 +47,7 @@
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
-        "gitBlobSha1": "d28e73c2104c8ed32b22f4a60076fad03afd8b8e"
+        "gitBlobSha1": "874feb3df0089fab02a2f49fe95e81ab6d989dbf"
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
