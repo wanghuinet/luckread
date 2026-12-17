@@ -59,7 +59,8 @@ BEGIN
 
   IF OLD.state = 'IN_PROGRESS' THEN
     IF expected_generation = OLD.fencing_generation
-       AND expected_token = OLD.fencing_token THEN
+       AND expected_token = OLD.fencing_token
+       AND OLD.lease_expires_at > db_now THEN
       IF TG_OP = 'UPDATE' AND NEW.state = 'IN_PROGRESS' AND (
         NEW.fencing_generation <> OLD.fencing_generation
         OR NEW.fencing_token <> OLD.fencing_token
