@@ -1,4 +1,5 @@
-import { createLuckReadAuth, type BetterAuthEnv } from './better-auth.js'
+import { createIdentityProvider } from './identity-provider.js'
+import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import type { PrincipalAuthorityStore } from './principal-store.js'
 import type { ResolvedRoleAssignment } from '../authz/role-assignment.js'
 import { getW02PostgresRuntime } from '../neon/runtime.js'
@@ -46,7 +47,7 @@ const toIso = (value: Date | string): string =>
  * and controlled PostgreSQL rehearsals without introducing a provider fallback.
  */
 export async function resolveBetterAuthPrincipal(
-  env: BetterAuthEnv,
+  env: IdentityProviderEnv,
   request: Request,
   now = new Date().toISOString(),
   dependencies: PrincipalResolverDependencies = {},
@@ -54,10 +55,7 @@ export async function resolveBetterAuthPrincipal(
   const store = dependencies.store ?? getW02PostgresRuntime(env).principalAuthorityStore
   const result = (dependencies.getSession
     ? await dependencies.getSession(request.headers)
-    : await createLuckReadAuth(env).api.getSession({
-        headers: request.headers,
-        query: {},
-      })) as AuthSession | null
+    : await createIdentityProvider(env).getSession(request.headers)) as AuthSession | null
 
   if (!result?.user?.id || !result.session?.id) return null
 
