@@ -70,7 +70,7 @@
     "existingProjection": "Reuse only when exactly one profile exists and its identityId, normalized email, and username match the proven W02 identity and original request. A mismatch or duplicate is a conflict requiring manual review; never delete it.",
     "missingProjection": "Create the profile only after successful W02 existing-identity proof and a fresh fencing check. Record the exact created Payload document ID in request-local memory.",
     "concurrentCreate": "If a unique constraint wins elsewhere, re-read by identityId and reuse only an exact matching projection. Never perform a broad lookup-and-delete rollback when this request did not create the exact document.",
-    "cleanup": "A recovery attempt may delete only the exact Payload document ID it created, and only while its fencing token/generation remains current. It must never delete a pre-existing or competing projection.",
+    "cleanup": "Payload identity projections are immutable after creation in this registration flow. W01 must never delete or mutate a created projection as compensation, even when the same request created it, because the Payload Local API transaction cannot be atomically fenced with the Neon lease. Preserve the projection and let a later fenced owner re-read and reuse only an exact identityId/email/username match.",
     "inFlightPayloadCreate": "Payload Local API creation is a separate transaction from the envelope lease transaction. A create already in flight at lease expiry may finish, but users.identityId must remain unique. The stale request cannot finalize or compensate after losing its lease; the recovery owner re-reads the immutable identityId and reuses only an exact email/username match. A duplicate or mismatched projection fails closed.",
     "compensation": "W01 never deletes or mutates a Payload identity projection as compensation after it has been created. Payload Local API and the Neon envelope lease are separate transactions; a Worker cannot atomically fence a Payload delete against lease expiry. The projection is immutable for this flow, uniquely keyed by identityId, and reused only after exact identityId/email/username reconciliation by the current fenced owner."
   },
@@ -128,7 +128,7 @@
     "A matching pending W02 identity is proven without creating a session or changing credentials.",
     "A missing identity never triggers sign-up or reservation replacement.",
     "An existing exact Payload projection is reused; mismatched or duplicate projections are never deleted.",
-    "A missing projection is created at most once under concurrent recovery and cleanup targets only the exact document created by that attempt.",
+    "A registration failure or lease expiry after Payload profile creation preserves the projection; no request deletes it, and recovery reuses only the exact unique identityId/email/username projection.",
     "Consent and envelope completion commit exactly once using the original consent_record_id and committed response.",
     "COMMIT acknowledgement loss is reconciled without destructive compensation.",
     "W02 timeout, database timeout, lease expiry, and Worker interruption preserve recoverable state.",
