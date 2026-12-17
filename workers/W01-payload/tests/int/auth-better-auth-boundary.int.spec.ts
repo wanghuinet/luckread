@@ -152,9 +152,9 @@ describe('W01 Better Auth boundary', () => {
     expect(authConfig).toContain('const runtime = getW02PostgresRuntime(env)')
     expect(authConfig).toContain('const cached = authInstances.get(runtime.pool)')
     expect(authConfig).toContain('authInstances.set(runtime.pool, auth)')
-    expect(principal).toContain('createLuckReadAuth(env)')
+    expect(principal).toContain('createIdentityProvider(env)')
     expect(w02Index).toContain('resolveBetterAuthPrincipal(env, request)')
-    expect(w02Index).toContain('createLuckReadAuth(env)')
+    expect(w02Index).toContain('createIdentityProvider(env)')
 
     // Schema drift must be detected by Better Auth rather than hidden.
     expect(authConfig).toContain('validateSchema: true')
