@@ -127,6 +127,20 @@ describe('AUTH-001 registration idempotency and single-RPC boundary', () => {
     expect(migration).toContain('OLD.lease_expires_at > db_now')
   })
 
+  it('reconciles an uncertain initial reservation COMMIT before allowing W02 preparation', () => {
+    const persistence = read('src/auth/registration-persistence.ts')
+    const reserve = persistence.indexOf('async reserveEnvelope(input)')
+    const unknownCommit = persistence.indexOf('error instanceof RegistrationCommitOutcomeUnknownError', reserve)
+    const freshRead = persistence.indexOf('const observed = await pool.query', unknownCommit)
+    expect(reserve).toBeGreaterThanOrEqual(0)
+    expect(unknownCommit).toBeGreaterThan(reserve)
+    expect(freshRead).toBeGreaterThan(unknownCommit)
+    expect(persistence.slice(freshRead, freshRead + 1800)).toContain('row.payload_hash === input.payloadHash')
+    expect(persistence.slice(freshRead, freshRead + 1800)).toContain('row.fencing_token === lease.token')
+    expect(persistence.slice(freshRead, freshRead + 1800)).toContain('row.consent_record_id === input.consentRecordId')
+    expect(persistence).toContain('client.release(discardClient)')
+  })
+
   it('never releases or compensates a reservation after losing its fencing lease', () => {
     const route = read('src/app/auth/register/route.ts')
     const persistence = read('src/auth/registration-persistence.ts')
