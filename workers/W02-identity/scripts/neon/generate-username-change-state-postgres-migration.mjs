@@ -87,7 +87,7 @@ const sql = [
   '-- Owner policy: docs/change-control/CC-W02-USERNAME-CHANGE-AUTHORITY-2026-11-02.md',
   '-- Reserved-name policy: contracts/security/username-reservation-policy.v1.json',
   '-- W02 owns the current username and one compact prior-handle reservation state per renamed account.',
-  '-- This does not create a permanent alias log or separate redirect documents; redirect eligibility is added by migration 0011.',
+  '-- This does not create permanent aliases, public redirects, or Payload redirect documents.',
   '-- Official Better Auth "user" and existing W02 auth_identities remain the authorities.',
   '-- SQLite canonical UTC ISO timestamp TEXT fields are represented as PostgreSQL TIMESTAMPTZ.',
   '-- The existing 30-day lease is enforced on Better Auth insert/update entry points by W02 triggers.',
