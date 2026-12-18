@@ -98,6 +98,9 @@ jobs:
       - name: Require explicit empty-baseline Neon production cutover approval
         run: node scripts/neon/assert-production-cutover-authorized.mjs D1-01
 
+      - name: Require exact D1-01 migration ledger and W01 runtime schema readiness
+        run: node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W01
+
       - name: Verify D1-free Neon production Worker config
         working-directory: workers/W01-payload
         run: |

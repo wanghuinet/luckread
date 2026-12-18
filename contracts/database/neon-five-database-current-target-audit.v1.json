@@ -3,8 +3,8 @@
   "$id": "contracts/database/neon-five-database-current-target-audit.v1.json",
   "title": "LuckRead Current Neon Five-Database Target Audit",
   "version": "1.0.0",
-  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_PASS_D1_03_PARTIAL_SCHEMA_W05_ENDPOINT_DELEGATION",
-  "observedOn": "2026-12-16",
+  "status": "READ_ONLY_CURRENT_TARGET_AUDIT_BLOCKED_D1_01_TWO_UNAPPLIED_MANIFEST_MIGRATIONS",
+  "observedOn": "2026-12-18",
   "method": {
     "scope": "All five current Neon projects and their default branches",
     "checks": [
@@ -16,7 +16,10 @@
       "Dedicated Cloudflare Hyperdrive configuration identity",
       "W05 D1-02 additive messaging migration IDs and six required tables",
       "W05 D1-02 runtime-role CRUD privilege coverage after additive schema apply",
-      "W05 scoped access to W09-owned notification_push_endpoints in the current D1-03 partial schema"
+      "W05 scoped access to W09-owned notification_push_endpoints in the current D1-03 partial schema",
+      "Exact D1-01 manifest-to-live-ledger migration ID reconciliation and owner row counts",
+      "W02 username redirect eligibility runtime column",
+      "W01 AUTH-001 stale reservation lease fencing runtime columns"
     ],
     "readOnly": true,
     "ddlExecuted": false,
@@ -52,7 +55,42 @@
       },
       "hyperdriveConfigId": "f30f4ca1127042208ae7108722c1f531",
       "schemaStatus": "SCHEMA_PRESENT_LEDGER_VERIFIED",
-      "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech"
+      "neonHost": "ep-icy-breeze-azdp8x8q-pooler.c-3.ap-southeast-1.aws.neon.tech",
+      "observedOn": "2026-12-18",
+      "migrationManifestEntries": 33,
+      "ownerMigrationRows": {
+        "W01": 2,
+        "W02": 11,
+        "W07": 14,
+        "W08": 4
+      },
+      "missingManifestMigrations": [
+        "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY",
+        "D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002"
+      ],
+      "w02RuntimeSchema": {
+        "table": "public.auth_username_change_state",
+        "presentColumns": [],
+        "missingColumns": [
+          "redirect_eligible"
+        ],
+        "evidence": "Read-only Neon describe_table_schema inspection on 2026-12-18."
+      },
+      "w01RuntimeSchema": {
+        "table": "public.auth_registration_envelopes",
+        "presentColumns": [],
+        "missingColumns": [
+          "fencing_generation",
+          "fencing_token",
+          "lease_expires_at"
+        ],
+        "evidence": "Read-only Neon describe_table_schema inspection on 2026-12-18."
+      },
+      "maximumAppliedMigrationOrder": 770,
+      "missingManifestMigrationOrders": {
+        "D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002": 780,
+        "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY": 790
+      }
     },
     "D1-02": {
       "databaseName": "luckreadpro",

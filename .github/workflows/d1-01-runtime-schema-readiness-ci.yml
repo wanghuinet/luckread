@@ -1,0 +1,32 @@
+name: D1-01 Runtime Schema Readiness CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "contracts/database/neon-d1-01-migration-manifest.v1.json"
+      - "contracts/database/neon-five-database-current-target-audit.v1.json"
+      - "scripts/neon/assert-d1-01-runtime-schema-ready.mjs"
+      - "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs"
+      - "docs/database/D1-01-RUNTIME-SCHEMA-READINESS-2026-12-18.md"
+      - ".github/workflows/w02-deploy.yml"
+      - ".github/workflows/w01-payload-app-deploy.yml"
+      - ".github/workflows/w01-w02-binding-deploy.yml"
+      - ".github/workflows/d1-01-runtime-schema-readiness-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Test exact manifest-to-ledger and runtime-column readiness gates
+        run: node --test scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs

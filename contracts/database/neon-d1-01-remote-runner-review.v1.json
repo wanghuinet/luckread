@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-18",
-    "reviewedMainSha": "760ee54692d3379c1520c43ba187c2437582f60f",
+    "reviewedMainSha": "ae19f83b920f04505542616cbbba5ced22333b77",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -51,7 +51,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "077a2f287e138215e179308eaa7f7b4afc2ec8c8"
+        "gitBlobSha1": "d21a16b0e322a67d8ce8ea7ec3ca006a04c33949"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -99,7 +99,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "d367e794422f873f537db03fadbba8214313dc49"
+        "gitBlobSha1": "3a89342157f7b8373664969fbcd2694ea4296f16"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -396,6 +396,14 @@
       "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
       "limitations": "GPT-6 scoped D1-01 compatibility review only; not a human GitHub approval or independent third-party review. CI remains required. No remote Neon DDL, production data mutation, secret provisioning, Cloudflare resource creation/deletion, or Worker deployment."
+    },
+    "appendOnlyOrderCorrection": {
+      "inspectedProductionLedgerMaximumOrder": 770,
+      "preservedAppliedRows": 31,
+      "movedUnappliedMigrationId": "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY",
+      "previousUnappliedOrder": 615,
+      "correctedAppendOnlyOrder": 790,
+      "reason": "Order 615 would be inserted before already-applied order 620 and violate the shared runner's exact manifest-prefix rule. The migration is moved after the current production ledger maximum; no applied ledger row is changed."
     }
   },
   "verificationEvidence": {

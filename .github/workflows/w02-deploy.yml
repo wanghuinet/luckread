@@ -62,6 +62,9 @@ jobs:
       - name: Require explicit empty-baseline Neon production cutover approval
         run: node scripts/neon/assert-production-cutover-authorized.mjs D1-01
 
+      - name: Require exact D1-01 migration ledger and W02 runtime schema readiness
+        run: node scripts/neon/assert-d1-01-runtime-schema-ready.mjs W02
+
       - name: Verify Better Auth runtime, CLI, utils and imports
         run: node scripts/verify-better-auth-version.mjs
       - name: Verify W02 Neon-only production config and historical D1 migration source
