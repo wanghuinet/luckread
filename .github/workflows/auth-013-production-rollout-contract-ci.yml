@@ -88,8 +88,8 @@ jobs:
               !String(w04Authority.scope || '').includes('Do not add D1, Service Binding, route, queue consumer, projection store, or public API behavior')) {
             throw new Error('W04 authorization must remain limited to the minimal /health bootstrap shell')
           }
-          if (/wrangler(?:\\s|@)[^\\n]*deploy/.test(w04ProvisionWorkflow) ||
-              /run:\\s*[^\\n]*wrangler[^\\n]*deploy/.test(w04ProvisionWorkflow)) {
+          if (/wrangler(?:\s|@)[^\n]*deploy/.test(w04ProvisionWorkflow) ||
+              /run:\s*[^\n]*wrangler[^\n]*deploy/.test(w04ProvisionWorkflow)) {
             throw new Error('W04 bootstrap workflow must not deploy the full AUTH-013 runtime under minimal-shell authorization')
           }
           if (!doc.includes('full AUTH-013 production rollout is blocked until a separate owner-approved change-control record')) {
