@@ -1,58 +1,58 @@
-const accountId = process.env.CLOUDFLARE_ACCOUNT_ID
-const token = process.env.CLOUDFLARE_API_TOKEN
-if (!accountId || !token) throw new Error('Missing Cloudflare credentials')
+import { randomUUID } from 'node:crypto'
+import { writeFile } from 'node:fs/promises'
+import { readIsolatedRuntimeConfig } from './lib/auth013-isolated-runtime-config.mjs'
 
+// This live evidence runner is deliberately isolated. It refuses the production
+// AUTH-013 queue, DLQ, KV namespace and W04 consumer before making any API call.
+const config = readIsolatedRuntimeConfig(process.env)
 const auth = {
-  Authorization: `Bearer ${token}`,
+  Authorization: `Bearer ${config.token}`,
   'Content-Type': 'application/json',
 }
 
 async function api(path, init = {}) {
-  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${accountId}${path}`, {
+  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${config.accountId}${path}`, {
     ...init,
     headers: { ...auth, ...(init.headers || {}) },
   })
-  const text = await response.text()
-  if (!response.ok) throw new Error(`Cloudflare API ${response.status}: ${text}`)
-  return text ? JSON.parse(text) : null
+  const body = await response.text()
+  if (!response.ok) throw new Error(`Cloudflare API ${response.status}: ${body}`)
+  return body ? JSON.parse(body) : null
+}
+
+const namespaces = await api('/storage/kv/namespaces?per_page=100')
+const namespace = namespaces.result.find((item) => item.id === config.namespaceId)
+if (!namespace) throw new Error('Configured isolated AUTH-013 KV namespace does not exist in this account')
+if (!namespace.title?.startsWith('luckread-auth013-test-')) {
+  throw new Error('KV namespace title must start with luckread-auth013-test-')
 }
 
 const queues = await api('/queues?per_page=100')
-const queue = queues.result.find((item) => item.queue_name === 'luckread-auth013-account-state-projection')
-if (!queue) throw new Error('AUTH-013 projection queue not found')
+const queue = queues.result.find((item) => item.queue_name === config.queueName)
+if (!queue) throw new Error(`Isolated AUTH-013 test queue not found: ${config.queueName}`)
 
-async function getW04Consumer() {
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    const response = await api(`/queues/${queue.queue_id}/consumers`)
-    const list = Array.isArray(response.result) ? response.result : response.result ? [response.result] : []
-    const consumer = list.find((item) => (item.script_name ?? item.script) === 'luckread-w04')
-    if (consumer) {
-      if (list.length !== 1) throw new Error(`Expected one W04 consumer, found ${list.length}`)
-      return consumer
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-  }
-  throw new Error('W04 queue consumer not found after deployment; inspect Queue consumer propagation')
+const consumerResponse = await api(`/queues/${queue.queue_id}/consumers`)
+const consumers = Array.isArray(consumerResponse.result)
+  ? consumerResponse.result
+  : consumerResponse.result ? [consumerResponse.result] : []
+if (consumers.length !== 1) throw new Error(`Expected exactly one isolated consumer, found ${consumers.length}`)
+const consumer = consumers[0]
+if ((consumer.script_name ?? consumer.script) !== config.consumerScript) {
+  throw new Error('Isolated queue is attached to an unexpected consumer')
 }
-const consumer = await getW04Consumer()
-const consumers = [consumer]
-if (consumer.dead_letter_queue !== 'luckread-auth013-account-state-projection-dlq') {
-  throw new Error('W04 DLQ binding mismatch')
+if (consumer.dead_letter_queue !== config.dlqName) {
+  throw new Error('Isolated queue DLQ does not match AUTH013_TEST_DLQ_NAME')
 }
-if (consumers.length !== 1) throw new Error(`Expected one W04 consumer, found ${consumers.length}`)
 
-const namespaceId = '32f7e407128a43d59720d5d46736e084'
-const resourceId = `usr_auth013_w04_runtime_${process.env.GITHUB_RUN_ID}`
-const key = `auth013:projection:User:${resourceId}`
+const resourceId = `usr_auth013_test_${config.runId}_${randomUUID().replaceAll('-', '')}`
+const key = `auth013:test:projection:User:${resourceId}`
 const encodedKey = encodeURIComponent(key)
+const kvUrl = `https://api.cloudflare.com/client/v4/accounts/${config.accountId}/storage/kv/namespaces/${config.namespaceId}/values/${encodedKey}`
 
 async function readRecord() {
-  const response = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${accountId}/storage/kv/namespaces/${namespaceId}/values/${encodedKey}`,
-    { headers: { Authorization: `Bearer ${token}` } },
-  )
+  const response = await fetch(kvUrl, { headers: { Authorization: `Bearer ${config.token}` } })
   if (response.status === 404) return null
-  if (!response.ok) throw new Error(`KV read ${response.status}: ${await response.text()}`)
+  if (!response.ok) throw new Error(`Isolated KV read ${response.status}: ${await response.text()}`)
   return JSON.parse(await response.text())
 }
 
@@ -64,17 +64,17 @@ async function push(version, state, eventId) {
     producer: 'W02',
     resourceType: 'User',
     resourceId,
-    occurredAt: '2026-09-29T04:00:00.000Z',
-    publishedAt: '2026-09-29T04:00:01.000Z',
-    correlationId: 'req_auth013_runtime',
+    occurredAt: new Date().toISOString(),
+    publishedAt: new Date().toISOString(),
+    correlationId: `req_auth013_test_${config.runId}`,
     causationId: eventId,
     idempotencyKey: eventId,
     attempt: 1,
     sourceVersion: version,
-    actor: { actorId: 'operator_01', actorType: 'user' },
-    before: { accountState: 'ACTIVE', accountStateVersion: 1 },
+    actor: { actorId: 'auth013_isolated_test', actorType: 'system' },
+    before: { accountState: version === 1 ? 'ACTIVE' : 'FROZEN', accountStateVersion: version - 1 },
     after: { accountState: state, accountStateVersion: version },
-    reason: 'controlled AUTH-013 W04 runtime evidence',
+    reason: 'isolated AUTH-013 W04 runtime evidence',
   }
   await api(`/queues/${queue.queue_id}/messages`, {
     method: 'POST',
@@ -91,28 +91,30 @@ async function waitFor(predicate, label) {
   throw new Error(`Timed out waiting for ${label}`)
 }
 
+let evidence
 try {
-  await push(1, 'FROZEN', `evt_${process.env.GITHUB_RUN_ID}_1`)
+  await push(1, 'FROZEN', `evt_${config.runId}_1`)
   await waitFor((record) => record.sourceVersion === 1 && record.state === 'PURGED' && record.deindex === true, 'v1 PURGED')
-
-  await push(2, 'RESTORED', `evt_${process.env.GITHUB_RUN_ID}_2`)
+  await push(2, 'RESTORED', `evt_${config.runId}_2`)
   await waitFor((record) => record.sourceVersion === 2 && record.state === 'ACTIVE' && record.deindex === false, 'v2 ACTIVE')
-
-  await push(1, 'FROZEN', `evt_${process.env.GITHUB_RUN_ID}_1_old`)
-  await push(2, 'RESTORED', `evt_${process.env.GITHUB_RUN_ID}_2`)
+  await push(1, 'FROZEN', `evt_${config.runId}_1_old`)
+  await push(2, 'RESTORED', `evt_${config.runId}_2`)
   await new Promise((resolve) => setTimeout(resolve, 3000))
   const finalRecord = await readRecord()
   if (!finalRecord || finalRecord.sourceVersion !== 2 || finalRecord.state !== 'ACTIVE') {
     throw new Error('Older-version rejection or duplicate idempotency failed')
   }
 
-  const evidence = {
+  evidence = {
     auth: 'AUTH-013',
     worker: 'W04',
-    queue: queue.queue_name,
-    queueId: queue.queue_id,
-    consumer: { scriptName: consumer.script_name ?? consumer.script, type: consumer.type, deadLetterQueue: consumer.dead_letter_queue },
-    destination: { type: 'cloudflare_kv', title: 'globe', namespaceId, authority: 'NONE' },
+    environment: 'isolated',
+    queue: config.queueName,
+    consumer: {
+      scriptName: consumer.script_name ?? consumer.script,
+      deadLetterQueue: consumer.dead_letter_queue,
+    },
+    destination: { type: 'cloudflare_kv', namespaceId: config.namespaceId },
     runtimeEvidence: {
       v1FrozenPurged: true,
       v2RestoredActive: true,
@@ -121,12 +123,13 @@ try {
       nonResurrection: true,
     },
   }
-  await (await import('node:fs/promises')).writeFile('auth013-w04-runtime-evidence.json', JSON.stringify(evidence, null, 2) + '\n')
+  await writeFile('auth013-w04-runtime-evidence.json', JSON.stringify(evidence, null, 2) + '\n')
   console.log(JSON.stringify(evidence, null, 2))
-  console.log('AUTH-013 W04 runtime evidence PASS')
+  console.log('AUTH-013 W04 ISOLATED runtime evidence PASS')
 } finally {
-  await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${accountId}/storage/kv/namespaces/${namespaceId}/values/${encodedKey}`,
-    { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },
-  )
+  // Cleanup is scoped to the unique key in the explicitly configured isolated KV.
+  const response = await fetch(kvUrl, { method: 'DELETE', headers: { Authorization: `Bearer ${config.token}` } })
+  if (!response.ok && response.status !== 404) {
+    throw new Error(`Failed to clean isolated AUTH-013 test key: ${response.status} ${await response.text()}`)
+  }
 }
