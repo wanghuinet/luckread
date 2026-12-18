@@ -11,8 +11,9 @@ The current production ledger contains those exact 14 entries, including their o
 - Keep the first 14 applied entries and their orders immutable: 100–600.
 - Append every migration introduced after the original production run at an order greater than 600.
 - Preserve each migration ID, owner, artifact, checksum source, and dependency edge. Only the manifest order of the later, not-yet-applied entries changes.
-- The resulting order is: W08 group workspace and invitations (610–620), W07 subscription and offer chain (630–710), W07 group-seat and ArticleOffer authority migrations (720–740), W08 MCN representation (750), W01 AUTH-001 registration (760), and the later W07 renewal-cycle receipt table (770). The renewal-cycle table was found missing because its DDL had been inserted into the already-applied order-500 artifact; it is now a separate additive migration.
+- The resulting order is: W08 group workspace and invitations (610–620), W07 subscription and offer chain (630–710), W07 group-seat and ArticleOffer authority migrations (720–740), W08 MCN representation (750), W01 AUTH-001 registration (760), W07 renewal-cycle receipt table (770), W01 AUTH-001 stale-reservation lease fencing (780), and W02 username redirect eligibility (790). The renewal-cycle table was found missing because its DDL had been inserted into the already-applied order-500 artifact; it is now a separate additive migration.
 - Keep the shared runner's exact-prefix validation. Do not weaken it to accept gaps or out-of-order ledger rows.
+- A later review found that W02 username redirect eligibility had been placed at order 615 after order 620 was already applied. That placement would break the exact-prefix invariant. Move only this not-yet-applied manifest entry to order 790, after the current applied maximum of 770; preserve its migration ID, SQL artifact and dependencies. The other missing W01 lease migration remains order 780. Never rewrite the 31 existing production ledger rows.
 - Do not edit, delete, backfill, or rewrite production ledger rows. Do not drop, recreate, truncate, or replay existing schema.
 - Keep remote apply blocked until the full current-source review, local PostgreSQL 18 rehearsal, and required CI evidence are regenerated on the exact merged main commit.
 
@@ -32,3 +33,7 @@ No production DDL, data writes, import, or ledger mutation is part of this recov
 - Remote Neon DDL requires the protected main workflow_dispatch input `APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD`. Production postflight must be inspected before any Worker binding/runtime cutover.
 
 Admission evidence for PR #2580: Main SHA inspected is `d74a8c582621074b8b0f430289639cb20b598182`; existing shared runner was updated from a stale 30-entry review to the 31-entry append-only schema manifest. Reviewed PRs #2577, #2578 and #2579. Canonical owner is the D1-01 shared Neon schema migration runner and W01/W02/W07/W08 owner postflights. Updated evidence includes 27 runner/target tests, full PostgreSQL 18 rehearsal, shared ledger PostgreSQL 18 verification, W02 Better Auth PostgreSQL 18 verification, contract admission, and PR guard validation with remote apply skipped.
+
+## Append-only correction — 2026-12-18
+
+The live D1-01 ledger was re-read and found to contain 31 rows through order 770. Two manifest entries are not yet applied: W01 AUTH-001 stale-reservation lease fencing at order 780 and W02 username redirect eligibility at order 790. The W02 entry was moved from its former order 615 because inserting it before already-applied order 620 would violate the exact manifest-prefix requirement. The shared runner remains unchanged and strict; the next reviewed apply must append only orders 780 and 790.
