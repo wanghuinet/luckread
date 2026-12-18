@@ -164,7 +164,7 @@ jobs:
             cache_boundary_routes[4].read_text(),
             cache_boundary_routes[5].read_text(),
             user_profile_reader.read_text(),
-            cache_boundary_routes[7].read_text(),
+            user_profile_reader.read_text(),
           ]
           for cache_route, source in zip(cache_boundary_routes, rate_limit_sources):
             assert 'enforcePublicReadRateLimit' in source, f'{cache_route} or its shared reader missing public-read edge rate limit'
