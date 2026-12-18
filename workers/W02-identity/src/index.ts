@@ -234,7 +234,7 @@ export default {
       }
     }
 
-    const publicAccountStateMatch = /^\\/internal\\/identity\\/account-state\\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
+    const publicAccountStateMatch = /^\/internal\/identity\/account-state\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
     if (publicAccountStateMatch && request.method === 'GET') {
       if (
         url.hostname !== 'luckread-w02.internal' ||
