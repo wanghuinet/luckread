@@ -42,7 +42,7 @@ No database migration, Cloudflare resource creation/deletion, or Worker deployme
 - Both canonical events and refresh commands carry that version.
 - W04 ignores any command whose source version is less than or equal to the stored version.
 - The refresh command is validated against the canonical account-state enum.
-- The existing W04 queue consumer remains configured with `max_concurrency: 1`; it processes each batch serially. No direct KV refresh write is permitted from the HTTP request path.
+- Cloudflare Queues does not guarantee delivery order. The monotonic `sourceVersion` comparison is the correctness mechanism for rejecting stale refreshes/events; `max_concurrency: 1` additionally serializes consumer batches and KV writes. No direct KV refresh write is permitted from the HTTP request path.
 
 ## Verification required before merge
 
