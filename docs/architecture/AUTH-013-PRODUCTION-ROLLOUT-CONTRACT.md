@@ -86,6 +86,10 @@ A release is not accepted on deployment status alone. Capture sanitized evidence
 
 The existing `scripts/auth013-w04-runtime-evidence.mjs` is now fail-closed and requires `AUTH013_TEST_ENVIRONMENT=isolated`, a dedicated non-production queue and DLQ, a dedicated non-production KV namespace, and a dedicated non-production consumer Worker. It requires queue and DLQ names beginning `luckread-auth013-test-`, a consumer Worker beginning `luckread-w04-auth013-test-`, and a KV namespace whose actual account metadata title begins `luckread-auth013-test-`. It rejects the production AUTH-013 queue, DLQ, KV namespace ID, and `luckread-w04` consumer before sending test events. It uses a unique per-run test resource ID and only deletes that exact key from the configured isolated namespace. Required environment variables are `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `AUTH013_TEST_ENVIRONMENT`, `AUTH013_TEST_QUEUE_NAME`, `AUTH013_TEST_DLQ_NAME`, `AUTH013_TEST_KV_NAMESPACE_ID`, `AUTH013_TEST_CONSUMER_SCRIPT`, and `GITHUB_RUN_ID`. No production queue/KV/Worker may be supplied. The runner is not executed by ordinary CI; CI tests the fail-closed configuration guards only. Until dedicated isolated resources exist, do not run the live evidence script.
 
+### CI coverage requirement
+
+The AUTH-013 W04 consumer-binding CI MUST execute `workers/W04-feed-search/src/account-state-projection.test.ts` alongside the projection-consumer and feed tests. This suite covers the W02 authority fallback path for missing or stale derived projections, refresh enqueue/version handling, non-ACTIVE account handling, authority-unavailable fail-closed behavior, and caller authorization. A green workflow-definition lint or admission-only check is not a substitute for this runtime test suite.
+
 ## 5. Rollback
 
 - Record the currently active version and deployment ID for each Worker before deployment.
