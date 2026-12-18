@@ -33,5 +33,13 @@
     "W02 deployment",
     "W01 deployment",
     "queue/KV data mutation outside normal runtime"
-  ]
+  ],
+  "w02Prerequisite": {
+    "worker": "luckread-w02",
+    "sourceSha": null,
+    "deploymentId": null,
+    "versionId": null,
+    "trafficPercentage": 100,
+    "requiredCapability": "/internal/identity/account-state/:userId"
+  }
 }
