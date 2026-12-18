@@ -50,3 +50,7 @@ These are additive forward migrations already represented in the committed manif
 - The readiness checks consume the current-target audit artifact and fail closed if evidence is missing, stale, partial, or inconsistent.
 
 After the missing migrations are applied through the approved workflow, rerun a read-only production catalog/ledger audit and update the current-target evidence from observed results. Only then can the deployment gates pass.
+
+## Change-control admission
+
+The implementation change is tracked by PR #2643 with the canonical D1-01 capability, governing contracts, exact inspected main SHA, source paths, owner boundaries and validation evidence recorded in its admission section.
