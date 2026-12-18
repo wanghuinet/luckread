@@ -43,6 +43,19 @@ export function evaluateD101RuntimeReadiness({ manifest, audit, owners = ['W02']
     errors.push('D1-01 production ledger still has unapplied manifest migrations: ' +
       (Array.isArray(domain.missingManifestMigrations) ? domain.missingManifestMigrations.join(', ') : 'missing exact-ID reconciliation'))
   }
+  const maximumAppliedOrder = domain.maximumAppliedMigrationOrder
+  const missingOrders = domain.missingManifestMigrationOrders
+  if (!Number.isSafeInteger(maximumAppliedOrder) || !missingOrders || typeof missingOrders !== 'object') {
+    errors.push('D1-01 append-only migration order evidence is missing')
+  } else {
+    for (const migrationId of domain.missingManifestMigrations || []) {
+      const order = missingOrders[migrationId]
+      const manifestEntry = entries.find((entry) => entry.migrationId === migrationId)
+      if (!Number.isSafeInteger(order) || order <= maximumAppliedOrder || manifestEntry?.order !== order) {
+        errors.push('unapplied migration must append after applied ledger maximum ' + maximumAppliedOrder + ': ' + migrationId)
+      }
+    }
+  }
 
   if (owners.includes('W02')) {
     const schema = domain.w02RuntimeSchema
