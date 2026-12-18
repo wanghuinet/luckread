@@ -238,7 +238,7 @@ export default {
     if (publicAccountStateMatch && request.method === 'GET') {
       if (
         url.hostname !== 'luckread-w02.internal' ||
-        request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+        !['W01', 'W04'].includes(request.headers.get('X-LuckRead-Caller') ?? '') ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0' ||
         request.headers.has('Authorization') ||
         request.headers.has('Cookie')
