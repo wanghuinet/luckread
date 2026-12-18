@@ -16,6 +16,13 @@ export function verifyAuthorization(artifact, expectedSourceSha) {
   requireValue(artifact?.worker === 'luckread-w04', 'Only luckread-w04 may be deployed')
   requireValue(artifact?.deploymentScope === 'W04_ONLY', 'Release scope must be W04_ONLY')
   requireValue(JSON.stringify(artifact?.deploymentOrder) === JSON.stringify(['W02','W04','W01']), 'Coordinated release order must remain W02 → W04 → W01')
+  const w02 = artifact?.w02Prerequisite ?? {}
+  requireValue(w02.worker === 'luckread-w02', 'W02 prerequisite worker mismatch')
+  requireValue(/^[a-f0-9]{40}$/i.test(w02.sourceSha ?? ''), 'W02 prerequisite source SHA is required')
+  requireValue(typeof w02.deploymentId === 'string' && /^[0-9a-f-]{36}$/i.test(w02.deploymentId), 'W02 production deployment ID is required')
+  requireValue(typeof w02.versionId === 'string' && /^[0-9a-f-]{36}$/i.test(w02.versionId), 'W02 production version ID is required')
+  requireValue(w02.trafficPercentage === 100, 'W02 authority prerequisite must serve 100% traffic')
+  requireValue(w02.requiredCapability === '/internal/identity/account-state/:userId', 'W02 account-state capability contract mismatch')
   const resources = artifact?.resources ?? {}
   requireValue(resources.w02ServiceBinding?.binding === 'W02_AUTH' && resources.w02ServiceBinding?.service === 'luckread-w02', 'W02_AUTH target mismatch')
   requireValue(resources.projectionKv?.binding === 'AUTH013_W04_DERIVED_PROJECTION' && resources.projectionKv?.id === '32f7e407128a43d59720d5d46736e084', 'Projection KV identity mismatch')
@@ -34,6 +41,7 @@ if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').hre
     process.exit(1)
   }
   console.log('AUTH013_W04_RELEASE_AUTHORIZATION=PASS')
+  console.log('W02_AUTHORITY_PREREQUISITE=RECORDED')
   console.log('DEPLOYMENT_SCOPE=W04_ONLY')
   console.log('PRODUCTION_RESOURCE_CREATION_OR_DELETION=PROHIBITED')
 }
