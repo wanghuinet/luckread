@@ -26,10 +26,10 @@ export function readIsolatedRuntimeConfig(env) {
   const namespaceId = env.AUTH013_TEST_KV_NAMESPACE_ID.trim()
   const consumerScript = env.AUTH013_TEST_CONSUMER_SCRIPT.trim()
 
-  if ([PRODUCTION_QUEUE, PRODUCTION_DLQ].includes(queueName) || queueName === dlqName) {
+  if (!queueName.startsWith('luckread-auth013-test-') || [PRODUCTION_QUEUE, PRODUCTION_DLQ].includes(queueName) || queueName === dlqName) {
     throw new Error('Production or overlapping queue names are forbidden for isolated evidence')
   }
-  if ([PRODUCTION_QUEUE, PRODUCTION_DLQ].includes(dlqName) || dlqName === queueName) {
+  if (!dlqName.startsWith('luckread-auth013-test-') || [PRODUCTION_QUEUE, PRODUCTION_DLQ].includes(dlqName) || dlqName === queueName) {
     throw new Error('Production or overlapping DLQ names are forbidden for isolated evidence')
   }
   if (namespaceId === PRODUCTION_KV_NAMESPACE) {
@@ -44,7 +44,7 @@ export function readIsolatedRuntimeConfig(env) {
   if (!/^[a-f0-9]{32}$/i.test(namespaceId)) {
     throw new Error('AUTH013_TEST_KV_NAMESPACE_ID must be a 32-character namespace ID')
   }
-  if (!/^[-a-zA-Z0-9_]{3,64}$/.test(consumerScript)) {
+  if (!consumerScript.startsWith('luckread-w04-auth013-test-') || !/^[-a-zA-Z0-9_]{3,64}$/.test(consumerScript)) {
     throw new Error('AUTH013_TEST_CONSUMER_SCRIPT must be a non-production Worker script name')
   }
   if (!/^\d+$/.test(env.GITHUB_RUN_ID)) {
