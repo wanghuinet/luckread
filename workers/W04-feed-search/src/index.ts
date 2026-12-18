@@ -70,7 +70,7 @@ const json = (body: unknown, status = 200) =>
 export default {
   async fetch(request: Request, env?: Env, ctx?: BackgroundTaskContext): Promise<Response> {
     const url = new URL(request.url)
-    const accountStateProjectionMatch = /^\\/internal\\/account-state\\/projection\\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
+    const accountStateProjectionMatch = /^\/internal\/account-state\/projection\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
     if (accountStateProjectionMatch) {
       if (
         request.headers.get('X-LuckRead-Caller') !== 'W01' ||
