@@ -73,7 +73,7 @@ export default {
   async fetch(request: Request, env?: Env, ctx?: BackgroundTaskContext): Promise<Response> {
     const url = new URL(request.url)
     const accountStateProjectionMatch = /^\/internal\/account-state\/projection\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
-    if (accountStateProjectionMatch) {
+    if (accountStateProjectionMatch && request.method === 'GET') {
       if (
         request.headers.get('X-LuckRead-Caller') !== 'W01' ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0' ||
@@ -84,7 +84,6 @@ export default {
       ) {
         return json({ error: { code: 'PERMISSION_DENIED', message: 'PERMISSION_DENIED', details: {} } }, 403)
       }
-      if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })
       if (!env?.AUTH013_W04_DERIVED_PROJECTION) {
         return json({ error: { code: 'ACCOUNT_STATE_PROJECTION_UNAVAILABLE', message: 'ACCOUNT_STATE_PROJECTION_UNAVAILABLE', details: {} } }, 503)
       }
