@@ -240,6 +240,7 @@ export default {
         url.hostname !== 'luckread-w02.internal' ||
         !['W01', 'W04'].includes(request.headers.get('X-LuckRead-Caller') ?? '') ||
         request.headers.get('X-LuckRead-Transport-Version') !== '1.0' ||
+        !request.headers.get('X-LuckRead-Correlation-Id')?.trim() ||
         request.headers.has('Authorization') ||
         request.headers.has('Cookie')
       ) {
