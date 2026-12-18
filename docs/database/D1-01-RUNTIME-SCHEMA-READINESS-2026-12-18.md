@@ -26,9 +26,9 @@ The committed manifest contains 33 D1-01 migration entries. The live production 
 | W08 | 4 | 4 |
 | **Total** | **33** | **31** |
 
-The exact missing manifest entries are:
+The exact missing manifest entries, in append-only order after the live ledger maximum 770, are:
 
-1. `D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY` (order 615)
+1. `D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY` (corrected append-only order 790; former order 615 would break the applied prefix)
 2. `D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002` (order 780)
 
 All 31 observed production ledger IDs matched entries in the committed manifest. No unexpected ledger IDs were observed. Existing applied ledger rows are immutable and must not be rewritten.
@@ -40,7 +40,7 @@ Read-only catalog inspection confirmed:
 - `public.auth_username_change_state.redirect_eligible` is absent. Current W02 redirect resolution queries this column.
 - `public.auth_registration_envelopes.fencing_generation`, `fencing_token`, and `lease_expires_at` are absent. The current W01 AUTH-001 stale-reservation lease implementation requires these fields.
 
-These are additive forward migrations already represented in the committed manifest. They must be applied through the existing reviewed D1-01 shared migration runner, with append-only ledger semantics and exact checksums. Do not execute ad-hoc SQL, rewrite historical ledger rows, or rerun already-applied migrations.
+The former W02 order 615 was corrected to 790 because production already contains order 620. The shared runner requires an exact ordered manifest prefix; it must never insert a migration before an applied row. These are additive forward migrations already represented in the committed manifest. They must be applied through the existing reviewed D1-01 shared migration runner, with append-only ledger semantics and exact checksums. Do not execute ad-hoc SQL, rewrite historical ledger rows, or rerun already-applied migrations.
 
 ## Release gates added
 
