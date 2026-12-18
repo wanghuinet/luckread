@@ -227,7 +227,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/public-username-routes.int.spec.ts",
-        "gitBlobSha1": "72090ff1f96ae3e5501dc078a71835bed1287947"
+        "gitBlobSha1": "01f74c03cb35ff6f246984e8fb2a0873f80fc622"
       },
       {
         "path": "workers/W01-payload/tests/int/username-change-v1-adapter.int.spec.ts",
@@ -392,7 +392,7 @@
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
       "reviewedAt": "2026-12-18",
-      "scope": "PR #2636 AUTH-013 public-profile state gate compatibility review. Re-reviewed the W01 public profile reader and lookup tests, W02 account-state authority reader and transition route, and the immediate post-commit AUTH-013 journal publication call. The changes add no SQL, migration artifact, schema source, D1-01 runner, remote target, credentials, or production DDL. The W02 publisher reuses the existing durable publication journal and existing AUTH013_QUEUE/AUTH013_PROJECTION_QUEUE bindings; W04 reuses the existing projection KV and queue and adds only Worker service/producer bindings. W01/W02 source pins are refreshed below so the schema-only guard can continue to reject any subsequent drift. The change does not authorize remote Neon apply or Worker deployment.",
+      "scope": "PR #2636 AUTH-013 public-profile state gate compatibility review. Re-reviewed the W01 public profile reader and lookup tests, W02 account-state authority reader and transition route, and the immediate post-commit AUTH-013 journal publication call. The changes add no SQL, migration artifact, schema source, D1-01 runner, remote target, credentials, or production DDL. The W02 publisher reuses the existing durable publication journal and existing AUTH013_QUEUE/AUTH013_PROJECTION_QUEUE bindings; W04 reuses the existing projection KV and queue and adds only Worker service/producer bindings. W01/W02 source pins are refreshed below so the schema-only guard can continue to reject any subsequent drift. The change does not authorize remote Neon apply or Worker deployment. Updated the username-route static test to assert no-store behavior and updated the ID-profile test fixtures to mock the W04 state gate; these are test-only compatibility updates and do not alter D1-01 schema/runner behavior.",
       "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
       "limitations": "GPT-6 scoped D1-01 compatibility review only; not a human GitHub approval or independent third-party review. CI remains required. No remote Neon DDL, production data mutation, secret provisioning, Cloudflare resource creation/deletion, or Worker deployment."
