@@ -54,9 +54,10 @@ describe('public creator profile', () => {
     expect(page).not.toContain('creator-profile-card')
     expect(route).toContain('getPublicUserProfileResponse(request, userId)')
     expect(profileReader).toContain('verifyPublicProfileEligibility(request, userId)')
-    expect(profileReader).toContain("'/internal/identity/account-state/'")
     expect(profileReader).toContain("/internal/account-state/projection/")
-    expect(profileReader).toContain("/internal/account-state/projection/refresh")
+    expect(profileReader).toContain('W04_ACCOUNT_STATE_SERVICE_UNAVAILABLE')
+    expect(profileReader).not.toContain("'/internal/identity/account-state/'")
+
     expect(profileReader).toContain('ACCOUNT_STATE_MEMO_TTL_MS = 2_000')
     expect(profileReader).toContain("return toPublicUser(user)")
     expect(profileReader).not.toContain("collection: 'users'")
