@@ -8,6 +8,8 @@ on:
       - "workers/W02-identity/wrangler.neon.jsonc"
       - "workers/W04-feed-search/wrangler.jsonc"
       - "workers/W01-payload/wrangler.neon.jsonc"
+      - "artifacts/mapping-0/w04-physical-provisioning-authorized-2026-09-29.json"
+      - ".github/workflows/w04-physical-provision.yml"
       - ".github/workflows/auth-013-production-rollout-contract-ci.yml"
 
 permissions:
@@ -39,6 +41,8 @@ jobs:
           const w02 = read('workers/W02-identity/wrangler.neon.jsonc')
           const w04 = read('workers/W04-feed-search/wrangler.jsonc')
           const w01 = read('workers/W01-payload/wrangler.neon.jsonc')
+          const w04Authority = JSON.parse(read('artifacts/mapping-0/w04-physical-provisioning-authorized-2026-09-29.json'))
+          const w04ProvisionWorkflow = read('.github/workflows/w04-physical-provision.yml')
           const must = (source, values, label) => {
             for (const value of values) if (!source.includes(value)) {
               throw new Error(label + ' missing invariant: ' + value)
@@ -78,6 +82,19 @@ jobs:
           if ((w02.match(/"d1_databases"/g) || []).length) throw new Error('W02 Neon config must not add D1')
           if ((w04.match(/"d1_databases"/g) || []).length) throw new Error('W04 must not add D1')
           if ((w01.match(/"d1_databases"/g) || []).length) throw new Error('W01 Neon config must not add D1')
+          if (w04Authority.status !== 'AUTHORIZED_FOR_CONTROLLED_PROVISIONING' ||
+              w04Authority.canonicalWorker?.physicalName !== 'luckread-w04' ||
+              !String(w04Authority.scope || '').includes('minimal /health bootstrap shell') ||
+              !String(w04Authority.scope || '').includes('Do not add D1, Service Binding, route, queue consumer, projection store, or public API behavior')) {
+            throw new Error('W04 authorization must remain limited to the minimal /health bootstrap shell')
+          }
+          if (/wrangler(?:\\s|@)[^\\n]*deploy/.test(w04ProvisionWorkflow) ||
+              /run:\\s*[^\\n]*wrangler[^\\n]*deploy/.test(w04ProvisionWorkflow)) {
+            throw new Error('W04 bootstrap workflow must not deploy the full AUTH-013 runtime under minimal-shell authorization')
+          }
+          if (!doc.includes('full AUTH-013 production rollout is blocked until a separate owner-approved change-control record')) {
+            throw new Error('Rollout contract must state the outstanding W04 runtime authorization blocker')
+          }
           console.log('AUTH013_PRODUCTION_ROLLOUT_CONTRACT=PASS')
           console.log('PRODUCTION_MUTATIONS=NOT_AUTHORIZED')
           NODE
