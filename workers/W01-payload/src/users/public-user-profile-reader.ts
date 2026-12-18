@@ -1,3 +1,4 @@
+import { getCloudflareContext } from '@opennextjs/cloudflare'
 import { enforcePublicReadRateLimit } from '../auth/traffic-limit.js'
 import { callW02 } from '../auth/w02-session-client.js'
 import { cachedPublicGet } from '../lib/public-response-cache.js'
@@ -8,6 +9,73 @@ type W02PublicProfile = {
   displayName: string | null
   bio: string | null
   avatar: string | null
+}
+
+type W04Service = { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> }
+const accountStateMemo = new Map<string, { eligible: boolean; expiresAt: number }>()
+const ACCOUNT_STATE_MEMO_TTL_MS = 2_000
+const MAX_ACCOUNT_STATE_MEMO = 512
+
+async function verifyPublicProfileEligibility(request: Request, userId: string): Promise<boolean> {
+  const cached = accountStateMemo.get(userId)
+  if (cached && cached.expiresAt > Date.now()) return cached.eligible
+  if (cached) accountStateMemo.delete(userId)
+
+  const correlationId = request.headers.get('X-LuckRead-Correlation-Id')?.trim() || 'req_' + crypto.randomUUID()
+  let w04: W04Service | undefined
+  try {
+    const context = await getCloudflareContext({ async: true })
+    w04 = (context.env as unknown as { W04_FEED?: W04Service }).W04_FEED
+  } catch {
+    throw new Error('W04_ACCOUNT_STATE_SERVICE_UNAVAILABLE')
+  }
+  if (!w04) throw new Error('W04_ACCOUNT_STATE_SERVICE_UNAVAILABLE')
+
+  let response: Response
+  try {
+    response = await w04.fetch(new Request(
+      'https://luckread-w04.internal/internal/account-state/projection/' + encodeURIComponent(userId),
+      { headers: {
+        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Transport-Version': '1.0',
+        'X-LuckRead-Correlation-Id': correlationId,
+      } },
+    ))
+  } catch {
+    throw new Error('W04_ACCOUNT_STATE_SERVICE_UNAVAILABLE')
+  }
+  let payload: unknown = null
+  try { payload = await response.json() } catch {}
+  if (!response.ok) throw new Error('W04_ACCOUNT_STATE_SERVICE_UNAVAILABLE')
+  const data = payload && typeof payload === 'object'
+    ? (payload as { data?: unknown }).data
+    : null
+  if (!data || typeof data !== 'object') throw new Error('W04_ACCOUNT_STATE_RESPONSE_INVALID')
+  const state = data as Record<string, unknown>
+  if (state.userId !== userId) throw new Error('W04_ACCOUNT_STATE_RESPONSE_INVALID')
+  if (state.notFound === true) {
+    rememberAccountState(userId, false)
+    return false
+  }
+  if (
+    state.fresh !== true ||
+    typeof state.accountState !== 'string' ||
+    typeof state.sourceVersion !== 'number' ||
+    !Number.isSafeInteger(state.sourceVersion) ||
+    state.sourceVersion < 1
+  ) throw new Error('W04_ACCOUNT_STATE_RESPONSE_INVALID')
+
+  const eligible = state.accountState === 'ACTIVE'
+  rememberAccountState(userId, eligible)
+  return eligible
+}
+
+function rememberAccountState(userId: string, eligible: boolean): void {
+  if (accountStateMemo.size >= MAX_ACCOUNT_STATE_MEMO && !accountStateMemo.has(userId)) {
+    const oldest = accountStateMemo.keys().next().value
+    if (oldest) accountStateMemo.delete(oldest)
+  }
+  accountStateMemo.set(userId, { eligible, expiresAt: Date.now() + ACCOUNT_STATE_MEMO_TTL_MS })
 }
 
 const notFoundResponse = () => Response.json(
@@ -106,6 +174,17 @@ export async function getPublicUserProfileResponse(
     )
   }
 
+  let eligible: boolean
+  try {
+    eligible = await verifyPublicProfileEligibility(request, userId)
+  } catch {
+    return Response.json(
+      { error: { code: 'SERVICE_UNAVAILABLE', message: 'Account state could not be verified', details: {} }, requestId: `req_${crypto.randomUUID()}` },
+      { status: 503, headers: { 'cache-control': 'no-store' } },
+    )
+  }
+  if (!eligible) return notFoundResponse()
+
   return cachedPublicGet(
     request,
     'user-profile',
@@ -130,13 +209,20 @@ export async function getPublicUserProfileByUsernameResponse(
     )
   }
 
-  return cachedPublicGet(
-    request,
-    'user-profile-by-username',
-    async () => {
-      const user = await findPublicUserByUsername(request, username)
-      return user ? toPublicUser(user) : notFoundResponse()
-    },
-    30,
-  )
+  const user = await findPublicUserByUsername(request, username)
+  if (!user) return notFoundResponse()
+  let eligible: boolean
+  try {
+    eligible = await verifyPublicProfileEligibility(request, user.id)
+  } catch {
+    return Response.json(
+      { error: { code: 'SERVICE_UNAVAILABLE', message: 'Account state could not be verified', details: {} }, requestId: `req_${crypto.randomUUID()}` },
+      { status: 503, headers: { 'cache-control': 'no-store' } },
+    )
+  }
+  if (!eligible) return notFoundResponse()
+
+  const response = toPublicUser(user)
+  response.headers.set('cache-control', 'private, no-store')
+  return response
 }

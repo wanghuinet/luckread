@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   normalizePublicProfileUserIds,
+  readAuthoritativeAccountState,
   readPublicIdentityProfile,
   readPublicIdentityProfileByUsername,
   readPublicIdentityProfiles,
@@ -62,4 +63,22 @@ describe('W02 public identity profile readers', () => {
     await expect(readPublicIdentityProfiles({ query }, ['missing-user'])).resolves.toEqual([])
     expect(query).toHaveBeenCalledTimes(1)
   })
+  it('reads the canonical account state and monotonic version from the Better Auth user row', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{
+      id: 'user-3', account_state: 'FROZEN', account_state_version: '9',
+    }] })
+    await expect(readAuthoritativeAccountState({ query }, 'user-3')).resolves.toEqual({
+      userId: 'user-3', accountState: 'FROZEN', accountStateVersion: 9,
+    })
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(query.mock.calls[0][1]).toEqual(['user-3'])
+  })
+
+  it('rejects invalid identity ids without a database query and fails on invalid versions', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [{ id: 'user-4', account_state: 'ACTIVE', account_state_version: 0 }] })
+    await expect(readAuthoritativeAccountState({ query }, 'bad id')).resolves.toBeNull()
+    expect(query).not.toHaveBeenCalled()
+    await expect(readAuthoritativeAccountState({ query }, 'user-4')).rejects.toThrow('ACCOUNT_STATE_VERSION_INVALID')
+  })
+
 })

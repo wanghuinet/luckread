@@ -11,7 +11,7 @@
 // Runtime log evidence checkpoint.
 // Node runtime evidence script.
 // KV propagation-aware final gate.
-import { applyAccountStateProjection, parseAccountStateChanged, type ProjectionRecord } from './auth-013-projection.js'
+import { applyAccountStateProjection, applyAccountStateProjectionRefresh, parseAccountStateChanged, parseAccountStateProjectionRefresh, type ProjectionRecord } from './auth-013-projection.js'
 import { listTrendingSearches, recordSearchTrend } from './search-trends.js'
 import { processQueueBatch } from '../../W10-async/src/queue-batch.js'
 import { QueueTaskFailure } from '../../W10-async/src/retry-policy.js'
@@ -22,6 +22,8 @@ interface ProjectionKV {
 }
 interface QueueMessage { body: unknown; attempts?: number; ack(): void; retry(options?: { delaySeconds: number }): void }
 interface MessageBatchLike { messages: QueueMessage[] }
+interface QueueProducer { send(message: unknown): Promise<unknown> }
+interface IdentityService { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> }
 interface SocialFeedService {
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>
 }
@@ -29,11 +31,14 @@ interface ContentFeedService { fetch(input: RequestInfo | URL, init?: RequestIni
 interface BackgroundTaskContext { waitUntil(promise: Promise<unknown>): void }
 interface Env {
   AUTH013_W04_DERIVED_PROJECTION: ProjectionKV
+  AUTH013_PROJECTION_QUEUE?: QueueProducer
+  W02_AUTH?: IdentityService
   W05_SOCIAL: SocialFeedService
   W03_CONTENT?: ContentFeedService
 }
 
 const resourceIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
+const knownAccountStates = new Set(['UNREGISTERED', 'PENDING_VERIFICATION', 'ACTIVE', 'RESTRICTED', 'FROZEN', 'SUSPENDED', 'BANNED', 'DELETION_REQUESTED', 'DELETION_PENDING', 'DELETED', 'RESTORED', 'REACTIVATED'])
 const activeAccountStates = new Set(['ACTIVE', 'RESTORED', 'REACTIVATED'])
 const projectionKey = (userId: string) => 'auth013:projection:User:' + userId
 
@@ -48,6 +53,7 @@ const projectionIsCurrent = (value: unknown, userId: string, now: number): value
     Number.isSafeInteger(record.sourceVersion) &&
     record.sourceVersion > 0 &&
     record.policyVersion === 'AUTH-013-v1' &&
+    typeof record.accountState === 'string' && knownAccountStates.has(record.accountState) &&
     (record.state === 'ACTIVE' || record.state === 'PURGED') &&
     typeof record.deindex === 'boolean' &&
     ((record.state === 'PURGED') === record.deindex) &&
@@ -68,6 +74,106 @@ const json = (body: unknown, status = 200) =>
 export default {
   async fetch(request: Request, env?: Env, ctx?: BackgroundTaskContext): Promise<Response> {
     const url = new URL(request.url)
+    const accountStateProjectionMatch = /^\/internal\/account-state\/projection\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
+    if (accountStateProjectionMatch && request.method === 'GET') {
+      if (
+        request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+        request.headers.get('X-LuckRead-Transport-Version') !== '1.0' ||
+        !request.headers.get('X-LuckRead-Correlation-Id')?.trim() ||
+        request.headers.has('Authorization') ||
+        request.headers.has('Cookie') ||
+        request.headers.has('X-LuckRead-Principal-User-Id')
+      ) {
+        return json({ error: { code: 'PERMISSION_DENIED', message: 'PERMISSION_DENIED', details: {} } }, 403)
+      }
+      const userId = accountStateProjectionMatch[1]
+      let value: unknown = null
+      try {
+        if (env?.AUTH013_W04_DERIVED_PROJECTION) {
+          value = await env.AUTH013_W04_DERIVED_PROJECTION.get(projectionKey(userId), 'json')
+        }
+      } catch {
+        // A KV read failure falls back to W02 authority; it is never treated as ACTIVE.
+      }
+      if (projectionIsCurrent(value, userId, Date.now())) {
+        const projection = value as ProjectionRecord
+        return json({
+          data: {
+            fresh: true,
+            userId,
+            accountState: projection.accountState,
+            sourceVersion: projection.sourceVersion,
+            eligiblePublicProfile: projection.accountState === 'ACTIVE',
+            source: 'W04_PROJECTION',
+          },
+        })
+      }
+      if (!env?.W02_AUTH) {
+        return json({ error: { code: 'ACCOUNT_STATE_AUTHORITY_UNAVAILABLE', message: 'W02 account-state authority unavailable', details: {} } }, 503)
+      }
+      const correlationId = request.headers.get('X-LuckRead-Correlation-Id')!.trim()
+      try {
+        const authorityResponse = await env.W02_AUTH.fetch(new Request(
+          'https://luckread-w02.internal/internal/identity/account-state/' + encodeURIComponent(userId),
+          { headers: {
+            'X-LuckRead-Caller': 'W04',
+            'X-LuckRead-Transport-Version': '1.0',
+            'X-LuckRead-Correlation-Id': correlationId,
+          } },
+        ))
+        let authorityPayload: unknown = null
+        try { authorityPayload = await authorityResponse.json() } catch {}
+        if (authorityResponse.status === 404) {
+          return json({ data: { fresh: false, notFound: true, userId } })
+        }
+        if (!authorityResponse.ok) {
+          return json({ error: { code: 'ACCOUNT_STATE_AUTHORITY_UNAVAILABLE', message: 'W02 account-state authority unavailable', details: {} } }, 503)
+        }
+        const data = authorityPayload && typeof authorityPayload === 'object'
+          ? (authorityPayload as { data?: unknown }).data
+          : null
+        if (!data || typeof data !== 'object') {
+          return json({ error: { code: 'ACCOUNT_STATE_AUTHORITY_INVALID', message: 'W02 account-state response invalid', details: {} } }, 503)
+        }
+        const state = data as Record<string, unknown>
+        if (
+          state.userId !== userId ||
+          typeof state.accountState !== 'string' ||
+          typeof state.accountStateVersion !== 'number' ||
+          !Number.isSafeInteger(state.accountStateVersion) ||
+          state.accountStateVersion < 1
+        ) {
+          return json({ error: { code: 'ACCOUNT_STATE_AUTHORITY_INVALID', message: 'W02 account-state response invalid', details: {} } }, 503)
+        }
+        const refresh = parseAccountStateProjectionRefresh({
+          type: 'account_state_projection_refresh',
+          schemaVersion: '1.0',
+          userId,
+          accountState: state.accountState,
+          accountStateVersion: state.accountStateVersion,
+        })
+        if (env.AUTH013_PROJECTION_QUEUE) {
+          try {
+            await env.AUTH013_PROJECTION_QUEUE.send(refresh)
+          } catch {
+            // W02's response remains authoritative; the next request can retry refresh.
+          }
+        }
+        return json({
+          data: {
+            fresh: true,
+            userId,
+            accountState: state.accountState,
+            sourceVersion: state.accountStateVersion,
+            eligiblePublicProfile: state.accountState === 'ACTIVE',
+            source: 'W02_AUTHORITY',
+          },
+        })
+      } catch {
+        return json({ error: { code: 'ACCOUNT_STATE_AUTHORITY_UNAVAILABLE', message: 'W02 account-state authority unavailable', details: {} } }, 503)
+      }
+    }
+
     if (url.pathname === '/internal/search/trending') {
       if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } })
       if (
@@ -352,32 +458,31 @@ export default {
 
   async queue(batch: MessageBatchLike, env: Env): Promise<void> {
     await processQueueBatch(batch, async (body) => {
-      let event
       try {
-        event = parseAccountStateChanged(body)
-      } catch {
-        console.error(JSON.stringify({
-          event: 'auth013.w04.projection_consumer_error',
-          code: 'INVALID_AUTH_013_EVENT',
-        }))
-        throw new QueueTaskFailure(
-          'Invalid AUTH-013 account-state event',
-          'poison',
-          'INVALID_AUTH_013_EVENT',
-        )
-      }
-
-      try {
+        if (
+          body && typeof body === 'object' && !Array.isArray(body) &&
+          (body as Record<string, unknown>).type === 'account_state_projection_refresh'
+        ) {
+          const refresh = parseAccountStateProjectionRefresh(body)
+          await applyAccountStateProjectionRefresh(env.AUTH013_W04_DERIVED_PROJECTION, refresh)
+          return
+        }
+        const event = parseAccountStateChanged(body)
         await applyAccountStateProjection(env.AUTH013_W04_DERIVED_PROJECTION, event)
-      } catch {
+      } catch (error) {
+        const code = error instanceof Error && error.message === 'INVALID_AUTH_013_REFRESH'
+          ? 'INVALID_AUTH_013_REFRESH'
+          : error instanceof Error && error.message === 'INVALID_AUTH_013_EVENT'
+            ? 'INVALID_AUTH_013_EVENT'
+            : 'PROJECTION_APPLY_FAILED'
         console.error(JSON.stringify({
           event: 'auth013.w04.projection_consumer_error',
-          code: 'PROJECTION_APPLY_FAILED',
+          code,
         }))
         throw new QueueTaskFailure(
           'AUTH-013 projection update failed',
-          'transient',
-          'PROJECTION_APPLY_FAILED',
+          code === 'INVALID_AUTH_013_EVENT' || code === 'INVALID_AUTH_013_REFRESH' ? 'poison' : 'transient',
+          code,
         )
       }
     })

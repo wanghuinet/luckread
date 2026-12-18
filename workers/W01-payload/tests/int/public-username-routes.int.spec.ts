@@ -14,7 +14,7 @@ describe('public username routes', () => {
     const profileReader = read('src/users/public-user-profile-reader.ts')
     expect(profileReader).toContain("'/internal/identity/profiles/by-username/'")
     expect(profileReader).toContain("'X-LuckRead-Caller': 'W01'")
-    expect(profileReader).toContain('user-profile-by-username')
+    expect(profileReader).toContain("response.headers.set('cache-control', 'private, no-store')")
     expect(profile).toContain("fetchJson<PublicUserLookup>('/api/v1/users/by-username/")
     expect(profile).toContain("import UserProfilePage from '../../(frontend)/users/[userId]/UserProfilePage'")
   })

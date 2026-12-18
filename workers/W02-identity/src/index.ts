@@ -19,7 +19,7 @@ import { handleCurrentUserSessionLogout } from './auth/session-logout.js'
 import { handleUsernameChangeRequest, handleUsernameStateRequest } from './auth/username-change.js'
 import { normalizeMentionHandles, resolveCanonicalMentionTargets } from './auth/mention-identity.js'
 import { resolveUsernameRedirectTarget } from './auth/username-redirects.js'
-import { normalizePublicProfileUserIds, readPublicIdentityProfile, readPublicIdentityProfileByUsername, readPublicIdentityProfiles } from './auth/public-profile.js'
+import { normalizePublicProfileUserIds, readAuthoritativeAccountState, readPublicIdentityProfile, readPublicIdentityProfileByUsername, readPublicIdentityProfiles } from './auth/public-profile.js'
 import { readSelfIdentityProfile, selfProfileEtag, updateSelfIdentityProfile } from './auth/self-profile.js'
 import { handleMfaStatusRequest } from './auth/mfa-status.js'
 import { handleMfaEnrollmentStartRequest } from './auth/mfa-enrollment-start.js'
@@ -136,6 +136,21 @@ export default {
           expectedVersion: body.expectedVersion as number,
         })
 
+        // Publish the committed AUTH-013 journal promptly instead of waiting
+        // for the next minute-level scheduled publication tick. The durable
+        // journal remains the retry source if either queue destination fails.
+        try {
+          await publishPendingAccountStateEventsPostgres(postgres.pool, {
+            auth013: env.AUTH013_QUEUE,
+            projection: env.AUTH013_PROJECTION_QUEUE,
+          })
+        } catch {
+          console.error(JSON.stringify({
+            event: 'auth.account_state.immediate_projection_publish_deferred',
+            code: 'AUTH013_IMMEDIATE_PUBLISH_FAILED',
+          }))
+        }
+
         return json({
           from: result.from,
           to: result.to,
@@ -231,6 +246,27 @@ export default {
           return json({ error: { code: 'VALIDATION_FAILED', message: 'invalid profile fields' } }, 422)
         }
         return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'profile service unavailable' } }, 503)
+      }
+    }
+
+    const publicAccountStateMatch = /^\/internal\/identity\/account-state\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
+    if (publicAccountStateMatch && request.method === 'GET') {
+      if (
+        url.hostname !== 'luckread-w02.internal' ||
+        !['W01', 'W04'].includes(request.headers.get('X-LuckRead-Caller') ?? '') ||
+        request.headers.get('X-LuckRead-Transport-Version') !== '1.0' ||
+        !request.headers.get('X-LuckRead-Correlation-Id')?.trim() ||
+        request.headers.has('Authorization') ||
+        request.headers.has('Cookie')
+      ) {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
+      }
+      try {
+        const data = await readAuthoritativeAccountState(postgres.pool, publicAccountStateMatch[1])
+        if (!data) return json({ error: { code: 'NOT_FOUND', message: 'user account not found' } }, 404)
+        return json({ data })
+      } catch {
+        return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'account state lookup unavailable' } }, 503)
       }
     }
 

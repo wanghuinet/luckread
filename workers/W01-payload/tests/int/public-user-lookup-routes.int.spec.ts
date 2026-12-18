@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { callW02 } = vi.hoisted(() => ({ callW02: vi.fn() }))
+const { callW02, w04Fetch } = vi.hoisted(() => ({ callW02: vi.fn(), w04Fetch: vi.fn() }))
 
 vi.mock('../../src/auth/w02-session-client.js', () => ({ callW02 }))
+vi.mock('@opennextjs/cloudflare', () => ({
+  getCloudflareContext: vi.fn(async () => ({ env: { W04_FEED: { fetch: w04Fetch } } })),
+}))
 vi.mock('../../src/auth/traffic-limit.js', () => ({
   enforcePublicReadRateLimit: vi.fn(async () => undefined),
   TrafficLimitError: class TrafficLimitError extends Error {},
@@ -20,7 +23,17 @@ import { GET as getByUsername } from '../../src/app/api/v1/users/by-username/[us
 import { GET as getByIdentityId } from '../../src/app/api/v1/users/by-identity-id/[identityId]/route.js'
 
 describe('W01 public user lookup routes use W02 identity', () => {
-  beforeEach(() => callW02.mockReset())
+  beforeEach(() => {
+    callW02.mockReset()
+    w04Fetch.mockReset()
+    w04Fetch.mockImplementation(async (input: RequestInfo | URL) => {
+      const request = input instanceof Request ? input : new Request(input)
+      const userId = new URL(request.url).pathname.split('/').at(-1)
+      return Response.json({
+        data: { fresh: true, userId, accountState: 'ACTIVE', sourceVersion: 1 },
+      })
+    })
+  })
 
   it('resolves public usernames through W02 without Payload Users access', async () => {
     callW02.mockResolvedValueOnce(Response.json({

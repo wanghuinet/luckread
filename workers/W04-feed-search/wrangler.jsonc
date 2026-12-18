@@ -6,6 +6,10 @@
   "workers_dev": false,
   "services": [
     {
+      "binding": "W02_AUTH",
+      "service": "luckread-w02"
+    },
+    {
       "binding": "W05_SOCIAL",
       "service": "luckread-w05"
     },
@@ -21,6 +25,12 @@
     }
   ],
   "queues": {
+    "producers": [
+      {
+        "binding": "AUTH013_PROJECTION_QUEUE",
+        "queue": "luckread-auth013-account-state-projection"
+      }
+    ],
     "consumers": [
       {
         "queue": "luckread-auth013-account-state-projection",
