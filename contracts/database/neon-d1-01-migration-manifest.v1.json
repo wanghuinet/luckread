@@ -360,7 +360,7 @@
       }
     },
     {
-      "order": 615,
+      "order": 790,
       "ownerWorker": "W02",
       "migrationId": "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY",
       "kind": "POSTGRESQL_SQL",
