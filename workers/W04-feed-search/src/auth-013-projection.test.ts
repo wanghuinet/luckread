@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyAccountStateProjection, parseAccountStateChanged, type ProjectionRecord } from './auth-013-projection.js'
+import { applyAccountStateProjection, applyAccountStateProjectionRefresh, parseAccountStateChanged, parseAccountStateProjectionRefresh, type ProjectionRecord } from './auth-013-projection.js'
 
 class FakeKV {
   private readonly values = new Map<string, string>()
@@ -112,4 +112,42 @@ describe('AUTH-013 W04 derived projection consumer', () => {
       expect(record).not.toHaveProperty(forbidden)
     }
   })
+  it('applies authoritative refreshes through the same monotonic source-version guard', async () => {
+    const kv = new FakeKV()
+    const refresh = (version: number, accountState: ProjectionRecord['accountState']) =>
+      parseAccountStateProjectionRefresh({
+        type: 'account_state_projection_refresh',
+        schemaVersion: '1.0',
+        userId: 'usr_auth013_projection_01',
+        accountState,
+        accountStateVersion: version,
+      })
+    expect(await applyAccountStateProjectionRefresh(kv, refresh(4, 'ACTIVE'))).toBe('applied')
+    expect(await applyAccountStateProjectionRefresh(kv, refresh(3, 'BANNED'))).toBe('ignored')
+    expect(kv.read(keyFor())).toMatchObject({
+      sourceVersion: 4,
+      accountState: 'ACTIVE',
+      state: 'ACTIVE',
+      deindex: false,
+    })
+    expect(await applyAccountStateProjection(kv, event(5, 'BANNED', 'evt_5'))).toBe('applied')
+    expect(await applyAccountStateProjectionRefresh(kv, refresh(4, 'ACTIVE'))).toBe('ignored')
+    expect(kv.read(keyFor())).toMatchObject({
+      sourceVersion: 5,
+      accountState: 'BANNED',
+      state: 'PURGED',
+      deindex: true,
+    })
+  })
+
+  it('rejects malformed refresh snapshots and unsupported account states', () => {
+    expect(() => parseAccountStateProjectionRefresh({
+      type: 'account_state_projection_refresh',
+      schemaVersion: '1.0',
+      userId: 'usr_auth013_projection_01',
+      accountState: 'MADE_UP',
+      accountStateVersion: 1,
+    })).toThrow('INVALID_AUTH_013_REFRESH')
+  })
+
 })
