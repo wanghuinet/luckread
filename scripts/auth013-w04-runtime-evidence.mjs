@@ -54,7 +54,7 @@ async function push(version, state, eventId) {
     eventId,
     eventType: 'identity.account_state_changed',
     schemaVersion: '1.0',
-    producer: 'W02_AUTH013_TEST',
+    producer: 'W02',
     resourceType: 'User',
     resourceId,
     occurredAt: new Date().toISOString(),
