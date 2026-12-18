@@ -267,10 +267,5 @@ export async function getPublicUserProfileByUsernameResponse(
   }
   if (!eligible) return notFoundResponse()
 
-  return cachedPublicGet(
-    request,
-    'user-profile-by-username',
-    async () => toPublicUser(user),
-    30,
-  )
+  return toPublicUser(user)
 }
