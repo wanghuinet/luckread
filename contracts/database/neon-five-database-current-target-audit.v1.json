@@ -85,6 +85,11 @@
           "lease_expires_at"
         ],
         "evidence": "Read-only Neon describe_table_schema inspection on 2026-12-18."
+      },
+      "maximumAppliedMigrationOrder": 770,
+      "missingManifestMigrationOrders": {
+        "D1-01-W01-AUTH-001-STALE-RESERVATION-LEASE-0002": 780,
+        "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY": 790
       }
     },
     "D1-02": {
