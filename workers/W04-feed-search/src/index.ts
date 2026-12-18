@@ -30,12 +30,13 @@ interface ContentFeedService { fetch(input: RequestInfo | URL, init?: RequestIni
 interface BackgroundTaskContext { waitUntil(promise: Promise<unknown>): void }
 interface Env {
   AUTH013_W04_DERIVED_PROJECTION: ProjectionKV
-  AUTH013_PROJECTION_QUEUE: QueueProducer
+  AUTH013_PROJECTION_QUEUE?: QueueProducer
   W05_SOCIAL: SocialFeedService
   W03_CONTENT?: ContentFeedService
 }
 
 const resourceIdPattern = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
+const knownAccountStates = new Set(['UNREGISTERED', 'PENDING_VERIFICATION', 'ACTIVE', 'RESTRICTED', 'FROZEN', 'SUSPENDED', 'BANNED', 'DELETION_REQUESTED', 'DELETION_PENDING', 'DELETED', 'RESTORED', 'REACTIVATED'])
 const activeAccountStates = new Set(['ACTIVE', 'RESTORED', 'REACTIVATED'])
 const projectionKey = (userId: string) => 'auth013:projection:User:' + userId
 
@@ -50,6 +51,7 @@ const projectionIsCurrent = (value: unknown, userId: string, now: number): value
     Number.isSafeInteger(record.sourceVersion) &&
     record.sourceVersion > 0 &&
     record.policyVersion === 'AUTH-013-v1' &&
+    typeof record.accountState === 'string' && knownAccountStates.has(record.accountState) &&
     (record.state === 'ACTIVE' || record.state === 'PURGED') &&
     typeof record.deindex === 'boolean' &&
     ((record.state === 'PURGED') === record.deindex) &&
