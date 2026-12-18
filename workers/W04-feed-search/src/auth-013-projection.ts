@@ -68,9 +68,9 @@ export function parseAccountStateChanged(value: unknown): AccountStateChangedEve
   const b = before as Record<string, unknown>
   const a = after as Record<string, unknown>
   if (
-    typeof b.accountState !== 'string' || typeof b.accountStateVersion !== 'number' ||
+    typeof b.accountState !== 'string' || !ACCOUNT_STATES.has(b.accountState as AccountState) || typeof b.accountStateVersion !== 'number' ||
     !Number.isSafeInteger(b.accountStateVersion) || b.accountStateVersion < 1 ||
-    typeof a.accountState !== 'string' || typeof a.accountStateVersion !== 'number' ||
+    typeof a.accountState !== 'string' || !ACCOUNT_STATES.has(a.accountState as AccountState) || typeof a.accountStateVersion !== 'number' ||
     !Number.isSafeInteger(a.accountStateVersion) || a.accountStateVersion < 1 ||
     a.accountStateVersion !== input.sourceVersion
   ) throw new Error('INVALID_AUTH_013_EVENT')
