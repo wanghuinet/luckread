@@ -87,3 +87,25 @@ export async function readPublicIdentityProfiles(
     return profile ? [profile] : []
   })
 }
+
+export type AuthoritativeAccountState = {
+  userId: string
+  accountState: string
+  accountStateVersion: number
+}
+
+export async function readAuthoritativeAccountState(
+  database: PublicProfileQuery,
+  userId: string,
+): Promise<AuthoritativeAccountState | null> {
+  if (!USER_ID_PATTERN.test(userId)) return null
+  const result = await database.query<Record<string, unknown>>(
+    'SELECT id, account_state, account_state_version FROM "user" WHERE id = $1 LIMIT 1',
+    [userId],
+  )
+  const row = result.rows[0]
+  if (!row || typeof row.id !== 'string' || typeof row.account_state !== 'string') return null
+  const version = Number(row.account_state_version)
+  if (!Number.isSafeInteger(version) || version < 1) throw new Error('ACCOUNT_STATE_VERSION_INVALID')
+  return { userId: row.id, accountState: row.account_state, accountStateVersion: version }
+}
