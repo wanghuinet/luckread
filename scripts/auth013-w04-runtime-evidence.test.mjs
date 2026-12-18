@@ -9,7 +9,7 @@ const base = {
   AUTH013_TEST_QUEUE_NAME: 'luckread-auth013-test-projection',
   AUTH013_TEST_DLQ_NAME: 'luckread-auth013-test-projection-dlq',
   AUTH013_TEST_KV_NAMESPACE_ID: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-  AUTH013_TEST_CONSUMER_SCRIPT: 'luckread-w04-auth013-test',
+  AUTH013_TEST_CONSUMER_SCRIPT: 'luckread-w04-auth013-test-consumer',
   GITHUB_RUN_ID: '123456',
 }
 
@@ -34,7 +34,9 @@ test('rejects production KV and production W04 consumer', () => {
   assert.throws(() => readIsolatedRuntimeConfig({ ...base, AUTH013_TEST_CONSUMER_SCRIPT: 'luckread-w04' }), /production W04/)
 })
 
-test('rejects queue/DLQ overlap and malformed namespace IDs', () => {
+test('rejects queue/DLQ overlap, non-isolated resource names and malformed namespace IDs', () => {
   assert.throws(() => readIsolatedRuntimeConfig({ ...base, AUTH013_TEST_DLQ_NAME: base.AUTH013_TEST_QUEUE_NAME }), /overlapping/)
+  assert.throws(() => readIsolatedRuntimeConfig({ ...base, AUTH013_TEST_QUEUE_NAME: 'production-events' }), /Production or overlapping/)
+  assert.throws(() => readIsolatedRuntimeConfig({ ...base, AUTH013_TEST_CONSUMER_SCRIPT: 'luckread-w04-staging' }), /non-production Worker/)
   assert.throws(() => readIsolatedRuntimeConfig({ ...base, AUTH013_TEST_KV_NAMESPACE_ID: 'not-a-namespace' }), /32-character/)
 })
