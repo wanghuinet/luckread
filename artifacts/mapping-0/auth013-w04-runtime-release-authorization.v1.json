@@ -1,0 +1,37 @@
+{
+  "version": "1.0.0",
+  "status": "NOT_AUTHORIZED",
+  "purpose": "Separate owner authorization for deploying the full AUTH-013 W04 runtime.",
+  "approvedSourceSha": null,
+  "approvalReference": null,
+  "approvedBy": null,
+  "approvedAt": null,
+  "worker": "luckread-w04",
+  "deploymentScope": "W04_ONLY",
+  "deploymentOrder": [
+    "W02",
+    "W04",
+    "W01"
+  ],
+  "resources": {
+    "w02ServiceBinding": {
+      "binding": "W02_AUTH",
+      "service": "luckread-w02"
+    },
+    "projectionKv": {
+      "binding": "AUTH013_W04_DERIVED_PROJECTION",
+      "id": "32f7e407128a43d59720d5d46736e084"
+    },
+    "queue": "luckread-auth013-account-state-projection",
+    "deadLetterQueue": "luckread-auth013-account-state-projection-dlq",
+    "hyperdrive": "NONE"
+  },
+  "prohibited": [
+    "Neon DDL or migrations",
+    "D1 bindings",
+    "create/delete/replace Cloudflare resources",
+    "W02 deployment",
+    "W01 deployment",
+    "queue/KV data mutation outside normal runtime"
+  ]
+}
