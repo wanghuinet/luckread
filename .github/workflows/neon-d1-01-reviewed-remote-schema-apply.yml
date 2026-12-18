@@ -34,6 +34,7 @@ on:
     paths:
       - '.github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml'
       - 'scripts/neon/run-schema-migrations.mjs'
+      - 'scripts/neon/assert-d1-01-schema-apply-admission.mjs'
       - 'scripts/neon/remote-runner-review.mjs'
       - 'scripts/neon/remote-runner-review.test.mjs'
       - 'contracts/database/neon-d1-01-remote-runner-review.v1.json'
