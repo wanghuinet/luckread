@@ -109,7 +109,9 @@ jobs:
             'DEPLOY_W04_AUTH013',
             'scripts/verify-auth013-w04-runtime-release-admission.mjs',
             'wrangler@4.116.0 deploy --config wrangler.jsonc',
-            'deploymentScope": "W04_ONLY"'
+            'deploymentScope": "W04_ONLY"',
+            'W02 account-state authority deployment is live at 100 percent',
+            'W02_AUTHORITY_DEPLOYMENT=VERIFIED'
           ], 'W04 runtime deployment workflow')
           if (/^  (push|pull_request):/m.test(w04RuntimeWorkflow)) {
             throw new Error('W04 runtime deployment must remain manual-dispatch only')
