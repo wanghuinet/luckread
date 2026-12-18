@@ -21,6 +21,12 @@
     }
   ],
   "queues": {
+    "producers": [
+      {
+        "binding": "AUTH013_PROJECTION_QUEUE",
+        "queue": "luckread-auth013-account-state-projection"
+      }
+    ],
     "consumers": [
       {
         "queue": "luckread-auth013-account-state-projection",
