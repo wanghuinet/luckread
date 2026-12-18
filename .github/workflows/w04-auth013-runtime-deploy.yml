@@ -1,0 +1,116 @@
+name: W04 AUTH-013 Runtime Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Exact W04 runtime source commit already contained in protected main
+        required: true
+        type: string
+      confirm:
+        description: Type DEPLOY_W04_AUTH013 to request the separately approved W04-only deployment
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  deployments: read
+  pull-requests: read
+
+concurrency:
+  group: w04-auth013-runtime-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ inputs.confirm == 'DEPLOY_W04_AUTH013' && github.ref == 'refs/heads/main' && github.ref_protected == true }}
+    runs-on: ubuntu-latest
+    environment: auth-mfa-rollout
+    timeout-minutes: 20
+    steps:
+      - name: Checkout protected main for authorization and source validation
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Validate immutable source SHA is committed to protected main
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-fA-F]{40}$ ]]
+          git cat-file -e "$SOURCE_SHA^{commit}"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+
+      - name: Require separate owner-approved W04 runtime change control
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: node scripts/verify-auth013-w04-runtime-release-admission.mjs
+
+      - name: Checkout exact approved W04 source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+
+      - name: Setup Node 24 and install repository toolchain
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Re-run W04 runtime and authority fallback tests
+        run: npx vitest run workers/W04-feed-search/src/auth-013-projection.test.ts workers/W04-feed-search/src/account-state-projection.test.ts workers/W04-feed-search/src/following-feed.test.ts
+
+      - name: Verify isolated runtime evidence safety guards
+        run: node --test scripts/auth013-w04-runtime-evidence.test.mjs
+
+      - name: Typecheck W04 runtime
+        run: npx tsc --noEmit --target ES2022 --module ESNext --moduleResolution Bundler --strict --skipLibCheck --types @cloudflare/workers-types workers/W04-feed-search/src/index.ts
+
+      - name: Verify exact production resource identities and no D1
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const cfg=fs.readFileSync('workers/W04-feed-search/wrangler.jsonc','utf8')
+          const required=['"name": "luckread-w04"','"binding": "W02_AUTH"','"service": "luckread-w02"','"binding": "AUTH013_W04_DERIVED_PROJECTION"','"id": "32f7e407128a43d59720d5d46736e084"','"queue": "luckread-auth013-account-state-projection"','"dead_letter_queue": "luckread-auth013-account-state-projection-dlq"','"max_concurrency": 1']
+          for(const value of required) if(!cfg.includes(value)) throw new Error('W04 resource identity mismatch: '+value)
+          if(cfg.includes('"d1_databases"')) throw new Error('W04 must remain D1-free')
+          NODE
+
+      - name: Deploy W04 runtime only with pinned Wrangler
+        working-directory: workers/W04-feed-search
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@4.116.0 deploy --config wrangler.jsonc
+
+      - name: Record W04-only deployment provenance
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/mapping-0/w04-auth013-runtime-deployment
+          cat > artifacts/mapping-0/w04-auth013-runtime-deployment/provenance.json <<EOF
+          {
+            "workflow": "W04 AUTH-013 Runtime Deployment",
+            "sourceSha": "$SOURCE_SHA",
+            "worker": "luckread-w04",
+            "deploymentScope": "W04_ONLY",
+            "deploymentOrder": ["W02", "W04", "W01"],
+            "databaseMutation": false,
+            "resourceCreationOrDeletion": false
+          }
+          EOF
+          cat artifacts/mapping-0/w04-auth013-runtime-deployment/provenance.json
+
+      - name: Upload W04 deployment provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: w04-auth013-runtime-deployment-${{ inputs.source_sha }}
+          path: artifacts/mapping-0/w04-auth013-runtime-deployment/provenance.json
+          retention-days: 30
