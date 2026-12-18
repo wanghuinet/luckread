@@ -232,12 +232,14 @@ it('keeps public follower and following pages anonymous for shared-cache deliver
 
 it('resolves public profile projections by Better Auth identity id without exposing the mapping field', () => {
   const route = read('src/app/api/v1/users/by-identity-id/[identityId]/route.ts')
+  const profileReader = read('src/users/public-user-profile-reader.ts')
 
   expect(route).toContain("getPublicUserProfileResponse(request, identityId?.trim() ?? '')")
   expect(route).not.toContain("collection: 'users'")
   expect(route).toContain('getPublicUserProfileResponse')
   expect(route).not.toContain('publicUser.username')
-  expect(route).toContain("cachedPublicGet(")
+  expect(profileReader).toContain("cachedPublicGet(")
+  expect(profileReader).not.toContain("collection: 'users'")
   expect(route).not.toContain("identityId: String(publicUser.identityId")
 })
 
