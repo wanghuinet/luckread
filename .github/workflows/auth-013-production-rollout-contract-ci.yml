@@ -11,6 +11,9 @@ on:
       - "artifacts/mapping-0/w04-physical-provisioning-authorized-2026-09-29.json"
       - ".github/workflows/w04-physical-provision.yml"
       - ".github/workflows/auth-013-production-rollout-contract-ci.yml"
+      - ".github/workflows/w04-auth013-runtime-deploy.yml"
+      - "scripts/verify-auth013-w04-runtime-release-admission.mjs"
+      - "artifacts/mapping-0/auth013-w04-runtime-release-authorization.v1.json"
 
 permissions:
   contents: read
@@ -43,6 +46,8 @@ jobs:
           const w01 = read('workers/W01-payload/wrangler.neon.jsonc')
           const w04Authority = JSON.parse(read('artifacts/mapping-0/w04-physical-provisioning-authorized-2026-09-29.json'))
           const w04ProvisionWorkflow = read('.github/workflows/w04-physical-provision.yml')
+          const w04RuntimeWorkflow = read('.github/workflows/w04-auth013-runtime-deploy.yml')
+          const w04RuntimeAuthorization = JSON.parse(read('artifacts/mapping-0/auth013-w04-runtime-release-authorization.v1.json'))
           const must = (source, values, label) => {
             for (const value of values) if (!source.includes(value)) {
               throw new Error(label + ' missing invariant: ' + value)
@@ -94,6 +99,20 @@ jobs:
           }
           if (!doc.includes('full AUTH-013 production rollout is blocked until a separate owner-approved change-control record')) {
             throw new Error('Rollout contract must state the outstanding W04 runtime authorization blocker')
+          }
+          if (w04RuntimeAuthorization.status !== 'NOT_AUTHORIZED' || w04RuntimeAuthorization.approvedSourceSha !== null) {
+            throw new Error('W04 full runtime must remain blocked until a separate owner-approved authorization is recorded')
+          }
+          must(w04RuntimeWorkflow, [
+            'workflow_dispatch:',
+            'environment: auth-mfa-rollout',
+            'DEPLOY_W04_AUTH013',
+            'scripts/verify-auth013-w04-runtime-release-admission.mjs',
+            'wrangler@4.116.0 deploy --config wrangler.jsonc',
+            'deploymentScope": "W04_ONLY"'
+          ], 'W04 runtime deployment workflow')
+          if (/^  (push|pull_request):/m.test(w04RuntimeWorkflow)) {
+            throw new Error('W04 runtime deployment must remain manual-dispatch only')
           }
           console.log('AUTH013_PRODUCTION_ROLLOUT_CONTRACT=PASS')
           console.log('PRODUCTION_MUTATIONS=NOT_AUTHORIZED')
