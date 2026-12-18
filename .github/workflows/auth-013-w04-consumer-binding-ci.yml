@@ -19,6 +19,9 @@ on:
     branches: [main]
     paths:
       - "workers/W04-feed-search/**"
+      - "scripts/auth013-w04-runtime-evidence.mjs"
+      - "scripts/auth013-w04-runtime-evidence.test.mjs"
+      - "scripts/lib/auth013-isolated-runtime-config.mjs"
       - "workers/W02-identity/wrangler.neon.jsonc"
       - "workers/W01-payload/wrangler.neon.jsonc"
       - "docs/architecture/AUTH-013-PRODUCTION-ROLLOUT-CONTRACT.md"
