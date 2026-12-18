@@ -72,6 +72,57 @@ export function parseAccountStateChanged(value: unknown): AccountStateChangedEve
   return value as AccountStateChangedEvent
 }
 
+export interface AccountStateProjectionRefresh {
+  type: 'account_state_projection_refresh'
+  schemaVersion: '1.0'
+  userId: string
+  accountState: AccountState
+  accountStateVersion: number
+}
+
+export function parseAccountStateProjectionRefresh(value: unknown): AccountStateProjectionRefresh {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('INVALID_AUTH_013_REFRESH')
+  const input = value as Record<string, unknown>
+  if (
+    input.type !== 'account_state_projection_refresh' ||
+    input.schemaVersion !== '1.0' ||
+    typeof input.userId !== 'string' || !resourceIdPattern.test(input.userId) ||
+    typeof input.accountState !== 'string' ||
+    !Number.isSafeInteger(input.accountStateVersion) ||
+    Number(input.accountStateVersion) < 1
+  ) throw new Error('INVALID_AUTH_013_REFRESH')
+  return value as AccountStateProjectionRefresh
+}
+
+export async function applyAccountStateProjectionRefresh(
+  kv: { get(key: string, type: 'json'): Promise<unknown>; put(key: string, value: string): Promise<void> },
+  refresh: AccountStateProjectionRefresh,
+  now = new Date(),
+): Promise<'applied' | 'ignored'> {
+  const key = 'auth013:projection:User:' + refresh.userId
+  const current = await kv.get(key, 'json') as ProjectionRecord | null
+  if (current && current.sourceVersion >= refresh.accountStateVersion) return 'ignored'
+  const deindex = DEINDEX_STATES.has(refresh.accountState)
+  const createdAt = now.toISOString()
+  const record: ProjectionRecord = {
+    schemaVersion: 1,
+    resourceType: 'User',
+    resourceId: refresh.userId,
+    sourceAuthority: 'D1-01',
+    sourceVersion: refresh.accountStateVersion,
+    eventId: 'refresh_' + refresh.accountStateVersion + '_' + refresh.userId.slice(0, 80),
+    projectionVersion: refresh.accountStateVersion,
+    accountState: refresh.accountState,
+    state: deindex ? 'PURGED' : 'ACTIVE',
+    deindex,
+    createdAt,
+    staleAfter: new Date(now.getTime() + 5 * 60 * 1000).toISOString(),
+    policyVersion: 'AUTH-013-v1',
+  }
+  await kv.put(key, JSON.stringify(record))
+  return 'applied'
+}
+
 export async function applyAccountStateProjection(
   kv: { get(key: string, type: 'json'): Promise<unknown>; put(key: string, value: string): Promise<void> },
   event: AccountStateChangedEvent,
