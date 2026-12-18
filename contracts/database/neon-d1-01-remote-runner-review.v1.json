@@ -15,8 +15,8 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-17",
-    "reviewedMainSha": "025f746dbeb3fc2bc905476a09acf963c208af21",
+    "reviewedAt": "2026-12-18",
+    "reviewedMainSha": "760ee54692d3379c1520c43ba187c2437582f60f",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -207,7 +207,7 @@
       },
       {
         "path": "workers/W01-payload/src/users/public-user-profile-reader.ts",
-        "gitBlobSha1": "1c5989609a98c1e4d48a21b96bc33a5738c41bac"
+        "gitBlobSha1": "e201c9135c35052ff575d672f1a24ae79d4a6360"
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
@@ -219,11 +219,11 @@
       },
       {
         "path": "workers/W01-payload/tests/int/public-user-lookup-routes.int.spec.ts",
-        "gitBlobSha1": "c35e6fd3afba071f0a21c36c3e7d1fe1923af6fb"
+        "gitBlobSha1": "4fb945a20256f87cc2dabc3d05401b481b525552"
       },
       {
         "path": "workers/W01-payload/tests/int/public-user-profile.int.spec.ts",
-        "gitBlobSha1": "41aa9698102484e59d68ab0959db47d5d32a84ba"
+        "gitBlobSha1": "730d45416c4a135f99db1ac43dc6b7a16b6af322"
       },
       {
         "path": "workers/W01-payload/tests/int/public-username-routes.int.spec.ts",
@@ -267,11 +267,11 @@
       },
       {
         "path": "workers/W02-identity/src/auth/public-profile.test.ts",
-        "gitBlobSha1": "1106054aea317174e4628880130a0bdda91e5805"
+        "gitBlobSha1": "9cad845b0752b7e74c4d5fbb4f99271b4544e7a8"
       },
       {
         "path": "workers/W02-identity/src/auth/public-profile.ts",
-        "gitBlobSha1": "5521ed59005c4288fa2d937b73c709232c227ffc"
+        "gitBlobSha1": "fc665ea12c9266359d4c4a6ce71b552e807e759d"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -319,7 +319,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "4e2b28faa4a23d1c78eee08bff60611302b67287"
+        "gitBlobSha1": "568f821ce9f2f3026378a3148ba8fd41b3df9916"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -392,10 +392,10 @@
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
       "reviewedAt": "2026-12-18",
-      "scope": "Re-reviewed the exact diff in workers/W01-payload/tests/int/public-user-profile.int.spec.ts. The change relocates the cache-boundary assertion from the API route to the shared public-user-profile-reader, matching the existing W01-to-W02 reader architecture. It changes test assertions only; no migration artifact, schema, runner, remote target, credentials, or production behavior is changed. Updated the reviewed-file blob pin so subsequent CI continues to reject any further drift.",
+      "scope": "PR #2636 AUTH-013 public-profile state gate compatibility review. Re-reviewed the W01 public profile reader and lookup tests, W02 account-state authority reader and transition route, and the immediate post-commit AUTH-013 journal publication call. The changes add no SQL, migration artifact, schema source, D1-01 runner, remote target, credentials, or production DDL. The W02 publisher reuses the existing durable publication journal and existing AUTH013_QUEUE/AUTH013_PROJECTION_QUEUE bindings; W04 reuses the existing projection KV and queue and adds only Worker service/producer bindings. W01/W02 source pins are refreshed below so the schema-only guard can continue to reject any subsequent drift. The change does not authorize remote Neon apply or Worker deployment.",
       "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "GPT-6 scoped follow-up review only; not a human GitHub approval or independent third-party review. CI remains required. No remote Neon DDL, production data mutation, secret provisioning, or Worker deployment."
+      "limitations": "GPT-6 scoped D1-01 compatibility review only; not a human GitHub approval or independent third-party review. CI remains required. No remote Neon DDL, production data mutation, secret provisioning, Cloudflare resource creation/deletion, or Worker deployment."
     }
   },
   "verificationEvidence": {
