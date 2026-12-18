@@ -126,18 +126,23 @@ export default {
         return json({ error: { code: 'VALIDATION_FAILED', message: 'VALIDATION_FAILED', details: {} } }, 422)
       }
       const input = body as Record<string, unknown>
+      let refresh
       try {
-        const refresh = parseAccountStateProjectionRefresh({
+        refresh = parseAccountStateProjectionRefresh({
           type: 'account_state_projection_refresh',
           schemaVersion: '1.0',
           userId: input.userId,
           accountState: input.accountState,
           accountStateVersion: input.accountStateVersion,
         })
+      } catch {
+        return json({ error: { code: 'VALIDATION_FAILED', message: 'invalid projection refresh request', details: {} } }, 422)
+      }
+      try {
         await env.AUTH013_PROJECTION_QUEUE.send(refresh)
         return json({ data: { accepted: true, userId: refresh.userId, sourceVersion: refresh.accountStateVersion } }, 202)
       } catch {
-        return json({ error: { code: 'VALIDATION_FAILED', message: 'invalid projection refresh request', details: {} } }, 422)
+        return json({ error: { code: 'ACCOUNT_STATE_PROJECTION_UNAVAILABLE', message: 'projection refresh queue unavailable', details: {} } }, 503)
       }
     }
 
@@ -451,13 +456,6 @@ export default {
           code === 'INVALID_AUTH_013_EVENT' || code === 'INVALID_AUTH_013_REFRESH' ? 'poison' : 'transient',
           code,
         )
-      }
-      /* legacy catch removed */
-      if (false) {
-        console.error(JSON.stringify({
-          event: 'auth013.w04.projection_consumer_error',
-          code: 'PROJECTION_APPLY_FAILED',
-        }))
       }
     })
   },
