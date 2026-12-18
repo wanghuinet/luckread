@@ -1,0 +1,83 @@
+name: AUTH-013 Production Rollout Contract CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/architecture/AUTH-013-PRODUCTION-ROLLOUT-CONTRACT.md"
+      - "workers/W02-identity/wrangler.neon.jsonc"
+      - "workers/W04-feed-search/wrangler.jsonc"
+      - "workers/W01-payload/wrangler.neon.jsonc"
+      - ".github/workflows/auth-013-production-rollout-contract-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth-013-production-rollout-contract-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify immutable resource and deployment contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs'
+          const read = (path) => fs.readFileSync(path, 'utf8')
+          const doc = read('docs/architecture/AUTH-013-PRODUCTION-ROLLOUT-CONTRACT.md')
+          const w02 = read('workers/W02-identity/wrangler.neon.jsonc')
+          const w04 = read('workers/W04-feed-search/wrangler.jsonc')
+          const w01 = read('workers/W01-payload/wrangler.neon.jsonc')
+          const must = (source, values, label) => {
+            for (const value of values) if (!source.includes(value)) {
+              throw new Error(label + ' missing invariant: ' + value)
+            }
+          }
+          must(doc, [
+            'Status: PREPARED — production rollout is NOT authorized',
+            'W02 → W04 → W01',
+            'f30f4ca1127042208ae7108722c1f531',
+            '32f7e407128a43d59720d5d46736e084',
+            'scripts/auth013-w04-runtime-evidence.mjs',
+            'No production deployment'
+          ], 'rollout contract')
+          must(w02, [
+            '"name": "luckread-w02"',
+            '"id": "f30f4ca1127042208ae7108722c1f531"',
+            '"queue": "luckread-auth013-account-state-projection"'
+          ], 'W02 Neon config')
+          must(w04, [
+            '"name": "luckread-w04"',
+            '"binding": "W02_AUTH"',
+            '"service": "luckread-w02"',
+            '"binding": "AUTH013_W04_DERIVED_PROJECTION"',
+            '"id": "32f7e407128a43d59720d5d46736e084"',
+            '"queue": "luckread-auth013-account-state-projection"',
+            '"dead_letter_queue": "luckread-auth013-account-state-projection-dlq"',
+            '"max_concurrency": 1'
+          ], 'W04 config')
+          must(w01, [
+            '"name": "luckread-w01-payload"',
+            '"binding": "W02_AUTH"',
+            '"service": "luckread-w02"',
+            '"binding": "W04_FEED"',
+            '"service": "luckread-w04"',
+            '"id": "f30f4ca1127042208ae7108722c1f531"'
+          ], 'W01 Neon config')
+          if ((w02.match(/"d1_databases"/g) || []).length) throw new Error('W02 Neon config must not add D1')
+          if ((w04.match(/"d1_databases"/g) || []).length) throw new Error('W04 must not add D1')
+          if ((w01.match(/"d1_databases"/g) || []).length) throw new Error('W01 Neon config must not add D1')
+          console.log('AUTH013_PRODUCTION_ROLLOUT_CONTRACT=PASS')
+          console.log('PRODUCTION_MUTATIONS=NOT_AUTHORIZED')
+          NODE
