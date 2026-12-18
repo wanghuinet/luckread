@@ -223,7 +223,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/public-user-profile.int.spec.ts",
-        "gitBlobSha1": "d2365cb47a2180824d1ced379178d140a33ffca6"
+        "gitBlobSha1": "41aa9698102484e59d68ab0959db47d5d32a84ba"
       },
       {
         "path": "workers/W01-payload/tests/int/public-username-routes.int.spec.ts",
@@ -391,11 +391,11 @@
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
-      "reviewedAt": "2026-12-17",
-      "scope": "Scoped source review for AUTH-001 uncertain PostgreSQL COMMIT acknowledgement and expiry-only stale IN_PROGRESS reservation guard. Reviewed exact pinned W01 registration route, persistence adapter, and idempotency regression test. The route now returns retryable 503 for expired IN_PROGRESS envelopes before attempting reserveEnvelope; the contract prohibits deleting/replacing such envelopes based on expiry alone. This does not implement lease-based recovery or live network fault-injection. Follow-up: expired IN_PROGRESS retries now also preserve same-key/different-payload conflict semantics (HTTP 422) before returning the retryable stale-recovery response.",
+      "reviewedAt": "2026-12-18",
+      "scope": "Re-reviewed the exact diff in workers/W01-payload/tests/int/public-user-profile.int.spec.ts. The change relocates the cache-boundary assertion from the API route to the shared public-user-profile-reader, matching the existing W01-to-W02 reader architecture. It changes test assertions only; no migration artifact, schema, runner, remote target, credentials, or production behavior is changed. Updated the reviewed-file blob pin so subsequent CI continues to reject any further drift.",
       "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "Scoped source review only, not formal human GitHub approval or independent third-party review. CI validation pending; no remote Neon DDL, production data mutation, secret provisioning, or Worker deployment."
+      "limitations": "GPT-6 scoped follow-up review only; not a human GitHub approval or independent third-party review. CI remains required. No remote Neon DDL, production data mutation, secret provisioning, or Worker deployment."
     }
   },
   "verificationEvidence": {
