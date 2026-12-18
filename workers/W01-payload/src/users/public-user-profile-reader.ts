@@ -12,8 +12,6 @@ type W02PublicProfile = {
 }
 
 type W04Service = { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> }
-type AuthoritativeAccountState = { userId: string; accountState: string; accountStateVersion: number }
-
 const accountStateMemo = new Map<string, { eligible: boolean; expiresAt: number }>()
 const ACCOUNT_STATE_MEMO_TTL_MS = 2_000
 const MAX_ACCOUNT_STATE_MEMO = 512
