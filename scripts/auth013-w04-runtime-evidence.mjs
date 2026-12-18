@@ -20,6 +20,13 @@ async function api(path, init = {}) {
   return body ? JSON.parse(body) : null
 }
 
+const namespaces = await api('/storage/kv/namespaces?per_page=100')
+const namespace = namespaces.result.find((item) => item.id === config.namespaceId)
+if (!namespace) throw new Error('Configured isolated AUTH-013 KV namespace does not exist in this account')
+if (!namespace.title?.startsWith('luckread-auth013-test-')) {
+  throw new Error('KV namespace title must start with luckread-auth013-test-')
+}
+
 const queues = await api('/queues?per_page=100')
 const queue = queues.result.find((item) => item.queue_name === config.queueName)
 if (!queue) throw new Error(`Isolated AUTH-013 test queue not found: ${config.queueName}`)
