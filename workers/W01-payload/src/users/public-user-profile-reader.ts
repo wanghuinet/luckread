@@ -265,5 +265,7 @@ export async function getPublicUserProfileByUsernameResponse(
   }
   if (!eligible) return notFoundResponse()
 
-  return toPublicUser(user)
+  const response = toPublicUser(user)
+  response.headers.set('cache-control', 'private, no-store')
+  return response
 }
