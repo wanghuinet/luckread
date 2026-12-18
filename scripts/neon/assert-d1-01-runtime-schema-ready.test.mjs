@@ -18,6 +18,8 @@ function readyAudit() {
         schemaStatus: 'SCHEMA_PRESENT_LEDGER_VERIFIED',
         migrationManifestEntries: manifest.entries.length,
         migrationLedgerRows: manifest.entries.length,
+        maximumAppliedMigrationOrder: Math.max(...manifest.entries.map((entry) => entry.order)),
+        missingManifestMigrationOrders: {},
         ownerMigrationRows: expectedByOwner,
         missingManifestMigrations: [],
         w02RuntimeSchema: {
@@ -41,6 +43,15 @@ test('current production evidence fails closed on the two unapplied D1-01 migrat
   assert.ok(result.errors.some((error) => error.includes('expected 33, observed 31')))
   assert.ok(result.errors.some((error) => error.includes('D1-01 production ledger still has unapplied manifest migrations')))
   assert.ok(result.errors.some((error) => error.includes('W02 runtime schema is missing')))
+  assert.ok(result.errors.some((error) => error.includes('unapplied manifest migrations')))
+})
+
+test('rejects an unapplied migration ordered before the already-applied ledger maximum', () => {
+  const audit = structuredClone(currentAudit)
+  audit.domains['D1-01'].missingManifestMigrationOrders['D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY'] = 615
+  const result = evaluateD101RuntimeReadiness({ manifest, audit, owners: ['W02'] })
+  assert.equal(result.ready, false)
+  assert.ok(result.errors.some((error) => error.includes('must append after applied ledger maximum 770')))
 })
 
 test('admits W02 only when the complete manifest and redirect eligibility column are verified', () => {
