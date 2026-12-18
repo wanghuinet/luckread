@@ -96,13 +96,14 @@ export default {
         // A KV read failure falls back to W02 authority; it is never treated as ACTIVE.
       }
       if (projectionIsCurrent(value, userId, Date.now())) {
+        const projection = value as ProjectionRecord
         return json({
           data: {
             fresh: true,
             userId,
-            accountState: value.accountState,
-            sourceVersion: value.sourceVersion,
-            eligiblePublicProfile: value.accountState === 'ACTIVE',
+            accountState: projection.accountState,
+            sourceVersion: projection.sourceVersion,
+            eligiblePublicProfile: projection.accountState === 'ACTIVE',
             source: 'W04_PROJECTION',
           },
         })
