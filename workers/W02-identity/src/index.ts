@@ -136,6 +136,21 @@ export default {
           expectedVersion: body.expectedVersion as number,
         })
 
+        // Publish the committed AUTH-013 journal promptly instead of waiting
+        // for the next minute-level scheduled publication tick. The durable
+        // journal remains the retry source if either queue destination fails.
+        try {
+          await publishPendingAccountStateEventsPostgres(postgres.pool, {
+            auth013: env.AUTH013_QUEUE,
+            projection: env.AUTH013_PROJECTION_QUEUE,
+          })
+        } catch {
+          console.error(JSON.stringify({
+            event: 'auth.account_state.immediate_projection_publish_deferred',
+            code: 'AUTH013_IMMEDIATE_PUBLISH_FAILED',
+          }))
+        }
+
         return json({
           from: result.from,
           to: result.to,
