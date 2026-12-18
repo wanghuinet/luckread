@@ -15,24 +15,24 @@ No database migration, Cloudflare resource creation/deletion, or Worker deployme
 
 1. W01 asks W04 for the user's projection.
 2. A valid, unexpired projection is used without a Neon query. Public profile eligibility requires the exact state `ACTIVE`.
-3. A missing, malformed, expired, or unavailable projection is not treated as ACTIVE. W01 queries W02's internal account-state read endpoint.
-4. W02 returns only `userId`, `accountState`, and `accountStateVersion`.
-5. W01 denies non-ACTIVE accounts using the same not-found response as an unavailable public profile.
-6. If W02 confirms ACTIVE, W01 enqueues a versioned refresh command through W04. W04 sends it to the existing AUTH-013 projection queue; the existing single-concurrency consumer serializes it with canonical state-change events.
+3. A missing, malformed, expired, or unavailable projection is not treated as ACTIVE. W04 queries W02 through its service binding; W01 never supplies account-state data.
+4. W02 returns only `userId`, `accountState`, and `accountStateVersion` to W04.
+5. W04 returns the authoritative result to W01 and enqueues a versioned refresh for both ACTIVE and non-ACTIVE states. The existing single-concurrency consumer serializes refreshes with canonical state-change events.
+6. W01 denies non-ACTIVE accounts using the same not-found response as an unavailable public profile.
 7. The refresh consumer uses the same monotonic source-version check as event application. Older refreshes cannot overwrite a newer projection when processed serially.
 
 ## Failure behavior
 
-- W04 unavailable or projection stale/missing: W01 falls back to W02.
-- W02 unavailable or malformed: W01 returns 503 and does not return cached profile data.
+- W04 unavailable or unable to reach W02 for a stale/missing projection: W01 returns 503 and does not return cached profile data.
+- W02 unavailable or malformed: W04 returns 503; W01 does not return cached profile data.
 - W02 says non-ACTIVE or identity missing: W01 returns NOT_FOUND and does not return cached profile data.
-- Refresh enqueue failure does not override a successful authoritative W02 result. The projection remains stale and the next request retries the authoritative fallback.
+- Refresh enqueue failure does not override a successful authoritative W02 result. W04 returns that result for the current request; the next request retries the authoritative fallback.
 - Username lookup resolves the current identity through W02 before returning a profile; it intentionally does not reuse a username cache entry that could belong to a previous identity after a username change.
 
 ## Cost and consistency
 
 - Fresh ID-based profile reads use W04 KV plus the existing W01 response cache; they do not query Neon.
-- A stale/missing projection causes one small W02 Neon read. W01 uses a bounded 2-second per-isolate memo to coalesce repeated state checks.
+- A stale/missing projection causes one small W02 Neon read through W04. W01 uses a bounded 2-second per-isolate memo to coalesce repeated state checks.
 - Refreshes reuse the existing W04 projection queue and KV. No new queue, KV namespace, Worker, Durable Object, or database is provisioned.
 - Account-state events remain at-least-once and asynchronous. This change makes stale/missing projections fail closed and refreshable; it does **not** claim zero propagation delay between a committed W02 state transition and delivery of its canonical event to W04. The authoritative fallback is used when the projection expires or is unavailable. Strict zero-lag revocation would require a separate synchronous transition-to-projection delivery contract and runtime evidence.
 
