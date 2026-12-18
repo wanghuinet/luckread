@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-17",
-    "reviewedMainSha": "460380b07e497cba11b0d90a6c3c3f9ee6f30a75",
+    "reviewedMainSha": "025f746dbeb3fc2bc905476a09acf963c208af21",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -43,11 +43,11 @@
       },
       {
         "path": ".github/workflows/w01-auth-me-import-verification.yml",
-        "gitBlobSha1": "f1455a990e094d3fabbc1e8912bf57bb11c269ee"
+        "gitBlobSha1": "e54207964ebaf1b9e2c528cf06be5dc46daa1788"
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
-        "gitBlobSha1": "0ca24a561be073fb15ab4abf9c756b2a8a24a62f"
+        "gitBlobSha1": "e7a8c2a933415611cbb7c4bb67030d0bbcf0175b"
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
@@ -74,8 +74,16 @@
         "gitBlobSha1": "60376cb89d13805259876e1f759621b3ae030d03"
       },
       {
+        "path": "contracts/transport/W01-W02-public-profile-http-binding.v1.json",
+        "gitBlobSha1": "92c0bf63918b0e346ff4554f837d982120e03a1a"
+      },
+      {
         "path": "contracts/transport/W01-W02-username-change-http-binding.v1.json",
         "gitBlobSha1": "f71ed302534ef9c1b7ff5827d40d7ab050667b8b"
+      },
+      {
+        "path": "docs/architecture/AUTH-CONTENT-IDENTITY-REFERENCE-CONTRACT.md",
+        "gitBlobSha1": "48f4168900ca1faf0be1eaa6a01af8ddd5f015eb"
       },
       {
         "path": "docs/architecture/AUTH-USERNAME-REDIRECT-W02-CONTRACT.md",
@@ -142,6 +150,14 @@
         "gitBlobSha1": "c13ef2bf8f8664044d460865ff59b0a5dbf69866"
       },
       {
+        "path": "workers/W01-payload/src/app/api/v1/users/by-identity-id/[identityId]/route.ts",
+        "gitBlobSha1": "cd1d111cf84a1fc1e7568c696a5bfa367c3b3d22"
+      },
+      {
+        "path": "workers/W01-payload/src/app/api/v1/users/by-username/[username]/route.ts",
+        "gitBlobSha1": "5ec59b392b9ce246d115998c0e8360aaadce8715"
+      },
+      {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
         "gitBlobSha1": "85e9bd8bf3e17474a9d0871664509045edbe70d9"
       },
@@ -170,6 +186,10 @@
         "gitBlobSha1": "3f3cc6fbb1ccb41b1b5d444a4249bd510de6dd86"
       },
       {
+        "path": "workers/W01-payload/src/lib/enrich-public-authors.ts",
+        "gitBlobSha1": "a2352667d8c4bc657b34d001e285f65797abe2a2"
+      },
+      {
         "path": "workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts",
         "gitBlobSha1": "77ae87a7ecb6275d64c149b02347d1e4464491cc"
       },
@@ -186,8 +206,28 @@
         "gitBlobSha1": "141d18c3be45d8460d903c93e9513847d810c3d2"
       },
       {
+        "path": "workers/W01-payload/src/users/public-user-profile-reader.ts",
+        "gitBlobSha1": "1c5989609a98c1e4d48a21b96bc33a5738c41bac"
+      },
+      {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
         "gitBlobSha1": "1a08231eda9f4700da2927422cb04aed0409b159"
+      },
+      {
+        "path": "workers/W01-payload/tests/int/native-author-enrichment.int.spec.ts",
+        "gitBlobSha1": "35c9df3936a8f97bb63e6a10108ceee4ec7562dc"
+      },
+      {
+        "path": "workers/W01-payload/tests/int/public-user-lookup-routes.int.spec.ts",
+        "gitBlobSha1": "c35e6fd3afba071f0a21c36c3e7d1fe1923af6fb"
+      },
+      {
+        "path": "workers/W01-payload/tests/int/public-user-profile.int.spec.ts",
+        "gitBlobSha1": "41aa9698102484e59d68ab0959db47d5d32a84ba"
+      },
+      {
+        "path": "workers/W01-payload/tests/int/public-username-routes.int.spec.ts",
+        "gitBlobSha1": "72090ff1f96ae3e5501dc078a71835bed1287947"
       },
       {
         "path": "workers/W01-payload/tests/int/username-change-v1-adapter.int.spec.ts",
@@ -224,6 +264,14 @@
       {
         "path": "workers/W02-identity/scripts/neon/w02-username-change-postgres-runtime-rehearsal.ts",
         "gitBlobSha1": "cca2825592fa431b547943fdaf22f4d9589e0caa"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/public-profile.test.ts",
+        "gitBlobSha1": "1106054aea317174e4628880130a0bdda91e5805"
+      },
+      {
+        "path": "workers/W02-identity/src/auth/public-profile.ts",
+        "gitBlobSha1": "5521ed59005c4288fa2d937b73c709232c227ffc"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-identity-confirmation-route.test.ts",
@@ -271,7 +319,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "efb0667e2bc23a7360830bdb9f689c8756a2b6f4"
+        "gitBlobSha1": "4e2b28faa4a23d1c78eee08bff60611302b67287"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -343,11 +391,11 @@
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
-      "reviewedAt": "2026-12-17",
-      "scope": "Scoped source review for AUTH-001 uncertain PostgreSQL COMMIT acknowledgement and expiry-only stale IN_PROGRESS reservation guard. Reviewed exact pinned W01 registration route, persistence adapter, and idempotency regression test. The route now returns retryable 503 for expired IN_PROGRESS envelopes before attempting reserveEnvelope; the contract prohibits deleting/replacing such envelopes based on expiry alone. This does not implement lease-based recovery or live network fault-injection. Follow-up: expired IN_PROGRESS retries now also preserve same-key/different-payload conflict semantics (HTTP 422) before returning the retryable stale-recovery response.",
+      "reviewedAt": "2026-12-18",
+      "scope": "Re-reviewed the exact diff in workers/W01-payload/tests/int/public-user-profile.int.spec.ts. The change relocates the cache-boundary assertion from the API route to the shared public-user-profile-reader, matching the existing W01-to-W02 reader architecture. It changes test assertions only; no migration artifact, schema, runner, remote target, credentials, or production behavior is changed. Updated the reviewed-file blob pin so subsequent CI continues to reject any further drift.",
       "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "Scoped source review only, not formal human GitHub approval or independent third-party review. CI validation pending; no remote Neon DDL, production data mutation, secret provisioning, or Worker deployment."
+      "limitations": "GPT-6 scoped follow-up review only; not a human GitHub approval or independent third-party review. CI remains required. No remote Neon DDL, production data mutation, secret provisioning, or Worker deployment."
     }
   },
   "verificationEvidence": {
@@ -468,7 +516,8 @@
   },
   "limitations": [
     "The AUTH-001 PostgreSQL migration is staged in the D1-01 shared manifest and has local PostgreSQL 18 evidence only; remote Neon application and production Worker cutover are not performed by PR validation.",
-    "AUTH-USERNAME-REDIRECT-W02 is an additive W02 username-state extension and W01 compatibility-adapter change. The new PR's W02/W01 CI and disposable PostgreSQL 18 rehearsal are pending; no remote Neon DDL, production data change, Cloudflare binding change, or Worker deployment is included."
+    "AUTH-USERNAME-REDIRECT-W02 is an additive W02 username-state extension and W01 compatibility-adapter change. The new PR's W02/W01 CI and disposable PostgreSQL 18 rehearsal are pending; no remote Neon DDL, production data change, Cloudflare binding change, or Worker deployment is included.",
+    "AUTH-W02-PUBLIC-PROFILE-READ-RETIREMENT adds internal username and bounded batch public-profile reads and routes W01 author/profile reads to W02. This slice requires no schema change; its W01/W02 CI is pending. Legacy numeric Payload IDs are used only to recover immutable identityId mappings, never as a source of public profile fields. No production migration or Worker deployment is included."
   ],
   "supersession": {
     "status": "RESOLVED_BY_CURRENT_SOURCE_REVIEW",

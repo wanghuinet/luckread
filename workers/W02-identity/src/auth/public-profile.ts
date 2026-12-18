@@ -10,21 +10,11 @@ export interface PublicProfileQuery {
   query<T extends Record<string, unknown>>(sql: string, values?: unknown[]): Promise<{ rows: T[] }>
 }
 
-export async function readPublicIdentityProfile(
-  database: PublicProfileQuery,
-  userId: string,
-): Promise<PublicIdentityProfile | null> {
-  const result = await database.query<{
-    id: unknown
-    username: unknown
-    name: unknown
-    bio: unknown
-    image: unknown
-  }>(
-    'SELECT id, username, name, bio, image FROM "user" WHERE id = $1 AND account_state = $2 LIMIT 1',
-    [userId, 'ACTIVE'],
-  )
-  const row = result.rows[0]
+const USER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
+const USERNAME_PATTERN = /^[A-Za-z0-9]{6,32}$/
+const MAX_BATCH_SIZE = 100
+
+function profileFromRow(row: Record<string, unknown> | undefined): PublicIdentityProfile | null {
   if (!row || typeof row.id !== 'string' || typeof row.username !== 'string') return null
   return {
     id: row.id,
@@ -33,4 +23,67 @@ export async function readPublicIdentityProfile(
     bio: typeof row.bio === 'string' ? row.bio : null,
     avatar: typeof row.image === 'string' ? row.image : null,
   }
+}
+
+export async function readPublicIdentityProfile(
+  database: PublicProfileQuery,
+  userId: string,
+): Promise<PublicIdentityProfile | null> {
+  const result = await database.query<Record<string, unknown>>(
+    'SELECT id, username, name, bio, image FROM "user" WHERE id = $1 AND account_state = $2 LIMIT 1',
+    [userId, 'ACTIVE'],
+  )
+  return profileFromRow(result.rows[0])
+}
+
+export async function readPublicIdentityProfileByUsername(
+  database: PublicProfileQuery,
+  username: string,
+): Promise<PublicIdentityProfile | null> {
+  const normalized = username.trim().toLowerCase()
+  if (!USERNAME_PATTERN.test(username.trim())) return null
+  const result = await database.query<Record<string, unknown>>(
+    'SELECT id, username, name, bio, image FROM "user" WHERE lower(username) = $1 AND account_state = $2 LIMIT 1',
+    [normalized, 'ACTIVE'],
+  )
+  return profileFromRow(result.rows[0])
+}
+
+export function normalizePublicProfileUserIds(input: unknown): string[] | null {
+  if (!Array.isArray(input) || input.length > MAX_BATCH_SIZE) return null
+  const ids: string[] = []
+  const seen = new Set<string>()
+  for (const value of input) {
+    if (typeof value !== 'string') return null
+    const id = value.trim()
+    if (!USER_ID_PATTERN.test(id)) return null
+    if (!seen.has(id)) {
+      seen.add(id)
+      ids.push(id)
+    }
+  }
+  return ids
+}
+
+export async function readPublicIdentityProfiles(
+  database: PublicProfileQuery,
+  userIds: string[],
+): Promise<PublicIdentityProfile[]> {
+  if (!userIds.length) return []
+  if (userIds.length > MAX_BATCH_SIZE || userIds.some((id) => !USER_ID_PATTERN.test(id))) {
+    throw new Error('PUBLIC_PROFILE_BATCH_INVALID')
+  }
+  const result = await database.query<Record<string, unknown>>(
+    'SELECT id, username, name, bio, image FROM "user" WHERE id = ANY($1::text[]) AND account_state = $2 LIMIT 100',
+    [userIds, 'ACTIVE'],
+  )
+  const byId = new Map<string, PublicIdentityProfile>()
+  for (const row of result.rows) {
+    const profile = profileFromRow(row)
+    if (profile) byId.set(profile.id, profile)
+  }
+  return userIds.flatMap((id) => {
+    const profile = byId.get(id)
+    return profile ? [profile] : []
+  })
 }

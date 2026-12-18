@@ -1,0 +1,79 @@
+{
+  "contractId": "W01-W02-PUBLIC-PROFILE-HTTP-BINDING",
+  "version": "1.0.0",
+  "status": "ACTIVE",
+  "owner": "W02_IDENTITY_BETTER_AUTH",
+  "caller": "W01_PAYLOAD_COMPATIBILITY_ADAPTER",
+  "transport": {
+    "type": "CLOUDFLARE_SERVICE_BINDING",
+    "internalHostname": "luckread-w02.internal",
+    "requiredHeaders": {
+      "X-LuckRead-Caller": "W01",
+      "X-LuckRead-Transport-Version": "1.0"
+    },
+    "publicInternetAccess": false
+  },
+  "publicProfileFields": [
+    "id",
+    "username",
+    "displayName",
+    "bio",
+    "avatar"
+  ],
+  "forbiddenFields": [
+    "email",
+    "phoneNumber",
+    "password",
+    "passwordHash",
+    "twoFactorSecret",
+    "recoveryCodes",
+    "sessionTokens",
+    "accountState",
+    "securityMetadata",
+    "privatePreferences"
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/internal/identity/profiles/{userId}",
+      "purpose": "Resolve one active Better Auth identity by immutable user ID.",
+      "notFound": 404,
+      "unavailable": 503
+    },
+    {
+      "method": "GET",
+      "path": "/internal/identity/profiles/by-username/{username}",
+      "purpose": "Resolve one active Better Auth identity by case-insensitive canonical username.",
+      "usernamePattern": "^[A-Za-z0-9]{6,32}$",
+      "notFound": 404,
+      "unavailable": 503
+    },
+    {
+      "method": "POST",
+      "path": "/internal/identity/profiles/resolve",
+      "purpose": "Resolve public profiles for immutable Better Auth user IDs in one bounded batch.",
+      "requestBody": {
+        "userIds": "string[]"
+      },
+      "maxBatchSize": 100,
+      "deduplicates": true,
+      "preservesRequestOrder": true,
+      "returnsOnlyActiveAccounts": true,
+      "notFoundBehavior": "Omit missing or inactive identities from data array",
+      "unavailable": 503
+    }
+  ],
+  "authorityRules": [
+    "Better Auth W02 is the sole source of public account profile fields.",
+    "W01 may preserve legacy Payload numeric relationship IDs only as a lookup key to the immutable identityId; it must not read username, display name, bio, avatar, email or account state from Payload Users.",
+    "All profile responses are allowlisted and must not expose forbidden fields.",
+    "W01 public API DTOs and cache behavior remain compatible while the underlying profile source is W02.",
+    "W02 errors fail closed; W01 must not fall back to Payload profile fields."
+  ],
+  "dataAccess": {
+    "table": "Better Auth user",
+    "activePredicate": "account_state = 'ACTIVE'",
+    "batchQueryCount": 1,
+    "databaseMigrationRequired": false
+  }
+}

@@ -1,6 +1,7 @@
 import { getPayload } from 'payload'
 
 import config from '@payload-config'
+import { callW02 } from '../auth/w02-session-client.js'
 
 type JsonRecord = Record<string, unknown>
 
@@ -13,6 +14,7 @@ export type PublicAuthorProjection = {
 
 const MAX_AUTHOR_IDS_PER_PAGE = 200
 const MAX_AUTHOR_IDS_PER_QUERY = 50
+const isCanonicalIdentityId = (id: string): boolean => /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)
 
 const asRecord = (value: unknown): JsonRecord | null =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -28,28 +30,13 @@ const normalizedId = (value: unknown): string | null => {
 const stringValue = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null
 
-const authorProjection = (value: unknown): PublicAuthorProjection | null => {
-  const row = asRecord(value)
-  if (!row) return null
-  const id = normalizedId(row.id)
-  if (!id) return null
-  return {
-    id,
-    username: stringValue(row.username) ?? '',
-    displayName: stringValue(row.displayName),
-    avatar: stringValue(row.avatar),
-  }
+
+const authorIdOnly = (value: unknown): JsonRecord | null => {
+  const record = asRecord(value)
+  const id = normalizedId(record?.id)
+  return id ? { id } : null
 }
 
-const looksHydrated = (value: unknown): boolean => {
-  const author = asRecord(value)
-  return Boolean(
-    author &&
-    ['username', 'displayName', 'avatar'].every((key) =>
-      Object.prototype.hasOwnProperty.call(author, key),
-    ),
-  )
-}
 
 async function loadPublicAuthors(ids: string[]): Promise<Map<string, PublicAuthorProjection>> {
   const uniqueIds = Array.from(new Set(ids.map((id) => id.trim()).filter(Boolean)))
@@ -57,41 +44,87 @@ async function loadPublicAuthors(ids: string[]): Promise<Map<string, PublicAutho
   const byLookupId = new Map<string, PublicAuthorProjection>()
   if (!uniqueIds.length) return byLookupId
 
-  const payload = await getPayload({ config })
-  // Each ID appears in both the id and identityId IN clauses. Keep each query
-  // bounded to 50 IDs so it does not exceed D1's bind-parameter budget.
-  for (let offset = 0; offset < uniqueIds.length; offset += MAX_AUTHOR_IDS_PER_QUERY) {
-    const batch = uniqueIds.slice(offset, offset + MAX_AUTHOR_IDS_PER_QUERY)
-    const result = await payload.find({
-      collection: 'users',
-      where: {
-        or: [
-          { id: { in: batch } },
-          { identityId: { in: batch } },
-        ],
-      },
-      depth: 0,
-      limit: batch.length,
-      overrideAccess: true,
-      select: {
-        id: true,
-        identityId: true,
-        username: true,
-        displayName: true,
-        avatar: true,
-      } as any,
-    })
-
-    for (const doc of result.docs) {
-      const record = doc as unknown as JsonRecord
-      const author = authorProjection(record)
-      if (!author) continue
-      byLookupId.set(author.id, author)
-      const identityId = normalizedId(record.identityId)
-      if (identityId) byLookupId.set(identityId, author)
+  // Numeric IDs are legacy Payload relationship IDs. Read only the immutable
+  // identityId mapping from that content projection; all public profile fields
+  // are fetched from W02 / Better Auth below.
+  const legacyIds = uniqueIds.filter((id) => /^[0-9]+$/.test(id))
+  const legacyIdentityById = new Map<string, string>()
+  if (legacyIds.length) {
+    const payload = await getPayload({ config })
+    for (let offset = 0; offset < legacyIds.length; offset += MAX_AUTHOR_IDS_PER_QUERY) {
+      const batch = legacyIds.slice(offset, offset + MAX_AUTHOR_IDS_PER_QUERY)
+      const result = await payload.find({
+        collection: 'users',
+        where: { id: { in: batch } },
+        depth: 0,
+        limit: batch.length,
+        overrideAccess: true,
+        select: { id: true, identityId: true } as any,
+      })
+      for (const doc of result.docs) {
+        const record = asRecord(doc)
+        const payloadId = normalizedId(record?.id)
+        const identityId = normalizedId(record?.identityId)
+        if (payloadId && identityId && isCanonicalIdentityId(identityId)) legacyIdentityById.set(payloadId, identityId)
+      }
     }
   }
 
+  const identityIds = Array.from(new Set([
+    ...uniqueIds.filter((id) => !/^[0-9]+$/.test(id) && isCanonicalIdentityId(id)),
+    ...legacyIdentityById.values(),
+  ]))
+  const profilesByIdentityId = new Map<string, PublicAuthorProjection>()
+  for (let offset = 0; offset < identityIds.length; offset += 100) {
+    const batch = identityIds.slice(offset, offset + 100)
+    const path = '/internal/identity/profiles/resolve'
+    const response = await callW02(path, {
+      request: new Request('https://luckread-w02.internal' + path, {
+        method: 'POST',
+        headers: {
+          'X-LuckRead-Caller': 'W01',
+          'X-LuckRead-Transport-Version': '1.0',
+        },
+      }),
+      method: 'POST',
+      body: { userIds: batch },
+      timeoutMs: 5_000,
+      headers: {
+        'X-LuckRead-Caller': 'W01',
+        'X-LuckRead-Transport-Version': '1.0',
+      },
+    })
+    let envelope: unknown = null
+    try { envelope = await response.json() } catch {}
+    const data = envelope && typeof envelope === 'object'
+      ? (envelope as { data?: unknown }).data
+      : null
+    if (!response.ok || !Array.isArray(data)) throw new Error('W02_PUBLIC_AUTHOR_LOOKUP_UNAVAILABLE')
+
+    for (const item of data) {
+      const profile = asRecord(item)
+      const id = normalizedId(profile?.id)
+      const username = stringValue(profile?.username)
+      if (!id || !username) continue
+      profilesByIdentityId.set(id, {
+        id,
+        username,
+        displayName: stringValue(profile?.displayName),
+        avatar: stringValue(profile?.avatar),
+      })
+    }
+  }
+
+  for (const id of uniqueIds) {
+    if (/^[0-9]+$/.test(id)) {
+      const identityId = legacyIdentityById.get(id)
+      const profile = identityId ? profilesByIdentityId.get(identityId) : null
+      if (profile) byLookupId.set(id, { ...profile, id })
+      continue
+    }
+    const profile = profilesByIdentityId.get(id)
+    if (profile) byLookupId.set(id, profile)
+  }
   return byLookupId
 }
 
@@ -150,65 +183,67 @@ async function enrichListAuthors(
   const list = usableList(value)
   if (!list) return response
 
-  const relevantItems = list.items.filter(options.shouldEnrich)
+  const hasEmbeddedAuthor = (item: JsonRecord): boolean =>
+    Boolean(asRecord(item.creator) || asRecord(item.author))
+  const relevantItems = list.items.filter((item) => options.shouldEnrich(item) || hasEmbeddedAuthor(item))
   if (!relevantItems.length) return response
-
   const ids = relevantItems.flatMap(options.idsForItem)
-  if (!ids.length) return response
 
-  try {
-    const authors = await loadPublicAuthors(ids)
-    if (!authors.size) return response
-
-    const items = list.items.map((item) => {
-      if (!options.shouldEnrich(item)) return item
-      const author = options.idsForItem(item)
-        .map((id) => authors.get(id))
-        .find((candidate): candidate is PublicAuthorProjection => Boolean(candidate))
-      if (!author) return item
-
-      if (options.outputField === 'author') {
-        const existing = asRecord(item.author) ?? {}
-        return { ...item, author: { ...author, ...existing,
-          username: stringValue(existing.username) ?? author.username,
-          displayName: stringValue(existing.displayName) ?? author.displayName,
-          avatar: stringValue(existing.avatar) ?? author.avatar,
-        } }
-      }
-
-      const existingCreator = asRecord(item.creator)
-      const existingAuthor = asRecord(item.author)
-      const field = existingCreator ? 'creator' : existingAuthor ? 'author' : 'creator'
-      const existing = existingCreator ?? existingAuthor ?? {}
-      const merged = {
-        ...author,
-        ...existing,
-        username: stringValue(existing.username) ?? author.username,
-        displayName: stringValue(existing.displayName) ?? author.displayName,
-        avatar: stringValue(existing.avatar) ?? author.avatar,
-      }
-      return { ...item, [field]: merged }
-    })
-
+  const buildResponse = (items: JsonRecord[]): Response => {
     const updatedContainer = { ...list.container, items }
     const output = list.nested
       ? { ...list.root, data: updatedContainer }
       : updatedContainer
-
     const headers = new Headers(response.headers)
     headers.delete('content-length')
     headers.delete('content-encoding')
-    // The enriched JSON representation is not byte-for-byte the upstream body.
     headers.delete('etag')
     return new Response(JSON.stringify(output), {
       status: response.status,
       statusText: response.statusText,
       headers,
     })
+  }
+
+  const withoutUntrustedProfiles = (): Response => {
+    const items = list.items.map((item) => {
+      if (!options.shouldEnrich(item) && !hasEmbeddedAuthor(item)) return item
+      const output: JsonRecord = { ...item }
+      for (const field of ['creator', 'author'] as const) {
+        const existing = asRecord(item[field])
+        if (!existing) continue
+        const idOnly = authorIdOnly(existing)
+        if (idOnly) output[field] = idOnly
+        else delete output[field]
+      }
+      return output
+    })
+    return buildResponse(items)
+  }
+
+  try {
+    const authors = await loadPublicAuthors(ids)
+    const items = list.items.map((item) => {
+      if (!options.shouldEnrich(item) && !hasEmbeddedAuthor(item)) return item
+      const author = options.idsForItem(item)
+        .map((id) => authors.get(id))
+        .find((candidate): candidate is PublicAuthorProjection => Boolean(candidate))
+      const output: JsonRecord = { ...item }
+      for (const field of ['creator', 'author'] as const) {
+        const existing = asRecord(item[field])
+        if (!existing) continue
+        const idOnly = authorIdOnly(existing)
+        if (idOnly) output[field] = idOnly
+        else delete output[field]
+      }
+      if (author) output[options.outputField] = author
+      return output
+    })
+    return buildResponse(items)
   } catch {
-    // Author projection is an enhancement; never turn a valid content/comment
-    // page into a failure if the profile projection lookup is temporarily down.
-    return response
+    // Never return stale Payload profile fields when W02 is unavailable.
+    // Preserve the content page and immutable author ID only.
+    return withoutUntrustedProfiles()
   }
 }
 
@@ -217,10 +252,7 @@ export function enrichContentListAuthors(response: Response): Promise<Response> 
   return enrichListAuthors(response, {
     idsForItem: contentAuthorIds,
     outputField: 'creator',
-    shouldEnrich: (item) => {
-      const current = asRecord(item.creator) ?? asRecord(item.author)
-      return !looksHydrated(current) && contentAuthorIds(item).length > 0
-    },
+    shouldEnrich: (item) => contentAuthorIds(item).length > 0,
   })
 }
 
@@ -229,6 +261,6 @@ export function enrichCommentListAuthors(response: Response): Promise<Response> 
   return enrichListAuthors(response, {
     idsForItem: commentAuthorIds,
     outputField: 'author',
-    shouldEnrich: (item) => !looksHydrated(item.author) && commentAuthorIds(item).length > 0,
+    shouldEnrich: (item) => commentAuthorIds(item).length > 0,
   })
 }
