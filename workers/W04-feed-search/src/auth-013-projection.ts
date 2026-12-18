@@ -39,6 +39,11 @@ export interface ProjectionRecord {
   policyVersion: 'AUTH-013-v1'
 }
 
+const ACCOUNT_STATES = new Set<AccountState>([
+  'UNREGISTERED', 'PENDING_VERIFICATION', 'ACTIVE', 'RESTRICTED', 'FROZEN',
+  'SUSPENDED', 'BANNED', 'DELETION_REQUESTED', 'DELETION_PENDING', 'DELETED',
+  'RESTORED', 'REACTIVATED',
+])
 const DEINDEX_STATES = new Set<AccountState>([
   'FROZEN', 'SUSPENDED', 'BANNED', 'DELETION_PENDING', 'DELETED',
 ])
@@ -87,7 +92,7 @@ export function parseAccountStateProjectionRefresh(value: unknown): AccountState
     input.type !== 'account_state_projection_refresh' ||
     input.schemaVersion !== '1.0' ||
     typeof input.userId !== 'string' || !resourceIdPattern.test(input.userId) ||
-    typeof input.accountState !== 'string' ||
+    typeof input.accountState !== 'string' || !ACCOUNT_STATES.has(input.accountState as AccountState) ||
     !Number.isSafeInteger(input.accountStateVersion) ||
     Number(input.accountStateVersion) < 1
   ) throw new Error('INVALID_AUTH_013_REFRESH')
