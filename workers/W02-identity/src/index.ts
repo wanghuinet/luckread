@@ -234,6 +234,47 @@ export default {
       }
     }
 
+    const publicAccountStateMatch = /^\\/internal\\/identity\\/account-state\\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
+    if (publicAccountStateMatch && request.method === 'GET') {
+      if (
+        url.hostname !== 'luckread-w02.internal' ||
+        request.headers.get('X-LuckRead-Caller') !== 'W01' ||
+        request.headers.get('X-LuckRead-Transport-Version') !== '1.0' ||
+        request.headers.has('Authorization') ||
+        request.headers.has('Cookie')
+      ) {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
+      }
+      try {
+        const result = await postgres.pool.query<{
+          id: string
+          accountState: string
+          accountStateVersion: number
+        }>(
+          'SELECT id, account_state AS "accountState", account_state_version AS "accountStateVersion" ' +
+            'FROM "user" WHERE id = $1 LIMIT 1',
+          [publicAccountStateMatch[1]],
+        )
+        const row = result.rows[0]
+        if (!row || typeof row.id !== 'string') {
+          return json({ error: { code: 'NOT_FOUND', message: 'user account not found' } }, 404)
+        }
+        const version = Number(row.accountStateVersion)
+        if (!Number.isSafeInteger(version) || version < 1 || typeof row.accountState !== 'string') {
+          return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'account state is invalid' } }, 503)
+        }
+        return json({
+          data: {
+            userId: row.id,
+            accountState: row.accountState,
+            accountStateVersion: version,
+          },
+        })
+      } catch {
+        return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'account state lookup unavailable' } }, 503)
+      }
+    }
+
     const publicProfileMatch = /^\/internal\/identity\/profiles\/([A-Za-z0-9_-]{1,128})$/.exec(url.pathname)
     if (publicProfileMatch && request.method === 'GET') {
       if (
