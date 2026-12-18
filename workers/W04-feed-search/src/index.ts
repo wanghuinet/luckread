@@ -95,8 +95,7 @@ export default {
       } catch {
         // A KV read failure falls back to W02 authority; it is never treated as ACTIVE.
       }
-      const fresh = projectionIsCurrent(value, userId, Date.now())
-      if (fresh) {
+      if (projectionIsCurrent(value, userId, Date.now())) {
         return json({
           data: {
             fresh: true,
