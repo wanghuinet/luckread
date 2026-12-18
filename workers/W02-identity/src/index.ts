@@ -19,7 +19,7 @@ import { handleCurrentUserSessionLogout } from './auth/session-logout.js'
 import { handleUsernameChangeRequest, handleUsernameStateRequest } from './auth/username-change.js'
 import { normalizeMentionHandles, resolveCanonicalMentionTargets } from './auth/mention-identity.js'
 import { resolveUsernameRedirectTarget } from './auth/username-redirects.js'
-import { normalizePublicProfileUserIds, readPublicIdentityProfile, readPublicIdentityProfileByUsername, readPublicIdentityProfiles } from './auth/public-profile.js'
+import { normalizePublicProfileUserIds, readAuthoritativeAccountState, readPublicIdentityProfile, readPublicIdentityProfileByUsername, readPublicIdentityProfiles } from './auth/public-profile.js'
 import { readSelfIdentityProfile, selfProfileEtag, updateSelfIdentityProfile } from './auth/self-profile.js'
 import { handleMfaStatusRequest } from './auth/mfa-status.js'
 import { handleMfaEnrollmentStartRequest } from './auth/mfa-enrollment-start.js'
@@ -246,30 +246,9 @@ export default {
         return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 service boundary required' } }, 403)
       }
       try {
-        const result = await postgres.pool.query<{
-          id: string
-          accountState: string
-          accountStateVersion: number
-        }>(
-          'SELECT id, account_state AS "accountState", account_state_version AS "accountStateVersion" ' +
-            'FROM "user" WHERE id = $1 LIMIT 1',
-          [publicAccountStateMatch[1]],
-        )
-        const row = result.rows[0]
-        if (!row || typeof row.id !== 'string') {
-          return json({ error: { code: 'NOT_FOUND', message: 'user account not found' } }, 404)
-        }
-        const version = Number(row.accountStateVersion)
-        if (!Number.isSafeInteger(version) || version < 1 || typeof row.accountState !== 'string') {
-          return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'account state is invalid' } }, 503)
-        }
-        return json({
-          data: {
-            userId: row.id,
-            accountState: row.accountState,
-            accountStateVersion: version,
-          },
-        })
+        const data = await readAuthoritativeAccountState(postgres.pool, publicAccountStateMatch[1])
+        if (!data) return json({ error: { code: 'NOT_FOUND', message: 'user account not found' } }, 404)
+        return json({ data })
       } catch {
         return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'account state lookup unavailable' } }, 503)
       }
