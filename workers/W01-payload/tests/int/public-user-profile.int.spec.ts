@@ -59,7 +59,8 @@ describe('public creator profile', () => {
     expect(profileReader).not.toContain("'/internal/identity/account-state/'")
 
     expect(profileReader).toContain('ACCOUNT_STATE_MEMO_TTL_MS = 2_000')
-    expect(profileReader).toContain("return toPublicUser(user)")
+    expect(profileReader).toContain('const response = toPublicUser(user)')
+    expect(profileReader).toContain("response.headers.set('cache-control', 'private, no-store')")
     expect(profileReader).not.toContain("collection: 'users'")
     expect(profileReader).toContain("callW02('/internal/identity/profiles/'")
     expect(profileReader).toContain("'X-LuckRead-Caller': 'W01'")
