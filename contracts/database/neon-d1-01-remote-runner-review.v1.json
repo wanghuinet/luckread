@@ -51,7 +51,7 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "af28702d70510be1acc42201e6a7ff9902d2c563"
+        "gitBlobSha1": "d21a16b0e322a67d8ce8ea7ec3ca006a04c33949"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
