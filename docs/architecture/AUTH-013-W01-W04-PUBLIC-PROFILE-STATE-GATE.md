@@ -34,7 +34,7 @@ No database migration, Cloudflare resource creation/deletion, or Worker deployme
 - Fresh ID-based profile reads use W04 KV plus the existing W01 response cache; they do not query Neon.
 - A stale/missing projection causes one small W02 Neon read through W04. W01 uses a bounded 2-second per-isolate memo to coalesce repeated state checks.
 - Refreshes reuse the existing W04 projection queue and KV. No new queue, KV namespace, Worker, Durable Object, or database is provisioned.
-- Account-state events remain at-least-once and asynchronous. This change makes stale/missing projections fail closed and refreshable; it does **not** claim zero propagation delay between a committed W02 state transition and delivery of its canonical event to W04. The authoritative fallback is used when the projection expires or is unavailable. Strict zero-lag revocation would require a separate synchronous transition-to-projection delivery contract and runtime evidence.
+- The W02 generic account-transition route now attempts best-effort immediate publication of its committed AUTH-013 journal row to the existing audit and projection queues; the scheduled publisher remains the durable retry path. Queue delivery and KV propagation are still asynchronous. This change makes stale/missing projections fail closed and refreshable; it does **not** claim zero propagation delay between a committed W02 state transition and delivery of its canonical event to W04. Strict zero-lag revocation would require synchronous transition-to-projection acknowledgement and runtime evidence.
 
 ## Version and ordering rules
 
