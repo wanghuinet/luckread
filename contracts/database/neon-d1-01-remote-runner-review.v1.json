@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-18",
-    "reviewedMainSha": "ae19f83b920f04505542616cbbba5ced22333b77",
+    "reviewedMainSha": "04c2e889b8a55bd25c25f03950a0f69a59509ae2",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -31,7 +31,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "74267f41c6d14bf90bb41cdd0e29adba25d85166"
+        "gitBlobSha1": "9fd6357ba9a3d886c87cacd10f016095ffa03761"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -352,6 +352,10 @@
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "gitBlobSha1": "ef682b09266b70a6c4be6c53e03adbb888938581"
+      },
+      {
+        "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
+        "gitBlobSha1": "e23455cdf2ffee4d3f35e5b37fc6d30572319284"
       }
     ],
     "controlsChecked": [
@@ -404,6 +408,15 @@
       "previousUnappliedOrder": 615,
       "correctedAppendOnlyOrder": 790,
       "reason": "Order 615 would be inserted before already-applied order 620 and violate the shared runner's exact manifest-prefix rule. The migration is moved after the current production ledger maximum; no applied ledger row is changed."
+    },
+    "schemaApplyAdmission": {
+      "environment": "auth-mfa-rollout",
+      "environmentApprovalRequired": true,
+      "admissionHelper": "scripts/verify-auth-007-rollout-admission.mjs",
+      "exactSourceSha": "github.sha",
+      "dispatchOnly": true,
+      "confirmation": "APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD",
+      "productionDdlExecutedDuringReview": false
     }
   },
   "verificationEvidence": {

@@ -37,3 +37,7 @@ Admission evidence for PR #2580: Main SHA inspected is `d74a8c582621074b8b0f4302
 ## Append-only correction — 2026-12-18
 
 The live D1-01 ledger was re-read and found to contain 31 rows through order 770. Two manifest entries are not yet applied: W01 AUTH-001 stale-reservation lease fencing at order 780 and W02 username redirect eligibility at order 790. The W02 entry was moved from its former order 615 because inserting it before already-applied order 620 would violate the exact manifest-prefix requirement. The shared runner remains unchanged and strict; the next reviewed apply must append only orders 780 and 790.
+
+## Protected production apply admission — 2026-12-18
+
+The D1-01 remote schema apply workflow now runs only from protected `main` with the exact confirmation token and requires the protected `auth-mfa-rollout` GitHub Environment. Before any Neon connection or DDL, it invokes the shared AUTH-007 rollout admission verifier against the exact dispatched `github.sha`; that verifier checks the configured human reviewers, self-review prevention, protected-branch policy, and immutable source ancestry. PR/push validation continues to skip the remote apply job. This is an approval-control change only; it does not execute Neon DDL.

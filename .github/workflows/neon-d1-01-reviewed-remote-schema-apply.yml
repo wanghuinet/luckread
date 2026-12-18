@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml'
       - 'scripts/neon/run-schema-migrations.mjs'
+      - 'scripts/neon/assert-d1-01-schema-apply-admission.mjs'
       - 'scripts/neon/remote-runner-review.mjs'
       - 'scripts/neon/remote-runner-review.test.mjs'
       - 'contracts/database/neon-d1-01-remote-runner-review.v1.json'
@@ -33,6 +34,7 @@ on:
     paths:
       - '.github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml'
       - 'scripts/neon/run-schema-migrations.mjs'
+      - 'scripts/neon/assert-d1-01-schema-apply-admission.mjs'
       - 'scripts/neon/remote-runner-review.mjs'
       - 'scripts/neon/remote-runner-review.test.mjs'
       - 'contracts/database/neon-d1-01-remote-runner-review.v1.json'
@@ -63,7 +65,10 @@ on:
           - APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD
 
 permissions:
+  actions: read
   contents: read
+  deployments: read
+  pull-requests: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -79,6 +84,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Verify production D1-01 schema apply requires protected reviewer admission
+        run: node scripts/neon/assert-d1-01-schema-apply-admission.mjs
       - name: Install pinned W02 PostgreSQL driver
         working-directory: workers/W02-identity
         run: npm install --ignore-scripts --no-audit --no-fund
@@ -95,6 +102,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.ref_protected == true && inputs.confirm_target == 'APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD' }}
     name: Apply reviewed schema to Neon D1-01 luckread
     runs-on: ubuntu-latest
+    environment: auth-mfa-rollout
     timeout-minutes: 45
     steps:
       - name: Guard exact main ref and target confirmation
@@ -110,13 +118,25 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
-          fetch-depth: 1
+          fetch-depth: 0
 
       - name: Verify the checked-out commit matches the dispatched main commit
         shell: bash
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "${GITHUB_SHA}"
+
+      - name: Verify protected AUTH-007 rollout admission before remote Neon DDL
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_PROTECTED: ${{ github.ref_protected }}
+          AUTH007_ROLLOUT_ENVIRONMENT: auth-mfa-rollout
+          SOURCE_SHA: ${{ github.sha }}
+        run: node scripts/verify-auth-007-rollout-admission.mjs
 
       - uses: actions/setup-node@v4
         with:
