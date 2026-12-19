@@ -332,3 +332,37 @@ Therefore the initial apparent production Hyperdrive mismatch is **resolved by s
 The deployed topology confirms W01 is the externally routed ingress and W02 is reached through service bindings, not that App/H5/Web registration requests are actively reaching a particular route. Cloudflare topology is configuration, not observed traffic. Route coverage is partial, and external integrations remain unproven. A direct-to-W02 architecture therefore needs an explicit W01 ingress-to-W02 terminal contract (or a separately approved public routing design); it must not assume W02 already has a public registration hostname.
 
 No production Worker deployment, Hyperdrive mutation, binding change, DNS change, secret read, or database query/DDL was performed.
+
+
+## 13. Fresh production Neon AUTH-001 schema and D1-01 ledger read-back — 2026-12-19
+
+A fresh read-only catalog and ledger inspection was performed against Neon project `tiny-leaf-24641486`, branch `br-weathered-bonus-azcmei70`, database `luckread` (PostgreSQL 18.7). No row contents, credentials, or secret values were read.
+
+### 13.1 Current AUTH-001 schema facts
+
+- `public.auth_registration_envelopes` exists.
+- The current table has 13 columns. It does **not** contain `fencing_generation`, `fencing_token`, or `lease_expires_at`.
+- The current table has the primary key and expected lookup indexes (active_key unique index, idempotency key, scope/endpoint, payload hash, state, expiry, consent link).
+- The current catalog returned no CHECK, UNIQUE, or FOREIGN KEY constraints beyond the primary key for this table.
+- No non-internal trigger is currently attached to `auth_registration_envelopes`.
+- `public.consents` exists and has the expected consent evidence columns, including policy_version, retention_class, retention_until and source_authority.
+- Current row counts: `auth_registration_envelopes=0`; `consents=0`.
+
+These observations establish that the production AUTH-001 envelope schema has not yet reached the stale-reservation lease/fencing shape required by the current recovery contract. An empty table does not make the missing fencing columns or trigger safe to ignore; new registrations would still need the intended current schema and runtime compatibility.
+
+### 13.2 Current D1-01 migration ledger
+
+The current `public.neon_schema_migration_ledger` contains 31 D1-01 rows. The highest recorded migration order is 770. Orders 780 and 790 are absent:
+
+- 780: W01 registration lease fencing.
+- 790: W02 username redirect eligibility.
+
+The separate Payload `public.payload_migrations` table contains one baseline record; it is not the shared D1-01 ledger and must not be used as a substitute for the 31-row ledger above.
+
+### 13.3 Gate disposition and safety
+
+This read-back closes the uncertainty about whether production already has the lease/fencing columns: **it does not**. The previously authorized D1-01 remote apply attempt did not apply these migrations; PR #2645 fixed the runner's Better Auth identity-table classification, but no subsequent production apply was performed in this pass.
+
+The next production-schema step must remain narrowly scoped to a reviewed, exact 780/790 migration apply using the existing admission workflow and owner-approved source SHA. This inventory update does not itself authorize or execute that apply. Before any apply, re-check the current main SHA, exact manifest, ledger, expected object delta, and protected-environment approvals. Do not alter or delete existing tables/rows.
+
+No DDL, DML, migration, Worker deployment, binding/resource change, DNS change, or secret read was performed in this read-back.
