@@ -61,7 +61,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           responseBody: Record<string, unknown> | null
         }>(
           'SELECT operation_id AS "operationId", request_fingerprint AS fingerprint, state, ' +
-          'lease_generation AS generation::text, (lease_expires_at <= clock_timestamp()) AS "leaseExpired", ' +
+          'lease_generation::text AS generation, (lease_expires_at <= clock_timestamp()) AS "leaseExpired", ' +
           'identity_id AS "identityId", response_status AS "responseStatus", response_body AS "responseBody" ' +
           'FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3 FOR UPDATE',
           [input.scope, input.endpoint, input.idempotencyKey],
@@ -100,7 +100,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
         )
         if (inserted.rowCount !== 1) {
           await client.query('ROLLBACK')
-          return this.reserve(input)
+          return { kind: 'IN_PROGRESS' }
         }
         await client.query('COMMIT')
         return { kind: 'ACQUIRED', operationId: input.operationId, generation: 1, leaseToken, state: 'IN_PROGRESS', identityId: null }
