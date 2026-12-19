@@ -242,12 +242,13 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           eventId: string; operationId: string; identityId: string;
           payload: Record<string, unknown>; attemptCount: number
         }>(
-          "SELECT event_id::text AS \"eventId\", operation_id AS \"operationId\", identity_id AS \"identityId\", " +
-          "payload, attempt_count AS \"attemptCount\" FROM auth_registration_projection_outbox " +
-          "WHERE ((status = 'PENDING' AND available_at <= clock_timestamp()) " +
-          "OR (status = 'LEASED' AND lease_expires_at <= clock_timestamp())) " +
-          "AND attempt_count < $2 " +
-          "ORDER BY available_at, created_at FOR UPDATE SKIP LOCKED LIMIT $1",
+          "SELECT o.event_id::text AS \"eventId\", o.operation_id AS \"operationId\", o.identity_id AS \"identityId\", " +
+          "o.payload, o.attempt_count AS \"attemptCount\" FROM auth_registration_projection_outbox o " +
+          "INNER JOIN auth_registration_operations op ON op.operation_id = o.operation_id AND op.state = 'COMPLETED' " +
+          "WHERE ((o.status = 'PENDING' AND o.available_at <= clock_timestamp()) " +
+          "OR (o.status = 'LEASED' AND o.lease_expires_at <= clock_timestamp())) " +
+          "AND o.attempt_count < $2 " +
+          "ORDER BY o.available_at, o.created_at FOR UPDATE OF o SKIP LOCKED LIMIT $1",
           [input.limit, input.maxAttempts],
         )
         const claimed: Array<RegistrationProjectionEvent & { attemptCount: number; leaseToken: string }> = []
