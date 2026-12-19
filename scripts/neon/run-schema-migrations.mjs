@@ -281,6 +281,16 @@ async function actualPublicTables(client) {
   return result.rows.map((row) => row.tablename).filter((name) => name !== 'neon_schema_migration_ledger').sort()
 }
 
+const BETTER_AUTH_IDENTITY_TABLES = new Set(['user', 'account', 'session', 'verification'])
+
+export function classifyOwnerTables(expectedTables) {
+  return {
+    identityTables: expectedTables.filter((name) => BETTER_AUTH_IDENTITY_TABLES.has(name)),
+    businessTables: expectedTables.filter((name) =>
+      name !== 'payload_migrations' && !BETTER_AUTH_IDENTITY_TABLES.has(name)),
+  }
+}
+
 async function verifyOwnerSchemaState(client, prefixEntries, sqlById) {
   const expected = expectedTablesForPrefix(prefixEntries, sqlById)
   const actual = await actualPublicTables(client)
@@ -308,7 +318,7 @@ async function verifyOwnerSchemaState(client, prefixEntries, sqlById) {
     fail('extension set does not match the applied manifest prefix')
   }
 
-  const businessTables = expected.filter((name) => name !== 'payload_migrations')
+  const { businessTables, identityTables } = classifyOwnerTables(expected)
   const rowCounts = {}
   for (const table of businessTables) {
     const result = await client.query('SELECT COUNT(*)::bigint AS count FROM public."' +
@@ -317,12 +327,18 @@ async function verifyOwnerSchemaState(client, prefixEntries, sqlById) {
     rowCounts[table] = count
     if (count !== 0) fail('business table is not empty: ' + table)
   }
+  const identityRowCounts = {}
+  for (const table of identityTables) {
+    const result = await client.query('SELECT COUNT(*)::bigint AS count FROM public."' +
+      table.replace(/"/g, '""') + '"')
+    identityRowCounts[table] = Number(result.rows[0].count)
+  }
   const payload = await client.query('SELECT name FROM public.payload_migrations ORDER BY id')
   const expectedPayloadName = '20261107_202531_neon_d1_01_payload_baseline'
   if (payload.rows.length !== 1 || payload.rows[0].name !== expectedPayloadName) {
     fail('W01 Payload migration ledger must contain exactly the committed baseline migration')
   }
-  return { tableCount: expected.length, businessTableRowCounts: rowCounts }
+  return { tableCount: expected.length, businessTableRowCounts: rowCounts, identityTableRowCounts: identityRowCounts }
 }
 
 async function verifyLedgerSchema(client) {
@@ -560,6 +576,7 @@ async function run() {
       tableCount: finalSchema.tableCount,
       businessTableCount: Object.keys(finalSchema.businessTableRowCounts).length,
       businessRows: finalSchema.businessTableRowCounts,
+      identityRows: finalSchema.identityTableRowCounts,
       sourceCommitSha,
       executionId,
       remoteConnectionAttempted: remoteNeon,
