@@ -71,8 +71,8 @@ describe('W02 registration operation store', () => {
     expect(events).toHaveLength(1)
     expect(events[0].attemptCount).toBe(1)
     expect(events[0].leaseToken).toMatch(/^[0-9a-f-]{36}$/)
-    expect(calls[2]).toContain('FOR UPDATE SKIP LOCKED')
-    expect(calls[2]).toContain('lease_expires_at <= clock_timestamp()')
+    expect(calls[3]).toContain('FOR UPDATE SKIP LOCKED')
+    expect(calls[3]).toContain('lease_expires_at <= clock_timestamp()')
     expect(calls.at(-1)).toBe('COMMIT')
     expect(client.release).toHaveBeenCalledOnce()
   })
@@ -178,7 +178,7 @@ describe('W02 registration operation store', () => {
       leaseSeconds: 30, retentionHours: 24,
     })
     expect(result).toMatchObject({ kind: 'ACQUIRED', state: 'IN_PROGRESS', generation: 2 })
-    expect(client.query.mock.calls[1][0]).toContain("CASE WHEN state = 'FAILED' THEN 'IN_PROGRESS'")
+    expect(client.query.mock.calls[3][0]).toContain("CASE WHEN state = 'FAILED' THEN 'IN_PROGRESS'")
   })
 
   it('rejects private or unrecognized projection fields before touching PostgreSQL', async () => {
