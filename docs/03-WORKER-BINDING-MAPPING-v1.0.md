@@ -58,14 +58,16 @@ Exactly five D1 domains are authoritative. D1-01..D1-04 retain existing business
 
 - API/gateway boundary only.
 - No general authoritative D1 write authority.
-- Bounded AUTH-001 exception: W01 may execute the initial Payload-native registration transaction at the native persistence boundary; this is an execution boundary, not Identity/Account/Authorization ownership.
+- The historical W01 AUTH-001 registration orchestration is a legacy compatibility path only; it is not the target registration terminal authority and must be retired only after W02 direct registration passes the approved cutover/rollback gate.
+- W01 may consume W02-issued asynchronous profile projection events and write the Payload profile projection only; it must not create identities, credentials, sessions, or registration consent/idempotency authority.
 - Must route authenticated operations to the owning Worker/contract for non-registration business state.
 - Public API exposure never creates data ownership.
 
 ### W02
 
-- Sole Worker authority for T01/T02/T03 and D1-01 identity/account/authorization state.
+- Sole Worker authority for T01/T02/T03 and D1-01 identity/account/authorization state, including registration, credentials, email verification, sessions, account profile authority and lifecycle.
 - Owns authorization decisions for identity/access state under the applicable contracts.
+- W02 is the target public and terminal registration authority; public W02 route/domain exposure requires separate deployment and DNS admission.
 - Must not become owner of payment or financial facts.
 
 ### W03
@@ -138,7 +140,7 @@ Exactly five D1 domains are authoritative. D1-01..D1-04 retain existing business
 3. Every forwarded business operation must have an explicit terminal Worker and transport contract.
 4. W01 must not be inserted as a Worker-to-Worker routing hop.
 5. W03 is the terminal Worker for admitted Content/Article/Media operations; W06 is the terminal Worker for admitted Moderation operations.
-6. Auth operations may use W01 as the Payload-native execution boundary where explicitly admitted, while W02 remains the Identity/Account/Authorization authority.
+6. W02 is the terminal authority for account and authentication operations. Registration is specified as a direct W02 public route; W01 may remain an ingress gateway only for separately admitted legacy routes and must not synchronously orchestrate registration.
 7. A Worker may expose a direct public route only after a corresponding transport/public-route contract and deployment evidence are admitted.
 
 See `contracts/transport/public-worker-terminal-routing.v1.json`.
