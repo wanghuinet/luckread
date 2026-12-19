@@ -35,6 +35,26 @@ const expectedSharedRunnerStatus = d1_02Released
 const otherDomainsBlocked = (d1_02Released || d1_02Blocked) &&
   laterDomainsBlocked &&
   ledger.execution?.runnerStatus === expectedSharedRunnerStatus
+const blocked = manifestValidation.status === 0 &&
+  manifest.domainId === 'D1-01' &&
+  manifest.databaseName === 'luckread' &&
+  manifest.postgresMajor === 18 &&
+  manifest.remoteApplyReady === false &&
+  manifest.execution?.remoteApplyReady === false &&
+  manifest.execution?.runnerStatus === 'IMPLEMENTED_NOT_REVIEWED' &&
+  ledger.remoteApplyReady === false &&
+  ledger.execution?.remoteApplyReady === false &&
+  ledger.execution?.runnerStatus === expectedSharedRunnerStatus &&
+  JSON.stringify(Object.keys(domainReadiness).sort()) === JSON.stringify(expectedDomains) &&
+  d1Readiness?.runnerStatus === 'IMPLEMENTED_AND_REVIEWED' &&
+  d1Readiness?.remoteApplyReady === true &&
+  d1Readiness?.reviewEvidenceRef === reviewRef &&
+  d1_02Released &&
+  otherDomainsBlocked &&
+  manifest.execution?.reviewEvidenceRef === reviewRef &&
+  existsSync(runnerPath) &&
+  review.valid
+
 const ready = manifestValidation.status === 0 &&
   manifest.remoteApplyReady === true &&
   manifest.execution?.remoteApplyReady === true &&
@@ -58,7 +78,9 @@ if (process.argv.includes('--deny-owner-bypass')) {
   )
 }
 if (process.argv.includes('--expect-blocked')) {
-  if (ready) throw new Error('Shared runner readiness is now released; remove obsolete blocked-state assertions from downstream workflows.')
+  if (!blocked) {
+    throw new Error('D1-01 is not in the exact reviewed-but-remote-apply-disabled state; inspect manifest, ledger and source review evidence.')
+  }
   console.log('D1_01_REMOTE_APPLY_BLOCKED_IMPLEMENTED_NOT_REVIEWED')
   process.exit(0)
 }
