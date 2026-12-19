@@ -114,3 +114,8 @@ These blockers prohibit client cutover; they do not invalidate the target author
 ## 9. Explicit non-authorizations
 
 This decision does not authorize production DDL/DML, any migration apply, secret creation/rotation/deletion, Worker deployment, custom-domain or DNS changes, Cloudflare WAF/rate-limit/binding/queue/KV changes, disabling W01 registration, or changing App/H5/Web production API base URLs.
+
+
+## 10. Scope boundary for other account endpoints
+
+This PR changes the terminal route for registration and the registration verification-send operation only. It does not silently rewrite login, logout, password reset/change, refresh, session management, MFA, username change, or account-state routes. Those operations remain subject to their existing operation-specific contracts and must be reconciled against the same W02/Better Auth authority decision in a separate account-route inventory before any broader routing cutover. W01 may remain a public gateway for already-admitted legacy paths, but it must not become an identity or credential authority. This scope limitation is intentional and prevents an unverified route-wide cutover.
