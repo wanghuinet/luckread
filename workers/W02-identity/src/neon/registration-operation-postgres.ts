@@ -130,7 +130,8 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
         await client.query(
           "INSERT INTO auth_registration_projection_outbox (event_id, operation_id, identity_id, event_type, payload) " +
           "VALUES ($1::uuid, $2, $3, 'IDENTITY_PROFILE_PROJECTION_REQUESTED', $4::jsonb) " +
-          "ON CONFLICT (operation_id, event_type) DO NOTHING",
+          "ON CONFLICT (operation_id, event_type) DO UPDATE SET updated_at = auth_registration_projection_outbox.updated_at " +
+          "RETURNING event_id::text AS \"eventId\"",
           [input.eventId, input.operationId, input.identityId, JSON.stringify(input.projectionPayload)],
         )
         await client.query('COMMIT')
