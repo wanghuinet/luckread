@@ -819,7 +819,7 @@
   "executionRequiresSharedLedger": true,
   "sourceCommitRecordedAtExecution": true,
   "execution": {
-    "runnerStatus": "IMPLEMENTED_PENDING_INDEPENDENT_REVIEW",
+    "runnerStatus": "IMPLEMENTED_NOT_REVIEWED",
     "runnerEntryPoint": "scripts/neon/run-schema-migrations.mjs",
     "reviewEvidenceRef": "contracts/database/neon-d1-01-remote-runner-review.v1.json",
     "lockExpression": "pg_advisory_xact_lock(hashtextextended('luckread:neon-schema-migration:' || current_database(), 0))",
