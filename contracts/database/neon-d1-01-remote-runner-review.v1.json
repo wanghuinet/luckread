@@ -127,11 +127,11 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "229ff9cd8372d781e57e33e8b0cc7c05148e8452"
+        "gitBlobSha1": "a062e6b661cde91c97eb0b61ec67a1bf04968667"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
-        "gitBlobSha1": "c5c91870d9d7f2f1dbc467014ef12d06eda8722d"
+        "gitBlobSha1": "aedc84e83180e2e8a7082135fcc57d43a3e7690d"
       },
       {
         "path": "scripts/w02-username-change-migration-static-audit.mjs",
@@ -395,11 +395,11 @@
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
-      "reviewedAt": "2026-12-18",
-      "scope": "PR #2636 AUTH-013 public-profile state gate compatibility review. Re-reviewed the W01 public profile reader and lookup tests, W02 account-state authority reader and transition route, and the immediate post-commit AUTH-013 journal publication call. The changes add no SQL, migration artifact, schema source, D1-01 runner, remote target, credentials, or production DDL. The W02 publisher reuses the existing durable publication journal and existing AUTH013_QUEUE/AUTH013_PROJECTION_QUEUE bindings; W04 reuses the existing projection KV and queue and adds only Worker service/producer bindings. W01/W02 source pins are refreshed below so the schema-only guard can continue to reject any subsequent drift. The change does not authorize remote Neon apply or Worker deployment. Updated the username-route static test to assert no-store behavior and updated the ID-profile test fixtures to mock the W04 state gate; these are test-only compatibility updates and do not alter D1-01 schema/runner behavior.",
-      "result": "NO_NEW_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
+      "reviewedAt": "2026-12-19",
+      "scope": "PR #2645 D1-01 schema-only preflight correction. Reviewed the Better Auth identity-table classification, retained empty-table enforcement for Payload/business tables, separate identity row-count evidence, and regression test. The correction does not modify SQL artifacts, migration order, schema ownership, existing identity records, the shared ledger, or production runtime. Better Auth user/account/session/verification rows are not classified as business data and are not deleted or changed.",
+      "result": "NO_BLOCKING_FINDINGS_WITHIN_SCHEMA_ONLY_REVIEW_SCOPE",
       "formalGitHubReviewSubmissions": 0,
-      "limitations": "GPT-6 scoped D1-01 compatibility review only; not a human GitHub approval or independent third-party review. CI remains required. No remote Neon DDL, production data mutation, secret provisioning, Cloudflare resource creation/deletion, or Worker deployment."
+      "limitations": "GPT-6 scoped source review only; not a human GitHub approval or independent third-party review. CI and disposable PostgreSQL 18 rehearsal remain required. No remote Neon DDL, production data mutation, Cloudflare resource change, or Worker deployment."
     },
     "appendOnlyOrderCorrection": {
       "inspectedProductionLedgerMaximumOrder": 770,
