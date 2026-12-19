@@ -119,3 +119,19 @@ This decision does not authorize production DDL/DML, any migration apply, secret
 ## 10. Scope boundary for other account endpoints
 
 This PR changes the terminal route for registration and the registration verification-send operation only. It does not silently rewrite login, logout, password reset/change, refresh, session management, MFA, username change, or account-state routes. Those operations remain subject to their existing operation-specific contracts and must be reconciled against the same W02/Better Auth authority decision in a separate account-route inventory before any broader routing cutover. W01 may remain a public gateway for already-admitted legacy paths, but it must not become an identity or credential authority. This scope limitation is intentional and prevents an unverified route-wide cutover.
+
+
+## 11. Formal review disposition and fail-closed admission
+
+The formal review of PR #2647 identified that this change is a contract-only architecture proposal, not a runtime migration. The following interpretation is binding:
+
+- The authRegister W02 commit-authority field and W02 route entry define the **target authority**, not the currently deployed authority.
+- The operation remains CONTRACTED_PARTIAL; state, antiAbuse, integration, and securityE2E evidence remain missing until runtime implementation and tests demonstrate them. No evidence field may be promoted merely because contract CI passes.
+- Public W02 ingress is unavailable until a dedicated hostname/route, TLS/origin policy, WAF and deployment admission are approved. No App/H5/Web caller may cut over before that.
+- Durable idempotency/fencing, consent persistence, verification delivery, registration-specific anti-abuse and asynchronous projection outbox are hard prerequisites. Failure or absence of any prerequisite means deny deployment and preserve the existing route; never fall back to an unverified alternate identity writer.
+- Verification delivery must reuse an already-admitted transport only after producer/consumer, binding, retry, deduplication, dead-letter and recovery behavior are proven. No new Queue, Worker, database or Service Binding is authorized. Existing AUTH-013 queue resources are not implicitly available for registration.
+- W01 legacy registration and W02 target registration must never dual-write. During rehearsal, use isolated test identities and non-production resources. Rollback must route a request to exactly one authority and must not replay a committed identity through the other authority.
+- A follow-up implementation PR must carry the executable W02 runtime and focused tests for concurrent duplicate registration, same-key payload mismatch, timeout/unknown commit recovery, verification delivery failure/retry, projection outbox replay/reconciliation, W01 outage, anti-abuse and legacy cutover/rollback safety. It must reuse existing admitted infrastructure and pass the governing contract's Gate B/C evidence.
+- No production DDL/DML, secret change, DNS/route/WAF/binding/queue/KV mutation, Worker deployment, or client cutover is authorized by this decision or PR #2647.
+
+Accordingly, PR #2647 remains **CONTRACT-ONLY / NON-DEPLOYABLE**. The follow-up runtime implementation is a separate admission and review unit; this contract must not be represented as proof that registration has already moved from W01 to W02.
