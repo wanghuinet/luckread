@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://luckread.com/contracts/persistence/AUTH-W02-registration-runtime.v1.json",
+  "title": "LuckRead W02 Registration Runtime Persistence Contract",
+  "version": "1.0.0",
+  "status": "IMPLEMENTATION_BASELINE_NOT_RUNTIME_ADMISSION",
+  "authority": "W02_BETTER_AUTH",
+  "scope": "W02-owned registration idempotency, lease fencing and durable profile-projection intent",
+  "tables": {
+    "auth_registration_operations": {
+      "uniqueKey": [
+        "idempotency_scope",
+        "endpoint",
+        "idempotency_key"
+      ],
+      "fingerprint": "HMAC-SHA-256 over canonical normalized request; never persist raw password, password hash, verification token, or email delivery URL",
+      "states": [
+        "IN_PROGRESS",
+        "IDENTITY_CREATED",
+        "COMPLETED",
+        "FAILED"
+      ],
+      "lease": "Database clock only; lease_generation increments on takeover; lease_token must match every state mutation; stale generations cannot commit",
+      "unknownCommit": "Read operation by unique idempotency key and fingerprint; return completed response, resume only under current fencing token, or fail closed"
+    },
+    "auth_registration_projection_outbox": {
+      "eventType": "IDENTITY_PROFILE_PROJECTION_REQUESTED",
+      "delivery": "Durable intent only; no transport is authorized by this migration",
+      "consumer": "W01 authenticated allowlisted consumer; idempotent by event_id; ack only after durable projection",
+      "retry": "Persist attempt count, available_at and terminal DEAD state; recovery/replay must preserve event_id",
+      "payload": "Allowlisted minimum projection fields only; never credentials, sessions, verification tokens, or secrets"
+    }
+  },
+  "consistency": {
+    "identity": "Better Auth user row in W02 is authoritative",
+    "operation": "Identity creation and operation state must be reconciled through fenced durable transitions; this schema alone does not prove atomicity",
+    "projection": "Projection intent is durable; W01 unavailability must not roll back identity creation",
+    "legacy": "W01 AUTH-001 envelopes remain untouched during implementation and are retained until separately approved cutover/rollback completion"
+  },
+  "security": {
+    "rateLimits": "Registration-specific distributed controls, resend cooldown, global budget and server-side challenge remain separate runtime admission requirements",
+    "email": "Resend acceptance is not delivery; durable send intent/retry and reconciliation must be proven before cutover",
+    "transport": "No new queue, worker, public route, binding, DNS, WAF or Cloudflare resource is authorized by this contract"
+  },
+  "authorization": {
+    "productionMigration": false,
+    "productionDeployment": false,
+    "clientCutover": false,
+    "legacyDataMutation": false
+  }
+}
