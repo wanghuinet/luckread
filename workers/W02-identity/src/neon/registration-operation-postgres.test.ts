@@ -112,3 +112,78 @@ describe('W02 registration operation store', () => {
     expect(query.mock.calls[0][0]).not.toContain('event_id = gen_random_uuid')
   })
 
+  it('re-reads a concurrent idempotency insert and rejects a different fingerprint', async () => {
+    const client = {
+      query: vi.fn()
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // initial SELECT
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // INSERT lost ON CONFLICT race
+        .mockResolvedValueOnce({ rows: [{
+          operationId: 'existing-op', fingerprint: 'hmac-sha256:k1:' + 'b'.repeat(64),
+          state: 'IN_PROGRESS', generation: '1', leaseExpired: false, retentionExpired: false,
+          identityId: null, responseStatus: null, responseBody: null,
+        }], rowCount: 1 }) // authoritative re-read
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 }), // COMMIT
+      release: vi.fn(),
+    }
+    const store = createPostgresRegistrationOperationStore({ connect: vi.fn(async () => client) } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+    const result = await store.reserve({
+      operationId: 'new-op', scope: 'register', endpoint: '/auth/register',
+      idempotencyKey: 'same-key', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+      leaseSeconds: 30, retentionHours: 24,
+    })
+    expect(result).toEqual({ kind: 'KEY_CONFLICT' })
+    expect(client.query).toHaveBeenCalledTimes(4)
+  })
+
+  it('does not replay or recycle an expired idempotency key', async () => {
+    const client = {
+      query: vi.fn()
+        .mockResolvedValueOnce({ rows: [{
+          operationId: 'expired-op', fingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+          state: 'COMPLETED', generation: '1', leaseExpired: true, retentionExpired: true,
+          identityId: 'user-1', responseStatus: 202, responseBody: { userId: 'user-1' },
+        }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 }),
+      release: vi.fn(),
+    }
+    const store = createPostgresRegistrationOperationStore({ connect: vi.fn(async () => client) } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+    const result = await store.reserve({
+      operationId: 'new-op', scope: 'register', endpoint: '/auth/register',
+      idempotencyKey: 'old-key', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+      leaseSeconds: 30, retentionHours: 24,
+    })
+    expect(result).toEqual({ kind: 'EXPIRED' })
+  })
+
+  it('recovers a FAILED operation under a new fenced lease as IN_PROGRESS', async () => {
+    const client = {
+      query: vi.fn()
+        .mockResolvedValueOnce({ rows: [{
+          operationId: 'failed-op', fingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+          state: 'FAILED', generation: '1', leaseExpired: true, retentionExpired: false,
+          identityId: null, responseStatus: null, responseBody: null,
+        }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ generation: '2', state: 'IN_PROGRESS', identityId: null }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 }),
+      release: vi.fn(),
+    }
+    const store = createPostgresRegistrationOperationStore({ connect: vi.fn(async () => client) } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+    const result = await store.reserve({
+      operationId: 'new-op', scope: 'register', endpoint: '/auth/register',
+      idempotencyKey: 'failed-key', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+      leaseSeconds: 30, retentionHours: 24,
+    })
+    expect(result).toMatchObject({ kind: 'ACQUIRED', state: 'IN_PROGRESS', generation: 2 })
+    expect(client.query.mock.calls[1][0]).toContain("CASE WHEN state = 'FAILED' THEN 'IN_PROGRESS'")
+  })
+
+  it('rejects private or unrecognized projection fields before touching PostgreSQL', async () => {
+    const connect = vi.fn()
+    const store = createPostgresRegistrationOperationStore({ connect, query: vi.fn() } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+    await expect(store.recordIdentityCreated({
+      operationId: 'op-1', generation: 1, leaseToken: '00000000-0000-4000-8000-000000000011',
+      identityId: 'user-1', eventId: '00000000-0000-4000-8000-000000000010',
+      projectionPayload: { id: 'user-1', username: 'user123', name: 'User', email: 'private@example.com' },
+    })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
+    expect(connect).not.toHaveBeenCalled()
+  })

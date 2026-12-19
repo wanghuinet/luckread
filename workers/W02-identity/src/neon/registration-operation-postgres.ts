@@ -16,6 +16,7 @@ export type RegistrationReservation =
   | { kind: 'REPLAY'; status: number; body: Record<string, unknown> }
   | { kind: 'IN_PROGRESS' }
   | { kind: 'KEY_CONFLICT' }
+  | { kind: 'EXPIRED' }
 
 export type RegistrationProjectionEvent = {
   eventId: string
@@ -55,41 +56,56 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
       try {
         await client.query('BEGIN')
         await client.query("SET LOCAL statement_timeout = '5000ms'")
-        const selected = await client.query<{
-          operationId: string; fingerprint: string; state: string; generation: string;
-          leaseExpired: boolean; identityId: string | null; responseStatus: number | null;
+        type ExistingOperation = {
+          operationId: string
+          fingerprint: string
+          state: string
+          generation: string
+          leaseExpired: boolean
+          retentionExpired: boolean
+          identityId: string | null
+          responseStatus: number | null
           responseBody: Record<string, unknown> | null
-        }>(
-          'SELECT operation_id AS "operationId", request_fingerprint AS fingerprint, state, ' +
-          'lease_generation::text AS generation, (lease_expires_at <= clock_timestamp()) AS "leaseExpired", ' +
-          'identity_id AS "identityId", response_status AS "responseStatus", response_body AS "responseBody" ' +
-          'FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3 FOR UPDATE',
-          [input.scope, input.endpoint, input.idempotencyKey],
-        )
-        const existing = selected.rows[0]
-        if (existing) {
-          if (existing.fingerprint !== input.requestFingerprint) {
-            await client.query('COMMIT')
-            return { kind: 'KEY_CONFLICT' }
-          }
+        }
+        const resolveExisting = async (existing: ExistingOperation): Promise<RegistrationReservation> => {
+          // Compare the fingerprint before returning any status so a key can
+          // never be used to probe or replay a different canonical request.
+          if (existing.fingerprint !== input.requestFingerprint) return { kind: 'KEY_CONFLICT' }
+          // Expired idempotency keys are tombstoned, not silently recycled.
+          // This prevents an old retry from creating a second identity.
+          if (existing.retentionExpired) return { kind: 'EXPIRED' }
           if (existing.state === 'COMPLETED' && existing.responseStatus && existing.responseBody) {
-            await client.query('COMMIT')
             return { kind: 'REPLAY', status: existing.responseStatus, body: existing.responseBody }
           }
-          if (!existing.leaseExpired) {
-            await client.query('COMMIT')
-            return { kind: 'IN_PROGRESS' }
-          }
+          if (!existing.leaseExpired) return { kind: 'IN_PROGRESS' }
+
           const leaseToken = randomUUID()
           const updated = await client.query<{ generation: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null }>(
-            'UPDATE auth_registration_operations SET lease_generation = lease_generation + 1, lease_token = $2::uuid, ' +
+            'UPDATE auth_registration_operations SET state = CASE WHEN state = \'FAILED\' THEN \'IN_PROGRESS\' ELSE state END, ' +
+            'lease_generation = lease_generation + 1, lease_token = $2::uuid, ' +
             "lease_expires_at = clock_timestamp() + ($3::text || ' seconds')::interval, updated_at = clock_timestamp() " +
             'WHERE operation_id = $1 RETURNING lease_generation::text AS generation, state, identity_id AS "identityId"',
             [existing.operationId, leaseToken, input.leaseSeconds],
           )
-          await client.query('COMMIT')
           const row = updated.rows[0]
+          if (!row) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation could not be recovered')
           return { kind: 'ACQUIRED', operationId: existing.operationId, generation: Number(row.generation), leaseToken, state: row.state, identityId: row.identityId }
+        }
+
+        const selectExisting = () => client.query<ExistingOperation>(
+          'SELECT operation_id AS "operationId", request_fingerprint AS fingerprint, state, ' +
+          'lease_generation::text AS generation, (lease_expires_at <= clock_timestamp()) AS "leaseExpired", ' +
+          '(expires_at <= clock_timestamp()) AS "retentionExpired", identity_id AS "identityId", ' +
+          'response_status AS "responseStatus", response_body AS "responseBody" ' +
+          'FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3 FOR UPDATE',
+          [input.scope, input.endpoint, input.idempotencyKey],
+        )
+        const selected = await selectExisting()
+        const existing = selected.rows[0]
+        if (existing) {
+          const result = await resolveExisting(existing)
+          await client.query('COMMIT')
+          return result
         }
         const leaseToken = randomUUID()
         const inserted = await client.query(
@@ -99,8 +115,15 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           [input.operationId, input.scope, input.endpoint, input.idempotencyKey, input.requestFingerprint, leaseToken, input.leaseSeconds, input.retentionHours],
         )
         if (inserted.rowCount !== 1) {
-          await client.query('ROLLBACK')
-          return { kind: 'IN_PROGRESS' }
+          // ON CONFLICT waits for a concurrent inserter. Under READ COMMITTED,
+          // a new SELECT now sees its committed row; compare its fingerprint
+          // instead of incorrectly reporting every race as IN_PROGRESS.
+          const raced = await selectExisting()
+          const racedOperation = raced.rows[0]
+          if (!racedOperation) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation race could not be reconciled')
+          const result = await resolveExisting(racedOperation)
+          await client.query('COMMIT')
+          return result
         }
         await client.query('COMMIT')
         return { kind: 'ACQUIRED', operationId: input.operationId, generation: 1, leaseToken, state: 'IN_PROGRESS', identityId: null }
@@ -116,6 +139,30 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
       operationId: string; generation: number; leaseToken: string; identityId: string;
       eventId: string; projectionPayload: Record<string, unknown>
     }): Promise<RegistrationProjectionEvent> {
+      // The outbox is a cross-worker boundary. Rebuild a minimal public profile
+      // here instead of persisting an arbitrary caller-controlled object.
+      const payload = input.projectionPayload
+      const allowedFields = new Set(['id', 'username', 'name', 'bio', 'image', 'locale', 'timezone'])
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
+          Object.keys(payload).some((key) => !allowedFields.has(key)) ||
+          payload.id !== input.identityId ||
+          typeof payload.username !== 'string' || !/^[A-Za-z0-9]{6,32}$/.test(payload.username) ||
+          typeof payload.name !== 'string' || payload.name.trim().length < 1 || payload.name.length > 80 ||
+          (payload.bio !== undefined && payload.bio !== null && (typeof payload.bio !== 'string' || payload.bio.length > 300)) ||
+          (payload.image !== undefined && payload.image !== null && (typeof payload.image !== 'string' || payload.image.length > 2048)) ||
+          (payload.locale !== undefined && payload.locale !== null && (typeof payload.locale !== 'string' || payload.locale.length > 35)) ||
+          (payload.timezone !== undefined && payload.timezone !== null && (typeof payload.timezone !== 'string' || payload.timezone.length > 64))) {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'registration projection payload is not allowlisted')
+      }
+      const safePayload = {
+        id: payload.id,
+        username: payload.username,
+        name: payload.name.trim(),
+        bio: payload.bio ?? null,
+        image: payload.image ?? null,
+        locale: payload.locale ?? null,
+        timezone: payload.timezone ?? null,
+      }
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
@@ -134,13 +181,13 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           "WHERE auth_registration_projection_outbox.identity_id = EXCLUDED.identity_id " +
           "AND auth_registration_projection_outbox.payload = EXCLUDED.payload " +
           "RETURNING event_id::text AS \"eventId\"",
-          [input.eventId, input.operationId, input.identityId, JSON.stringify(input.projectionPayload)],
+          [input.eventId, input.operationId, input.identityId, JSON.stringify(safePayload)],
         )
         if (outbox.rowCount !== 1 || !outbox.rows[0]?.eventId) {
           throw new RegistrationOperationStoreError('FENCED', 'registration projection intent conflicts with the existing operation')
         }
         await client.query('COMMIT')
-        return { eventId: outbox.rows[0].eventId, operationId: input.operationId, identityId: input.identityId, payload: input.projectionPayload }
+        return { eventId: outbox.rows[0].eventId, operationId: input.operationId, identityId: input.identityId, payload: safePayload }
       } catch (error) {
         try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
         if (error instanceof RegistrationOperationStoreError) throw error
