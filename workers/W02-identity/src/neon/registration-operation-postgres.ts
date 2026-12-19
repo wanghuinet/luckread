@@ -375,13 +375,34 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
       operationId: string; generation: number; leaseToken: string;
       responseStatus: number; responseBody: Record<string, unknown>
     }): Promise<void> {
-      const result = await pool.query(
-        "UPDATE auth_registration_operations SET state = 'COMPLETED', response_status = $4, response_body = $5::jsonb, " +
-        'updated_at = clock_timestamp() WHERE operation_id = $1 AND lease_generation = $2 AND lease_token = $3::uuid ' +
-        "AND lease_expires_at > clock_timestamp() AND state = 'IDENTITY_CREATED'",
-        [input.operationId, input.generation, input.leaseToken, input.responseStatus, JSON.stringify(input.responseBody)],
-      )
-      if (result.rowCount !== 1) throw new RegistrationOperationStoreError('FENCED', 'registration lease was fenced')
+      const body = input.responseBody
+      const keys = body && typeof body === 'object' && !Array.isArray(body)
+        ? Object.keys(body).sort()
+        : []
+      if (!input.operationId || input.operationId.length > 128 ||
+          !Number.isSafeInteger(input.generation) || input.generation < 1 ||
+          !input.leaseToken ||
+          ![201, 202].includes(input.responseStatus) ||
+          keys.length !== 2 || keys[0] !== 'accountState' || keys[1] !== 'userId' ||
+          typeof body.userId !== 'string' || body.userId.length < 1 || body.userId.length > 128 ||
+          body.accountState !== 'PENDING_VERIFICATION') {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'registration completion response is not allowlisted')
+      }
+      try {
+        const result = await pool.query(
+          "UPDATE auth_registration_operations SET state = 'COMPLETED', response_status = $4, response_body = $5::jsonb, " +
+          'updated_at = clock_timestamp() WHERE operation_id = $1 AND lease_generation = $2 AND lease_token = $3::uuid ' +
+          "AND lease_expires_at > clock_timestamp() AND state = 'IDENTITY_CREATED'",
+          [input.operationId, input.generation, input.leaseToken, input.responseStatus, JSON.stringify({
+            userId: body.userId,
+            accountState: body.accountState,
+          })],
+        )
+        if (result.rowCount !== 1) throw new RegistrationOperationStoreError('FENCED', 'registration lease was fenced')
+      } catch (error) {
+        if (error instanceof RegistrationOperationStoreError) throw error
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration completion unavailable')
+      }
     },
   }
 }
