@@ -30,6 +30,8 @@ DECLARE
     'payload_preferences_rels',
     'payload_migrations',
     'auth_registration_envelopes',
+    'auth_registration_operations',
+    'auth_registration_projection_outbox',
     'consents',
     'user',
     'session',
