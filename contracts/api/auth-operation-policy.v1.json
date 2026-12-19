@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/api/auth-operation-policy.json",
   "title": "LuckRead Auth API Operation Policy",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Machine-readable Auth API inventory policy. Every Auth operation must declare security, resource, cache, retry, event, queue, abuse, idempotency and evidence requirements before implementation can become production green.",
   "domain": "auth",
   "greenRule": "An operation is production-green only when OpenAPI, inventory, authorization, state, resource, cache, anti-abuse, idempotency, mapping, examples, integration and security evidence all pass.",
@@ -28,17 +28,18 @@
         "consentSchemaRef": "#/components/schemas/AuthRegistrationConsent"
       },
       "consistency": {
-        "registrationCommitAuthority": "W01_PAYLOAD",
+        "registrationCommitAuthority": "W02_BETTER_AUTH",
         "authoritativeCommitScope": [
-          "ENT-USER",
-          "ENT-CONSENT",
-          "AUTH-001_REGISTRATION_ENVELOPE"
+          "W02_IDENTITY",
+          "W02_REGISTRATION_ENVELOPE",
+          "W02_CONSENT_EVIDENCE",
+          "W02_REGISTRATION_PROJECTION_OUTBOX"
         ],
-        "completion": "AFTER_W01_PROFILE_AND_CONSENT_ENVELOPE_COMMIT",
-        "identityCredentialMaterialization": "W02_BETTER_AUTH_NEON_PREPARE_BEFORE_W01_COMMIT",
+        "completion": "AFTER_W02_IDENTITY_CONSENT_AND_PROJECTION_INTENT_COMMIT",
+        "identityCredentialMaterialization": "W02_BETTER_AUTH_WITHIN_REGISTRATION_AUTHORITY",
         "materializerAuthority": "W02_BETTER_AUTH_NEON",
         "materializationSource": "AUTH-001_REGISTRATION_REQUEST",
-        "recovery": "W02_SINGLE_PREPARE_RPC_REUSES_PENDING_IDENTITY_AFTER_PASSWORD_PROOF",
+        "recovery": "W02_OWNED_IDEMPOTENCY_REPLAY_AND_PENDING_IDENTITY_RECOVERY",
         "crossWorkerTransaction": false,
         "crossD1Transaction": false,
         "registrationConsentBinding": {
@@ -47,11 +48,12 @@
           "legalBasis": "CONSENT",
           "initialState": "GRANTED",
           "policyVersionSource": "request.consent.policyVersion",
-          "resourceBinding": "ENT-USER.id",
-          "ownerBinding": "ENT-USER.id",
+          "resourceBinding": "W02_IDENTITY_SUBJECT_ID",
+          "ownerBinding": "W02_IDENTITY_SUBJECT_ID",
           "retentionClass": "LEGAL_AUDIT",
           "retentionUntil": "SERVER_CALCULATED_FROM_APPLICABLE_RETENTION_POLICY"
-        }
+        },
+        "projection": "DURABLE_ASYNC_W02_OUTBOX_TO_W01_PAYLOAD"
       },
       "auth": {
         "mode": "public",
@@ -63,12 +65,12 @@
         "scope": "N/A"
       },
       "resource": {
-        "class": "SINGLE_AUTHORITATIVE_WRITE",
+        "class": "W02_AUTHORITATIVE_COMMIT_WITH_ASYNC_PROJECTION_INTENT",
         "d1ReadMax": 2,
         "d1WriteMax": 1,
         "d1ReadRowsMax": 8,
         "d1WriteRowsMax": 4,
-        "rpcMax": 1,
+        "rpcMax": 0,
         "outboundMax": 0
       },
       "cache": {
@@ -87,8 +89,8 @@
         "fanoutMax": 0
       },
       "queue": {
-        "enqueueMax": 1,
-        "taskType": "verification_or_welcome"
+        "enqueueMax": 0,
+        "taskType": "W02_DURABLE_REGISTRATION_OUTBOX_TRANSPORT_PENDING_ADMISSION"
       },
       "antiAbuse": {
         "required": true,
@@ -127,7 +129,7 @@
         "antiAbuse": "MISSING",
         "integration": "MISSING",
         "securityE2E": "MISSING",
-        "consentContract": "CONTRACT_ADMITTED_PENDING_RUNTIME_EVIDENCE"
+        "consentContract": "CONTRACT_ADMITTED_PENDING_W02_RUNTIME_EVIDENCE"
       }
     },
     {
