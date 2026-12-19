@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { executeRegistrationOperation } from './registration-operation-command.js'
+import type { RegistrationReservation } from './registration-operation-postgres.js'
 
 const lease = {
   kind: 'ACQUIRED' as const, operationId: 'op-1', generation: 1,
@@ -12,7 +13,7 @@ const projection = {
   payload: { id: 'user-1', username: 'user123', name: 'User' },
 }
 
-function store(reservation = lease) {
+function store(reservation: RegistrationReservation = lease) {
   return {
     reserve: vi.fn().mockResolvedValue(reservation),
     recordIdentityCreated: vi.fn().mockResolvedValue(projection),
