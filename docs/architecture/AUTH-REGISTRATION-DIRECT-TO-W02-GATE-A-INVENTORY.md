@@ -182,3 +182,38 @@ Additional source-backed findings:
 ### Updated disposition
 
 Gate A source discovery is now stronger, but not closed. In particular, production schema application and production secret presence are runtime facts that cannot be proven from source files. No runtime behavior has been changed by this PR.
+
+
+## 9. Public routing and client API contract cross-check — 2026-12-19
+
+### 9.1 App registration and verification caller
+
+Current main source confirms:
+
+- `app/lib/auth-flow-api.ts` calls `POST /auth/register`, sends the AUTH-001 idempotency key, and includes the client-selected registration policy version in the consent DTO.
+- The same module calls `POST /auth/verification/send` for verification email requests.
+- The current public verification resend route is implemented under W01 `workers/W01-payload/src/app/api/v1/auth/verification/send/route.ts`; it applies the W01 `AUTH_REGISTER_LIMITER` keyed by client IP, then proxies Better Auth `/send-verification-email` to W02.
+- The current W01 Better Auth catch-all explicitly blocks `sign-up/email` and `send-verification-email`. Directly changing the App base URL to the W02 Better Auth catch-all would therefore not implement the required LuckRead registration API and would bypass the current W01-owned controls if the block were simply removed.
+
+### 9.2 Routing contract conflict requiring explicit reconciliation
+
+The current `contracts/transport/public-worker-terminal-routing.v1.json` still declares the auth operation family as ingressWorker=W01 and terminalWorker=W01, with a note that W01 owns the admitted public authentication execution surface. The current `contracts/api/auth-operation-policy.v1.json` likewise describes registration commit authority as W01 Payload and W01's profile/consent/envelope commit.
+
+This conflicts with the proposed direct-to-W02 registration architecture. Before runtime cutover, the routing and operation-policy contracts must be amended in a reviewed contract PR so that:
+
+- W01 may remain the public ingress/gateway if the deployment topology requires it, but it is not the registration terminal authority or synchronous execution dependency.
+- W02 is the terminal registration authority and owns the identity commit, consent evidence, idempotency state, and durable projection intent.
+- W01's only registration-domain responsibility after cutover is authenticated, asynchronous, idempotent Payload projection and reconciliation.
+- App/H5/Web route mapping and service-binding topology are explicitly documented; no unsupported claim that a direct public W02 hostname already exists should be made.
+
+### 9.3 API policy parity requirements
+
+The current registration operation policy marks anti-abuse, state, integration, and security E2E evidence as MISSING, while declaring anti-abuse scopes IP, identity, device, endpoint, and global with ALLOW/THROTTLE/CHALLENGE/BLOCK actions. The current W01 runtime resend route demonstrates only an IP-keyed rate-limit call for that operation. The W02 Neon config inspected in this inventory has session read/write limiters, not a registration-specific limiter. These facts must be mapped into Gate B tests; do not infer complete anti-abuse coverage from the existence of session limiters or AUTH-013 queues.
+
+### 9.4 H5/Web caller inventory limitation
+
+The current source pass confirms the App client caller above and the W01 public route surface. Repository code search for the exact route and verification operation did not establish a complete active H5/Web caller list or deployed route configuration. A negative code-search result is not proof that no external caller exists. Gate A remains open until tracked H5/Web source roots, deployment manifests, DNS/route ownership, and external integration consumers are reconciled.
+
+### 9.5 Updated Gate A disposition
+
+Gate A remains PARTIAL. The routing-contract conflict is now an explicit blocker for contract approval, not a reason to modify runtime routing in this inventory PR. No production Neon query, DDL, Worker deployment, Cloudflare binding/resource mutation, DNS change, or secret read was performed in this pass.
