@@ -219,26 +219,36 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
     },
 
     async claimProjectionEvents(input: {
-      limit: number; leaseSeconds: number
+      limit: number; leaseSeconds: number; maxAttempts: number
     }): Promise<Array<RegistrationProjectionEvent & { attemptCount: number; leaseToken: string }>> {
       if (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100 ||
-          !Number.isInteger(input.leaseSeconds) || input.leaseSeconds < 5 || input.leaseSeconds > 300) {
+          !Number.isInteger(input.leaseSeconds) || input.leaseSeconds < 5 || input.leaseSeconds > 300 ||
+          !Number.isInteger(input.maxAttempts) || input.maxAttempts < 1 || input.maxAttempts > 20) {
         throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid projection claim input')
       }
       const client = await pool.connect()
       try {
         await client.query('BEGIN')
         await client.query("SET LOCAL statement_timeout = '5000ms'")
+        // A worker crash before ack/retry must not create an infinite reclaim
+        // loop. Exhausted expired leases are terminalized by the next claimant.
+        await client.query(
+          "UPDATE auth_registration_projection_outbox SET status = 'DEAD', lease_token = NULL, " +
+          "lease_expires_at = NULL, last_error_code = 'LEASE_ATTEMPTS_EXHAUSTED', updated_at = clock_timestamp() " +
+          "WHERE status = 'LEASED' AND lease_expires_at <= clock_timestamp() AND attempt_count >= $1",
+          [input.maxAttempts],
+        )
         const selected = await client.query<{
           eventId: string; operationId: string; identityId: string;
           payload: Record<string, unknown>; attemptCount: number
         }>(
           "SELECT event_id::text AS \"eventId\", operation_id AS \"operationId\", identity_id AS \"identityId\", " +
           "payload, attempt_count AS \"attemptCount\" FROM auth_registration_projection_outbox " +
-          "WHERE (status = 'PENDING' AND available_at <= clock_timestamp()) " +
-          "OR (status = 'LEASED' AND lease_expires_at <= clock_timestamp()) " +
+          "WHERE ((status = 'PENDING' AND available_at <= clock_timestamp()) " +
+          "OR (status = 'LEASED' AND lease_expires_at <= clock_timestamp())) " +
+          "AND attempt_count < $2 " +
           "ORDER BY available_at, created_at FOR UPDATE SKIP LOCKED LIMIT $1",
-          [input.limit],
+          [input.limit, input.maxAttempts],
         )
         const claimed: Array<RegistrationProjectionEvent & { attemptCount: number; leaseToken: string }> = []
         for (const row of selected.rows) {
@@ -337,6 +347,27 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
         return result.rowCount === 1
       } catch {
         throw new RegistrationOperationStoreError('UNAVAILABLE', 'projection replay unavailable')
+      }
+    },
+
+    async fail(input: {
+      operationId: string; generation: number; leaseToken: string; failureCode: string
+    }): Promise<void> {
+      if (!input.operationId || !Number.isSafeInteger(input.generation) || input.generation < 1 ||
+          !input.leaseToken || !/^[A-Z0-9_.-]{1,80}$/.test(input.failureCode)) {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid registration failure transition')
+      }
+      try {
+        const result = await pool.query(
+          "UPDATE auth_registration_operations SET state = 'FAILED', failure_code = $4, updated_at = clock_timestamp() " +
+          "WHERE operation_id = $1 AND lease_generation = $2 AND lease_token = $3::uuid " +
+          "AND lease_expires_at > clock_timestamp() AND state = 'IN_PROGRESS' AND identity_id IS NULL",
+          [input.operationId, input.generation, input.leaseToken, input.failureCode],
+        )
+        if (result.rowCount !== 1) throw new RegistrationOperationStoreError('FENCED', 'registration failure transition was fenced')
+      } catch (error) {
+        if (error instanceof RegistrationOperationStoreError) throw error
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration failure transition unavailable')
       }
     },
 

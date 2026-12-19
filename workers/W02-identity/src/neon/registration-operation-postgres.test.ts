@@ -187,3 +187,31 @@ describe('W02 registration operation store', () => {
     })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
     expect(connect).not.toHaveBeenCalled()
   })
+
+  it('terminalizes expired projection leases after the configured attempt budget', async () => {
+    const client = {
+      query: vi.fn()
+        .mockResolvedValueOnce({ rows: [], rowCount: 2 }) // terminalize exhausted leases
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // claim query
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 }), // COMMIT
+      release: vi.fn(),
+    }
+    const store = createPostgresRegistrationOperationStore({ connect: vi.fn(async () => client) } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+    await expect(store.claimProjectionEvents({ limit: 10, leaseSeconds: 30, maxAttempts: 3 })).resolves.toEqual([])
+    expect(client.query.mock.calls[0][0]).toContain("status = 'DEAD'")
+    expect(client.query.mock.calls[0][0]).toContain('attempt_count >= $1')
+    expect(client.query.mock.calls[1][0]).toContain('attempt_count < $2')
+  })
+
+  it('fails only an unmaterialized operation under its current unexpired lease', async () => {
+    const query = vi.fn().mockResolvedValue({ rowCount: 1, rows: [] })
+    const store = createPostgresRegistrationOperationStore({ query } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+    await store.fail({
+      operationId: 'op-1', generation: 2,
+      leaseToken: '00000000-0000-4000-8000-000000000011',
+      failureCode: 'EMAIL_POLICY_REJECTED',
+    })
+    expect(query.mock.calls[0][0]).toContain("state = 'FAILED'")
+    expect(query.mock.calls[0][0]).toContain("state = 'IN_PROGRESS' AND identity_id IS NULL")
+    expect(query.mock.calls[0][0]).toContain('lease_expires_at > clock_timestamp()')
+  })
