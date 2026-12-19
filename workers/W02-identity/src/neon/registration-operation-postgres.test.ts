@@ -221,3 +221,37 @@ describe('W02 registration operation store', () => {
     expect(query.mock.calls[0][0]).toContain("state = 'IN_PROGRESS' AND identity_id IS NULL")
     expect(query.mock.calls[0][0]).toContain('lease_expires_at > clock_timestamp()')
   })
+
+
+it('rejects secret-bearing or noncanonical completion replay bodies before persistence', async () => {
+  const query = vi.fn()
+  const store = createPostgresRegistrationOperationStore({ query } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+  await expect(store.complete({
+    operationId: 'op-1', generation: 1,
+    leaseToken: '00000000-0000-4000-8000-000000000011',
+    responseStatus: 201,
+    responseBody: {
+      userId: 'user-1',
+      accountState: 'PENDING_VERIFICATION',
+      verificationToken: 'must-not-persist',
+    },
+  })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
+  expect(query).not.toHaveBeenCalled()
+})
+
+it('persists only the minimal registration replay response under the current lease', async () => {
+  const query = vi.fn().mockResolvedValue({ rowCount: 1, rows: [] })
+  const store = createPostgresRegistrationOperationStore({ query } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+  await store.complete({
+    operationId: 'op-1', generation: 2,
+    leaseToken: '00000000-0000-4000-8000-000000000011',
+    responseStatus: 201,
+    responseBody: { userId: 'user-1', accountState: 'PENDING_VERIFICATION' },
+  })
+  expect(query).toHaveBeenCalledOnce()
+  expect(query.mock.calls[0][0]).toContain("state = 'COMPLETED'")
+  expect(query.mock.calls[0][1][4]).toBe(JSON.stringify({
+    userId: 'user-1',
+    accountState: 'PENDING_VERIFICATION',
+  }))
+})
