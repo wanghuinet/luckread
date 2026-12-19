@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   assertManifestPrefixRows,
+  classifyOwnerTables,
   enforceVerifiedNeonConnectionString,
   extractSqlEffects,
   isRemoteApplyReleased,
@@ -172,4 +173,17 @@ test('rejects ledger rows that are missing, reordered, unknown or checksum-drift
   drifted[0].artifact_sha256 = 'f'.repeat(64)
   assert.throws(() => assertManifestPrefixRows(manifestEntries, checksums, drifted), /does not exactly match/)
   assert.throws(() => assertManifestPrefixRows(manifestEntries, checksums, [...rows, rows[1]]), /non-empty ordered prefix/)
+})
+
+
+test('separates Better Auth identity tables from business tables during schema-only preflight', () => {
+  assert.deepEqual(
+    classifyOwnerTables([
+      'account', 'payload_migrations', 'redirects', 'session', 'user', 'users', 'verification',
+    ]),
+    {
+      identityTables: ['account', 'session', 'user', 'verification'],
+      businessTables: ['redirects', 'users'],
+    },
+  )
 })
