@@ -253,3 +253,18 @@ Acceptance outcomes: `ACCEPTED`, `ACCEPTED_WITH_RISKS`, or `REJECTED`. Never cla
 - Mention resolution and opaque profile identity validation now call W02 through the existing service binding.
 - Exact-path overlap with merged PRs #2626 and #2622 in `workers/W02-identity/src/index.ts` was reviewed; branch implementation was rebased onto current main and preserves their registration recovery and provider changes.
 - CI is running against the current PR head. No production schema, secrets, Worker deployment, or runtime cutover is included.
+
+
+## 13. Fail-closed runtime admission conditions
+
+The W02 route and operation-policy entries describe the target owner only. They are not evidence of deployed routing or a runtime capability. Runtime admission is DENIED until every condition below is independently evidenced:
+
+1. **Public ingress:** a dedicated W02 hostname/route, TLS, origin restrictions, WAF policy and deployment configuration are reviewed and explicitly approved. Until then, W02 has no admitted public registration ingress.
+2. **Durable registration state:** W02-owned idempotency, request-fingerprint versioning, database-clock lease/fencing, unique identity arbitration and unknown-commit recovery are implemented and tested against the actual Neon adapter. Existing W01 AUTH-001 rows are not reused or dual-written by W02.
+3. **Verification delivery:** the implementation identifies and proves the existing admitted delivery path, including producer/consumer identity, retry limits, deduplication, dead-letter/recovery and delivery-failure behavior. No new Queue, Worker, database or Service Binding is permitted by this contract; existing AUTH-013 queues must not be repurposed without a separate compatibility and capacity admission.
+4. **Anti-abuse:** W02 registration-specific distributed limits, global budgets, resend cooldown and any approved server-side challenge verification are implemented and tested. Session read/write limiters do not satisfy this condition.
+5. **Projection durability:** identity creation and durable projection intent have a proven commit/recovery relationship; W01 consumes an authenticated allowlisted event idempotently and can replay/reconcile after outage. A successful identity response cannot depend on synchronous W01 availability.
+6. **Compatibility and cutover:** all App/H5/Web/external callers are inventoried; one active identity-creation authority is guaranteed per request; rollback cannot cause dual writes or duplicate identity creation; old W01 envelopes remain recoverable until retention and rollback obligations expire.
+7. **Evidence:** concurrency, partial-failure, mail retry, outbox replay, W01 outage, anti-abuse, security and legacy-path tests pass on the exact implementation SHA. Green contract CI alone does not satisfy runtime admission.
+
+Until all seven conditions are met, the operation remains non-deployable and clients must remain on the separately governed existing route. This is a fail-closed restriction, not a temporary bypass permission.
