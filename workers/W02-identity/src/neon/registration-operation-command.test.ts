@@ -1,0 +1,97 @@
+import { describe, expect, it, vi } from 'vitest'
+import { executeRegistrationOperation } from './registration-operation-command.js'
+
+const lease = {
+  kind: 'ACQUIRED' as const, operationId: 'op-1', generation: 1,
+  leaseToken: '00000000-0000-4000-8000-000000000001',
+  state: 'IN_PROGRESS' as const, identityId: null,
+}
+const projection = {
+  eventId: '00000000-0000-4000-8000-000000000002',
+  operationId: 'op-1', identityId: 'user-1',
+  payload: { id: 'user-1', username: 'user123', name: 'User' },
+}
+
+function store(reservation = lease) {
+  return {
+    reserve: vi.fn().mockResolvedValue(reservation),
+    recordIdentityCreated: vi.fn().mockResolvedValue(projection),
+    complete: vi.fn().mockResolvedValue(undefined),
+    fail: vi.fn().mockResolvedValue(undefined),
+  }
+}
+
+describe('W02 registration operation command', () => {
+  it('does not complete before consent and projection intent are durable', async () => {
+    const db = store()
+    const consent = vi.fn().mockResolvedValue(undefined)
+    const result = await executeRegistrationOperation({
+      store: db as never,
+      reservation: {
+        scope: 'ACCOUNT_REGISTRATION', endpoint: 'authRegister',
+        idempotencyKey: 'key-1', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+        leaseSeconds: 30, retentionHours: 24,
+      },
+      prepareIdentity: vi.fn().mockResolvedValue({
+        userId: 'user-1', accountState: 'PENDING_VERIFICATION',
+        projectionPayload: projection.payload,
+      }),
+      commitConsent: consent,
+    })
+    expect(consent).toHaveBeenCalledWith({ userId: 'user-1' })
+    expect(db.recordIdentityCreated).toHaveBeenCalledOnce()
+    expect(db.complete).toHaveBeenCalledOnce()
+    expect(result).toMatchObject({ kind: 'COMPLETED', status: 201, body: { userId: 'user-1' } })
+  })
+
+  it('does not mark a materialized identity failed when consent persistence fails', async () => {
+    const db = store()
+    await expect(executeRegistrationOperation({
+      store: db as never,
+      reservation: {
+        scope: 'ACCOUNT_REGISTRATION', endpoint: 'authRegister',
+        idempotencyKey: 'key-1', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+        leaseSeconds: 30, retentionHours: 24,
+      },
+      prepareIdentity: vi.fn().mockResolvedValue({
+        userId: 'user-1', accountState: 'PENDING_VERIFICATION',
+        projectionPayload: projection.payload,
+      }),
+      commitConsent: vi.fn().mockRejectedValue(new Error('consent unavailable')),
+    })).rejects.toThrow('consent unavailable')
+    expect(db.fail).not.toHaveBeenCalled()
+    expect(db.complete).not.toHaveBeenCalled()
+  })
+
+  it('replays a completed idempotent response without creating an identity', async () => {
+    const db = store({ kind: 'REPLAY', status: 201, body: { userId: 'user-1', accountState: 'PENDING_VERIFICATION' } })
+    const prepare = vi.fn()
+    const result = await executeRegistrationOperation({
+      store: db as never,
+      reservation: {
+        scope: 'ACCOUNT_REGISTRATION', endpoint: 'authRegister',
+        idempotencyKey: 'key-1', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+        leaseSeconds: 30, retentionHours: 24,
+      },
+      prepareIdentity: prepare,
+      commitConsent: vi.fn(),
+    })
+    expect(result.kind).toBe('REPLAY')
+    expect(prepare).not.toHaveBeenCalled()
+  })
+
+  it('fails only an operation that has not materialized an identity', async () => {
+    const db = store()
+    await expect(executeRegistrationOperation({
+      store: db as never,
+      reservation: {
+        scope: 'ACCOUNT_REGISTRATION', endpoint: 'authRegister',
+        idempotencyKey: 'key-1', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+        leaseSeconds: 30, retentionHours: 24,
+      },
+      prepareIdentity: vi.fn().mockRejectedValue(new Error('identity unavailable')),
+      commitConsent: vi.fn(),
+    })).rejects.toThrow('identity unavailable')
+    expect(db.fail).toHaveBeenCalledOnce()
+  })
+})

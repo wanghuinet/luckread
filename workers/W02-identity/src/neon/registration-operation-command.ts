@@ -1,0 +1,106 @@
+import { randomUUID } from 'node:crypto'
+
+import {
+  RegistrationOperationStoreError,
+  type RegistrationReservation,
+  type RegistrationReservationInput,
+  type RegistrationProjectionEvent,
+  createPostgresRegistrationOperationStore,
+} from './registration-operation-postgres.js'
+
+type RegistrationOperationStore = ReturnType<typeof createPostgresRegistrationOperationStore>
+
+export type RegistrationOperationCommandResult =
+  | { kind: 'COMPLETED'; status: 201; body: { userId: string; accountState: 'PENDING_VERIFICATION' }; projection: RegistrationProjectionEvent }
+  | { kind: 'REPLAY'; status: number; body: Record<string, unknown> }
+  | { kind: 'IN_PROGRESS' | 'KEY_CONFLICT' | 'EXPIRED' }
+
+export type RegistrationOperationCommandInput = {
+  reservation: Omit<RegistrationReservationInput, 'operationId'>
+  store: RegistrationOperationStore
+  prepareIdentity: (input: { existingIdentityId: string | null }) => Promise<{
+    userId: string
+    accountState: string
+    projectionPayload: Record<string, unknown>
+  }>
+  /**
+   * Must durably write the W02-owned ACCOUNT_REGISTRATION consent evidence.
+   * It must be idempotent for (userId, policyVersion), and must reject a
+   * policy version that is not currently approved for this registration.
+   */
+  commitConsent: (input: { userId: string }) => Promise<void>
+}
+
+/**
+ * Runs the W02 registration operation lifecycle around the existing Better
+ * Auth identity materializer. The caller supplies the W02 consent writer;
+ * registration is not completed until consent and the durable projection
+ * intent have both succeeded.
+ */
+export async function executeRegistrationOperation(
+  input: RegistrationOperationCommandInput,
+): Promise<RegistrationOperationCommandResult> {
+  const operationId = randomUUID()
+  let reservation: RegistrationReservation
+  try {
+    reservation = await input.store.reserve({
+      ...input.reservation,
+      operationId,
+    })
+  } catch (error) {
+    if (error instanceof RegistrationOperationStoreError) throw error
+    throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration operation unavailable')
+  }
+
+  if (reservation.kind === 'REPLAY') {
+    return { kind: 'REPLAY', status: reservation.status, body: reservation.body }
+  }
+  if (reservation.kind !== 'ACQUIRED') return reservation
+
+  let identityCreated = reservation.state === 'IDENTITY_CREATED'
+  try {
+    const identity = await input.prepareIdentity({
+      existingIdentityId: reservation.identityId,
+    })
+    if (!identity.userId || identity.accountState !== 'PENDING_VERIFICATION') {
+      throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration identity is not pending verification')
+    }
+
+    identityCreated = true
+    await input.commitConsent({ userId: identity.userId })
+
+    const projection = await input.store.recordIdentityCreated({
+      operationId: reservation.operationId,
+      generation: reservation.generation,
+      leaseToken: reservation.leaseToken,
+      identityId: identity.userId,
+      eventId: randomUUID(),
+      projectionPayload: identity.projectionPayload,
+    })
+    const body = { userId: identity.userId, accountState: 'PENDING_VERIFICATION' as const }
+    await input.store.complete({
+      operationId: reservation.operationId,
+      generation: reservation.generation,
+      leaseToken: reservation.leaseToken,
+      responseStatus: 201,
+      responseBody: body,
+    })
+    return { kind: 'COMPLETED', status: 201, body, projection }
+  } catch (error) {
+    // A materialized identity must remain recoverable. Marking it FAILED would
+    // allow a retry to treat a committed identity as an unmaterialized attempt.
+    if (!identityCreated) {
+      try {
+        await input.store.fail({
+          operationId: reservation.operationId,
+          generation: reservation.generation,
+          leaseToken: reservation.leaseToken,
+          failureCode: error instanceof RegistrationOperationStoreError ? error.code : 'IDENTITY_PREPARATION_FAILED',
+        })
+      } catch {
+        // The lease may have expired; the next owner performs fenced recovery.
+      }
+    }
+    throw error
+  }
+}
