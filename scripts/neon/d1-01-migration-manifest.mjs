@@ -137,8 +137,8 @@ if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targe
     w02Package.devDependencies?.pg !== betterAuthVersionContract.postgresDriver) {
   fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 33) {
-  fail('D1-01 must contain exactly 33 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
+if (manifest.entries.length !== 34) {
+  fail('D1-01 must contain exactly 34 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
 }
 const historicalAppliedPrefix = [
   [100, 'D1-01-W01-PAYLOAD-BASELINE-20261107'],
@@ -205,6 +205,7 @@ const requiredEntries = [
   [740, 'W07', 'D1-01-W07-ARTICLE-OFFER-IP-AUTHORITY-SNAPSHOTS-0014', 'POSTGRESQL_SQL'],
   [600, 'W08', 'D1-01-W08-CREATOR-AUTHORIZATION-0001', 'POSTGRESQL_SQL'],
   [790, 'W02', 'D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY', 'POSTGRESQL_SQL'],
+  [800, 'W02', 'D1-01-W02-0012_AUTH_REGISTRATION_AUTHORITY', 'POSTGRESQL_SQL'],
   [610, 'W08', 'D1-01-W08-GROUP-WORKSPACE-0002', 'POSTGRESQL_SQL'],
   [620, 'W08', 'D1-01-W08-GROUP-WORKSPACE-INVITATIONS-0003', 'POSTGRESQL_SQL'],
   [750, 'W08', 'D1-01-W08-CREATOR-MCN-REPRESENTATION-0004', 'POSTGRESQL_SQL'],
@@ -234,6 +235,7 @@ const expectedW02Files = [
   '0009_auth_007_mfa_publication_journal.sql',
   '0010_auth_007_mfa_operation_receipts.sql',
   '0011_auth_username_redirect_eligibility.sql',
+  '0012_auth_registration_authority.sql',
 ]
 const actualW02Files = manifest.entries
   .filter((entry) => entry.ownerWorker === 'W02' && entry.migrationId !== 'D1-01-W02-BETTER-AUTH-CORE-1.7.8')

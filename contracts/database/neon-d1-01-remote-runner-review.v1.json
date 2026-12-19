@@ -15,23 +15,23 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-18",
-    "reviewedMainSha": "04c2e889b8a55bd25c25f03950a0f69a59509ae2",
+    "reviewedAt": "2026-12-19",
+    "reviewedMainSha": "ee247045af4ed958f219d680c84493db85576a3f",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "c5107a6ed66b6096c23959570200919fffe713f6"
+        "gitBlobSha1": "6394d52646581f735491785ee357f3275d6b6ab4"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "25bd05f368721524d4b1622f6e7817af3c77e972"
+        "gitBlobSha1": "6e0b69bfffd132e4c7b3e527c9652b7fa282dfd8"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "9fd6357ba9a3d886c87cacd10f016095ffa03761"
+        "gitBlobSha1": "0417ab5ea7478995ad1e211632acfdcf10a6a3c6"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -47,11 +47,11 @@
       },
       {
         "path": ".github/workflows/w02-session-runtime-ci.yml",
-        "gitBlobSha1": "e7a8c2a933415611cbb7c4bb67030d0bbcf0175b"
+        "gitBlobSha1": "b0d2e7539c3df00cca8e04dc65fe9452b48b8f86"
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "d21a16b0e322a67d8ce8ea7ec3ca006a04c33949"
+        "gitBlobSha1": "ea0e21b2c6f2f6a63900329f6c470f695b7192b0"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
@@ -95,11 +95,15 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-migration-ledger-ready.mjs",
-        "gitBlobSha1": "7ec25ce794259d473ac50f8fab609b2719be7628"
+        "gitBlobSha1": "90a896ce68d6eef7094ff2b2e7fe9f0a582f88cc"
+      },
+      {
+        "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
+        "gitBlobSha1": "e23455cdf2ffee4d3f35e5b37fc6d30572319284"
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "3a89342157f7b8373664969fbcd2694ea4296f16"
+        "gitBlobSha1": "d71815dd1712dde7a7ded6182af8cbd7cba4dfe2"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -107,7 +111,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "95049558a7ce6c43243006ff994e65613d28a8f8"
+        "gitBlobSha1": "c9efc1ed3761ab68a8c654d632b27053875ae488"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -127,7 +131,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "a062e6b661cde91c97eb0b61ec67a1bf04968667"
+        "gitBlobSha1": "a2dc7b7a693ee38c7a26429aa87b6459d26a96b3"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -326,12 +330,20 @@
         "gitBlobSha1": "358f9d0ec1625d58afdf9d1cd43ff33016654aa4"
       },
       {
+        "path": "workers/W02-identity/src/neon-postgres-migrations/0012_auth_registration_authority.sql",
+        "gitBlobSha1": "3c9aa57d85392dfe680da633733052c01b02d584"
+      },
+      {
+        "path": "workers/W02-identity/src/neon/registration-operation-postgres.ts",
+        "gitBlobSha1": "1867fba58a01b79805328b5d434ba45e9e85325a"
+      },
+      {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
         "gitBlobSha1": "7724a43ff912499c7a43154b838817a3de2765cc"
       },
       {
         "path": "workers/W02-identity/src/neon/runtime.ts",
-        "gitBlobSha1": "ccf772306a6529d1e832996e48ed578497a1e27d"
+        "gitBlobSha1": "18c6873f2bd4d4e42120e171d81af113d3d1f311"
       },
       {
         "path": "workers/W02-identity/src/neon/username-change-postgres.ts",
@@ -352,10 +364,6 @@
       {
         "path": "workers/W08-creator/src/neon-postgres-migrations/0001_w08_d1_01_creator_authorization.sql",
         "gitBlobSha1": "ef682b09266b70a6c4be6c53e03adbb888938581"
-      },
-      {
-        "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
-        "gitBlobSha1": "e23455cdf2ffee4d3f35e5b37fc6d30572319284"
       }
     ],
     "controlsChecked": [
@@ -378,7 +386,13 @@
       "AUTH-001 keyed registration payload fingerprint uses HMAC-SHA-256 with explicit domain separation; legacy SHA-256 is read-only until original 24-hour expiry",
       "registration fingerprint key is W01-only, fails closed when absent, and is not persisted, logged, or included in repository source",
       "AUTH-001 fingerprint change does not alter SQL, migration artifacts, database schema, remote runner, D1, or production authorization",
-      "W01 registration fingerprint secret binding is declared in a dedicated source-owned ambient type extension; generated Wrangler type output remains unmodified and reproducible"
+      "W01 registration fingerprint secret binding is declared in a dedicated source-owned ambient type extension; generated Wrangler type output remains unmodified and reproducible",
+      "W02 registration authority migration is append-only at D1-01 order 800 and depends on the prior W02 order-790 migration; existing applied-prefix entries are unchanged.",
+      "Registration operation persistence uses a unique scoped idempotency key, HMAC fingerprint comparison, database-clock lease expiry, generation/token fencing, and deterministic replay fields.",
+      "Identity journaling and outbox intent insertion share one PostgreSQL transaction; projection payload is allowlisted and excludes credentials, sessions and verification secrets.",
+      "Projection outbox claims use bounded leases, retry attempts, terminal DEAD state and event identity preservation; no transport, queue, production migration or runtime cutover is enabled by this PR.",
+      "D1-01 migration manifest is explicitly remoteApplyReady=false and runnerStatus=IMPLEMENTED_NOT_REVIEWED; PR validation remains local-only.",
+      "PR validation asserts the exact D1-01 state with remoteApplyReady=false and runnerStatus=IMPLEMENTED_NOT_REVIEWED; the protected main-only workflow_dispatch apply gate still requires --assert-runner-ready and exact manual confirmation."
     ],
     "findings": [],
     "limitations": [
@@ -391,7 +405,8 @@
       "PR #2615 adds a single W01-to-W02 registration prepare boundary. Review covers current source hashes and confirms no DDL, schema bootstrap, migration runner, or production database mutation.",
       "PR #2618 adds synchronous compensation for newly created W02 identities only. Durable retry after a failed rollback call and safe reconciliation of pre-existing orphaned pending identities are not implemented by this change.",
       "PR #2623 changes only W01 registration fingerprint computation, contract metadata, tests, and secret operations guidance. No Neon schema, SQL migration, D1-01 runner, or production data changes are included.",
-      "The dedicated REGISTRATION_FINGERPRINT_KEY_K1 secret has not been configured and no Worker has been deployed; production rollout remains blocked until an operator provisions a unique secret per environment."
+      "The dedicated REGISTRATION_FINGERPRINT_KEY_K1 secret has not been configured and no Worker has been deployed; production rollout remains blocked until an operator provisions a unique secret per environment.",
+      "The W02 registration operation store is a persistence foundation only: the public Better Auth registration handler does not yet invoke the operation state machine, and no authenticated W01 outbox consumer or end-to-end crash-recovery proof is included."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
