@@ -97,3 +97,68 @@ These are explicit Gate A open items, not assumed absent from the entire reposit
 6. Cut App/H5/Web over only after non-production rehearsal and separate deployment approval.
 7. Retire W01 registration orchestration only after caller and rollback proof.
 
+
+## 7. Additional repository-wide evidence pass (2026-12-19)
+
+This pass used the GitHub repository tree and repository code-search results against the current main branch. It is source discovery, not a claim about deployed traffic.
+
+### 7.1 Registration and verification callers
+
+Confirmed source paths returned by repository search:
+
+- Native App registration implementation: `app/lib/auth-flow-api.ts`; UI callers include `app/app/register.tsx`.
+- Native App verification request callers include `app/app/verify-email.tsx` and `app/app/login.tsx`; shared implementation is `requestEmailVerification` in `app/lib/auth-flow-api.ts`.
+- W01 registration handlers exist at `workers/W01-payload/src/app/auth/register/route.ts` and compatibility/API route `workers/W01-payload/src/app/api/v1/auth/register/route.ts` (the latter re-exports the former).
+- W01 verification send handler exists at `workers/W01-payload/src/app/api/v1/auth/verification/send/route.ts`.
+- W01 also has a Payload-hosted frontend registration page at `workers/W01-payload/src/app/(frontend)/register/page.tsx` and `RegisterForm.tsx`.
+
+Repository code search returned 43 matches for `/auth/register`, including the above sources, tests, contracts, and historical docs. The search result set does not itself prove which H5/Web or external clients are actively deployed. No separate H5/Web production caller inventory or external integration registry was established in this pass. Keep the caller checklist open until runtime/domain routing and all supported client builds are reconciled.
+
+### 7.2 AUTH-001 persistence and migration evidence
+
+Confirmed source artifacts:
+
+- Contract: `contracts/persistence/AUTH-001-registration-envelope-contract.v1.json` (version 1.1.0; status `CONTRACTED_PARTIAL`).
+- Recovery contract: `contracts/persistence/AUTH-001-stale-reservation-recovery-contract.v1.json`.
+- Runtime writer: `workers/W01-payload/src/auth/registration-persistence.ts`.
+- Runtime route: `workers/W01-payload/src/app/auth/register/route.ts`.
+- Initial Neon migration: `workers/W01-payload/src/neon-postgres-migrations-d1-01/0001_w01_auth001_registration_batch.sql`.
+- Lease/fencing follow-up migration: `workers/W01-payload/src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql`.
+- Payload migration wrapper: `workers/W01-payload/src/migrations/20260928_020000_MIG_AUTH_001_REGISTRATION_BATCH_V1.ts`.
+- Runtime rehearsal and tests: `workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs`, `workers/W01-payload/tests/int/auth-register-v1-adapter.int.spec.ts`, and `workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts`.
+
+The contract specifies 24-hour envelope retention, HMAC-SHA-256 keyed payload fingerprinting for new writes, legacy unprefixed SHA-256 read compatibility until expiry, safe replay response commitment, and consent record linkage. The Neon persistence implementation uses a 90-second lease and fencing generation/token, with recovery claim/renewal behavior. The initial migration defines `auth_registration_envelopes` and `consents`; the follow-up lease migration adds stale-reservation fencing state. These remain W01-owned today.
+
+Important boundary: repository source and migration history are not proof of the exact currently deployed schema/constraint state. The production D1-01 remote apply was previously not executed; the latest reviewed runner fix does not itself apply migrations. Do not mark deployed-reader compatibility or production ledger parity complete without fresh read-only evidence.
+
+### 7.3 PRIV004 consent and retention evidence
+
+Confirmed artifacts:
+
+- Authority contract: `contracts/privacy/PRIV-004-retention-policy-authority.v1.json`.
+- Approved development policy instance: `artifacts/mapping-0/priv004-approved-policy-instance-2026-09-27.json`.
+- Registration policy admission implementation is referenced by `workers/W01-payload/src/app/auth/register/route.ts`; policy admission and production-readiness checks also exist under `scripts/priv004-policy-instance-admission.mjs` and `scripts/priv004-production-readiness.mjs`.
+
+PRIV004 requires an authoritative policy record with policy ID/version and scope/effective-time resolution; runtime must accept only APPROVED or ACTIVE policy state, persist the selected policyVersion immutably, calculate retentionUntil server-side, and fail closed if no applicable approved policy exists. The discovered approved instance is explicitly a DEV temporary policy (`DEV-2026-09-28.1`) with a 730-day engineering test value, not a production legal-retention determination. Therefore it must not be promoted as production policy or copied as a production retention duration. The current W01 migration stores consent purpose, policy_version, legal_basis, retention_class, retention_until, source_authority and legal_hold_ref. W02 ownership/transaction semantics for this evidence remain to be designed and tested.
+
+### 7.4 Rate-limit, challenge, and queue bindings
+
+- W01 `wrangler.neon.jsonc` declares `AUTH_REGISTER_LIMITER` (10 requests / 60 seconds) and `AUTH_ORIGIN_GLOBAL_LIMITER`; W01 route code calls the shared `enforceAuthRateLimit` helper.
+- W01 `workers/W01-payload/src/auth/traffic-limit.ts` fails closed when required rate-limit context/bindings are unavailable.
+- W02 `wrangler.neon.jsonc` declares `AUTH_SESSION_READ_LIMITER` and `AUTH_SESSION_WRITE_LIMITER`; it does not declare an AUTH_REGISTER_LIMITER equivalent in the inspected Neon config.
+- W02 currently declares `AUTH013_QUEUE` and `AUTH013_PROJECTION_QUEUE`, both for account-state publication/projection. W02 source has durable AUTH-013 journal-backed publication behavior. These are not registration projection queues and must not be repurposed without a separate capacity, event-contract, consumer, DLQ, retry, and admission review.
+- W02 README describes a durable session-logout audit outbox, but that is a different event domain and does not prove a reusable registration outbox.
+- This source-only pass did not establish a W02 registration Turnstile/challenge verifier or registration abuse budget. It also did not inspect or expose secret values; no secret values were requested or read.
+
+### 7.5 Updated Gate A disposition
+
+The source inventory is materially expanded, but Gate A remains PARTIAL. The following are still open:
+
+- Active H5/Web/external caller and deployed routing inventory.
+- Exact production Neon AUTH-001 schema/constraint and migration-ledger parity, plus compatibility with every deployed W01 reader version.
+- Complete PRIV004 production policy approval, consent evidence lifecycle, and retention disposition (the discovered approved instance is DEV-only).
+- W02 registration-specific distributed rate limiting and bot/challenge posture.
+- A registration-specific durable outbox design and proof of atomicity/recovery with W02 identity creation.
+- A guarantee-to-implementation-and-test matrix covering every current W01 security and recovery guarantee.
+
+No runtime code, database, deployment, binding, resource, DNS, or secret was changed in this evidence pass.
