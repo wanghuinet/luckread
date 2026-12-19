@@ -253,3 +253,51 @@ The additional historical records do not close any runtime-dependent checklist i
 - W02 registration-specific abuse controls and registration projection durability proof.
 
 No runtime code, production database, Worker deployment, Cloudflare binding/resource, DNS, or secret was changed.
+
+
+## 11. PRIV-004 production authority correction and registration contract parity — 2026-12-19
+
+This section corrects two over-broad statements in §7.3 and §10.4. The canonical production policy artifact and its admission records were fetched directly from current main and inspected in this pass.
+
+### 11.1 Production policy instance is admitted
+
+The production policy instance is **not DEV-only**:
+
+- Canonical artifact: `artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json`.
+- Policy: `PRIV-004-ACCOUNT-REGISTRATION-PROD`, version `PROD-2026-09-28.1`.
+- Scope: `authRegister / ACCOUNT_REGISTRATION / PRODUCTION`.
+- Status: `APPROVED`; effective from `2026-09-28T00:00:00Z`, no scheduled end.
+- Rule: `DURATION / 63072000 seconds` (730 days).
+- Approval reference: `ENG-DECISION-2026-09-28-PRIV004-PROD-730D`.
+- Rollback version: `PRIV-004-ACCOUNT-REGISTRATION-PROD-PREVIOUS`.
+- Usage explicitly says `productionUse=true` and `legalComplianceStatus=NOT_A_LEGAL_OR_COMPLIANCE_AUTHORITY`.
+
+The development instance `DEV-2026-09-28.1` is separate and development-only. The production engineering policy admission is closed by `docs/change-control/CC-MAPPING-0-PRIV-004-POLICY-INSTANCE-ADMISSION-2026-09-27.md` and the production retention authority decision packet. Therefore §7.3's characterization of the discovered policy as DEV-only and §10.4's claim that production PRIV004 approval remains open are superseded by this correction.
+
+Boundary: the 730-day value is an admitted internal engineering production policy, not a jurisdiction-specific legal opinion or statutory retention mandate. This closes the policy-instance authority gate; it does **not** prove the current deployed runtime selected the production artifact, that consent evidence is correctly persisted in production, or that AUTH-001 production schema/runtime evidence is complete.
+
+### 11.2 Current AUTH-001 ownership and policy contract facts
+
+Current main source confirms the AUTH-001 registration-envelope contract is version 1.1.0 and remains `CONTRACTED_PARTIAL`. It explicitly defines the envelope as a W01-local record, 24-hour retention, HMAC-SHA-256 keyed fingerprint for new writes, bounded legacy SHA-256 read compatibility, replay commitment, and consent linkage. The stale-reservation contract remains `CONTRACTED_PENDING_IMPLEMENTATION` and specifies 90-second database-clock leases, fencing generation/token, and database-side write fencing. This is a contract and source-state finding, not proof that the production Neon schema has the corresponding columns/triggers or that every deployed W01 reader is compatible.
+
+The current `contracts/api/auth-operation-policy.v1.json` still assigns `authRegister` commit authority to `W01_PAYLOAD`, with completion after W01 profile/consent/envelope commit. The current `contracts/transport/public-worker-terminal-routing.v1.json` still assigns the auth family terminal authority to W01. These are explicit contract conflicts with the target W02-only registration authority and must be changed in the reviewed architecture-contract phase before runtime refactoring.
+
+### 11.3 Current W01/W02 configuration evidence
+
+The checked-in W01 Wrangler configuration contains an `AUTH_REGISTER_LIMITER` declaration and a W02 service binding. The checked-in W02 Wrangler configuration contains session read/write limiters and AUTH-013 account-state queues, but no registration-specific limiter declaration in that file. AUTH-013 queues are account-state publication/projection primitives; no source evidence reviewed here authorizes treating them as registration-profile projection queues. This is repository configuration evidence only, not a live Cloudflare binding or secret-presence check.
+
+No secret values were read. No production database query, DDL, Worker deployment, binding/resource mutation, or DNS change was performed.
+
+### 11.4 Corrected Gate A disposition
+
+The following item is now **closed at the policy-authority artifact level**: production PRIV-004 engineering policy instance approval/provenance. The following remain open:
+
+- active H5/Web/external callers and deployed route/domain reconciliation;
+- fresh read-only production Neon AUTH-001 schema, constraint, trigger and migration-ledger parity, plus deployed W01 reader compatibility;
+- production secret-presence metadata for the required fingerprint key, without reading its value;
+- proof that the running W01 runtime selects the admitted production PRIV-004 instance and persists the required consent evidence correctly;
+- W02 registration-specific abuse/rate-limit/challenge controls;
+- W02-owned durable registration idempotency/recovery and registration-to-W01 projection intent, consumer, replay and reconciliation;
+- a guarantee-to-code-to-test matrix and isolated end-to-end fault/concurrency evidence.
+
+Gate A remains **PARTIAL**. The correction narrows the open PRIV-004 item; it does not authorize runtime changes or production cutover.
