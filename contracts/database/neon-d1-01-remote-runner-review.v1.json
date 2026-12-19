@@ -27,11 +27,11 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "7920575d42666622e2af72ac13fc909508ef7f19"
+        "gitBlobSha1": "6e0b69bfffd132e4c7b3e527c9652b7fa282dfd8"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
-        "gitBlobSha1": "9fd6357ba9a3d886c87cacd10f016095ffa03761"
+        "gitBlobSha1": "0417ab5ea7478995ad1e211632acfdcf10a6a3c6"
       },
       {
         "path": ".github/workflows/neon-d1-01-w02-better-auth-schema.yml",
@@ -95,7 +95,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-migration-ledger-ready.mjs",
-        "gitBlobSha1": "7ec25ce794259d473ac50f8fab609b2719be7628"
+        "gitBlobSha1": "90a896ce68d6eef7094ff2b2e7fe9f0a582f88cc"
       },
       {
         "path": "scripts/neon/assert-d1-01-schema-apply-admission.mjs",
@@ -391,7 +391,8 @@
       "Registration operation persistence uses a unique scoped idempotency key, HMAC fingerprint comparison, database-clock lease expiry, generation/token fencing, and deterministic replay fields.",
       "Identity journaling and outbox intent insertion share one PostgreSQL transaction; projection payload is allowlisted and excludes credentials, sessions and verification secrets.",
       "Projection outbox claims use bounded leases, retry attempts, terminal DEAD state and event identity preservation; no transport, queue, production migration or runtime cutover is enabled by this PR.",
-      "D1-01 migration manifest is explicitly remoteApplyReady=false and runnerStatus=IMPLEMENTED_NOT_REVIEWED; PR validation remains local-only."
+      "D1-01 migration manifest is explicitly remoteApplyReady=false and runnerStatus=IMPLEMENTED_NOT_REVIEWED; PR validation remains local-only.",
+      "PR validation asserts the exact D1-01 state with remoteApplyReady=false and runnerStatus=IMPLEMENTED_NOT_REVIEWED; the protected main-only workflow_dispatch apply gate still requires --assert-runner-ready and exact manual confirmation."
     ],
     "findings": [],
     "limitations": [
