@@ -131,11 +131,16 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           "INSERT INTO auth_registration_projection_outbox (event_id, operation_id, identity_id, event_type, payload) " +
           "VALUES ($1::uuid, $2, $3, 'IDENTITY_PROFILE_PROJECTION_REQUESTED', $4::jsonb) " +
           "ON CONFLICT (operation_id, event_type) DO UPDATE SET updated_at = auth_registration_projection_outbox.updated_at " +
+          "WHERE auth_registration_projection_outbox.identity_id = EXCLUDED.identity_id " +
+          "AND auth_registration_projection_outbox.payload = EXCLUDED.payload " +
           "RETURNING event_id::text AS \"eventId\"",
           [input.eventId, input.operationId, input.identityId, JSON.stringify(input.projectionPayload)],
         )
+        if (outbox.rowCount !== 1 || !outbox.rows[0]?.eventId) {
+          throw new RegistrationOperationStoreError('FENCED', 'registration projection intent conflicts with the existing operation')
+        }
         await client.query('COMMIT')
-        return { eventId: outbox.rows[0]?.eventId ?? input.eventId, operationId: input.operationId, identityId: input.identityId, payload: input.projectionPayload }
+        return { eventId: outbox.rows[0].eventId, operationId: input.operationId, identityId: input.identityId, payload: input.projectionPayload }
       } catch (error) {
         try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
         if (error instanceof RegistrationOperationStoreError) throw error
