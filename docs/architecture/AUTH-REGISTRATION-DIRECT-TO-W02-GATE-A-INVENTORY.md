@@ -301,3 +301,34 @@ The following item is now **closed at the policy-authority artifact level**: pro
 - a guarantee-to-code-to-test matrix and isolated end-to-end fault/concurrency evidence.
 
 Gate A remains **PARTIAL**. The correction narrows the open PRIV-004 item; it does not authorize runtime changes or production cutover.
+
+
+## 12. Cloudflare deployed topology and production-config reconciliation — 2026-12-19
+
+A read-only Cloudflare API architecture inspection was performed for the deployed Workers. This is deployment configuration evidence, not request traffic or proof of which client currently calls registration.
+
+### 12.1 W01 and W02 deployed versions
+
+- W01 `luckread-w01-payload`: deployment `a0cd6d53-ce99-4a80-9f12-8dd006c85c45`, created 2026-12-17, one version at 100% traffic.
+- W02 `luckread-w02`: deployment `3a4ec473-e8f5-41c9-bf56-39061a9b7cc6`, created 2026-12-16, one version at 100% traffic.
+- W01 has the public custom domains observed in Cloudflare configuration, including `api.luckread.com`, `luckread.com`, `www.luckread.com`, `sso.luckread.com`, `mp.luckread.com`, `img.luckread.com`, and `video.luckread.com`.
+- W02 has no enabled custom-domain or workers.dev public entry in the returned topology. Its discovered incoming service bindings are from W01 and W08. This supports treating W02 as an internal service boundary today; it does not establish observed request traffic.
+- W01's discovered outgoing service binding to W02 is `W02_AUTH`.
+- Cloudflare route discovery for both Workers reports partial coverage due to a row limit. The domain/binding snapshot is not a complete route inventory.
+
+### 12.2 Hyperdrive configuration reconciliation
+
+The first comparison of generic `workers/W02-identity/wrangler.jsonc` with the deployed binding appeared inconsistent. The production Neon configuration resolves that discrepancy:
+
+- `workers/W01-payload/wrangler.neon.jsonc` uses Hyperdrive ID `f30f4ca1127042208ae7108722c1f531`.
+- `workers/W02-identity/wrangler.neon.jsonc` also uses Hyperdrive ID `f30f4ca1127042208ae7108722c1f531`.
+- Cloudflare's deployed topology reports the same ID for W01 and W02.
+- The generic W02 `wrangler.jsonc` contains a different ID `0c53a1bb9bc0484bac146e8ae2d3158b`; it is not the production Neon config and must not be used to infer deployed production wiring.
+
+Therefore the initial apparent production Hyperdrive mismatch is **resolved by selecting the production Neon config**. No Hyperdrive resource needs to be changed based on this finding. This pass does not inspect connection credentials or alter any Hyperdrive resource.
+
+### 12.3 What this does and does not prove
+
+The deployed topology confirms W01 is the externally routed ingress and W02 is reached through service bindings, not that App/H5/Web registration requests are actively reaching a particular route. Cloudflare topology is configuration, not observed traffic. Route coverage is partial, and external integrations remain unproven. A direct-to-W02 architecture therefore needs an explicit W01 ingress-to-W02 terminal contract (or a separately approved public routing design); it must not assume W02 already has a public registration hostname.
+
+No production Worker deployment, Hyperdrive mutation, binding change, DNS change, secret read, or database query/DDL was performed.
