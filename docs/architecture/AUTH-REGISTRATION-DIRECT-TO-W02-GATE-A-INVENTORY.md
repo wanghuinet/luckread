@@ -217,3 +217,39 @@ The current source pass confirms the App client caller above and the W01 public 
 ### 9.5 Updated Gate A disposition
 
 Gate A remains PARTIAL. The routing-contract conflict is now an explicit blocker for contract approval, not a reason to modify runtime routing in this inventory PR. No production Neon query, DDL, Worker deployment, Cloudflare binding/resource mutation, DNS change, or secret read was performed in this pass.
+
+
+## 10. Historical runtime evidence and version freshness cross-check — 2026-12-19
+
+### 10.1 Historical W01 registration runtime evidence
+
+Repository history contains prior controlled runtime evidence for the W01 registration endpoint:
+
+- Change-control record `docs/change-control/CC-AUTH-004-WORKER-PBKDF2-CEILING-2026-09-28.md` records a deployed W01 `POST /auth/register` returning HTTP 503 with `AUTH001_NATIVE_VALIDATION_FAILURE` / `NotSupportedError` during a native password-hash runtime call. The record references remote E2E run `36426287424` and a runtime-tail artifact.
+- Change-control record `docs/change-control/CC-1.6-MODERATION-NATIVE-L6-READINESS-2026-10-01.md` records a later request reaching `https://api.luckread.cn/auth/register` and returning HTTP 400 `IDEMPOTENCY_KEY_REQUIRED` because the controlled request omitted the required header.
+
+These are historical observations against their recorded source revisions and deployment windows. They are not evidence of the current deployed W01/W02 source, current registration availability, or a current successful end-to-end registration. They also reinforce that external/runtime consumers may exist and must be reconciled before retiring the W01 route.
+
+### 10.2 Production schema readiness evidence is not current database read-back
+
+The repository's `docs/database/D1-01-RUNTIME-SCHEMA-READINESS-2026-12-18.md` records an earlier read-only catalog inspection in which:
+- `public.auth_registration_envelopes.fencing_generation`, `fencing_token`, and `lease_expires_at` were absent;
+- `public.auth_username_change_state.redirect_eligible` was absent.
+
+PR #2645 corrected the shared schema runner's Better Auth identity-table classification but did not apply the pending D1-01 migrations. Therefore this document is historical schema evidence, not proof of the current production catalog after subsequent changes. Gate A must obtain fresh read-only production catalog and ledger evidence before asserting schema readiness or reader compatibility. No production query or DDL was performed in this inventory update.
+
+### 10.3 Better Auth baseline freshness
+
+The security baseline `docs/security/REGISTRATION-SECURITY-ANTI-AUTOMATION-BASELINE-2026-12-17.md` predates the merged Better Auth upgrade PR #2622. Its reported Better Auth version (1.7.8) is superseded by the later repository upgrade to 1.7.30. Any version-specific security or adapter claims in that baseline must be revalidated against the current lockfile and adapter implementation before Gate B admission. The old baseline remains historical evidence only.
+
+### 10.4 Gate A disposition
+
+The additional historical records do not close any runtime-dependent checklist item. Gate A remains **PARTIAL**. Specifically, the following cannot be truthfully marked complete from repository source alone:
+
+- current deployed caller/routing and external integration reconciliation;
+- fresh production AUTH-001 catalog and migration-ledger parity;
+- current production secret-presence metadata;
+- production PRIV004 policy approval and legal retention decision;
+- W02 registration-specific abuse controls and registration projection durability proof.
+
+No runtime code, production database, Worker deployment, Cloudflare binding/resource, DNS, or secret was changed.
