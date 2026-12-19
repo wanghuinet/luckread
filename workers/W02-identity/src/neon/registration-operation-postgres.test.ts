@@ -191,6 +191,8 @@ describe('W02 registration operation store', () => {
   it('terminalizes expired projection leases after the configured attempt budget', async () => {
     const client = {
       query: vi.fn()
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // BEGIN
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // SET LOCAL
         .mockResolvedValueOnce({ rows: [], rowCount: 2 }) // terminalize exhausted leases
         .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // claim query
         .mockResolvedValueOnce({ rows: [], rowCount: 1 }), // COMMIT
@@ -198,9 +200,9 @@ describe('W02 registration operation store', () => {
     }
     const store = createPostgresRegistrationOperationStore({ connect: vi.fn(async () => client) } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
     await expect(store.claimProjectionEvents({ limit: 10, leaseSeconds: 30, maxAttempts: 3 })).resolves.toEqual([])
-    expect(client.query.mock.calls[0][0]).toContain("status = 'DEAD'")
-    expect(client.query.mock.calls[0][0]).toContain('attempt_count >= $1')
-    expect(client.query.mock.calls[1][0]).toContain('attempt_count < $2')
+    expect(client.query.mock.calls[2][0]).toContain("status = 'DEAD'")
+    expect(client.query.mock.calls[2][0]).toContain('attempt_count >= $1')
+    expect(client.query.mock.calls[3][0]).toContain('attempt_count < $2')
   })
 
   it('fails only an unmaterialized operation under its current unexpired lease', async () => {
