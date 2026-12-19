@@ -795,8 +795,8 @@
         "workers/W02-identity/src/neon-postgres-migrations/0012_auth_registration_authority.sql"
       ],
       "sourcePaths": [
-        "contracts/persistence/AUTH-W02-registration-runtime.v1.json",
-        "workers/W02-identity/src/neon-postgres-migrations/0012_auth_registration_authority.sql"
+        "workers/W02-identity/src/neon-postgres-migrations/0012_auth_registration_authority.sql",
+        "workers/W02-identity/src/neon/registration-operation-postgres.ts"
       ],
       "dependsOn": [
         "D1-01-W02-0011_AUTH_USERNAME_REDIRECT_ELIGIBILITY"
