@@ -150,6 +150,149 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
       }
     },
 
+    async renewLease(input: {
+      operationId: string; generation: number; leaseToken: string; leaseSeconds: number
+    }): Promise<boolean> {
+      if (!input.operationId || !Number.isSafeInteger(input.generation) || input.generation < 1 ||
+          !input.leaseToken || !Number.isInteger(input.leaseSeconds) ||
+          input.leaseSeconds < 5 || input.leaseSeconds > 300) {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid registration lease renewal')
+      }
+      try {
+        const result = await pool.query(
+          "UPDATE auth_registration_operations SET lease_expires_at = clock_timestamp() + ($4::text || ' seconds')::interval, updated_at = clock_timestamp() " +
+          "WHERE operation_id = $1 AND lease_generation = $2 AND lease_token = $3::uuid " +
+          "AND lease_expires_at > clock_timestamp() AND state IN ('IN_PROGRESS', 'IDENTITY_CREATED')",
+          [input.operationId, input.generation, input.leaseToken, input.leaseSeconds],
+        )
+        return result.rowCount === 1
+      } catch {
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration lease renewal unavailable')
+      }
+    },
+
+    async claimProjectionEvents(input: {
+      limit: number; leaseSeconds: number
+    }): Promise<Array<RegistrationProjectionEvent & { attemptCount: number; leaseToken: string }>> {
+      if (!Number.isInteger(input.limit) || input.limit < 1 || input.limit > 100 ||
+          !Number.isInteger(input.leaseSeconds) || input.leaseSeconds < 5 || input.leaseSeconds > 300) {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid projection claim input')
+      }
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
+        const selected = await client.query<{
+          eventId: string; operationId: string; identityId: string;
+          payload: Record<string, unknown>; attemptCount: number
+        }>(
+          "SELECT event_id::text AS \"eventId\", operation_id AS \"operationId\", identity_id AS \"identityId\", " +
+          "payload, attempt_count AS \"attemptCount\" FROM auth_registration_projection_outbox " +
+          "WHERE (status = 'PENDING' AND available_at <= clock_timestamp()) " +
+          "OR (status = 'LEASED' AND lease_expires_at <= clock_timestamp()) " +
+          "ORDER BY available_at, created_at FOR UPDATE SKIP LOCKED LIMIT $1",
+          [input.limit],
+        )
+        const claimed: Array<RegistrationProjectionEvent & { attemptCount: number; leaseToken: string }> = []
+        for (const row of selected.rows) {
+          const leaseToken = randomUUID()
+          const updated = await client.query<{ attemptCount: number }>(
+            "UPDATE auth_registration_projection_outbox SET status = 'LEASED', lease_token = $2::uuid, " +
+            "lease_expires_at = clock_timestamp() + ($3::text || ' seconds')::interval, " +
+            "attempt_count = attempt_count + 1, updated_at = clock_timestamp() " +
+            "WHERE event_id = $1::uuid AND (status = 'PENDING' OR (status = 'LEASED' AND lease_expires_at <= clock_timestamp())) " +
+            "RETURNING attempt_count AS \"attemptCount\"",
+            [row.eventId, leaseToken, input.leaseSeconds],
+          )
+          if (updated.rowCount !== 1 || !updated.rows[0]) {
+            throw new RegistrationOperationStoreError('FENCED', 'projection event claim was fenced')
+          }
+          claimed.push({
+            eventId: row.eventId,
+            operationId: row.operationId,
+            identityId: row.identityId,
+            payload: row.payload,
+            attemptCount: updated.rows[0].attemptCount,
+            leaseToken,
+          })
+        }
+        await client.query('COMMIT')
+        return claimed
+      } catch (error) {
+        try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
+        if (error instanceof RegistrationOperationStoreError) throw error
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'projection event claim unavailable')
+      } finally {
+        client.release()
+      }
+    },
+
+    async acknowledgeProjectionEvent(input: {
+      eventId: string; leaseToken: string
+    }): Promise<void> {
+      if (!input.eventId || !input.leaseToken) {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid projection acknowledgement')
+      }
+      try {
+        const result = await pool.query(
+          "UPDATE auth_registration_projection_outbox SET status = 'DELIVERED', delivered_at = clock_timestamp(), " +
+          "lease_token = NULL, lease_expires_at = NULL, last_error_code = NULL, updated_at = clock_timestamp() " +
+          "WHERE event_id = $1::uuid AND status = 'LEASED' AND lease_token = $2::uuid " +
+          "AND lease_expires_at > clock_timestamp()",
+          [input.eventId, input.leaseToken],
+        )
+        if (result.rowCount !== 1) throw new RegistrationOperationStoreError('FENCED', 'projection acknowledgement was fenced')
+      } catch (error) {
+        if (error instanceof RegistrationOperationStoreError) throw error
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'projection acknowledgement unavailable')
+      }
+    },
+
+    async retryProjectionEvent(input: {
+      eventId: string; leaseToken: string; delaySeconds: number;
+      maxAttempts: number; errorCode: string
+    }): Promise<'PENDING' | 'DEAD'> {
+      if (!input.eventId || !input.leaseToken ||
+          !Number.isInteger(input.delaySeconds) || input.delaySeconds < 0 || input.delaySeconds > 86400 ||
+          !Number.isInteger(input.maxAttempts) || input.maxAttempts < 1 || input.maxAttempts > 20 ||
+          !/^[A-Z0-9_.-]{1,80}$/.test(input.errorCode)) {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid projection retry input')
+      }
+      try {
+        const result = await pool.query<{ status: 'PENDING' | 'DEAD' }>(
+          "UPDATE auth_registration_projection_outbox SET " +
+          "status = CASE WHEN attempt_count >= $4 THEN 'DEAD' ELSE 'PENDING' END, " +
+          "available_at = CASE WHEN attempt_count >= $4 THEN available_at ELSE clock_timestamp() + ($3::text || ' seconds')::interval END, " +
+          "lease_token = NULL, lease_expires_at = NULL, last_error_code = $5, updated_at = clock_timestamp() " +
+          "WHERE event_id = $1::uuid AND status = 'LEASED' AND lease_token = $2::uuid " +
+          "AND lease_expires_at > clock_timestamp() RETURNING status",
+          [input.eventId, input.leaseToken, input.delaySeconds, input.maxAttempts, input.errorCode],
+        )
+        if (result.rowCount !== 1 || !result.rows[0]) {
+          throw new RegistrationOperationStoreError('FENCED', 'projection retry was fenced')
+        }
+        return result.rows[0].status
+      } catch (error) {
+        if (error instanceof RegistrationOperationStoreError) throw error
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'projection retry unavailable')
+      }
+    },
+
+    async replayDeadProjectionEvent(eventId: string): Promise<boolean> {
+      if (!eventId) throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid projection replay event')
+      try {
+        const result = await pool.query(
+          "UPDATE auth_registration_projection_outbox SET status = 'PENDING', attempt_count = 0, " +
+          "available_at = clock_timestamp(), lease_token = NULL, lease_expires_at = NULL, " +
+          "last_error_code = NULL, updated_at = clock_timestamp() WHERE event_id = $1::uuid AND status = 'DEAD'",
+          [eventId],
+        )
+        return result.rowCount === 1
+      } catch {
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'projection replay unavailable')
+      }
+    },
+
     async complete(input: {
       operationId: string; generation: number; leaseToken: string;
       responseStatus: number; responseBody: Record<string, unknown>
