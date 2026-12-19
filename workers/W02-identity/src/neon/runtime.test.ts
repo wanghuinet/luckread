@@ -59,3 +59,24 @@ describe('W02 production Neon Wrangler config', () => {
     ]))
   })
 })
+
+  it('composes the W02-owned registration operation store on the same Neon pool', async () => {
+    const { getW02PostgresRuntime } = await import('./runtime.js')
+    const binding = { connectionString: 'postgresql://user:password@localhost:5432/luckread' }
+    const runtime = getW02PostgresRuntime({ W02_DATABASE_DRIVER: 'neon', HYPERDRIVE: binding })
+    expect(runtime.registrationOperationStore).toEqual(expect.objectContaining({
+      reserve: expect.any(Function),
+      recordIdentityCreated: expect.any(Function),
+      renewLease: expect.any(Function),
+      claimProjectionEvents: expect.any(Function),
+      acknowledgeProjectionEvent: expect.any(Function),
+      retryProjectionEvent: expect.any(Function),
+      replayDeadProjectionEvent: expect.any(Function),
+      fail: expect.any(Function),
+      complete: expect.any(Function),
+    }))
+    expect(runtime.registrationOperationStore).toBe(getW02PostgresRuntime({
+      W02_DATABASE_DRIVER: 'neon', HYPERDRIVE: binding,
+    }).registrationOperationStore)
+    await runtime.pool.end()
+  })
