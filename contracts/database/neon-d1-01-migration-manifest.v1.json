@@ -9,7 +9,7 @@
   "postgresMajor": 18,
   "businessDataImport": false,
   "productionCutoverAuthorized": false,
-  "remoteApplyReady": true,
+  "remoteApplyReady": false,
   "ordering": "Strictly ascending unique order values; no lexical filename ordering is inferred.",
   "entries": [
     {
@@ -819,11 +819,11 @@
   "executionRequiresSharedLedger": true,
   "sourceCommitRecordedAtExecution": true,
   "execution": {
-    "runnerStatus": "IMPLEMENTED_AND_REVIEWED",
+    "runnerStatus": "IMPLEMENTED_PENDING_INDEPENDENT_REVIEW",
     "runnerEntryPoint": "scripts/neon/run-schema-migrations.mjs",
     "reviewEvidenceRef": "contracts/database/neon-d1-01-remote-runner-review.v1.json",
     "lockExpression": "pg_advisory_xact_lock(hashtextextended('luckread:neon-schema-migration:' || current_database(), 0))",
-    "remoteApplyReady": true
+    "remoteApplyReady": false
   },
   "historicalAppliedPrefix": [
     {
