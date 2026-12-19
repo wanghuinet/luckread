@@ -127,7 +127,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           [input.operationId, input.generation, input.leaseToken, input.identityId],
         )
         if (updated.rowCount !== 1) throw new RegistrationOperationStoreError('FENCED', 'registration lease was fenced')
-        await client.query(
+        const outbox = await client.query<{ eventId: string }>(
           "INSERT INTO auth_registration_projection_outbox (event_id, operation_id, identity_id, event_type, payload) " +
           "VALUES ($1::uuid, $2, $3, 'IDENTITY_PROFILE_PROJECTION_REQUESTED', $4::jsonb) " +
           "ON CONFLICT (operation_id, event_type) DO UPDATE SET updated_at = auth_registration_projection_outbox.updated_at " +
@@ -135,7 +135,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           [input.eventId, input.operationId, input.identityId, JSON.stringify(input.projectionPayload)],
         )
         await client.query('COMMIT')
-        return { eventId: input.eventId, operationId: input.operationId, identityId: input.identityId, payload: input.projectionPayload }
+        return { eventId: outbox.rows[0]?.eventId ?? input.eventId, operationId: input.operationId, identityId: input.identityId, payload: input.projectionPayload }
       } catch (error) {
         try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
         if (error instanceof RegistrationOperationStoreError) throw error
