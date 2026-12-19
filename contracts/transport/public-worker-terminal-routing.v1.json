@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://luckread.com/contracts/v1/public-worker-terminal-routing.v1.json",
   "title": "LuckRead Public Ingress and Business Terminal Worker Boundary",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "status": "CONTRACTED_PARTIAL",
   "purpose": "Separate public HTTP ingress from authoritative business execution so W01 does not become a universal business owner or mandatory worker-to-worker hop.",
   "topology": {
@@ -23,7 +23,6 @@
     {
       "operationIdFamily": "auth",
       "publicPaths": [
-        "/auth/register",
         "/auth/login",
         "/auth/logout",
         "/auth/password/*",
@@ -33,6 +32,18 @@
       "ingressWorker": "W01",
       "terminalWorker": "W01",
       "authorityNote": "W01 owns the public authentication execution boundary only where the admitted Payload-native route is the execution surface; W02 remains the Identity/Account/Authorization authority and receives explicit delegated identity/session mutations."
+    },
+    {
+      "operationIdFamily": "authRegistration",
+      "publicPaths": [
+        "/auth/register",
+        "/auth/verification/send"
+      ],
+      "ingressWorker": "W02",
+      "terminalWorker": "W02",
+      "publicExposure": "DEDICATED_PUBLIC_HOSTNAME_REQUIRED_BEFORE_DEPLOYMENT",
+      "publicHostname": null,
+      "authorityNote": "W02 is the public and terminal registration/verification authority. App, H5 and Web call the W02 LuckRead-owned versioned API directly. W02 owns validation, anti-abuse, Better Auth identity creation, consent evidence, durable idempotency/recovery and projection intent. W01 is not a synchronous registration dependency; it only consumes authenticated, asynchronous, idempotent profile projection events. A dedicated W02 public hostname/route is not currently established and requires separate deployment/DNS admission. This contract authorizes no public exposure or cutover."
     },
     {
       "operationIdFamily": "content",
