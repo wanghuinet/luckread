@@ -3,14 +3,15 @@ import { createPostgresRegistrationOperationStore, RegistrationOperationStoreErr
 
 describe('W02 registration operation store', () => {
   it('rejects a non-HMAC request fingerprint before touching PostgreSQL', async () => {
-    const pool = { connect: vi.fn(), query: vi.fn() } as never
-    const store = createPostgresRegistrationOperationStore(pool)
+    const connect = vi.fn()
+    const pool = { connect, query: vi.fn() }
+    const store = createPostgresRegistrationOperationStore(pool as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
     await expect(store.reserve({
       operationId: 'op-1', scope: 'register', endpoint: '/auth/register',
       idempotencyKey: 'key-1', requestFingerprint: 'sha256:plaintext',
       leaseSeconds: 30, retentionHours: 24,
     })).rejects.toBeInstanceOf(RegistrationOperationStoreError)
-    expect(pool.connect).not.toHaveBeenCalled()
+    expect(connect).not.toHaveBeenCalled()
   })
 
   it('uses one durable operation key and never stores a raw password field', async () => {
@@ -24,8 +25,8 @@ describe('W02 registration operation store', () => {
       }),
       release: vi.fn(),
     }
-    const pool = { connect: vi.fn(async () => client) } as never
-    const store = createPostgresRegistrationOperationStore(pool)
+    const pool = { connect: vi.fn(async () => client) }
+    const store = createPostgresRegistrationOperationStore(pool as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
     const result = await store.reserve({
       operationId: 'op-1', scope: 'register', endpoint: '/auth/register',
       idempotencyKey: 'key-1', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
