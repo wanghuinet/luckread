@@ -67,7 +67,7 @@ describe('W02 registration operation store', () => {
     }
     const pool = { connect: vi.fn(async () => client) }
     const store = createPostgresRegistrationOperationStore(pool as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
-    const events = await store.claimProjectionEvents({ limit: 10, leaseSeconds: 45 })
+    const events = await store.claimProjectionEvents({ limit: 10, leaseSeconds: 45, maxAttempts: 5 })
     expect(events).toHaveLength(1)
     expect(events[0].attemptCount).toBe(1)
     expect(events[0].leaseToken).toMatch(/^[0-9a-f-]{36}$/)
@@ -138,6 +138,8 @@ describe('W02 registration operation store', () => {
   it('does not replay or recycle an expired idempotency key', async () => {
     const client = {
       query: vi.fn()
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // BEGIN
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // SET LOCAL
         .mockResolvedValueOnce({ rows: [{
           operationId: 'expired-op', fingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
           state: 'COMPLETED', generation: '1', leaseExpired: true, retentionExpired: true,
@@ -158,6 +160,8 @@ describe('W02 registration operation store', () => {
   it('recovers a FAILED operation under a new fenced lease as IN_PROGRESS', async () => {
     const client = {
       query: vi.fn()
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // BEGIN
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // SET LOCAL
         .mockResolvedValueOnce({ rows: [{
           operationId: 'failed-op', fingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
           state: 'FAILED', generation: '1', leaseExpired: true, retentionExpired: false,
