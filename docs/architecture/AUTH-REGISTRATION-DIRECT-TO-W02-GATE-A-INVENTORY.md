@@ -162,3 +162,23 @@ The source inventory is materially expanded, but Gate A remains PARTIAL. The fol
 - A guarantee-to-implementation-and-test matrix covering every current W01 security and recovery guarantee.
 
 No runtime code, database, deployment, binding, resource, DNS, or secret was changed in this evidence pass.
+
+## 8. Contract and implementation parity review
+
+The governing direct-to-W02 contract at main is still marked `PROPOSED` (version 1.0.0). It correctly requires Gate A parity before runtime changes and explicitly prohibits production cutover, data deletion, secret rotation, DDL, and deployment without separate approval. The current inventory PR must not be treated as approval or as a completed contract review.
+
+Additional source-backed findings:
+
+- W01's public Better Auth catch-all deliberately blocks direct `sign-up/email` and `send-verification-email` forwarding. Its comments explain that exposing these operations would bypass the W01 idempotency, consent, rate-limit, and Payload projection seams. Direct-to-W02 therefore needs a new LuckRead-owned endpoint; simply pointing the App at Better Auth's catch-all is unsafe.
+- W02's internal prepare and recovery routes are W01-caller-only. They are useful implementation primitives, not a public registration API.
+- W02 Better Auth configuration requires email verification and disables automatic sign-in after verification. Existing W01 flow and the W02 adapter must retain those semantics during migration.
+- Existing W02 Better Auth lifecycle hooks include W02 account lifecycle work. They do not establish a durable registration-to-W01 Payload projection outbox.
+- The current W01 registration route reads `REGISTRATION_FINGERPRINT_KEY_K1` from the Worker environment and fails closed if the value is absent or invalid. The source tree does not expose the deployed secret value or prove its presence in production. Secret presence must be checked only through an approved metadata/presence-only mechanism; never print or retrieve the value.
+- The AUTH-001 main contract remains `CONTRACTED_PARTIAL`; it describes the split transaction as W02 identity preparation plus W01 Payload projection plus W01 Neon consent/envelope completion, with compensation and pending-identity recovery. It explicitly forbids W01 direct access to Better Auth tables.
+- The stale-reservation recovery contract is `CONTRACTED_PENDING_IMPLEMENTATION` and specifies database-clock lease expiry, 90-second execution leases, monotonically increasing fencing generation, opaque fencing token, and database-side mutation fencing. The two migration files implement the lease columns, constraint, recovery index, and trigger. This confirms source/migration intent, not that the production database has applied them.
+- The AUTH-001 schema has indexes for idempotency key, active key uniqueness, scope/endpoint, payload hash, state, expiry, and consent link. The DDL excerpt reviewed does not establish a complete set of row-state CHECK constraints for the base envelope table; inspect the full migration and current database metadata before claiming constraint parity.
+- PRIV004 runtime currently selects a bundled production or development policy artifact based on runtime environment and checks policy status, environment, effective window, operation, purpose, and duration. The production artifact and its approval provenance still need an independent review; the development artifact is explicitly not a production retention authority.
+
+### Updated disposition
+
+Gate A source discovery is now stronger, but not closed. In particular, production schema application and production secret presence are runtime facts that cannot be proven from source files. No runtime behavior has been changed by this PR.
