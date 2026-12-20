@@ -16,10 +16,33 @@ const { registrationRollbackStore, neonRuntime, authHandler } = vi.hoisted(() =>
     })),
     rollback: vi.fn(async () => ({ rolledBack: true })),
   }
+  const registrationOperationStore = {
+    reserve: vi.fn(async (input: { operationId: string }) => ({
+      kind: 'ACQUIRED' as const,
+      operationId: input.operationId,
+      generation: 1,
+      leaseToken: '00000000-0000-4000-8000-000000000021',
+      state: 'IN_PROGRESS' as const,
+      identityId: null,
+      createdAt: '2026-12-20T00:00:00.000Z',
+    })),
+    renewLease: vi.fn(async () => true),
+    recordIdentityCreated: vi.fn(async (input: { operationId: string; identityId: string; projectionPayload: Record<string, unknown> }) => ({
+      eventId: '00000000-0000-4000-8000-000000000022',
+      operationId: input.operationId,
+      identityId: input.identityId,
+      payload: input.projectionPayload,
+    })),
+    complete: vi.fn(async () => undefined),
+    fail: vi.fn(async () => undefined),
+  }
+  const registrationConsentWriter = { commit: vi.fn(async () => undefined) }
   const authHandler = vi.fn(async () => Response.json({ user: { id: 'identity-user-123' } }))
   return {
     registrationRollbackStore,
-    neonRuntime: { pool: {}, registrationRollbackStore },
+    registrationOperationStore,
+    registrationConsentWriter,
+    neonRuntime: { pool: {}, registrationRollbackStore, registrationOperationStore, registrationConsentWriter },
     authHandler,
   }
 })
@@ -36,6 +59,8 @@ import worker from '../index.js'
 
 const env = {
   W02_DATABASE_DRIVER: 'neon',
+  CLOUDFLARE_ENV: 'development',
+  REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
   HYPERDRIVE: {
     connectionString: 'postgresql://test:test@localhost:5432/luckread',
   },
@@ -166,6 +191,59 @@ describe('W02 single registration prepare service boundary', () => {
     expect(response.status).toBe(403)
     expect(authHandler).not.toHaveBeenCalled()
     expect(registrationRollbackStore.findIdentityByEmail).not.toHaveBeenCalled()
+  })
+
+
+  it('routes the complete registration operation through the W02 coordinator and consent writer', async () => {
+    authHandler.mockClear()
+    registrationOperationStore.reserve.mockClear()
+    registrationConsentWriter.commit.mockClear()
+    const response = await worker.fetch(new Request(
+      'https://luckread-w02.internal/internal/auth/registration/execute',
+      {
+        method: 'POST',
+        headers: { ...headers, 'Idempotency-Key': 'integration-key-1' },
+        body: JSON.stringify({
+          identityType: 'email',
+          identity: 'person@example.test',
+          credential: 'correct-horse-battery-staple',
+          username: 'person123',
+          consent: { purpose: 'ACCOUNT_REGISTRATION', policyVersion: 'DEV-2026-09-28.1' },
+        }),
+      },
+    ), env)
+    expect(response.status).toBe(201)
+    await expect(response.json()).resolves.toEqual({
+      userId: 'identity-user-123',
+      accountState: 'PENDING_VERIFICATION',
+    })
+    expect(registrationOperationStore.reserve).toHaveBeenCalledOnce()
+    expect(registrationConsentWriter.commit).toHaveBeenCalledOnce()
+    expect(registrationOperationStore.recordIdentityCreated).toHaveBeenCalledOnce()
+    expect(registrationOperationStore.complete).toHaveBeenCalledOnce()
+    expect(authHandler).toHaveBeenCalledOnce()
+  })
+
+  it('rejects public callers at the W02 registration operation route', async () => {
+    authHandler.mockClear()
+    registrationOperationStore.reserve.mockClear()
+    const response = await worker.fetch(new Request(
+      'https://luckread-w02.internal/internal/auth/registration/execute',
+      {
+        method: 'POST',
+        headers: { ...headers, 'X-LuckRead-Caller': 'browser', 'Idempotency-Key': 'integration-key-2' },
+        body: JSON.stringify({
+          identityType: 'email',
+          identity: 'person@example.test',
+          credential: 'correct-horse-battery-staple',
+          username: 'person123',
+          consent: { purpose: 'ACCOUNT_REGISTRATION', policyVersion: 'DEV-2026-09-28.1' },
+        }),
+      },
+    ), env)
+    expect(response.status).toBe(403)
+    expect(registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(authHandler).not.toHaveBeenCalled()
   })
 
 })

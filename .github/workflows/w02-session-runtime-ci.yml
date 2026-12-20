@@ -1,6 +1,18 @@
 name: W02 Better Auth Boundary CI
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'workers/W02-identity/src/auth/**'
+      - 'workers/W02-identity/src/authz/**'
+      - 'workers/W02-identity/src/account/**'
+      - 'workers/W02-identity/src/index.ts'
+      - 'workers/W02-identity/src/neon/**'
+      - 'workers/W02-identity/package.json'
+      - 'workers/W02-identity/package-lock.json'
+      - 'workers/W02-identity/wrangler.jsonc'
+      - 'workers/W02-identity/wrangler.neon.jsonc'
   push:
     branches: [main]
     paths:
