@@ -163,5 +163,8 @@ test('native Turnstile challenge is bound to registration and fails closed witho
   expect(challenge).toContain('window.ReactNativeWebView.postMessage');
   expect(challenge).toContain('https://challenges.cloudflare.com');
   expect(challenge).toContain('token.length <= 2048');
+  expect(challenge).toContain('new URL(event.nativeEvent.url).origin');
+  expect(challenge).toContain('TRUSTED_ORIGINS.has(sourceOrigin)');
+  expect(challenge).toContain('!message || typeof message !== \'object\' || Array.isArray(message)');
   expect(webFallback).toContain('fail closed');
 });
