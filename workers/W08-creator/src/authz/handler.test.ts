@@ -204,6 +204,88 @@ describe('W08 internal CASL permission endpoint on Neon', () => {
     expect(await response.json()).toMatchObject({ decision: 'DENY' })
   })
 
+
+  it('scopes DeveloperApp creation and updates to active Group Workspace owners and admins', async () => {
+    const users = new Map<string, UserFixture>([['app-owner', {
+      accountState: 'ACTIVE',
+      roles: [{ roleId: 'verified_user', scopeType: 'global', scopeId: null }],
+      memberships: [{
+        organizationId: 'workspace-app-1',
+        organizationType: 'GROUP_WORKSPACE',
+        subjectId: 'app-owner',
+        role: 'owner',
+        status: 'ACTIVE',
+      }],
+    }]])
+    const state = setup({ userId: 'app-owner', accountState: 'ACTIVE', layer: 'L2' }, users)
+    const allowed = await handlePermissionCheck(post({
+      action: 'developer_app.create',
+      resourceType: 'DeveloperApp',
+      resourceAttributes: { organizationId: 'workspace-app-1' },
+    }), state.env, state.dependencies)
+    const crossOrganization = await handlePermissionCheck(post({
+      action: 'developer_app.create',
+      resourceType: 'DeveloperApp',
+      resourceAttributes: { organizationId: 'workspace-app-2' },
+    }), state.env, state.dependencies)
+    expect(await allowed.json()).toMatchObject({ decision: 'ALLOW', action: 'developer_app.create' })
+    expect(await crossOrganization.json()).toMatchObject({ decision: 'DENY' })
+  })
+
+  it('allows active workspace members to read DeveloperApps but denies create and update', async () => {
+    const users = new Map<string, UserFixture>([['app-member', {
+      accountState: 'ACTIVE',
+      roles: [{ roleId: 'verified_user', scopeType: 'global', scopeId: null }],
+      memberships: [{
+        organizationId: 'workspace-app-1',
+        organizationType: 'GROUP_WORKSPACE',
+        subjectId: 'app-member',
+        role: 'member',
+        status: 'ACTIVE',
+      }],
+    }]])
+    const state = setup({ userId: 'app-member', accountState: 'ACTIVE', layer: 'L2' }, users)
+    const read = await handlePermissionCheck(post({
+      action: 'developer_app.read',
+      resourceType: 'DeveloperApp',
+      resourceAttributes: { organizationId: 'workspace-app-1' },
+    }), state.env, state.dependencies)
+    const create = await handlePermissionCheck(post({
+      action: 'developer_app.create',
+      resourceType: 'DeveloperApp',
+      resourceAttributes: { organizationId: 'workspace-app-1' },
+    }), state.env, state.dependencies)
+    const update = await handlePermissionCheck(post({
+      action: 'developer_app.update',
+      resourceType: 'DeveloperApp',
+      resourceAttributes: { organizationId: 'workspace-app-1' },
+    }), state.env, state.dependencies)
+    expect(await read.json()).toMatchObject({ decision: 'ALLOW' })
+    expect(await create.json()).toMatchObject({ decision: 'DENY' })
+    expect(await update.json()).toMatchObject({ decision: 'DENY' })
+  })
+
+  it('denies DeveloperApp mutations for restricted accounts even with an active owner membership', async () => {
+    const users = new Map<string, UserFixture>([['restricted-app-owner', {
+      accountState: 'RESTRICTED',
+      roles: [{ roleId: 'verified_user', scopeType: 'global', scopeId: null }],
+      memberships: [{
+        organizationId: 'workspace-app-1',
+        organizationType: 'GROUP_WORKSPACE',
+        subjectId: 'restricted-app-owner',
+        role: 'owner',
+        status: 'ACTIVE',
+      }],
+    }]])
+    const state = setup({ userId: 'restricted-app-owner', accountState: 'RESTRICTED', layer: 'L2' }, users)
+    const response = await handlePermissionCheck(post({
+      action: 'developer_app.create',
+      resourceType: 'DeveloperApp',
+      resourceAttributes: { organizationId: 'workspace-app-1' },
+    }), state.env, state.dependencies)
+    expect(await response.json()).toMatchObject({ decision: 'DENY' })
+  })
+
   it('limits no-session requests to anonymous public-read policy without querying PostgreSQL', async () => {
     const state = setup(null)
     const response = await handlePermissionCheck(post({
