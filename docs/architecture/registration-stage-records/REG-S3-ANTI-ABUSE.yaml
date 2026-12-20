@@ -669,3 +669,28 @@ continuation_2026_12_21_final_reconciliation:
     - "No production secret, binding, budget, database, migration, DNS, WAF, deployment or registration traffic was changed."
     - "No stage acceptance is promoted to VERIFIED based on merged code or disposable rehearsal alone."
   disposition: "REG-S3 remains BLOCKED. Reopen as IN_PROGRESS only after the approved policy/configuration and reviewer dependencies are supplied; then implement and verify the remaining per-account spray control and run exact-head staging/security evidence."
+
+
+continuation_2026_12_21_v1_scope_correction:
+  status: BLOCKED
+  governing_contract: "§16.19.5"
+  correction:
+    - "Advanced device intelligence, invasive fingerprinting, OpenFingerprint and FCaptcha are explicitly later-phase / NOT V1 runtime prerequisites. They are not REG-S3 V1 exit blockers."
+    - "V1 still requires privacy-safe network and canonical-identifier signals, durable W02 abuse decisions, existing edge limits, server-verified Turnstile where configured, and tested false-positive recovery."
+    - "The durable per-account password-spraying control remains NOT_VERIFIED. It must use an approved bounded challenge/throttle policy and must not create attacker-triggered permanent account lockout."
+  accepted_existing_evidence:
+    - "PR #2671 merged as bec566f9266a3ecc5e0be2fddcc41efd1252d046: signed Resend suppression webhook route, W02 signature verification and privacy-minimized event handling are implemented; provider subscription and RESEND_WEBHOOK_SECRET provisioning remain unverified."
+    - "PR #2663 merged as 5e311e5074581a1bb7bb102ab72fc3aa0d4bcab1: disposable PostgreSQL 18 resend-budget concurrency and retention rehearsal passed."
+    - "PR #2667 merged as 9741991097ddcedb954fb602b92c63d03e734e98: W02 resend budget gates Better Auth email delivery."
+    - "PR #2677 merged as a9bd1d3dc045536d9c68997f1c829af65e6bac1: REG-S4 Turnstile UI evidence reconciled."
+    - "PR #2680 merged as 6488746095bc29aa674c54ed3331c0965294ae81: REG-S3 evidence and remaining blockers reconciled."
+  remaining_v1_blockers:
+    - "Approved environment-specific global registration budget policy version and minute/hour/day caps."
+    - "Approved staging Turnstile site key and W02 secret, with web/iOS/Android completion, expiry, replay, wrong-action/hostname and outage E2E."
+    - "Resend provider webhook subscription and RESEND_WEBHOOK_SECRET provisioned in the target environment."
+    - "Durable per-account password-spraying protection with approved challenge escalation/cooldown policy and adversarial tests."
+    - "Named false-positive support/escalation owner, accessible recovery runbook and an exercised recovery drill."
+    - "Independent security review and exact-source D1-01 remote schema runner review."
+  safety:
+    - "No production secrets, environment bindings, budgets, webhook subscriptions, database schema, deployments or registration traffic were changed."
+  disposition: "REG-S3 remains BLOCKED. No advanced device fingerprinting work is required to close V1; close only after the listed V1 controls and independent evidence are verified."
