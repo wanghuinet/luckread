@@ -101,6 +101,7 @@ const expected = {
   w01PayloadModules: contract.owners[0].migrationModules,
   w02BuiltIn: contract.owners[1].builtInSchemaMigrations,
   w02Custom: contract.owners[1].customSqlMigrations,
+  w02Neon: contract.owners[1].neonPostgresMigrations ?? [],
   w07: contract.owners[2].sqlMigrations,
   w08: contract.owners[3].sqlMigrations,
 }
@@ -139,6 +140,19 @@ const betterAuthTableNames = sourceRows
 compareSets('W02 Better Auth core/plugin table definitions', betterAuthTableNames, contract.owners[1].expectedBetterAuthTables)
 
 for (const file of expected.w02Custom) scanSql(`${w02Directory}/${file}`, 'W02')
+
+const w02NeonDirectory = 'workers/W02-identity/src/neon-postgres-migrations'
+const w02NeonActual = listFiles(w02NeonDirectory, '.sql')
+compareSets('W02 Neon PostgreSQL migrations', w02NeonActual, expected.w02Neon)
+for (const file of expected.w02Neon) {
+  const relativePath = `${w02NeonDirectory}/${file}`
+  const content = read(relativePath)
+  addSource('W02', 'neon-postgres-migration', relativePath, content, {
+    executionPolicy: file === '0011_l8_genesis_bootstrap_audit.sql'
+      ? 'Deferred artifact: do not admit to the shared migration manifest until its separate approval and readiness gate are satisfied.'
+      : 'PostgreSQL migration artifact; executable only when separately admitted by the D1-01 shared migration manifest and runner gates.',
+  })
+}
 
 for (const [owner, dir, expectedFiles] of [
   ['W07', 'workers/W07-subscription-commerce/migrations', expected.w07],
@@ -379,6 +393,7 @@ const report = {
   sourceCounts: {
     w01PayloadMigrationModules: payloadModules.length,
     w02SqlMigrationReferences: expected.w02BuiltIn.length + expected.w02Custom.length,
+    w02NeonPostgresMigrations: expected.w02Neon.length,
     w02CustomSqlMigrationsToPort: expected.w02Custom.length,
     w07D101SqlMigrations: expected.w07.length,
     w08SqlMigrations: expected.w08.length,
