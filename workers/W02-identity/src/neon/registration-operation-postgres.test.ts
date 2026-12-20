@@ -210,17 +210,38 @@ describe('W02 registration operation store', () => {
     expect(client.query.mock.calls[3][0]).toContain('attempt_count < $2')
   })
 
-  it('fails only an unmaterialized operation under its current unexpired lease', async () => {
+  it('releases the lease immediately only after a durable DENY or INDETERMINATE decision', async () => {
     const query = vi.fn().mockResolvedValue({ rowCount: 1, rows: [] })
     const store = createPostgresRegistrationOperationStore({ query } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
     await store.fail({
       operationId: 'op-1', generation: 2,
       leaseToken: '00000000-0000-4000-8000-000000000011',
-      failureCode: 'EMAIL_POLICY_REJECTED',
+      failureCode: 'TURNSTILE_CHALLENGE_REJECTED',
     })
-    expect(query.mock.calls[0][0]).toContain("state = 'FAILED'")
-    expect(query.mock.calls[0][0]).toContain("state = 'IN_PROGRESS' AND identity_id IS NULL")
-    expect(query.mock.calls[0][0]).toContain('lease_expires_at > clock_timestamp()')
+    const sql = query.mock.calls[0][0]
+    expect(sql).toContain("state = 'FAILED'")
+    expect(sql).toContain("state = 'IN_PROGRESS' AND operation.identity_id IS NULL")
+    expect(sql).toContain('operation.lease_expires_at > clock_timestamp()')
+    expect(sql).toContain('lease_expires_at = CASE WHEN EXISTS')
+    expect(sql).toContain('FROM auth_registration_risk_decisions risk')
+    expect(sql).toContain('risk.operation_id = operation.operation_id')
+    expect(sql).toContain('risk.lease_generation = operation.lease_generation')
+    expect(sql).toContain("risk.outcome IN ('DENY', 'INDETERMINATE')")
+    expect(sql).toContain('ELSE operation.lease_expires_at END')
+  })
+
+  it('keeps the original lease expiry after ALLOW or when no durable risk decision exists', async () => {
+    const query = vi.fn().mockResolvedValue({ rowCount: 1, rows: [] })
+    const store = createPostgresRegistrationOperationStore({ query } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+    await store.fail({
+      operationId: 'op-1', generation: 2,
+      leaseToken: '00000000-0000-4000-8000-000000000011',
+      failureCode: 'IDENTITY_PREPARATION_FAILED',
+    })
+    const sql = query.mock.calls[0][0]
+    expect(sql).toContain("risk.outcome IN ('DENY', 'INDETERMINATE')")
+    expect(sql).toContain('ELSE operation.lease_expires_at END')
+    expect(sql).not.toContain('lease_expires_at = clock_timestamp() WHERE')
   })
 
 
