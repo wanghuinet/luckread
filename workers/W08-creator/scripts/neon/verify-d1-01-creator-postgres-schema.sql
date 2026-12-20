@@ -32,6 +32,7 @@ DECLARE
     'auth_registration_envelopes',
     'auth_registration_operations',
     'auth_registration_projection_outbox',
+    'auth_registration_risk_decisions',
     'consents',
     'user',
     'session',
