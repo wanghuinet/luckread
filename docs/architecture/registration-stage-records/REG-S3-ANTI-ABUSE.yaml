@@ -412,3 +412,34 @@ continuation_2026_12_20_email_budget_pg18_rehearsal:
   next_stage: "REG-S3-ANTI-ABUSE"
   verified_by: "UNRESOLVED"
   verified_at: "UNRESOLVED"
+
+continuation_2026_12_20_email_budget_better_auth_ingress_gate:
+  pr: "https://github.com/wanghuinet/luckread/pull/2667"
+  status: FIXED
+  tested_head_sha: "fcc079606beff78e0179a4c9c8503948c7ae1eb8"
+  merge_commit_sha: "9741991097ddcedb954fb602b92c63d03e734e98"
+  ci:
+    result: PASS
+    evidence: "Exact tested PR head fcc079606beff78e0179a4c9c8503948c7ae1eb8: 14 check runs, all 14 success, zero failures, zero pending. W02 package-validation, Better Auth principal tests, account-state boundary tests, ordered W01/W02/W07/W08 PostgreSQL 18 schema rehearsal, admission, worker-boundary and security-hardening checks all passed."
+  changes:
+    - path: "workers/W02-identity/src/auth/email-verification-send-budget-gate.ts"
+      purpose: "Gate POST /api/auth/send-verification-email before Better Auth forwarding; deny over-budget requests with a generic non-enumerating response and fail closed on enforcement errors."
+    - path: "workers/W02-identity/src/index.ts"
+      purpose: "Route the exact verification-email endpoint through the budget gate while preserving existing Better Auth forwarding and diagnostics for all other auth endpoints."
+    - path: "workers/W02-identity/src/auth/email-verification-send-budget.test.ts"
+      purpose: "Prove budget enforcement precedes Better Auth delivery, denied/error requests are never forwarded, unrelated auth endpoints are unaffected, and non-POST requests do not consume resend budget."
+  acceptance:
+    - requirement: "Verification-email resend budget is enforced before the Better Auth delivery path."
+      result: PASS
+      evidence: "Exact-head W02 package-validation and email budget gate tests passed on fcc079606beff78e0179a4c9c8503948c7ae1eb8."
+    - requirement: "Denied and enforcement-error resend requests never reach Better Auth."
+      result: PASS
+      evidence: "Gate tests prove generic 202 denial and generic 503 fail-closed behavior without invoking the forwarding callback."
+    - requirement: "Non-resend auth requests and non-POST methods do not consume resend budget."
+      result: PASS
+      evidence: "Exact-head boundary tests cover unrelated auth routes and non-POST requests."
+  limitations:
+    - "This verifies the W02 code boundary and CI behavior; it does not prove live email-provider delivery or production runtime configuration."
+  stage_disposition: "REG-S3 remains BLOCKED pending approved environment-specific global registration budget caps, real staging/native/web Turnstile completion-expiry-replay E2E, assigned false-positive support/escalation and exercised recovery runbook, and independent operational/security review."
+  next_stage: "REG-S3-ANTI-ABUSE"
+
