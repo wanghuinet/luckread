@@ -58,7 +58,19 @@ export async function executeRegistrationOperation(
   if (reservation.kind !== 'ACQUIRED') return reservation
 
   let identityCreated = reservation.state === 'IDENTITY_CREATED'
+  const renewLease = async () => {
+    const renewed = await input.store.renewLease({
+      operationId: reservation.operationId,
+      generation: reservation.generation,
+      leaseToken: reservation.leaseToken,
+      leaseSeconds: 90,
+    })
+    if (!renewed) throw new RegistrationOperationStoreError('FENCED', 'registration lease was fenced')
+  }
   try {
+    // Better Auth identity materialization can approach its transport timeout.
+    // Extend the initial reservation before starting that external operation.
+    await renewLease()
     const identity = await input.prepareIdentity({
       existingIdentityId: reservation.identityId,
     })
@@ -73,8 +85,10 @@ export async function executeRegistrationOperation(
     }
 
     identityCreated = true
+    await renewLease()
     await input.commitConsent({ userId: identity.userId })
 
+    await renewLease()
     const projection = await input.store.recordIdentityCreated({
       operationId: reservation.operationId,
       generation: reservation.generation,
@@ -84,6 +98,7 @@ export async function executeRegistrationOperation(
       projectionPayload: identity.projectionPayload,
     })
     const body = { userId: identity.userId, accountState: 'PENDING_VERIFICATION' as const }
+    await renewLease()
     await input.store.complete({
       operationId: reservation.operationId,
       generation: reservation.generation,
