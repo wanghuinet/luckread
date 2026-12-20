@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-01-migration-manifest.v1.json",
   "title": "LuckRead D1-01 Neon PostgreSQL Schema Migration Manifest",
   "version": "1.0.0",
-  "status": "MANIFEST_INCREMENTAL_CHANGE_PENDING_REVIEW",
+  "status": "MANIFEST_LOCAL_POSTGRES18_REHEARSAL_PASSED_ADMISSION_BLOCKED",
   "domainId": "D1-01",
   "databaseName": "luckread",
   "postgresMajor": 18,
@@ -984,5 +984,9 @@
       "order": 600,
       "migrationId": "D1-01-W08-CREATOR-AUTHORIZATION-0001"
     }
-  ]
+  ],
+  "verification": {
+    "localPostgres18RunId": 50641348884,
+    "productionDdlExecuted": false
+  }
 }
