@@ -1,0 +1,67 @@
+stage_id: REG-S4-W01-INGRESS
+contract_version: "2.0.0"
+contract_section: "16.20"
+governing_sections: ["3.2", "7", "13", "15.4", "16.19", "16.20"]
+status: IN_PROGRESS
+branch: "feat/reg-s4-w01-registration-ingress"
+base_sha: "f1e8bc6737b57b88e0f2d4c6a50a453acc63020a"
+head_sha: "805765cb1f3d718fca18eeba1b35c3ca02712924"
+owner: "ChatGPT implementation agent"
+preconditions:
+  - "PR #2649 is merged; W02 /internal/auth/registration/execute is the terminal registration command."
+  - "W02 validates DTO, consent, idempotency, Turnstile, budgets and Better Auth identity creation."
+  - "W01 retains the existing W02_AUTH Service Binding and AUTH_REGISTER_LIMITER binding."
+changes:
+  - path: "workers/W01-payload/src/app/auth/register/route.ts"
+    purpose: "Replace W01-owned registration orchestration and persistence with a bounded public ingress adapter to W02; forward only trusted client IP, challenge token, origin metadata and idempotency key; preserve safe response semantics."
+  - path: "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts"
+    purpose: "Replace legacy W01 authority assertions with executable source-boundary assertions for the W01-to-W02 registration ingress."
+reuse:
+  - project: "Existing LuckRead W02_AUTH Service Binding"
+    version_or_commit: "Existing W01 Wrangler binding; no binding change"
+    license: "N/A — first-party existing component"
+    disposition: "ADOPT"
+  - project: "Existing LuckRead AUTH_REGISTER_LIMITER"
+    version_or_commit: "Existing W01 Wrangler binding; no rate-limit configuration change"
+    license: "N/A — first-party existing component"
+    disposition: "ADAPT"
+  - project: "Existing W02 registration operation route"
+    version_or_commit: "Merged PR #2649; /internal/auth/registration/execute"
+    license: "N/A — first-party existing component"
+    disposition: "ADOPT"
+tests:
+  - command: "W01 auth-registration-idempotency.int.spec.ts"
+    result: "NOT_RUN"
+    evidence: "New static boundary suite committed; exact-head CI pending."
+  - command: "W01 package typecheck, integration suite and Worker dry-run"
+    result: "NOT_RUN"
+    evidence: "Exact-head GitHub Actions pending."
+acceptance:
+  - requirement: "W01 has no identity creation, consent authority, registration-envelope persistence or Payload user writes in the public registration route."
+    result: "PASS"
+    evidence: "Route replaced by a W02 Service Binding proxy; new static boundary assertions committed."
+  - requirement: "W01 forwards Idempotency-Key, Cloudflare cf-connecting-ip and x-captcha-response to W02 over the existing service binding."
+    result: "PASS"
+    evidence: "Explicit allowlist in workers/W01-payload/src/app/auth/register/route.ts."
+  - requirement: "W01 enforces an 8 KiB streaming body cap and forwards no browser Cookie, Authorization or arbitrary client headers."
+    result: "PASS"
+    evidence: "Bounded body reader and explicit header allowlist in the W01 route."
+  - requirement: "Supported registration UI obtains an accessible Turnstile token and supplies it to the W01 ingress."
+    result: "NOT_VERIFIED"
+    evidence: "Current RegisterForm has no Turnstile widget or x-captcha-response header. No approved NEXT_PUBLIC_TURNSTILE_SITE_KEY was found in repository source/configuration; do not invent or provision one."
+  - requirement: "W01-to-W02 transport and exact-head test/build evidence pass."
+    result: "NOT_VERIFIED"
+    evidence: "Awaiting CI on the PR head."
+security_review:
+  findings:
+    - "W02 remains fail-closed when x-captcha-response or required production Turnstile secret/global quota caps are unavailable."
+    - "W01 only forwards a Cloudflare-provided cf-connecting-ip header; W02 validates and canonicalizes the address before use."
+    - "No cookies, authorization headers, password-derived fingerprints or arbitrary client headers are forwarded."
+blockers:
+  - "No repository-managed public Turnstile site key is available; registration UI challenge integration must be completed with an approved environment site key before this stage can be VERIFIED."
+  - "Production W02 Turnstile secret and global quota policy caps remain separately unapproved/unprovisioned; no production configuration is changed here."
+rollback:
+  procedure: "Revert the W01 route and test changes on this feature branch. No production route or traffic was changed; do not modify production bindings or deploy."
+next_stage: "REG-S5-OUTBOX"
+verified_by: "UNRESOLVED"
+verified_at: "UNRESOLVED"

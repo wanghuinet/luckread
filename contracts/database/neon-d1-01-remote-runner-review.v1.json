@@ -163,7 +163,7 @@
       },
       {
         "path": "workers/W01-payload/src/app/auth/register/route.ts",
-        "gitBlobSha1": "85e9bd8bf3e17474a9d0871664509045edbe70d9"
+        "gitBlobSha1": "fdd925b2ec1a99757c519b782f7eba256ff00975"
       },
       {
         "path": "workers/W01-payload/src/auth/registration-fingerprint-env.d.ts",
@@ -215,7 +215,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "1a08231eda9f4700da2927422cb04aed0409b159"
+        "gitBlobSha1": "7cf6d01e8995575cf9f89d0b878fa1644d7c80ec"
       },
       {
         "path": "workers/W01-payload/tests/int/native-author-enrichment.int.spec.ts",
@@ -409,7 +409,9 @@
       "The dedicated REGISTRATION_FINGERPRINT_KEY_K1 secret has not been configured and no Worker has been deployed; production rollout remains blocked until an operator provisions a unique secret per environment.",
       "The W02 registration operation store is a persistence foundation only: the public Better Auth registration handler does not yet invoke the operation state machine, and no authenticated W01 outbox consumer or end-to-end crash-recovery proof is included.",
       "PR #2649 source-pin refresh was performed by GPT-6 under repository-owner authorization; it is not an independent third-party review. Remote Neon DDL remains unexecuted and separately protected.",
-      "The D1-01 migration-ledger workflow pin was reconciled to the exact current source blob after correcting the 37-entry manifest assertion; this is source-pin reconciliation only, not a remote DDL authorization or independent formal GitHub review."
+      "The D1-01 migration-ledger workflow pin was reconciled to the exact current source blob after correcting the 37-entry manifest assertion; this is source-pin reconciliation only, not a remote DDL authorization or independent formal GitHub review.",
+      "REG-S4 W01 ingress route and its boundary test source pins were reconciled to the exact current PR blobs after owner-authorized implementation. This is source-pin reconciliation only, not independent security review, runtime proof, production ingress approval or authorization to execute remote DDL.",
+      "REG-S4 W01 ingress route and its boundary test source pins were reconciled to exact current PR blobs after owner-authorized implementation. Source-pin reconciliation is not independent security review, runtime proof, production ingress approval or remote DDL authorization."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
