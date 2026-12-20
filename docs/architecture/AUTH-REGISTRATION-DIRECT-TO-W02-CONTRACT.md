@@ -268,3 +268,85 @@ The W02 route and operation-policy entries describe the target owner only. They 
 7. **Evidence:** concurrency, partial-failure, mail retry, outbox replay, W01 outage, anti-abuse, security and legacy-path tests pass on the exact implementation SHA. Green contract CI alone does not satisfy runtime admission.
 
 Until all seven conditions are met, the operation remains non-deployable and clients must remain on the separately governed existing route. This is a fail-closed restriction, not a temporary bypass permission.
+
+
+## 14. Mandatory mature-project reuse bill of materials
+
+This section is part of the implementation contract, not optional research guidance. Every engineer and every implementation agent working on AUTH-REGISTRATION-DIRECT-W02 MUST use this section as the source of truth. A task is not complete merely because a capability was independently reimplemented or described in documentation.
+
+### 14.1 Required reuse decisions
+
+| Capability | Required upstream project / source | Pin / license | Contractual use and boundary |
+|---|---|---|---|
+| Identity provider and account lifecycle | Better Auth, through the existing LuckRead W02 provider adapter | Use the exact version already pinned by the current repository lockfile; the inspected baseline had been upgraded to 1.7.30. Re-check the lockfile before implementation; do not copy/fork core. | KEEP and reuse. W02 remains the only identity/credential authority. Do not create a parallel sign-up implementation. |
+| Browser/device fingerprint risk evidence | [Mokto/openfingerprint](https://github.com/Mokto/openfingerprint) | Reviewed candidate commit: `035a4b59321cd93f2e126d46d0ae68ba3d2b3de7`; MIT. Revalidate upstream commit, package contents and license before vendoring. | REQUIRED candidate for reuse/adaptation of browser-side signal collection and its tests. Reuse only Workers-compatible client-side pieces; do not deploy its Rust API, Redis, or any additional service. Fingerprint is a probabilistic, low-confidence signal, never sole proof of identity or an automatic permanent block. |
+| Proof-of-work / challenge protocol | [WebDecoy/FCaptcha](https://github.com/WebDecoy/FCaptcha) | Reviewed candidate commit: `9b1a93db5ccf9aeb0f1beb277a53339675ce18bd`; MIT. Revalidate upstream commit, package contents and license before vendoring. | REQUIRED candidate for reuse/adaptation of challenge protocol and tests: short-lived nonce, one-time token, action/hostname binding, expiry and replay rejection. Adapt to existing W02 runtime; do not deploy an independent FCaptcha service. |
+| Managed bot challenge | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) | Cloudflare service; not an OSS dependency. | USE ONLY if the required site/secret configuration is already present and approved. W02 must perform server-side Siteverify and bind the result to the intended registration action/hostname. Never assume configuration exists; never change production secrets/configuration under this contract. |
+| Edge rate limiting | Cloudflare Workers Rate Limiting API / existing repository bindings | Cloudflare platform API; reuse existing bindings only. | KEEP/CONSOLIDATE existing rate-limit capability. Add registration-specific scopes and budgets only within existing approved bindings and topology. Do not describe the API as a strict globally consistent quota; do not add a Worker, database, Queue, or Service Binding. |
+| Risk-event / rule / case-management design reference | [tirrenotechnologies/tirreno](https://github.com/tirrenotechnologies/tirreno) | Reviewed reference commit: `3fe61404cf14a8c025f3a2aa49e01415801c9b49`; AGPL-3.0. | PATTERN-ONLY. Study event taxonomy, rule evaluation and analyst case workflow. Do not copy, vendor, link, or derive LuckRead code from AGPL source without a separate legal approval. Do not deploy its service stack. |
+
+### 14.2 Explicitly rejected or unverified candidates
+
+- `trytrench/trench`, reviewed commit `b6050f6e83de586b3c79a728ff6b320935cab378`, AGPL-3.0 and previously assessed as under-development/stale: REJECT; do not add as a dependency.
+- ThreatLib: previously referenced repository URL returned 404: REJECT/REMOVE; do not treat it as an available dependency.
+- Synapse Shield, FPScanner and Guardpost: NOT VERIFIED. They are not approved implementation dependencies. Reconsider only with a live repository, reproducible build, license review, maintenance/security evidence and a demonstrated Workers-compatible module.
+- No other candidate may silently replace a required item. Any substitution requires a reviewed contract change recording why the listed project cannot meet the requirement, its license, pinned commit, security review and migration impact.
+
+### 14.3 Mandatory integration procedure
+
+For every required project, implementation must record all of the following in the PR description or a linked, versioned evidence file:
+
+1. Exact upstream URL, commit/tag, license and date checked.
+2. Exact files/packages/functions reused, copied, adapted or deliberately excluded.
+3. LuckRead destination paths and the W02 runtime call sites.
+4. Workers compatibility evidence; no hidden dependency on Node-only APIs, Rust services, Redis, external databases or unapproved infrastructure.
+5. Security adaptations, data minimization, privacy/retention behavior and failure mode.
+6. Tests proving the integrated behavior, including adversarial and replay cases where applicable.
+7. Dependency/license inventory and attribution notices for any copied or vendored code.
+
+A project marked REQUIRED candidate is not VERIFIED until actual code is integrated and tests execute against that code. A README, architecture note, mock, wrapper that does not invoke the reused implementation, or a list of dependencies does not count as reuse completion. If a project is unsuitable after hands-on compatibility review, record concrete evidence and propose the smallest safe alternative; do not silently omit it.
+
+### 14.4 End-to-end anti-automation behavior
+
+The integrated system must combine independent signals rather than trusting a single fingerprint or challenge:
+
+- existing edge rate limits and bounded global/request/email budgets;
+- privacy-safe IP/network and canonical-identifier signals;
+- optional device/browser fingerprint evidence with explicit confidence and retention limits;
+- server-verified, action-bound challenge results when configured;
+- durable W02 risk decision and idempotency state;
+- safe telemetry and auditable allow/throttle/challenge/deny outcomes.
+
+Risk decisions must fail closed for missing or invalid mandatory security controls, but must not permanently deny a legitimate user solely because a probabilistic fingerprint is absent, shared, spoofed or changed. Do not expose internal risk thresholds or raw fingerprint material to clients or logs.
+
+### 14.5 Contract continuity and anti-regression rule — mandatory for every round
+
+To prevent implementation from losing earlier requirements or repeating work in a loop, every implementation PR/update MUST carry a compact contract traceability table with these columns:
+
+`Contract requirement | Reused project/module | LuckRead implementation path | Test/evidence | Status | Remaining blocker`
+
+Rules:
+
+- The full requirements in Sections 1–14 remain in force for every round; a later task never supersedes earlier requirements unless a reviewed contract revision explicitly says so.
+- Before editing, the implementer must read this complete contract and the current `main` baseline, then inspect the active PR branch and existing implementation to avoid duplicate work.
+- Every requirement is tracked as `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED` or `NOT VERIFIED`. A status must cite exact code paths, test names and the tested commit SHA; no status may be inferred from prose or a green unrelated CI check.
+- Every continuation must resume from the outstanding rows in this traceability table, preserve completed rows, and implement the largest coherent remaining vertical slice. Do not restart planning, reopen VERIFIED work without contradictory evidence, or create repetitive documentation-only rounds.
+- Before marking a project or capability complete, prove its actual runtime integration and tests. Before retiring W01 registration code, all earlier requirements, parity checks, migration/reader compatibility, outbox delivery and fault-recovery requirements must be VERIFIED.
+- The PR summary must state: current `main` SHA, PR head SHA, requirements completed in this round, requirements still open, reused upstream commits, executed test commands/results, and any environment-only evidence not available.
+- A failed check must be fixed on the same coherent implementation branch where possible; do not create a new fragment PR solely to restate or relabel the same unfinished work.
+- No production deployment, production DDL/DML, secret/configuration mutation, DNS/WAF change or client cutover is authorized by this continuity rule. Those remain subject to separate explicit approval.
+
+### 14.6 Completion gate for project reuse
+
+AUTH-REGISTRATION-DIRECT-W02 cannot be marked implementation-complete until:
+
+- Better Auth remains the sole identity provider and its current pinned adapter path is tested;
+- OpenFingerprint-compatible signal collection is integrated or a concrete incompatibility and approved alternative are evidenced;
+- FCaptcha challenge protocol is integrated or a concrete incompatibility and approved alternative are evidenced;
+- Turnstile is either verified and integrated using already-approved configuration, or explicitly marked `NOT CONFIGURED / NOT ENABLED` without blocking unrelated local tests;
+- existing Workers Rate Limiting bindings enforce registration-specific limits and budgets, with exact runtime evidence;
+- Tirreno remains pattern-only unless separate AGPL approval is granted;
+- all code-reuse, security, license and traceability evidence is attached to the same implementation PR;
+- all earlier Sections 1–13 completion and fail-closed runtime admission conditions remain satisfied.
+
+This section does not assert that any candidate has already been integrated, does not grant production configuration permission, and does not weaken the existing deployment/cutover gates.
