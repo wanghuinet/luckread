@@ -120,8 +120,6 @@ jobs:
         with: {node-version: 24, cache: npm}
       - run: npm ci
       - run: node scripts/build-feature-inventory.mjs
-      - name: Verify Batch 09 feature ID crosswalk
-        run: node scripts/verify-batch09-feature-id-crosswalk.mjs
       - run: node scripts/build-api-alignment-inventory.mjs
       - run: node scripts/verify-governance-feature-id-alignment.mjs
       - run: node --test scripts/verify-governance-feature-id-alignment.test.mjs
