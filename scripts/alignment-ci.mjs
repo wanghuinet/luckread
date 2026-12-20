@@ -8,6 +8,7 @@ const run = (script, nodeArgs = []) => {
 };
 const required = [
   ['feature', 'scripts/build-feature-inventory.mjs'],
+  ['batch09-crosswalk', 'scripts/verify-batch09-feature-id-crosswalk.mjs'],
   ['api', 'scripts/build-api-alignment-inventory.mjs'],
   ['payload', 'scripts/build-payload-alignment-inventory.mjs'],
   ['code', 'scripts/build-code-evidence-inventory.mjs'],
@@ -43,6 +44,7 @@ for (const p of authoritativeInputs) {
 // Regenerate all derived inventories before reconciliation so stale committed
 // outputs cannot be accepted by the admission gate.
 for (const [, script] of required.slice(0, 4)) run(script);
+run('scripts/verify-batch09-feature-id-crosswalk.mjs');
 run('scripts/verify-governance-feature-id-alignment.mjs');
 run('scripts/verify-governance-feature-id-alignment.test.mjs', ['--test']);
 run('scripts/code-evidence-classification.test.mjs', ['--test']);
