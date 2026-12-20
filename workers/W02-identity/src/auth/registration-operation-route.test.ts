@@ -158,6 +158,7 @@ describe('W02 registration operation command route', () => {
     }))
     const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
     expect(response.status).toBe(429)
+    expect(response.headers.get('retry-after')).toBe('90')
     expect(f.globalBudgetQuery.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK')
     expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
     expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'DENY', reasonCodes: ['GLOBAL_REGISTRATION_BUDGET_EXCEEDED'] }))
@@ -190,6 +191,7 @@ describe('W02 registration operation command route', () => {
       AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
     } as never, f.runtime, f.authHandler)
     expect(response.status).toBe(503)
+    expect(response.headers.get('retry-after')).toBe('90')
     expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
     expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'INDETERMINATE', reasonCodes: ['TURNSTILE_SECRET_UNAVAILABLE'] }))
     expect(f.registrationOperationStore.fail).toHaveBeenCalledOnce()
@@ -212,6 +214,7 @@ describe('W02 registration operation command route', () => {
     const f = fixture()
     const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
     expect(response.status).toBe(503)
+    expect(response.headers.get('retry-after')).toBe('90')
     expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
     expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'INDETERMINATE', reasonCodes: ['TURNSTILE_SITEVERIFY_UNAVAILABLE'] }))
     expect(f.registrationOperationStore.fail).toHaveBeenCalledOnce()
