@@ -217,7 +217,7 @@ describe('W08 internal CASL permission endpoint on Neon', () => {
         status: 'ACTIVE',
       }],
     }]])
-    const state = setup({ userId: 'app-owner', accountState: 'ACTIVE', layer: 'L2' }, users)
+    const state = setup({ userId: 'app-owner', accountState: 'ACTIVE', layer: 'L4' }, users)
     const allowed = await handlePermissionCheck(post({
       action: 'developer_app.create',
       resourceType: 'DeveloperApp',
@@ -244,7 +244,7 @@ describe('W08 internal CASL permission endpoint on Neon', () => {
         status: 'ACTIVE',
       }],
     }]])
-    const state = setup({ userId: 'app-member', accountState: 'ACTIVE', layer: 'L2' }, users)
+    const state = setup({ userId: 'app-member', accountState: 'ACTIVE', layer: 'L3' }, users)
     const read = await handlePermissionCheck(post({
       action: 'developer_app.read',
       resourceType: 'DeveloperApp',
@@ -277,7 +277,7 @@ describe('W08 internal CASL permission endpoint on Neon', () => {
         status: 'ACTIVE',
       }],
     }]])
-    const state = setup({ userId: 'restricted-app-owner', accountState: 'RESTRICTED', layer: 'L2' }, users)
+    const state = setup({ userId: 'restricted-app-owner', accountState: 'RESTRICTED', layer: 'L4' }, users)
     const response = await handlePermissionCheck(post({
       action: 'developer_app.create',
       resourceType: 'DeveloperApp',
