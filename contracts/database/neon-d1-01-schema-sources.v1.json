@@ -83,10 +83,7 @@
         "0010_auth_username_change_state.sql",
         "0011_auth_015_lifecycle_windows.sql",
         "0012_auth_010_session_revocation_journal.sql",
-        "0013_auth_username_redirect_eligibility.sql",
-        "0014_auth_email_verification_send_budget.sql",
-        "0015_auth_registration_global_budgets.sql",
-        "0016_developer_app_registry.sql"
+        "0013_auth_username_redirect_eligibility.sql"
       ],
       "expectedBetterAuthTables": [
         "user",
@@ -94,6 +91,25 @@
         "account",
         "verification",
         "twoFactor"
+      ],
+      "neonPostgresMigrations": [
+        "0001_role_assignments.sql",
+        "0002_role_authorization_versions.sql",
+        "0003_auth_003_credentials.sql",
+        "0004_auth_013_publication_journal.sql",
+        "0005_auth_015_lifecycle_windows.sql",
+        "0006_auth_010_session_revocation_journal.sql",
+        "0007_auth_007_mfa_lifecycle.sql",
+        "0008_auth_username_change_state.sql",
+        "0009_auth_007_mfa_publication_journal.sql",
+        "0010_auth_007_mfa_operation_receipts.sql",
+        "0011_auth_username_redirect_eligibility.sql",
+        "0011_l8_genesis_bootstrap_audit.sql",
+        "0012_auth_registration_authority.sql",
+        "0013_auth_registration_risk_decisions.sql",
+        "0014_auth_email_verification_send_budget.sql",
+        "0015_auth_registration_global_budgets.sql",
+        "0016_developer_app_registry.sql"
       ]
     },
     {
