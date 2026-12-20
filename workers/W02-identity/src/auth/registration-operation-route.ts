@@ -2,6 +2,7 @@ import developmentPolicy from '../../../../artifacts/mapping-0/priv004-approved-
 import productionPolicy from '../../../../artifacts/mapping-0/priv004-production-policy-instance-2026-09-27.json'
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import { RegistrationPrepareError, prepareRegistrationIdentity } from './registration-prepare.js'
+import { isReservedUsername, normalizeUsernameCandidate } from './username-policy.js'
 import { createRegistrationPayloadFingerprints } from './registration-fingerprint.js'
 import { enforceRegistrationAbuseBudget, verifyRegistrationChallenge, RegistrationAbuseGuardError } from './registration-abuse-guard.js'
 import {
@@ -159,6 +160,9 @@ function resolvePolicy(env: IdentityProviderEnv, now: Date): {
 
 function validateRegistrationBody(value: unknown): RegistrationRequest | null {
   if (!isRecord(value) || !hasOnlyKeys(value, ['identityType', 'identity', 'credential', 'username', 'consent'])) return null
+  const usernameCandidate = typeof value.username === 'string'
+    ? normalizeUsernameCandidate(value.username)
+    : null
   if (
     value.identityType !== 'email' ||
     typeof value.identity !== 'string' ||
@@ -168,8 +172,8 @@ function validateRegistrationBody(value: unknown): RegistrationRequest | null {
     typeof value.credential !== 'string' ||
     Array.from(value.credential).length < 15 ||
     Array.from(value.credential).length > 128 ||
-    typeof value.username !== 'string' ||
-    !/^[A-Za-z0-9]{6,32}$/.test(value.username.trim()) ||
+    !usernameCandidate ||
+    isReservedUsername(usernameCandidate.normalized) ||
     !isRecord(value.consent) ||
     !hasOnlyKeys(value.consent, ['purpose', 'policyVersion']) ||
     value.consent.purpose !== 'ACCOUNT_REGISTRATION' ||
@@ -181,7 +185,7 @@ function validateRegistrationBody(value: unknown): RegistrationRequest | null {
     identityType: 'email',
     identity: value.identity.trim().toLowerCase(),
     credential: value.credential,
-    username: value.username.trim(),
+    username: usernameCandidate.normalized,
     consent: { purpose: 'ACCOUNT_REGISTRATION', policyVersion: value.consent.policyVersion },
   }
 }
