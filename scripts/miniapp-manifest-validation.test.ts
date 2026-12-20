@@ -38,10 +38,12 @@ describe('MiniApp manifest v1 validator', () => {
 
   it('rejects wildcard, malformed and duplicate network domains', () => {
     const manifest = validManifest()
-    manifest.networkDomains = ['*.example.com', 'bad_domain.test', 'api.example.com', 'api.example.com']
+    manifest.networkDomains = ['*.example.com', 'bad_domain.test', 'api.example.com', 'api.example.com', '127.0.0.1', 'service.local']
     const errors = validateMiniAppManifest(manifest)
     expect(errors.some(error => error.includes('*.example.com'))).toBe(true)
     expect(errors.some(error => error.includes('bad_domain.test'))).toBe(true)
+    expect(errors.some(error => error.includes('127.0.0.1'))).toBe(true)
+    expect(errors.some(error => error.includes('service.local'))).toBe(true)
     expect(errors.some(error => error.includes('duplicate value "api.example.com"'))).toBe(true)
   })
 
