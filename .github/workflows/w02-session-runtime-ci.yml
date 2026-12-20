@@ -16,7 +16,7 @@ on:
       - 'workers/W02-identity/wrangler.jsonc'
       - 'workers/W02-identity/wrangler.neon.jsonc'
   push:
-    branches: [main]
+    branches: [main, 'feat/w02-registration-operation-command']
     paths:
       - 'workers/W02-identity/src/auth/**'
       - 'workers/W02-identity/src/authz/**'
