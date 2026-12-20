@@ -1,0 +1,102 @@
+import { Pool } from 'pg'
+import { resolveExpectedSchemaDatabase } from './verify-schema-database-target.mjs'
+
+const connectionString = process.env.W02_SCHEMA_DATABASE_URL
+if (!connectionString) throw new Error('W02_SCHEMA_DATABASE_URL is required')
+const expectedDatabase = resolveExpectedSchemaDatabase()
+const pool = new Pool({ connectionString, max: 2, connectionTimeoutMillis: 5000 })
+
+const assert = (condition, message) => {
+  if (!condition) throw new Error('W02_REGISTRATION_SCHEMA_ASSERTION_FAILED: ' + message)
+}
+const expectedColumns = {
+  auth_registration_operations: [
+    'operation_id', 'idempotency_scope', 'endpoint', 'idempotency_key',
+    'request_fingerprint', 'state', 'lease_generation', 'lease_token',
+    'lease_expires_at', 'identity_id', 'response_status', 'response_body',
+    'failure_code', 'created_at', 'updated_at', 'expires_at',
+  ],
+  auth_registration_projection_outbox: [
+    'event_id', 'operation_id', 'identity_id', 'event_type', 'payload',
+    'status', 'attempt_count', 'available_at', 'lease_token',
+    'lease_expires_at', 'last_error_code', 'created_at', 'updated_at',
+    'delivered_at',
+  ],
+}
+const expectedIndexes = [
+  'auth_registration_operations_pkey',
+  'auth_registration_operations_idempotency_scope_endpoint_idempotency_key_key',
+  'auth_registration_operations_lease_idx',
+  'auth_registration_operations_expiry_idx',
+  'auth_registration_projection_outbox_pkey',
+  'auth_registration_projection_outbox_operation_id_event_type_key',
+  'auth_registration_projection_outbox_claim_idx',
+]
+
+let report
+let failure
+try {
+  const identity = await pool.query(
+    "SELECT current_database() AS database_name, current_setting('server_version_num')::integer AS version_num",
+  )
+  const postgresMajor = Math.floor(Number(identity.rows[0].version_num) / 10000)
+  assert(postgresMajor === 18, 'PostgreSQL 18 is required')
+  assert(identity.rows[0].database_name === expectedDatabase, 'unexpected database target')
+
+  const columns = await pool.query(
+    "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND table_name = ANY($1::text[]) ORDER BY table_name, column_name",
+    [Object.keys(expectedColumns)],
+  )
+  const actual = new Map(Object.keys(expectedColumns).map((table) => [table, []]))
+  for (const row of columns.rows) actual.get(row.table_name)?.push(row.column_name)
+  for (const [table, expected] of Object.entries(expectedColumns)) {
+    assert(JSON.stringify(actual.get(table)) === JSON.stringify([...expected].sort()),
+      table + ' columns do not match migration 0012')
+  }
+
+  const indexes = await pool.query(
+    "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = ANY($1::text[])",
+    [Object.keys(expectedColumns)],
+  )
+  const actualIndexes = new Set(indexes.rows.map((row) => row.indexname))
+  for (const name of expectedIndexes) assert(actualIndexes.has(name), 'required index missing: ' + name)
+
+  const foreignKeys = await pool.query(
+    "SELECT conrelid::regclass::text AS table_name, confrelid::regclass::text AS target_table FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass)",
+  )
+  assert(foreignKeys.rows.length === 3, 'registration foreign-key count mismatch')
+  assert(foreignKeys.rows.filter((row) => row.target_table === 'user').length === 2,
+    'both identity references must target Better Auth user')
+  assert(foreignKeys.rows.filter((row) => row.target_table === 'auth_registration_operations').length === 1,
+    'outbox must reference its owning registration operation')
+
+  const checks = await pool.query(
+    "SELECT conrelid::regclass::text AS table_name, count(*)::int AS count FROM pg_constraint WHERE contype = 'c' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass) GROUP BY conrelid",
+  )
+  const checkCounts = new Map(checks.rows.map((row) => [row.table_name, Number(row.count)]))
+  assert(checkCounts.get('auth_registration_operations') === 4, 'operation state/lease/completion checks missing')
+  assert(checkCounts.get('auth_registration_projection_outbox') === 4, 'outbox event/status/lease/delivery checks missing')
+
+  report = {
+    status: 'W02_REGISTRATION_OPERATION_SCHEMA_VERIFY_PASS',
+    postgresMajor,
+    databaseTargetVerified: true,
+    migration: '0012_auth_registration_authority.sql',
+    checks: {
+      exactOperationColumns: true,
+      exactOutboxColumns: true,
+      requiredIndexes: true,
+      identityAndOperationForeignKeys: true,
+      stateAndLeaseCheckConstraints: true,
+    },
+    readOnly: true,
+    productionRowsRead: false,
+    schemaMutated: false,
+  }
+} catch (error) {
+  failure = error
+} finally {
+  await pool.end()
+}
+if (failure) throw failure
+process.stdout.write(JSON.stringify(report, null, 2) + '\n')
