@@ -29,3 +29,20 @@ The host reports `runtimeApiVersion` and its supported capability set through `a
 ### P0 network and storage surface
 
 The facade exposes `network.request`, `network.uploadFile`, `network.downloadFile`, and `network.connectSocket`, plus `storage.getInfo`. All network operations require the host's network capability grant and are dispatched only through the injected bridge. The host remains responsible for HTTPS/domain allowlists, redirect revalidation, quotas, payload limits, timeouts, and socket lifecycle enforcement. Storage quota information is app-scoped and returned by the host; the SDK does not access browser storage directly.
+
+### Analytics event payload contract
+
+`analytics.track(eventName, properties?)` accepts a 1-64 character lowercase
+snake_case developer event name and a flat object containing at most 24
+properties. Property keys use lowercase snake_case, and values are limited
+to strings (256 characters maximum), finite numbers, or booleans. The encoded
+properties object is limited to 4 KiB. Keys that conventionally carry direct
+personal or credential data (for example email, phone, address, token, or
+session identifiers) are rejected by the SDK.
+
+These checks are an ergonomics and data-minimization guard only. The host must
+independently validate the event against the app's approved developer-declared
+event schema, enforce app/release/user/session context, consent, quotas and
+retention policy, and derive all trusted identifiers itself. The SDK does not
+send an app ID, developer ID, user ID, or release ID as trusted analytics
+context.

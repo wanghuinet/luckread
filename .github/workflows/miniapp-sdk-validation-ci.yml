@@ -1,0 +1,41 @@
+name: MiniApp SDK Validation CI
+
+on:
+  pull_request:
+    paths:
+      - 'packages/miniapp-sdk/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/miniapp-sdk-validation-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/miniapp-sdk/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/miniapp-sdk-validation-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miniapp-sdk-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sdk-validation:
+    name: MiniApp SDK tests and strict typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install pinned root toolchain
+        run: npm ci
+      - name: Run MiniApp SDK tests
+        run: npm run miniapp:sdk:test
+      - name: Typecheck MiniApp SDK
+        run: npm run miniapp:sdk:typecheck

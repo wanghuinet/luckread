@@ -40,8 +40,54 @@ export interface RuntimePage<T> { items: T[]; nextCursor?: string | null }
 export interface RuntimeAuthState { authenticated: boolean; user?: { id: string; displayName?: string } }
 export interface RuntimeOrder { id: string; status: string; amountMinor?: number; currency?: string }
 
+export type RuntimeAnalyticsProperty = string | number | boolean
+export type RuntimeAnalyticsProperties = Record<string, RuntimeAnalyticsProperty>
+
+const ANALYTICS_EVENT_NAME_PATTERN = /^[a-z][a-z0-9_]{0,63}$/
+const ANALYTICS_PROPERTY_KEY_PATTERN = /^[a-z][a-z0-9_]{0,39}$/
+const ANALYTICS_FORBIDDEN_PROPERTY_KEYS = new Set([
+  'address', 'email', 'ip', 'location', 'name', 'phone', 'token', 'password',
+  'userid', 'visitorid', 'deviceid', 'sessionid', 'accountid', 'cookie', 'authorization',
+  'birthdate', 'latitude', 'longitude',
+])
+const ANALYTICS_MAX_PROPERTIES = 24
+const ANALYTICS_MAX_PROPERTY_BYTES = 4096
+
+function validateAnalyticsPayload(
+  eventName: string,
+  properties: RuntimeAnalyticsProperties = {},
+): RuntimeAnalyticsProperties {
+  if (!ANALYTICS_EVENT_NAME_PATTERN.test(eventName)) {
+    throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics event names must be 1-64 lowercase snake_case characters')
+  }
+  if (typeof properties !== 'object' || properties === null || Array.isArray(properties)) {
+    throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics properties must be a flat object')
+  }
+  const entries = Object.entries(properties)
+  if (entries.length > ANALYTICS_MAX_PROPERTIES) {
+    throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics events may contain at most 24 properties')
+  }
+  for (const [key, value] of entries) {
+    const normalizedKey = key.toLowerCase().replace(/[_-]/g, '')
+    if (!ANALYTICS_PROPERTY_KEY_PATTERN.test(key) || ANALYTICS_FORBIDDEN_PROPERTY_KEYS.has(normalizedKey)) {
+      throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics property key is invalid or contains a prohibited personal-data field')
+    }
+    if (typeof value === 'string') {
+      if (value.length > 256) throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics string properties are limited to 256 characters')
+    } else if (typeof value === 'number') {
+      if (!Number.isFinite(value)) throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics numeric properties must be finite')
+    } else if (typeof value !== 'boolean') {
+      throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics properties must contain only strings, finite numbers, or booleans')
+    }
+  }
+  if (new TextEncoder().encode(JSON.stringify(properties)).byteLength > ANALYTICS_MAX_PROPERTY_BYTES) {
+    throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics properties exceed the 4 KiB payload limit')
+  }
+  return { ...properties }
+}
+
 export class MiniAppRuntimeError extends Error {
-  readonly code: 'RUNTIME_UNAVAILABLE' | 'CAPABILITY_UNAVAILABLE' | 'CAPABILITY_DENIED'
+  readonly code: 'RUNTIME_UNAVAILABLE' | 'CAPABILITY_UNAVAILABLE' | 'CAPABILITY_DENIED' | 'INVALID_ARGUMENT'
   constructor(code: MiniAppRuntimeError['code'], message: string) {
     super(message)
     this.name = 'MiniAppRuntimeError'
@@ -161,7 +207,10 @@ export class MiniAppRuntime {
     getEntitlements: <T = Record<string, unknown>>() => this.call<T[]>('commerce', 'commerce.getEntitlements'),
   }
   readonly analytics = {
-    track: (eventName: string, properties?: Record<string, unknown>) => this.call<void>('analytics', 'analytics.track', { eventName, properties }, { grantRequired: false }),
+    track: async (eventName: string, properties?: RuntimeAnalyticsProperties) => {
+      const normalizedProperties = validateAnalyticsPayload(eventName, properties)
+      return this.call<void>('analytics', 'analytics.track', { eventName, properties: normalizedProperties }, { grantRequired: false })
+    },
   }
 }
 
