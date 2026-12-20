@@ -73,6 +73,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           bun install
+          cp bun.lockb "$RUNNER_TEMP/luckread-bun.lockb"
+          git fetch origin "$GITHUB_HEAD_REF"
+          git reset --hard FETCH_HEAD
+          cp "$RUNNER_TEMP/luckread-bun.lockb" bun.lockb
+          chmod 644 bun.lockb
           if ! git diff --quiet -- bun.lockb; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
