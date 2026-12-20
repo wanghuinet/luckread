@@ -40,8 +40,6 @@ export default function RegisterTurnstile({ onTokenChange, resetVersion }: Regis
 
   useEffect(() => {
     onTokenChange('')
-    setWidgetError(false)
-
     if (!siteKey || !containerRef.current) return
 
     let cancelled = false
