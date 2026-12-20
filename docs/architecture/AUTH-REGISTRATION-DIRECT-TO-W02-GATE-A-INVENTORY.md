@@ -366,3 +366,21 @@ This read-back closes the uncertainty about whether production already has the l
 The next production-schema step must remain narrowly scoped to a reviewed, exact 780/790 migration apply using the existing admission workflow and owner-approved source SHA. This inventory update does not itself authorize or execute that apply. Before any apply, re-check the current main SHA, exact manifest, ledger, expected object delta, and protected-environment approvals. Do not alter or delete existing tables/rows.
 
 No DDL, DML, migration, Worker deployment, binding/resource change, DNS change, or secret read was performed in this read-back.
+
+
+## 14. Routing authority correction — 2026-12-20 (PR #2649)
+
+The routing conflict described in §9.2 and §11.2 is corrected on the AUTH-REGISTRATION-DIRECT-W02 implementation branch:
+
+- `contracts/transport/public-worker-terminal-routing.v1.json`: `authRegistration` now declares W01 as the existing public ingress and W02 as the terminal registration authority, using the already-existing `W02_AUTH` Service Binding.
+- `contracts/api/auth-operation-policy.v1.json`: `authRegister` now explicitly records W01 ingress, W02 terminal authority, W02-only business ownership, no W01 synchronous identity/consent writes, and authenticated asynchronous W01 profile projection only after durable W02 completion.
+- No direct public W02 hostname is assumed. No new Worker, Service Binding, Queue, database, DNS route or Cloudflare resource is introduced.
+- These are reviewed-branch contract changes only. They do not assert that W02 runtime routing, consent ownership transfer, anti-abuse, Outbox delivery or client cutover is implemented.
+
+Evidence:
+- PR #2649 branch `feat/w02-registration-operation-command`
+- Routing contract commit: `f1f2ef1c3d29ccdac9d4392aab029466f7363d4b`
+- Auth operation policy commit: `fd8353df8bda2703a9af9acfd086da6a9dba1b4f`
+- Both JSON files parse successfully after the change.
+
+Updated disposition: the source-contract routing mismatch is **RESOLVED ON THIS PR BRANCH**. Gate 15.1 remains PARTIAL until consent-table ownership, active callers, deployed-reader/schema compatibility and runtime binding behavior are reconciled. Runtime admission remains blocked.
