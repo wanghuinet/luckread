@@ -223,4 +223,33 @@ describe('W02 registration abuse guard', () => {
     expect(fetcher).not.toHaveBeenCalled()
   })
 
+  it('blocks IPv6 address rotation inside the same /64 network budget', async () => {
+    let networkSeen = false
+    const limiter = {
+      limit: vi.fn(async ({ key }: { key: string }) => {
+        if (key.includes(':network:')) {
+          const allowed = !networkSeen
+          networkSeen = true
+          return { success: allowed }
+        }
+        return { success: true }
+      }),
+    }
+    const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter }
+    const fetcher = vi.fn(async () => validResponse())
+    await enforceRegistrationAbuseGuard(
+      makeRequest({ 'cf-connecting-ip': '2001:db8:1:2::1' }),
+      env as never,
+      'first@example.test',
+      { fetcher, now: () => now },
+    )
+    await expect(enforceRegistrationAbuseGuard(
+      makeRequest({ 'cf-connecting-ip': '2001:db8:1:2::abcd' }),
+      env as never,
+      'second@example.test',
+      { fetcher, now: () => now },
+    )).rejects.toMatchObject({ reason: 'limited' })
+    expect(fetcher).toHaveBeenCalledOnce()
+  })
+
 })
