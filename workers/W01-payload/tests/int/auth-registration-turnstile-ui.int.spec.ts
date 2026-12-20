@@ -37,3 +37,14 @@ describe('registration Turnstile UI boundary', () => {
     expect(form).toContain('finally {')
   })
 })
+
+  it('keeps registration recovery messages non-enumerating and honors server backoff', () => {
+    const form = read('src/app/(frontend)/register/RegisterForm.tsx')
+    expect(form).toContain("code === 'CHALLENGE_REQUIRED'")
+    expect(form).toContain("code === 'RATE_LIMITED' || response.status === 429")
+    expect(form).toContain("response.headers.get('retry-after')")
+    expect(form).toContain("code === 'SERVICE_UNAVAILABLE' || response.status >= 500")
+    expect(form).toContain("code === 'REGISTRATION_IN_PROGRESS'")
+    expect(form).not.toContain('EMAIL_ALREADY_REGISTERED')
+    expect(form).not.toContain('该邮箱可能已注册')
+  })
