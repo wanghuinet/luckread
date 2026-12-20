@@ -168,7 +168,7 @@ describe('W02 registration operation store', () => {
           state: 'FAILED', generation: '1', leaseExpired: true, retentionExpired: false,
           identityId: null, createdAt: '2026-12-20T00:00:00.000Z', responseStatus: null, responseBody: null,
         }], rowCount: 1 })
-        .mockResolvedValueOnce({ rows: [{ generation: '2', state: 'IN_PROGRESS', identityId: null }], rowCount: 1 })
+        .mockResolvedValueOnce({ rows: [{ generation: '2', state: 'IN_PROGRESS', identityId: null, createdAt: '2026-12-20T00:00:00.000Z' }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [], rowCount: 1 }),
       release: vi.fn(),
     }

@@ -91,9 +91,9 @@ describe('W02 registration operation command route', () => {
       leaseSeconds: 90,
       retentionHours: 24,
     }))
-    const reserved = f.registrationOperationStore.reserve.mock.results[0].value
+    const operationId = f.registrationOperationStore.reserve.mock.calls[0][0].operationId
     expect(f.registrationConsentWriter.commit).toHaveBeenCalledWith({
-      consentRecordId: expect.any(String),
+      consentRecordId: operationId,
       userId: 'user-123',
       policyVersion: 'DEV-2026-09-28.1',
       retentionUntil: '2028-12-19T00:00:00.000Z',

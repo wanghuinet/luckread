@@ -5,7 +5,6 @@ import { RegistrationPrepareError, prepareRegistrationIdentity } from './registr
 import { createRegistrationPayloadFingerprints } from './registration-fingerprint.js'
 import {
   RegistrationOperationStoreError,
-  type RegistrationProjectionEvent,
 } from '../neon/registration-operation-postgres.js'
 import { RegistrationConsentStoreError } from '../neon/registration-consent-postgres.js'
 import { executeRegistrationOperation } from '../neon/registration-operation-command.js'

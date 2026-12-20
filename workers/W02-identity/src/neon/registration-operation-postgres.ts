@@ -81,7 +81,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           if (!existing.leaseExpired) return { kind: 'IN_PROGRESS' }
 
           const leaseToken = randomUUID()
-          const updated = await client.query<{ generation: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null }>(
+          const updated = await client.query<{ generation: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null; createdAt: string }>(
             'UPDATE auth_registration_operations SET state = CASE WHEN state = \'FAILED\' THEN \'IN_PROGRESS\' ELSE state END, ' +
             'lease_generation = lease_generation + 1, lease_token = $2::uuid, ' +
             "lease_expires_at = clock_timestamp() + ($3::text || ' seconds')::interval, updated_at = clock_timestamp() " +
