@@ -66,6 +66,9 @@ export async function handleDeveloperAppRegistryRequest(
   const principal = await dependencies.resolvePrincipal()
   if (!principal) return json({ error: { code: 'UNAUTHENTICATED', message: 'authentication required' } }, 401)
   if (principal.accountState !== 'ACTIVE') return json({ error: { code: 'ACCOUNT_NOT_ELIGIBLE', message: 'account is not active' } }, 403)
+  const layer = Number(String(principal.layer ?? '').replace(/^L/, ''))
+  const requiredLayer = request.method === 'GET' ? 3 : 4
+  if (!Number.isInteger(layer) || layer < requiredLayer) return json({ error: { code: 'PERMISSION_DENIED', message: 'developer verification layer is required' } }, 403)
 
   const collection = url.pathname === '/internal/developer-apps'
   const item = url.pathname.match(/^\/internal\/developer-apps\/([0-9a-f-]{36})$/i)
