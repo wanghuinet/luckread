@@ -464,3 +464,12 @@ Boundaries and remaining blockers:
 - No database URL, production schema, secret, Cloudflare binding, deployment, migration or live traffic was accessed or changed.
 
 Gate disposition: W02 now has a dedicated consent persistence implementation available in runtime composition, so the previous source-level statement that no W02 consent writer existed is superseded. Gate 15.2 remains PARTIAL / NOT RUNTIME-WIRED until the W02 route validates the request, admits the current policy, supplies a server-generated consent record ID, invokes the Better Auth identity adapter and coordinator, and passes route/E2E/concurrency/fault tests.
+### 18.1 Newly confirmed fingerprint-key ownership blocker
+
+- The current W01 route reads `REGISTRATION_FINGERPRINT_KEY_K1` from the W01 Worker environment. The current fingerprint contract and operations guide also define the binding as W01-only.
+- The W02 operation store rejects fingerprints that do not match `hmac-sha256:k1:<64 lowercase hex>`, but W02 has no evidenced equivalent key binding or W02-side HMAC computation in this implementation.
+- Therefore the W02 consent writer is not sufficient to make the W02 command route safe. The route must not trust a caller-supplied HMAC fingerprint as authoritative unless the service boundary and key custody are explicitly redesigned and verified.
+- Required next source work: move/reuse the canonical fingerprint algorithm in W02, add a W02 environment type for the key, test canonicalization/key separation/constant-time comparison, and update the key-operations/ownership contract. This is code-only until the operator separately approves provisioning the W02 secret. Do not read, copy, print, rotate, or configure production secret values.
+- The existing source audit records that production presence of the W01 key was not proven and the W01 route fails closed when the key is missing/invalid. This remains a deployment blocker, not permission to provision or mutate secrets.
+
+Gate 15.2 remains PARTIAL / NOT RUNTIME-WIRED. The W02 consent persistence slice is complete at source level, but the command route still lacks an authoritative W02 fingerprint-key path, PRIV-004 policy resolver, anti-abuse admission, and authenticated W01 projection delivery.
