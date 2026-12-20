@@ -72,7 +72,11 @@ const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
   }
 
   const emailDigest = await hmacHex(secret, 'email-verification:v1:email:' + email)
+  const ipDigest = await hmacHex(secret, 'email-verification:v1:ip:' + clientIp.toLowerCase())
+  // Separate opaque keys prevent one recipient from exhausting a shared client-IP
+  // budget, while also constraining distributed resend attempts against one address.
   const edgeKeys = [
+    'auth-email-verification:v1:ip:' + ipDigest,
     'auth-email-verification:v1:email:' + emailDigest,
   ]
   for (const key of edgeKeys) {
