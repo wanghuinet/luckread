@@ -16,6 +16,7 @@ import { handleRegistrationOperationRequest } from './auth/registration-operatio
 import { enforceEmailVerificationSendBudget } from './auth/email-verification-send-budget.js'
 import { handleEmailVerificationSendBudgetGate } from './auth/email-verification-send-budget-gate.js'
 import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'
+import { handleResendWebhookRequest } from './auth/resend-webhook.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
 import { handleCurrentUserSessionList } from './auth/session-list.js'
 import { handleCurrentUserSessionRevoke } from './auth/session-revoke.js'
@@ -59,13 +60,23 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url)
+
+    // This provider callback is signature-authenticated and deliberately does
+    // not depend on Neon availability; Resend can retry when W02 is unavailable.
+    if (url.pathname === '/webhooks/resend') {
+      if (url.hostname !== 'luckread-w02.internal') {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 ingress required' } }, 403)
+      }
+      return handleResendWebhookRequest(request, env.RESEND_WEBHOOK_SECRET)
+    }
+
     let postgres: ReturnType<typeof getW02PostgresRuntime>
     try {
       postgres = getW02PostgresRuntime(env)
     } catch {
       return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'identity service unavailable' } }, 503)
     }
-    const url = new URL(request.url)
 
     if (url.pathname === '/api/auth' || url.pathname.startsWith('/api/auth/')) {
       const forwardToBetterAuth = async (): Promise<Response> => {

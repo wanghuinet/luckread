@@ -130,8 +130,19 @@ describe('W01 Better Auth boundary', () => {
     )
     expect(retentionCleanup).toContain('pruneExpiredEmailVerificationSendBudgetsPostgres')
     expect(retentionCleanup).toContain('EMAIL_VERIFICATION_SEND_BUDGET_RETENTION_PRUNE_FAILED')
-    expect(w02Index).toContain("status: 202")
-    expect(w02Index).toContain('verification email service unavailable')
+    // The budget gate was extracted from the Worker dispatcher so it can be
+    // tested independently. Keep the source-boundary assertion on the actual
+    // gate implementation, not on stale inline response literals in index.ts.
+    expect(w02Index).toContain('handleEmailVerificationSendBudgetGate')
+    expect(w02Index).toContain("url.pathname === '/api/auth/send-verification-email'")
+    expect(w02Index).toContain("url.pathname === '/webhooks/resend'")
+    const sendBudgetGate = readFileSync(
+      resolve(process.cwd(), '../W02-identity/src/auth/email-verification-send-budget-gate.ts'),
+      'utf8',
+    )
+    expect(sendBudgetGate).toContain('status: 202')
+    expect(sendBudgetGate).toContain('status: 503')
+    expect(sendBudgetGate).toContain('verification email service unavailable')
 
     const activation = readFileSync(
       resolve(process.cwd(), '../W02-identity/src/account/account-state-transition.ts'),
