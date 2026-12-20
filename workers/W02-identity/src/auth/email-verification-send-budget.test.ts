@@ -50,6 +50,27 @@ describe('W02 email verification send budget', () => {
     expect(pool.query).not.toHaveBeenCalled()
   })
 
+  it('denies when the recipient budget is exhausted after the IP budget passes', async () => {
+    const limiter = {
+      limit: vi.fn()
+        .mockResolvedValueOnce({ success: true })
+        .mockResolvedValueOnce({ success: false }),
+    }
+    const pool = { query: vi.fn() }
+    const result = await enforceEmailVerificationSendBudget(
+      request('person@example.test'),
+      {
+        CLOUDFLARE_ENV: 'production',
+        REGISTRATION_FINGERPRINT_KEY_K1: secret,
+        AUTH_SESSION_WRITE_LIMITER: limiter,
+      } as never,
+      pool as never,
+    )
+    expect(result).toEqual({ applicable: true, allowed: false })
+    expect(limiter.limit).toHaveBeenCalledTimes(2)
+    expect(pool.query).not.toHaveBeenCalled()
+  })
+
   it('leaves malformed requests to Better Auth validation without consuming a budget', async () => {
     const limiter = { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) }
     const pool = { query: vi.fn() }
