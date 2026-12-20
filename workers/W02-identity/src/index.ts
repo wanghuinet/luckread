@@ -13,6 +13,7 @@ import { AccountStateTransitionError, type AccountState } from './account/accoun
 import { RegistrationRollbackStoreError } from './auth/registration-rollback-store.js'
 import { prepareRegistrationIdentity, recoverExistingRegistrationIdentity, RegistrationPrepareError } from './auth/registration-prepare.js'
 import { handleRegistrationOperationRequest } from './auth/registration-operation-route.js'
+import { handleDeveloperAppRegistryRequest } from './auth/developer-app-registry-route.js'
 import { enforceEmailVerificationSendBudget } from './auth/email-verification-send-budget.js'
 import { handleEmailVerificationSendBudgetGate } from './auth/email-verification-send-budget-gate.js'
 import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'
@@ -223,6 +224,13 @@ export default {
       } catch {
         return json({ active: false }, 503)
       }
+    }
+
+    if (url.pathname === '/internal/developer-apps' || url.pathname.startsWith('/internal/developer-apps/')) {
+      return handleDeveloperAppRegistryRequest(request, {
+        registry: postgres.developerAppRegistry,
+        resolvePrincipal: () => resolveBetterAuthPrincipal(env, request),
+      })
     }
 
     if (url.pathname === '/internal/identity/profile/me' && (request.method === 'GET' || request.method === 'PATCH')) {
