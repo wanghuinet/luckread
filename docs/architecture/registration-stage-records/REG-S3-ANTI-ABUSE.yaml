@@ -503,3 +503,72 @@ continuation_2026_12_20_resend_suppression_webhook:
   stage_disposition: "REG-S3 remains BLOCKED pending approved environment-specific global registration budget caps, real staging/native/web Turnstile completion-expiry-replay E2E, configured Resend webhook and secret, assigned false-positive support/escalation and exercised recovery runbook, and independent operational/security review."
   next_stage: "REG-S3-ANTI-ABUSE"
 
+continuation_2026_12_20_better_auth_username_plugin:
+  pr: "https://github.com/wanghuinet/luckread/pull/2673"
+  status: FIXED
+  tested_head_sha: "8f2112972c78cf3b78b9fbf8bfa8b84c671dfb11"
+  merge_commit_sha: "1bfdc8763bdf4ffaf9d3b2a31c9c1448c17e08cd"
+  ci:
+    result: PASS
+    evidence: "Exact tested head 8f2112972c78cf3b78b9fbf8bfa8b84c671dfb11: 30 check runs; 25 success, 3 skipped non-required/manual gates, 2 cancelled duplicate runs from superseded workflow attempts, zero failures and zero pending. All required checks passed and GitHub reported mergeable_state=clean. W02 package-validation, Better Auth principal tests, W02 account-state boundary tests, Better Auth schema generation and disposable PostgreSQL 18 migration rehearsal, W02 email-budget concurrency rehearsal, Worker bundle, native API compatibility, W01/W02/W08 TypeScript and authorization checks, D1-01 source inventory/ledger guards, and full contract admission passed. The remote D1-01 schema-apply job remained skipped; no remote schema apply was performed."
+  changes:
+    - path: "workers/W02-identity/src/auth/username-policy.ts"
+      purpose: "Centralize the existing 6–32 ASCII alphanumeric username policy, NFC trimming, lowercase canonicalization and reserved-name check."
+    - path: "workers/W02-identity/src/auth/username-policy.test.ts"
+      purpose: "Test canonicalization, accepted/rejected formats, and reserved handles."
+    - path: "workers/W02-identity/src/auth/username-plugin.ts"
+      purpose: "Configure the official Better Auth Username plugin with W02's validator/normalizer, immutable usernames and disabled public endpoints; omit duplicate plugin schema contribution so the existing user.additionalFields.username schema remains unchanged."
+    - path: "workers/W02-identity/src/auth/username-plugin.test.ts"
+      purpose: "Verify plugin policy options, disabled endpoints and preservation of the existing schema source."
+    - path: "workers/W02-identity/src/auth/better-auth.ts"
+      purpose: "Register the official username plugin in the existing Better Auth adapter and disable username availability and username-password sign-in endpoints."
+    - path: "workers/W02-identity/src/auth/registration-operation-route.ts"
+      purpose: "Reject reserved handles before operation reservation/budget consumption and pass lowercase canonical usernames to the registration command."
+    - path: "workers/W02-identity/src/auth/registration-operation-route.test.ts"
+      purpose: "Prove mixed-case canonicalization and reserved-name rejection at the W02 registration boundary."
+    - path: "workers/W02-identity/src/auth/registration-prepare.ts"
+      purpose: "Apply the same canonical and reserved-name policy before Better Auth signup and recovery."
+    - path: "workers/W02-identity/src/auth/username-change.ts"
+      purpose: "Reuse the shared username policy without changing the existing W02 username-change authority."
+    - path: ".github/workflows/w02-better-auth-validation.yml"
+      purpose: "Include username policy, plugin and username-change regression tests in W02 package validation."
+    - path: "contracts/database/neon-d1-01-remote-runner-review.v1.json"
+      purpose: "Refresh exact source blob pins and record the reviewed D1-01 source reconciliation for the changed registration and webhook source paths."
+  reuse:
+    - project: "better-auth/better-auth Username plugin"
+      version_or_commit: "v1.7.30"
+      license: "MIT"
+      disposition: "ADOPT"
+      rationale: "The official plugin's signup validation, normalization and immutability hooks are reused. Its schema contribution is omitted because the existing user.additionalFields.username column and migration 0008 already own the schema and unique constraint."
+    - project: "better-auth/better-auth CAPTCHA plugin"
+      version_or_commit: "v1.7.30"
+      license: "MIT"
+      disposition: "REFERENCE_ONLY"
+      rationale: "The plugin supports Turnstile expected-action and allowed-hostname checks, but it cannot replace the custom W02 registration risk gate. W02 already consumes the single-use Turnstile token before invoking Better Auth /sign-up/email, and the internal auth request intentionally does not forward that token. Enabling the plugin on signup would reject the internal call or require a second Siteverify request. Reconsider for sign-in/password-reset hardening only with client challenge UI and endpoint E2E."
+    - project: "Existing W02 username-change operation and PostgreSQL migration 0008"
+      version_or_commit: "Current main at base SHA fefcb655e644625c0aca813427675058e41c1f6a"
+      license: "First-party code"
+      disposition: "ADOPT"
+  acceptance:
+    - requirement: "Registration, Better Auth signup and username-change share the same canonical username and reserved-name policy."
+      result: PASS
+      evidence: "username-policy.test.ts, username-plugin.test.ts, registration-operation-route.test.ts, username-change.test.ts and exact-head W02 package-validation passed."
+    - requirement: "Better Auth username validation is reused without introducing a new identity authority or username-change path."
+      result: PASS
+      evidence: "The official plugin is registered inside W02's existing Better Auth adapter; immutableUsername is enabled; /sign-in/username is disabled; username changes remain on the W02 operation."
+    - requirement: "Username enumeration endpoint is not publicly available."
+      result: PASS
+      evidence: "The Better Auth /is-username-available path is disabled in the W02 configuration."
+    - requirement: "No applied Better Auth core DDL artifact or migration is changed."
+      result: PASS
+      evidence: "The existing user.additionalFields.username schema remains the schema source; plugin schema contribution is omitted; migration 0008 remains the unique constraint authority; exact-head Better Auth schema generation and PostgreSQL 18 rehearsal passed."
+    - requirement: "D1-01 source review and migration ledger remain valid without remote apply."
+      result: PASS
+      evidence: "Exact-head D1-01 schema/runtime source inventory, shared migration ledger and local runner evidence checks passed. Remote schema apply remained skipped."
+  limitations:
+    - "Username/password login remains disabled until its own multi-dimensional rate-limit, challenge and credential-stuffing controls are implemented and tested."
+    - "Better Auth CAPTCHA plugin is not enabled on registration; W02's existing Turnstile verification remains the single-use challenge authority."
+    - "This plugin adoption does not close REG-S3 operational blockers or prove live staging/production behavior."
+  stage_disposition: "REG-S3 remains BLOCKED pending approved environment-specific global registration budget caps, real staging/native/web Turnstile completion-expiry-replay E2E, configured Resend webhook and RESEND_WEBHOOK_SECRET, assigned false-positive support/escalation and exercised recovery runbook, and independent operational/security review."
+  next_stage: "REG-S3-ANTI-ABUSE"
+
