@@ -149,7 +149,7 @@ describe('W02 registration operation command route', () => {
     expect(f.authHandler).not.toHaveBeenCalled()
   })
 
-  it('rejects an exhausted global budget and rolls back before operation reservation', async () => {
+  it('rejects an exhausted global budget and rolls back before identity materialization', async () => {
     const f = fixture()
     let insertCount = 0
     f.globalBudgetQuery.mockImplementation(async (sql: string) => ({
