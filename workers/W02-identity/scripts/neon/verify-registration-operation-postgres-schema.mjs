@@ -84,6 +84,7 @@ try {
     postgresMajor,
     databaseTargetVerified: true,
     migration: '0012_auth_registration_authority.sql',
+    checkedTables: Object.keys(expectedColumns),
     checks: {
       exactOperationColumns: true,
       exactOutboxColumns: true,
