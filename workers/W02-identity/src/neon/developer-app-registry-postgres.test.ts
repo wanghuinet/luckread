@@ -28,6 +28,11 @@ it('metadata update uses optimistic version and immutable type/org',async()=>{
  await store.updateMetadata({id:row.id,developerSubjectId:'user-1',expectedVersion:1,slug:'renamed-app',displayName:'Renamed App'})
  expect(values).toEqual([row.id,'user-1',1,'renamed-app','Renamed App'])
 })
+it('invalid UUID lookup fails before database access',async()=>{
+ let calls=0;const store=createPostgresDeveloperAppRegistry(fakePool(async()=>{calls++;return {rows:[]}}))
+ await expect(store.getForOwner('not-a-uuid','user-1')).rejects.toMatchObject({code:'INVALID_INPUT'})
+ expect(calls).toBe(0)
+})
 it('invalid slug fails before database access',async()=>{
  let calls=0;const store=createPostgresDeveloperAppRegistry(fakePool(async()=>{calls++;return {rows:[]}}))
  await expect(store.create({developerSubjectId:'user-1',developerOrganizationId:'org-1',slug:'../bad',displayName:'Bad',appType:'MINI_APP'})).rejects.toMatchObject({code:'INVALID_INPUT'})
