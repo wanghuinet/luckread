@@ -29,7 +29,7 @@ describe('W02 global registration budget', () => {
   })
 
   it('rolls back all earlier increments when a later global window is exhausted', async () => {
-    const fixture = poolWith([1, 0])
+    const fixture = poolWith([1, 1, 0])
     await expect(consumeGlobalRegistrationBudget(fixture.pool as never, env)).resolves.toBe(false)
     expect(fixture.query.mock.calls.map((call) => call[0])).toEqual([
       'BEGIN', expect.stringContaining('auth_registration_global_budgets'),
