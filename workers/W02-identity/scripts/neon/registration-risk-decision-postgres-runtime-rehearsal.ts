@@ -111,17 +111,18 @@ try {
   const syntheticEmail = 'email-budget-' + randomUUID() + '@example.test'
   emailBudgetKey = 'hmac-sha256:k1:' + createHmac('sha256', 'disposable-runtime-rehearsal-only')
     .update(syntheticEmail.toLowerCase()).digest('hex')
-  const firstEmailBudget = await consumeEmailVerificationSendBudget(pool, emailBudgetKey)
+  const firstEmailBudget = await consumeEmailVerificationSendBudget(pool, emailBudgetKey, 'email-verification-send-2026-12-20.v1')
   const repeatedEmailBudget = await consumeEmailVerificationSendBudget(pool, emailBudgetKey)
   assert(firstEmailBudget, 'first verification email attempt must consume the durable budget')
   assert(!repeatedEmailBudget, 'immediate resend must be denied by the durable cooldown')
   const emailBudgetRows = await pool.query<{
-    email_key: string; hour_send_count: number; day_send_count: number
+    email_key: string; policy_version: string; hour_send_count: number; day_send_count: number
   }>(
-    'SELECT email_key, hour_send_count, day_send_count FROM auth_email_verification_send_budgets WHERE email_key = $1',
+    'SELECT email_key, policy_version, hour_send_count, day_send_count FROM auth_email_verification_send_budgets WHERE email_key = $1',
     [emailBudgetKey],
   )
   assert(emailBudgetRows.rowCount === 1, 'exactly one durable email budget row must exist')
+  assert(emailBudgetRows.rows[0]?.policy_version === 'email-verification-send-2026-12-20.v1', 'email budget policy version must persist')
   assert(Number(emailBudgetRows.rows[0]?.hour_send_count) === 1, 'denied resend must not increment hourly spend')
   assert(Number(emailBudgetRows.rows[0]?.day_send_count) === 1, 'denied resend must not increment daily spend')
   assert(!JSON.stringify(emailBudgetRows.rows[0]).includes(syntheticEmail), 'email budget table must not persist the raw email')

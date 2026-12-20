@@ -1076,3 +1076,25 @@ The registration engineering task is complete only when REG-S1 through REG-S7 ar
 At the end of a work round, report only: completed stage IDs and evidence, current exact SHA, required-check status, unresolved blockers, next stage, and any action that needs separate authorization. Never describe a partial implementation as “registration complete”, “secure”, “production-ready” or “all green”.
 
 The stage protocol does not authorize a handoff to another engineer or agent unless the user explicitly requests it. It also does not require handing work away: continue independently within available permissions and stop only at a real blocker or an approval boundary.
+
+
+## 16.21 REG-S3 email verification resend budget — mandatory V1 control
+
+The existing Better Auth `send-verification-email` endpoint remains the only identity/email delivery authority. W02 MUST enforce the resend budget before invoking the Better Auth email provider callback. W01 remains a thin public ingress and continues to apply its existing IP/origin edge controls; it MUST NOT create or verify identity state.
+
+V1 initial per-normalized-email attempt policy:
+
+- Minimum cooldown: **60 seconds** between accepted send attempts.
+- Maximum: **5 accepted attempts in any active one-hour window**.
+- Maximum: **10 accepted attempts in any active one-day window**.
+- Apply an additional W02 keyed per-email edge budget through the existing `AUTH_SESSION_WRITE_LIMITER`; the HMAC key MUST use the existing `REGISTRATION_FINGERPRINT_KEY_K1`. Do not store or expose the raw email in rate-limit keys.
+- Persist only the HMAC email pseudonym, policy version, counters and database timestamps in the existing W02 Neon database. Never persist raw email, IP, device evidence, challenge token, password or provider secret in the budget table.
+- The budget update MUST be one atomic conditional PostgreSQL upsert so concurrent resend attempts cannot bypass cooldown or hourly/daily caps.
+- Exhausted budgets MUST return the same generic accepted response as a normal verification request (HTTP 202) so the caller cannot infer whether the target email exists or has exhausted its budget.
+- Missing HMAC secret, limiter failure or PostgreSQL budget-store failure MUST fail closed; the system MUST NOT send an email when it cannot enforce the budget.
+- The existing W02 scheduled tick MUST delete inactive HMAC budget rows after **30 days**. Cleanup failure MUST be observable but MUST NOT stop unrelated scheduled identity publication work.
+- Policy version: `email-verification-send-2026-12-20.v1`. Any threshold, keying, storage or retention change requires a versioned contract/policy update and renewed tests.
+
+The per-email policy is an initial V1 safety budget, not a claim of globally strict quota enforcement. Existing W01 IP/origin controls remain complementary; the shared Cloudflare rate-limit binding MUST NOT be described as a globally consistent counter.
+
+Required evidence: unit tests for keyed privacy, exhausted edge budget, malformed request handling, atomic cooldown/hour/day SQL and 30-day cleanup; PostgreSQL 18 runtime rehearsal proving first attempt allowed, immediate resend denied, policy version persisted, and raw email absent; W01/W02 integration evidence that the existing Better Auth route is intercepted before email delivery. This control is REG-S3 and MUST be VERIFIED on the exact release SHA before public registration is opened.

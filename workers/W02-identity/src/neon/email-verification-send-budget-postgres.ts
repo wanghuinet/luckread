@@ -8,19 +8,20 @@ import type { Pool } from 'pg'
 export async function consumeEmailVerificationSendBudget(
   pool: Pool,
   emailKey: string,
+  policyVersion: string,
 ): Promise<boolean> {
-  if (!/^hmac-sha256:k1:[0-9a-f]{64}$/.test(emailKey)) {
+  if (!/^hmac-sha256:k1:[0-9a-f]{64}$/.test(emailKey) || !/^[a-z0-9._-]{1,128}$/.test(policyVersion)) {
     throw new Error('EMAIL_VERIFICATION_BUDGET_KEY_INVALID')
   }
 
   const result = await pool.query<{ emailKey: string }>(
     "WITH budget_clock AS (SELECT clock_timestamp() AS now) " +
     "INSERT INTO auth_email_verification_send_budgets " +
-    "(email_key, last_sent_at, hour_window_started_at, hour_send_count, day_window_started_at, day_send_count, created_at, updated_at) " +
-    "SELECT $1, budget_clock.now, budget_clock.now, 1, budget_clock.now, 1, budget_clock.now, budget_clock.now " +
+    "(email_key, policy_version, last_sent_at, hour_window_started_at, hour_send_count, day_window_started_at, day_send_count, created_at, updated_at) " +
+    "SELECT $1, $2, budget_clock.now, budget_clock.now, 1, budget_clock.now, 1, budget_clock.now, budget_clock.now " +
     "FROM budget_clock " +
     "ON CONFLICT (email_key) DO UPDATE SET " +
-    "last_sent_at = EXCLUDED.last_sent_at, " +
+    "policy_version = EXCLUDED.policy_version, last_sent_at = EXCLUDED.last_sent_at, " +
     "hour_window_started_at = CASE " +
     "WHEN auth_email_verification_send_budgets.hour_window_started_at <= EXCLUDED.last_sent_at - INTERVAL '1 hour' " +
     "THEN EXCLUDED.last_sent_at ELSE auth_email_verification_send_budgets.hour_window_started_at END, " +
@@ -40,7 +41,7 @@ export async function consumeEmailVerificationSendBudget(
     "AND (auth_email_verification_send_budgets.day_window_started_at <= EXCLUDED.last_sent_at - INTERVAL '1 day' " +
     "OR auth_email_verification_send_budgets.day_send_count < 10) " +
     "RETURNING email_key AS \\"emailKey\\"",
-    [emailKey],
+    [emailKey, policyVersion],
   )
   return result.rowCount === 1
 }

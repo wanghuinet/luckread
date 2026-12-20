@@ -27,7 +27,7 @@ const expectedColumns = {
     'reason_codes', 'decided_at', 'expires_at', 'created_at',
   ],
   auth_email_verification_send_budgets: [
-    'email_key', 'last_sent_at', 'hour_window_started_at', 'hour_send_count',
+    'email_key', 'policy_version', 'last_sent_at', 'hour_window_started_at', 'hour_send_count',
     'day_window_started_at', 'day_send_count', 'created_at', 'updated_at',
   ],
 }
@@ -99,7 +99,7 @@ try {
   assert(checkCounts.get('auth_registration_operations') === 4, 'operation state/lease/completion checks missing')
   assert(checkCounts.get('auth_registration_projection_outbox') === 5, 'outbox event/status/attempt/lease/delivery checks missing')
   assert(checkCounts.get('auth_registration_risk_decisions') === 5, 'risk decision outcome/reason/expiry checks missing')
-  assert(checkCounts.get('auth_email_verification_send_budgets') === 3, 'email verification budget key/hour/day checks missing')
+  assert(checkCounts.get('auth_email_verification_send_budgets') === 4, 'email verification budget key/hour/day checks missing')
 
   report = {
     status: 'W02_REGISTRATION_OPERATION_SCHEMA_VERIFY_PASS',

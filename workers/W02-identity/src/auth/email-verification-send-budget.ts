@@ -59,7 +59,9 @@ export async function enforceEmailVerificationSendBudget(
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
   ) return { applicable: false }
 
-  const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
+  const EMAIL_VERIFICATION_BUDGET_POLICY_VERSION = 'email-verification-send-2026-12-20.v1'
+
+const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
   if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32) {
     throw new Error('EMAIL_VERIFICATION_BUDGET_SECRET_UNAVAILABLE')
   }
@@ -80,6 +82,7 @@ export async function enforceEmailVerificationSendBudget(
   const allowed = await consumeEmailVerificationSendBudget(
     pool,
     'hmac-sha256:k1:' + emailDigest,
+    EMAIL_VERIFICATION_BUDGET_POLICY_VERSION,
   )
   return { applicable: true, allowed }
 }

@@ -58,6 +58,7 @@
       ],
       "fields": {
         "email_key": "HMAC-SHA-256 pseudonym of normalized email using REGISTRATION_FINGERPRINT_KEY_K1; raw email is never stored.",
+        "policy_version": "Versioned send-budget policy identifier.",
         "last_sent_at": "Database clock timestamp for the most recent accepted send attempt.",
         "hour_window_started_at": "Database clock start for the active one-hour window.",
         "hour_send_count": "Accepted send attempts in the active one-hour window; maximum five.",
@@ -67,6 +68,7 @@
         "updated_at": "Database clock update time."
       },
       "policy": {
+        "policyVersion": "email-verification-send-2026-12-20.v1",
         "cooldownSeconds": 60,
         "hourlyMaximum": 5,
         "dailyMaximum": 10,
