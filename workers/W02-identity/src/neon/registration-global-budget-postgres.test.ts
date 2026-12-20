@@ -9,7 +9,7 @@ const env = {
 }
 
 function poolWith(results: number[]) {
-  const query = vi.fn(async () => ({ rowCount: results.shift() ?? 1, rows: [] }))
+  const query = vi.fn(async (_sql: string, _values?: unknown[]) => ({ rowCount: results.shift() ?? 1, rows: [] }))
   const release = vi.fn()
   const client = { query, release }
   return { pool: { connect: vi.fn(async () => client) }, query, release }
