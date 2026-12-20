@@ -357,8 +357,8 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "DEV-005",
-        "MINIAPP-006"
+        "B09-DEV-005",
+        "B09-MINIAPP-006"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -405,7 +405,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-006"
+        "B09-MINIAPP-006"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -416,7 +416,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-001"
+        "B09-MINIAPP-001"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -436,7 +436,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-006"
+        "B09-MINIAPP-006"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -447,7 +447,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-007"
+        "B09-MINIAPP-007"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -458,7 +458,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-005"
+        "B09-MINIAPP-005"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -469,7 +469,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-010"
+        "B09-MINIAPP-010"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -480,7 +480,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-010"
+        "B09-MINIAPP-010"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -491,7 +491,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-011"
+        "B09-MINIAPP-011"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -512,7 +512,7 @@
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
         "DEV-009",
-        "MINIAPP-005"
+        "B09-MINIAPP-005"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -523,7 +523,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-006"
+        "B09-MINIAPP-006"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -534,7 +534,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-012"
+        "B09-MINIAPP-012"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -545,7 +545,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-001"
+        "B09-MINIAPP-001"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     },
@@ -556,7 +556,7 @@
       "relationship": "SPECIALIZATION_OR_EXTENSION",
       "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
       "relatedCanonicalFeatureIds": [
-        "MINIAPP-001"
+        "B09-MINIAPP-001"
       ],
       "resolution": "CHILD_OF_CANONICAL"
     }
