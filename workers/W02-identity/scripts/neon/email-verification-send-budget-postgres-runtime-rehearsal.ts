@@ -11,7 +11,7 @@ if (!databaseUrl) {
 }
 
 const parsedUrl = new URL(databaseUrl)
-const databaseName = decodeURIComponent(parsedUrl.pathname.replace(/^\\//, ''))
+const databaseName = decodeURIComponent(parsedUrl.pathname.slice(1))
 if (!/(test|rehearsal|ci)/i.test(databaseName)) {
   throw new Error('EMAIL_BUDGET_REHEARSAL_REQUIRES_DEDICATED_TEST_DATABASE')
 }
