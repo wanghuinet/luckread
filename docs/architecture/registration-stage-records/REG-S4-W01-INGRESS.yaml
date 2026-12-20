@@ -5,7 +5,7 @@ governing_sections: ["3.2", "7", "13", "15.4", "16.19", "16.20"]
 status: IN_PROGRESS
 branch: "feat/reg-s4-w01-registration-ingress"
 base_sha: "f1e8bc6737b57b88e0f2d4c6a50a453acc63020a"
-head_sha: "f5f07932a8f6d70d17e406db4b1a12bf75afe9f3"
+head_sha: "805765cb1f3d718fca18eeba1b35c3ca02712924"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "PR #2649 is merged; W02 /internal/auth/registration/execute is the terminal registration command."
