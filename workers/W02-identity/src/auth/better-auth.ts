@@ -527,6 +527,12 @@ export const buildLuckReadAuth = (
         updatedAt: 'updated_at',
       },
       additionalFields: {
+        username: {
+          type: 'string',
+          required: false,
+          input: true,
+          returned: true,
+        },
         bio: {
           type: 'string',
           required: false,
@@ -617,7 +623,7 @@ export const buildLuckReadAuth = (
     // High-privilege layers cannot rely on a long-lived trusted-device cookie.
     // Require a new TOTP challenge during credential sign-in rather than letting
     // clients mark a device as trusted for the default 30-day window.
-    plugins: [bearer(), twoFactor({
+    plugins: [createLuckReadUsernamePlugin(username), bearer(), twoFactor({
       issuer: 'LuckRead',
       trustDeviceMaxAge: 0,
       // Backup codes are recovery credentials: explicitly encrypt them at rest.
