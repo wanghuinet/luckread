@@ -716,3 +716,65 @@ The audit identifies one existing dependency with a plausible narrow reuse path 
 The following remain LuckRead-specific until an upstream component is proven compatible with the existing authority and persistence boundaries: registration command DTO/route, AUTH-001 idempotency and fencing integration, consent purpose/version admission and durable write, adaptive abuse policy composition, email-provider delivery/suppression integration, and authenticated projection intent/consumer reconciliation. Keep these implementations minimal and test against existing contracts; do not create generic frameworks for their own sake.
 
 This audit is not runtime integration evidence, does not change production configuration, and does not authorize new infrastructure, schema changes, deployments or cutover.
+
+
+### 16.17 Better Auth official plugin capability inventory and LuckRead adoption policy — 2026-12-20
+
+This inventory is pinned to the Better Auth upstream tag `v1.7.30` (upstream commit `a2f7093025adb15689206910923ccbf8850c2d26`) and compared with the current official plugin catalog. The W02 package remains pinned to `better-auth@1.7.30`. A feature listed in current documentation but absent from that exact tag is NOT available to W02 until a separately reviewed version upgrade. "Use all features" means adopt every capability with a real LuckRead use case and safe compatibility; it does not mean blindly install every plugin.
+
+#### 16.17.1 Existing activation verified in W02 source
+
+- `bearer()` is already imported and enabled in `workers/W02-identity/src/auth/better-auth.ts`.
+- `twoFactor(...)` is already imported and enabled, with TOTP, encrypted backup codes, no trusted-device bypass, and W02-specific replay/audit controls.
+- Core email/password signup, required email verification, password reset delivery, session persistence, user additional fields, and PostgreSQL integration are configured in the same W02 auth builder.
+- Username is currently a custom Better Auth `user.additionalFields.username` field, NOT the official Username plugin.
+- CAPTCHA is not enabled in the inspected W02 plugin array.
+- The manifest pins `better-auth@1.7.30`, `@better-auth/utils@0.5.0`, and `pg@8.20.0`; no Drizzle adapter is declared.
+
+#### 16.17.2 Official plugins present in the exact v1.7.30 source tree
+
+The upstream `packages/better-auth/src/plugins` directory at the pinned tag contains: Access, Additional Fields, Admin, Anonymous, Bearer, CAPTCHA, Custom Session, Device Authorization, Email OTP, Generic OAuth, Have I Been Pwned, JWT, Last Login Method, Magic Link, Multi Session, OAuth Popup, OAuth Proxy, One Tap, One-Time Token, Open API, Organization, Phone Number, Sign In With Ethereum (SIWE), Test Utils, Two Factor, and Username.
+
+The v1.7.30 monorepo also contains separate packages for Passkey, SSO, SCIM, OAuth Provider, MCP, CIMD, API Key, i18n, Stripe and supporting adapters. These are not all imports from `better-auth/plugins`; use their exact package and version only after checking the pinned tag's package exports and peer/runtime requirements.
+
+#### 16.17.3 Adoption matrix
+
+| Capability | LuckRead disposition | Reason / required guard |
+|---|---|---|
+| Username | **ADAPT — Stage B priority** | Replace duplicated custom username behavior only after comparing the official plugin's fields, validators, normalization and schema with current Neon username/handle reservations, Unicode policy and existing migrations. Preserve LuckRead's Unicode policy; never silently rewrite public handles. |
+| CAPTCHA | **ADAPT — Stage B priority** | Prefer official Cloudflare Turnstile Siteverify over a bespoke verifier if the pinned plugin's endpoint coverage, action/hostname validation, secret binding and Worker behavior pass tests. Keep W02 rate limits and risk policy; CAPTCHA is not the whole anti-abuse system. |
+| Have I Been Pwned | **ADAPT — Stage B security candidate** | Evaluate password breach checking for signup and password change/reset. Verify k-anonymity/privacy behavior, network dependency, timeout/fail-open policy, latency, rate limits and Worker compatibility. Never log or transmit raw passwords to a third party. |
+| i18n | **ADAPT — Stage B UX candidate** | Use official localized Better Auth error messages where supported; keep LuckRead App/H5/Web copy and locale negotiation in clients. No duplicate error translation layer. |
+| Last Login Method | **ADAPT — Stage B2 candidate** | Useful for account security UX and recovery hints. Verify schema footprint, privacy and whether it duplicates existing auth-method audit records before enablement. |
+| Passkey | **ADAPT — Stage B2 priority** | Official separate package; add WebAuthn/passkey enrollment and sign-in after browser, iOS/Android, origin/RP-ID, recovery, account-linking and Neon schema tests. Keep password/email fallback and prevent account takeover through unsafe linking. |
+| Magic Link | **DEFER / OPTIONAL** | This is passwordless sign-in, not the same as current email-address verification. Evaluate only as a separate login method; do not replace the existing email verification lifecycle or enable it without abuse and session tests. |
+| Email OTP | **NOT NEEDED by default** | Existing email-link verification and Resend delivery already serve signup verification. Add only if product UX specifically requires OTP; avoid parallel token systems. |
+| Phone Number | **DEFER — Stage C** | Requires SMS provider, cost controls, phone ownership verification, regional availability, SIM-swap and anti-enumeration controls. No SMS provider or phone signup activation is implied. |
+| Generic OAuth / One Tap / OAuth Popup | **ADAPT — Stage C** | Use for explicitly selected external providers, including Google/Apple where supported. Enforce verified-email and account-linking rules, state/PKCE/nonce, callback allowlists and provider outage recovery. Do not enable implicit signup or unsafe email-only account linking. |
+| Multi Session | **EVALUATE — Stage B2** | Adds concurrent account/session switching semantics, not a substitute for normal multi-device sessions. Enable only if App UX requires multiple simultaneous accounts in one browser/client; test revocation and isolation. |
+| Admin | **DO NOT ENABLE GLOBALLY** | W02/LuckRead already has an explicit role/permission system and L8 account-management direction. Plugin admin roles must not bypass the platform's permission source, operator MFA, audit or separation of duties. Re-evaluate only as a tightly scoped adapter if it can map to existing authority. |
+| Organization | **DEFER — enterprise phase** | Useful for company workspaces, teams and membership, but LuckRead's creator/MCN/merchant/game-company relationships and business verification are domain models, not automatically Better Auth organizations. Use only for real tenant/workspace membership and map roles explicitly. |
+| SSO / SCIM | **DEFER — enterprise phase** | Strong enterprise capabilities, but SCIM requires native interactive DB transaction support and its own provisioning ownership; prove direct-`pg` Worker compatibility before any adoption. SSO provider registration must be admin-controlled, domain-verified and audited. |
+| API Key | **ADAPT — developer platform phase** | Potentially useful for approved creator/merchant/developer APIs. Requires scoped keys, one-time secret display, hashing, rotation, revocation, quotas, audit and server-side authorization. Never treat API keys as user sessions or expose broad keys to the mobile app. |
+| JWT | **EVALUATE — service integration only** | Use only where an external service genuinely needs verifiable JWTs and key rotation/JWKS. Do not replace W02's existing session authority or issue long-lived bearer credentials unnecessarily. |
+| Bearer | **ADOPT — already enabled** | Existing plugin is active. Audit endpoint scopes, token lifetime, revocation and leakage protections; bearer tokens are not a reason to bypass session or permission checks. |
+| One-Time Token | **ADAPT — targeted flows** | Candidate for narrowly scoped, expiring, single-use actions (e.g. secure handoff) only when it does not duplicate current verification/reset tokens. Require purpose binding, audience, expiry and replay tests. |
+| OAuth Provider / MCP / CIMD / Device Authorization | **DEFER — platform ecosystem** | Useful if LuckRead intentionally becomes an identity provider for third-party apps, MCP clients or limited-input devices. Requires client registration/consent, scopes, redirect URI governance, token revocation and threat modeling; not required for signup. |
+| Agent Auth New | **NOT IN v1.7.30 INVENTORY; FUTURE REVIEW** | Present in the current official catalog, but not evidenced in the pinned v1.7.30 plugin tree. Do not import or claim support without a reviewed Better Auth version upgrade and agent-identity threat model. |
+| Anonymous | **NOT ENABLED by default** | Guest sessions can complicate account conversion, abuse, consent and identity uniqueness. Only adopt if LuckRead introduces an explicit guest product flow with safe account claiming. |
+| SIWE / Ethereum | **EXCLUDE unless product requirement** | Wallet authentication is not a general substitute for email/social identity; it introduces wallet ownership and recovery semantics not currently required. |
+| Custom Session / Access / Additional Fields | **USE SELECTIVELY** | Core session and additional fields already exist. Do not layer duplicate session payloads, permission engines or user profile fields; use only where a measured gap exists. |
+| Open API / Test Utils | **ADOPT for developer/test tooling only** | Generate/validate API documentation and strengthen integration/E2E tests; never expose test utilities or generated debug surfaces in production. |
+| Stripe / other payment plugins / Dub | **EXCLUDE from identity scope** | LuckRead already has W07 subscription/entitlement and payment domain boundaries. Do not duplicate billing, subscriptions, entitlements or attribution inside the identity provider. |
+
+#### 16.17.4 Execution order and acceptance
+
+1. **Stage B — current registration/security closure:** evaluate and, if compatible, integrate official Username and CAPTCHA; evaluate Have I Been Pwned without leaking passwords; adopt i18n only where it removes duplicated Better Auth error mapping. Every change must include schema diff review, Worker bundle proof, route coverage, security/fault tests and exact-head CI.
+2. **Stage B2 — account security/lifecycle:** Passkey, Last Login Method, optional Multi Session and carefully scoped One-Time Token; complete recovery, revocation, account-linking and cross-device tests.
+3. **Stage C — global identity methods:** Google/Apple and selected Generic OAuth providers, then phone only after an SMS provider and regional policy are approved.
+4. **Enterprise phase:** Organization only for workspace tenancy; SSO/SCIM only after transaction and provisioning ownership proof.
+5. **Platform ecosystem phase:** API Key, OAuth Provider, MCP, CIMD, Device Authorization and JWT only for documented external integration use cases.
+
+For every adopted plugin, record exact package/version, source tag, schema/migration diff, endpoints added, Worker compatibility, client support, secret/config dependencies, data processed, abuse cases, tests, rollback and owner. No plugin may create a second identity authority or bypass W02. Plugin activation is not authorized to execute production migrations, alter secrets/bindings, deploy or cut over traffic.
+
+**Acceptance principle:** every relevant Better Auth capability must be either (a) enabled and verified, (b) explicitly adapted with a tracked implementation gate, or (c) explicitly deferred/excluded with a product/architecture reason. "All plugins installed" is not a valid goal; complete, secure use of all applicable capabilities is.
