@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { enforceEmailVerificationSendBudget } from './email-verification-send-budget.js'
+import { handleEmailVerificationSendBudgetGate } from './email-verification-send-budget-gate.js'
 
 const secret = 'f'.repeat(32)
 const request = (email: unknown) => new Request('https://luckread-w02.internal/api/auth/send-verification-email', {
@@ -127,4 +128,76 @@ describe('W02 email verification send budget', () => {
     expect(pool.query).not.toHaveBeenCalled()
   })
 
+})
+
+describe('W02 Better Auth verification-email ingress gate', () => {
+  const verificationRequest = () => new Request(
+    'https://luckread-w02.internal/api/auth/send-verification-email',
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'reader@example.test' }) },
+  )
+
+  it('enforces the budget before forwarding an accepted request to Better Auth', async () => {
+    const order: string[] = []
+    const forward = vi.fn(async () => {
+      order.push('better-auth')
+      return new Response('provider handled', { status: 200 })
+    })
+    const enforce = vi.fn(async () => {
+      order.push('budget')
+      return { applicable: true as const, allowed: true }
+    })
+
+    const response = await handleEmailVerificationSendBudgetGate(
+      verificationRequest(), enforce, forward,
+    )
+
+    expect(response.status).toBe(200)
+    expect(order).toEqual(['budget', 'better-auth'])
+    expect(enforce).toHaveBeenCalledOnce()
+    expect(forward).toHaveBeenCalledOnce()
+  })
+
+  it('returns the generic accepted response and never invokes Better Auth when the budget is exhausted', async () => {
+    const forward = vi.fn(async () => new Response('must not send', { status: 200 }))
+    const response = await handleEmailVerificationSendBudgetGate(
+      verificationRequest(),
+      async () => ({ applicable: true, allowed: false }),
+      forward,
+    )
+
+    expect(response.status).toBe(202)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.text()).toBe('')
+    expect(forward).not.toHaveBeenCalled()
+  })
+
+  it('fails closed and never invokes Better Auth when budget enforcement is unavailable', async () => {
+    const forward = vi.fn(async () => new Response('must not send', { status: 200 }))
+    const response = await handleEmailVerificationSendBudgetGate(
+      verificationRequest(),
+      async () => { throw new Error('database detail must not escape') },
+      forward,
+    )
+
+    expect(response.status).toBe(503)
+    expect(await response.json()).toEqual({
+      error: {
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'verification email service unavailable',
+      },
+    })
+    expect(forward).not.toHaveBeenCalled()
+  })
+
+  it('does not consume the resend budget for unrelated Better Auth endpoints', async () => {
+    const request = new Request('https://luckread-w02.internal/api/auth/sign-in/email', { method: 'POST' })
+    const enforce = vi.fn(async () => ({ applicable: true as const, allowed: true }))
+    const forward = vi.fn(async () => new Response('sign-in handled', { status: 200 }))
+
+    const response = await handleEmailVerificationSendBudgetGate(request, enforce, forward)
+
+    expect(response.status).toBe(200)
+    expect(enforce).not.toHaveBeenCalled()
+    expect(forward).toHaveBeenCalledOnce()
+  })
 })
