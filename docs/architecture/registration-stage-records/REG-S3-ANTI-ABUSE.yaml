@@ -632,3 +632,40 @@ continuation_2026_12_20_better_auth_trusted_ip_and_rate_limits:
   stage_disposition: "REG-S3 remains BLOCKED pending approved environment-specific global registration budget caps, real staging/native/web Turnstile completion-expiry-replay E2E, configured Resend webhook and RESEND_WEBHOOK_SECRET, assigned false-positive support/escalation and exercised recovery runbook, independent operational/security review, and durable per-account login abuse budget."
   next_stage: "REG-S3-ANTI-ABUSE"
 
+
+
+continuation_2026_12_21_final_reconciliation:
+  status: BLOCKED
+  source_review:
+    current_implementation_head: "caa3ef5fd73a11ec10aaf900243db310ff5f4097"
+    merged_implementation_evidence:
+      - "PR #2652 merged as c6ff7532b05f8c13acefde1091131d7fe9e847b9: W01 registration is a thin W02 ingress."
+      - "PR #2653 merged as 40bf4738cf37abc491032f7dd524013246a354b8: web registration Turnstile token collection, forwarding and fail-closed UI."
+      - "PR #2655 merged as 6c00fa0b7fde922c235239f82b9fb456707c1cfb: non-enumerating registration errors and safe recovery messaging."
+      - "PR #2656 merged as caa3ef5fd73a11ec10aaf900243db310ff5f4097: native registration challenge boundary and privacy messaging."
+      - "PR #2675 merged as 6cd088da6a4a6cd90bc30b30e6c528aeea7ea491: trusted-IP and Better Auth shared edge rate limits."
+      - "PR #2676 merged as f2402b5ed5eac8d108f19b0b7aeae158dbab1bc7: trusted-IP and Better Auth rate-limit evidence."
+  corrections:
+    - "W01-to-W02 ingress and client challenge-token transport are implemented and merged; the remaining item is environment-backed staging/runtime verification, not missing source code."
+    - "Better Auth edge rate limits are IP/path scoped and are not durable per-account password-spraying protection."
+    - "The existing email-verification resend budget and registration global counters have disposable PostgreSQL 18 evidence; this does not approve or provision production caps."
+  acceptance_gaps:
+    - requirement: "Durable password-spraying and credential-stuffing protection at applicable sign-in endpoints, with account-key privacy, concurrency safety, bounded recovery and no attacker-triggered permanent account lockout."
+      result: "NOT_VERIFIED"
+      evidence: "Current Better Auth rate-limit storage composes Cloudflare IP/path limits with a bounded in-isolate rolling window; no durable per-account failure budget is evidenced in the current stage record. A safe account-risk policy and thresholds require explicit contract approval before enforcement."
+    - requirement: "Approved environment-specific Turnstile site key and W02 secret are provisioned, and web/native staging E2E proves success, expiry, replay, wrong action/hostname and provider outage behavior."
+      result: "NOT_VERIFIED"
+      evidence: "No approved staging configuration or runtime evidence is recorded. No secret or provider setting was accessed or changed."
+    - requirement: "Production global registration budget policy version and minute/hour/day caps are approved and provisioned."
+      result: "NOT_VERIFIED"
+      evidence: "W02 code requires explicit cap bindings and fails closed when missing; no approved values or provisioning evidence is recorded."
+    - requirement: "Privacy-approved device/browser risk decision, distributed rotation coverage, accessible false-positive recovery, named support/escalation owner and runbook exercise are complete."
+      result: "NOT_VERIFIED"
+      evidence: "No approved fingerprint collection/decision, support owner or recovery exercise is evidenced. Do not introduce invasive fingerprinting or permanent denial as a substitute."
+    - requirement: "Independent security review and independent D1-01 remote schema runner review match the exact current protected source."
+      result: "NOT_VERIFIED"
+      evidence: "The recorded remote review failed because of source drift in eleven protected files; the follow-up apply was correctly skipped. No independent review sign-off is recorded."
+  safety:
+    - "No production secret, binding, budget, database, migration, DNS, WAF, deployment or registration traffic was changed."
+    - "No stage acceptance is promoted to VERIFIED based on merged code or disposable rehearsal alone."
+  disposition: "REG-S3 remains BLOCKED. Reopen as IN_PROGRESS only after the approved policy/configuration and reviewer dependencies are supplied; then implement and verify the remaining per-account spray control and run exact-head staging/security evidence."
