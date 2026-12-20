@@ -7,7 +7,7 @@ describe('W01 registration ingress adapter', () => {
 
   it('forwards the bounded registration request to the sole W02 registration command', () => {
     const source = route()
-    expect(source).toContain("'/internal/auth/registration/execute'")
+    expect(source).toContain("https://luckread-w02.internal/internal/auth/registration/execute")
     expect(source).toContain("'x-luckread-caller': 'W01'")
     expect(source).toContain("'x-luckread-transport-version': '1.0'")
     expect(source).toContain("'idempotency-key': idempotencyKey")
