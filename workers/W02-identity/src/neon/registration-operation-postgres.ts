@@ -433,7 +433,8 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           "SELECT 1 FROM auth_registration_risk_decisions risk " +
           "WHERE risk.operation_id = operation.operation_id " +
           "AND risk.lease_generation = operation.lease_generation " +
-          "AND risk.outcome IN ('DENY', 'INDETERMINATE')) " +
+          "AND risk.outcome = 'DENY' " +
+          "AND risk.reason_codes ?| ARRAY['TURNSTILE_CHALLENGE_REJECTED', 'CHALLENGE_MISSING_OR_INVALID_SIZE']) " +
           "THEN clock_timestamp() ELSE operation.lease_expires_at END, " +
           "updated_at = clock_timestamp() " +
           "WHERE operation.operation_id = $1 AND operation.lease_generation = $2 AND operation.lease_token = $3::uuid " +
