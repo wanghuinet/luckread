@@ -23,7 +23,7 @@ function isNonEmptyString(value, max = 256) {
   return typeof value === 'string' && value.trim().length > 0 && value.length <= max
 }
 function semver(value) {
-  return typeof value === 'string' && /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$/.test(value)
+  return typeof value === 'string' && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$/.test(value)
 }
 function compareVersions(a, b) {
   const left = a.split(/[.-]/).slice(0, 3).map(Number)
