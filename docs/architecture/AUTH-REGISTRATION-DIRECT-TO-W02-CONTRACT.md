@@ -953,3 +953,126 @@ Public registration MUST remain closed until every item below is marked VERIFIED
 The release owner MUST record each gate as OPEN / IN_PROGRESS / BLOCKED / FIXED / VERIFIED / CLOSED, with evidence links and reviewer. Only VERIFIED evidence can satisfy a gate. No single engineer, CI green badge, contract admission result or schedule pressure may waive these requirements. If any gate regresses or monitoring indicates uncontrolled abuse, pause or roll back public registration using the documented procedure.
 
 This contract section authorizes **no** production migration execution, production secret/configuration mutation, WAF/rate-limit/DNS change, deployment, public registration opening, traffic cutover or production data mutation. Those actions require their own explicit authorization and environment-specific review.
+
+### 16.20 AI-agent sequential execution contract and machine-readable stage protocol — 2026-12-20
+
+**Normative status:** This section is binding on every human or AI agent implementing this contract. It converts the prose plan in §15 and the V1 security gate in §16.19 into one deterministic execution protocol. If prose elsewhere conflicts with this execution order or its safety rules, the stricter security/authority rule wins; this section does not weaken any requirement in §§1–16.19.
+
+#### 16.20.1 Single source of truth and execution order
+
+The agent MUST read the complete current contract, PR description, current branch/head SHA, changed-file diff, relevant source and tests before making a change. It MUST continue from the earliest incomplete stage below; it MUST NOT restart completed work, create duplicate implementations, skip a blocked prerequisite, or create a parallel competing plan.
+
+The binding order is:
+
+| Sequence | Stage ID | Governing section | Required outcome |
+|---:|---|---|---|
+| 0 | REG-S0-ADMISSION | §§1–16.20 | Verify repository, branch, PR, exact head, current checks, existing implementation and authorization boundaries. No code assumption from stale summaries. |
+| 1 | REG-S1-INVENTORY | §15.1 | Complete route/schema/migration/binding/caller/reader/ownership inventory; resolve discrepancies with source evidence. |
+| 2 | REG-S2-W02-AUTHORITY | §15.2 | W02 registration command is the single terminal registration authority and uses the existing Better Auth identity lifecycle. |
+| 3 | REG-S3-ANTI-ABUSE | §§15.3, 16.17, 16.19 | Implement and prove server-side abuse budgets, Turnstile/risk controls, email-abuse controls and plugin reuse decisions. |
+| 4 | REG-S4-W01-INGRESS | §15.4 | W01 is only a compatible public ingress/proxy; no W01 identity, credential, consent or session authority. |
+| 5 | REG-S5-OUTBOX | §15.5 | Authenticated, durable, idempotent W02→W01 profile projection with retry, acknowledgement and replay safety. |
+| 6 | REG-S6-OWNERSHIP-CUTOVER | §15.6 | Reconcile ownership and retire legacy registration only after verified replacement parity and authorized cutover. |
+| 7 | REG-S7-TECHNICAL-ACCEPTANCE | §15.7 | Exact-head CI, unit/integration/E2E, concurrency, adversarial, resilience, migration and runtime evidence pass. |
+| 8 | REG-S8-V1-SECURITY-RELEASE | §16.19 | Independent security review and every non-waivable V1 release gate VERIFIED before public registration can open. |
+
+The sequence is a dependency order, not a requirement to perform unsafe production operations. Stages 0–5 and applicable portions of 7 can be implemented and tested without production changes. Stage 6 production cutover/legacy retirement and any production mutation remain separately authorization-gated. Stage 8 is a release admission decision, not permission to deploy or open registration.
+
+#### 16.20.2 Required stage record
+
+Every stage MUST have a versioned, reviewable record in the PR or repository. The record MUST contain these fields (use the exact keys where a machine-readable YAML/JSON record is created):
+
+```yaml
+stage_id: REG-S0-ADMISSION
+contract_version: "2.0.0"
+contract_section: "16.20"
+status: OPEN # OPEN | IN_PROGRESS | BLOCKED | FIXED | VERIFIED | CLOSED
+branch: "feat/w02-registration-operation-command"
+base_sha: "<exact-base-sha>"
+head_sha: "<exact-tested-head-sha>"
+owner: "<responsible-agent-or-human>"
+preconditions:
+  - "<verifiable prerequisite>"
+changes:
+  - path: "<repository-relative-path>"
+    purpose: "<single responsibility>"
+reuse:
+  - project: "<exact upstream project or existing LuckRead component>"
+    version_or_commit: "<pinned version/commit>"
+    license: "<license>"
+    disposition: "ADOPT | ADAPT | REFERENCE_ONLY | REJECT | NOT_NEEDED"
+tests:
+  - command: "<reproducible command>"
+    result: "PASS | FAIL | NOT_RUN"
+    evidence: "<CI run, artifact, or source path>"
+acceptance:
+  - requirement: "<binary and testable condition>"
+    result: "PASS | FAIL | NOT_VERIFIED"
+    evidence: "<exact evidence>"
+security_review:
+  findings: []
+blockers: []
+rollback:
+  procedure: "<safe revert/recovery procedure>"
+next_stage: "REG-S1-INVENTORY"
+verified_by: "<reviewer or independent check>"
+verified_at: "<UTC timestamp>"
+```
+
+Placeholders are schema examples, not claims of completion. Never fabricate SHA values, test results, evidence links, reviewers or timestamps. If a value is not known, leave it explicitly unresolved; do not mark the stage VERIFIED.
+
+#### 16.20.3 Mandatory stage state machine
+
+Only the following transitions are valid:
+
+- OPEN → IN_PROGRESS when all prerequisites are checked and work starts.
+- IN_PROGRESS → BLOCKED when a prerequisite, permission, external dependency or safety condition prevents safe continuation.
+- IN_PROGRESS → FIXED when implementation changes are complete but acceptance evidence is not yet complete.
+- FIXED → VERIFIED only after every stage acceptance item passes against the exact current head SHA and evidence is retained.
+- VERIFIED → CLOSED only after required review/approval and downstream handoff conditions are satisfied.
+- BLOCKED → IN_PROGRESS only after the blocker is resolved and rechecked.
+
+A failed test, changed head SHA, changed contract, changed dependency, changed runtime/configuration or new security finding invalidates affected verification. The stage MUST return to IN_PROGRESS or BLOCKED and be retested. FIXED is never equivalent to VERIFIED. A green documentation/admission check is never proof of runtime behavior.
+
+#### 16.20.4 Agent execution loop — no unnecessary pauses
+
+For each earliest incomplete stage, the agent MUST execute this loop:
+
+1. **Read:** fetch current PR, branch/head/base SHA, contract, diff, source callers, schemas/migrations, tests and relevant workflow definitions.
+2. **Reconcile:** compare actual repository state with the stage record; identify already-completed work and contradictions. Do not duplicate existing functionality.
+3. **Plan:** define the largest coherent implementation slice for this stage, its exact files, reuse candidates, acceptance tests and rollback. Do not fragment a stage into a chain of tiny PRs.
+4. **Implement:** make the smallest complete change that satisfies the whole stage while preserving all architecture invariants and compatibility requirements.
+5. **Verify:** run focused tests, type checks, lint/build and all relevant repository CI. Add adversarial, integration and E2E tests required by the stage; inspect actual results.
+6. **Review:** inspect the final diff for security regressions, secret leakage, scope creep, duplicated authority, dependency/license problems and unintended production effects.
+7. **Record:** update the stage record with exact SHA, commands, outcomes, evidence, unresolved findings and next stage.
+8. **Advance:** automatically continue to the next stage only if the current stage is VERIFIED and no authorization boundary is crossed. Do not ask the user to repeat “continue” for ordinary repository inspection, coding, tests or documentation work that is already authorized.
+
+If a blocker requires a permission, external decision, unavailable credential, production approval or a genuinely ambiguous product/security decision, mark BLOCKED, explain the precise missing item and continue only with independent work that does not depend on it. Never bypass a blocker to preserve momentum.
+
+#### 16.20.5 Acceptance must be executable and evidence-based
+
+Every requirement intended to be machine-checked MUST map to at least one executable test, static validator, CI check, configuration assertion or reproducible inspection procedure. Every manual security/release requirement MUST map to an explicit reviewer, checklist, evidence artifact and decision. The stage record MUST link each acceptance item to its evidence.
+
+Tests MUST run against the exact head SHA recorded in the stage record. After any code or contract update, refresh the head SHA and rerun affected checks. Do not infer check status from a previous commit or a previous conversation. Required checks must be successful; cancelled, skipped, pending, neutral, missing or stale results are not green.
+
+#### 16.20.6 Reuse-first implementation rule
+
+Before introducing code or a dependency, search in this order: (1) existing LuckRead implementation and bindings, (2) already-installed Better Auth v1.7.30 core/plugins and existing W02 adapters, (3) already-approved Cloudflare capabilities, (4) mature maintained upstream projects with compatible license/runtime, (5) minimal custom code only where a proven gap remains.
+
+For each candidate, record exact repository URL, pinned release/commit, license, maintenance/compatibility evidence, exact API used, target files, test evidence and decision. Do not add a dependency merely because it exists. Do not adopt a project that requires prohibited new infrastructure or creates a second authority. Rejected and reference-only candidates MUST remain non-runtime dependencies.
+
+#### 16.20.7 Hard safety boundaries and approval gates
+
+The agent MAY inspect repository state, edit code/docs/tests on the authorized feature branch, run local/CI tests, and update the PR description/stage evidence within granted repository permissions.
+
+The agent MUST NOT, without separate explicit authorization for the specific action and environment: apply production migrations or DDL/DML; alter or delete production data/resources; read or expose production secrets; change production bindings, WAF, rate limits, DNS, domains or provider settings; deploy Workers or clients; switch traffic; retire the legacy production route; or open public registration.
+
+A PR merge is permitted only when the user has authorized merge, the PR is not Draft, required review/branch rules are satisfied, and every required check for the exact head is successful. If merge authorization is absent, stop before merge even if all checks are green. No force-push, branch-protection bypass, check skipping or artificial green status is permitted.
+
+#### 16.20.8 Completion and handoff rules
+
+The registration engineering task is complete only when REG-S1 through REG-S7 are VERIFIED/CLOSED with evidence, all required code and tests are present, the PR is eligible for merge, and the user-authorized merge has completed. Public launch is a separate decision and additionally requires REG-S8 and every §16.19 gate VERIFIED for the exact release candidate.
+
+At the end of a work round, report only: completed stage IDs and evidence, current exact SHA, required-check status, unresolved blockers, next stage, and any action that needs separate authorization. Never describe a partial implementation as “registration complete”, “secure”, “production-ready” or “all green”.
+
+The stage protocol does not authorize a handoff to another engineer or agent unless the user explicitly requests it. It also does not require handing work away: continue independently within available permissions and stop only at a real blocker or an approval boundary.
