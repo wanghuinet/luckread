@@ -148,3 +148,20 @@ test('native registration screen fails closed and does not reveal email existenc
   expect(source).not.toContain('EMAIL_TAKEN');
   expect(source).not.toContain('该邮箱可能已注册');
 });
+
+test('native Turnstile challenge is bound to registration and fails closed without a site key', () => {
+  const screen = readFileSync(new URL('../app/register.tsx', import.meta.url), 'utf8');
+  const challenge = readFileSync(new URL('../components/auth/RegistrationTurnstile.native.tsx', import.meta.url), 'utf8');
+  const webFallback = readFileSync(new URL('../components/auth/RegistrationTurnstile.web.tsx', import.meta.url), 'utf8');
+
+  expect(screen).toContain('<RegistrationTurnstile onTokenChange={setChallengeToken}');
+  expect(screen).toContain('disabled={!challengeToken}');
+  expect(screen).toContain('setChallengeResetVersion((version) => version + 1)');
+  expect(challenge).toContain('process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY');
+  expect(challenge).toContain('https://challenges.cloudflare.com/turnstile/v0/api.js');
+  expect(challenge).toContain("action: 'auth_register'");
+  expect(challenge).toContain('window.ReactNativeWebView.postMessage');
+  expect(challenge).toContain('https://challenges.cloudflare.com');
+  expect(challenge).toContain('token.length <= 2048');
+  expect(webFallback).toContain('fail closed');
+});
