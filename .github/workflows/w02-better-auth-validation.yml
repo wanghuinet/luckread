@@ -54,7 +54,7 @@ jobs:
       - name: Run W02 registration authority and persistence tests
         run: |
           node --check workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs
-          npx vitest@3.2.4 run workers/W02-identity/src/auth/registration-fingerprint.test.ts workers/W02-identity/src/auth/registration-prepare.test.ts workers/W02-identity/src/auth/registration-prepare-route.test.ts workers/W02-identity/src/auth/registration-operation-route.test.ts workers/W02-identity/src/auth/registration-abuse-guard.test.ts workers/W02-identity/src/neon/registration-operation-command.test.ts workers/W02-identity/src/neon/registration-operation-postgres.test.ts workers/W02-identity/src/neon/registration-consent-postgres.test.ts
+          npx vitest@3.2.4 run workers/W02-identity/src/auth/registration-fingerprint.test.ts workers/W02-identity/src/auth/registration-prepare.test.ts workers/W02-identity/src/auth/registration-prepare-route.test.ts workers/W02-identity/src/auth/registration-operation-route.test.ts workers/W02-identity/src/auth/registration-abuse-guard.test.ts workers/W02-identity/src/auth/email-verification-send-budget.test.ts workers/W02-identity/src/neon/email-verification-send-budget-postgres.test.ts workers/W02-identity/src/neon/registration-operation-command.test.ts workers/W02-identity/src/neon/registration-operation-postgres.test.ts workers/W02-identity/src/neon/registration-consent-postgres.test.ts
 
       - name: Bundle W02 Worker with registration route
         working-directory: workers/W02-identity

@@ -1,9 +1,10 @@
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { Pool } from 'pg'
 import {
   createPostgresRegistrationOperationStore,
   RegistrationOperationStoreError,
 } from '../../src/neon/registration-operation-postgres.js'
+import { consumeEmailVerificationSendBudget } from '../../src/neon/email-verification-send-budget-postgres.js'
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
@@ -22,6 +23,7 @@ assert(
 const pool = new Pool({ connectionString: databaseUrl, max: 2 })
 const operationId = randomUUID()
 let operationCreated = false
+let emailBudgetKey: string | undefined
 
 try {
   const store = createPostgresRegistrationOperationStore(pool)
@@ -106,6 +108,24 @@ try {
   assert(row.expires_at.getTime() > row.decided_at.getTime(), 'risk decision expiry must follow database decision time')
   assert(!JSON.stringify(row).includes('203.0.113') && !JSON.stringify(row).includes('@'), 'risk journal must not contain raw IP or email values')
 
+  const syntheticEmail = 'email-budget-' + randomUUID() + '@example.test'
+  emailBudgetKey = 'hmac-sha256:k1:' + createHmac('sha256', 'disposable-runtime-rehearsal-only')
+    .update(syntheticEmail.toLowerCase()).digest('hex')
+  const firstEmailBudget = await consumeEmailVerificationSendBudget(pool, emailBudgetKey)
+  const repeatedEmailBudget = await consumeEmailVerificationSendBudget(pool, emailBudgetKey)
+  assert(firstEmailBudget, 'first verification email attempt must consume the durable budget')
+  assert(!repeatedEmailBudget, 'immediate resend must be denied by the durable cooldown')
+  const emailBudgetRows = await pool.query<{
+    email_key: string; hour_send_count: number; day_send_count: number
+  }>(
+    'SELECT email_key, hour_send_count, day_send_count FROM auth_email_verification_send_budgets WHERE email_key = $1',
+    [emailBudgetKey],
+  )
+  assert(emailBudgetRows.rowCount === 1, 'exactly one durable email budget row must exist')
+  assert(Number(emailBudgetRows.rows[0]?.hour_send_count) === 1, 'denied resend must not increment hourly spend')
+  assert(Number(emailBudgetRows.rows[0]?.day_send_count) === 1, 'denied resend must not increment daily spend')
+  assert(!JSON.stringify(emailBudgetRows.rows[0]).includes(syntheticEmail), 'email budget table must not persist the raw email')
+
   console.log(JSON.stringify({
     status: 'W02_REGISTRATION_RISK_DECISION_RUNTIME_REHEARSAL_PASS',
     operationId,
@@ -114,8 +134,13 @@ try {
     staleLeaseRejected,
     conflictingDecisionRejected,
     rawSignalsPersisted: false,
+    firstEmailBudgetAllowed: firstEmailBudget,
+    immediateEmailResendDenied: !repeatedEmailBudget,
   }))
 } finally {
+  if (emailBudgetKey) {
+    await pool.query('DELETE FROM auth_email_verification_send_budgets WHERE email_key = $1', [emailBudgetKey])
+  }
   if (operationCreated) {
     await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [operationId])
     await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [operationId])

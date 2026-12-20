@@ -116,6 +116,16 @@ describe('W01 Better Auth boundary', () => {
     expect(authConfig).toContain('afterEmailVerified: (userId, now) =>')
     expect(authConfig).toContain('activateEmailVerifiedAccountPostgres(runtime.pool, userId, now)')
     expect(authConfig).toContain('ensureBaseUserRolePostgres(runtime.pool, userId, new Date().toISOString())')
+    const w02Index = readFileSync(
+      resolve(process.cwd(), '../W02-identity/src/index.ts'),
+      'utf8',
+    )
+    expect(w02Index).toContain("url.pathname === '/api/auth/send-verification-email'")
+    expect(w02Index).toContain('enforceEmailVerificationSendBudget(request, env, postgres.pool)')
+    expect(w02Index).toContain('pruneExpiredEmailVerificationSendBudgetsPostgres(postgres.pool)')
+    expect(w02Index).toContain("status: 202")
+    expect(w02Index).toContain('verification email service unavailable')
+
     const activation = readFileSync(
       resolve(process.cwd(), '../W02-identity/src/account/account-state-transition.ts'),
       'utf8',
