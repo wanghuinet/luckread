@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: miniapp-cli-validation-\${{ github.event.pull_request.number || github.ref }}
+  group: miniapp-cli-validation-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
