@@ -3,6 +3,8 @@
 import Link from 'next/link'
 import { FormEvent, useState } from 'react'
 
+import RegisterTurnstile from './RegisterTurnstile'
+
 import { fetchJson, getApiErrorMessage } from '../../../lib/client-api.js'
 
 type RegisterFormProps = {
@@ -27,6 +29,8 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [consent, setConsent] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState('')
+  const [captchaResetVersion, setCaptchaResetVersion] = useState(0)
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle')
   const [message, setMessage] = useState('')
   const [result, setResult] = useState<RegistrationResponse | null>(null)
@@ -127,6 +131,12 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
       return
     }
 
+    if (!captchaToken) {
+      setStatus('error')
+      setMessage('请先完成安全验证。')
+      return
+    }
+
     setStatus('submitting')
 
     try {
@@ -135,6 +145,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
         headers: {
           'content-type': 'application/json',
           'Idempotency-Key': crypto.randomUUID(),
+          'x-captcha-response': captchaToken,
         },
         body: JSON.stringify({
           identityType: 'email',
@@ -191,6 +202,11 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
       setMessage(error instanceof TypeError
         ? '网络连接异常，注册请求未完成。请检查网络后重试。'
         : error instanceof Error ? error.message : '注册暂时无法完成，请稍后重试。')
+    } finally {
+      // Turnstile tokens are single-use. Every attempted registration must
+      // obtain a fresh token, including retries after a network/HTTP failure.
+      setCaptchaToken('')
+      setCaptchaResetVersion((version) => version + 1)
     }
   }
 
@@ -313,6 +329,8 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
                   />
                 </label>
 
+                <RegisterTurnstile onTokenChange={setCaptchaToken} resetVersion={captchaResetVersion} />
+
                 <label className="flex items-start gap-2 text-sm text-light-secondary dark:text-dark-secondary">
                   <input className="mt-1 h-4 w-4 accent-[#1d9bf0]"
                     checked={consent}
@@ -329,7 +347,7 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
                 <button
                   aria-busy={status === 'submitting'}
                   className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-main-accent px-4 py-3 font-bold text-white transition hover:brightness-90 disabled:cursor-not-allowed disabled:opacity-50"
-                  disabled={status === 'submitting'}
+                  disabled={status === 'submitting' || !captchaToken}
                   type="submit"
                 >
                   {status === 'submitting' ? '正在创建账号…' : '创建 LuckRead 账号'}

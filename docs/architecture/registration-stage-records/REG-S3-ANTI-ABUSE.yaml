@@ -184,3 +184,28 @@ rollback:
 next_stage: "REG-S3-ANTI-ABUSE"
 verified_by: "UNRESOLVED"
 verified_at: "UNRESOLVED"
+
+continuation_2026_12_20:
+  pr: "https://github.com/wanghuinet/luckread/pull/2653"
+  implementation_head_sha: "0db4731f9bde355029e7f9f47f265fd59097ec0f"
+  status: IN_PROGRESS
+  changes:
+    - path: "workers/W01-payload/src/app/(frontend)/register/RegisterTurnstile.tsx"
+      purpose: "Load Cloudflare Turnstile only from the configured public site key; bind auth_register action; clear tokens on expiry/error; fail closed when key or widget is unavailable."
+    - path: "workers/W01-payload/src/app/(frontend)/register/RegisterForm.tsx"
+      purpose: "Require a live Turnstile token before enabling/submitting registration; forward only x-captcha-response; reset the single-use token after every attempted registration."
+    - path: "workers/W01-payload/tests/int/auth-registration-turnstile-ui.int.spec.ts"
+      purpose: "Add executable assertions for site-key configuration, action binding, fail-closed behavior, token forwarding and one-use token reset."
+  acceptance:
+    - requirement: "Registration UI obtains a fresh Turnstile token and forwards it to the existing W01 ingress using x-captcha-response."
+      result: "NOT_VERIFIED"
+      evidence: "Implementation committed on PR #2653; exact-head CI is queued as of 2026-12-20."
+    - requirement: "Missing site key, widget load failure, token expiry or challenge error cannot submit registration."
+      result: "NOT_VERIFIED"
+      evidence: "Fail-closed UI and source-boundary tests added; exact-head CI pending."
+  blockers:
+    - "No approved NEXT_PUBLIC_TURNSTILE_SITE_KEY is configured; this PR intentionally does not invent or provision a public site key."
+    - "Production W02 Turnstile secret and global budget caps remain unapproved/unprovisioned."
+    - "Device/browser risk signal decision, accessible false-positive recovery/support and challenge escalation remain open."
+    - "Exact-head CI and subsequent runtime verification are pending."
+  next_stage: "REG-S3-ANTI-ABUSE"
