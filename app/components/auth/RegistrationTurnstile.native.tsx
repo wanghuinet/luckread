@@ -82,22 +82,48 @@ export default function RegistrationTurnstile({
   }, [siteKey]);
 
   const handleMessage = (event: WebViewMessageEvent) => {
-    let message: ChallengeMessage;
+    let sourceOrigin = '';
     try {
-      message = JSON.parse(event.nativeEvent.data) as ChallengeMessage;
+      sourceOrigin = new URL(event.nativeEvent.url).origin;
+    } catch {
+      onTokenChange('');
+      setWidgetError(true);
+      return;
+    }
+    if (!TRUSTED_ORIGINS.has(sourceOrigin)) {
+      onTokenChange('');
+      setWidgetError(true);
+      return;
+    }
+
+    let message: unknown;
+    try {
+      message = JSON.parse(event.nativeEvent.data);
     } catch {
       onTokenChange('');
       setWidgetError(true);
       return;
     }
 
-    if (message.type === 'token' && typeof message.token === 'string' && message.token.length > 0 && message.token.length <= 2048) {
-      onTokenChange(message.token);
+    if (!message || typeof message !== 'object' || Array.isArray(message)) {
+      onTokenChange('');
+      setWidgetError(true);
+      return;
+    }
+
+    const payload = message as Record<string, unknown>;
+    if (payload.type === 'token' && typeof payload.token === 'string' && payload.token.length > 0 && payload.token.length <= 2048) {
+      onTokenChange(payload.token);
       setWidgetError(false);
       return;
     }
+
     onTokenChange('');
-    if (message.type === 'error') setWidgetError(true);
+    if (payload.type === 'error') {
+      setWidgetError(true);
+    } else if (payload.type !== 'expired') {
+      setWidgetError(true);
+    }
   };
 
   if (!siteKey) {
