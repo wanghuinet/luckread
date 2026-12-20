@@ -109,6 +109,7 @@ try {
   assert(row.expires_at.getTime() > row.decided_at.getTime(), 'risk decision expiry must follow database decision time')
   assert(!JSON.stringify(row).includes('203.0.113') && !JSON.stringify(row).includes('@'), 'risk journal must not contain raw IP or email values')
 
+  await pool.query("DELETE FROM auth_registration_global_budgets WHERE budget_name IN ('minute', 'hour', 'day')")
   const globalBudgetPolicy = {
     REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget-rehearsal.v1',
     REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '1000',
@@ -118,13 +119,45 @@ try {
   const firstGlobalBudget = await consumeGlobalRegistrationBudget(pool, globalBudgetPolicy)
   const secondGlobalBudget = await consumeGlobalRegistrationBudget(pool, globalBudgetPolicy)
   assert(firstGlobalBudget && secondGlobalBudget, 'global registration budget must allow requests below disposable rehearsal caps')
-  const globalBudgetRows = await pool.query<{ budget_name: string; request_count: number }>(
-    "SELECT budget_name, request_count FROM auth_registration_global_budgets WHERE budget_name = ANY($1::text[]) ORDER BY budget_name",
-    [['minute', 'hour', 'day']],
+
+  const readGlobalBudgetRows = async () => pool.query<{ budget_name: string; request_count: number; max_requests: number }>(
+    "SELECT budget_name, request_count, max_requests FROM auth_registration_global_budgets WHERE budget_name = ANY($1::text[]) ORDER BY budget_name",
+    [['day', 'hour', 'minute']],
   )
-  assert(globalBudgetRows.rowCount === 3, 'all three global budget windows must persist')
-  assert(globalBudgetRows.rows.every((row) => Number(row.request_count) === 2), 'global budget counters must be shared and incremented')
-  
+  const initialGlobalBudgetRows = await readGlobalBudgetRows()
+  assert(initialGlobalBudgetRows.rowCount === 3, 'all three global budget windows must persist')
+  assert(initialGlobalBudgetRows.rows.every((row) => Number(row.request_count) === 2), 'global budget counters must be shared and incremented')
+
+  // Force the hourly cap to its current spend. The minute upsert runs first,
+  // but the later hourly denial must roll it back in the same transaction.
+  const hourlyCapPolicy = {
+    ...globalBudgetPolicy,
+    REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '100',
+    REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '2',
+    REGISTRATION_GLOBAL_BUDGET_PER_DAY: '100',
+  }
+  const hourlyCapAttempt = await consumeGlobalRegistrationBudget(pool, hourlyCapPolicy)
+  assert(!hourlyCapAttempt, 'the hourly global cap must deny a request at its exact limit')
+  const afterHourlyRollback = await readGlobalBudgetRows()
+  assert(afterHourlyRollback.rows.every((row) => Number(row.request_count) === 2), 'hourly denial must roll back earlier minute increments and preserve all counters')
+
+  // Contend across many W02 request tasks. The existing two spends plus exactly
+  // three newly accepted requests must equal the five-request minute cap.
+  const concurrentPolicy = {
+    ...globalBudgetPolicy,
+    REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '5',
+    REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '7',
+    REGISTRATION_GLOBAL_BUDGET_PER_DAY: '9',
+  }
+  const concurrentResults = await Promise.all(
+    Array.from({ length: 12 }, () => consumeGlobalRegistrationBudget(pool, concurrentPolicy)),
+  )
+  const concurrentAllowed = concurrentResults.filter(Boolean).length
+  const concurrentDenied = concurrentResults.length - concurrentAllowed
+  assert(concurrentAllowed === 3 && concurrentDenied === 9, 'concurrent requests must stop exactly at the shared minute cap')
+  const concurrentGlobalBudgetRows = await readGlobalBudgetRows()
+  assert(concurrentGlobalBudgetRows.rows.every((row) => Number(row.request_count) === 5), 'concurrent counter values must equal accepted spends without exceeding any configured window')
+  assert(concurrentGlobalBudgetRows.rows.every((row) => Number(row.request_count) <= Number(row.max_requests)), 'no concurrent window counter may exceed its stored cap')
   const syntheticEmail = 'email-budget-' + randomUUID() + '@example.test'
   emailBudgetKey = 'hmac-sha256:k1:' + createHmac('sha256', 'disposable-runtime-rehearsal-only')
     .update(syntheticEmail.toLowerCase()).digest('hex')
@@ -154,8 +187,13 @@ try {
     rawSignalsPersisted: false,
     firstEmailBudgetAllowed: firstEmailBudget,
     immediateEmailResendDenied: !repeatedEmailBudget,
-    globalBudgetWindows: globalBudgetRows.rowCount,
-    globalBudgetRequestCount: 2,
+    globalBudgetWindows: concurrentGlobalBudgetRows.rowCount,
+    globalBudgetInitialCount: 2,
+    globalBudgetHourlyRollbackVerified: !hourlyCapAttempt,
+    globalBudgetConcurrentAttempts: concurrentResults.length,
+    globalBudgetConcurrentAllowed: concurrentAllowed,
+    globalBudgetConcurrentDenied: concurrentDenied,
+    globalBudgetFinalRequestCount: Number(concurrentGlobalBudgetRows.rows.find((row) => row.budget_name === 'minute')?.request_count ?? 0),
   }))
 } finally {
   await pool.query("DELETE FROM auth_registration_global_budgets WHERE budget_name IN ('minute', 'hour', 'day')")
