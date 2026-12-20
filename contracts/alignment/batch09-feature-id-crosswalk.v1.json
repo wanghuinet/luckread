@@ -1,0 +1,564 @@
+{
+  "version": "1.1.0",
+  "status": "CROSSWALK_DEFINED_NOT_IMPLEMENTED",
+  "sourceOfTruths": [
+    "docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md",
+    "contracts/alignment/feature-inventory.v1.json",
+    "contracts/capability/reconciliation-batches/AC-developer.v1.json",
+    "docs/00-LUCKREAD-BLUEPRINT-ENHANCEMENT-BATCH-09-DEVELOPER-MINIAPP-OPENPLATFORM-GAME-v1.0.md"
+  ],
+  "canonicalInventory": "contracts/alignment/feature-inventory.v1.json",
+  "legacyReconciliation": "contracts/capability/reconciliation-batches/AC-developer.v1.json",
+  "notes": [
+    "Crosswalk is semantic, not ordinal: source-local Batch 09 IDs are not assumed to equal global DEV IDs.",
+    "The legacy AC developer reconciliation and global Feature Inventory agree on DEV-001..DEV-010 meanings; this agreement is checked by the verifier.",
+    "Exact semantic duplicates reuse existing canonical IDs: Batch09 DEV-001→global DEV-001; DEV-004→global DEV-002; DEV-006→global DEV-004; DEV-007→global DEV-003; DEV-020→global DEV-010.",
+    "Specializations/extensions receive B09-prefixed canonical IDs and explicitly reference their parent canonical feature; no parent feature is overwritten.",
+    "Batch-local source IDs remain aliases only within the Batch09 source namespace. They must not be globally interpreted without this crosswalk.",
+    "This crosswalk does not claim runtime, API, persistence, security, test, or implementation evidence."
+  ],
+  "legacyCanonicalIds": [
+    {
+      "featureId": "DEV-001",
+      "name": "developer account",
+      "globalInventoryName": "developer account",
+      "consistency": "MATCH"
+    },
+    {
+      "featureId": "DEV-002",
+      "name": "application registration",
+      "globalInventoryName": "application registration",
+      "consistency": "MATCH"
+    },
+    {
+      "featureId": "DEV-003",
+      "name": "API credentials",
+      "globalInventoryName": "API credentials",
+      "consistency": "MATCH"
+    },
+    {
+      "featureId": "DEV-004",
+      "name": "OAuth application",
+      "globalInventoryName": "OAuth application",
+      "consistency": "MATCH"
+    },
+    {
+      "featureId": "DEV-005",
+      "name": "scopes",
+      "globalInventoryName": "scopes",
+      "consistency": "MATCH"
+    },
+    {
+      "featureId": "DEV-006",
+      "name": "sandbox/production",
+      "globalInventoryName": "sandbox/production",
+      "consistency": "MATCH"
+    },
+    {
+      "featureId": "DEV-007",
+      "name": "webhook management",
+      "globalInventoryName": "webhook management",
+      "consistency": "MATCH"
+    },
+    {
+      "featureId": "DEV-008",
+      "name": "quota/usage",
+      "globalInventoryName": "quota/usage",
+      "consistency": "MATCH"
+    },
+    {
+      "featureId": "DEV-009",
+      "name": "app review",
+      "globalInventoryName": "app review",
+      "consistency": "MATCH"
+    },
+    {
+      "featureId": "DEV-010",
+      "name": "developer analytics",
+      "globalInventoryName": "developer analytics",
+      "consistency": "MATCH"
+    }
+  ],
+  "records": [
+    {
+      "sourceFeatureId": "DEV-001",
+      "name": "Developer account",
+      "canonicalFeatureId": "DEV-001",
+      "relationship": "SAME_FEATURE",
+      "semanticRationale": "same developer-account capability",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "REUSE_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-002",
+      "name": "Developer organization",
+      "canonicalFeatureId": "B09-DEV-002",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-003",
+      "name": "Developer verification",
+      "canonicalFeatureId": "B09-DEV-003",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-004",
+      "name": "App registration",
+      "canonicalFeatureId": "DEV-002",
+      "relationship": "SAME_FEATURE",
+      "semanticRationale": "application registration is the same canonical capability",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "REUSE_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-005",
+      "name": "App version",
+      "canonicalFeatureId": "B09-DEV-005",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-002"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-006",
+      "name": "OAuth / OIDC authorization",
+      "canonicalFeatureId": "DEV-004",
+      "relationship": "SAME_FEATURE",
+      "semanticRationale": "OAuth application authorization is the same canonical capability",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "REUSE_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-007",
+      "name": "API credentials / keys",
+      "canonicalFeatureId": "DEV-003",
+      "relationship": "SAME_FEATURE",
+      "semanticRationale": "API credentials and keys are the same canonical capability",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "REUSE_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-008",
+      "name": "Scope and consent",
+      "canonicalFeatureId": "B09-DEV-008",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-005"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-009",
+      "name": "Token lifecycle / revocation",
+      "canonicalFeatureId": "B09-DEV-009",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-003",
+        "DEV-004"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-010",
+      "name": "Public API catalog",
+      "canonicalFeatureId": "B09-DEV-010",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-011",
+      "name": "API versioning / compatibility",
+      "canonicalFeatureId": "B09-DEV-011",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-010"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-012",
+      "name": "DTO / error / pagination contract",
+      "canonicalFeatureId": "B09-DEV-012",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-010"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-013",
+      "name": "Idempotency",
+      "canonicalFeatureId": "B09-DEV-013",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-010"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-014",
+      "name": "Rate limits / quota",
+      "canonicalFeatureId": "B09-DEV-014",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-008"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-015",
+      "name": "Webhook subscription",
+      "canonicalFeatureId": "B09-DEV-015",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-007"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-016",
+      "name": "Webhook delivery / retry",
+      "canonicalFeatureId": "B09-DEV-016",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-007"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-017",
+      "name": "Webhook signing / verification",
+      "canonicalFeatureId": "B09-DEV-017",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-007"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-018",
+      "name": "SDK / developer tooling",
+      "canonicalFeatureId": "B09-DEV-018",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-019",
+      "name": "Developer documentation",
+      "canonicalFeatureId": "B09-DEV-019",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-020",
+      "name": "Developer analytics",
+      "canonicalFeatureId": "DEV-010",
+      "relationship": "SAME_FEATURE",
+      "semanticRationale": "developer analytics is the same canonical capability",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "REUSE_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-021",
+      "name": "App monetization / settlement",
+      "canonicalFeatureId": "B09-DEV-021",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-001",
+      "name": "Mini App manifest",
+      "canonicalFeatureId": "B09-MINIAPP-001",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-002",
+      "name": "Mini App identity",
+      "canonicalFeatureId": "B09-MINIAPP-002",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-002"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-003",
+      "name": "Mini App permissions",
+      "canonicalFeatureId": "B09-MINIAPP-003",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-004",
+      "name": "Mini App lifecycle",
+      "canonicalFeatureId": "B09-MINIAPP-004",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-005",
+      "name": "Mini App review",
+      "canonicalFeatureId": "B09-MINIAPP-005",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-009"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-006",
+      "name": "Mini App publication",
+      "canonicalFeatureId": "B09-MINIAPP-006",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-009"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-007",
+      "name": "Mini App version / rollback",
+      "canonicalFeatureId": "B09-MINIAPP-007",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-DEV-005",
+        "B09-MINIAPP-006"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-008",
+      "name": "Mini App runtime capability declaration",
+      "canonicalFeatureId": "B09-MINIAPP-008",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-009",
+      "name": "Mini App deep links",
+      "canonicalFeatureId": "B09-MINIAPP-009",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-010",
+      "name": "Mini App analytics",
+      "canonicalFeatureId": "B09-MINIAPP-010",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-011",
+      "name": "Mini App payment / entitlement integration",
+      "canonicalFeatureId": "B09-MINIAPP-011",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-012",
+      "name": "Mini App suspension / removal",
+      "canonicalFeatureId": "B09-MINIAPP-012",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-006"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "GAME-001",
+      "name": "Game registration",
+      "canonicalFeatureId": "B09-GAME-001",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-001"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "GAME-002",
+      "name": "Game account / identity integration",
+      "canonicalFeatureId": "B09-GAME-002",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "GAME-003",
+      "name": "Game launch / distribution",
+      "canonicalFeatureId": "B09-GAME-003",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-006"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "GAME-004",
+      "name": "Game version / release",
+      "canonicalFeatureId": "B09-GAME-004",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-007"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "GAME-005",
+      "name": "Game review / compliance",
+      "canonicalFeatureId": "B09-GAME-005",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-005"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "GAME-006",
+      "name": "Game analytics",
+      "canonicalFeatureId": "B09-GAME-006",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-010"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "GAME-007",
+      "name": "Game event integration",
+      "canonicalFeatureId": "B09-GAME-007",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-010"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "GAME-008",
+      "name": "Game monetization integration",
+      "canonicalFeatureId": "B09-GAME-008",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-011"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-008",
+      "name": "App marketplace catalog",
+      "canonicalFeatureId": "B09-MARKETPLACE-008",
+      "relationship": "NEW_FEATURE",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [],
+      "resolution": "NEW_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-009",
+      "name": "App eligibility / review",
+      "canonicalFeatureId": "B09-MARKETPLACE-009",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "DEV-009",
+        "B09-MINIAPP-005"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-010",
+      "name": "App publication / distribution",
+      "canonicalFeatureId": "B09-MARKETPLACE-010",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-006"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-011",
+      "name": "App suspension / removal",
+      "canonicalFeatureId": "B09-MARKETPLACE-011",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-012"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-012",
+      "name": "App discovery / search",
+      "canonicalFeatureId": "B09-MARKETPLACE-012",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-001"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-013",
+      "name": "App ratings / reviews",
+      "canonicalFeatureId": "B09-MARKETPLACE-013",
+      "relationship": "SPECIALIZATION_OR_EXTENSION",
+      "semanticRationale": "Batch 09-specific capability; retained as its own canonical child/feature without overwriting a legacy ID.",
+      "relatedCanonicalFeatureIds": [
+        "B09-MINIAPP-001"
+      ],
+      "resolution": "CHILD_OF_CANONICAL"
+    }
+  ]
+}
