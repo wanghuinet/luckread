@@ -23,7 +23,11 @@ assert(
 
 const pool = new Pool({ connectionString: databaseUrl, max: 2 })
 const operationId = randomUUID()
+const deniedRetryOperationId = randomUUID()
+const ambiguousRetryOperationId = randomUUID()
 let operationCreated = false
+let deniedRetryOperationCreated = false
+let ambiguousRetryOperationCreated = false
 let emailBudgetKey: string | undefined
 
 try {
@@ -109,6 +113,91 @@ try {
   assert(row.expires_at.getTime() > row.decided_at.getTime(), 'risk decision expiry must follow database decision time')
   assert(!JSON.stringify(row).includes('203.0.113') && !JSON.stringify(row).includes('@'), 'risk journal must not contain raw IP or email values')
 
+  const deniedRetryKey = 'risk-decision-retry-denied:' + randomUUID()
+  const deniedFirst = await store.reserve({
+    operationId: deniedRetryOperationId,
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: deniedRetryKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'b'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  assert(deniedFirst.kind === 'ACQUIRED', 'a rejected-challenge operation must initially acquire its lease')
+  deniedRetryOperationCreated = true
+  const deniedDecision = {
+    operationId: deniedFirst.operationId,
+    generation: deniedFirst.generation,
+    leaseToken: deniedFirst.leaseToken,
+    decisionId: randomUUID(),
+    policyVersion: 'registration-abuse-2026-12-20.v1',
+    outcome: 'DENY' as const,
+    reasonCodes: ['TURNSTILE_CHALLENGE_REJECTED'],
+    expiresInSeconds: 900,
+  }
+  await store.recordRiskDecision(deniedDecision)
+  await store.fail({
+    operationId: deniedFirst.operationId,
+    generation: deniedFirst.generation,
+    leaseToken: deniedFirst.leaseToken,
+    failureCode: 'REGISTRATION_RISK_DENIED',
+  })
+  const deniedRetry = await store.reserve({
+    operationId: randomUUID(),
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: deniedRetryKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'b'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  const deniedRiskAllowsImmediateFreshChallengeRetry = deniedRetry.kind === 'ACQUIRED' &&
+    deniedRetry.operationId === deniedFirst.operationId &&
+    deniedRetry.generation === deniedFirst.generation + 1 &&
+    deniedRetry.state === 'IN_PROGRESS' &&
+    deniedRetry.leaseToken !== deniedFirst.leaseToken
+  assert(deniedRiskAllowsImmediateFreshChallengeRetry, 'a durable challenge DENY must release the old lease for a fresh-token retry without changing the idempotency operation')
+
+  const ambiguousRetryKey = 'risk-decision-retry-ambiguous:' + randomUUID()
+  const ambiguousFirst = await store.reserve({
+    operationId: ambiguousRetryOperationId,
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: ambiguousRetryKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'c'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  assert(ambiguousFirst.kind === 'ACQUIRED', 'an ambiguous identity failure operation must initially acquire its lease')
+  ambiguousRetryOperationCreated = true
+  await store.recordRiskDecision({
+    operationId: ambiguousFirst.operationId,
+    generation: ambiguousFirst.generation,
+    leaseToken: ambiguousFirst.leaseToken,
+    decisionId: randomUUID(),
+    policyVersion: 'registration-abuse-2026-12-20.v1',
+    outcome: 'ALLOW',
+    reasonCodes: ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'],
+    expiresInSeconds: 900,
+  })
+  await store.fail({
+    operationId: ambiguousFirst.operationId,
+    generation: ambiguousFirst.generation,
+    leaseToken: ambiguousFirst.leaseToken,
+    failureCode: 'IDENTITY_PREPARATION_FAILED',
+  })
+  const ambiguousRetry = await store.reserve({
+    operationId: randomUUID(),
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: ambiguousRetryKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'c'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  const ambiguousIdentityFailureRemainsFenced = ambiguousRetry.kind === 'IN_PROGRESS'
+  assert(ambiguousIdentityFailureRemainsFenced, 'a failure after an ALLOW risk decision must not release its original lease because identity materialization may be ambiguous')
+
   await pool.query("DELETE FROM auth_registration_global_budgets WHERE budget_name IN ('minute', 'hour', 'day')")
   const globalBudgetPolicy = {
     REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget-rehearsal.v1',
@@ -184,6 +273,8 @@ try {
     durableDecisionCount: result.rowCount,
     staleLeaseRejected,
     conflictingDecisionRejected,
+    deniedRiskAllowsImmediateFreshChallengeRetry,
+    ambiguousIdentityFailureRemainsFenced,
     rawSignalsPersisted: false,
     firstEmailBudgetAllowed: firstEmailBudget,
     immediateEmailResendDenied: !repeatedEmailBudget,
@@ -199,6 +290,14 @@ try {
   await pool.query("DELETE FROM auth_registration_global_budgets WHERE budget_name IN ('minute', 'hour', 'day')")
   if (emailBudgetKey) {
     await pool.query('DELETE FROM auth_email_verification_send_budgets WHERE email_key = $1', [emailBudgetKey])
+  }
+  if (deniedRetryOperationCreated) {
+    await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [deniedRetryOperationId])
+    await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [deniedRetryOperationId])
+  }
+  if (ambiguousRetryOperationCreated) {
+    await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [ambiguousRetryOperationId])
+    await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [ambiguousRetryOperationId])
   }
   if (operationCreated) {
     await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [operationId])
