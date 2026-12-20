@@ -28,7 +28,33 @@ it('metadata update uses optimistic version and immutable type/org',async()=>{
  await store.updateMetadata({id:row.id,developerSubjectId:'user-1',expectedVersion:1,slug:'renamed-app',displayName:'Renamed App'})
  expect(values).toEqual([row.id,'user-1',1,'renamed-app','Renamed App'])
 })
-it('invalid UUID lookup fails before database access',async()=>{
+
+it('lists apps only inside the authorized organization scope',async()=>{
+ let values:unknown[]|undefined
+ const store=createPostgresDeveloperAppRegistry(fakePool(async(_sql,p)=>{values=p;return {rows:[row]}}))
+ const apps=await store.listForOrganization('org-1')
+ expect(apps).toHaveLength(1);expect(values).toEqual(['org-1',50])
+})
+it('reads an app using both id and organization scope',async()=>{
+ let values:unknown[]|undefined
+ const store=createPostgresDeveloperAppRegistry(fakePool(async(_sql,p)=>{values=p;return {rows:[row]}}))
+ await store.getForOrganization(row.id,'org-1');expect(values).toEqual([row.id,'org-1'])
+})
+it('organization-scoped metadata update uses version fencing',async()=>{
+ let values:unknown[]|undefined
+ const updated={...row,slug:'renamed-app',display_name:'Renamed App',version:2}
+ const store=createPostgresDeveloperAppRegistry(fakePool(async(_sql,p)=>{values=p;return {rows:[updated]}}))
+ const app=await store.updateMetadataForOrganization({id:row.id,developerOrganizationId:'org-1',expectedVersion:1,slug:'renamed-app',displayName:'Renamed App'})
+ expect(app.version).toBe(2);expect(values).toEqual([row.id,'org-1',1,'renamed-app','Renamed App'])
+})
+it('replays an organization update only when the next version already contains the same result',async()=>{
+ let calls=0
+ const updated={...row,slug:'renamed-app',display_name:'Renamed App',version:2}
+ const store=createPostgresDeveloperAppRegistry(fakePool(async()=>{calls++;return {rows:calls===1?[]:[updated]}}))
+ const app=await store.updateMetadataForOrganization({id:row.id,developerOrganizationId:'org-1',expectedVersion:1,slug:'renamed-app',displayName:'Renamed App'})
+ expect(app.version).toBe(2);expect(calls).toBe(2)
+})
+\nit('invalid UUID lookup fails before database access',async()=>{
  let calls=0;const store=createPostgresDeveloperAppRegistry(fakePool(async()=>{calls++;return {rows:[]}}))
  await expect(store.getForOwner('not-a-uuid','user-1')).rejects.toMatchObject({code:'INVALID_INPUT'})
  expect(calls).toBe(0)
