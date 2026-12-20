@@ -2,10 +2,10 @@ stage_id: REG-S3-ANTI-ABUSE
 contract_version: "2.0.0"
 contract_section: "16.20"
 governing_sections: ["15.3", "16.17", "16.19", "16.20", "16.21"]
-status: IN_PROGRESS
-branch: "feat/w02-registration-operation-command"
-base_sha: "db66cfa2f180ca335044a5526c9790fa220c2d7b"
-head_sha: "b0fa5b7d661bd7586ac5b1751a56e70cbca4ac0a"
+status: BLOCKED
+branch: "main"
+base_sha: "a343683aa092a91cff1903d59676390c0d297e5e"
+head_sha: "caa3ef5fd73a11ec10aaf900243db310ff5f4097"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "W02 remains the sole registration authority; W01 public ingress cutover is not performed in this stage."
@@ -313,3 +313,69 @@ continuation_2026_12_20_native_message_boundary:
     - "No approved public Turnstile site key is provisioned for native iOS/Android runtime E2E."
     - "W02 production Turnstile secret and approved global budget values remain unprovisioned."
   next_stage: "REG-S3-ANTI-ABUSE"
+
+
+continuation_2026_12_20_native_turnstile_merge:
+  pr: "https://github.com/wanghuinet/luckread/pull/2656"
+  status: BLOCKED
+  merged_head_sha: "f22d237370d8f2b508a46915d50fcd423800b37d"
+  merge_commit_sha: "caa3ef5fd73a11ec10aaf900243db310ff5f4097"
+  merge_tree_sha: "4286fef3a545183c608bd59bfc5486ad933d9ff8"
+  ci:
+    result: PASS
+    evidence: "PR #2656 exact head f22d237370d8f2b508a46915d50fcd423800b37d: 28 check runs; 24 success, 4 conditionally skipped (Five-Way Alignment, iOS simulator build, Android debug build, Strict Downstream R4/Evidence/R5); zero failures and zero pending. LuckRead Native App CI run 50634632562 succeeded, including Expo install with committed frozen Bun lockfile, Hyperswitch Codegen, TypeScript 7 and TypeScript 6 compatibility checks, Expo dependency validation and Expo doctor. Merge commit has the same tree SHA as the tested head."
+  changes:
+    - path: "app/app/register.tsx"
+      purpose: "Require a fresh challenge token before native registration; clear and reset the one-use token after every attempt; remove email-existence-specific messaging; provide bounded retry and safe unavailable/in-progress guidance."
+    - path: "app/lib/auth-flow-api.ts"
+      purpose: "Require challengeToken and forward it only as x-captcha-response through the existing W01 ingress."
+    - path: "app/components/auth/RegistrationTurnstile.native.tsx"
+      purpose: "Render Cloudflare Turnstile through the existing react-native-webview dependency, bind auth_register, restrict navigation origins, validate message source and payload shape, and fail closed on error or expiry."
+    - path: "app/components/auth/RegistrationTurnstile.web.tsx"
+      purpose: "Fail closed on Expo web rather than bypassing W02 challenge enforcement."
+    - path: "app/tests/auth-flow-api.test.mjs"
+      purpose: "Assert challenge forwarding, no email enumeration, native fail-closed behavior, trusted-origin checks and malformed bridge-message rejection."
+    - path: "app/package.json"
+      purpose: "Align Expo SDK 58 dependencies to the supported versions; retain the committed Bun lockfile and frozen CI installation."
+    - path: "app/bun.lockb"
+      purpose: "Regenerate using the pinned Bun toolchain and verify frozen installation in CI."
+  reuse:
+    - project: "Existing react-native-webview dependency"
+      version_or_commit: "Already declared in app/package.json at the merged source tree"
+      license: "MIT"
+      disposition: "ADAPT — no new dependency or native challenge service."
+    - project: "Cloudflare Turnstile"
+      version_or_commit: "Official Turnstile client API and W02 Siteverify integration"
+      license: "Cloudflare service terms"
+      disposition: "ADAPT — native UI obtains a one-use token; W02 remains the sole server-side verifier and risk authority."
+  tests:
+    - command: "LuckRead Native App CI run 50634632562"
+      result: "PASS"
+      evidence: "Exact PR head f22d237370d8f2b508a46915d50fcd423800b37d; native app tests, registration API tests, frozen dependency install, Hyperswitch Codegen, TS7/TS6 typechecks, Expo dependency checks and Expo doctor all succeeded."
+    - command: "Full PR check-runs for exact head f22d237370d8f2b508a46915d50fcd423800b37d"
+      result: "PASS"
+      evidence: "28 total; 24 success; 4 conditional skips; zero failure; zero pending. Merge commit caa3ef5fd73a11ec10aaf900243db310ff5f4097 has identical Git tree 4286fef3a545183c608bd59bfc5486ad933d9ff8."
+  acceptance:
+    - requirement: "Native registration API requires a challenge token and forwards it only as x-captcha-response."
+      result: "PASS"
+      evidence: "app/tests/auth-flow-api.test.mjs and LuckRead Native App CI run 50634632562."
+    - requirement: "Native client does not disclose email existence and gives safe challenge/rate-limit/unavailable/in-progress recovery guidance."
+      result: "PASS"
+      evidence: "Native registration screen source assertions and app/tests/auth-flow-api.test.mjs passed in run 50634632562."
+    - requirement: "Native Turnstile bridge accepts only trusted-origin, well-formed messages and clears one-use tokens on error/expiry/attempt completion."
+      result: "PASS"
+      evidence: "Native Turnstile source-boundary tests passed in run 50634632562."
+    - requirement: "Native iOS and Android complete the real Turnstile challenge and demonstrate expiry/replay behavior with an approved public site key."
+      result: "NOT_VERIFIED"
+      evidence: "No approved EXPO_PUBLIC_TURNSTILE_SITE_KEY is available; iOS simulator and Android debug build checks were conditionally skipped. Source tests and Expo typechecks are not native runtime E2E evidence."
+  blockers:
+    - "An approved staging/public EXPO_PUBLIC_TURNSTILE_SITE_KEY and authorized staging W02 TURNSTILE_SECRET_KEY are required to run real iOS/Android challenge completion, expiry and replay E2E. No credentials were invented or provisioned."
+    - "Approved environment-specific global registration budget policy caps remain unavailable; W02 correctly fails closed when the explicit policy version/minute/hour/day caps are absent. Production configuration must remain untouched without separate authorization."
+    - "False-positive support ownership, escalation contact/queue, response targets and an exercised operational recovery runbook have not been assigned or evidenced. Do not invent a support address or owner."
+    - "Independent operational/security review of the complete false-positive and challenge escalation process remains outstanding."
+  v1_scope_reconciliation:
+    - "OpenFingerprint and FCaptcha remain evaluation/reference-only; advanced device intelligence is explicitly not a V1 runtime prerequisite under contract §16.19.5. Do not collect invasive fingerprint or biometric data without separate privacy/legal/security/product approval."
+    - "W02 IP/network/email and global budget controls, Turnstile Siteverify, one-use/idempotency semantics and email verification resend budgets remain the V1 server-enforced baseline."
+  next_stage: "REG-S3-ANTI-ABUSE"
+  verified_by: "UNRESOLVED"
+  verified_at: "UNRESOLVED"
