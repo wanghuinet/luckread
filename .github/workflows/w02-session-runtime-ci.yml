@@ -1,4 +1,5 @@
 name: W02 Better Auth Boundary CI
+# Run W02 registration authority and Better Auth boundary tests on pull-request heads.
 
 on:
   pull_request:
