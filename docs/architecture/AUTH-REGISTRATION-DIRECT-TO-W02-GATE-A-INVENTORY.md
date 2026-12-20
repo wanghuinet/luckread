@@ -440,3 +440,27 @@ The implementation branch now contains a read-only schema verifier for migration
 This closes the source-level absence of a dedicated schema-verification command. It does **not** prove that the command has passed against an isolated disposable PostgreSQL 18 database; no database URL was supplied or used in this pass. It also does not generate migration 0012 or rehearse runtime behavior.
 
 The route/ownership gaps in §15.2 remain open: W02 does not yet invoke the registration coordinator, W01 still owns the current public orchestration and consent completion, and no authenticated W01 projection consumer is verified. Gate A and runtime admission remain PARTIAL.
+
+## 18. W02 registration consent persistence slice — 2026-12-20
+
+A W02-owned PostgreSQL registration-consent writer has now been added as a reusable runtime component:
+
+- `workers/W02-identity/src/neon/registration-consent-postgres.ts` writes the existing `consents` table using the established PRIV-002 field semantics: actor/owner/resource bound to the Better Auth user ID, resource type `User`, purpose `ACCOUNT_REGISTRATION`, state `GRANTED`, legal basis `CONSENT`, and retention class `LEGAL_AUDIT`.
+- The writer uses an idempotent insert keyed by the caller-provided consent record UUID, then reads the row under `FOR UPDATE` and verifies every immutable binding. A conflicting existing record fails closed.
+- The writer accepts only server-resolved `policyVersion`, `retentionUntil`, and `sourceAuthority`. It does not admit client policy data or calculate retention. The future W02 route must perform PRIV-004 approved-policy admission and deterministic retention calculation before invoking it.
+- `workers/W02-identity/src/neon/runtime.ts` now exposes `registrationConsentWriter` alongside the operation store.
+- `workers/W02-identity/src/neon/registration-consent-postgres.test.ts` adds isolated tests for invalid-input rejection, exact persisted-field reconciliation, and conflicting identity binding.
+
+Commits:
+- Writer: `296450a2722eef79bd2a05ff8df24d45f3620341`.
+- Tests: `1a08a8a53530ba09e5b167d0899036f758bd1813`.
+- Runtime composition: `4ebeb62f0c33803473d873cbd3bb4ce25e149e9b`.
+
+Boundaries and remaining blockers:
+- This is a W02-owned persistence component, not yet a live consent route or coordinator callback. No route currently invokes it.
+- It does not replace the W01 consent writer or establish consent-table production ownership/cutover. W01 remains unchanged until the full W02 route, projection and rollback gates pass.
+- PRIV-004 policy artifacts and runtime environment selection still need to be reused at the W02 boundary and verified. No policy approval is inferred from the existence of this writer.
+- Tests have been authored but have not been executed in this pass; no exact-SHA CI result is claimed.
+- No database URL, production schema, secret, Cloudflare binding, deployment, migration or live traffic was accessed or changed.
+
+Gate disposition: W02 now has a dedicated consent persistence implementation available in runtime composition, so the previous source-level statement that no W02 consent writer existed is superseded. Gate 15.2 remains PARTIAL / NOT RUNTIME-WIRED until the W02 route validates the request, admits the current policy, supplies a server-generated consent record ID, invokes the Better Auth identity adapter and coordinator, and passes route/E2E/concurrency/fault tests.
