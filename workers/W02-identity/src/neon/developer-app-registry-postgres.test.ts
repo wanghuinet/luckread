@@ -13,6 +13,14 @@ it('create persists validated app metadata',async()=>{
  const app=await store.create({developerSubjectId:'user-1',developerOrganizationId:'org-1',slug:'my-mini-app',displayName:' My Mini App ',appType:'MINI_APP'})
  expect(app.id).toBe(row.id);expect(app.status).toBe('DRAFT');expect(values).toEqual(['user-1','org-1','my-mini-app','My Mini App','MINI_APP'])
 })
+
+it('replays an exact create without creating a second app',async()=>{
+ let calls=0
+ const store=createPostgresDeveloperAppRegistry(fakePool(async()=>{calls++;return {rows:calls===1?[]:[row]}}))
+ const app=await store.create({developerSubjectId:'user-1',developerOrganizationId:'org-1',slug:'my-mini-app',displayName:'My Mini App',appType:'MINI_APP'})
+ expect(app.id).toBe(row.id);expect(calls).toBe(2)
+})
+
 it('duplicate organization slug is a conflict, never an overwrite',async()=>{
  const store=createPostgresDeveloperAppRegistry(fakePool(async()=>({rows:[]})))
  await expect(store.create({developerSubjectId:'user-1',developerOrganizationId:'org-1',slug:'my-mini-app',displayName:'App',appType:'MINI_APP'})).rejects.toMatchObject({code:'SLUG_CONFLICT'})
