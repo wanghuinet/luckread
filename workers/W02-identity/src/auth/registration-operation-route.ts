@@ -3,6 +3,7 @@ import productionPolicy from '../../../../artifacts/mapping-0/priv004-production
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import { RegistrationPrepareError, prepareRegistrationIdentity } from './registration-prepare.js'
 import { createRegistrationPayloadFingerprints } from './registration-fingerprint.js'
+import { enforceRegistrationAbuseGuard, RegistrationAbuseGuardError } from './registration-abuse-guard.js'
 import {
   RegistrationOperationStoreError,
 } from '../neon/registration-operation-postgres.js'
@@ -184,6 +185,11 @@ function validateRegistrationBody(value: unknown): RegistrationRequest | null {
 }
 
 function mapError(error: unknown): Response {
+  if (error instanceof RegistrationAbuseGuardError) {
+    if (error.reason === 'limited') return json({ error: { code: 'RATE_LIMITED', message: 'registration temporarily limited' } }, 429, { 'retry-after': '60' })
+    if (error.reason === 'challenge') return json({ error: { code: 'CHALLENGE_REQUIRED', message: 'registration verification required' } }, 403)
+    return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'registration protection temporarily unavailable' } }, 503)
+  }
   if (error instanceof RegistrationPrepareError) {
     const status = error.code === 'INVALID_INPUT' ? 400 : error.code === 'INVALID_ORIGIN' ? 403 : error.code === 'CONFLICT' ? 409 : 503
     return json({ error: { code: error.code === 'INVALID_INPUT' ? 'VALIDATION_FAILED' : error.code === 'INVALID_ORIGIN' ? 'INVALID_ORIGIN' : error.code === 'CONFLICT' ? 'REGISTRATION_UNAVAILABLE' : 'SERVICE_UNAVAILABLE', message: 'registration operation unavailable' } }, status)
@@ -251,6 +257,12 @@ export async function handleRegistrationOperationRequest(
   const fingerprintKey = env.REGISTRATION_FINGERPRINT_KEY_K1
   if (typeof fingerprintKey !== 'string' || new TextEncoder().encode(fingerprintKey).byteLength < 32) {
     return json({ error: { code: 'REGISTRATION_FINGERPRINT_UNAVAILABLE', message: 'registration service unavailable' } }, 503)
+  }
+
+  try {
+    await enforceRegistrationAbuseGuard(request, env, body.identity)
+  } catch (error) {
+    return mapError(error)
   }
 
   let fingerprint: string
