@@ -88,21 +88,21 @@ export class MiniAppRuntime {
   }
 
   readonly app = {
-    getInfo: () => this.call<Record<string, unknown>>('app', 'app.getInfo'),
-    getEnvironment: () => this.call<RuntimeEnvironment>('app', 'app.getEnvironment'),
-    getLaunchOptions: () => this.call<Record<string, unknown>>('app', 'app.getLaunchOptions'),
+    getInfo: () => this.call<Record<string, unknown>>('app', 'app.getInfo', undefined, { grantRequired: false }),
+    getEnvironment: () => this.call<RuntimeEnvironment>('app', 'app.getEnvironment', undefined, { grantRequired: false }),
+    getLaunchOptions: () => this.call<Record<string, unknown>>('app', 'app.getLaunchOptions', undefined, { grantRequired: false }),
   }
 
   readonly navigation = {
     navigateTo: (route: string, params?: Record<string, unknown>) =>
-      this.call<void>('navigation', 'navigation.navigateTo', { route, params }),
+      this.call<void>('navigation', 'navigation.navigateTo', { route, params }, { grantRequired: false }),
     redirectTo: (route: string, params?: Record<string, unknown>) =>
-      this.call<void>('navigation', 'navigation.redirectTo', { route, params }),
+      this.call<void>('navigation', 'navigation.redirectTo', { route, params }, { grantRequired: false }),
     navigateBack: (delta = 1) =>
-      this.call<void>('navigation', 'navigation.navigateBack', { delta }),
+      this.call<void>('navigation', 'navigation.navigateBack', { delta }, { grantRequired: false }),
     reLaunch: (route: string, params?: Record<string, unknown>) =>
-      this.call<void>('navigation', 'navigation.reLaunch', { route, params }),
-    getCurrentRoute: () => this.call<string>('navigation', 'navigation.getCurrentRoute'),
+      this.call<void>('navigation', 'navigation.reLaunch', { route, params }, { grantRequired: false }),
+    getCurrentRoute: () => this.call<string>('navigation', 'navigation.getCurrentRoute', undefined, { grantRequired: false }),
   }
 
   readonly network = {
@@ -116,11 +116,11 @@ export class MiniAppRuntime {
   }
 
   readonly storage = {
-    get: <T>(key: string) => this.call<T | null>('storage', 'storage.get', { key }),
+    get: <T>(key: string) => this.call<T | null>('storage', 'storage.get', { key }, { grantRequired: false }),
     set: (key: string, value: unknown) =>
-      this.call<void>('storage', 'storage.set', { key, value }),
-    remove: (key: string) => this.call<void>('storage', 'storage.remove', { key }),
-    clear: () => this.call<void>('storage', 'storage.clear'),
+      this.call<void>('storage', 'storage.set', { key, value }, { grantRequired: false }),
+    remove: (key: string) => this.call<void>('storage', 'storage.remove', { key }, { grantRequired: false }),
+    clear: () => this.call<void>('storage', 'storage.clear', undefined, { grantRequired: false }),
   }
 
   readonly share = {
@@ -141,6 +141,6 @@ export class MiniAppRuntime {
 
   readonly analytics = {
     track: (eventName: string, properties?: Record<string, unknown>) =>
-      this.call<void>('analytics', 'analytics.track', { eventName, properties }),
+      this.call<void>('analytics', 'analytics.track', { eventName, properties }, { grantRequired: false }),
   }
 }

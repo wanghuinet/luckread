@@ -58,6 +58,15 @@ describe('MiniAppRuntime', () => {
     })
   })
 
+  it('allows default-granted app, navigation, and storage APIs without a per-user grant', async () => {
+    const { bridge, invoke } = createBridge({ isGranted: () => false })
+    const runtime = new MiniAppRuntime(bridge)
+    await runtime.app.getInfo()
+    await runtime.navigation.getCurrentRoute()
+    await runtime.storage.get('theme')
+    expect(invoke).toHaveBeenCalledTimes(3)
+  })
+
   it('allows permission requests before a grant exists', async () => {
     const { bridge, invoke } = createBridge({
       isGranted: () => false,
