@@ -120,6 +120,19 @@ describe('W02 registration operation command route', () => {
     expect(f.authHandler).toHaveBeenCalledOnce()
   })
 
+  it('rejects exhausted edge budgets before creating a durable operation row', async () => {
+    const f = fixture()
+    const limitedEnv = {
+      ...env,
+      AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: false })) },
+    } as never
+    const response = await handleRegistrationOperationRequest(request(), limitedEnv, f.runtime, f.authHandler)
+    expect(response.status).toBe(429)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.registrationOperationStore.recordRiskDecision).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
   it('fails closed when the Turnstile secret is not configured', async () => {
     const f = fixture()
     const response = await handleRegistrationOperationRequest(request(), {

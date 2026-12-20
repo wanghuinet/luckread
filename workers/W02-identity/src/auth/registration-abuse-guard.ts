@@ -112,32 +112,39 @@ async function consumeLimit(binding: RateLimitBinding, key: string): Promise<'al
   return result.success ? 'allowed' : 'limited'
 }
 
-export async function enforceRegistrationAbuseGuard(
+function readTrustedClientIp(request: Request): string {
+  const remoteIp = request.headers.get('cf-connecting-ip')?.trim() ?? ''
+  if (!remoteIp || remoteIp.length > 64 || remoteIp.includes(',') || /\s/.test(remoteIp)) {
+    throw new Error('CLIENT_IP_INVALID')
+  }
+  return remoteIp
+}
+
+function readEnvironment(env: IdentityProviderEnv): string {
+  const environment = env.CLOUDFLARE_ENV?.trim().toLowerCase()
+  if (environment !== 'development' && environment !== 'production') throw new Error('ENVIRONMENT_INVALID')
+  return environment
+}
+
+export async function enforceRegistrationAbuseBudget(
   request: Request,
   env: IdentityProviderEnv,
   normalizedEmail: string,
-  dependencies: GuardDependencies = {},
-): Promise<RegistrationRiskDecision> {
+): Promise<void> {
   const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
-  const turnstileSecret = env.TURNSTILE_SECRET_KEY
   const limiter = env.AUTH_SESSION_WRITE_LIMITER
-  const environment = env.CLOUDFLARE_ENV?.trim().toLowerCase()
-  if (
-    typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 ||
-    typeof turnstileSecret !== 'string' || new TextEncoder().encode(turnstileSecret).byteLength < 32 ||
-    !limiter ||
-    (environment !== 'development' && environment !== 'production')
-  ) reject('unavailable', 'INDETERMINATE', 'POLICY_OR_SECRET_UNAVAILABLE')
-
-  const remoteIp = request.headers.get('cf-connecting-ip')?.trim() ?? ''
-  if (!remoteIp || remoteIp.length > 64 || remoteIp.includes(',') || /\s/.test(remoteIp)) {
-    reject('unavailable', 'INDETERMINATE', 'TRUSTED_CLIENT_IP_MISSING_OR_INVALID')
+  if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 || !limiter) {
+    reject('unavailable', 'INDETERMINATE', 'POLICY_OR_RATE_LIMIT_SECRET_UNAVAILABLE')
   }
 
-  const token = request.headers.get('x-captcha-response')?.trim() ?? ''
-  const registrationKey = request.headers.get('idempotency-key')?.trim() ?? ''
-  if (!/^[\x21-\x7e]{1,255}$/.test(registrationKey)) {
-    reject('challenge', 'DENY', 'IDEMPOTENCY_KEY_INVALID')
+  let remoteIp: string
+  try {
+    readEnvironment(env)
+    remoteIp = readTrustedClientIp(request)
+    const registrationKey = request.headers.get('idempotency-key')?.trim() ?? ''
+    if (!/^[\x21-\x7e]{1,255}$/.test(registrationKey)) throw new Error('IDEMPOTENCY_KEY_INVALID')
+  } catch {
+    reject('unavailable', 'INDETERMINATE', 'TRUSTED_INGRESS_METADATA_INVALID')
   }
 
   let keys: string[]
@@ -160,7 +167,32 @@ export async function enforceRegistrationAbuseGuard(
       reject('unavailable', 'INDETERMINATE', 'REGISTRATION_RATE_LIMITER_UNAVAILABLE')
     }
   }
+}
+
+export async function verifyRegistrationChallenge(
+  request: Request,
+  env: IdentityProviderEnv,
+  _normalizedEmail: string,
+  dependencies: GuardDependencies = {},
+): Promise<RegistrationRiskDecision> {
+  const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
+  const turnstileSecret = env.TURNSTILE_SECRET_KEY
+  let environment: string
+  let remoteIp: string
+  if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 ||
+      typeof turnstileSecret !== 'string' || new TextEncoder().encode(turnstileSecret).byteLength < 32) {
+    reject('unavailable', 'INDETERMINATE', 'TURNSTILE_SECRET_UNAVAILABLE')
+  }
+  try {
+    environment = readEnvironment(env)
+    remoteIp = readTrustedClientIp(request)
+  } catch {
+    reject('unavailable', 'INDETERMINATE', 'TRUSTED_INGRESS_METADATA_INVALID')
+  }
+  const token = request.headers.get('x-captcha-response')?.trim() ?? ''
+  const registrationKey = request.headers.get('idempotency-key')?.trim() ?? ''
   if (!token || token.length > 2048) reject('challenge', 'DENY', 'CHALLENGE_MISSING_OR_INVALID_SIZE')
+  if (!/^[\x21-\x7e]{1,255}$/.test(registrationKey)) reject('challenge', 'DENY', 'IDEMPOTENCY_KEY_INVALID')
 
   const validationIdempotencyKey = await turnstileIdempotencyKey(secret, registrationKey, token)
   let response: Response
@@ -193,4 +225,14 @@ export async function enforceRegistrationAbuseGuard(
     reject('challenge', 'DENY', 'TURNSTILE_CHALLENGE_REJECTED')
   }
   return createDecision('ALLOW', ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'])
+}
+
+export async function enforceRegistrationAbuseGuard(
+  request: Request,
+  env: IdentityProviderEnv,
+  normalizedEmail: string,
+  dependencies: GuardDependencies = {},
+): Promise<RegistrationRiskDecision> {
+  await enforceRegistrationAbuseBudget(request, env, normalizedEmail)
+  return verifyRegistrationChallenge(request, env, normalizedEmail, dependencies)
 }

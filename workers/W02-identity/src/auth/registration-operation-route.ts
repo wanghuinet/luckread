@@ -3,7 +3,7 @@ import productionPolicy from '../../../../artifacts/mapping-0/priv004-production
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import { RegistrationPrepareError, prepareRegistrationIdentity } from './registration-prepare.js'
 import { createRegistrationPayloadFingerprints } from './registration-fingerprint.js'
-import { enforceRegistrationAbuseGuard, RegistrationAbuseGuardError } from './registration-abuse-guard.js'
+import { enforceRegistrationAbuseBudget, verifyRegistrationChallenge, RegistrationAbuseGuardError } from './registration-abuse-guard.js'
 import {
   RegistrationOperationStoreError,
 } from '../neon/registration-operation-postgres.js'
@@ -259,6 +259,14 @@ export async function handleRegistrationOperationRequest(
     return json({ error: { code: 'REGISTRATION_FINGERPRINT_UNAVAILABLE', message: 'registration service unavailable' } }, 503)
   }
 
+  // Apply cheap opaque edge budgets before writing an operation row. Challenge
+  // outcomes are persisted later under the acquired operation's fencing lease.
+  try {
+    await enforceRegistrationAbuseBudget(request, env, body.identity)
+  } catch (error) {
+    return mapError(error)
+  }
+
   let fingerprint: string
   try {
     fingerprint = (await createRegistrationPayloadFingerprints(body, fingerprintKey)).current
@@ -277,7 +285,7 @@ export async function handleRegistrationOperationRequest(
         leaseSeconds: 90,
         retentionHours: 24,
       },
-      evaluateRisk: () => enforceRegistrationAbuseGuard(request, env, body.identity),
+      evaluateRisk: () => verifyRegistrationChallenge(request, env, body.identity),
       prepareIdentity: async () => {
         const identity = await prepareRegistrationIdentity({
           request,
