@@ -5,7 +5,7 @@ governing_sections: ["15.3", "16.17", "16.19", "16.20", "16.21"]
 status: IN_PROGRESS
 branch: "feat/w02-registration-operation-command"
 base_sha: "db66cfa2f180ca335044a5526c9790fa220c2d7b"
-head_sha: "02a995c99b5c7371d5bbadfa743353ab6a906717"
+head_sha: "73ed1c89247180ae412ac2369e16f72896557b11"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "W02 remains the sole registration authority; W01 public ingress cutover is not performed in this stage."
@@ -112,11 +112,11 @@ tests:
     result: "PASS"
     evidence: "W02 Package Validation 50613159592; W02 Boundary CI 50613159755; W02 schema 50613159633; D1-01 readiness 50613159596; Security Hardening Gate 50613159552; source SHA 9ed429e9b96aef80fe28d2c3e9d27f92d24eb680."
   - command: "npx vitest@3.2.4 run workers/W02-identity/src/neon/registration-operation-postgres.test.ts workers/W02-identity/src/auth/registration-abuse-guard.test.ts"
-    result: "NOT_RUN"
-    evidence: "Fresh risk-denial lease-release tests and token-rotation assertions are pending exact-head CI."
+    result: "PASS"
+    evidence: "W02 Better Auth Package Validation run 50613835771 on exact source SHA 73ed1c89247180ae412ac2369e16f72896557b11; 12 test files / 99 tests passed, including 17 registration-operation store tests and fresh retry lease predicates."
   - command: "npm run neon:registration-operation:runtime"
-    result: "NOT_RUN"
-    evidence: "Disposable PostgreSQL 18 rehearsal was extended to exercise DENY-to-fresh-challenge retry and ALLOW/ambiguous-identity fencing; the current head has not yet completed this run."
+    result: "PASS"
+    evidence: "Full Local PostgreSQL 18 Rehearsal run 50613835931 on exact source SHA 73ed1c89247180ae412ac2369e16f72896557b11; output includes deniedRiskAllowsImmediateFreshChallengeRetry=true and ambiguousIdentityFailureRemainsFenced=true."
 acceptance:
   - requirement: "Equivalent textual IPv4 and IPv6 forms derive identical opaque IP and network budget keys; malformed/scoped values fail closed and canonical IP is sent to Siteverify."
     result: "PASS"
@@ -140,8 +140,8 @@ acceptance:
     result: "PASS"
     evidence: "Full Local PostgreSQL 18 Rehearsal run 50613159614: 37 manifest entries, 69 tables, owner slices verified, zero cross-owner FKs; no remote Neon or production DDL."
   - requirement: "After a durable DENY/INDETERMINATE risk outcome, the same idempotency operation can immediately acquire a higher fenced generation for a fresh challenge; ALLOW/ambiguous identity failure does not release its lease."
-    result: "NOT_VERIFIED"
-    evidence: "Implementation and disposable PostgreSQL 18 adversarial rehearsal added; exact-head CI/runtime evidence pending."
+    result: "PASS"
+    evidence: "W02 Package Validation run 50613835771 (17 registration-operation store tests / 99 total tests); Full Local PostgreSQL 18 Rehearsal run 50613835931 emitted deniedRiskAllowsImmediateFreshChallengeRetry=true and ambiguousIdentityFailureRemainsFenced=true on exact SHA 73ed1c89247180ae412ac2369e16f72896557b11."
   - requirement: "Dedicated production global budget caps are approved and provisioned for the release environment."
     result: "NOT_VERIFIED"
     evidence: "Code requires explicit version/minute/hour/day caps and fails closed when missing; production values have not been approved or provisioned and no production config was changed."
@@ -156,7 +156,7 @@ acceptance:
     evidence: "Shared Schema Migration Ledger run 50613159695 fails remote-runner-review.test because eleven protected sources drift from the existing independently reviewed snapshot. Only the independent reviewer can create refreshed evidence."
 security_review:
   findings:
-    - "The exact-head code tests and disposable PG18 rehearsal pass, but an independent security review of the implementation is still required."
+    - "The exact-head code tests, worker bundle, W02 schema validation and disposable PG18 integrated rehearsal pass; independent security review of the implementation is still required."
     - "No approved device/browser signal, distributed rotation matrix or false-positive support/recovery flow is integrated."
     - "W01 trusted-ingress forwarding, production Turnstile secret provisioning, and approved production global quota values remain unverified."
     - "W01 Better Auth Boundary Verification and Payload Foundation CI passed on the tested source SHA; this verifies the compatibility assertion and baseline build, not public ingress cutover."
