@@ -7,6 +7,8 @@ import { betterAuth } from 'better-auth'
 import { bearer, twoFactor } from 'better-auth/plugins'
 import { username } from 'better-auth/plugins'
 import { createLuckReadUsernamePlugin, LUCKREAD_DISABLED_USERNAME_ENDPOINTS } from './username-plugin.js'
+import { createBetterAuthRateLimitStorage } from './better-auth-rate-limit-storage.js'
+import { LUCKREAD_BETTER_AUTH_IP_ADDRESS_HEADERS, LUCKREAD_BETTER_AUTH_RATE_LIMIT_CUSTOM_RULES } from './better-auth-security-policy.js'
 import { matchTotpTimeStep } from './totp-replay-guard.js'
 import type { MfaFactorStateStore } from './mfa-factor-state-store.js'
 import { isUnexpiredMfaChallengeRecord } from './mfa-challenge-verification.js'
@@ -463,6 +465,10 @@ export const buildLuckReadAuth = (
     basePath: '/api/auth',
     trustedOrigins,
     disabledPaths: [...LUCKREAD_DISABLED_USERNAME_ENDPOINTS],
+    rateLimit: {
+      customRules: LUCKREAD_BETTER_AUTH_RATE_LIMIT_CUSTOM_RULES,
+      customStorage: createBetterAuthRateLimitStorage(env),
+    },
     emailAndPassword: {
       enabled: true,
       disableSignUp: false,
@@ -647,6 +653,10 @@ export const buildLuckReadAuth = (
       },
     }), createLuckReadUsernamePlugin(username)],
     advanced: {
+      ipAddress: {
+        // W02 trusts only the address Cloudflare writes at the edge, never client-supplied X-Forwarded-For.
+        ipAddressHeaders: LUCKREAD_BETTER_AUTH_IP_ADDRESS_HEADERS,
+      },
       // H5/PC and the canonical API hostname must share the same W02 session.
       crossSubDomainCookies: {
         enabled: true,
