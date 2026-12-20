@@ -350,3 +350,124 @@ AUTH-REGISTRATION-DIRECT-W02 cannot be marked implementation-complete until:
 - all earlier Sections 1–13 completion and fail-closed runtime admission conditions remain satisfied.
 
 This section does not assert that any candidate has already been integrated, does not grant production configuration permission, and does not weaken the existing deployment/cutover gates.
+
+
+## 15. Binding implementation sequence and execution plan
+
+This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-W02. It is part of the contract and must remain in the same governing PR as the implementation. Engineers must execute the sequence below in order, keep one coherent implementation branch, and update the evidence/status for each gate. Do not treat this plan as a suggestion or replace it with a newly invented checklist.
+
+### 15.1 Baseline and ownership lock — prerequisite
+
+**Work**
+1. Re-read Sections 1–15 and inspect the exact current `main` SHA, all open AUTH-related PRs, branch head/base/diff/reviews/checks.
+2. Inventory the real W01 public registration route and every caller of the legacy prepare/recover/confirm/rollback endpoints.
+3. Inventory W02 Better Auth materializer, operation coordinator/store, consent/policy artifacts, migrations, existing W01↔W02 Service Binding/authentication, current Queue bindings, and the profile projection writer/consumer.
+4. Reconcile the entity/persistence registry and migration ownership against executable code. Identify deployed-reader compatibility and historical data shape before proposing any ownership move.
+5. Produce the traceability rows required by §14.5 in the implementation PR description; this is an engineering evidence artifact, not a documentation-only completion.
+
+**Exit gate**
+- Every relevant route, table, migration, writer, reader, binding and test has an exact repository path and owner.
+- No unknown production schema/data assumption is used.
+- No already-VERIFIED implementation is recreated.
+- Status: VERIFIED only with exact source/test/SHA evidence.
+
+### 15.2 W02 registration command becomes the only registration authority
+
+**Work**
+1. Wire the existing `executeRegistrationOperation` coordinator into a real W02 internal registration command route in `workers/W02-identity/src/index.ts`; do not create a second identity-creation path.
+2. Reuse the existing Better Auth identity provider/materializer and the pinned lockfile version. The route must enforce the existing internal W01 caller/transport boundary, strict method/path/body validation, bounded input, safe error mapping and no-store responses.
+3. Make the coordinator's callbacks real implementations: identity prepare/recovery must be bound to the operation's reserved identity; consent callback must call the W02-owned durable consent writer; projection payload must be allowlisted and contain no credential/secrets.
+4. Ensure the command is idempotent across duplicate requests, concurrent reservations, lost acknowledgements, partial failures, lease expiry, recovery and replay. Preserve materialized identities for fenced recovery; never compensate by deleting an identity after an uncertain commit.
+5. Validate the active PRIV-004 policy artifact by environment, policy ID/version, effective interval and retention class. Do not substitute DEV policy for PROD or infer legal authority from engineering policy.
+6. Resolve fingerprinting/key material using an explicit W02 runtime secret contract. Never reuse W01 secrets implicitly, commit secrets, or make production secret changes.
+
+**Exit gate**
+- W02 route integration tests prove success, invalid caller, invalid payload, policy mismatch/expiry, duplicate/replay, concurrent reservation, identity substitution rejection, lease fencing, consent failure recovery and lost-ack recovery.
+- Better Auth is the only identity creator; no W01 route can create or prepare an identity after cutover.
+- W02 consent evidence is durably persisted under an explicitly approved ownership model; registry/migration/schema evidence agrees.
+- No production DDL, secret/configuration change or deployment is performed by this gate.
+
+### 15.3 Anti-automation controls integrated at W02 ingress
+
+**Work**
+1. Reuse existing Cloudflare Workers Rate Limiting bindings and define registration-specific request, canonical-identifier and network budgets; document their consistency limits accurately.
+2. Integrate Workers-compatible OpenFingerprint client signal collection from the pinned MIT candidate only after validating package contents, APIs, dependencies and license. Store only minimized, purpose-limited risk evidence; never trust it as identity proof.
+3. Integrate FCaptcha-compatible challenge issuance and verification from the pinned MIT candidate: short TTL, nonce uniqueness, one-time consumption, registration action/hostname binding, expiry and replay rejection. Adapt storage to existing approved W02 persistence/topology; no new service or database.
+4. Integrate Turnstile server-side Siteverify only if approved configuration already exists. If unavailable, explicitly record NOT CONFIGURED / NOT ENABLED and retain the contract's mandatory controls; do not invent credentials or weaken admission.
+5. Build a combined risk decision from rate limits, challenge result, privacy-safe network/identifier signals and optional fingerprint evidence. Define bounded outcomes (allow, challenge, throttle, deny), audit reason codes and privacy retention.
+6. Use Tirreno only as a design reference; no AGPL code or derivative code.
+
+**Exit gate**
+- Tests cover automated bursts, distributed identifier reuse, shared devices/NAT, missing/spoofed fingerprint, challenge expiry/replay/action mismatch, invalid Siteverify, limiter unavailability and false-positive recovery.
+- Risk thresholds and raw fingerprint data are not exposed to clients or ordinary logs.
+- Every upstream reuse item has code-path, license and test evidence; otherwise it remains PARTIAL/NOT VERIFIED.
+
+### 15.4 W01 becomes a thin ingress/proxy; preserve compatibility until proven
+
+**Work**
+1. Change the existing W01 registration route to validate the public request contract and forward it to the new W02 command through the already-existing authorized W01→W02 binding.
+2. Forward the idempotency key and correlation/request context without logging credentials or fingerprint secrets. Preserve established public response/error semantics or document and test a deliberate compatible mapping.
+3. Remove W01 identity preparation/recovery, registration decision, consent persistence and registration-envelope completion from the active route only after W02 end-to-end tests pass.
+4. Keep W01 limited to ingress/transport and non-authoritative projection responsibilities. Do not create a direct client-to-W02 or client-to-database path.
+
+**Exit gate**
+- W01 route integration/E2E tests prove W02 is the only identity and consent authority.
+- All legacy callers are migrated or explicitly blocked with evidence; no shadow path remains reachable.
+- Rollback behavior is safe and does not reactivate dual authority.
+- Legacy code is retained until this gate passes; then remove only the proven obsolete W01 registration code and its exclusively-owned persistence artifacts.
+
+### 15.5 Durable Outbox delivery and W01 profile projection
+
+**Work**
+1. Use the existing Outbox schema and existing approved Queue/Service Binding topology; do not add a new queue, worker or binding.
+2. Implement authenticated, allowlisted W01 projection consumption for completed W02 operations. Verify caller identity and transport version; validate event schema and allowed profile fields.
+3. Make projection idempotent by `event_id` and `identity_id`; acknowledge only after the W01 projection is durably committed.
+4. Implement retry with bounded backoff, lease expiry recovery, dead-letter visibility and authorized replay. Preserve events across W01 outage and ambiguous acknowledgements.
+5. Verify the W02 operation completion/Outbox transaction boundary and ensure no event can be lost between completion and delivery. If current schema/transaction boundaries cannot guarantee this, repair within existing W02-owned persistence without introducing a new domain.
+
+**Exit gate**
+- Tests prove delivery, duplicate delivery, out-of-order delivery, W01 outage, timeout after commit, ack loss, lease expiry, max-attempt/dead-letter and replay.
+- No credentials, password hashes, consent payloads or unnecessary personal data enter profile projection events.
+- Event acknowledgement follows durable projection, never precedes it.
+
+### 15.6 Ownership, migration and legacy retirement
+
+**Work**
+1. Reconcile W02/W01 migration history, constraints, data retention and reader compatibility. Treat consent as legally/audit-sensitive evidence; preserve policy version, purpose, basis, resource owner, retention class and server-calculated retention deadline.
+2. Update the entity/persistence registry only to reflect verified executable ownership; do not create speculative registries or unrelated governance work.
+3. Prepare additive, reversible migration/rehearsal changes only after schema and deployed-reader evidence is available. Production execution requires separate explicit approval.
+4. Remove W01 registration identity/consent writers and obsolete routes only after §§15.2–15.5 pass on the same tested branch.
+5. Retain W01 public ingress and the explicitly authorized asynchronous profile projection consumer; do not remove unrelated W01 functionality.
+
+**Exit gate**
+- Exactly one registration/identity/consent authority exists: W02.
+- W01 is only public ingress/proxy plus allowlisted asynchronous profile projection consumer.
+- Registry, migrations, constraints, deployed-reader compatibility and runtime code agree.
+- No legacy route, writer, rollback path or recovery routine can recreate dual authority.
+
+### 15.7 Full acceptance and release admission
+
+**Work**
+1. Run targeted unit, integration, PostgreSQL migration rehearsal, Worker boundary, security, concurrency, fault-injection and Playwright/E2E tests against the exact final PR head SHA.
+2. Run all required repository CI checks; fix failures on the same coherent branch.
+3. Attach a final traceability matrix covering every contract section and every reuse candidate, with code paths, test names, exact SHA and honest status.
+4. Verify no unapproved Worker/DB/Queue/Service Binding, D1 business fallback, production secret/configuration change or direct client database access was introduced.
+5. Present the exact production-only prerequisites and evidence gaps separately. Production DDL, deployment, traffic cutover, DNS/WAF/secret changes remain blocked until separately approved.
+
+**Final acceptance gate**
+- Every mandatory requirement in Sections 1–15 is VERIFIED or explicitly classified as an environment-only BLOCKED item with evidence and an approved non-production test substitute.
+- No mandatory runtime capability remains MISSING, PARTIAL or NOT VERIFIED.
+- All required CI checks are green on the exact PR head SHA; no blocking review remains.
+- Only after user approval may a user-created PR be merged. Merge does not authorize production deployment or cutover.
+
+### 15.8 Continuation protocol — no reset, no loop
+
+At every continuation, the implementer must:
+1. Read this complete contract and the latest traceability matrix.
+2. Inspect current `main`, the same active PR, its head SHA, changed files and exact-SHA checks.
+3. Select the earliest incomplete gate in §§15.1–15.7 and implement its largest coherent executable slice.
+4. Preserve all previously verified work and update only statuses affected by new evidence.
+5. Run the narrowest relevant tests immediately, then broader CI when the slice is integrated.
+6. Continue to the next dependent slice without asking the user to restate the contract. Pause only for explicit permission boundaries (production mutation/deployment/cutover, secret/config changes, or merge authorization).
+
+No phase may be declared complete from a plan, checklist, passing unrelated workflow, or green docs-only check. The implementation must prove the behavior in code and tests.
