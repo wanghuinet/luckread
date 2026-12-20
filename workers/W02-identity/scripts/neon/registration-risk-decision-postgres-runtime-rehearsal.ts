@@ -21,7 +21,7 @@ assert(
   'risk-decision runtime rehearsal is restricted to the disposable local luckread_schema database',
 )
 
-const pool = new Pool({ connectionString: databaseUrl, max: 2 })
+const pool = new Pool({ connectionString: databaseUrl, max: 12 })
 const operationId = randomUUID()
 const deniedRetryOperationId = randomUUID()
 const ambiguousRetryOperationId = randomUUID()
@@ -142,21 +142,68 @@ try {
     leaseToken: deniedFirst.leaseToken,
     failureCode: 'REGISTRATION_RISK_DENIED',
   })
-  const deniedRetry = await store.reserve({
-    operationId: randomUUID(),
-    scope: 'ACCOUNT_REGISTRATION',
-    endpoint: 'authRegister',
-    idempotencyKey: deniedRetryKey,
-    requestFingerprint: 'hmac-sha256:k1:' + 'b'.repeat(64),
-    leaseSeconds: 90,
-    retentionHours: 24,
+  const deniedRetryAttempts = await Promise.all(
+    Array.from({ length: 8 }, () => store.reserve({
+      operationId: randomUUID(),
+      scope: 'ACCOUNT_REGISTRATION',
+      endpoint: 'authRegister',
+      idempotencyKey: deniedRetryKey,
+      requestFingerprint: 'hmac-sha256:k1:' + 'b'.repeat(64),
+      leaseSeconds: 90,
+      retentionHours: 24,
+    })),
+  )
+  const deniedRetryAcquisitions = deniedRetryAttempts.filter((attempt) => attempt.kind === 'ACQUIRED')
+  const deniedRetryInProgress = deniedRetryAttempts.filter((attempt) => attempt.kind === 'IN_PROGRESS')
+  const deniedRetryWinner = deniedRetryAcquisitions[0]
+  const deniedRiskAllowsImmediateFreshChallengeRetry = deniedRetryAcquisitions.length === 1 &&
+    deniedRetryInProgress.length === 7 &&
+    deniedRetryWinner?.kind === 'ACQUIRED' &&
+    deniedRetryWinner.operationId === deniedFirst.operationId &&
+    deniedRetryWinner.generation === deniedFirst.generation + 1 &&
+    deniedRetryWinner.state === 'IN_PROGRESS' &&
+    deniedRetryWinner.leaseToken !== deniedFirst.leaseToken
+  assert(deniedRiskAllowsImmediateFreshChallengeRetry, 'after durable DENY, exactly one concurrent fresh-challenge retry must acquire the next fenced generation')
+
+  let staleDeniedLeaseStillFenced = false
+  try {
+    await store.fail({
+      operationId: deniedFirst.operationId,
+      generation: deniedFirst.generation,
+      leaseToken: deniedFirst.leaseToken,
+      failureCode: 'STALE_DENIED_LEASE_REPLAY',
+    })
+  } catch (error) {
+    if (error instanceof RegistrationOperationStoreError && error.code === 'FENCED') {
+      staleDeniedLeaseStillFenced = true
+    } else {
+      throw error
+    }
+  }
+  assert(staleDeniedLeaseStillFenced, 'the previous denied lease must remain fenced after a newer retry generation wins')
+
+  assert(deniedRetryWinner?.kind === 'ACQUIRED', 'exactly one fresh-challenge retry lease must be acquired')
+  await store.recordRiskDecision({
+    operationId: deniedRetryWinner.operationId,
+    generation: deniedRetryWinner.generation,
+    leaseToken: deniedRetryWinner.leaseToken,
+    decisionId: randomUUID(),
+    policyVersion: 'registration-abuse-2026-12-20.v1',
+    outcome: 'ALLOW',
+    reasonCodes: ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'],
+    expiresInSeconds: 900,
   })
-  const deniedRiskAllowsImmediateFreshChallengeRetry = deniedRetry.kind === 'ACQUIRED' &&
-    deniedRetry.operationId === deniedFirst.operationId &&
-    deniedRetry.generation === deniedFirst.generation + 1 &&
-    deniedRetry.state === 'IN_PROGRESS' &&
-    deniedRetry.leaseToken !== deniedFirst.leaseToken
-  assert(deniedRiskAllowsImmediateFreshChallengeRetry, 'a durable challenge DENY must release the old lease for a fresh-token retry without changing the idempotency operation')
+  const retryDecisionHistory = await pool.query<{ lease_generation: string; outcome: string }>(
+    'SELECT lease_generation::text, outcome FROM auth_registration_risk_decisions WHERE operation_id = $1 ORDER BY lease_generation',
+    [deniedRetryOperationId],
+  )
+  const riskDecisionHistoryAppendOnlyAfterRetry = retryDecisionHistory.rowCount === 2 &&
+    Number(retryDecisionHistory.rows[0]?.lease_generation) === deniedFirst.generation &&
+    retryDecisionHistory.rows[0]?.outcome === 'DENY' &&
+    Number(retryDecisionHistory.rows[1]?.lease_generation) === deniedRetryWinner.generation &&
+    retryDecisionHistory.rows[1]?.outcome === 'ALLOW'
+  assert(riskDecisionHistoryAppendOnlyAfterRetry, 'the rejected generation must remain immutable while the retry records a separate ALLOW decision');
+
 
   const ambiguousRetryKey = 'risk-decision-retry-ambiguous:' + randomUUID()
   const ambiguousFirst = await store.reserve({
@@ -274,6 +321,11 @@ try {
     staleLeaseRejected,
     conflictingDecisionRejected,
     deniedRiskAllowsImmediateFreshChallengeRetry,
+    deniedRetryConcurrentAttempts: deniedRetryAttempts.length,
+    deniedRetryConcurrentAcquisitions: deniedRetryAcquisitions.length,
+    deniedRetryConcurrentInProgress: deniedRetryInProgress.length,
+    staleDeniedLeaseStillFenced,
+    riskDecisionHistoryAppendOnlyAfterRetry,
     ambiguousIdentityFailureRemainsFenced,
     rawSignalsPersisted: false,
     firstEmailBudgetAllowed: firstEmailBudget,
