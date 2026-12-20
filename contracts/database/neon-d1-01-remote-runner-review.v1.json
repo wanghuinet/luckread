@@ -16,7 +16,7 @@
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
     "reviewedAt": "2026-12-20",
-    "reviewedMainSha": "6d6d022c48f29a7dd37f6461863b49c75194d9d4",
+    "reviewedMainSha": "fefcb655e644625c0aca813427675058e41c1f6a",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -291,7 +291,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.ts",
-        "gitBlobSha1": "1a1d19ee91989f90a75d4357181280875246f8f9"
+        "gitBlobSha1": "2dd951596834f349171480751fba3dfacc75591b"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-rollback-store.test.ts",
@@ -311,7 +311,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/username-change.ts",
-        "gitBlobSha1": "a316159468656f6dd45b11c4e1ed22e6b181b117"
+        "gitBlobSha1": "ae63dbd07dccf8e4a7784a4f51aa16ecbc5d4d07"
       },
       {
         "path": "workers/W02-identity/src/auth/username-redirects.test.ts",
@@ -323,7 +323,7 @@
       },
       {
         "path": "workers/W02-identity/src/index.ts",
-        "gitBlobSha1": "0c64e666989e3a43635d3724c36a45aea0ab5d6f"
+        "gitBlobSha1": "ff2d5cfc7771b9b62573d4263ad1a1694f137df8"
       },
       {
         "path": "workers/W02-identity/src/neon-postgres-migrations/0011_auth_username_redirect_eligibility.sql",
@@ -419,7 +419,7 @@
       },
       {
         "path": ".github/workflows/w02-better-auth-validation.yml",
-        "gitBlobSha1": "0344ac13ab812823cd72935612567e6335d226a0"
+        "gitBlobSha1": "de6a0c6b77c12431fd7fd8ee7a39aef003841070"
       },
       {
         "path": "contracts/entity/entity-implementation-evidence.v1.json",
@@ -502,8 +502,22 @@
       "confirmation": "APPLY_REVIEWED_SCHEMA_D1_01_LUCKREAD",
       "productionDdlExecutedDuringReview": false
     },
-    "reviewedPrNumber": 2669,
-    "reviewedPrHeadSha": "d390171a7fc0cb806da3e6083d708e670827aeef"
+    "reviewedPrNumber": 2673,
+    "reviewedPrHeadSha": "cb11ebad092eb677c572752ccf610aa4dad91f93",
+    "sourcePinRefreshes": [
+      {
+        "reviewedAt": "2026-12-20",
+        "reviewer": "GPT-6",
+        "reviewedMainSha": "fefcb655e644625c0aca813427675058e41c1f6a",
+        "reviewedPullRequestNumber": 2673,
+        "reviewedPullRequestHeadSha": "cb11ebad092eb677c572752ccf610aa4dad91f93",
+        "scope": "Reviewed the W02 registration username canonicalization and reserved-name enforcement changes in PR #2673, the existing username-change path after shared-policy extraction, and the merged W02 Resend webhook dispatcher/validation workflow from PR #2671. Confirmed the reviewed changes do not modify the D1-01 migration manifest, shared runner, migration ledger, SQL artifacts, or production execution boundary. The D1-01 remote apply remains manually dispatched and disabled during PR validation.",
+        "result": "SOURCE_PINS_RECONCILED_NO_D1_01_RUNNER_OR_DDL_CHANGE",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "GPT-6 code-path review under repository-owner authorization; not an independent third-party security review. No remote Neon DDL, production data mutation, Worker deployment, or Cloudflare configuration change was performed."
+      }
+    ]
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
