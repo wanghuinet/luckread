@@ -137,8 +137,8 @@ if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targe
     w02Package.devDependencies?.pg !== betterAuthVersionContract.postgresDriver) {
   fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 37) {
-  fail('D1-01 must contain exactly 37 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
+if (manifest.entries.length !== 38) {
+  fail('D1-01 must contain exactly 38 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
 }
 const historicalAppliedPrefix = [
   [100, 'D1-01-W01-PAYLOAD-BASELINE-20261107'],
@@ -242,12 +242,13 @@ const expectedW02Files = [
   '0013_auth_registration_risk_decisions.sql',
   '0014_auth_email_verification_send_budget.sql',
   '0015_auth_registration_global_budgets.sql',
+  '0016_developer_app_registry.sql',
 ]
 const actualW02Files = manifest.entries
   .filter((entry) => entry.ownerWorker === 'W02' && entry.migrationId !== 'D1-01-W02-BETTER-AUTH-CORE-1.7.8')
   .map((entry) => entry.artifactPaths[0]?.split('/').pop())
 if (JSON.stringify(actualW02Files) !== JSON.stringify(expectedW02Files)) {
-  fail('W02 custom PostgreSQL migrations must remain in the verified 0001..0014 order')
+  fail('W02 custom PostgreSQL migrations must remain in the verified 0001..0016 order')
 }
 const seenIds = new Set()
 const seenOrders = new Set()
