@@ -210,7 +210,7 @@ describe('W02 registration operation store', () => {
     expect(client.query.mock.calls[3][0]).toContain('attempt_count < $2')
   })
 
-  it('releases the lease immediately only after a durable DENY or INDETERMINATE decision', async () => {
+  it('releases the lease immediately only after a retryable Turnstile challenge DENY', async () => {
     const query = vi.fn().mockResolvedValue({ rowCount: 1, rows: [] })
     const store = createPostgresRegistrationOperationStore({ query } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
     await store.fail({
@@ -226,24 +226,25 @@ describe('W02 registration operation store', () => {
     expect(sql).toContain('FROM auth_registration_risk_decisions risk')
     expect(sql).toContain('risk.operation_id = operation.operation_id')
     expect(sql).toContain('risk.lease_generation = operation.lease_generation')
-    expect(sql).toContain("risk.outcome IN ('DENY', 'INDETERMINATE')")
+    expect(sql).toContain("risk.outcome = 'DENY'")
+    expect(sql).toContain("risk.reason_codes ?| ARRAY['TURNSTILE_CHALLENGE_REJECTED', 'CHALLENGE_MISSING_OR_INVALID_SIZE']")
     expect(sql).toContain('ELSE operation.lease_expires_at END')
+    expect(sql).not.toContain("risk.outcome IN ('DENY', 'INDETERMINATE')")
   })
 
-  it('keeps the original lease expiry after ALLOW or when no durable risk decision exists', async () => {
+  it('keeps the original lease after global quota denial, provider uncertainty, ALLOW or missing risk evidence', async () => {
     const query = vi.fn().mockResolvedValue({ rowCount: 1, rows: [] })
     const store = createPostgresRegistrationOperationStore({ query } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
     await store.fail({
       operationId: 'op-1', generation: 2,
       leaseToken: '00000000-0000-4000-8000-000000000011',
-      failureCode: 'IDENTITY_PREPARATION_FAILED',
+      failureCode: 'GLOBAL_REGISTRATION_BUDGET_EXCEEDED',
     })
     const sql = query.mock.calls[0][0]
-    expect(sql).toContain("risk.outcome IN ('DENY', 'INDETERMINATE')")
+    expect(sql).toContain("risk.outcome = 'DENY'")
+    expect(sql).toContain("risk.reason_codes ?| ARRAY['TURNSTILE_CHALLENGE_REJECTED', 'CHALLENGE_MISSING_OR_INVALID_SIZE']")
     expect(sql).toContain('ELSE operation.lease_expires_at END')
-    expect(sql).not.toContain('lease_expires_at = clock_timestamp() WHERE')
   })
-
 
 it('rejects secret-bearing or noncanonical completion replay bodies before persistence', async () => {
   const query = vi.fn()
