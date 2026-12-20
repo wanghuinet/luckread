@@ -36,7 +36,7 @@ async function consumeEdgeBudget(
 
 /**
  * W02 is the final authority for verification-email spend controls. W01 still
- * applies its existing IP edge limit; W02 adds keyed IP/email/global budgets
+ * applies its existing IP edge limit; W02 adds keyed IP and recipient-email edge budgets
  * and a durable per-email cooldown/hour/day cap before Better Auth sends mail.
  */
 export async function enforceEmailVerificationSendBudget(
