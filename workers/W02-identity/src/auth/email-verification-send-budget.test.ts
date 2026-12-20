@@ -201,3 +201,18 @@ describe('W02 Better Auth verification-email ingress gate', () => {
     expect(forward).toHaveBeenCalledOnce()
   })
 })
+
+  it('does not consume the resend budget for non-POST requests to the verification endpoint', async () => {
+    const request = new Request(
+      'https://luckread-w02.internal/api/auth/send-verification-email',
+      { method: 'GET' },
+    )
+    const enforce = vi.fn(async () => ({ applicable: true as const, allowed: true }))
+    const forward = vi.fn(async () => new Response('method handled by Better Auth', { status: 405 }))
+
+    const response = await handleEmailVerificationSendBudgetGate(request, enforce, forward)
+
+    expect(response.status).toBe(405)
+    expect(enforce).not.toHaveBeenCalled()
+    expect(forward).toHaveBeenCalledOnce()
+  })
