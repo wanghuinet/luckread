@@ -30,7 +30,7 @@ function dependencies(overrides: Record<string,unknown> = {}) {
   return {
     resolvePrincipal: vi.fn(async () => ({
       userId: 'subject-1', email: 'developer@example.invalid', sessionId: 'session-1',
-      accountState: 'ACTIVE', accountStateVersion: 1, layer: 'L2', roleAssignments: [],
+      accountState: 'ACTIVE', accountStateVersion: 1, layer: 'L4', roleAssignments: [],
     })),
     registry: {
       create: vi.fn(async () => app),
@@ -58,6 +58,17 @@ describe('W02 internal DeveloperApp registry route', () => {
     const response = await handleDeveloperAppRegistryRequest(request('/internal/developer-apps','GET',undefined), deps as never)
     expect(response.status).toBe(403)
     expect(deps.registry.listForOrganization).not.toHaveBeenCalled()
+  })
+  it('requires L4 for app creation and update even on the private W01 transport', async () => {
+    const deps = dependencies({ resolvePrincipal: vi.fn(async () => ({
+      userId:'subject-1',email:'developer@example.invalid',sessionId:'session-1',
+      accountState:'ACTIVE',accountStateVersion:1,layer:'L3',roleAssignments:[],
+    })) })
+    const response = await handleDeveloperAppRegistryRequest(request('/internal/developer-apps','POST',{
+      organizationId:'workspace-1',slug:'sample-app',displayName:'Sample App',appType:'MINI_APP',
+    }), deps as never)
+    expect(response.status).toBe(403)
+    expect(deps.registry.create).not.toHaveBeenCalled()
   })
   it('derives creator identity from the authenticated principal and rejects caller-supplied identity', async () => {
     const deps = dependencies()
