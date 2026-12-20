@@ -21,3 +21,7 @@ P0 typed client facade for the LuckRead MiniApp host bridge.
 - No browser-global or hidden-endpoint fallback exists.
 
 This package is a typed SDK facade, not the host runtime, sandbox, manifest validator, build service, artifact pipeline, release/review system or production integration. Those remain separate acceptance gates.
+
+## Version compatibility
+
+The host reports `runtimeApiVersion` and its supported capability set through `app.getEnvironment()`. Callers must feature-detect `supportedCapabilities`; a typed method being present in this SDK does not imply that a host version supports or grants it.
