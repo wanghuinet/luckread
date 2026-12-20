@@ -53,7 +53,7 @@ describe('W02 registration operation store', () => {
     const client = {
       query: vi.fn(async (sql: string) => {
         calls.push(sql)
-        if (sql.includes('SELECT event_id')) return {
+        if (sql.includes('SELECT o.event_id')) return {
           rows: [{ eventId: '00000000-0000-4000-8000-000000000010', operationId: 'op-1',
             identityId: 'user-1', payload: { username: 'alice' }, attemptCount: 0 }],
           rowCount: 1,
