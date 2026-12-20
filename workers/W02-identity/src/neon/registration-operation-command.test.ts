@@ -81,6 +81,33 @@ describe('W02 registration operation command', () => {
     expect(prepare).not.toHaveBeenCalled()
   })
 
+  it('rejects recovery when the prepared identity differs from the identity already reserved', async () => {
+    const recoveredLease: RegistrationReservation = {
+      kind: 'ACQUIRED', operationId: 'op-1', generation: 2,
+      leaseToken: '00000000-0000-4000-8000-000000000003',
+      state: 'IDENTITY_CREATED', identityId: 'user-1',
+    }
+    const db = store(recoveredLease)
+    const consent = vi.fn()
+    await expect(executeRegistrationOperation({
+      store: db as never,
+      reservation: {
+        scope: 'ACCOUNT_REGISTRATION', endpoint: 'authRegister',
+        idempotencyKey: 'key-1', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+        leaseSeconds: 30, retentionHours: 24,
+      },
+      prepareIdentity: vi.fn().mockResolvedValue({
+        userId: 'user-2', accountState: 'PENDING_VERIFICATION',
+        projectionPayload: { ...projection.payload, id: 'user-2' },
+      }),
+      commitConsent: consent,
+    })).rejects.toThrow('registration recovery identity does not match the reserved identity')
+    expect(consent).not.toHaveBeenCalled()
+    expect(db.recordIdentityCreated).not.toHaveBeenCalled()
+    expect(db.complete).not.toHaveBeenCalled()
+    expect(db.fail).not.toHaveBeenCalled()
+  })
+
   it('fails only an operation that has not materialized an identity', async () => {
     const db = store()
     await expect(executeRegistrationOperation({
