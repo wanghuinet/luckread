@@ -152,6 +152,33 @@ describe('W02 registration abuse guard', () => {
     expect(bodies[0].idempotency_key).not.toBe(bodies[2].idempotency_key)
   })
 
+  it('rejects a replayed Turnstile token when a new registration idempotency key is used', async () => {
+    const requestBodies: Record<string, unknown>[] = []
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      requestBodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>)
+      return requestBodies.length === 1
+        ? validResponse()
+        : Response.json({
+            success: false,
+            hostname: 'luckread.com',
+            action: 'auth_register',
+            challenge_ts: now.toISOString(),
+            'error-codes': ['timeout-or-duplicate'],
+          })
+    })
+    await enforceRegistrationAbuseGuard(makeRequest(), baseEnv as never, 'person@example.test', {
+      fetcher, now: () => now,
+    })
+    await expect(enforceRegistrationAbuseGuard(
+      makeRequest({ 'idempotency-key': 'registration-key-2' }),
+      baseEnv as never,
+      'person@example.test',
+      { fetcher, now: () => now },
+    )).rejects.toMatchObject({ reason: 'challenge' })
+    expect(requestBodies).toHaveLength(2)
+    expect(requestBodies[0]?.idempotency_key).not.toBe(requestBodies[1]?.idempotency_key)
+  })
+
   it('does not expose raw email or IP when deriving rate-limit keys', async () => {
     const limiter = { limit: vi.fn(async () => ({ success: true })) }
     await enforceRegistrationAbuseGuard(makeRequest(), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'private.person@example.test', { fetcher: vi.fn(async () => validResponse()), now: () => now })
