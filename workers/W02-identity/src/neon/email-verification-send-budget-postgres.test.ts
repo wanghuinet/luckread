@@ -27,7 +27,7 @@ describe('PostgreSQL email verification send budget', () => {
   })
 
   it('prunes expired keyed email pseudonyms after the 30-day retention window', async () => {
-    const pool = { query: vi.fn(async () => ({ rowCount: 3, rows: [] })) }
+    const pool = { query: vi.fn(async (_sql: string, _values?: unknown[]) => ({ rowCount: 3, rows: [] })) }
     await expect(pruneExpiredEmailVerificationSendBudgetsPostgres(pool as never)).resolves.toBe(3)
     expect(String(pool.query.mock.calls[0]?.[0])).toContain("INTERVAL '30 days'")
   })
