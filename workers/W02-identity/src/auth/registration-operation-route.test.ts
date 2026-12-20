@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleRegistrationOperationRequest } from './registration-operation-route.js'
 
 const body = {
@@ -14,10 +14,14 @@ const headers = {
   'X-LuckRead-Caller': 'W01',
   'X-LuckRead-Transport-Version': '1.0',
   'Idempotency-Key': 'registration-key-1',
+  'cf-connecting-ip': '203.0.113.10',
+  'x-captcha-response': 'turnstile-test-token',
 }
 const env = {
   CLOUDFLARE_ENV: 'development',
   REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
+  TURNSTILE_SECRET_KEY: 't'.repeat(32),
+  AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
 } as never
 
 function fixture() {
@@ -78,6 +82,15 @@ const request = (overrides: { headers?: Record<string, string>; payload?: unknow
   })
 
 describe('W02 registration operation command route', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+      success: true,
+      hostname: 'luckread.com',
+      action: 'auth_register',
+      challenge_ts: new Date().toISOString(),
+    })))
+  })
+  afterEach(() => vi.unstubAllGlobals())
   it('executes Better Auth identity, durable consent and projection intent under one fenced operation', async () => {
     const f = fixture()
     const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
