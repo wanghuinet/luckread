@@ -821,7 +821,8 @@
         "workers/W02-identity/src/neon-postgres-migrations/0013_auth_registration_risk_decisions.sql",
         "workers/W02-identity/src/neon/registration-operation-postgres.ts",
         "workers/W02-identity/src/neon/registration-operation-command.ts",
-        "workers/W02-identity/src/auth/registration-abuse-guard.ts"
+        "workers/W02-identity/src/auth/registration-abuse-guard.ts",
+        "workers/W02-identity/scripts/neon/registration-risk-decision-postgres-runtime-rehearsal.ts"
       ],
       "dependsOn": [
         "D1-01-W02-0012_AUTH_REGISTRATION_AUTHORITY"

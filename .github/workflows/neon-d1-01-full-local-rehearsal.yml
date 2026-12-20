@@ -219,6 +219,12 @@ jobs:
           npm run neon:auth007-mfa-receipts:verify > artifacts/neon/w02-auth007-mfa-receipts-postflight.json
           npm run neon:registration-operation:verify > artifacts/neon/w02-registration-operation-postflight.json
 
+      - name: Rehearse W02 registration risk decision fencing on disposable PostgreSQL 18
+        working-directory: workers/W02-identity
+        env:
+          W02_SCHEMA_DATABASE_URL: postgresql://postgres:postgres_local_only@127.0.0.1:5432/luckread_schema
+        run: npm run neon:registration-operation:runtime
+
       - name: Deeply verify W07 membership schema after shared execution
         env:
           PGPASSWORD: postgres_local_only

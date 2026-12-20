@@ -1,0 +1,124 @@
+import { randomUUID } from 'node:crypto'
+import { Pool } from 'pg'
+import {
+  createPostgresRegistrationOperationStore,
+  RegistrationOperationStoreError,
+} from '../../src/neon/registration-operation-postgres.js'
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message)
+}
+
+const databaseUrl = process.env.W02_SCHEMA_DATABASE_URL
+assert(databaseUrl, 'W02_SCHEMA_DATABASE_URL is required for the disposable PostgreSQL rehearsal')
+const parsed = new URL(databaseUrl)
+assert(
+  (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') &&
+  parsed.port === '5432' &&
+  parsed.pathname === '/luckread_schema',
+  'risk-decision runtime rehearsal is restricted to the disposable local luckread_schema database',
+)
+
+const pool = new Pool({ connectionString: databaseUrl, max: 2 })
+const operationId = randomUUID()
+let operationCreated = false
+
+try {
+  const store = createPostgresRegistrationOperationStore(pool)
+  const reservation = await store.reserve({
+    operationId,
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: 'risk-decision-rehearsal:' + randomUUID(),
+    requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  assert(reservation.kind === 'ACQUIRED', 'registration operation must acquire a fenced lease')
+  operationCreated = true
+
+  const decision = {
+    operationId: reservation.operationId,
+    generation: reservation.generation,
+    leaseToken: reservation.leaseToken,
+    decisionId: randomUUID(),
+    policyVersion: 'registration-abuse-2026-12-20.v1',
+    outcome: 'ALLOW' as const,
+    reasonCodes: ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'],
+    expiresInSeconds: 900,
+  }
+
+  let staleLeaseRejected = false
+  try {
+    await store.recordRiskDecision({
+      ...decision,
+      leaseToken: '00000000-0000-4000-8000-000000000099',
+    })
+  } catch (error) {
+    if (error instanceof RegistrationOperationStoreError && error.code === 'FENCED') {
+      staleLeaseRejected = true
+    } else {
+      throw error
+    }
+  }
+  assert(staleLeaseRejected, 'risk decision writes with a stale lease token must be fenced')
+
+  await store.recordRiskDecision(decision)
+  await store.recordRiskDecision(decision)
+
+  let conflictingDecisionRejected = false
+  try {
+    await store.recordRiskDecision({
+      ...decision,
+      decisionId: randomUUID(),
+      outcome: 'DENY',
+      reasonCodes: ['TURNSTILE_CHALLENGE_REJECTED'],
+    })
+  } catch (error) {
+    if (error instanceof RegistrationOperationStoreError && error.code === 'FENCED') {
+      conflictingDecisionRejected = true
+    } else {
+      throw error
+    }
+  }
+  assert(conflictingDecisionRejected, 'a lease generation must not accept a conflicting second risk decision')
+
+  const result = await pool.query<{
+    decision_id: string
+    operation_id: string
+    lease_generation: string
+    policy_version: string
+    outcome: string
+    reason_codes: string[]
+    decided_at: Date
+    expires_at: Date
+  }>(
+    'SELECT decision_id::text, operation_id, lease_generation::text, policy_version, outcome, reason_codes, decided_at, expires_at ' +
+    'FROM auth_registration_risk_decisions WHERE decision_id = $1::uuid',
+    [decision.decisionId],
+  )
+  assert(result.rowCount === 1, 'exactly one durable risk decision must exist for the accepted lease')
+  const row = result.rows[0]
+  assert(row.operation_id === operationId, 'risk decision must reference its owning registration operation')
+  assert(Number(row.lease_generation) === reservation.generation, 'risk decision must preserve the fenced lease generation')
+  assert(row.policy_version === decision.policyVersion && row.outcome === 'ALLOW', 'risk decision policy and outcome must persist')
+  assert(JSON.stringify(row.reason_codes) === JSON.stringify(decision.reasonCodes), 'risk reason codes must persist exactly')
+  assert(row.expires_at.getTime() > row.decided_at.getTime(), 'risk decision expiry must follow database decision time')
+  assert(!JSON.stringify(row).includes('203.0.113') && !JSON.stringify(row).includes('@'), 'risk journal must not contain raw IP or email values')
+
+  console.log(JSON.stringify({
+    status: 'W02_REGISTRATION_RISK_DECISION_RUNTIME_REHEARSAL_PASS',
+    operationId,
+    generation: reservation.generation,
+    durableDecisionCount: result.rowCount,
+    staleLeaseRejected,
+    conflictingDecisionRejected,
+    rawSignalsPersisted: false,
+  }))
+} finally {
+  if (operationCreated) {
+    await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [operationId])
+    await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [operationId])
+  }
+  await pool.end()
+}
