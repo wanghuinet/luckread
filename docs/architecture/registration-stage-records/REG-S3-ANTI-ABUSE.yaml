@@ -4,7 +4,7 @@ contract_section: "16.20"
 status: IN_PROGRESS
 branch: "feat/w02-registration-operation-command"
 base_sha: "UNRESOLVED_BY_CURRENT_GITHUB_RESPONSE"
-head_sha: "4d4c8862eb0282ac78e819bcc0c749b670f82772"
+head_sha: "42a8272a09af516d7bec6156c0d5d0778c182d00"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "W02 remains the sole registration authority; W01 public ingress cutover is not performed in this stage."
@@ -42,6 +42,8 @@ changes:
     purpose: "Keep the current production ledger readiness assertion aligned with 37 expected manifest entries and the still-incomplete existing ledger."
   - path: ".github/workflows/neon-d1-01-w02-better-auth-schema.yml"
     purpose: "Apply W02 migration 0015 in the disposable PostgreSQL 18 schema rehearsal before the read-only registration schema verifier and include the migration artifact in evidence."
+  - path: "workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs"
+    purpose: "Verify all five global budget table CHECK constraints, including the policy-version length constraint."
   - path: "contracts/database/neon-d1-01-migration-manifest.v1.json"
     purpose: "Register W02 migration 0015 after existing email-verification budget migration."
   - path: ".github/workflows/w02-better-auth-validation.yml"
@@ -62,7 +64,7 @@ reuse:
 tests:
   - command: "npx vitest@3.2.4 run workers/W02-identity/src/auth/registration-abuse-guard.test.ts workers/W02-identity/src/auth/email-verification-send-budget.test.ts workers/W02-identity/src/neon/registration-global-budget-postgres.test.ts workers/W02-identity/src/auth/registration-operation-route.test.ts"
     result: "NOT_RUN"
-    evidence: "No local execution performed. An earlier schema workflow exposed that migration 0015 was not yet applied by its W02-specific rehearsal; the workflow now applies it. Fresh exact-head W02 package validation, schema verification, full PostgreSQL 18 rehearsal and migration-ledger checks must complete before verification."
+    evidence: "W02 Package Validation passed on the source commit before the latest schema-verifier check-count correction. PostgreSQL 18 schema rehearsal exposed that the global budget table has five CHECK constraints (including policy-version length), not four; verifier corrected to five. Fresh exact-head schema verification and full rehearsal remain required."
 acceptance:
   - requirement: "Equivalent textual IPv4 and IPv6 forms derive identical opaque IP and network budget keys."
     result: "NOT_VERIFIED"
