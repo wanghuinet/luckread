@@ -876,3 +876,80 @@ Acceptance requires exact-head green CI, OIDC conformance and negative security 
 #### 16.18.7 Decision
 
 **ADOPT AS THE TARGET ARCHITECTURE:** one central first-party identity provider at sso.luckread.com, backed by the existing W02 + Better Auth identity authority, using the official @better-auth/oauth-provider as the primary protocol implementation after compatibility proof. Keep app-local sessions and app-owned business authorization. Treat the similarly named Better Auth SSO plugin as an enterprise SP integration, not as the first-party IdP.
+
+### 16.19 V1 Platform-Grade Security Release Gate — Mandatory, Non-Waivable
+
+**Decision date: 2026-12-20.** The first public LuckRead release MUST meet the security and operational acceptance gates below before registration is opened to the public. This is a measurable risk-reduction, prevention, detection, containment and recovery standard. It is not a guarantee that attacks or automated signups can never occur; no internet-facing service can honestly make that guarantee.
+
+This section supersedes any earlier wording that could be read as allowing the first public release to bypass security acceptance merely because the R1–R8 feature path works. A working signup flow is not a secure launch.
+
+#### 16.19.1 Release-blocking scope
+
+The following are V1 launch requirements, not optional post-launch enhancements:
+
+1. **Identity and credential authority:** W02 + the existing Better Auth instance remain the sole identity, credential, verification and session authority. Enforce server-side validation, safe password handling, verified-email policy, session lifecycle and revocation. No W01/Payload identity or credential authority.
+2. **Username and identity integrity:** canonicalization and uniqueness are enforced consistently at the application and Neon constraint layers; Unicode confusables, spoofing, reserved names, case collisions and concurrent claims have explicit tested outcomes. Do not silently rewrite an existing public handle.
+3. **Layered anti-automation:** Cloudflare edge protections and W02 server-side controls must work together. Verify applicable WAF/bot controls, route-specific rate limits/budgets, Turnstile server-side Siteverify (including expected action and hostname/origin validation), and risk-based challenge policy. A client-only CAPTCHA check is never sufficient. CAPTCHA must not be the only defense.
+4. **Abuse budgets:** independently bound signup attempts by appropriate combinations of source/network, normalized account identifier, device/session evidence where privacy-approved, and delivery destination. Prevent attackers from evading limits by rotating only one dimension. Define safe limits, cooldowns, escalation and recovery; do not disclose account existence through responses.
+5. **Email abuse and deliverability:** enforce verification-send and resend budgets, token expiry and one-time use, replay prevention, idempotency and resend cooldowns. Handle provider timeouts, retries, bounces, complaints and suppression. Verify sender-domain authentication (SPF, DKIM, DMARC), provider quotas and alerting. Do not allow registration to become an email-bombing relay.
+6. **Neon integrity and recovery:** unique constraints and transaction boundaries must prevent duplicate identities and partial completion under concurrency. Prove idempotent retry/replay, partial-failure recovery, connection/provider outage behavior, backup availability and a documented restore/rollback drill. Do not introduce a second persistence authority or new infrastructure without a separately approved design.
+7. **Consent, privacy and data minimization:** record the required consent evidence and policy version; minimize collected and retained signals; define retention/deletion access, regional privacy/legal applicability and age/child-safety launch requirements for the markets actually enabled. Do not collect invasive fingerprinting or biometric/liveness data by default.
+8. **Monitoring and response:** emit structured, privacy-safe security events and metrics for registration failures, challenge outcomes, rate-limit actions, email abuse, suspicious velocity, replay, provider errors and account recovery. Provide actionable alerts, dashboards, named operational ownership, incident severity/escalation, containment steps and an incident runbook. Logs must never contain passwords, verification tokens, session tokens, OAuth codes, secrets or unnecessary sensitive data.
+9. **Client and API coverage:** App, H5 and Web registration/verification flows must pass end-to-end tests against the same W02 authority. Verify consistent error semantics, safe retries, accessibility/localization and no client-side bypass of server policy.
+10. **Environment and release safety:** staging and production must have separate origins/configuration/credentials and verified secret/binding presence. Review Cloudflare security configuration, Neon migration state, email configuration, backup/restore readiness and rollback procedure before opening public registration. Use a staged rollout and explicit stop/rollback criteria where the deployment mechanism supports it.
+
+#### 16.19.2 Mandatory adversarial and resilience test suite
+
+The exact release candidate SHA MUST pass automated tests and retain reviewable evidence for at least:
+
+- Bulk automated signup, distributed signup velocity and single-source signup bursts.
+- Username/email enumeration, case/Unicode/confusable collisions and reserved-name abuse.
+- Email bombing, resend flooding, destination rotation, invalid/bounced/complaint destinations and provider quota exhaustion.
+- Turnstile missing, invalid, expired, replayed, wrong-action, wrong-hostname, timeout and provider-unavailable cases.
+- Rate-limit boundary, reset-window, concurrent-request and multi-dimensional budget evasion cases.
+- Duplicate submission, idempotency-key collision/reuse, concurrent same-email/same-handle claims and transaction rollback.
+- Verification token expiry, reuse, replay, cross-account substitution and out-of-order callbacks.
+- Password spraying/credential-stuffing protections at applicable authentication endpoints; signup defenses must not be misrepresented as a substitute for login defenses.
+- W02, Neon, email provider and Cloudflare dependency timeout/outage/failure injection, retry storms and recovery.
+- W01 ingress outage or retry, authenticated W01→W02 transport failure, projection/outbox delay and replay without duplicate identity creation.
+- Session fixation, unauthorized session reuse, revoked/disabled account behavior and recovery-path abuse.
+- False-positive challenge and rate-limit cases, including legitimate-user recovery and accessible challenge completion.
+
+Tests must assert both rejection of abusive behavior and preservation of legitimate-user completion. A test report without executable test coverage or source evidence is insufficient.
+
+#### 16.19.3 Security review and vulnerability thresholds
+
+- An independent security review of the registration threat model, implementation diff, configuration, data flows and test evidence is mandatory before public launch.
+- There MUST be zero unresolved Critical or High severity security findings in the release scope. Medium findings require documented risk acceptance, owner and remediation deadline; findings affecting identity integrity, account takeover, mass abuse or privacy cannot be downgraded merely to meet a date.
+- Run dependency and supply-chain checks, secret scanning, static analysis and relevant dynamic/API security tests on the exact release candidate. Review newly added dependencies, licenses, transitive dependencies and Worker bundle/runtime compatibility.
+- Every finding must have an owner, severity, reproducible evidence, remediation or explicit accepted disposition, and retest evidence. “Fixed” is not “verified”.
+- Security evidence must be retained as CI artifacts or versioned review records and tied to the exact commit SHA. Green contract/documentation checks alone do not satisfy this gate.
+
+#### 16.19.4 False-positive, accessibility and recovery safeguards
+
+Security controls MUST be proportionate and server-enforced without indiscriminately blocking legitimate users. Define challenge escalation, cooldowns, safe retry behavior and a support/recovery path for users incorrectly challenged or rate-limited. Challenge pages and errors must be accessible and localized. Do not reveal whether an email or username is registered. Do not use invasive device fingerprinting, biometrics or liveness checks unless a separate privacy, legal, security and product approval explicitly admits them.
+
+#### 16.19.5 Explicit V1 versus later-phase boundary
+
+The following remain separate later-phase capabilities unless the product explicitly expands the V1 launch scope: family-wide OIDC/SSO rollout at sso.luckread.com, third-party OAuth provider signup, phone/SMS signup, passkeys as a required login method, enterprise SAML/SCIM, advanced device intelligence and centralized fraud-scoring services. Their deferral MUST NOT defer baseline V1 controls such as email verification, secure sessions, rate limiting, Turnstile/risk controls, anti-enumeration, email-abuse prevention, account recovery safety, monitoring or incident response.
+
+The official Better Auth Username and CAPTCHA plugin evaluations in §16.17 remain Stage B priorities. Adopt them only if exact-version schema, Cloudflare Worker/Hono compatibility, endpoint coverage, action/hostname checks and test evidence pass. Have I Been Pwned password-breach checking is a candidate, not a hard dependency: it may be enabled only after privacy-preserving k-anonymity behavior, timeout policy, latency and fail-safe semantics are verified. No third-party service outage may silently disable all registration protections. OpenFingerprint and FCaptcha remain evaluation/pattern references only and are NOT V1 runtime prerequisites.
+
+#### 16.19.6 Non-waivable admission checklist and authority
+
+Public registration MUST remain closed until every item below is marked VERIFIED against the exact release candidate SHA:
+
+- [ ] R1–R8 implementation and acceptance complete; W02 sole identity authority proven.
+- [ ] Edge WAF/bot/rate-limit controls and W02 rate/risk/Turnstile enforcement verified in the target environment.
+- [ ] Email verification, resend, suppression, bounce/complaint and provider quota controls verified.
+- [ ] Neon uniqueness, transaction, idempotency, concurrency, backup and restore/rollback evidence accepted.
+- [ ] App/H5/Web end-to-end and adversarial/fault-injection suites pass.
+- [ ] Security telemetry, actionable alerts, operational owner and incident runbooks are exercised.
+- [ ] Staging/production separation, secret/configuration review and release rollback criteria are verified.
+- [ ] Independent security review completed; zero unresolved Critical/High findings.
+- [ ] Evidence artifacts are retained and reference the exact release SHA.
+- [ ] Product/legal/privacy/age-safety requirements for enabled launch markets are reviewed and accepted.
+
+The release owner MUST record each gate as OPEN / IN_PROGRESS / BLOCKED / FIXED / VERIFIED / CLOSED, with evidence links and reviewer. Only VERIFIED evidence can satisfy a gate. No single engineer, CI green badge, contract admission result or schedule pressure may waive these requirements. If any gate regresses or monitoring indicates uncontrolled abuse, pause or roll back public registration using the documented procedure.
+
+This contract section authorizes **no** production migration execution, production secret/configuration mutation, WAF/rate-limit/DNS change, deployment, public registration opening, traffic cutover or production data mutation. Those actions require their own explicit authorization and environment-specific review.
