@@ -60,19 +60,22 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    let postgres: ReturnType<typeof getW02PostgresRuntime>
-    try {
-      postgres = getW02PostgresRuntime(env)
-    } catch {
-      return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'identity service unavailable' } }, 503)
-    }
     const url = new URL(request.url)
 
+    // This provider callback is signature-authenticated and deliberately does
+    // not depend on Neon availability; Resend can retry when W02 is unavailable.
     if (url.pathname === '/webhooks/resend') {
       if (url.hostname !== 'luckread-w02.internal') {
         return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 ingress required' } }, 403)
       }
       return handleResendWebhookRequest(request, env.RESEND_WEBHOOK_SECRET)
+    }
+
+    let postgres: ReturnType<typeof getW02PostgresRuntime>
+    try {
+      postgres = getW02PostgresRuntime(env)
+    } catch {
+      return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'identity service unavailable' } }, 503)
     }
 
     if (url.pathname === '/api/auth' || url.pathname.startsWith('/api/auth/')) {
