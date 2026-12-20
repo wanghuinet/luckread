@@ -12,6 +12,7 @@ import {
 import { createPostgresPrincipalAuthorityStore } from './principal-authority-postgres.js'
 import { createPostgresRegistrationRollbackStore } from './registration-rollback-postgres.js'
 import { createPostgresRegistrationOperationStore } from './registration-operation-postgres.js'
+import { createPostgresRegistrationConsentWriter } from './registration-consent-postgres.js'
 import { createPostgresRoleLayerStore } from './role-layer-postgres.js'
 import { createPostgresSessionListStore } from './session-list-postgres.js'
 import { createPostgresSessionLogoutStore } from './session-logout-postgres-store.js'
@@ -258,6 +259,7 @@ function buildW02PostgresRuntime(pool: Pool) {
     principalAuthorityStore: createPostgresPrincipalAuthorityStore(pool),
     registrationRollbackStore: createPostgresRegistrationRollbackStore(pool),
     registrationOperationStore: createPostgresRegistrationOperationStore(pool),
+    registrationConsentWriter: createPostgresRegistrationConsentWriter(pool),
     roleLayerStore: createPostgresRoleLayerStore(pool),
     sessionListStore: createPostgresSessionListStore(pool),
     sessionLogoutStore: createPostgresSessionLogoutStore(pool),
