@@ -57,17 +57,26 @@ function networkBucket(ip: string): string {
   return `ipv6:${expanded.slice(0, 4).map((part) => parseInt(part, 16).toString(16)).join(':')}::/64`
 }
 
-async function opaqueLimitKey(secret: string, dimension: string, value: string): Promise<string> {
+async function hmacBytes(secret: string, value: string): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
+    'raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
   )
-  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`registration:v1:${dimension}:${value}`))
-  const encoded = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(value)))
+}
+
+async function opaqueLimitKey(secret: string, dimension: string, value: string): Promise<string> {
+  const digest = await hmacBytes(secret, `registration:v1:${dimension}:${value}`)
+  const encoded = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
   return `auth-register:v1:${dimension}:${encoded}`
+}
+
+async function turnstileIdempotencyKey(secret: string, registrationKey: string): Promise<string> {
+  const bytes = await hmacBytes(secret, `turnstile:v1:${registrationKey}`)
+  const hex = Array.from(bytes.slice(0, 16), (byte) => byte.toString(16).padStart(2, '0'))
+  hex[6] = ((parseInt(hex[6], 16) & 0x0f) | 0x40).toString(16).padStart(2, '0')
+  hex[8] = ((parseInt(hex[8], 16) & 0x3f) | 0x80).toString(16).padStart(2, '0')
+  const value = hex.join('')
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`
 }
 
 async function consumeLimit(binding: RateLimitBinding, key: string): Promise<void> {
@@ -108,7 +117,8 @@ export async function enforceRegistrationAbuseGuard(
   }
 
   const token = request.headers.get('x-captcha-response')?.trim() ?? ''
-  if (!token || token.length > 2048) throw new RegistrationAbuseGuardError('challenge')
+  const registrationKey = request.headers.get('idempotency-key')?.trim() ?? ''
+  if (!token || token.length > 2048 || !/^[\\x21-\\x7e]{1,255}$/.test(registrationKey)) throw new RegistrationAbuseGuardError('challenge')
 
   // Each dimension is independently keyed with a server-only HMAC. Raw IP and
   // email values never become Cloudflare rate-limit keys or log fields.
@@ -119,13 +129,14 @@ export async function enforceRegistrationAbuseGuard(
   ])
   for (const key of keys) await consumeLimit(limiter, key)
 
+  const validationIdempotencyKey = await turnstileIdempotencyKey(secret, registrationKey)
   let response: Response
   let result: SiteverifyResponse
   try {
     response = await (dependencies.fetcher ?? fetch)(SITEVERIFY_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ secret: turnstileSecret, response: token, remoteip: remoteIp }),
+      body: JSON.stringify({ secret: turnstileSecret, response: token, remoteip: remoteIp, idempotency_key: validationIdempotencyKey }),
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) throw new Error('SITEVERIFY_HTTP_ERROR')
