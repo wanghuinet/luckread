@@ -251,3 +251,27 @@ continuation_2026_12_20_safe_recovery_ux:
     - "Approved public Turnstile site key and W02 production secret remain unprovisioned."
     - "Approved production global registration budget values remain unprovisioned."
     - "Operational false-positive recovery ownership, escalation and incident runbook evidence remain outstanding."
+
+continuation_2026_12_20_native_client_safety:
+  pr: "PENDING"
+  status: IN_PROGRESS
+  changes:
+    - path: "app/lib/auth-flow-api.ts"
+      purpose: "Require a challenge token for native registration and forward it only as x-captcha-response through the existing W01 API boundary."
+    - path: "app/app/register.tsx"
+      purpose: "Remove distinct email-existence messaging; add safe challenge/rate-limit/unavailable/in-progress recovery copy; fail closed and disable native signup until a challenge token can be obtained."
+    - path: "app/tests/auth-flow-api.test.mjs"
+      purpose: "Verify challenge header forwarding and native fail-closed/non-enumerating behavior."
+  acceptance:
+    - requirement: "Native registration cannot submit without a W02-verifiable challenge token."
+      result: FIXED
+      evidence: "Native screen currently has no admitted Turnstile token provider; UI and API boundary require a token and keep signup disabled until native challenge integration is approved."
+    - requirement: "Native email registration conflicts do not disclose account existence through a distinct message."
+      result: NOT_VERIFIED
+      evidence: "Native special-case branch and conflict-specific login/forgot-password panel removed; exact-head CI pending."
+    - requirement: "Native challenge, rate-limit, unavailable and in-progress errors provide safe recovery guidance."
+      result: NOT_VERIFIED
+      evidence: "Recovery mappings added; exact-head CI pending."
+  blockers:
+    - "Native Turnstile challenge acquisition remains unimplemented; no public site key is approved/provisioned."
+    - "The native registration UI intentionally remains disabled until a supported challenge component supplies a fresh token."
