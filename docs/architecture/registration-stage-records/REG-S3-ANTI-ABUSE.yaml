@@ -4,7 +4,7 @@ contract_section: "16.20"
 status: IN_PROGRESS
 branch: "feat/w02-registration-operation-command"
 base_sha: "UNRESOLVED_BY_CURRENT_GITHUB_RESPONSE"
-head_sha: "814539f1d80cbd064d9ede09ff7152de18c442f7"
+head_sha: "8d3cd820818d02c78f15d5f906a2d1db8aee912c"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "W02 remains the sole registration authority; W01 public ingress cutover is not performed in this stage."
@@ -30,6 +30,8 @@ changes:
     purpose: "Add explicit global budget policy version and minute/hour/day cap bindings; no default caps."
   - path: "workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs"
     purpose: "Verify global budget table columns, primary key and check constraints in the read-only PostgreSQL 18 registration schema verifier."
+  - path: "workers/W02-identity/scripts/neon/registration-risk-decision-postgres-runtime-rehearsal.ts"
+    purpose: "Extend the disposable PostgreSQL rehearsal to consume and inspect the three shared global budget counters without touching production data."
   - path: "contracts/database/neon-d1-01-migration-manifest.v1.json"
     purpose: "Register W02 migration 0015 after existing email-verification budget migration."
   - path: ".github/workflows/w02-better-auth-validation.yml"
@@ -61,6 +63,9 @@ acceptance:
   - requirement: "Verification-email budget failures do not proceed to durable budget consumption."
     result: "NOT_VERIFIED"
     evidence: "Tests added in email-verification-send-budget.test.ts; exact-head execution unavailable."
+  - requirement: "Global minute/hour/day budget counters are shared, database-clock based, atomic, and concurrency safe."
+    result: "NOT_VERIFIED"
+    evidence: "Added a disposable PostgreSQL 18 runtime rehearsal for all three counters; it has not run on this exact head."
   - requirement: "Dedicated registration-specific distributed and global budgets are enforced."
     result: "NOT_VERIFIED"
     evidence: "Added a Neon-backed atomic global minute/hour/day budget. Runtime policy caps are mandatory and have no defaults; no approved production caps or bindings are provisioned, and concurrency/fault-injection rehearsal is still required."
@@ -70,7 +75,7 @@ security_review:
     - "No browser/device fingerprint signal or false-positive recovery flow is integrated."
     - "W01 trusted-ingress forwarding and production Turnstile secret provisioning remain unverified."
 blockers:
-  - "Exact-head GitHub Actions workflow runs and statuses are absent."
+  - "Exact-head GitHub Actions workflow runs and statuses are absent; new tests and PostgreSQL 18 rehearsal remain unverified."
   - "Global budget code and migration are implemented, but approved production cap values and runtime binding provisioning remain outstanding; missing caps fail closed."
   - "W01-to-W02 ingress trust and challenge-token forwarding remain outstanding in REG-S4."
 rollback:
