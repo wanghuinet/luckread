@@ -10,7 +10,7 @@ const baseEnv = {
 }
 const makeRequest = (headers: Record<string, string> = {}) => new Request(
   'https://luckread-w02.internal/internal/auth/registration/execute',
-  { method: 'POST', headers: { 'cf-connecting-ip': '203.0.113.42', 'x-captcha-response': 'turnstile-token', ...headers } },
+  { method: 'POST', headers: { 'cf-connecting-ip': '203.0.113.42', 'x-captcha-response': 'turnstile-token', 'idempotency-key': 'registration-key-1', ...headers } },
 )
 const validResponse = () => Response.json({
   success: true,
@@ -31,11 +31,13 @@ describe('W02 registration abuse guard', () => {
     expect(new Set(keys).size).toBe(3)
     expect(keys.every((key) => key.startsWith('auth-register:v1:'))).toBe(true)
     expect(keys.some((key) => key.includes('person@example.test') || key.includes('203.0.113.42'))).toBe(false)
-    expect(fetcher).toHaveBeenCalledOnce()\n    const siteverifyBody = JSON.parse(String(fetcher.mock.calls[0][1]?.body)) as Record<string, unknown>\n    expect(siteverifyBody.idempotency_key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(fetcher).toHaveBeenCalledOnce()
+    const siteverifyBody = JSON.parse(String(fetcher.mock.calls[0][1]?.body)) as Record<string, unknown>
+    expect(siteverifyBody.idempotency_key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 
   it('rejects a missing challenge before consuming rate budgets', async () => {
-    const limiter = { limit: vi.fn(async () => ({ success: true })) }
+    const limiter = { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) }
     await expect(enforceRegistrationAbuseGuard(makeRequest({ 'x-captcha-response': '' }), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
       .rejects.toMatchObject({ reason: 'challenge' })
     expect(limiter.limit).not.toHaveBeenCalled()
