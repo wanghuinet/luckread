@@ -18,6 +18,7 @@ import { createPostgresSessionListStore } from './session-list-postgres.js'
 import { createPostgresSessionLogoutStore } from './session-logout-postgres-store.js'
 import { createPostgresSessionRevocationStore } from './session-revocation-postgres-store.js'
 import { createPostgresUsernameChangeStore } from './username-change-postgres.js'
+import { createPostgresDeveloperAppRegistry } from './developer-app-registry-postgres.js'
 
 export type W02DatabaseDriver = 'neon'
 
@@ -265,6 +266,7 @@ function buildW02PostgresRuntime(pool: Pool) {
     sessionLogoutStore: createPostgresSessionLogoutStore(pool),
     sessionRevocationStore: createPostgresSessionRevocationStore(pool),
     usernameChangeStore: createPostgresUsernameChangeStore(pool),
+    developerAppRegistry: createPostgresDeveloperAppRegistry(pool),
   }
 }
 

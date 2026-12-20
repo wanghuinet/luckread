@@ -408,6 +408,21 @@
         "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql",
         "docs/214-IP-LICENSE-COMMERCIAL-SETTLEMENT-ROYALTY-COMMISSION-TAX-CONTRACT-v1.0.md"
       ]
+    },
+    {
+      "entityId": "ENT-DEVELOPER-APP",
+      "name": "DeveloperApp",
+      "domainId": "D1-01",
+      "classification": "AUTHORITATIVE",
+      "status": "VERIFIED",
+      "implementationRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+      "evidenceRefs": [
+        "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+        "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
+        "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql",
+        "contracts/persistence/DEVELOPER-APP-D1-01-persistence.v1.json",
+        "workers/W02-identity/scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts"
+      ]
     }
   ],
   "rules": {

@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-01-migration-manifest.v1.json",
   "title": "LuckRead D1-01 Neon PostgreSQL Schema Migration Manifest",
   "version": "1.0.0",
-  "status": "MANIFEST_INCREMENTAL_CHANGE_PENDING_REVIEW",
+  "status": "MANIFEST_LOCAL_POSTGRES18_REHEARSAL_PASSED_ADMISSION_BLOCKED",
   "domainId": "D1-01",
   "databaseName": "luckread",
   "postgresMajor": 18,
@@ -886,11 +886,34 @@
         "packageDirectory": "workers/W02-identity",
         "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
       }
+    },
+    {
+      "order": 840,
+      "ownerWorker": "W02",
+      "migrationId": "D1-01-W02-0016_DEVELOPER_APP_REGISTRY",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+      ],
+      "sourcePaths": [
+        "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql",
+        "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
+        "workers/W02-identity/src/neon/developer-app-registry-postgres.test.ts"
+      ],
+      "dependsOn": [
+        "D1-01-W02-0015_AUTH_REGISTRATION_GLOBAL_BUDGETS"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W02-identity",
+        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
+      }
     }
   ],
   "ownerBoundaries": {
     "W01": "Payload schema only; official Payload PostgreSQL native migrator. W01 users projection is not W02 Better Auth user identity.",
-    "W02": "Better Auth generated core followed by fourteen W02 PostgreSQL custom migrations; owns identity, registration idempotency/fencing, registration risk decision journal, email verification send budgets, projection intent, RoleAssignment and username state.",
+    "W02": "Better Auth generated core followed by W02-owned PostgreSQL custom migrations; owns identity, registration idempotency/fencing, registration risk decision journal, email verification send budgets, projection intent, RoleAssignment, username state, and DeveloperApp stable identity/master metadata. W08 remains the organization membership/authorization authority.",
     "W07": "D1-01 membership/subscription and entitlement reference schema only. D1-04 orders/payments remain excluded.",
     "W08": "Creator applications/creator/audit schema only. RoleAssignment is W02-owned; role_assignment in audit is opaque resource metadata."
   },
@@ -961,5 +984,9 @@
       "order": 600,
       "migrationId": "D1-01-W08-CREATOR-AUTHORIZATION-0001"
     }
-  ]
+  ],
+  "verification": {
+    "localPostgres18RunId": 50641348884,
+    "productionDdlExecuted": false
+  }
 }

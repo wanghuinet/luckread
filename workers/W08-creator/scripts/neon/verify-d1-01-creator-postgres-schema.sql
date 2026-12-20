@@ -48,6 +48,7 @@ DECLARE
     'auth_013_publication_journal',
     'auth_010_session_revocation_journal',
     'auth_username_change_state',
+    'developer_apps',
     'auth_007_mfa_publication_journal',
     'auth_007_mfa_operation_receipts',
     'membership_plan_versions',
