@@ -125,3 +125,74 @@ Preferred reuse sequence:
 ## 7. Non-authorization
 
 This audit does not authorize PR merge, production migrations, deployment, Cloudflare/WAF/rate-limit configuration changes, secrets or binding changes, traffic cutover, or production account actions.
+
+
+## 8. Additional reuse-first candidates — 2026-12-20
+
+This section adds candidates only where they reduce custom security code or improve verification quality without creating another identity authority or runtime service. Repository discovery is not approval to add a dependency.
+
+### A. Password strength and compromised-password screening
+
+| Candidate | Reusable capability | Fit decision |
+|---|---|---|
+| https://github.com/zxcvbn-ts/zxcvbn | MIT TypeScript password-strength estimator; recognizes common passwords, names, words, dates, repeats, sequences and keyboard patterns; supports localized dictionaries. | **ADOPT AS THE PREFERRED EVALUATION CANDIDATE**, subject to checking the exact upstream release, bundle impact and client/server policy consistency. Use for user feedback and a configurable minimum-strength policy; do not invent rigid composition rules or expose the password to a third party. |
+| https://github.com/dropbox/zxcvbn | Original MIT estimator with broad adoption and substantial history. | **REFERENCE / FALLBACK**. Prefer the TypeScript implementation for this TypeScript Worker/client stack unless compatibility tests show a reason not to. |
+| https://github.com/HaveIBeenPwned/PwnedPasswordsDownloader | Tooling for downloading the Pwned Passwords corpus. | **DO NOT DEPLOY A NEW CORPUS SERVICE BY DEFAULT**. Prefer the existing Pwned Passwords range-query model (k-anonymity) or a separately approved offline data lifecycle. Never send plaintext passwords, full hashes or account identifiers to a third party. If offline corpus use requires new storage, scheduled jobs or a new service, defer it. |
+
+Important: zxcvbn is a strength estimator, not a password breach detector, credential-stuffing defense or authentication provider. The server remains authoritative for password policy. A password must never be logged, placed in analytics, included in idempotency fingerprints in recoverable form, or sent to a third party.
+
+### B. Passkeys and phishing-resistant authentication
+
+| Candidate | Reusable capability | Fit decision |
+|---|---|---|
+| https://github.com/MasterKale/SimpleWebAuthn | MIT WebAuthn/FIDO2 TypeScript implementation. Current package documentation explicitly lists Cloudflare Workers among supported runtimes. | **REUSE THROUGH BETTER AUTH FIRST**. Better Auth's configured Passkey plugin is the integration point. Do not add a parallel SimpleWebAuthn credential store or duplicate challenge/session lifecycle. Only use the library directly if an evidenced Better Auth gap cannot be closed through supported configuration/plugin APIs. |
+
+Acceptance must cover registration ceremony, authentication ceremony, origin/RP ID binding, challenge single-use, credential ownership, counter/backup semantics where applicable, recovery and account-session revocation. Passkeys are an optional strong authentication/recovery method, not a reason to block users who cannot use them.
+
+### C. Security verification standard
+
+| Candidate | Reusable capability | Fit decision |
+|---|---|---|
+| https://github.com/OWASP/ASVS | OWASP Application Security Verification Standard; stable release 5.0.0. | **ADOPT AS THE SECURITY ACCEPTANCE CHECKLIST**, not a runtime dependency. Map applicable ASVS requirements to LuckRead contract IDs, test names, exact commit SHA and evidence. Use stable 5.0.0 for binding acceptance; bleeding-edge content is for preview only. |
+
+Do not claim ASVS compliance from a checklist being present. Every selected requirement needs a test, inspection record or documented not-applicable rationale.
+
+### D. Disposable email domain intelligence
+
+| Candidate | Reusable capability | Fit decision |
+|---|---|---|
+| https://github.com/disposable-email-domains/disposable-email-domains | Public domain list and maintenance tooling for known disposable/temporary email domains. | **OPTIONAL LOW-CONFIDENCE SIGNAL ONLY**. Pin a reviewed snapshot and its license/provenance if used. Do not hard-block registration solely because a domain appears in the list; domains can be stale, recycled, shared or misclassified. Require email ownership verification and allow a safe appeal/recovery path. Do not add a new scheduled service merely to refresh this list. |
+
+### E. Existing Better Auth capabilities — configure before coding
+
+Before writing any account-security feature, inspect the exact installed Better Auth version, actual W02 configuration and official plugin compatibility. Prefer supported built-in capabilities for email verification, password reset, session management, MFA/two-factor, passkeys and one-time tokens. The package or plugin source existing in node_modules is not evidence that the feature is enabled or correctly configured.
+
+No custom account table, credential table, password-reset token system, passkey store, session store or parallel verification service may be introduced to duplicate supported Better Auth capabilities. Any gap must be demonstrated by a reproducible test and evaluated against the current supported plugin API before custom implementation is considered.
+
+### F. Reuse-first engineering decision order
+
+For each missing registration capability, the implementation owner must follow this order and record why a higher-priority option is insufficient before moving down:
+
+1. **Use existing LuckRead code and bindings** already owned by the correct Worker (W02 for identity and registration).
+2. **Enable/configure a supported Better Auth capability** without modifying Better Auth core or forking it.
+3. **Use an existing Cloudflare managed capability/binding** already provisioned and approved; do not change production configuration under this contract.
+4. **Add a small, maintained, MIT/Apache-2.0 compatible library** only when it is Worker-compatible, has bounded dependencies and demonstrably removes more custom code than it adds.
+5. **Port a narrowly scoped source module** only after file-level license, provenance, security, runtime and test review.
+6. **Write custom code only for LuckRead-specific orchestration/policy** that no supported upstream component provides; keep it small, deterministic, observable and covered by integration/fault tests.
+
+A candidate is rejected or deferred if it requires a parallel identity authority, separate database/cache/queue/service, proprietary hosted telemetry, unclear licensing, excessive browser data collection, unbounded runtime work, or a maintenance burden greater than the capability it replaces.
+
+### G. Revised reuse status
+
+| Capability | Preferred source | Status in this audit |
+|---|---|---|
+| Identity, sessions, email verification, MFA, passkeys | Existing Better Auth configuration/plugins in W02 | **EXISTING FOUNDATION — actual enabled configuration still requires runtime verification** |
+| Password strength feedback | zxcvbn-ts | **CANDIDATE SELECTED FOR IMPLEMENTATION EVALUATION — not yet integrated** |
+| Compromised-password screening | HIBP Pwned Passwords range-query protocol | **OPTIONAL — design evaluation only; no third-party plaintext/hash disclosure** |
+| WebAuthn implementation | Better Auth Passkey plugin (SimpleWebAuthn underneath where confirmed by installed version) | **REUSE THROUGH BETTER AUTH — no duplicate credential store** |
+| Disposable email risk | disposable-email-domains list | **OPTIONAL LOW-CONFIDENCE SIGNAL — no hard block** |
+| Security acceptance | OWASP ASVS 5.0.0 | **ADOPT AS TEST/REVIEW MAPPING BASELINE** |
+| Bot challenge | Existing Cloudflare Turnstile if already provisioned | **ENVIRONMENT-DEPENDENT — no config/secret changes authorized** |
+| Browser/device evidence | OpenFingerprint limited SDK evaluation | **PARTIAL — optional signal only** |
+
+No new package, Worker, database, Queue, Service Binding, Redis instance, scheduled data pipeline or hosted fraud service is approved by this audit. Package adoption requires a separate implementation diff with lockfile, bundle/CPU/latency evidence, tests and exact upstream provenance.
