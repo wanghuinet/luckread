@@ -35,7 +35,9 @@
     "unified-cl:preflight:test": "node --test scripts/unified-cl-preflight.test.mjs",
     "mapping:0:evidence:test": "node --test scripts/mapping-0-evidence-registry-admission.test.mjs scripts/evidence-registry-v2-compatibility.test.mjs scripts/mapping-0-evidence-artifact-recovery.test.mjs scripts/mapping-0-evidence-v1-artifact-payload-audit.test.mjs scripts/mapping-0-evidence-v1-job-log-recovery-audit.test.mjs scripts/mapping-0-evidence-v1-claim-substantiation.test.mjs",
     "mapping:0:evidence:artifact:audit": "node scripts/mapping-0-evidence-v1-artifact-payload-audit.mjs",
-    "mapping:0:evidence:job-log-audit": "node scripts/mapping-0-evidence-v1-job-log-recovery-audit.mjs"
+    "mapping:0:evidence:job-log-audit": "node scripts/mapping-0-evidence-v1-job-log-recovery-audit.mjs",
+    "miniapp:sdk:test": "vitest run packages/miniapp-sdk/src/index.test.ts",
+    "miniapp:sdk:typecheck": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler packages/miniapp-sdk/src/index.ts"
   },
   "dependencies": {
     "@payloadcms/next": "3.90.2",
