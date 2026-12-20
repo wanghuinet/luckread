@@ -117,7 +117,7 @@ acceptance:
     evidence: "W02 REG-S3 disposable PostgreSQL 18 runtime rehearsal within Full Local PostgreSQL 18 Rehearsal run 50613159614; first attempt allowed, immediate resend denied, raw email absent."
   - requirement: "Expired email-budget pseudonyms are pruned after 30 days and cleanup failure does not stop unrelated scheduled publication."
     result: "PASS"
-    evidence: "Retention helper unit tests included in W02 Package Validation run 50613159592; W01 boundary test is separately still executing on this head."
+    evidence: "Retention helper unit tests included in W02 Package Validation run 50613159592; W01 Better Auth Boundary Verification run 50613159703 also passed against the same exact source SHA."
   - requirement: "Global minute/hour/day counters are Neon-backed, database-clock based, transactional, shared across W02 calls and concurrency safe."
     result: "PASS"
     evidence: "Disposable PostgreSQL 18 rehearsal run 50613159614: 12 concurrent attempts at minute cap 5 produced 3 allowed and 9 denied; all three counters ended at 5; later hourly denial rolled back the earlier minute increment."
@@ -144,8 +144,8 @@ security_review:
     - "The exact-head code tests and disposable PG18 rehearsal pass, but an independent security review of the implementation is still required."
     - "No approved device/browser signal, distributed rotation matrix or false-positive support/recovery flow is integrated."
     - "W01 trusted-ingress forwarding, production Turnstile secret provisioning, and approved production global quota values remain unverified."
+    - "W01 Better Auth Boundary Verification and Payload Foundation CI passed on the tested source SHA; this verifies the compatibility assertion and baseline build, not public ingress cutover."
 blockers:
-  - "W01 Better Auth Boundary Verification (run 50613159703) and Payload Foundation CI (run 50613159702) were still in progress at record update; confirm their terminal results on this SHA."
   - "Production global budget cap values and configuration provisioning remain unapproved; missing caps fail closed."
   - "W01-to-W02 ingress trust and challenge-token forwarding remain outstanding in REG-S4; W01 identity registration route remains active until the later cutover gate."
 rollback:
