@@ -118,7 +118,7 @@ export async function enforceRegistrationAbuseGuard(
 
   const token = request.headers.get('x-captcha-response')?.trim() ?? ''
   const registrationKey = request.headers.get('idempotency-key')?.trim() ?? ''
-  if (!token || token.length > 2048 || !/^[\x21-\x7e]{1,255}$/.test(registrationKey)) throw new RegistrationAbuseGuardError('challenge')
+  if (!/^[\x21-\x7e]{1,255}$/.test(registrationKey)) throw new RegistrationAbuseGuardError('challenge')
 
   // Each dimension is independently keyed with a server-only HMAC. Raw IP and
   // email values never become Cloudflare rate-limit keys or log fields.
@@ -128,6 +128,7 @@ export async function enforceRegistrationAbuseGuard(
     opaqueLimitKey(secret, 'email', normalizedEmail),
   ])
   for (const key of keys) await consumeLimit(limiter, key)
+  if (!token || token.length > 2048) throw new RegistrationAbuseGuardError('challenge')
 
   const validationIdempotencyKey = await turnstileIdempotencyKey(secret, registrationKey, token)
   let response: Response
@@ -140,7 +141,9 @@ export async function enforceRegistrationAbuseGuard(
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) throw new Error('SITEVERIFY_HTTP_ERROR')
-    result = await response.json() as SiteverifyResponse
+    const payload: unknown = await response.json()
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('SITEVERIFY_RESPONSE_INVALID')
+    result = payload as SiteverifyResponse
   } catch {
     throw new RegistrationAbuseGuardError('unavailable')
   }
