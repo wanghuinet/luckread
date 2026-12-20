@@ -215,7 +215,7 @@
       },
       {
         "path": "workers/W01-payload/tests/int/auth-registration-idempotency.int.spec.ts",
-        "gitBlobSha1": "c83122e25b62e20fb2062197880c39aec05c5806"
+        "gitBlobSha1": "7cf6d01e8995575cf9f89d0b878fa1644d7c80ec"
       },
       {
         "path": "workers/W01-payload/tests/int/native-author-enrichment.int.spec.ts",
@@ -410,7 +410,8 @@
       "The W02 registration operation store is a persistence foundation only: the public Better Auth registration handler does not yet invoke the operation state machine, and no authenticated W01 outbox consumer or end-to-end crash-recovery proof is included.",
       "PR #2649 source-pin refresh was performed by GPT-6 under repository-owner authorization; it is not an independent third-party review. Remote Neon DDL remains unexecuted and separately protected.",
       "The D1-01 migration-ledger workflow pin was reconciled to the exact current source blob after correcting the 37-entry manifest assertion; this is source-pin reconciliation only, not a remote DDL authorization or independent formal GitHub review.",
-      "REG-S4 W01 ingress route and its boundary test source pins were reconciled to the exact current PR blobs after owner-authorized implementation. This is source-pin reconciliation only, not independent security review, runtime proof, production ingress approval or authorization to execute remote DDL."
+      "REG-S4 W01 ingress route and its boundary test source pins were reconciled to the exact current PR blobs after owner-authorized implementation. This is source-pin reconciliation only, not independent security review, runtime proof, production ingress approval or authorization to execute remote DDL.",
+      "REG-S4 W01 ingress route and its boundary test source pins were reconciled to exact current PR blobs after owner-authorized implementation. Source-pin reconciliation is not independent security review, runtime proof, production ingress approval or remote DDL authorization."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
