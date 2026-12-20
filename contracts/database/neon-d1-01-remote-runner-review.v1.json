@@ -507,30 +507,30 @@
   },
   "verificationEvidence": {
     "fullD1_01LocalPostgres18Rehearsal": {
-      "runId": 50642551746,
+      "runId": 50642788757,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642551746"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642788757"
     },
     "w02BetterAuthPostgres18": {
-      "runId": 50642551650,
+      "runId": 50642788741,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642551650"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642788741"
     },
     "remoteRunnerGuardsNoCredentials": {
-      "runId": 49370028652,
+      "runId": 50642788776,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/49370028652",
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642788776",
       "remoteApplyJob": "skipped"
     },
     "contractAdmission": {
-      "runId": 50641348881,
+      "runId": 50642788690,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/50641348881"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642788690"
     },
     "mapping0StructuralGate": {
-      "runId": 50642155257,
+      "runId": 50642788790,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642155257"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642788790"
     },
     "currentAuth001RecoveryImplementation": {
       "prNumber": 2626,
@@ -594,20 +594,25 @@
       }
     },
     "developerAppRegistryPostgres18RuntimeRehearsal": {
-      "runId": 50642551746,
+      "runId": 50642788757,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642551746",
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642788757",
       "step": "Rehearse W02 DeveloperApp registry operations on PostgreSQL 18"
     },
     "schemaSourceInventory": {
-      "runId": 50642551716,
+      "runId": 50642788750,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642551716"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642788750"
     },
     "w02PackageValidation": {
-      "runId": 50642551691,
+      "runId": 50642788791,
       "conclusion": "success",
-      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642551691"
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642788791"
+    },
+    "sharedMigrationLedgerPostgres18": {
+      "runId": 50642788739,
+      "conclusion": "success",
+      "url": "https://github.com/wanghuinet/luckread/actions/runs/50642788739"
     }
   },
   "safety": {
