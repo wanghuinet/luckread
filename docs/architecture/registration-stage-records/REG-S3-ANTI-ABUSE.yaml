@@ -443,3 +443,63 @@ continuation_2026_12_20_email_budget_better_auth_ingress_gate:
   stage_disposition: "REG-S3 remains BLOCKED pending approved environment-specific global registration budget caps, real staging/native/web Turnstile completion-expiry-replay E2E, assigned false-positive support/escalation and exercised recovery runbook, and independent operational/security review."
   next_stage: "REG-S3-ANTI-ABUSE"
 
+continuation_2026_12_20_resend_suppression_webhook:
+  pr: "https://github.com/wanghuinet/luckread/pull/2671"
+  status: FIXED
+  tested_head_sha: "9a7e20861c550831d45ce3c5f24fa6b101c5ee40"
+  merge_commit_sha: "bec566f9266a3ecc5e0be2fddcc41efd1252d046"
+  ci:
+    result: PASS
+    evidence: "Exact tested head 9a7e20861c550831d45ce3c5f24fa6b101c5ee40: 23 check runs, all 23 success, zero failures, zero pending. W02 package validation, W02 TypeScript and auth boundary tests, W01 TypeScript/security tests/lint/production build, homepage E2E, Worker dry-run bundle, schema rehearsals, security/admission and worker-boundary checks passed."
+  changes:
+    - path: "workers/W01-payload/src/app/api/webhooks/resend/route.ts"
+      purpose: "Expose the public POST webhook route through the existing W02_AUTH service binding."
+    - path: "workers/W01-payload/src/auth/resend-webhook-proxy.ts"
+      purpose: "Forward the raw signed request without interpreting it, reject non-POST requests and bound the body to 32 KiB."
+    - path: "workers/W01-payload/tests/int/auth-resend-webhook-proxy.int.spec.ts"
+      purpose: "Verify raw-body and Svix-header forwarding plus non-POST and oversized-body rejection."
+    - path: "workers/W02-identity/src/auth/resend-webhook.ts"
+      purpose: "Verify Svix HMAC-SHA256 signatures over the raw body, enforce a five-minute timestamp tolerance, validate event shapes, and emit privacy-safe provider event telemetry."
+    - path: "workers/W02-identity/src/auth/resend-webhook.test.ts"
+      purpose: "Verify valid/invalid signatures, altered payloads, stale timestamps, malformed secrets, malformed recipients, oversized payloads and absence of recipient PII in logs."
+    - path: "workers/W02-identity/src/auth/identity-provider-contract.ts"
+      purpose: "Declare the optional RESEND_WEBHOOK_SECRET binding; absent configuration fails closed."
+    - path: "workers/W02-identity/src/index.ts"
+      purpose: "Accept the webhook only on the internal W02 service-binding hostname and before Neon initialization, so webhook retries do not depend on database availability."
+    - path: ".github/workflows/w02-better-auth-validation.yml"
+      purpose: "Run the W02 webhook tests in package validation."
+    - path: "workers/W01-payload/tests/int/auth-better-auth-boundary.int.spec.ts"
+      purpose: "Update the legacy source-boundary test to assert the extracted W02 resend-budget gate rather than obsolete inline response literals."
+  reuse:
+    - project: "Resend provider-managed team suppression list"
+      version_or_commit: "Provider capability; no SDK dependency added"
+      license: "Provider service"
+      disposition: "ADOPT"
+    - project: "Svix webhook signature protocol used by Resend"
+      version_or_commit: "HMAC-SHA256 v1 wire format"
+      license: "Protocol implementation via Workers Web Crypto; no package added"
+      disposition: "ADAPT"
+    - project: "Existing LuckRead W01-to-W02_AUTH service binding"
+      version_or_commit: "Current main at base SHA 2c4fc86584ab096c8b438c4aba506728f7a68d17"
+      license: "First-party code"
+      disposition: "ADOPT"
+  acceptance:
+    - requirement: "Unsigned, altered, stale or malformed provider callbacks cannot be accepted."
+      result: PASS
+      evidence: "W02 resend-webhook.test.ts and exact-head package-validation/typecheck checks passed."
+    - requirement: "W01 forwards raw provider requests only; W02 owns signature validation and event interpretation."
+      result: PASS
+      evidence: "W01 integration test, W02 internal-host guard, and exact-head W01/W02 CI passed."
+    - requirement: "Bounce, complaint, provider suppression and delivery lifecycle events are observable without recipient PII."
+      result: PASS
+      evidence: "W02 event handler logs event type, provider event ID and recipient count only; tests assert recipient email is absent from logs."
+    - requirement: "Webhook intake is not coupled to Neon availability."
+      result: PASS
+      evidence: "W02 routes /webhooks/resend before getW02PostgresRuntime initialization."
+  limitations:
+    - "Resend remains the suppression-list authority and automatically suppresses hard-bounced and complained recipients; LuckRead intentionally does not duplicate raw recipient addresses or create a second suppression database."
+    - "The webhook route and telemetry are implemented, but the provider webhook subscription and RESEND_WEBHOOK_SECRET have not been configured. The route returns 503 until the secret is provisioned."
+    - "Operational alert routing, named support ownership and incident runbook exercise remain unverified."
+  stage_disposition: "REG-S3 remains BLOCKED pending approved environment-specific global registration budget caps, real staging/native/web Turnstile completion-expiry-replay E2E, configured Resend webhook and secret, assigned false-positive support/escalation and exercised recovery runbook, and independent operational/security review."
+  next_stage: "REG-S3-ANTI-ABUSE"
+
