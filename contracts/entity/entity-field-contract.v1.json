@@ -6860,6 +6860,230 @@
           ]
         }
       ]
+    },
+    {
+      "entityId": "ENT-DEVELOPER-APP",
+      "status": "CONTRACTED_NOT_VERIFIED",
+      "fields": [
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-ID",
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "required": true,
+          "unique": true,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "INTERNAL_IDENTIFIER",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "APP_ID",
+          "adminExposure": "YES_SCOPED",
+          "eventExposure": "NONE",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-DEVELOPER-SUBJECT-ID",
+          "name": "developerSubjectId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "PRIVACY_SENSITIVE_IDENTIFIER",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "NONE",
+          "adminExposure": "YES_SCOPED",
+          "eventExposure": "NONE",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-DEVELOPER-ORGANIZATION-ID",
+          "name": "developerOrganizationId",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "immutable",
+          "classification": "TENANT_SCOPE_REFERENCE",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "ORGANIZATION_CONTEXT",
+          "adminExposure": "YES_SCOPED",
+          "eventExposure": "NONE",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-SLUG",
+          "name": "slug",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "mutable-with-version",
+          "classification": "PUBLIC_IDENTIFIER",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "PUBLIC_LISTING",
+          "adminExposure": "YES",
+          "eventExposure": "NONE",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-DISPLAY-NAME",
+          "name": "displayName",
+          "type": "text",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "mutable-with-version",
+          "classification": "PUBLIC_METADATA",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "PUBLIC_LISTING",
+          "adminExposure": "YES",
+          "eventExposure": "NONE",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-APP-TYPE",
+          "name": "appType",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "allowedValues": [
+            "MINI_APP",
+            "GAME"
+          ],
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "APP_CLASSIFICATION",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "PUBLIC_LISTING",
+          "adminExposure": "YES",
+          "eventExposure": "NONE",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-STATUS",
+          "name": "status",
+          "type": "enum",
+          "nullable": false,
+          "required": true,
+          "defaultValue": "DRAFT",
+          "allowedValues": [
+            "DRAFT",
+            "SUBMITTED",
+            "APPROVED",
+            "PUBLISHED",
+            "ARCHIVED"
+          ],
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "stateful-through-W06-review-workflow",
+          "classification": "APP_LIFECYCLE_STATE",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "APP_STATUS",
+          "adminExposure": "YES_SCOPED",
+          "eventExposure": "APP_LIFECYCLE_CHANGED",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-VERSION",
+          "name": "version",
+          "type": "integer",
+          "nullable": false,
+          "required": true,
+          "defaultValue": 1,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "monotonic",
+          "classification": "CONCURRENCY_VERSION",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "ETAG_VERSION",
+          "adminExposure": "YES",
+          "eventExposure": "NONE",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-CREATED-AT",
+          "name": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": false,
+          "lifecycle": "immutable",
+          "classification": "AUDIT_METADATA",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "NONE",
+          "adminExposure": "YES",
+          "eventExposure": "NONE",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        },
+        {
+          "fieldId": "ENT-DEVELOPER-APP-F-UPDATED-AT",
+          "name": "updatedAt",
+          "type": "datetime",
+          "nullable": false,
+          "required": true,
+          "unique": false,
+          "indexed": true,
+          "lifecycle": "mutable",
+          "classification": "AUDIT_METADATA",
+          "status": "CONTRACTED_NOT_VERIFIED",
+          "apiExposure": "NONE",
+          "adminExposure": "YES",
+          "eventExposure": "NONE",
+          "migrationVersion": "0016_developer_app_registry.sql",
+          "postgresqlPortability": "PORTABLE",
+          "evidenceRefs": [
+            "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+          ]
+        }
+      ],
+      "evidenceRefs": [
+        "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+        "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
+        "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+      ]
     }
   ],
   "rules": {
