@@ -40,7 +40,7 @@ function readyAudit() {
 test('current production evidence fails closed on the five unapplied D1-01 migrations', () => {
   const result = evaluateD101RuntimeReadiness({ manifest, audit: currentAudit, owners: ['W02'] })
   assert.equal(result.ready, false)
-  assert.ok(result.errors.some((error) => error.includes('expected 36, observed 31')))
+  assert.ok(result.errors.some((error) => error.includes('expected 37, observed 31')))
   assert.ok(result.errors.some((error) => error.includes('D1-01 production ledger still has unapplied manifest migrations')))
   assert.ok(result.errors.some((error) => error.includes('W02 runtime schema is missing')))
   assert.ok(result.errors.some((error) => error.includes('unapplied manifest migrations')))
