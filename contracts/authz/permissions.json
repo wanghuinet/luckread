@@ -1419,7 +1419,7 @@
       "name": "developer_app.read",
       "resource": "developer_app",
       "action": "read",
-      "minLayer": "L4",
+      "minLayer": "L3",
       "scope": "organization",
       "grantSources": [
         {
