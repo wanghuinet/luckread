@@ -4,14 +4,14 @@ contract_section: "16.20"
 status: IN_PROGRESS
 branch: "feat/w02-registration-operation-command"
 base_sha: "UNRESOLVED_BY_CURRENT_GITHUB_RESPONSE"
-head_sha: "ed538e31efbb070ee510b8a2ce5374d7b1781ba2"
+head_sha: "d9499007f94eb9d0571ae27dbb972d6790ca8b1a"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "W02 remains the sole registration authority; W01 public ingress cutover is not performed in this stage."
   - "Use only existing W02 Neon persistence and existing Cloudflare RateLimitBinding; no new infrastructure or production configuration."
 changes:
   - path: "workers/W02-identity/src/auth/registration-abuse-guard.ts"
-    purpose: "Canonicalize IPv4 and IPv6 client address representations before deriving privacy-safe IP/network limiter keys and forwarding remoteip to Turnstile Siteverify."
+    purpose: "Canonicalize IPv4 and IPv6 client address representations before deriving privacy-safe IP/network limiter keys and forwarding remoteip to Turnstile Siteverify; reject scoped IPv6 and malformed IPv4-mapped values."
   - path: "workers/W02-identity/src/auth/registration-abuse-guard.test.ts"
     purpose: "Cover equivalent IPv4/IPv6 spellings, canonical rate-limit key equivalence, canonical Siteverify remoteip, and malformed IPv4-mapped IPv6 rejection."
   - path: "workers/W02-identity/src/auth/email-verification-send-budget.test.ts"
