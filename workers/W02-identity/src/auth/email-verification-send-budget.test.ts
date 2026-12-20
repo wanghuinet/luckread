@@ -87,4 +87,44 @@ describe('W02 email verification send budget', () => {
     expect(limiter.limit).not.toHaveBeenCalled()
     expect(pool.query).not.toHaveBeenCalled()
   })
+  it('fails closed when the edge limiter is unavailable or malformed', async () => {
+    const pool = { query: vi.fn() }
+    for (const limiter of [
+      { limit: vi.fn(async () => { throw new Error('limiter offline') }) },
+      { limit: vi.fn(async () => ({ success: 'yes' })) },
+      undefined,
+    ]) {
+      await expect(enforceEmailVerificationSendBudget(
+        request('person@example.test'),
+        {
+          CLOUDFLARE_ENV: 'production',
+          REGISTRATION_FINGERPRINT_KEY_K1: secret,
+          AUTH_SESSION_WRITE_LIMITER: limiter,
+        } as never,
+        pool as never,
+      )).rejects.toThrow()
+    }
+    expect(pool.query).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when the keyed budget secret or trusted client IP is unavailable', async () => {
+    const pool = { query: vi.fn() }
+    const limiter = { limit: vi.fn(async () => ({ success: true })) }
+    await expect(enforceEmailVerificationSendBudget(
+      request('person@example.test'),
+      { CLOUDFLARE_ENV: 'production', AUTH_SESSION_WRITE_LIMITER: limiter } as never,
+      pool as never,
+    )).rejects.toThrow('EMAIL_VERIFICATION_BUDGET_SECRET_UNAVAILABLE')
+    await expect(enforceEmailVerificationSendBudget(
+      new Request('https://luckread-w02.internal/api/auth/send-verification-email', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'person@example.test' }),
+      }),
+      { CLOUDFLARE_ENV: 'production', REGISTRATION_FINGERPRINT_KEY_K1: secret, AUTH_SESSION_WRITE_LIMITER: limiter } as never,
+      pool as never,
+    )).rejects.toThrow('EMAIL_VERIFICATION_TRUSTED_CLIENT_IP_UNAVAILABLE')
+    expect(pool.query).not.toHaveBeenCalled()
+  })
+
 })
