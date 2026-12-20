@@ -167,7 +167,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
         await client.query("SET LOCAL statement_timeout = '5000ms'")
         const inserted = await client.query<{ decisionId: string }>(
           "INSERT INTO auth_registration_risk_decisions " +
-          "(decision_id, operation_id, lease_generation, policy_version, outcome, reason_codes, expires_at) " +
+          "(decision_id, operation_id, lease_generation, policy_version, outcome, reason_codes, decided_at, expires_at) " +
           "SELECT $1::uuid, op.operation_id, op.lease_generation, $5, $6, $7::jsonb, decision_time.decided_at, " +
           "decision_time.decided_at + ($8::text || ' seconds')::interval " +
           "FROM auth_registration_operations op CROSS JOIN (SELECT clock_timestamp() AS decided_at) decision_time " +
