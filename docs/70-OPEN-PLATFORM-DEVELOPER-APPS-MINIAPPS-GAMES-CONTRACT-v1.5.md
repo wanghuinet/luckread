@@ -1670,3 +1670,22 @@ v1.5 以创作者中心和开发者后台为唯一产品范围，删除普通终
 - 依赖 W05/W06/W07/W08/W11 等既有领域权威，不得直接读取全站用户私密数据或绕过权限。
 
 以上管理能力不是普通用户端体验的替代实现，也不意味着相关用户端产品在本合同内交付。
+
+
+## 53. MiniApp Runtime 与平台 API 技术附件（强制）
+
+本合同的 MiniApp Runtime、SDK、权限桥、Manifest、错误模型、开发者 OpenAPI、构建发布接口、Webhook、CLI 和一致性测试，以以下技术附件为细化规范：
+
+- [LuckRead MiniApp Runtime & Platform API Specification v1.0](./70-OPEN-PLATFORM-MINIAPP-RUNTIME-AND-PLATFORM-API-SPEC-v1.0.md)
+
+执行约束：
+
+1. 技术附件细化本合同，不扩大为第三后台或普通终端用户体验项目。
+2. Runtime SDK（小程序内部调用）与 Developer Platform OpenAPI（开发者后台/CLI 调用）是不同接口面，不能混为一套 REST 路由。
+3. `contracts/openapi/v1/openapi.yaml` 是唯一 canonical OpenAPI；`contracts/api/api-inventory.v1.json` 是既有 API inventory。新增操作前必须去重并补齐 owner、DTO、scope、CASL、错误码、幂等、配额、审计和测试映射。
+4. `lr.*` 是拟定的 Runtime SDK 命名空间，不代表已实现；每个方法必须经过宿主能力、权限、资源预算和兼容性验证后才能标记 VERIFIED。
+5. Batch 09 的 DEV/MINIAPP/GAME/MARKETPLACE Feature ID 与真实证据对账状态保持原样；本附件不把 BLOCKED_NOT_GREEN 改写为完成。
+6. 不新增 Worker、数据库域、Queue 或 Service Binding；不绕过 W01；身份由 W02、资源授权由 W08/CASL、领域事实由现有 owner 管理。
+7. 微信/TikTok 等平台能力只作为对标和适配对象。任何外部 API 生产接入都必须具备官方文档、正式权限、账户授权、沙箱验证和独立生产审批。
+
+本附件与父合同冲突时，以父合同的产品范围、架构冻结和生产授权边界为准；具体 Runtime/API 方法的技术语义以本附件为准。
