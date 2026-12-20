@@ -617,7 +617,7 @@ export const buildLuckReadAuth = (
     // High-privilege layers cannot rely on a long-lived trusted-device cookie.
     // Require a new TOTP challenge during credential sign-in rather than letting
     // clients mark a device as trusted for the default 30-day window.
-    plugins: [createLuckReadUsernamePlugin(username), bearer(), twoFactor({
+    plugins: [bearer(), twoFactor({
       issuer: 'LuckRead',
       trustDeviceMaxAge: 0,
       // Backup codes are recovery credentials: explicitly encrypt them at rest.
@@ -638,7 +638,7 @@ export const buildLuckReadAuth = (
           },
         },
       },
-    })],
+    }), createLuckReadUsernamePlugin(username)],
     advanced: {
       // H5/PC and the canonical API hostname must share the same W02 session.
       crossSubDomainCookies: {
