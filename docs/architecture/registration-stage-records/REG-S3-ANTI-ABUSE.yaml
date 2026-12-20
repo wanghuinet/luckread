@@ -4,7 +4,7 @@ contract_section: "16.20"
 status: IN_PROGRESS
 branch: "feat/w02-registration-operation-command"
 base_sha: "UNRESOLVED_BY_CURRENT_GITHUB_RESPONSE"
-head_sha: "e3dafb0ac921004fb35cb1158204f2b829200f95"
+head_sha: "814539f1d80cbd064d9ede09ff7152de18c442f7"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "W02 remains the sole registration authority; W01 public ingress cutover is not performed in this stage."
