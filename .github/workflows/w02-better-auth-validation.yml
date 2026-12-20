@@ -36,7 +36,21 @@ concurrency:
 jobs:
   package-validation:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_USER: w02_test
+          POSTGRES_PASSWORD: w02_test_local_only
+          POSTGRES_DB: luckread_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U w02_test -d luckread_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     steps:
       - name: Checkout pull request
         uses: actions/checkout@v4
@@ -56,6 +70,15 @@ jobs:
         run: |
           node --check workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs
           npx vitest@3.2.4 run workers/W02-identity/src/auth/registration-fingerprint.test.ts workers/W02-identity/src/auth/registration-prepare.test.ts workers/W02-identity/src/auth/registration-prepare-route.test.ts workers/W02-identity/src/auth/registration-operation-route.test.ts workers/W02-identity/src/auth/registration-abuse-guard.test.ts workers/W02-identity/src/auth/email-verification-send-budget.test.ts workers/W02-identity/src/neon/email-verification-send-budget-postgres.test.ts workers/W02-identity/src/neon/registration-operation-command.test.ts workers/W02-identity/src/neon/registration-operation-postgres.test.ts workers/W02-identity/src/neon/registration-consent-postgres.test.ts workers/W02-identity/src/auth/email-verification-send-budget-retention.test.ts workers/W02-identity/src/neon/registration-global-budget-postgres.test.ts
+
+      - name: Rehearse AUTH-REG-S3 email verification resend budgets under PostgreSQL 18 concurrency
+        working-directory: workers/W02-identity
+        env:
+          PGPASSWORD: w02_test_local_only
+          W02_EMAIL_BUDGET_REHEARSAL_DATABASE_URL: postgresql://w02_test:w02_test_local_only@127.0.0.1:5432/luckread_test
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/tsx scripts/neon/email-verification-send-budget-postgres-runtime-rehearsal.ts
 
       - name: Bundle W02 Worker with registration route
         working-directory: workers/W02-identity
