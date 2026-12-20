@@ -34,6 +34,7 @@ DECLARE
     'auth_registration_projection_outbox',
     'auth_registration_risk_decisions',
     'auth_email_verification_send_budgets',
+    'auth_registration_global_budgets',
     'consents',
     'user',
     'session',
