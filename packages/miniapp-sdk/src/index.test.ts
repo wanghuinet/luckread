@@ -105,6 +105,14 @@ describe('MiniAppRuntime', () => {
     await expect(runtime.analytics.track('event_three', { label: 'x'.repeat(4090) })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
     expect(invoke).not.toHaveBeenCalled()
   })
+  it('measures the analytics payload limit in UTF-8 bytes and rejects non-finite numbers', async () => {
+    const { bridge, invoke } = createBridge()
+    const runtime = new MiniAppRuntime(bridge)
+    await expect(runtime.analytics.track('unicode_payload', { label: '界'.repeat(1400) })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    await expect(runtime.analytics.track('invalid_number', { ratio: Number.NaN })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    await expect(runtime.analytics.track('infinite_number', { ratio: Number.POSITIVE_INFINITY })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    expect(invoke).not.toHaveBeenCalled()
+  })
   it('routes commerce calls through the existing commerce authority bridge', async () => {
     const { bridge, invoke } = createBridge()
     await new MiniAppRuntime(bridge).commerce.createOrder({ productId: 'opaque-product-id', quantity: 1 })
