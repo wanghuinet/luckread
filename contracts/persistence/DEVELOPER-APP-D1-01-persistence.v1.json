@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "status": "CONTRACTED_NOT_VERIFIED",
+  "status": "LOCAL_POSTGRES18_VERIFIED_REMOTE_DDL_BLOCKED",
   "featureId": "B09-MINIAPP-002",
   "entityId": "ENT-DEVELOPER-APP",
   "domainId": "D1-01",
@@ -11,13 +11,27 @@
   "migration": "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql",
   "runtime": "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
   "constraints": {
-    "foreignKeys": ["developer_subject_id -> Better Auth user(id), ON DELETE RESTRICT"],
-    "opaqueReferences": ["developer_organization_id -> W08-owned organization identity; no cross-domain FK"],
-    "unique": ["developer_organization_id + slug"],
+    "foreignKeys": [
+      "developer_subject_id -> Better Auth user(id), ON DELETE RESTRICT"
+    ],
+    "opaqueReferences": [
+      "developer_organization_id -> W08-owned organization identity; no cross-domain FK"
+    ],
+    "unique": [
+      "developer_organization_id + slug"
+    ],
     "optimisticConcurrency": "version BIGINT increments on metadata update",
     "tenantReads": "owner-scoped read/update require both app id and developer subject id"
   },
-  "notOwnedHere": ["organization membership", "review decisions", "release artifacts", "runtime sessions", "listing content", "orders/payments", "analytics aggregates"],
+  "notOwnedHere": [
+    "organization membership",
+    "review decisions",
+    "release artifacts",
+    "runtime sessions",
+    "listing content",
+    "orders/payments",
+    "analytics aggregates"
+  ],
   "production": {
     "remoteDdlExecuted": false,
     "productionCutoverAuthorized": false,
@@ -28,5 +42,14 @@
     "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
     "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql",
     "workers/W02-identity/src/neon/developer-app-registry-postgres.test.ts"
-  ]
+  ],
+  "verification": {
+    "level": "LOCAL_POSTGRES18",
+    "runId": 50641348884,
+    "conclusion": "success",
+    "productionDdlExecuted": false,
+    "remoteApplyReady": false,
+    "publicApiIntegrated": false,
+    "organizationAuthorizationIntegrated": false
+  }
 }
