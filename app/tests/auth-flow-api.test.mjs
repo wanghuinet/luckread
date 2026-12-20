@@ -141,7 +141,7 @@ test('extracts structured auth API errors without depending on transport interna
 
 test('native registration screen fails closed and does not reveal email existence', () => {
   const source = readFileSync(new URL('../app/register.tsx', import.meta.url), 'utf8');
-  expect(source).toContain('const challengeToken =');
+  expect(source).toContain("const [challengeToken, setChallengeToken] = useState('')");
   expect(source).toContain('disabled={!challengeToken}');
   expect(source).toContain('当前客户端尚未完成安全验证接入');
   expect(source).not.toContain('EMAIL_ALREADY_REGISTERED');
