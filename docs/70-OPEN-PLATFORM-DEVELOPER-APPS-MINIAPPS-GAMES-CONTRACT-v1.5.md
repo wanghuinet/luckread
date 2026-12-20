@@ -1689,3 +1689,53 @@ v1.5 以创作者中心和开发者后台为唯一产品范围，删除普通终
 7. 微信/TikTok 等平台能力只作为对标和适配对象。任何外部 API 生产接入都必须具备官方文档、正式权限、账户授权、沙箱验证和独立生产审批。
 
 本附件与父合同冲突时，以父合同的产品范围、架构冻结和生产授权边界为准；具体 Runtime/API 方法的技术语义以本附件为准。
+
+
+## 54. 开放平台完整能力合同附件体系（强制）
+
+本节将平台产品、运行时、工具链、身份社交、商业增长及安全运营要求绑定为同一合同基线。以下附件均为本合同组成部分，必须一起评审；不得只实现其中一个 API 列表而宣称平台闭环完成。
+
+| 附件 | 文件 | 约束范围 |
+|---|---|---|
+| A | [Runtime 与 Platform API 技术规范 v1.0](./70-OPEN-PLATFORM-MINIAPP-RUNTIME-AND-PLATFORM-API-SPEC-v1.0.md) | Runtime SDK、Developer OpenAPI、Manifest、权限、构建发布 API、Webhook、Provider 边界 |
+| B | [Runtime API 与兼容性合同 v1.0](./70-OPEN-PLATFORM-MINIAPP-RUNTIME-API-COMPATIBILITY-CONTRACT-v1.0.md) | API 支持矩阵、宿主 ABI、生命周期、能力目录、错误语义、资源配额和兼容测试 |
+| C | [开发者工具链、插件生态与应用生命周期合同 v1.0](./70-OPEN-PLATFORM-DEVELOPER-TOOLCHAIN-PLUGIN-ECOSYSTEM-CONTRACT-v1.0.md) | CLI/SDK/IDE、模板组件、预览调试、构建供应链、插件市场、审核发布与回滚 |
+| D | [身份授权、用户同意、社交与分发合同 v1.0](./70-OPEN-PLATFORM-IDENTITY-CONSENT-SOCIAL-DISTRIBUTION-CONTRACT-v1.0.md) | W02 身份、W08/CASL、用户授权、W03 内容、W05 社交、分享深链、市场发现和评价 |
+| E | [商业化、广告增长与归因合同 v1.0](./70-OPEN-PLATFORM-COMMERCE-ADS-GROWTH-ATTRIBUTION-CONTRACT-v1.0.md) | W07 交易权威、广告账户授权、Campaign、预算硬限制、代投服务、转化事件和 W11 派生报表 |
+| F | [安全治理、成本与可靠性合同 v1.0](./70-OPEN-PLATFORM-SECURITY-GOVERNANCE-COST-RELIABILITY-CONTRACT-v1.0.md) | 沙箱、供应链、租户隔离、审核申诉、反作弊、资源限额、成本熔断、隐私、监控和事故响应 |
+
+### 54.1 完整平台能力验收链
+
+平台能力按以下闭环验收，不以文档章节数量或 API 数量代替：
+
+`开发者入驻 → 组织/成员授权 → 创建应用 → 模板/SDK开发 → 本地预览/调试 → Manifest/权限验证 → 可复现构建 → 不可变制品上传 → 安全扫描 → 审核 → 发布 → LuckRead宿主运行 → 市场发现/分享/深链 → 用户授权与互动 → 运营分析 →（可选）外部广告推广 → 转化归因 → 商业交易/收益视图 → 版本更新/回滚/暂停`
+
+每个环节必须指定唯一事实 owner、canonical API/DTO、权限与 consent、持久化实体、事件、成本上限、测试和证据来源。任何一环缺少现有可用执行路径时，标记 BLOCKED，不通过新增 Worker、数据库、Queue 或 Service Binding 绕过。
+
+### 54.2 外部平台接入能力矩阵
+
+TikTok、Meta、Google、X 等平台必须逐平台、逐能力管理，不得使用一个“已接入”标签概括全部权限：
+
+- Login / identity linking；
+- Organic content publish / upload draft / content insights；
+- Ads account discovery / account authorization；
+- Campaign read/create/update/pause；
+- Creative upload / review status；
+- Reporting / conversion events / webhook callbacks；
+- Region, account eligibility, API quota, app review and production approval。
+
+每项能力必须保存官方产品文档、申请主体、审核状态、scope、账号类型、区域、沙箱结果、生产批准、凭证 owner、撤销路径和最后验证时间。第三方登录不等于广告权限；内容分享不等于内容发布；广告账户连接不等于可创建广告或花费预算。
+
+### 54.3 成熟项目复用与许可证门禁
+
+实现时先核对仓库已有代码和可复用项目，再决定最小适配。每个外部依赖必须记录项目、版本/commit、许可证、版权声明、上游安全状态、被复用模块、LuckRead 改动、维护责任和升级策略。不得仅列项目名称即宣称完成复用；不得复制不兼容许可证代码。任何新增依赖须经许可证、供应链和维护性审查。
+
+### 54.4 合同状态与功能状态分离
+
+本合同附件齐全只表示设计基线已覆盖目标能力，不表示 47 个 Batch 09 Feature ID 已实现。Feature ID 的 VERIFIED/PARTIAL/MISSING/BLOCKED/NOT VERIFIED 状态必须继续由 canonical real-evidence reconciliation 按真实代码、测试和 exact-SHA CI 更新。不得为了合同全绿而把功能证据状态批量改绿。
+
+合同评审可以在产品范围、技术语义、owner、接口、权限、数据、事件、成本、安全、验收及生产授权边界全部明确后标记 CONTRACT_GREEN；功能实现仍需独立的 IMPLEMENTATION_GREEN。两者不得混用。
+
+### 54.5 生产授权边界
+
+本合同不授权生产 OAuth/provider 凭证激活、真实广告账户连接与投放、广告充值/预算支出、支付/退款/结算、生产 DDL 或数据库迁移执行。沙箱验证与生产启用分别记录。任何真实资金或生产变更须另行取得明确授权。
