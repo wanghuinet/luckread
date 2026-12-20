@@ -47,11 +47,11 @@ acceptance:
     result: "PASS"
     evidence: "Bounded body reader and explicit header allowlist in the W01 route."
   - requirement: "Supported registration UI obtains an accessible Turnstile token and supplies it to the W01 ingress."
-    result: "NOT_VERIFIED"
-    evidence: "Current RegisterForm has no Turnstile widget or x-captcha-response header. No approved NEXT_PUBLIC_TURNSTILE_SITE_KEY was found in repository source/configuration; do not invent or provision one."
+    result: "PASS"
+    evidence: "PR #2653 merged as 40bf4738cf37abc491032f7dd524013246a354b8. RegisterTurnstile loads the official explicit-render widget only from NEXT_PUBLIC_TURNSTILE_SITE_KEY, binds auth_register, clears expired/error tokens, and fails closed when configuration or widget loading is unavailable. RegisterForm requires a token, forwards it only as x-captcha-response, and resets the single-use token after every attempt. Executable UI boundary tests were added."
   - requirement: "W01-to-W02 transport and exact-head test/build evidence pass."
-    result: "NOT_VERIFIED"
-    evidence: "Awaiting CI on the PR head."
+    result: "PASS"
+    evidence: "PR #2652 merged as c6ff7532b05f8c13acefde1091131d7fe9e847b9; W01 registration route uses the existing W02_AUTH Service Binding with bounded body and explicit header allowlist. PR #2653 adds and validates the UI-to-ingress token path. These merges establish code/CI evidence only, not deployed runtime proof."
 security_review:
   findings:
     - "W02 remains fail-closed when x-captcha-response or required production Turnstile secret/global quota caps are unavailable."
@@ -65,3 +65,16 @@ rollback:
 next_stage: "REG-S5-OUTBOX"
 verified_by: "UNRESOLVED"
 verified_at: "UNRESOLVED"
+
+
+continuation_2026_12_21_turnstile_ui_reconciliation:
+  status: FIXED
+  evidence:
+    - "PR #2652 merged: https://github.com/wanghuinet/luckread/pull/2652 (W01 thin W02 ingress; merge commit c6ff7532b05f8c13acefde1091131d7fe9e847b9)."
+    - "PR #2653 merged: https://github.com/wanghuinet/luckread/pull/2653 (accessible fail-closed Turnstile registration UI; merge commit 40bf4738cf37abc491032f7dd524013246a354b8)."
+    - "Current main source contains RegisterTurnstile.tsx, RegisterForm token gating/forwarding/reset, and auth-registration-turnstile-ui.int.spec.ts."
+  limitations:
+    - "No approved NEXT_PUBLIC_TURNSTILE_SITE_KEY has been provisioned to the applicable deployment environment; UI code intentionally fails closed without it."
+    - "W02 Turnstile secret, approved environment-specific global budget caps, deployed W01-to-W02 runtime proof and independent operational/security review remain separate REG-S3 release gates."
+    - "No production secrets, bindings, deployment, database or registration traffic were changed."
+  stage_disposition: "REG-S4 UI and W01 proxy code paths are implemented and merged. REG-S4 remains IN_PROGRESS until approved environment configuration and staging runtime evidence are supplied; this record does not authorize production cutover."
