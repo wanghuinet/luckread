@@ -414,7 +414,7 @@
       "name": "DeveloperApp",
       "domainId": "D1-01",
       "classification": "AUTHORITATIVE",
-      "status": "CONTRACTED_NOT_VERIFIED",
+      "status": "PROPOSED",
       "implementationRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
       "evidenceRefs": [
         "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
