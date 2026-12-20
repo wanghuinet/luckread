@@ -112,7 +112,7 @@ try {
   emailBudgetKey = 'hmac-sha256:k1:' + createHmac('sha256', 'disposable-runtime-rehearsal-only')
     .update(syntheticEmail.toLowerCase()).digest('hex')
   const firstEmailBudget = await consumeEmailVerificationSendBudget(pool, emailBudgetKey, 'email-verification-send-2026-12-20.v1')
-  const repeatedEmailBudget = await consumeEmailVerificationSendBudget(pool, emailBudgetKey)
+  const repeatedEmailBudget = await consumeEmailVerificationSendBudget(pool, emailBudgetKey, 'email-verification-send-2026-12-20.v1')
   assert(firstEmailBudget, 'first verification email attempt must consume the durable budget')
   assert(!repeatedEmailBudget, 'immediate resend must be denied by the durable cooldown')
   const emailBudgetRows = await pool.query<{
