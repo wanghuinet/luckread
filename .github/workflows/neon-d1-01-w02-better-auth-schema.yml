@@ -393,7 +393,16 @@ jobs:
             --dbname luckread_schema --set ON_ERROR_STOP=1 \
             --file src/neon-postgres-migrations/0014_auth_email_verification_send_budget.sql
 
-      - name: Verify W02 registration operation and email verification budget schema
+      - name: Apply W02 global registration budget migration
+        working-directory: workers/W02-identity
+        env:
+          PGPASSWORD: schema_generator_local_only
+        run: |
+          psql --host 127.0.0.1 --port 5432 --username schema_generator \
+            --dbname luckread_schema --set ON_ERROR_STOP=1 \
+            --file src/neon-postgres-migrations/0015_auth_registration_global_budgets.sql
+
+      - name: Verify W02 registration operation, email and global budget schema
         working-directory: workers/W02-identity
         env:
           W02_SCHEMA_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_schema
@@ -582,6 +591,7 @@ jobs:
             workers/W02-identity/src/neon-postgres-migrations/0009_auth_007_mfa_publication_journal.sql
             workers/W02-identity/src/neon-postgres-migrations/0010_auth_007_mfa_operation_receipts.sql
             workers/W02-identity/src/neon-postgres-migrations/0011_l8_genesis_bootstrap_audit.sql
+            workers/W02-identity/src/neon-postgres-migrations/0015_auth_registration_global_budgets.sql
             workers/W02-identity/artifacts/neon/w02-l8-genesis-bootstrap-postgres-runtime-rehearsal.json
             workers/W02-identity/artifacts/neon/w02-auth007-mfa-operation-receipts-postgres-schema-postflight.json
             workers/W02-identity/artifacts/neon/w02-auth007-mfa-operation-receipts-postgres-runtime-rehearsal.json
