@@ -480,3 +480,13 @@ Gate 15.2 remains PARTIAL / NOT RUNTIME-WIRED. The W02 consent persistence slice
 - Added optional `REGISTRATION_FINGERPRINT_KEY_K1` to the W02 identity-provider environment contract. This is a type-level declaration only; no secret was read, copied, provisioned or configured.
 - Commits: algorithm `c177cde3be071ce0844b405fba0c529233fde5f2`; tests `e4e125d43e63632eb378b5cad693d59c5c0995f1`; W02 environment contract `2b4f7718799213a68ac8a8cf47b3b41739dff2ce`.
 - The algorithm has not yet been runtime-wired to the W02 command route, and exact-SHA test execution is pending CI. The key's production provisioning and any W01-to-W02 key custody transition remain separately controlled operator actions.
+
+### 18.3 REG-S2 W02 command-route implementation (source-complete; exact-SHA verification pending)
+
+- Added `workers/W02-identity/src/auth/registration-operation-route.ts` and wired `POST /internal/auth/registration/execute` in `workers/W02-identity/src/index.ts`. The endpoint is restricted to the existing W01 Service Binding hostname, caller marker and transport version.
+- The route validates the public registration DTO, idempotency key and active environment-specific PRIV-004 policy before persistence. It computes the AUTH-001 HMAC fingerprint inside W02 using the W02-only environment key and fails closed when the key is not bound.
+- The route invokes the existing Better Auth identity materializer through `prepareRegistrationIdentity`, the fenced operation coordinator, the W02 consent writer, and the allowlisted durable profile-projection intent. It does not persist raw credentials.
+- Registration consent uses the operation UUID as a deterministic consent-record UUID. The operation store now returns its immutable database-created timestamp so consent retention is calculated consistently across recovery attempts; this prevents retry-time clock drift from producing conflicting duplicate consent evidence.
+- Added W02 route tests for successful execution, internal caller/hostname rejection, malformed DTO, stale policy, missing fingerprint key, replay, idempotency conflict and consent failure recovery. Added the route test to W02 runtime CI.
+- W01 remains on its existing legacy route; no public caller cutover, W01 writer removal, production migration, secret provisioning or deployment is included. W02 key binding remains an operator-controlled prerequisite. The new route is not yet production-admitted.
+- Status: IMPLEMENTED / awaiting exact-head CI and integration evidence. REG-S2 must not be marked VERIFIED until CI and required runtime tests pass.

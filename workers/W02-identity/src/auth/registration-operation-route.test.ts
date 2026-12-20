@@ -1,0 +1,198 @@
+import { describe, expect, it, vi } from 'vitest'
+import { handleRegistrationOperationRequest } from './registration-operation-route.js'
+
+const body = {
+  identityType: 'email',
+  identity: 'person@example.test',
+  credential: 'correct-horse-battery-staple',
+  username: 'person123',
+  consent: { purpose: 'ACCOUNT_REGISTRATION', policyVersion: 'DEV-2026-09-28.1' },
+}
+const headers = {
+  'content-type': 'application/json',
+  origin: 'https://luckread.com',
+  'X-LuckRead-Caller': 'W01',
+  'X-LuckRead-Transport-Version': '1.0',
+  'Idempotency-Key': 'registration-key-1',
+}
+const env = {
+  CLOUDFLARE_ENV: 'development',
+  REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
+} as never
+
+function fixture() {
+  const registrationRollbackStore = {
+    findIdentityByEmail: vi.fn(async () => null),
+    confirmIdentity: vi.fn(async () => ({
+      identityById: {
+        id: 'user-123',
+        email: 'person@example.test',
+        username: 'person123',
+        accountState: 'PENDING_VERIFICATION',
+        emailVerified: false,
+      },
+      identityByEmail: null,
+    })),
+    rollback: vi.fn(async () => ({ rolledBack: true })),
+  }
+  const registrationOperationStore = {
+    reserve: vi.fn(async (input: { operationId: string }) => ({
+      kind: 'ACQUIRED' as const,
+      operationId: input.operationId,
+      generation: 1,
+      leaseToken: '00000000-0000-4000-8000-000000000001',
+      state: 'IN_PROGRESS' as const,
+      identityId: null,
+      createdAt: '2026-12-20T00:00:00.000Z',
+    })),
+    renewLease: vi.fn(async () => true),
+    recordIdentityCreated: vi.fn(async (input: { operationId: string; identityId: string; projectionPayload: Record<string, unknown> }) => ({
+      eventId: '00000000-0000-4000-8000-000000000002',
+      operationId: input.operationId,
+      identityId: input.identityId,
+      payload: input.projectionPayload,
+    })),
+    complete: vi.fn(async () => undefined),
+    fail: vi.fn(async () => undefined),
+  }
+  const registrationConsentWriter = { commit: vi.fn(async () => undefined) }
+  const authHandler = vi.fn(async () => Response.json({ user: { id: 'user-123' } }))
+  return {
+    runtime: {
+      registrationOperationStore: registrationOperationStore as never,
+      registrationRollbackStore: registrationRollbackStore as never,
+      registrationConsentWriter,
+    },
+    registrationRollbackStore,
+    registrationOperationStore,
+    registrationConsentWriter,
+    authHandler,
+  }
+}
+
+const request = (overrides: { headers?: Record<string, string>; payload?: unknown; url?: string } = {}) =>
+  new Request(overrides.url ?? 'https://luckread-w02.internal/internal/auth/registration/execute', {
+    method: 'POST',
+    headers: { ...headers, ...(overrides.headers ?? {}) },
+    body: JSON.stringify(overrides.payload ?? body),
+  })
+
+describe('W02 registration operation command route', () => {
+  it('executes Better Auth identity, durable consent and projection intent under one fenced operation', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
+    expect(response.status).toBe(201)
+    await expect(response.json()).resolves.toEqual({ userId: 'user-123', accountState: 'PENDING_VERIFICATION' })
+    expect(f.registrationRollbackStore.findIdentityByEmail).toHaveBeenCalledWith('person@example.test')
+    expect(f.registrationOperationStore.reserve).toHaveBeenCalledWith(expect.objectContaining({
+      scope: 'ACCOUNT_REGISTRATION',
+      endpoint: 'authRegister',
+      idempotencyKey: 'registration-key-1',
+      leaseSeconds: 90,
+      retentionHours: 24,
+    }))
+    const reserved = f.registrationOperationStore.reserve.mock.results[0].value
+    expect(f.registrationConsentWriter.commit).toHaveBeenCalledWith({
+      consentRecordId: expect.any(String),
+      userId: 'user-123',
+      policyVersion: 'DEV-2026-09-28.1',
+      retentionUntil: '2028-12-19T00:00:00.000Z',
+      sourceAuthority: 'LuckRead Internal Engineering Temporary Runtime Test Authority',
+    })
+    expect(f.registrationOperationStore.recordIdentityCreated).toHaveBeenCalledOnce()
+    expect(f.registrationOperationStore.complete).toHaveBeenCalledOnce()
+    expect(f.authHandler).toHaveBeenCalledOnce()
+  })
+
+  it('rejects non-W01 callers before policy, identity or persistence work', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(
+      request({ headers: { 'X-LuckRead-Caller': 'browser' } }),
+      env,
+      f.runtime,
+      f.authHandler,
+    )
+    expect(response.status).toBe(403)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
+  it('rejects requests outside the internal hostname even with caller headers', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(
+      request({ url: 'https://luckread.com/internal/auth/registration/execute' }),
+      env,
+      f.runtime,
+      f.authHandler,
+    )
+    expect(response.status).toBe(403)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+  })
+
+  it('rejects malformed DTOs and weak/missing idempotency keys before persistence', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(
+      request({ payload: { ...body, extra: true } }),
+      env,
+      f.runtime,
+      f.authHandler,
+    )
+    expect(response.status).toBe(400)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
+  it('rejects a stale consent policy version before reservation', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(
+      request({ payload: { ...body, consent: { ...body.consent, policyVersion: 'OLD' } } }),
+      env,
+      f.runtime,
+      f.authHandler,
+    )
+    expect(response.status).toBe(422)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when the W02 fingerprint secret is not bound', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(
+      request(),
+      { CLOUDFLARE_ENV: 'development' } as never,
+      f.runtime,
+      f.authHandler,
+    )
+    expect(response.status).toBe(503)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+  })
+
+  it('returns the stored canonical response on an idempotent replay without rematerializing identity', async () => {
+    const f = fixture()
+    f.registrationOperationStore.reserve.mockResolvedValueOnce({
+      kind: 'REPLAY',
+      status: 201,
+      body: { userId: 'user-123', accountState: 'PENDING_VERIFICATION' },
+    } as never)
+    const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
+    expect(response.status).toBe(201)
+    expect(f.authHandler).not.toHaveBeenCalled()
+    expect(f.registrationConsentWriter.commit).not.toHaveBeenCalled()
+  })
+
+  it('returns conflict for idempotency key reuse with a different payload', async () => {
+    const f = fixture()
+    f.registrationOperationStore.reserve.mockResolvedValueOnce({ kind: 'KEY_CONFLICT' } as never)
+    const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
+    expect(response.status).toBe(422)
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
+  it('keeps an identity recoverable when consent persistence fails', async () => {
+    const f = fixture()
+    f.registrationConsentWriter.commit.mockRejectedValueOnce(new Error('database unavailable'))
+    const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
+    expect(response.status).toBe(503)
+    expect(f.registrationOperationStore.fail).not.toHaveBeenCalled()
+    expect(f.registrationOperationStore.complete).not.toHaveBeenCalled()
+  })
+})

@@ -12,7 +12,7 @@ export type RegistrationReservationInput = {
 }
 
 export type RegistrationReservation =
-  | { kind: 'ACQUIRED'; operationId: string; generation: number; leaseToken: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null }
+  | { kind: 'ACQUIRED'; operationId: string; generation: number; leaseToken: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null; createdAt: string }
   | { kind: 'REPLAY'; status: number; body: Record<string, unknown> }
   | { kind: 'IN_PROGRESS' }
   | { kind: 'KEY_CONFLICT' }
@@ -64,6 +64,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           leaseExpired: boolean
           retentionExpired: boolean
           identityId: string | null
+          createdAt: string
           responseStatus: number | null
           responseBody: Record<string, unknown> | null
         }
@@ -84,18 +85,20 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
             'UPDATE auth_registration_operations SET state = CASE WHEN state = \'FAILED\' THEN \'IN_PROGRESS\' ELSE state END, ' +
             'lease_generation = lease_generation + 1, lease_token = $2::uuid, ' +
             "lease_expires_at = clock_timestamp() + ($3::text || ' seconds')::interval, updated_at = clock_timestamp() " +
-            'WHERE operation_id = $1 RETURNING lease_generation::text AS generation, state, identity_id AS "identityId"',
+            'WHERE operation_id = $1 RETURNING lease_generation::text AS generation, state, identity_id AS "identityId", ' +
+            'to_char(created_at AT TIME ZONE \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"\') AS "createdAt"',
             [existing.operationId, leaseToken, input.leaseSeconds],
           )
           const row = updated.rows[0]
           if (!row) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation could not be recovered')
-          return { kind: 'ACQUIRED', operationId: existing.operationId, generation: Number(row.generation), leaseToken, state: row.state, identityId: row.identityId }
+          return { kind: 'ACQUIRED', operationId: existing.operationId, generation: Number(row.generation), leaseToken, state: row.state, identityId: row.identityId, createdAt: row.createdAt }
         }
 
         const selectExisting = () => client.query<ExistingOperation>(
           'SELECT operation_id AS "operationId", request_fingerprint AS fingerprint, state, ' +
           'lease_generation::text AS generation, (lease_expires_at <= clock_timestamp()) AS "leaseExpired", ' +
           '(expires_at <= clock_timestamp()) AS "retentionExpired", identity_id AS "identityId", ' +
+          'to_char(created_at AT TIME ZONE \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"\') AS "createdAt", ' +
           'response_status AS "responseStatus", response_body AS "responseBody" ' +
           'FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3 FOR UPDATE',
           [input.scope, input.endpoint, input.idempotencyKey],
@@ -111,7 +114,8 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
         const inserted = await client.query(
           "INSERT INTO auth_registration_operations (operation_id, idempotency_scope, endpoint, idempotency_key, request_fingerprint, lease_token, lease_expires_at, expires_at) " +
           "VALUES ($1, $2, $3, $4, $5, $6::uuid, clock_timestamp() + ($7::text || ' seconds')::interval, " +
-          "clock_timestamp() + ($8::text || ' hours')::interval) ON CONFLICT (idempotency_scope, endpoint, idempotency_key) DO NOTHING RETURNING operation_id",
+          "clock_timestamp() + ($8::text || ' hours')::interval) ON CONFLICT (idempotency_scope, endpoint, idempotency_key) DO NOTHING " +
+          "RETURNING operation_id, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS \"createdAt\"",
           [input.operationId, input.scope, input.endpoint, input.idempotencyKey, input.requestFingerprint, leaseToken, input.leaseSeconds, input.retentionHours],
         )
         if (inserted.rowCount !== 1) {
@@ -126,7 +130,9 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           return result
         }
         await client.query('COMMIT')
-        return { kind: 'ACQUIRED', operationId: input.operationId, generation: 1, leaseToken, state: 'IN_PROGRESS', identityId: null }
+        const insertedRow = inserted.rows[0] as { createdAt?: string } | undefined
+        if (!insertedRow?.createdAt) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation timestamp unavailable')
+        return { kind: 'ACQUIRED', operationId: input.operationId, generation: 1, leaseToken, state: 'IN_PROGRESS', identityId: null, createdAt: insertedRow.createdAt }
       } catch (error) {
         try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
         throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation unavailable')

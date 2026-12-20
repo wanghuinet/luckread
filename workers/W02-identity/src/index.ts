@@ -12,6 +12,7 @@ import { mayApproveRoleGrant } from './authz/role-grant-approval-policy.js'
 import { AccountStateTransitionError, type AccountState } from './account/account-state-transition.js'
 import { RegistrationRollbackStoreError } from './auth/registration-rollback-store.js'
 import { prepareRegistrationIdentity, recoverExistingRegistrationIdentity, RegistrationPrepareError } from './auth/registration-prepare.js'
+import { handleRegistrationOperationRequest } from './auth/registration-operation-route.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
 import { handleCurrentUserSessionList } from './auth/session-list.js'
 import { handleCurrentUserSessionRevoke } from './auth/session-revoke.js'
@@ -367,6 +368,15 @@ export default {
       }
     }
 
+
+    if (request.method === 'POST' && url.pathname === '/internal/auth/registration/execute') {
+      return handleRegistrationOperationRequest(
+        request,
+        env,
+        postgres,
+        (authRequest) => createIdentityProvider(env).handleRequest(authRequest),
+      )
+    }
 
     if (request.method === 'POST' && url.pathname === '/internal/auth/registration/prepare') {
       if (

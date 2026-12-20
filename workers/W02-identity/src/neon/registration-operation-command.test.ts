@@ -5,7 +5,7 @@ import type { RegistrationReservation } from './registration-operation-postgres.
 const lease = {
   kind: 'ACQUIRED' as const, operationId: 'op-1', generation: 1,
   leaseToken: '00000000-0000-4000-8000-000000000001',
-  state: 'IN_PROGRESS' as const, identityId: null,
+  state: 'IN_PROGRESS' as const, identityId: null, createdAt: '2026-12-20T00:00:00.000Z',
 }
 const projection = {
   eventId: '00000000-0000-4000-8000-000000000002',
@@ -40,7 +40,7 @@ describe('W02 registration operation command', () => {
       }),
       commitConsent: consent,
     })
-    expect(consent).toHaveBeenCalledWith({ userId: 'user-1' })
+    expect(consent).toHaveBeenCalledWith({ userId: 'user-1', operationId: 'op-1', createdAt: '2026-12-20T00:00:00.000Z' })
     expect(db.recordIdentityCreated).toHaveBeenCalledOnce()
     expect(db.complete).toHaveBeenCalledOnce()
     expect(result).toMatchObject({ kind: 'COMPLETED', status: 201, body: { userId: 'user-1' } })
@@ -86,7 +86,7 @@ describe('W02 registration operation command', () => {
     const recoveredLease: RegistrationReservation = {
       kind: 'ACQUIRED', operationId: 'op-1', generation: 2,
       leaseToken: '00000000-0000-4000-8000-000000000003',
-      state: 'IDENTITY_CREATED', identityId: 'user-1',
+      state: 'IDENTITY_CREATED', identityId: 'user-1', createdAt: '2026-12-20T00:00:00.000Z',
     }
     const db = store(recoveredLease)
     const consent = vi.fn()

@@ -20,7 +20,7 @@ describe('W02 registration operation store', () => {
       query: vi.fn(async (sql: string) => {
         queries.push(sql)
         if (sql.includes('SELECT operation_id')) return { rows: [], rowCount: 0 }
-        if (sql.includes('INSERT INTO auth_registration_operations')) return { rows: [{ operation_id: 'op-1' }], rowCount: 1 }
+        if (sql.includes('INSERT INTO auth_registration_operations')) return { rows: [{ operation_id: 'op-1', createdAt: '2026-12-20T00:00:00.000Z' }], rowCount: 1 }
         return { rows: [], rowCount: 1 }
       }),
       release: vi.fn(),
@@ -121,7 +121,7 @@ describe('W02 registration operation store', () => {
         .mockResolvedValueOnce({ rows: [{
           operationId: 'existing-op', fingerprint: 'hmac-sha256:k1:' + 'b'.repeat(64),
           state: 'IN_PROGRESS', generation: '1', leaseExpired: false, retentionExpired: false,
-          identityId: null, responseStatus: null, responseBody: null,
+          identityId: null, createdAt: '2026-12-20T00:00:00.000Z', responseStatus: null, responseBody: null,
         }], rowCount: 1 }) // authoritative re-read
         .mockResolvedValueOnce({ rows: [], rowCount: 1 }), // COMMIT
       release: vi.fn(),
@@ -144,7 +144,7 @@ describe('W02 registration operation store', () => {
         .mockResolvedValueOnce({ rows: [{
           operationId: 'expired-op', fingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
           state: 'COMPLETED', generation: '1', leaseExpired: true, retentionExpired: true,
-          identityId: 'user-1', responseStatus: 202, responseBody: { userId: 'user-1' },
+          identityId: 'user-1', createdAt: '2026-12-20T00:00:00.000Z', responseStatus: 202, responseBody: { userId: 'user-1' },
         }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [], rowCount: 1 }),
       release: vi.fn(),
@@ -166,7 +166,7 @@ describe('W02 registration operation store', () => {
         .mockResolvedValueOnce({ rows: [{
           operationId: 'failed-op', fingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
           state: 'FAILED', generation: '1', leaseExpired: true, retentionExpired: false,
-          identityId: null, responseStatus: null, responseBody: null,
+          identityId: null, createdAt: '2026-12-20T00:00:00.000Z', responseStatus: null, responseBody: null,
         }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [{ generation: '2', state: 'IN_PROGRESS', identityId: null }], rowCount: 1 })
         .mockResolvedValueOnce({ rows: [], rowCount: 1 }),

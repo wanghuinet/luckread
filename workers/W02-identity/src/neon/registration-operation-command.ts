@@ -28,7 +28,7 @@ export type RegistrationOperationCommandInput = {
    * It must be idempotent for (userId, policyVersion), and must reject a
    * policy version that is not currently approved for this registration.
    */
-  commitConsent: (input: { userId: string }) => Promise<void>
+  commitConsent: (input: { userId: string; operationId: string; createdAt: string }) => Promise<void>
 }
 
 /**
@@ -86,7 +86,7 @@ export async function executeRegistrationOperation(
 
     identityCreated = true
     await renewLease()
-    await input.commitConsent({ userId: identity.userId })
+    await input.commitConsent({ userId: identity.userId, operationId: reservation.operationId, createdAt: reservation.createdAt })
 
     await renewLease()
     const projection = await input.store.recordIdentityCreated({
