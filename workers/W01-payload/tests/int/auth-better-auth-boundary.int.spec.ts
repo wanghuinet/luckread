@@ -122,7 +122,14 @@ describe('W01 Better Auth boundary', () => {
     )
     expect(w02Index).toContain("url.pathname === '/api/auth/send-verification-email'")
     expect(w02Index).toContain('enforceEmailVerificationSendBudget(request, env, postgres.pool)')
-    expect(w02Index).toContain('pruneExpiredEmailVerificationSendBudgetsPostgres(postgres.pool)')
+    expect(w02Index).toContain("import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'")
+    expect(w02Index).toContain('await runEmailVerificationSendBudgetRetentionCleanup(postgres.pool)')
+    const retentionCleanup = readFileSync(
+      resolve(process.cwd(), '../W02-identity/src/auth/email-verification-send-budget-retention.ts'),
+      'utf8',
+    )
+    expect(retentionCleanup).toContain('pruneExpiredEmailVerificationSendBudgetsPostgres')
+    expect(retentionCleanup).toContain('EMAIL_VERIFICATION_SEND_BUDGET_RETENTION_PRUNE_FAILED')
     expect(w02Index).toContain("status: 202")
     expect(w02Index).toContain('verification email service unavailable')
 
