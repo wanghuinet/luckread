@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { registrationRollbackStore, registrationOperationStore, registrationConsentWriter, neonRuntime, authHandler } = vi.hoisted(() => {
   const identity = {
@@ -61,6 +61,8 @@ const env = {
   W02_DATABASE_DRIVER: 'neon',
   CLOUDFLARE_ENV: 'development',
   REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
+  TURNSTILE_SECRET_KEY: 't'.repeat(32),
+  AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
   HYPERDRIVE: {
     connectionString: 'postgresql://test:test@localhost:5432/luckread',
   },
@@ -80,6 +82,13 @@ const body = {
 }
 
 describe('W02 single registration prepare service boundary', () => {
+  beforeEach(() => vi.stubGlobal('fetch', vi.fn(async () => Response.json({
+    success: true,
+    hostname: 'luckread.com',
+    action: 'auth_register',
+    challenge_ts: new Date().toISOString(),
+  }))))
+  afterEach(() => vi.unstubAllGlobals())
   it('rejects callers outside W01 before invoking Better Auth or Neon storage', async () => {
     authHandler.mockClear()
     registrationRollbackStore.findIdentityByEmail.mockClear()
@@ -202,7 +211,7 @@ describe('W02 single registration prepare service boundary', () => {
       'https://luckread-w02.internal/internal/auth/registration/execute',
       {
         method: 'POST',
-        headers: { ...headers, 'Idempotency-Key': 'integration-key-1' },
+        headers: { ...headers, 'Idempotency-Key': 'integration-key-1', 'cf-connecting-ip': '203.0.113.10', 'x-captcha-response': 'turnstile-test-token' },
         body: JSON.stringify({
           identityType: 'email',
           identity: 'person@example.test',
