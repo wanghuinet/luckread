@@ -58,6 +58,7 @@ export const SUPPORTED_AUTHZ_SUBJECTS = [
   'OrganizationMember',
   'OrganizationInvitation',
   'OrganizationBilling',
+  'DeveloperApp',
   'Topic',
   'Campaign',
   'Analytics',
@@ -136,6 +137,8 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'merchant.market.read.own',
   'merchant.market.qualify.own',
   'org.billing.read.scope',
+  'developer_app.create',
+  'developer_app.update',
 ])
 
 const ADMIN_ONLY_ACTIONS = new Set([
