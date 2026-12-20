@@ -118,7 +118,7 @@ export async function enforceRegistrationAbuseGuard(
 
   const token = request.headers.get('x-captcha-response')?.trim() ?? ''
   const registrationKey = request.headers.get('idempotency-key')?.trim() ?? ''
-  if (!token || token.length > 2048 || !/^[\\x21-\\x7e]{1,255}$/.test(registrationKey)) throw new RegistrationAbuseGuardError('challenge')
+  if (!token || token.length > 2048 || !/^[\x21-\x7e]{1,255}$/.test(registrationKey)) throw new RegistrationAbuseGuardError('challenge')
 
   // Each dimension is independently keyed with a server-only HMAC. Raw IP and
   // email values never become Cloudflare rate-limit keys or log fields.
