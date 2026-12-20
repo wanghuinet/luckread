@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { spawnSync } from 'node:child_process'
 
 const root = process.cwd()
 const source = 'docs/00-LUCKREAD-ULTIMATE-FEATURE-BLUEPRINT-v2.0.md'
@@ -55,3 +56,11 @@ const document = {
 fs.mkdirSync(path.dirname(path.join(root, output)), { recursive: true })
 fs.writeFileSync(path.join(root, output), `${JSON.stringify(document, null, 2)}\n`)
 console.log(`Feature inventory generated: ${ordered.length} features`)
+
+// Batch 09 uses a source-local identifier namespace. Validate its semantic
+// crosswalk immediately after regenerating the global canonical inventory.
+const crosswalkCheck = spawnSync(process.execPath, ['scripts/verify-batch09-feature-id-crosswalk.mjs'], {
+  cwd: root,
+  stdio: 'inherit',
+})
+if (crosswalkCheck.status !== 0) process.exit(crosswalkCheck.status ?? 1)
