@@ -568,6 +568,18 @@ jobs:
           W02_RUNTIME_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_schema
         run: npm run neon:l8-bootstrap:runtime
 
+      - name: Rehearse AUTH-REG-S3 email verification resend budgets under PostgreSQL 18 concurrency
+        working-directory: workers/W02-identity
+        env:
+          PGPASSWORD: schema_generator_local_only
+          W02_EMAIL_BUDGET_REHEARSAL_DATABASE_URL: postgresql://schema_generator:schema_generator_local_only@127.0.0.1:5432/luckread_email_budget_test
+        run: |
+          set -euo pipefail
+          createdb --host 127.0.0.1 --port 5432 --username schema_generator luckread_email_budget_test
+          mkdir -p artifacts/neon
+          ./node_modules/.bin/tsx scripts/neon/email-verification-send-budget-postgres-runtime-rehearsal.ts \
+            | tee artifacts/neon/w02-email-verification-send-budget-postgres-runtime-rehearsal.json
+
       - name: Upload generated schema and postflight evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -593,6 +605,7 @@ jobs:
             workers/W02-identity/src/neon-postgres-migrations/0011_l8_genesis_bootstrap_audit.sql
             workers/W02-identity/src/neon-postgres-migrations/0015_auth_registration_global_budgets.sql
             workers/W02-identity/artifacts/neon/w02-l8-genesis-bootstrap-postgres-runtime-rehearsal.json
+            workers/W02-identity/artifacts/neon/w02-email-verification-send-budget-postgres-runtime-rehearsal.json
             workers/W02-identity/artifacts/neon/w02-auth007-mfa-operation-receipts-postgres-schema-postflight.json
             workers/W02-identity/artifacts/neon/w02-auth007-mfa-operation-receipts-postgres-runtime-rehearsal.json
             workers/W02-identity/artifacts/neon/w02-auth007-mfa-receipt-reconciliation-postgres-runtime-rehearsal.json
