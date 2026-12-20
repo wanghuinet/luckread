@@ -30,6 +30,10 @@ const expectedColumns = {
     'email_key', 'policy_version', 'last_sent_at', 'hour_window_started_at', 'hour_send_count',
     'day_window_started_at', 'day_send_count', 'created_at', 'updated_at',
   ],
+  auth_registration_global_budgets: [
+    'budget_name', 'policy_version', 'window_seconds', 'window_started_at',
+    'request_count', 'max_requests', 'updated_at',
+  ],
 }
 const expectedIndexes = [
   'auth_registration_operations_pkey',
@@ -42,6 +46,7 @@ const expectedIndexes = [
   'auth_registration_risk_decisions_expiry_idx',
   'auth_email_verification_send_budgets_pkey',
   'auth_email_verification_send_budgets_updated_idx',
+  'auth_registration_global_budgets_pkey',
 ]
 
 let report
@@ -93,19 +98,20 @@ try {
     'operation identity must reference Better Auth user')
 
   const checks = await pool.query(
-    "SELECT conrelid::regclass::text AS table_name, count(*)::int AS count FROM pg_constraint WHERE contype = 'c' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass, 'public.auth_registration_risk_decisions'::regclass, 'public.auth_email_verification_send_budgets'::regclass) GROUP BY conrelid",
+    "SELECT conrelid::regclass::text AS table_name, count(*)::int AS count FROM pg_constraint WHERE contype = 'c' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass, 'public.auth_registration_risk_decisions'::regclass, 'public.auth_email_verification_send_budgets'::regclass, 'public.auth_registration_global_budgets'::regclass) GROUP BY conrelid",
   )
   const checkCounts = new Map(checks.rows.map((row) => [row.table_name, Number(row.count)]))
   assert(checkCounts.get('auth_registration_operations') === 4, 'operation state/lease/completion checks missing')
   assert(checkCounts.get('auth_registration_projection_outbox') === 5, 'outbox event/status/attempt/lease/delivery checks missing')
   assert(checkCounts.get('auth_registration_risk_decisions') === 5, 'risk decision outcome/reason/expiry checks missing')
   assert(checkCounts.get('auth_email_verification_send_budgets') === 4, 'email verification budget key/hour/day checks missing')
+  assert(checkCounts.get('auth_registration_global_budgets') === 3, 'global registration budget name/window/counter checks missing')
 
   report = {
     status: 'W02_REGISTRATION_OPERATION_SCHEMA_VERIFY_PASS',
     postgresMajor,
     databaseTargetVerified: true,
-    migrations: ['0012_auth_registration_authority.sql', '0013_auth_registration_risk_decisions.sql', '0014_auth_email_verification_send_budget.sql'],
+    migrations: ['0012_auth_registration_authority.sql', '0013_auth_registration_risk_decisions.sql', '0014_auth_email_verification_send_budget.sql', '0015_auth_registration_global_budgets.sql'],
     checkedTables: Object.keys(expectedColumns),
     checks: {
       exactOperationColumns: true,
@@ -117,6 +123,7 @@ try {
       stateAndLeaseCheckConstraints: true,
       riskDecisionAppendOnlyJournal: true,
       emailVerificationSendBudget: true,
+      globalRegistrationBudget: true,
     },
     readOnly: true,
     productionRowsRead: false,
