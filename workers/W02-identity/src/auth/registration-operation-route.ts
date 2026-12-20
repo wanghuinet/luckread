@@ -9,6 +9,7 @@ import {
 } from '../neon/registration-operation-postgres.js'
 import { RegistrationConsentStoreError } from '../neon/registration-consent-postgres.js'
 import { executeRegistrationOperation } from '../neon/registration-operation-command.js'
+import { consumeGlobalRegistrationBudget } from '../neon/registration-global-budget-postgres.js'
 
 type RegistrationOperationStore = Parameters<typeof executeRegistrationOperation>[0]['store']
 type RegistrationRollbackStore = Parameters<typeof prepareRegistrationIdentity>[0]['store']
@@ -23,6 +24,7 @@ type RegistrationConsentWriter = {
 }
 
 export type RegistrationOperationRouteRuntime = {
+  pool: Parameters<typeof consumeGlobalRegistrationBudget>[0]
   registrationOperationStore: RegistrationOperationStore
   registrationRollbackStore: RegistrationRollbackStore
   registrationConsentWriter: RegistrationConsentWriter
@@ -263,8 +265,12 @@ export async function handleRegistrationOperationRequest(
   // outcomes are persisted later under the acquired operation's fencing lease.
   try {
     await enforceRegistrationAbuseBudget(request, env, body.identity)
-  } catch (error) {
-    return mapError(error)
+    const globalBudgetAllowed = await consumeGlobalRegistrationBudget(runtime.pool, env)
+    if (!globalBudgetAllowed) {
+      return json({ error: { code: 'RATE_LIMITED', message: 'registration temporarily limited' } }, 429, { 'retry-after': '60' })
+    }
+  } catch {
+    return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'registration protection temporarily unavailable' } }, 503)
   }
 
   let fingerprint: string
