@@ -57,6 +57,22 @@ describe('MiniAppRuntime', () => {
     await expect(new MiniAppRuntime(bridge).filesystem.chooseFile({ multiple: true })).rejects.toMatchObject({ code: 'CAPABILITY_DENIED' })
     expect(invoke).not.toHaveBeenCalled()
   })
+  it('exposes upload, download and socket operations through the grant-checked network bridge', async () => {
+    const { bridge, invoke } = createBridge()
+    const runtime = new MiniAppRuntime(bridge)
+    const file = { id: 'opaque-file-ref' }
+    await runtime.network.uploadFile({ url: 'https://uploads.example.test', file })
+    await runtime.network.downloadFile({ url: 'https://downloads.example.test' })
+    await runtime.network.connectSocket({ url: 'wss://socket.example.test', protocols: ['v1'] })
+    expect(invoke).toHaveBeenNthCalledWith(1, 'network.uploadFile', { options: { url: 'https://uploads.example.test', file } })
+    expect(invoke).toHaveBeenNthCalledWith(2, 'network.downloadFile', { options: { url: 'https://downloads.example.test' } })
+    expect(invoke).toHaveBeenNthCalledWith(3, 'network.connectSocket', { options: { url: 'wss://socket.example.test', protocols: ['v1'] } })
+  })
+  it('exposes app-scoped storage quota information without a separate grant', async () => {
+    const { bridge, invoke } = createBridge({ isGranted: () => false })
+    await new MiniAppRuntime(bridge).storage.getInfo()
+    expect(invoke).toHaveBeenCalledWith('storage.getInfo', undefined)
+  })
   it('routes commerce calls through the existing commerce authority bridge', async () => {
     const { bridge, invoke } = createBridge()
     await new MiniAppRuntime(bridge).commerce.createOrder({ productId: 'opaque-product-id', quantity: 1 })
