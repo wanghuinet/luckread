@@ -36,8 +36,6 @@ describe('registration Turnstile UI boundary', () => {
     expect(form).toContain('setCaptchaResetVersion((version) => version + 1)')
     expect(form).toContain('finally {')
   })
-})
-
   it('keeps registration recovery messages non-enumerating and honors server backoff', () => {
     const form = read('src/app/(frontend)/register/RegisterForm.tsx')
     expect(form).toContain("code === 'CHALLENGE_REQUIRED'")
@@ -48,3 +46,4 @@ describe('registration Turnstile UI boundary', () => {
     expect(form).not.toContain('EMAIL_ALREADY_REGISTERED')
     expect(form).not.toContain('该邮箱可能已注册')
   })
+})
