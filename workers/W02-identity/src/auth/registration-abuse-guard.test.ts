@@ -186,4 +186,56 @@ describe('W02 registration abuse guard', () => {
     expect(serialized).not.toContain('private.person@example.test')
     expect(serialized).not.toContain('203.0.113.42')
   })
+  it('canonicalizes equivalent IPv4 and IPv6 spellings before deriving IP and network budgets', async () => {
+    const ipKeys = new Map<string, string>()
+    const networkKeys = new Map<string, string>()
+    const limiter = {
+      limit: vi.fn(async ({ key }: { key: string }) => {
+        if (key.includes(':ip:')) {
+          const prior = ipKeys.get(key)
+          ipKeys.set(key, prior ?? key)
+        }
+        if (key.includes(':network:')) {
+          const prior = networkKeys.get(key)
+          networkKeys.set(key, prior ?? key)
+        }
+        return { success: true }
+      }),
+    }
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+      return Response.json({ ...validResponse().body, success: true, hostname: 'luckread.com', action: 'auth_register', challenge_ts: now.toISOString(), remoteip: body.remoteip })
+    })
+    const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter }
+
+    await enforceRegistrationAbuseGuard(makeRequest({ 'cf-connecting-ip': '203.000.113.042' }), env as never, 'one@example.test', { fetcher, now: () => now })
+    const firstIpv4IpKey = limiter.limit.mock.calls.find(([input]) => input.key.includes(':ip:'))?.[0].key
+    const firstIpv4NetworkKey = limiter.limit.mock.calls.find(([input]) => input.key.includes(':network:'))?.[0].key
+    await enforceRegistrationAbuseGuard(makeRequest({ 'cf-connecting-ip': '203.0.113.42' }), env as never, 'two@example.test', { fetcher, now: () => now })
+    const secondIpv4IpKey = limiter.limit.mock.calls.slice(3).find(([input]) => input.key.includes(':ip:'))?.[0].key
+    const secondIpv4NetworkKey = limiter.limit.mock.calls.slice(3).find(([input]) => input.key.includes(':network:'))?.[0].key
+    expect(secondIpv4IpKey).toBe(firstIpv4IpKey)
+    expect(secondIpv4NetworkKey).toBe(firstIpv4NetworkKey)
+
+    await enforceRegistrationAbuseGuard(makeRequest({ 'cf-connecting-ip': '2001:0db8:0000:0000:0000:0000:0000:0042' }), env as never, 'three@example.test', { fetcher, now: () => now })
+    const firstIpv6IpKey = limiter.limit.mock.calls.slice(6).find(([input]) => input.key.includes(':ip:'))?.[0].key
+    const firstIpv6NetworkKey = limiter.limit.mock.calls.slice(6).find(([input]) => input.key.includes(':network:'))?.[0].key
+    await enforceRegistrationAbuseGuard(makeRequest({ 'cf-connecting-ip': '2001:db8::42' }), env as never, 'four@example.test', { fetcher, now: () => now })
+    const secondIpv6IpKey = limiter.limit.mock.calls.slice(9).find(([input]) => input.key.includes(':ip:'))?.[0].key
+    const secondIpv6NetworkKey = limiter.limit.mock.calls.slice(9).find(([input]) => input.key.includes(':network:'))?.[0].key
+    expect(secondIpv6IpKey).toBe(firstIpv6IpKey)
+    expect(secondIpv6NetworkKey).toBe(firstIpv6NetworkKey)
+  })
+
+  it('rejects malformed IPv4-mapped IPv6 client addresses before Siteverify', async () => {
+    const fetcher = vi.fn(async () => validResponse())
+    await expect(enforceRegistrationAbuseGuard(
+      makeRequest({ 'cf-connecting-ip': '::ffff:999.1.1.1' }),
+      baseEnv as never,
+      'person@example.test',
+      { fetcher, now: () => now },
+    )).rejects.toMatchObject({ reason: 'unavailable' })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
 })
