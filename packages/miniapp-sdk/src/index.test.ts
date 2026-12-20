@@ -73,6 +73,38 @@ describe('MiniAppRuntime', () => {
     await new MiniAppRuntime(bridge).storage.getInfo()
     expect(invoke).toHaveBeenCalledWith('storage.getInfo', undefined)
   })
+  it('accepts bounded developer analytics events and sends only normalized properties to the host', async () => {
+    const { bridge, invoke } = createBridge()
+    await new MiniAppRuntime(bridge).analytics.track('checkout_started', {
+      product_type: 'ebook',
+      item_count: 2,
+      has_discount: false,
+    })
+    expect(invoke).toHaveBeenCalledWith('analytics.track', {
+      eventName: 'checkout_started',
+      properties: { product_type: 'ebook', item_count: 2, has_discount: false },
+    })
+  })
+  it('rejects malformed analytics event names before invoking the host', async () => {
+    const { bridge, invoke } = createBridge()
+    await expect(new MiniAppRuntime(bridge).analytics.track('Checkout Started')).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    expect(invoke).not.toHaveBeenCalled()
+  })
+  it('rejects personal-data property keys and nested analytics payloads', async () => {
+    const { bridge, invoke } = createBridge()
+    const runtime = new MiniAppRuntime(bridge)
+    await expect(runtime.analytics.track('signup_completed', { email: 'private@example.test' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    await expect(runtime.analytics.track('signup_completed', { profile: { plan: 'free' } as never })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    expect(invoke).not.toHaveBeenCalled()
+  })
+  it('bounds analytics property count, string size and serialized bytes', async () => {
+    const { bridge, invoke } = createBridge()
+    const runtime = new MiniAppRuntime(bridge)
+    await expect(runtime.analytics.track('event_one', Object.fromEntries(Array.from({ length: 25 }, (_, i) => [`field_${i}`, true])))).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    await expect(runtime.analytics.track('event_two', { label: 'x'.repeat(257) })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    await expect(runtime.analytics.track('event_three', { label: 'x'.repeat(4090) })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    expect(invoke).not.toHaveBeenCalled()
+  })
   it('routes commerce calls through the existing commerce authority bridge', async () => {
     const { bridge, invoke } = createBridge()
     await new MiniAppRuntime(bridge).commerce.createOrder({ productId: 'opaque-product-id', quantity: 1 })
