@@ -1040,6 +1040,7 @@ try {
     D1_01: workerD1Sentinel,
     AUTH_SESSION_READ_LIMITER: allowAuthRateLimit,
     AUTH_SESSION_WRITE_LIMITER: allowAuthRateLimit,
+    REGISTRATION_FINGERPRINT_KEY_K1: 'w02-local-postgres-rehearsal-key-k1-' + 'r'.repeat(32),
     AUTH013_QUEUE: noopQueue,
     AUTH013_PROJECTION_QUEUE: noopQueue,
     RESEND_API_KEY: 're_w02_local_pg18_only',
