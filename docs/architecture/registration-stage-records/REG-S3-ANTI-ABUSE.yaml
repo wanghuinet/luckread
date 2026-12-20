@@ -379,3 +379,36 @@ continuation_2026_12_20_native_turnstile_merge:
   next_stage: "REG-S3-ANTI-ABUSE"
   verified_by: "UNRESOLVED"
   verified_at: "UNRESOLVED"
+
+continuation_2026_12_20_email_budget_pg18_rehearsal:
+  pr: "https://github.com/wanghuinet/luckread/pull/2663"
+  status: FIXED
+  tested_head_sha: "c9a01a7fcaf9c16f8869ee7167a8bbad810fd166"
+  merge_commit_sha: "5e311e5074581a1bb7bb102ab72fc3aa0d4bcab1"
+  ci:
+    result: PASS
+    evidence: "Exact tested PR head c9a01a7fcaf9c16f8869ee7167a8bbad810fd166: 13 check runs; 12 success, 1 conditionally skipped D1-01 remote schema apply, zero failures and zero pending. W02 package-validation job 156247074711 passed; 12 W02 test files / 99 tests passed; PostgreSQL 18.6 runtime rehearsal emitted w02.email_verification_budget.runtime_rehearsal_passed with 12 concurrent attempts, exactly 1 accepted, cooldown/hour/day caps denied, rawEmailPersisted=false, retentionRowsPruned=1; Wrangler Worker dry-run bundle succeeded. PR merged as 5e311e5074581a1bb7bb102ab72fc3aa0d4bcab1."
+  changes:
+    - path: "workers/W02-identity/scripts/neon/email-verification-send-budget-postgres-runtime-rehearsal.ts"
+      purpose: "Add isolated disposable PostgreSQL 18 rehearsal for the existing atomic resend-budget implementation; require an explicit test/rehearsal/ci database name and drop the unique schema after execution."
+    - path: ".github/workflows/w02-better-auth-validation.yml"
+      purpose: "Run the rehearsal against an ephemeral postgres:18.6 service in CI; no remote Neon or production connection."
+  acceptance:
+    - requirement: "Concurrent first resend-budget writes serialize to exactly one accepted send."
+      result: PASS
+      evidence: "PostgreSQL 18.6 rehearsal: concurrentAttempts=12, concurrentAccepted=1."
+    - requirement: "Cooldown, hourly/day limits, HMAC-only email pseudonym persistence, policy version and retention behavior work against PostgreSQL."
+      result: PASS
+      evidence: "Runtime rehearsal output confirmed cooldownDenied=true, hourlyCapDenied=true, dailyCapDenied=true, rawEmailPersisted=false, retentionRowsPruned=1."
+    - requirement: "Exact-head W02 tests and Worker bundle validation pass."
+      result: PASS
+      evidence: "W02 package-validation job 156247074711: 99 tests passed; Wrangler 4.116.0 dry-run bundle succeeded."
+  remaining_blockers:
+    - "Approved environment-specific global registration budget policy caps are not yet supplied/provisioned; code continues to fail closed when required caps are absent."
+    - "Staging/production Turnstile site and secret keys are not approved/provisioned; real native and web challenge completion/expiry/replay E2E remains NOT_VERIFIED."
+    - "False-positive support ownership, escalation queue/contact, response targets and an exercised recovery runbook remain unassigned/unverified."
+    - "Independent operational/security review of challenge escalation and false-positive recovery remains outstanding."
+  stage_disposition: "REG-S3 remains BLOCKED. This PR verifies the email resend budget only; it does not satisfy the remaining operational, global-budget, Turnstile runtime or independent-review gates."
+  next_stage: "REG-S3-ANTI-ABUSE"
+  verified_by: "UNRESOLVED"
+  verified_at: "UNRESOLVED"
