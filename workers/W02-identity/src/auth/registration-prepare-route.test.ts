@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 
-const { registrationRollbackStore, neonRuntime, authHandler } = vi.hoisted(() => {
+const { registrationRollbackStore, registrationOperationStore, registrationConsentWriter, neonRuntime, authHandler } = vi.hoisted(() => {
   const identity = {
     id: 'identity-user-123',
     email: 'person@example.test',
