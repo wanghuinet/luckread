@@ -473,3 +473,10 @@ Gate disposition: W02 now has a dedicated consent persistence implementation ava
 - The existing source audit records that production presence of the W01 key was not proven and the W01 route fails closed when the key is missing/invalid. This remains a deployment blocker, not permission to provision or mutate secrets.
 
 Gate 15.2 remains PARTIAL / NOT RUNTIME-WIRED. The W02 consent persistence slice is complete at source level, but the command route still lacks an authoritative W02 fingerprint-key path, PRIV-004 policy resolver, anti-abuse admission, and authenticated W01 projection delivery.
+### 18.2 W02 fingerprint algorithm parity slice
+
+- Added `workers/W02-identity/src/auth/registration-fingerprint.ts`, preserving the existing AUTH-001 canonical JSON + HMAC-SHA-256 wire format (`hmac-sha256:k1:`), legacy SHA-256 comparison compatibility, and constant-time string comparison.
+- Added `workers/W02-identity/src/auth/registration-fingerprint.test.ts` for canonical key ordering, HMAC format, key separation, legacy comparison, weak-key rejection and malformed fingerprint rejection.
+- Added optional `REGISTRATION_FINGERPRINT_KEY_K1` to the W02 identity-provider environment contract. This is a type-level declaration only; no secret was read, copied, provisioned or configured.
+- Commits: algorithm `c177cde3be071ce0844b405fba0c529233fde5f2`; tests `e4e125d43e63632eb378b5cad693d59c5c0995f1`; W02 environment contract `2b4f7718799213a68ac8a8cf47b3b41739dff2ce`.
+- The algorithm has not yet been runtime-wired to the W02 command route, and exact-SHA test execution is pending CI. The key's production provisioning and any W01-to-W02 key custody transition remain separately controlled operator actions.
