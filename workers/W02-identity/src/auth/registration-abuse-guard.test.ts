@@ -87,6 +87,58 @@ describe('W02 registration abuse guard', () => {
       .rejects.toMatchObject({ reason: 'unavailable' })
   })
 
+  it('blocks IP rotation when the normalized email budget is exhausted', async () => {
+    const seenEmailKeys = new Set<string>()
+    const limiter = {
+      limit: vi.fn(async ({ key }: { key: string }) => {
+        if (key.includes(':email:')) {
+          const seen = seenEmailKeys.has(key)
+          seenEmailKeys.add(key)
+          return { success: !seen }
+        }
+        return { success: true }
+      }),
+    }
+    const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter }
+    const fetcher = vi.fn(async () => validResponse())
+    await enforceRegistrationAbuseGuard(makeRequest(), env as never, 'person@example.test', {
+      fetcher, now: () => now,
+    })
+    await expect(enforceRegistrationAbuseGuard(
+      makeRequest({ 'cf-connecting-ip': '198.51.100.42' }),
+      env as never,
+      'person@example.test',
+      { fetcher, now: () => now },
+    )).rejects.toMatchObject({ reason: 'limited' })
+    expect(fetcher).toHaveBeenCalledOnce()
+  })
+
+  it('blocks IP rotation within the same network-prefix budget', async () => {
+    const seenNetworkKeys = new Set<string>()
+    const limiter = {
+      limit: vi.fn(async ({ key }: { key: string }) => {
+        if (key.includes(':network:')) {
+          const seen = seenNetworkKeys.has(key)
+          seenNetworkKeys.add(key)
+          return { success: !seen }
+        }
+        return { success: true }
+      }),
+    }
+    const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter }
+    const fetcher = vi.fn(async () => validResponse())
+    await enforceRegistrationAbuseGuard(makeRequest(), env as never, 'first@example.test', {
+      fetcher, now: () => now,
+    })
+    await expect(enforceRegistrationAbuseGuard(
+      makeRequest({ 'cf-connecting-ip': '203.0.113.99' }),
+      env as never,
+      'second@example.test',
+      { fetcher, now: () => now },
+    )).rejects.toMatchObject({ reason: 'limited' })
+    expect(fetcher).toHaveBeenCalledOnce()
+  })
+
   it('uses stable Siteverify idempotency for the same token and a new key for a refreshed token', async () => {
     const bodies: Record<string, unknown>[] = []
     const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
