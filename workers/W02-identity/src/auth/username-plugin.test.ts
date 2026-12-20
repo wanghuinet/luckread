@@ -19,7 +19,7 @@ describe('official Better Auth username plugin configuration', () => {
     expect(LUCKREAD_USERNAME_PLUGIN_OPTIONS.usernameNormalization('Person123')).toBe('person123')
   })
 
-  it('leaves the unique database constraint to existing W02 migration 0008', () => {
+  it('reuses the existing user.additionalFields.username schema without changing applied DDL', () => {
     const plugin = createLuckReadUsernamePlugin((options) => ({
       id: 'username',
       options,
@@ -31,11 +31,7 @@ describe('official Better Auth username plugin configuration', () => {
         },
       },
     }))
-    expect(plugin.schema.user.fields.username).toMatchObject({
-      type: 'string',
-      unique: false,
-    })
-    expect(plugin.schema.user.fields).not.toHaveProperty('displayUsername')
+    expect(plugin.schema).toBeUndefined()
   })
 
   it('disables username enumeration and username login until login anti-abuse is admitted', () => {
