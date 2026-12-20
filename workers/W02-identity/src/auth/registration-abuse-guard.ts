@@ -72,7 +72,7 @@ function canonicalClientIp(ip: string): { family: 4 | 6; value: string; groups?:
     throw new Error('CLIENT_IP_INVALID')
   }
 
-  const address = ip.toLowerCase().split('%', 1)[0]
+  const address = ip.toLowerCase()
   if (!address.includes(':') || !/^[0-9a-f:.]+$/.test(address)) throw new Error('CLIENT_IP_INVALID')
   let normalized = address
   const ipv4Tail = /(?:^|:)(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(normalized)
