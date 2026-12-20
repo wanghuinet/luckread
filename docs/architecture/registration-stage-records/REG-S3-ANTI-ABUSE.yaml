@@ -209,3 +209,45 @@ continuation_2026_12_20:
     - "Device/browser risk signal decision, accessible false-positive recovery/support and challenge escalation remain open."
     - "Exact-head CI and subsequent runtime verification are pending."
   next_stage: "REG-S3-ANTI-ABUSE"
+
+continuation_2026_12_20_turnstile_ui_merged:
+  pr: "https://github.com/wanghuinet/luckread/pull/2653"
+  status: FIXED
+  merge_commit: "40bf4738cf37abc491032f7dd524013246a354b8"
+  tested_head: "211d12d9ce5c4bdfae028be3a0d8dfab5c5da58b"
+  ci:
+    result: PASS
+    evidence: "All 11 workflows succeeded on exact PR head 211d12d9ce5c4bdfae028be3a0d8dfab5c5da58b."
+  acceptance:
+    - requirement: "Registration form requires a fresh Turnstile token, forwards it through x-captcha-response and resets one-use tokens after each attempt."
+      result: FIXED
+      evidence: "PR #2653 merged; Turnstile UI boundary tests and W01 foundation/E2E/security workflows passed on exact head."
+    - requirement: "Missing public site key and widget failure fail closed."
+      result: FIXED
+      evidence: "Fail-closed UI branch and source boundary tests; runtime environment still requires an approved site key."
+  limitations:
+    - "No approved public Turnstile site key or W02 production secret was provisioned."
+    - "This code merge does not verify production/staging challenge operation or open public registration."
+  correction:
+    - "This entry supersedes the earlier continuation_2026_12_20 implementation_head_sha and queued-CI statements above; those reflected an earlier pre-final-fix commit."
+
+continuation_2026_12_20_safe_recovery_ux:
+  pr: "https://github.com/wanghuinet/luckread/pull/2655"
+  implementation_head_sha: "052b2bf2a37d8c540b2970c5372a1b06b433ad88"
+  status: IN_PROGRESS
+  changes:
+    - path: "workers/W01-payload/src/app/(frontend)/register/RegisterForm.tsx"
+      purpose: "Map challenge rejection, rate limits, service unavailability and in-progress operations to safe recovery guidance; honor bounded Retry-After; remove the distinct email-already-registered response message."
+    - path: "workers/W01-payload/tests/int/auth-registration-turnstile-ui.int.spec.ts"
+      purpose: "Test non-enumerating email error handling, challenge recovery, retry backoff and in-progress operation messaging."
+  acceptance:
+    - requirement: "Email registration conflicts do not produce a distinct client-side existence disclosure."
+      result: NOT_VERIFIED
+      evidence: "Source-boundary assertion added on PR #2655; exact-head CI pending."
+    - requirement: "Challenge, rate-limit, unavailable and in-progress responses provide accessible recovery guidance and respect server backoff."
+      result: NOT_VERIFIED
+      evidence: "Implementation and source-boundary tests added on PR #2655; exact-head CI pending."
+  blockers:
+    - "Approved public Turnstile site key and W02 production secret remain unprovisioned."
+    - "Approved production global registration budget values remain unprovisioned."
+    - "Operational false-positive recovery ownership, escalation and incident runbook evidence remain outstanding."

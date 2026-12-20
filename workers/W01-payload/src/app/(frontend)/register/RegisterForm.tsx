@@ -162,17 +162,28 @@ export default function RegisterForm({ policyVersion }: RegisterFormProps) {
       if (!response.ok) {
         const apiError = payload && 'error' in payload ? payload.error : undefined
         const code = typeof apiError?.code === 'string' ? apiError.code.toUpperCase() : ''
-        if (code === 'EMAIL_ALREADY_REGISTERED') {
-          throw new Error('该邮箱可能已注册，请尝试登录或使用“忘记密码”找回账号。')
+        if (code === 'CHALLENGE_REQUIRED') {
+          throw new Error('安全验证未通过或已过期。请重新完成验证后再试。')
+        }
+        if (code === 'RATE_LIMITED' || response.status === 429) {
+          const retryAfter = Number.parseInt(response.headers.get('retry-after') ?? '', 10)
+          const wait = Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.min(retryAfter, 3600)
+            : 60
+          throw new Error('注册请求过于频繁，请在约 ' + wait + ' 秒后重试，并重新完成安全验证。')
+        }
+        if (code === 'SERVICE_UNAVAILABLE' || response.status >= 500) {
+          const retryAfter = Number.parseInt(response.headers.get('retry-after') ?? '', 10)
+          const wait = Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.min(retryAfter, 3600)
+            : 90
+          throw new Error('注册安全服务暂时不可用。请等待约 ' + wait + ' 秒后重新尝试；请勿连续重复提交。')
+        }
+        if (code === 'REGISTRATION_IN_PROGRESS') {
+          throw new Error('注册请求仍在处理中。请稍后再确认结果，不要连续重复提交。')
         }
         if (code === 'USERNAME_TAKEN' || code === 'USERNAME_ALREADY_EXISTS') {
           throw new Error('该用户名已被使用，请换一个用户名。')
-        }
-        if (response.status === 429) {
-          throw new Error('注册请求过于频繁，请稍等片刻后重试。')
-        }
-        if (response.status >= 500) {
-          throw new Error('注册服务暂时不可用，账号可能尚未创建成功，请稍后重试。')
         }
         const apiMessage = getApiErrorMessage(payload, '')
         throw new Error(/[\u3400-\u9fff]/.test(apiMessage)
