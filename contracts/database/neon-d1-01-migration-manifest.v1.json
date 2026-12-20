@@ -886,6 +886,29 @@
         "packageDirectory": "workers/W02-identity",
         "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
       }
+    },
+    {
+      "order": 840,
+      "ownerWorker": "W02",
+      "migrationId": "D1-01-W02-0016_DEVELOPER_APP_REGISTRY",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+      ],
+      "sourcePaths": [
+        "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql",
+        "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
+        "workers/W02-identity/src/neon/developer-app-registry-postgres.test.ts"
+      ],
+      "dependsOn": [
+        "D1-01-W02-0015_AUTH_REGISTRATION_GLOBAL_BUDGETS"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W02-identity",
+        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
+      }
     }
   ],
   "ownerBoundaries": {
