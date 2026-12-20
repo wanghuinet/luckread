@@ -132,18 +132,26 @@ describe('W02 registration operation command route', () => {
 
   it('canonicalizes mixed-case usernames before Better Auth and the identity projection', async () => {
     const f = fixture()
+    const signUpRequests: Request[] = []
+    const authHandler = (signUpRequest: Request) => {
+      signUpRequests.push(signUpRequest)
+      return f.authHandler()
+    }
     const response = await handleRegistrationOperationRequest(
       request({ payload: { ...body, username: 'Person123' } }),
       env,
       f.runtime,
-      f.authHandler,
+      authHandler,
     )
     expect(response.status).toBe(201)
-    const signUpRequest = f.authHandler.mock.calls[0][0] as Request
+    expect(signUpRequests).toHaveLength(1)
+    const signUpRequest = signUpRequests[0]
+    if (!signUpRequest) throw new Error('Better Auth signup request was not captured')
     await expect(signUpRequest.json()).resolves.toEqual(expect.objectContaining({
       username: 'person123',
       name: 'person123',
     }))
+    expect(f.authHandler).toHaveBeenCalledOnce()
     expect(f.registrationOperationStore.recordIdentityCreated).toHaveBeenCalledWith(
       expect.objectContaining({
         projectionPayload: expect.objectContaining({ username: 'person123' }),
