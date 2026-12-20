@@ -1,6 +1,6 @@
 # LuckRead 小程序开放平台总规划与实施契约 v1.5
 
-> **合同状态：REVISED / REVIEW REQUIRED；生态闭环目标合同，不是已交付功能清单，也不是生产发布/广告/资金授权。**
+> **合同状态：CONTRACT_GREEN（合同基线完整、准入检查通过）；IMPLEMENTATION_NOT_VERIFIED（功能实现仍须独立代码与测试证明）。本合同不是生产发布/广告/资金授权。**
 >
 > 修订对象：`docs/70-OPEN-PLATFORM-DEVELOPER-APPS-MINIAPPS-GAMES-CONTRACT-v1.2.md`
 > 基线：`main@db66cfa2f180ca335044a5526c9790fa220c2d7b`（2026-12-20；升级自 PR #2651 的 v1.3）
