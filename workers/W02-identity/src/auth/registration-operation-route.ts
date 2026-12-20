@@ -71,6 +71,7 @@ class RegistrationBodyTooLargeError extends Error {
   }
 }
 
+/** Read JSON with a hard streaming cap; Content-Length is only an early hint. */
 async function readBoundedJson(request: Request): Promise<unknown> {
   const declaredLength = request.headers.get('content-length')
   if (declaredLength !== null) {
