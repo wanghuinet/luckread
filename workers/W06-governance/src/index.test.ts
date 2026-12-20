@@ -472,6 +472,104 @@ describe('W06 runtime', () => {
     return { db, ...registerAuditEventStoreTestDouble(db, writeSuccess) }
   }
 
+  const developerAppId = '11111111-1111-4111-8111-111111111111'
+  const developerAppCreateAuditInput = {
+    eventId: 'evt_developer_app_created_' + developerAppId,
+    operation: 'CREATED',
+    appId: developerAppId,
+    organizationId: 'workspace-1',
+    appType: 'MINI_APP',
+    slug: 'sample-app',
+    displayName: 'Sample App',
+    status: 'DRAFT',
+    version: 1,
+    occurredAt: '2026-12-20T12:00:00.000Z',
+  }
+  const developerAppAuditRequest = (body: unknown, withTransport = true, requestId = 'req_developer_app_audit_1', layer = 'L4') => new Request(
+    'https://w06.internal/internal/audit-events/developer-app-operation',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(withTransport ? {
+          'X-LuckRead-Caller': 'W01',
+          'X-LuckRead-Transport-Version': '1.0',
+          'X-LuckRead-Principal-User-Id': 'developer_user_001',
+          'X-LuckRead-Principal-Layer': layer,
+          'X-LuckRead-Correlation-Id': 'developer-app-audit-correlation',
+          'X-LuckRead-Request-Id': requestId,
+          ...(body && typeof body === 'object' && 'idempotencyKey' in body
+            ? { 'Idempotency-Key': String((body as {idempotencyKey?:unknown}).idempotencyKey ?? '') } : {}),
+        } : {}),
+      },
+      body: JSON.stringify(body),
+    },
+  )
+  const developerAppUpdateIntentInput = {
+    eventId: 'evt_developer_app_update_' + developerAppId + '_v1_update_key_00000001',
+    operation: 'UPDATE_REQUESTED',
+    appId: developerAppId,
+    organizationId: 'workspace-1',
+    appType: 'MINI_APP',
+    slug: 'renamed-app',
+    displayName: 'Renamed App',
+    status: 'DRAFT',
+    version: 1,
+    expectedVersion: 1,
+    idempotencyKey: 'update_key_00000001',
+  }
+
+  it('requires the private W01 transport and L4 for DeveloperApp audit writes', async () => {
+    const { db, append } = createPlanAuditDb()
+    const runtime = await import('./index')
+    const noTransport = await runtime.default.fetch(developerAppAuditRequest(developerAppCreateAuditInput,false),auditStoreTestEnv(db))
+    const lowLayer = await runtime.default.fetch(developerAppAuditRequest(developerAppCreateAuditInput,true,'req_devapp_l3','L3'),auditStoreTestEnv(db))
+    expect(noTransport.status).toBe(403)
+    expect(lowLayer.status).toBe(403)
+    expect(append).not.toHaveBeenCalled()
+  })
+
+  it('persists immutable DeveloperApp creation audit using the W01 principal', async () => {
+    const { db, append, rows } = createPlanAuditDb()
+    const runtime = await import('./index')
+    const response = await runtime.default.fetch(developerAppAuditRequest(developerAppCreateAuditInput),auditStoreTestEnv(db))
+    expect(response.status).toBe(201)
+    expect(await response.json()).toMatchObject({eventId:developerAppCreateAuditInput.eventId,action:'developer_app.created',targetType:'DeveloperApp',targetId:developerAppId,replayed:false})
+    expect(append).toHaveBeenCalledTimes(1)
+    expect(rows.get(developerAppCreateAuditInput.eventId)).toMatchObject({
+      actor:{actorId:'developer_user_001',actorType:'user',layer:'L4'},
+      action:'developer_app.created',targetType:'DeveloperApp',targetId:developerAppId,
+      before:{},after:{organizationId:'workspace-1',appType:'MINI_APP',slug:'sample-app',displayName:'Sample App',status:'DRAFT',version:1},
+    })
+  })
+
+  it('records DeveloperApp update intent idempotently before the W02 mutation', async () => {
+    const { db, append, rows } = createPlanAuditDb()
+    const runtime = await import('./index')
+    const first = await runtime.default.fetch(developerAppAuditRequest(developerAppUpdateIntentInput),auditStoreTestEnv(db))
+    const replay = await runtime.default.fetch(developerAppAuditRequest(developerAppUpdateIntentInput,true,'req_developer_app_retry'),auditStoreTestEnv(db))
+    expect(first.status).toBe(201)
+    expect(replay.status).toBe(200)
+    expect(await replay.json()).toMatchObject({eventId:developerAppUpdateIntentInput.eventId,action:'developer_app.update_requested',replayed:true})
+    expect(append).toHaveBeenCalledTimes(1)
+    expect(rows.get(developerAppUpdateIntentInput.eventId)).toMatchObject({
+      actor:{actorId:'developer_user_001',actorType:'user',layer:'L4'},
+      action:'developer_app.update_requested',targetType:'DeveloperApp',targetId:developerAppId,
+      before:{organizationId:'workspace-1',version:1},
+      after:{organizationId:'workspace-1',appType:'MINI_APP',slug:'renamed-app',displayName:'Renamed App',expectedVersion:1,idempotencyKey:'update_key_00000001'},
+    })
+  })
+
+  it('rejects a mismatched DeveloperApp update idempotency header before audit persistence', async () => {
+    const { db, append } = createPlanAuditDb()
+    const runtime = await import('./index')
+    const request = developerAppAuditRequest(developerAppUpdateIntentInput)
+    request.headers.set('Idempotency-Key','different_key_0000001')
+    const response = await runtime.default.fetch(request,auditStoreTestEnv(db))
+    expect(response.status).toBe(400)
+    expect(append).not.toHaveBeenCalled()
+  })
+
   it('requires the private W01 transport for membership-plan audit writes', async () => {
     const { db, append } = createPlanAuditDb()
     const runtime = await import('./index')
