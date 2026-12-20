@@ -284,6 +284,7 @@ export async function handleRegistrationOperationRequest(
           projectionPayload: { id: identity.userId, username: body.username, name: body.username },
         }
       },
+      // Reuse the durable operation UUID so a fenced recovery retries the same consent row.
       commitConsent: async ({ userId, operationId, createdAt }) => {
         const createdAtMs = Date.parse(createdAt)
         if (!Number.isFinite(createdAtMs)) throw new RegistrationConsentStoreError('INVALID_INPUT', 'registration operation timestamp invalid')
