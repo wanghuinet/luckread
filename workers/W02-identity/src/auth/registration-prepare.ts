@@ -2,6 +2,7 @@ import type {
   RegistrationIdentity,
   RegistrationRollbackStore,
 } from './registration-rollback-store.js'
+import { isReservedUsername, normalizeUsernameCandidate } from './username-policy.js'
 
 export type RegistrationPrepareInput = {
   email: string
@@ -157,11 +158,12 @@ export async function recoverExistingRegistrationIdentity(input: {
   store: RegistrationRollbackStore
 }): Promise<RegistrationPrepareResult> {
   const email = input.body.email.trim().toLowerCase()
-  const username = input.body.username.trim()
+  const usernameCandidate = normalizeUsernameCandidate(input.body.username)
+  const username = usernameCandidate?.normalized ?? ''
   const password = input.body.password
   if (
     !email || email.length > 254 ||
-    !username || username.length > 64 ||
+    !usernameCandidate || isReservedUsername(username) ||
     typeof password !== 'string' || password.length < 15 || password.length > 256
   ) {
     throw new RegistrationPrepareError('INVALID_INPUT', 'invalid registration recovery request')
@@ -192,11 +194,12 @@ export async function prepareRegistrationIdentity(input: {
   store: RegistrationRollbackStore
 }): Promise<RegistrationPrepareResult> {
   const email = input.body.email.trim().toLowerCase()
-  const username = input.body.username.trim()
+  const usernameCandidate = normalizeUsernameCandidate(input.body.username)
+  const username = usernameCandidate?.normalized ?? ''
   const password = input.body.password
   if (
     !email || email.length > 254 ||
-    !username || username.length > 64 ||
+    !usernameCandidate || isReservedUsername(username) ||
     typeof password !== 'string' || password.length < 15 || password.length > 256
   ) {
     throw new RegistrationPrepareError('INVALID_INPUT', 'invalid registration prepare request')
@@ -225,7 +228,7 @@ export async function prepareRegistrationIdentity(input: {
   try {
     signUpResponse = await input.authHandler(authRequest(input.request, 'sign-up/email', {
       email,
-      name: username,
+      name: usernameCandidate.display,
       username,
       password,
     }))

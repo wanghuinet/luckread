@@ -130,6 +130,48 @@ describe('W02 registration operation command route', () => {
     expect(f.authHandler).toHaveBeenCalledOnce()
   })
 
+  it('canonicalizes mixed-case usernames before Better Auth and the identity projection', async () => {
+    const f = fixture()
+    const signUpRequests: Request[] = []
+    const authHandler = (signUpRequest: Request) => {
+      signUpRequests.push(signUpRequest)
+      return f.authHandler()
+    }
+    const response = await handleRegistrationOperationRequest(
+      request({ payload: { ...body, username: 'Person123' } }),
+      env,
+      f.runtime,
+      authHandler,
+    )
+    expect(response.status).toBe(201)
+    expect(signUpRequests).toHaveLength(1)
+    const signUpRequest = signUpRequests[0]
+    if (!signUpRequest) throw new Error('Better Auth signup request was not captured')
+    await expect(signUpRequest.json()).resolves.toEqual(expect.objectContaining({
+      username: 'person123',
+      name: 'person123',
+    }))
+    expect(f.authHandler).toHaveBeenCalledOnce()
+    expect(f.registrationOperationStore.recordIdentityCreated).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectionPayload: expect.objectContaining({ username: 'person123' }),
+      }),
+    )
+  })
+
+  it('rejects reserved usernames before rate budget, operation reservation or Better Auth', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(
+      request({ payload: { ...body, username: 'Support' } }),
+      env,
+      f.runtime,
+      f.authHandler,
+    )
+    expect(response.status).toBe(400)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
   it('rejects exhausted edge budgets before creating a durable operation row', async () => {
     const f = fixture()
     const limitedEnv = {

@@ -5,6 +5,8 @@ import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { symmetricDecrypt } from 'better-auth/crypto'
 import { betterAuth } from 'better-auth'
 import { bearer, twoFactor } from 'better-auth/plugins'
+import { username } from 'better-auth/plugins'
+import { createLuckReadUsernamePlugin, LUCKREAD_DISABLED_USERNAME_ENDPOINTS } from './username-plugin.js'
 import { matchTotpTimeStep } from './totp-replay-guard.js'
 import type { MfaFactorStateStore } from './mfa-factor-state-store.js'
 import { isUnexpiredMfaChallengeRecord } from './mfa-challenge-verification.js'
@@ -460,6 +462,7 @@ export const buildLuckReadAuth = (
     baseURL: 'https://luckread.com',
     basePath: '/api/auth',
     trustedOrigins,
+    disabledPaths: [...LUCKREAD_DISABLED_USERNAME_ENDPOINTS],
     emailAndPassword: {
       enabled: true,
       disableSignUp: false,
@@ -621,7 +624,7 @@ export const buildLuckReadAuth = (
     // High-privilege layers cannot rely on a long-lived trusted-device cookie.
     // Require a new TOTP challenge during credential sign-in rather than letting
     // clients mark a device as trusted for the default 30-day window.
-    plugins: [bearer(), twoFactor({
+    plugins: [createLuckReadUsernamePlugin(username), bearer(), twoFactor({
       issuer: 'LuckRead',
       trustDeviceMaxAge: 0,
       // Backup codes are recovery credentials: explicitly encrypt them at rest.
@@ -642,7 +645,7 @@ export const buildLuckReadAuth = (
           },
         },
       },
-    })],
+    }), createLuckReadUsernamePlugin(username)],
     advanced: {
       // H5/PC and the canonical API hostname must share the same W02 session.
       crossSubDomainCookies: {
