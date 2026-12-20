@@ -428,9 +428,17 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
       }
       try {
         const result = await pool.query(
-          "UPDATE auth_registration_operations SET state = 'FAILED', failure_code = $4, updated_at = clock_timestamp() " +
-          "WHERE operation_id = $1 AND lease_generation = $2 AND lease_token = $3::uuid " +
-          "AND lease_expires_at > clock_timestamp() AND state = 'IN_PROGRESS' AND identity_id IS NULL",
+          "UPDATE auth_registration_operations AS operation SET state = 'FAILED', failure_code = $4, " +
+          "lease_expires_at = CASE WHEN EXISTS (" +
+          "SELECT 1 FROM auth_registration_risk_decisions risk " +
+          "WHERE risk.operation_id = operation.operation_id " +
+          "AND risk.lease_generation = operation.lease_generation " +
+          "AND risk.outcome IN ('DENY', 'INDETERMINATE')) " +
+          "THEN clock_timestamp() ELSE operation.lease_expires_at END, " +
+          "updated_at = clock_timestamp() " +
+          "WHERE operation.operation_id = $1 AND operation.lease_generation = $2 AND operation.lease_token = $3::uuid " +
+          "AND operation.lease_expires_at > clock_timestamp() " +
+          "AND operation.state = 'IN_PROGRESS' AND operation.identity_id IS NULL",
           [input.operationId, input.generation, input.leaseToken, input.failureCode],
         )
         if (result.rowCount !== 1) throw new RegistrationOperationStoreError('FENCED', 'registration failure transition was fenced')
