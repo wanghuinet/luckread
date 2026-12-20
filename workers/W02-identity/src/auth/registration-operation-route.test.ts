@@ -117,6 +117,36 @@ describe('W02 registration operation command route', () => {
     expect(f.authHandler).toHaveBeenCalledOnce()
   })
 
+  it('fails closed when the Turnstile secret is not configured', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(request(), {
+      CLOUDFLARE_ENV: 'development',
+      REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
+      AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
+    } as never, f.runtime, f.authHandler)
+    expect(response.status).toBe(503)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
+  it('rejects a failed Siteverify response before creating an identity', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: false, 'error-codes': ['timeout-or-duplicate'] })))
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
+    expect(response.status).toBe(403)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when Siteverify cannot be reached', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('network unavailable') }))
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
+    expect(response.status).toBe(503)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
   it('rejects non-W01 callers before policy, identity or persistence work', async () => {
     const f = fixture()
     const response = await handleRegistrationOperationRequest(
