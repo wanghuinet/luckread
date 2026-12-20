@@ -16,6 +16,7 @@ const projection = {
 function store(reservation: RegistrationReservation = lease) {
   return {
     reserve: vi.fn().mockResolvedValue(reservation),
+    renewLease: vi.fn().mockResolvedValue(true),
     recordIdentityCreated: vi.fn().mockResolvedValue(projection),
     complete: vi.fn().mockResolvedValue(undefined),
     fail: vi.fn().mockResolvedValue(undefined),
@@ -106,6 +107,26 @@ describe('W02 registration operation command', () => {
     expect(db.recordIdentityCreated).not.toHaveBeenCalled()
     expect(db.complete).not.toHaveBeenCalled()
     expect(db.fail).not.toHaveBeenCalled()
+  })
+
+  it('stops before identity creation when the reservation lease cannot be renewed', async () => {
+    const db = store()
+    db.renewLease.mockResolvedValue(false)
+    const prepare = vi.fn()
+    const consent = vi.fn()
+    await expect(executeRegistrationOperation({
+      store: db as never,
+      reservation: {
+        scope: 'ACCOUNT_REGISTRATION', endpoint: 'authRegister',
+        idempotencyKey: 'key-1', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+        leaseSeconds: 30, retentionHours: 24,
+      },
+      prepareIdentity: prepare,
+      commitConsent: consent,
+    })).rejects.toThrow('registration lease was fenced')
+    expect(prepare).not.toHaveBeenCalled()
+    expect(consent).not.toHaveBeenCalled()
+    expect(db.fail).toHaveBeenCalledOnce()
   })
 
   it('fails only an operation that has not materialized an identity', async () => {
