@@ -291,3 +291,25 @@ continuation_2026_12_20_native_client_safety:
   blockers:
     - "No approved EXPO_PUBLIC_TURNSTILE_SITE_KEY is available for staging/production runtime verification."
     - "The native WebView Turnstile integration requires platform E2E on iOS and Android with an approved site key before acceptance can be VERIFIED."
+
+continuation_2026_12_20_native_message_boundary:
+  pr: "https://github.com/wanghuinet/luckread/pull/2656"
+  implementation_head_sha: "b949fa86255b982b1101aa503f921a59d90b2c02"
+  status: IN_PROGRESS
+  changes:
+    - path: "app/components/auth/RegistrationTurnstile.native.tsx"
+      purpose: "Validate the WebView message source origin against the explicit trusted-origin allowlist; parse bridge payloads as unknown and reject malformed, null, array, or unsupported message shapes before accepting a token."
+    - path: "app/tests/auth-flow-api.test.mjs"
+      purpose: "Assert source-origin validation and malformed-message rejection are present in the native challenge boundary."
+  acceptance:
+    - requirement: "A native challenge token is accepted only from an explicitly trusted WebView origin and a valid token message shape."
+      result: NOT_VERIFIED
+      evidence: "Source changes and source-boundary assertions committed; exact-head CI pending."
+    - requirement: "Malformed bridge messages fail closed without crashing the registration screen."
+      result: NOT_VERIFIED
+      evidence: "Unknown/null/array payload guard added; exact-head CI pending."
+  blockers:
+    - "Expo SDK dependency compatibility gate currently fails on 14 package versions already present in main; the lockfile must be updated with the repository's Bun toolchain rather than bypassing the gate or hand-editing the binary lockfile."
+    - "No approved public Turnstile site key is provisioned for native iOS/Android runtime E2E."
+    - "W02 production Turnstile secret and approved global budget values remain unprovisioned."
+  next_stage: "REG-S3-ANTI-ABUSE"
