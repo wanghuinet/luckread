@@ -21,6 +21,10 @@ const env = {
   CLOUDFLARE_ENV: 'development',
   REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
   TURNSTILE_SECRET_KEY: 't'.repeat(32),
+  REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget-test.v1',
+  REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '100',
+  REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '1000',
+  REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5000',
   AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
 } as never
 
@@ -61,9 +65,13 @@ function fixture() {
     fail: vi.fn(async () => undefined),
   }
   const registrationConsentWriter = { commit: vi.fn(async () => undefined) }
+  const globalBudgetQuery = vi.fn(async (_sql: string, _values?: unknown[]) => ({ rowCount: 1, rows: [] }))
+  const globalBudgetRelease = vi.fn()
+  const pool = { connect: vi.fn(async () => ({ query: globalBudgetQuery, release: globalBudgetRelease })) }
   const authHandler = vi.fn(async () => Response.json({ user: { id: 'user-123' } }))
   return {
     runtime: {
+      pool,
       registrationOperationStore: registrationOperationStore as never,
       registrationRollbackStore: registrationRollbackStore as never,
       registrationConsentWriter,
@@ -71,6 +79,8 @@ function fixture() {
     registrationRollbackStore,
     registrationOperationStore,
     registrationConsentWriter,
+    globalBudgetQuery,
+    globalBudgetRelease,
     authHandler,
   }
 }
@@ -126,6 +136,10 @@ describe('W02 registration operation command route', () => {
       CLOUDFLARE_ENV: 'development',
       REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
       TURNSTILE_SECRET_KEY: 't'.repeat(32),
+      REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget-test.v1',
+      REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '100',
+      REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '1000',
+      REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5000',
       AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: false })) },
     } as never
     const response = await handleRegistrationOperationRequest(request(), limitedEnv, f.runtime, f.authHandler)
@@ -135,11 +149,42 @@ describe('W02 registration operation command route', () => {
     expect(f.authHandler).not.toHaveBeenCalled()
   })
 
+  it('rejects an exhausted global budget and rolls back before operation reservation', async () => {
+    const f = fixture()
+    let insertCount = 0
+    f.globalBudgetQuery.mockImplementation(async (sql: string) => ({
+      rowCount: sql.includes('INSERT INTO auth_registration_global_budgets') ? (++insertCount === 1 ? 1 : 0) : 1,
+      rows: [],
+    }))
+    const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
+    expect(response.status).toBe(429)
+    expect(f.globalBudgetQuery.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK')
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
+  it('fails closed when approved global budget caps are not configured', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(request(), {
+      CLOUDFLARE_ENV: 'development',
+      REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
+      TURNSTILE_SECRET_KEY: 't'.repeat(32),
+      AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
+    } as never, f.runtime, f.authHandler)
+    expect(response.status).toBe(503)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
   it('fails closed when the Turnstile secret is not configured', async () => {
     const f = fixture()
     const response = await handleRegistrationOperationRequest(request(), {
       CLOUDFLARE_ENV: 'development',
       REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
+      REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget-test.v1',
+      REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '100',
+      REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '1000',
+      REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5000',
       AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
     } as never, f.runtime, f.authHandler)
     expect(response.status).toBe(503)
