@@ -8,7 +8,7 @@ const appConfig = JSON.parse(readFileSync(new URL('../app.json', import.meta.url
 const packageJson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 test('uses the Expo SDK 58 camera package and only requests camera permission for photo capture', () => {
-  expect(packageJson.dependencies['expo-camera']).toBe('~58.0.14');
+  expect(packageJson.dependencies['expo-camera']).toBe('~58.0.15');
   expect(camera).toContain('CameraView');
   expect(camera).toContain('useCameraPermissions');
   expect(camera).toContain('takePictureAsync');
