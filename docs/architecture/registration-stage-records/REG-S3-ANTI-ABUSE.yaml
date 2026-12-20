@@ -5,7 +5,7 @@ governing_sections: ["15.3", "16.17", "16.19", "16.20", "16.21"]
 status: IN_PROGRESS
 branch: "feat/w02-registration-operation-command"
 base_sha: "db66cfa2f180ca335044a5526c9790fa220c2d7b"
-head_sha: "9ed429e9b96aef80fe28d2c3e9d27f92d24eb680"
+head_sha: "02a995c99b5c7371d5bbadfa743353ab6a906717"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "W02 remains the sole registration authority; W01 public ingress cutover is not performed in this stage."
@@ -71,6 +71,12 @@ changes:
     purpose: "Register the W02 global budget table in the integrated D1-01 cross-owner table allowlist."
   - path: "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql"
     purpose: "Register the W02 global budget table in the integrated D1-01 cross-owner table allowlist."
+  - path: "workers/W02-identity/src/neon/registration-operation-postgres.ts"
+    purpose: "When a current operation is failed before identity materialization, release its lease immediately only if an append-only risk decision for the same operation and lease generation is DENY or INDETERMINATE; preserve the lease expiry after ALLOW/no risk decision to prevent duplicate identity materialization."
+  - path: "workers/W02-identity/src/neon/registration-operation-postgres.test.ts"
+    purpose: "Assert the failure transition's correlated DENY/INDETERMINATE lease-release predicate and preservation of the original lease expiry for ALLOW or missing risk evidence."
+  - path: "workers/W02-identity/scripts/neon/registration-risk-decision-postgres-runtime-rehearsal.ts"
+    purpose: "Rehearse immediate fresh-challenge retry on the same idempotency operation with a higher fencing generation after durable DENY, while proving ALLOW plus ambiguous identity failure remains IN_PROGRESS under its original lease."
 reuse:
   - project: "Existing LuckRead W02 AUTH_SESSION_WRITE_LIMITER"
     version_or_commit: "Existing Worker binding; exact deployed configuration not verified"
@@ -105,6 +111,12 @@ tests:
   - command: "GitHub Actions exact-head validation"
     result: "PASS"
     evidence: "W02 Package Validation 50613159592; W02 Boundary CI 50613159755; W02 schema 50613159633; D1-01 readiness 50613159596; Security Hardening Gate 50613159552; source SHA 9ed429e9b96aef80fe28d2c3e9d27f92d24eb680."
+  - command: "npx vitest@3.2.4 run workers/W02-identity/src/neon/registration-operation-postgres.test.ts workers/W02-identity/src/auth/registration-abuse-guard.test.ts"
+    result: "NOT_RUN"
+    evidence: "Fresh risk-denial lease-release tests and token-rotation assertions are pending exact-head CI."
+  - command: "npm run neon:registration-operation:runtime"
+    result: "NOT_RUN"
+    evidence: "Disposable PostgreSQL 18 rehearsal was extended to exercise DENY-to-fresh-challenge retry and ALLOW/ambiguous-identity fencing; the current head has not yet completed this run."
 acceptance:
   - requirement: "Equivalent textual IPv4 and IPv6 forms derive identical opaque IP and network budget keys; malformed/scoped values fail closed and canonical IP is sent to Siteverify."
     result: "PASS"
@@ -127,6 +139,9 @@ acceptance:
   - requirement: "D1-01 integrated schema-only manifest and W01/W02/W07/W08 ownership reconcile for the 37-entry manifest and global-budget table."
     result: "PASS"
     evidence: "Full Local PostgreSQL 18 Rehearsal run 50613159614: 37 manifest entries, 69 tables, owner slices verified, zero cross-owner FKs; no remote Neon or production DDL."
+  - requirement: "After a durable DENY/INDETERMINATE risk outcome, the same idempotency operation can immediately acquire a higher fenced generation for a fresh challenge; ALLOW/ambiguous identity failure does not release its lease."
+    result: "NOT_VERIFIED"
+    evidence: "Implementation and disposable PostgreSQL 18 adversarial rehearsal added; exact-head CI/runtime evidence pending."
   - requirement: "Dedicated production global budget caps are approved and provisioned for the release environment."
     result: "NOT_VERIFIED"
     evidence: "Code requires explicit version/minute/hour/day caps and fails closed when missing; production values have not been approved or provisioned and no production config was changed."
@@ -147,6 +162,7 @@ security_review:
     - "W01 Better Auth Boundary Verification and Payload Foundation CI passed on the tested source SHA; this verifies the compatibility assertion and baseline build, not public ingress cutover."
 blockers:
   - "Production global budget cap values and configuration provisioning remain unapproved; missing caps fail closed."
+  - "Immediate retry following durable challenge denial and lease retention following ambiguous identity creation require exact-head PostgreSQL 18 verification."
   - "W01-to-W02 ingress trust and challenge-token forwarding remain outstanding in REG-S4; W01 identity registration route remains active until the later cutover gate."
 rollback:
   procedure: "Revert the global-budget route wiring, helper/tests and migration together on this feature branch if validation fails; do not execute a production rollback because no production migration has been applied. Preserve prior registration-operation, Turnstile, and email-budget work."
