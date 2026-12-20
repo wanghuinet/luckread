@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { enforceRegistrationAbuseGuard, RegistrationAbuseGuardError } from './registration-abuse-guard.js'
+
+const now = new Date('2026-12-20T12:00:00.000Z')
+const baseEnv = {
+  CLOUDFLARE_ENV: 'production',
+  REGISTRATION_FINGERPRINT_KEY_K1: 'f'.repeat(32),
+  TURNSTILE_SECRET_KEY: 't'.repeat(32),
+  AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
+}
+const makeRequest = (headers: Record<string, string> = {}) => new Request(
+  'https://luckread-w02.internal/internal/auth/registration/execute',
+  { method: 'POST', headers: { 'cf-connecting-ip': '203.0.113.42', 'x-captcha-response': 'turnstile-token', ...headers } },
+)
+const validResponse = () => Response.json({
+  success: true,
+  hostname: 'luckread.com',
+  action: 'auth_register',
+  challenge_ts: now.toISOString(),
+})
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('W02 registration abuse guard', () => {
+  it('consumes independent opaque IP, network and email budgets before Siteverify', async () => {
+    const env = structuredClone(baseEnv) as typeof baseEnv
+    env.AUTH_SESSION_WRITE_LIMITER = { limit: vi.fn(async () => ({ success: true })) }
+    const fetcher = vi.fn(async () => validResponse())
+    await expect(enforceRegistrationAbuseGuard(makeRequest(), env as never, 'person@example.test', { fetcher, now: () => now })).resolves.toBeUndefined()
+    expect(env.AUTH_SESSION_WRITE_LIMITER.limit).toHaveBeenCalledTimes(3)
+    const keys = env.AUTH_SESSION_WRITE_LIMITER.limit.mock.calls.map(([input]) => input.key)
+    expect(new Set(keys).size).toBe(3)
+    expect(keys.every((key) => key.startsWith('auth-register:v1:'))).toBe(true)
+    expect(keys.some((key) => key.includes('person@example.test') || key.includes('203.0.113.42'))).toBe(false)
+    expect(fetcher).toHaveBeenCalledOnce()
+  })
+
+  it('rejects a missing challenge before consuming rate budgets', async () => {
+    const limiter = { limit: vi.fn(async () => ({ success: true })) }
+    await expect(enforceRegistrationAbuseGuard(makeRequest({ 'x-captcha-response': '' }), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
+      .rejects.toMatchObject({ reason: 'challenge' })
+    expect(limiter.limit).not.toHaveBeenCalled()
+  })
+
+  it('rejects a forged token and wrong hostname or action', async () => {
+    for (const payload of [
+      { success: false, hostname: 'luckread.com', action: 'auth_register', challenge_ts: now.toISOString() },
+      { success: true, hostname: 'attacker.example', action: 'auth_register', challenge_ts: now.toISOString() },
+      { success: true, hostname: 'luckread.com', action: 'sign-in', challenge_ts: now.toISOString() },
+    ]) {
+      await expect(enforceRegistrationAbuseGuard(makeRequest(), baseEnv as never, 'person@example.test', {
+        fetcher: vi.fn(async () => Response.json(payload)), now: () => now,
+      })).rejects.toMatchObject({ reason: 'challenge' })
+    }
+  })
+
+  it('rejects expired and future challenge timestamps', async () => {
+    for (const timestamp of ['2026-12-20T11:54:59.999Z', '2026-12-20T12:00:31.000Z']) {
+      await expect(enforceRegistrationAbuseGuard(makeRequest(), baseEnv as never, 'person@example.test', {
+        fetcher: vi.fn(async () => Response.json({ success: true, hostname: 'luckread.com', action: 'auth_register', challenge_ts: timestamp })),
+        now: () => now,
+      })).rejects.toMatchObject({ reason: 'challenge' })
+    }
+  })
+
+  it('fails closed when a rate budget is exhausted or unavailable', async () => {
+    const limited = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: false })) } }
+    await expect(enforceRegistrationAbuseGuard(makeRequest(), limited as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
+      .rejects.toMatchObject({ reason: 'limited' })
+    const unavailable = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => { throw new Error('offline') }) } }
+    await expect(enforceRegistrationAbuseGuard(makeRequest(), unavailable as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
+      .rejects.toMatchObject({ reason: 'unavailable' })
+  })
+
+  it('fails closed when the trusted Cloudflare client IP is missing', async () => {
+    await expect(enforceRegistrationAbuseGuard(makeRequest({ 'cf-connecting-ip': '' }), baseEnv as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
+      .rejects.toMatchObject({ reason: 'unavailable' })
+  })
+
+  it('does not expose raw email or IP when deriving rate-limit keys', async () => {
+    const limiter = { limit: vi.fn(async () => ({ success: true })) }
+    await enforceRegistrationAbuseGuard(makeRequest(), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'private.person@example.test', { fetcher: vi.fn(async () => validResponse()), now: () => now })
+    const serialized = JSON.stringify(limiter.limit.mock.calls)
+    expect(serialized).not.toContain('private.person@example.test')
+    expect(serialized).not.toContain('203.0.113.42')
+  })
+})
