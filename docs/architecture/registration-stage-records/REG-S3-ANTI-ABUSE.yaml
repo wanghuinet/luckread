@@ -4,7 +4,7 @@ contract_section: "16.20"
 status: IN_PROGRESS
 branch: "feat/w02-registration-operation-command"
 base_sha: "UNRESOLVED_BY_CURRENT_GITHUB_RESPONSE"
-head_sha: "ec5f8bf54afac491847f3086b63d7542759cdf25"
+head_sha: "4d4c8862eb0282ac78e819bcc0c749b670f82772"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "W02 remains the sole registration authority; W01 public ingress cutover is not performed in this stage."
@@ -40,6 +40,8 @@ changes:
     purpose: "Update the disposable full-schema rehearsal's manifest size gate to 37 entries."
   - path: "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs"
     purpose: "Keep the current production ledger readiness assertion aligned with 37 expected manifest entries and the still-incomplete existing ledger."
+  - path: ".github/workflows/neon-d1-01-w02-better-auth-schema.yml"
+    purpose: "Apply W02 migration 0015 in the disposable PostgreSQL 18 schema rehearsal before the read-only registration schema verifier and include the migration artifact in evidence."
   - path: "contracts/database/neon-d1-01-migration-manifest.v1.json"
     purpose: "Register W02 migration 0015 after existing email-verification budget migration."
   - path: ".github/workflows/w02-better-auth-validation.yml"
@@ -60,7 +62,7 @@ reuse:
 tests:
   - command: "npx vitest@3.2.4 run workers/W02-identity/src/auth/registration-abuse-guard.test.ts workers/W02-identity/src/auth/email-verification-send-budget.test.ts workers/W02-identity/src/neon/registration-global-budget-postgres.test.ts workers/W02-identity/src/auth/registration-operation-route.test.ts"
     result: "NOT_RUN"
-    evidence: "No local execution performed. Exact-head W02 package validation, W02 boundary CI, full PostgreSQL 18 rehearsal, manifest ledger, and reviewed-runner checks are queued/in progress for the current source SHA; no completed result is claimed."
+    evidence: "No local execution performed. An earlier schema workflow exposed that migration 0015 was not yet applied by its W02-specific rehearsal; the workflow now applies it. Fresh exact-head W02 package validation, schema verification, full PostgreSQL 18 rehearsal and migration-ledger checks must complete before verification."
 acceptance:
   - requirement: "Equivalent textual IPv4 and IPv6 forms derive identical opaque IP and network budget keys."
     result: "NOT_VERIFIED"
@@ -83,7 +85,7 @@ security_review:
     - "No browser/device fingerprint signal or false-positive recovery flow is integrated."
     - "W01 trusted-ingress forwarding and production Turnstile secret provisioning remain unverified."
 blockers:
-  - "Exact-head GitHub Actions runs are queued/in progress; new tests and PostgreSQL 18 rehearsal remain unverified until completed."
+  - "Fresh exact-head GitHub Actions runs after the W02 schema-workflow fix are required; tests and PostgreSQL 18 rehearsal remain unverified until completed."
   - "Global budget code and migration are implemented, but approved production cap values and runtime binding provisioning remain outstanding; missing caps fail closed."
   - "W01-to-W02 ingress trust and challenge-token forwarding remain outstanding in REG-S4."
 rollback:
