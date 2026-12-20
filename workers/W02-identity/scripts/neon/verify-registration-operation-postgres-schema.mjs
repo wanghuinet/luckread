@@ -62,7 +62,7 @@ try {
   for (const name of expectedIndexes) assert(actualIndexes.has(name), 'required index missing: ' + name)
 
   const foreignKeys = await pool.query(
-    "SELECT conrelid = 'public.auth_registration_operations'::regclass AS on_operations, confrelid = 'public."user"'::regclass AS targets_user, confrelid = 'public.auth_registration_operations'::regclass AS targets_operation FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass)",
+    `SELECT conrelid = 'public.auth_registration_operations'::regclass AS on_operations, confrelid = 'public."user"'::regclass AS targets_user, confrelid = 'public.auth_registration_operations'::regclass AS targets_operation FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass)`,
   )
   assert(foreignKeys.rows.length === 3, 'registration foreign-key count mismatch')
   assert(foreignKeys.rows.filter((row) => row.targets_user).length === 2,
