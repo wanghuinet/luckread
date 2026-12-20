@@ -29,6 +29,28 @@
       "consumer": "W01 authenticated allowlisted consumer; idempotent by event_id; ack only after durable projection",
       "retry": "Persist attempt count, available_at and terminal DEAD state; recovery/replay must preserve event_id",
       "payload": "Allowlisted minimum projection fields only; never credentials, sessions, verification tokens, or secrets"
+    },
+    "auth_registration_risk_decisions": {
+      "primaryKey": [
+        "decision_id"
+      ],
+      "uniqueKey": [
+        "operation_id",
+        "lease_generation"
+      ],
+      "fields": {
+        "policy_version": "Versioned W02 registration risk policy identifier; no raw signal values.",
+        "outcome": [
+          "ALLOW",
+          "DENY",
+          "INDETERMINATE"
+        ],
+        "reason_codes": "Bounded array of stable reason codes only; no email, IP, device fingerprint, challenge token, or secret.",
+        "decided_at": "Database clock timestamp.",
+        "expires_at": "Database-clock expiry for the decision's operational relevance; append-only evidence remains available under the audit retention policy."
+      },
+      "fencing": "Each decision is bound to the existing registration operation ID and current lease_generation; stale lease tokens cannot append a decision.",
+      "retention": "Decision rows are append-only and tied to the existing operation; retention/deletion must follow the approved registration audit retention policy."
     }
   },
   "consistency": {
@@ -40,7 +62,8 @@
   "security": {
     "rateLimits": "Registration-specific distributed controls, resend cooldown, global budget and server-side challenge remain separate runtime admission requirements",
     "email": "Resend acceptance is not delivery; durable send intent/retry and reconciliation must be proven before cutover",
-    "transport": "No new queue, worker, public route, binding, DNS, WAF or Cloudflare resource is authorized by this contract"
+    "transport": "No new queue, worker, public route, binding, DNS, WAF or Cloudflare resource is authorized by this contract",
+    "riskDecision": "Persist allow, deny, and indeterminate decisions before identity materialization, with decision ID, policy version, reason codes, database timestamps and lease fencing."
   },
   "authorization": {
     "productionMigration": false,

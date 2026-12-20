@@ -1,7 +1,18 @@
 import type { IdentityProviderEnv, RateLimitBinding } from './identity-provider-contract.js'
 
+export type RegistrationRiskDecision = {
+  decisionId: string
+  policyVersion: string
+  outcome: 'ALLOW' | 'DENY' | 'INDETERMINATE'
+  reasonCodes: string[]
+  expiresInSeconds: number
+}
+
 export class RegistrationAbuseGuardError extends Error {
-  constructor(readonly reason: 'limited' | 'unavailable' | 'challenge') {
+  constructor(
+    readonly reason: 'limited' | 'unavailable' | 'challenge',
+    readonly decision: RegistrationRiskDecision,
+  ) {
     super(reason === 'limited' ? 'REGISTRATION_RATE_LIMITED' : reason === 'challenge' ? 'REGISTRATION_CHALLENGE_REQUIRED' : 'REGISTRATION_ABUSE_GUARD_UNAVAILABLE')
     this.name = 'RegistrationAbuseGuardError'
   }
@@ -21,8 +32,24 @@ type GuardDependencies = {
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 const EXPECTED_ACTION = 'auth_register'
+const POLICY_VERSION = 'registration-abuse-2026-12-20.v1'
+const DECISION_TTL_SECONDS = 900
 const TOKEN_MAX_AGE_MS = 5 * 60 * 1000
 const FUTURE_SKEW_MS = 30 * 1000
+
+function createDecision(outcome: RegistrationRiskDecision['outcome'], reasonCodes: string[]): RegistrationRiskDecision {
+  return {
+    decisionId: crypto.randomUUID(),
+    policyVersion: POLICY_VERSION,
+    outcome,
+    reasonCodes,
+    expiresInSeconds: DECISION_TTL_SECONDS,
+  }
+}
+
+function reject(reason: RegistrationAbuseGuardError['reason'], outcome: RegistrationRiskDecision['outcome'], reasonCode: string): never {
+  throw new RegistrationAbuseGuardError(reason, createDecision(outcome, [reasonCode]))
+}
 
 function isTrustedHostname(hostname: unknown, environment: string): boolean {
   if (typeof hostname !== 'string') return false
@@ -40,21 +67,21 @@ function networkBucket(ip: string): string {
   if (ipv4) {
     const octets = ipv4.slice(1).map(Number)
     if (octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)) {
-      return `ipv4:${octets[0]}.${octets[1]}.${octets[2]}.0/24`
+      return 'ipv4:' + octets[0] + '.' + octets[1] + '.' + octets[2] + '.0/24'
     }
   }
   const address = ip.toLowerCase().split('%', 1)[0]
-  if (!address.includes(':')) throw new RegistrationAbuseGuardError('unavailable')
+  if (!address.includes(':')) throw new Error('CLIENT_IP_INVALID')
   const halves = address.split('::')
-  if (halves.length > 2) throw new RegistrationAbuseGuardError('unavailable')
+  if (halves.length > 2) throw new Error('CLIENT_IP_INVALID')
   const left = halves[0] ? halves[0].split(':') : []
   const right = halves.length === 2 && halves[1] ? halves[1].split(':') : []
   const missing = 8 - left.length - right.length
   const expanded = halves.length === 2 ? [...left, ...Array(Math.max(0, missing)).fill('0'), ...right] : left
   if (expanded.length !== 8 || expanded.some((part) => !/^[0-9a-f]{1,4}$/.test(part))) {
-    throw new RegistrationAbuseGuardError('unavailable')
+    throw new Error('CLIENT_IP_INVALID')
   }
-  return `ipv6:${expanded.slice(0, 4).map((part) => parseInt(part, 16).toString(16)).join(':')}::/64`
+  return 'ipv6:' + expanded.slice(0, 4).map((part) => parseInt(part, 16).toString(16)).join(':') + '::/64'
 }
 
 async function hmacBytes(secret: string, value: string): Promise<Uint8Array> {
@@ -65,41 +92,32 @@ async function hmacBytes(secret: string, value: string): Promise<Uint8Array> {
 }
 
 async function opaqueLimitKey(secret: string, dimension: string, value: string): Promise<string> {
-  const digest = await hmacBytes(secret, `registration:v1:${dimension}:${value}`)
+  const digest = await hmacBytes(secret, 'registration:v1:' + dimension + ':' + value)
   const encoded = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('')
-  return `auth-register:v1:${dimension}:${encoded}`
+  return 'auth-register:v1:' + dimension + ':' + encoded
 }
 
 async function turnstileIdempotencyKey(secret: string, registrationKey: string, token: string): Promise<string> {
-  const bytes = await hmacBytes(secret, `turnstile:v1:${registrationKey}:${token}`)
+  const bytes = await hmacBytes(secret, 'turnstile:v1:' + registrationKey + ':' + token)
   const hex = Array.from(bytes.slice(0, 16), (byte) => byte.toString(16).padStart(2, '0'))
   hex[6] = ((parseInt(hex[6], 16) & 0x0f) | 0x40).toString(16).padStart(2, '0')
   hex[8] = ((parseInt(hex[8], 16) & 0x3f) | 0x80).toString(16).padStart(2, '0')
   const value = hex.join('')
-  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`
+  return value.slice(0, 8) + '-' + value.slice(8, 12) + '-' + value.slice(12, 16) + '-' + value.slice(16, 20) + '-' + value.slice(20)
 }
 
-async function consumeLimit(binding: RateLimitBinding, key: string): Promise<void> {
-  let result: { success: boolean }
-  try {
-    result = await binding.limit({ key })
-  } catch {
-    throw new RegistrationAbuseGuardError('unavailable')
-  }
-  if (!result || typeof result.success !== 'boolean') throw new RegistrationAbuseGuardError('unavailable')
-  if (!result.success) throw new RegistrationAbuseGuardError('limited')
+async function consumeLimit(binding: RateLimitBinding, key: string): Promise<'allowed' | 'limited'> {
+  const result = await binding.limit({ key })
+  if (!result || typeof result.success !== 'boolean') throw new Error('RATE_LIMIT_RESULT_INVALID')
+  return result.success ? 'allowed' : 'limited'
 }
 
-/**
- * W02 registration anti-abuse gate. Uses only existing Cloudflare Rate Limiting
- * bindings and Turnstile Siteverify; no new store, queue, or identity authority.
- */
 export async function enforceRegistrationAbuseGuard(
   request: Request,
   env: IdentityProviderEnv,
   normalizedEmail: string,
   dependencies: GuardDependencies = {},
-): Promise<void> {
+): Promise<RegistrationRiskDecision> {
   const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
   const turnstileSecret = env.TURNSTILE_SECRET_KEY
   const limiter = env.AUTH_SESSION_WRITE_LIMITER
@@ -109,26 +127,40 @@ export async function enforceRegistrationAbuseGuard(
     typeof turnstileSecret !== 'string' || new TextEncoder().encode(turnstileSecret).byteLength < 32 ||
     !limiter ||
     (environment !== 'development' && environment !== 'production')
-  ) throw new RegistrationAbuseGuardError('unavailable')
+  ) reject('unavailable', 'INDETERMINATE', 'POLICY_OR_SECRET_UNAVAILABLE')
 
   const remoteIp = request.headers.get('cf-connecting-ip')?.trim() ?? ''
   if (!remoteIp || remoteIp.length > 64 || remoteIp.includes(',') || /\s/.test(remoteIp)) {
-    throw new RegistrationAbuseGuardError('unavailable')
+    reject('unavailable', 'INDETERMINATE', 'TRUSTED_CLIENT_IP_MISSING_OR_INVALID')
   }
 
   const token = request.headers.get('x-captcha-response')?.trim() ?? ''
   const registrationKey = request.headers.get('idempotency-key')?.trim() ?? ''
-  if (!/^[\x21-\x7e]{1,255}$/.test(registrationKey)) throw new RegistrationAbuseGuardError('challenge')
+  if (!/^[\x21-\x7e]{1,255}$/.test(registrationKey)) {
+    reject('challenge', 'DENY', 'IDEMPOTENCY_KEY_INVALID')
+  }
 
-  // Each dimension is independently keyed with a server-only HMAC. Raw IP and
-  // email values never become Cloudflare rate-limit keys or log fields.
-  const keys = await Promise.all([
-    opaqueLimitKey(secret, 'ip', remoteIp.toLowerCase()),
-    opaqueLimitKey(secret, 'network', networkBucket(remoteIp)),
-    opaqueLimitKey(secret, 'email', normalizedEmail),
-  ])
-  for (const key of keys) await consumeLimit(limiter, key)
-  if (!token || token.length > 2048) throw new RegistrationAbuseGuardError('challenge')
+  let keys: string[]
+  try {
+    keys = await Promise.all([
+      opaqueLimitKey(secret, 'ip', remoteIp.toLowerCase()),
+      opaqueLimitKey(secret, 'network', networkBucket(remoteIp)),
+      opaqueLimitKey(secret, 'email', normalizedEmail),
+    ])
+  } catch {
+    reject('unavailable', 'INDETERMINATE', 'CLIENT_NETWORK_SIGNAL_INVALID')
+  }
+  for (const key of keys) {
+    try {
+      if (await consumeLimit(limiter, key) === 'limited') {
+        reject('limited', 'DENY', 'REGISTRATION_RATE_BUDGET_EXCEEDED')
+      }
+    } catch (error) {
+      if (error instanceof RegistrationAbuseGuardError) throw error
+      reject('unavailable', 'INDETERMINATE', 'REGISTRATION_RATE_LIMITER_UNAVAILABLE')
+    }
+  }
+  if (!token || token.length > 2048) reject('challenge', 'DENY', 'CHALLENGE_MISSING_OR_INVALID_SIZE')
 
   const validationIdempotencyKey = await turnstileIdempotencyKey(secret, registrationKey, token)
   let response: Response
@@ -145,7 +177,7 @@ export async function enforceRegistrationAbuseGuard(
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new Error('SITEVERIFY_RESPONSE_INVALID')
     result = payload as SiteverifyResponse
   } catch {
-    throw new RegistrationAbuseGuardError('unavailable')
+    reject('unavailable', 'INDETERMINATE', 'TURNSTILE_SITEVERIFY_UNAVAILABLE')
   }
 
   const now = (dependencies.now ?? (() => new Date()))().getTime()
@@ -158,6 +190,7 @@ export async function enforceRegistrationAbuseGuard(
     challengeAt > now + FUTURE_SKEW_MS ||
     now - challengeAt > TOKEN_MAX_AGE_MS
   ) {
-    throw new RegistrationAbuseGuardError('challenge')
+    reject('challenge', 'DENY', 'TURNSTILE_CHALLENGE_REJECTED')
   }
+  return createDecision('ALLOW', ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'])
 }

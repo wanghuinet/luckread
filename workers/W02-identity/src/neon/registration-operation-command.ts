@@ -29,6 +29,7 @@ export type RegistrationOperationCommandInput = {
    * policy version that is not currently approved for this registration.
    */
   commitConsent: (input: { userId: string; operationId: string; createdAt: string }) => Promise<void>
+  evaluateRisk: () => Promise<import('../auth/registration-abuse-guard.js').RegistrationRiskDecision>
 }
 
 /**
@@ -68,6 +69,34 @@ export async function executeRegistrationOperation(
     if (!renewed) throw new RegistrationOperationStoreError('FENCED', 'registration lease was fenced')
   }
   try {
+    // Persist both allow and reject/indeterminate decisions before any identity
+    // side effect. The journal is fenced to this operation lease generation.
+    try {
+      const decision = await input.evaluateRisk()
+      await input.store.recordRiskDecision({
+        operationId: reservation.operationId,
+        generation: reservation.generation,
+        leaseToken: reservation.leaseToken,
+        ...decision,
+      })
+      if (decision.outcome !== 'ALLOW') {
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration risk policy did not allow identity creation')
+      }
+    } catch (error) {
+      const decision = error && typeof error === 'object'
+        ? (error as { decision?: import('../auth/registration-abuse-guard.js').RegistrationRiskDecision }).decision
+        : undefined
+      if (decision) {
+        await input.store.recordRiskDecision({
+          operationId: reservation.operationId,
+          generation: reservation.generation,
+          leaseToken: reservation.leaseToken,
+          ...decision,
+        })
+      }
+      throw error
+    }
+
     // Better Auth identity materialization can approach its transport timeout.
     // Extend the initial reservation before starting that external operation.
     await renewLease()

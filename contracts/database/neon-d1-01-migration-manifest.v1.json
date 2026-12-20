@@ -807,11 +807,36 @@
         "generatorFamily": "w02-registration-authority",
         "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
       }
+    },
+    {
+      "order": 810,
+      "ownerWorker": "W02",
+      "migrationId": "D1-01-W02-0013_AUTH_REGISTRATION_RISK_DECISIONS",
+      "kind": "POSTGRESQL_SQL",
+      "artifactState": "COMMITTED",
+      "artifactPaths": [
+        "workers/W02-identity/src/neon-postgres-migrations/0013_auth_registration_risk_decisions.sql"
+      ],
+      "sourcePaths": [
+        "workers/W02-identity/src/neon-postgres-migrations/0013_auth_registration_risk_decisions.sql",
+        "workers/W02-identity/src/neon/registration-operation-postgres.ts",
+        "workers/W02-identity/src/neon/registration-operation-command.ts",
+        "workers/W02-identity/src/auth/registration-abuse-guard.ts"
+      ],
+      "dependsOn": [
+        "D1-01-W02-0012_AUTH_REGISTRATION_AUTHORITY"
+      ],
+      "execution": {
+        "executor": "POSTGRESQL_SQL_EXECUTOR",
+        "packageDirectory": "workers/W02-identity",
+        "generatorFamily": "w02-registration-risk-decisions",
+        "transactionPolicy": "RUNNER_OWNED_DDL_AND_LEDGER_TRANSACTION"
+      }
     }
   ],
   "ownerBoundaries": {
     "W01": "Payload schema only; official Payload PostgreSQL native migrator. W01 users projection is not W02 Better Auth user identity.",
-    "W02": "Better Auth generated core followed by twelve W02 PostgreSQL custom migrations; owns identity, registration idempotency/fencing, projection intent, RoleAssignment and username state.",
+    "W02": "Better Auth generated core followed by thirteen W02 PostgreSQL custom migrations; owns identity, registration idempotency/fencing, registration risk decision journal, projection intent, RoleAssignment and username state.",
     "W07": "D1-01 membership/subscription and entitlement reference schema only. D1-04 orders/payments remain excluded.",
     "W08": "Creator applications/creator/audit schema only. RoleAssignment is W02-owned; role_assignment in audit is opaque resource metadata."
   },

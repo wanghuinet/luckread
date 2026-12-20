@@ -27,6 +27,7 @@ const { registrationRollbackStore, registrationOperationStore, registrationConse
       createdAt: '2026-12-20T00:00:00.000Z',
     })),
     renewLease: vi.fn(async () => true),
+    recordRiskDecision: vi.fn(async () => undefined),
     recordIdentityCreated: vi.fn(async (input: { operationId: string; identityId: string; projectionPayload: Record<string, unknown> }) => ({
       eventId: '00000000-0000-4000-8000-000000000022',
       operationId: input.operationId,

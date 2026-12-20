@@ -256,3 +256,34 @@ it('persists only the minimal registration replay response under the current lea
     accountState: 'PENDING_VERIFICATION',
   }))
 })
+
+it('persists an append-only, versioned risk decision under the current operation lease', async () => {
+  const client = {
+    query: vi.fn()
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // BEGIN
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // SET LOCAL
+      .mockResolvedValueOnce({ rows: [{ decisionId: '00000000-0000-4000-8000-000000000099' }], rowCount: 1 }) // INSERT
+      .mockResolvedValueOnce({ rows: [], rowCount: 1 }), // COMMIT
+    release: vi.fn(),
+  }
+  const store = createPostgresRegistrationOperationStore({ connect: vi.fn(async () => client) } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+  await expect(store.recordRiskDecision({
+    operationId: 'op-1',
+    generation: 2,
+    leaseToken: '00000000-0000-4000-8000-000000000011',
+    decisionId: '00000000-0000-4000-8000-000000000099',
+    policyVersion: 'registration-abuse-2026-12-20.v1',
+    outcome: 'ALLOW',
+    reasonCodes: ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'],
+    expiresInSeconds: 900,
+  })).resolves.toBeUndefined()
+  expect(client.query.mock.calls[2][0]).toContain('auth_registration_risk_decisions')
+  expect(client.query.mock.calls[2][0]).toContain('lease_generation')
+  expect(client.query.mock.calls[2][0]).toContain('lease_token')
+  const serialized = JSON.stringify(client.query.mock.calls)
+  expect(serialized).not.toContain('person@example')
+  expect(serialized).not.toContain('203.0.113')
+  expect(client.query.mock.calls.at(-1)?.[0]).toBe('COMMIT')
+  expect(client.release).toHaveBeenCalledOnce()
+})
+

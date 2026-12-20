@@ -259,12 +259,6 @@ export async function handleRegistrationOperationRequest(
     return json({ error: { code: 'REGISTRATION_FINGERPRINT_UNAVAILABLE', message: 'registration service unavailable' } }, 503)
   }
 
-  try {
-    await enforceRegistrationAbuseGuard(request, env, body.identity)
-  } catch (error) {
-    return mapError(error)
-  }
-
   let fingerprint: string
   try {
     fingerprint = (await createRegistrationPayloadFingerprints(body, fingerprintKey)).current
@@ -283,6 +277,7 @@ export async function handleRegistrationOperationRequest(
         leaseSeconds: 90,
         retentionHours: 24,
       },
+      evaluateRisk: () => enforceRegistrationAbuseGuard(request, env, body.identity),
       prepareIdentity: async () => {
         const identity = await prepareRegistrationIdentity({
           request,

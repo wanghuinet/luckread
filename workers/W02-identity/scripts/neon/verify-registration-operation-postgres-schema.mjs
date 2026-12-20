@@ -22,6 +22,10 @@ const expectedColumns = {
     'lease_expires_at', 'last_error_code', 'created_at', 'updated_at',
     'delivered_at',
   ],
+  auth_registration_risk_decisions: [
+    'decision_id', 'operation_id', 'lease_generation', 'policy_version', 'outcome',
+    'reason_codes', 'decided_at', 'expires_at', 'created_at',
+  ],
 }
 const expectedIndexes = [
   'auth_registration_operations_pkey',
@@ -29,6 +33,9 @@ const expectedIndexes = [
   'auth_registration_operations_expiry_idx',
   'auth_registration_projection_outbox_pkey',
   'auth_registration_projection_outbox_claim_idx',
+  'auth_registration_risk_decisions_pkey',
+  'auth_registration_risk_decisions_operation_idx',
+  'auth_registration_risk_decisions_expiry_idx',
 ]
 
 let report
@@ -49,7 +56,7 @@ try {
   for (const row of columns.rows) actual.get(row.table_name)?.push(row.column_name)
   for (const [table, expected] of Object.entries(expectedColumns)) {
     assert(JSON.stringify(actual.get(table)) === JSON.stringify([...expected].sort()),
-      table + ' columns do not match migration 0012')
+      table + ' columns do not match the registration authority/risk migrations')
   }
 
   const indexes = await pool.query(
@@ -65,38 +72,43 @@ try {
     'operation idempotency unique index missing')
   assert(hasUniqueIndex('operation_id, event_type'),
     'outbox operation/event unique index missing')
+  assert(hasUniqueIndex('operation_id, lease_generation'),
+    'risk decision operation/generation unique index missing')
 
   const foreignKeys = await pool.query(
-    `SELECT conrelid = 'public.auth_registration_operations'::regclass AS on_operations, confrelid = 'public."user"'::regclass AS targets_user, confrelid = 'public.auth_registration_operations'::regclass AS targets_operation FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass)`,
+    `SELECT conrelid = 'public.auth_registration_operations'::regclass AS on_operations, confrelid = 'public."user"'::regclass AS targets_user, confrelid = 'public.auth_registration_operations'::regclass AS targets_operation FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass, 'public.auth_registration_risk_decisions'::regclass)`,
   )
-  assert(foreignKeys.rows.length === 3, 'registration foreign-key count mismatch')
+  assert(foreignKeys.rows.length === 4, 'registration foreign-key count mismatch')
   assert(foreignKeys.rows.filter((row) => row.targets_user).length === 2,
     'both identity references must target Better Auth user')
-  assert(foreignKeys.rows.filter((row) => row.targets_operation).length === 1,
-    'outbox must reference its owning registration operation')
+  assert(foreignKeys.rows.filter((row) => row.targets_operation).length === 2,
+    'outbox and risk journal must reference their owning registration operation')
   assert(foreignKeys.rows.filter((row) => row.on_operations && row.targets_user).length === 1,
     'operation identity must reference Better Auth user')
 
   const checks = await pool.query(
-    "SELECT conrelid::regclass::text AS table_name, count(*)::int AS count FROM pg_constraint WHERE contype = 'c' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass) GROUP BY conrelid",
+    "SELECT conrelid::regclass::text AS table_name, count(*)::int AS count FROM pg_constraint WHERE contype = 'c' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass, 'public.auth_registration_risk_decisions'::regclass) GROUP BY conrelid",
   )
   const checkCounts = new Map(checks.rows.map((row) => [row.table_name, Number(row.count)]))
   assert(checkCounts.get('auth_registration_operations') === 4, 'operation state/lease/completion checks missing')
   assert(checkCounts.get('auth_registration_projection_outbox') === 5, 'outbox event/status/attempt/lease/delivery checks missing')
+  assert(checkCounts.get('auth_registration_risk_decisions') === 5, 'risk decision outcome/reason/expiry checks missing')
 
   report = {
     status: 'W02_REGISTRATION_OPERATION_SCHEMA_VERIFY_PASS',
     postgresMajor,
     databaseTargetVerified: true,
-    migration: '0012_auth_registration_authority.sql',
+    migrations: ['0012_auth_registration_authority.sql', '0013_auth_registration_risk_decisions.sql'],
     checkedTables: Object.keys(expectedColumns),
     checks: {
       exactOperationColumns: true,
       exactOutboxColumns: true,
+      exactRiskDecisionColumns: true,
       requiredIndexes: true,
       requiredUniqueIndexes: true,
       identityAndOperationForeignKeys: true,
       stateAndLeaseCheckConstraints: true,
+      riskDecisionAppendOnlyJournal: true,
     },
     readOnly: true,
     productionRowsRead: false,

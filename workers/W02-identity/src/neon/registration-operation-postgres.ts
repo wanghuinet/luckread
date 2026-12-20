@@ -141,6 +141,68 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
       }
     },
 
+    async recordRiskDecision(input: {
+      operationId: string
+      generation: number
+      leaseToken: string
+      decisionId: string
+      policyVersion: string
+      outcome: 'ALLOW' | 'DENY' | 'INDETERMINATE'
+      reasonCodes: string[]
+      expiresInSeconds: number
+    }): Promise<void> {
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      if (!input.operationId || !Number.isSafeInteger(input.generation) || input.generation < 1 ||
+          !uuid.test(input.leaseToken) || !uuid.test(input.decisionId) ||
+          !/^[a-z0-9][a-z0-9._-]{0,127}$/.test(input.policyVersion) ||
+          !['ALLOW', 'DENY', 'INDETERMINATE'].includes(input.outcome) ||
+          !Array.isArray(input.reasonCodes) || input.reasonCodes.length < 1 || input.reasonCodes.length > 8 ||
+          input.reasonCodes.some((code) => typeof code !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}$/.test(code)) ||
+          !Number.isInteger(input.expiresInSeconds) || input.expiresInSeconds < 60 || input.expiresInSeconds > 86400) {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid registration risk decision')
+      }
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
+        const inserted = await client.query<{ decisionId: string }>(
+          "INSERT INTO auth_registration_risk_decisions " +
+          "(decision_id, operation_id, lease_generation, policy_version, outcome, reason_codes, expires_at) " +
+          "SELECT $1::uuid, op.operation_id, op.lease_generation, $5, $6, $7::jsonb, decision_time.decided_at, " +
+          "decision_time.decided_at + ($8::text || ' seconds')::interval " +
+          "FROM auth_registration_operations op CROSS JOIN (SELECT clock_timestamp() AS decided_at) decision_time " +
+          "WHERE op.operation_id = $2 AND op.lease_generation = $3 AND op.lease_token = $4::uuid " +
+          "AND op.lease_expires_at > clock_timestamp() AND op.state IN ('IN_PROGRESS', 'IDENTITY_CREATED') " +
+          "ON CONFLICT (operation_id, lease_generation) DO NOTHING " +
+          "RETURNING decision_id::text AS \"decisionId\"",
+          [input.decisionId, input.operationId, input.generation, input.leaseToken,
+            input.policyVersion, input.outcome, JSON.stringify(input.reasonCodes), input.expiresInSeconds],
+        )
+        if (inserted.rowCount !== 1) {
+          const existing = await client.query<{
+            decisionId: string; policyVersion: string; outcome: string; reasonCodes: string[]
+          }>(
+            "SELECT decision_id::text AS \"decisionId\", policy_version AS \"policyVersion\", " +
+            "outcome, reason_codes AS \"reasonCodes\" FROM auth_registration_risk_decisions " +
+            "WHERE operation_id = $1 AND lease_generation = $2 FOR UPDATE",
+            [input.operationId, input.generation],
+          )
+          const row = existing.rows[0]
+          const same = row && row.decisionId === input.decisionId &&
+            row.policyVersion === input.policyVersion && row.outcome === input.outcome &&
+            JSON.stringify(row.reasonCodes) === JSON.stringify(input.reasonCodes)
+          if (!same) throw new RegistrationOperationStoreError('FENCED', 'registration risk decision conflicts with the current operation lease')
+        }
+        await client.query('COMMIT')
+      } catch (error) {
+        try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
+        if (error instanceof RegistrationOperationStoreError) throw error
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration risk decision persistence unavailable')
+      } finally {
+        client.release()
+      }
+    },
+
     async recordIdentityCreated(input: {
       operationId: string; generation: number; leaseToken: string; identityId: string;
       eventId: string; projectionPayload: Record<string, unknown>

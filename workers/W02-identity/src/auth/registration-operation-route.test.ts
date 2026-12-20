@@ -50,6 +50,7 @@ function fixture() {
       createdAt: '2026-12-20T00:00:00.000Z',
     })),
     renewLease: vi.fn(async () => true),
+    recordRiskDecision: vi.fn(async () => undefined),
     recordIdentityCreated: vi.fn(async (input: { operationId: string; identityId: string; projectionPayload: Record<string, unknown> }) => ({
       eventId: '00000000-0000-4000-8000-000000000002',
       operationId: input.operationId,
@@ -112,6 +113,8 @@ describe('W02 registration operation command route', () => {
       retentionUntil: '2028-12-19T00:00:00.000Z',
       sourceAuthority: 'LuckRead Internal Engineering Temporary Runtime Test Authority',
     })
+    expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledOnce()
+    expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'ALLOW', policyVersion: 'registration-abuse-2026-12-20.v1' }))
     expect(f.registrationOperationStore.recordIdentityCreated).toHaveBeenCalledOnce()
     expect(f.registrationOperationStore.complete).toHaveBeenCalledOnce()
     expect(f.authHandler).toHaveBeenCalledOnce()
@@ -125,7 +128,9 @@ describe('W02 registration operation command route', () => {
       AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
     } as never, f.runtime, f.authHandler)
     expect(response.status).toBe(503)
-    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
+    expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'INDETERMINATE', reasonCodes: ['POLICY_OR_SECRET_UNAVAILABLE'] }))
+    expect(f.registrationOperationStore.fail).toHaveBeenCalledOnce()
     expect(f.authHandler).not.toHaveBeenCalled()
   })
 
@@ -134,7 +139,9 @@ describe('W02 registration operation command route', () => {
     const f = fixture()
     const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
     expect(response.status).toBe(403)
-    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
+    expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'DENY', reasonCodes: ['TURNSTILE_CHALLENGE_REJECTED'] }))
+    expect(f.registrationOperationStore.fail).toHaveBeenCalledOnce()
     expect(f.authHandler).not.toHaveBeenCalled()
   })
 
@@ -143,7 +150,9 @@ describe('W02 registration operation command route', () => {
     const f = fixture()
     const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
     expect(response.status).toBe(503)
-    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
+    expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'INDETERMINATE', reasonCodes: ['TURNSTILE_SITEVERIFY_UNAVAILABLE'] }))
+    expect(f.registrationOperationStore.fail).toHaveBeenCalledOnce()
     expect(f.authHandler).not.toHaveBeenCalled()
   })
 
