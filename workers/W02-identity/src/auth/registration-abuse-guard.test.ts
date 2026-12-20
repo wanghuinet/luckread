@@ -78,6 +78,19 @@ describe('W02 registration abuse guard', () => {
       .rejects.toMatchObject({ reason: 'unavailable' })
   })
 
+  it('uses stable Siteverify idempotency for the same token and a new key for a refreshed token', async () => {
+    const bodies: Record<string, unknown>[] = []
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>)
+      return validResponse()
+    })
+    await enforceRegistrationAbuseGuard(makeRequest(), baseEnv as never, 'person@example.test', { fetcher, now: () => now })
+    await enforceRegistrationAbuseGuard(makeRequest(), baseEnv as never, 'person@example.test', { fetcher, now: () => now })
+    await enforceRegistrationAbuseGuard(makeRequest({ 'x-captcha-response': 'refreshed-token' }), baseEnv as never, 'person@example.test', { fetcher, now: () => now })
+    expect(bodies[0].idempotency_key).toBe(bodies[1].idempotency_key)
+    expect(bodies[0].idempotency_key).not.toBe(bodies[2].idempotency_key)
+  })
+
   it('does not expose raw email or IP when deriving rate-limit keys', async () => {
     const limiter = { limit: vi.fn(async () => ({ success: true })) }
     await enforceRegistrationAbuseGuard(makeRequest(), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'private.person@example.test', { fetcher: vi.fn(async () => validResponse()), now: () => now })
