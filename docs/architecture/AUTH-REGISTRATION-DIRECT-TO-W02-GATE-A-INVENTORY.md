@@ -425,3 +425,18 @@ Confirmed on this PR branch:
 - The runtime route gap remains confirmed: W02 `src/index.ts` does not invoke `executeRegistrationOperation`; the W01 route still owns the synchronous registration orchestration.
 
 Revised disposition: migration DDL and manifest entry are PRESENT; migration generation/verification/rehearsal tooling is NOT VERIFIED; W02 command route wiring is NOT RUNTIME-WIRED. The source-path omission is corrected here. Gate 15.1 remains PARTIAL and Gate 15.2 remains PARTIAL.
+
+## 17. W02 registration schema verifier added — 2026-12-20
+
+The implementation branch now contains a read-only schema verifier for migration 0012:
+
+- Script: `workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs`.
+- Command: `pnpm --dir workers/W02-identity neon:registration-operation:verify`.
+- The verifier requires the explicitly selected `W02_SCHEMA_DATABASE_URL` and the repository's existing expected-database guard.
+- It checks PostgreSQL 18, exact columns for both registration tables, required indexes, the three foreign-key relationships, and the four CHECK constraints on each table.
+- It performs catalog reads only. It does not insert/update/delete rows, execute DDL, or mutate the schema.
+- Commit: `266d91ced7a3d003983c8d156f799c0fa6e11fee`.
+
+This closes the source-level absence of a dedicated schema-verification command. It does **not** prove that the command has passed against an isolated disposable PostgreSQL 18 database; no database URL was supplied or used in this pass. It also does not generate migration 0012 or rehearse runtime behavior.
+
+The route/ownership gaps in §15.2 remain open: W02 does not yet invoke the registration coordinator, W01 still owns the current public orchestration and consent completion, and no authenticated W01 projection consumer is verified. Gate A and runtime admission remain PARTIAL.
