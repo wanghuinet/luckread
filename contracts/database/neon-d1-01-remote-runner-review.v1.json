@@ -503,14 +503,14 @@
       "productionDdlExecutedDuringReview": false
     },
     "reviewedPrNumber": 2673,
-    "reviewedPrHeadSha": "5705e2eab8b9369634310074d282003b890d0abf",
+    "reviewedPrHeadSha": "82ecd3295db62e36f2ce769bc48b86d290cb8199",
     "sourcePinRefreshes": [
       {
         "reviewedAt": "2026-12-20",
         "reviewer": "GPT-6",
         "reviewedMainSha": "fefcb655e644625c0aca813427675058e41c1f6a",
         "reviewedPullRequestNumber": 2673,
-        "reviewedPullRequestHeadSha": "5705e2eab8b9369634310074d282003b890d0abf",
+        "reviewedPullRequestHeadSha": "82ecd3295db62e36f2ce769bc48b86d290cb8199",
         "scope": "Reviewed the W02 registration username canonicalization and reserved-name enforcement changes in PR #2673, the existing username-change path after shared-policy extraction, and the merged W02 Resend webhook dispatcher/validation workflow from PR #2671. Confirmed the reviewed changes do not modify the D1-01 migration manifest, shared runner, migration ledger, SQL artifacts, or production execution boundary. The D1-01 remote apply remains manually dispatched and disabled during PR validation.",
         "result": "SOURCE_PINS_RECONCILED_NO_D1_01_RUNNER_OR_DDL_CHANGE",
         "formalGitHubReviewSubmissions": 0,
