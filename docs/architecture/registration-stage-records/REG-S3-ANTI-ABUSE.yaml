@@ -4,7 +4,7 @@ contract_section: "16.20"
 status: IN_PROGRESS
 branch: "feat/w02-registration-operation-command"
 base_sha: "UNRESOLVED_BY_CURRENT_GITHUB_RESPONSE"
-head_sha: "d9499007f94eb9d0571ae27dbb972d6790ca8b1a"
+head_sha: "6513986fba431f82736cc56ad45bfe69b0f1c082"
 owner: "ChatGPT implementation agent"
 preconditions:
   - "W02 remains the sole registration authority; W01 public ingress cutover is not performed in this stage."
@@ -13,7 +13,7 @@ changes:
   - path: "workers/W02-identity/src/auth/registration-abuse-guard.ts"
     purpose: "Canonicalize IPv4 and IPv6 client address representations before deriving privacy-safe IP/network limiter keys and forwarding remoteip to Turnstile Siteverify; reject scoped IPv6 and malformed IPv4-mapped values."
   - path: "workers/W02-identity/src/auth/registration-abuse-guard.test.ts"
-    purpose: "Cover equivalent IPv4/IPv6 spellings, canonical rate-limit key equivalence, canonical Siteverify remoteip, and malformed IPv4-mapped IPv6 rejection."
+    purpose: "Cover equivalent IPv4/IPv6 spellings, canonical rate-limit key equivalence, canonical Siteverify remoteip, malformed/scoped IPv6 rejection, and IPv6 /64 address rotation."
   - path: "workers/W02-identity/src/auth/email-verification-send-budget.test.ts"
     purpose: "Cover fail-closed verification-email budget behavior for limiter, secret, and trusted-IP failures."
   - path: "workers/W02-identity/src/auth/email-verification-send-budget.ts"
