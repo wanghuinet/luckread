@@ -269,8 +269,8 @@ export async function handleRegistrationOperationRequest(
     if (!globalBudgetAllowed) {
       return json({ error: { code: 'RATE_LIMITED', message: 'registration temporarily limited' } }, 429, { 'retry-after': '60' })
     }
-  } catch {
-    return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'registration protection temporarily unavailable' } }, 503)
+  } catch (error) {
+    return mapError(error)
   }
 
   let fingerprint: string
