@@ -29,6 +29,55 @@
       "consumer": "W01 authenticated allowlisted consumer; idempotent by event_id; ack only after durable projection",
       "retry": "Persist attempt count, available_at and terminal DEAD state; recovery/replay must preserve event_id",
       "payload": "Allowlisted minimum projection fields only; never credentials, sessions, verification tokens, or secrets"
+    },
+    "auth_registration_risk_decisions": {
+      "primaryKey": [
+        "decision_id"
+      ],
+      "uniqueKey": [
+        "operation_id",
+        "lease_generation"
+      ],
+      "fields": {
+        "policy_version": "Versioned W02 registration risk policy identifier; no raw signal values.",
+        "outcome": [
+          "ALLOW",
+          "DENY",
+          "INDETERMINATE"
+        ],
+        "reason_codes": "Bounded array of stable reason codes only; no email, IP, device fingerprint, challenge token, or secret.",
+        "decided_at": "Database clock timestamp.",
+        "expires_at": "Database-clock expiry for the decision's operational relevance; append-only evidence remains available under the audit retention policy."
+      },
+      "fencing": "Each decision is bound to the existing registration operation ID and current lease_generation; stale lease tokens cannot append a decision.",
+      "retention": "Decision rows are append-only and tied to the existing operation; retention/deletion must follow the approved registration audit retention policy."
+    },
+    "auth_email_verification_send_budgets": {
+      "primaryKey": [
+        "email_key"
+      ],
+      "fields": {
+        "email_key": "HMAC-SHA-256 pseudonym of normalized email using REGISTRATION_FINGERPRINT_KEY_K1; raw email is never stored.",
+        "policy_version": "Versioned send-budget policy identifier.",
+        "last_sent_at": "Database clock timestamp for the most recent accepted send attempt.",
+        "hour_window_started_at": "Database clock start for the active one-hour window.",
+        "hour_send_count": "Accepted send attempts in the active one-hour window; maximum five.",
+        "day_window_started_at": "Database clock start for the active one-day window.",
+        "day_send_count": "Accepted send attempts in the active one-day window; maximum ten.",
+        "created_at": "Database clock creation time.",
+        "updated_at": "Database clock update time."
+      },
+      "policy": {
+        "policyVersion": "email-verification-send-2026-12-20.v1",
+        "cooldownSeconds": 60,
+        "hourlyMaximum": 5,
+        "dailyMaximum": 10,
+        "retentionDays": 30,
+        "atomicity": "Single PostgreSQL INSERT ... ON CONFLICT DO UPDATE with conditional WHERE; concurrent retries serialize on the email_key primary key.",
+        "failureMode": "Fail closed when the edge limiter, HMAC secret or PostgreSQL budget store is unavailable; exhausted budgets return a generic accepted response to preserve account-enumeration privacy.",
+        "retention": "The existing W02 scheduled publication tick deletes rows whose updated_at is older than 30 days; only HMAC email pseudonyms and bounded counters are stored."
+      },
+      "privacy": "No raw email, IP, device signal, challenge token, password or provider secret is stored in this table."
     }
   },
   "consistency": {
@@ -40,7 +89,9 @@
   "security": {
     "rateLimits": "Registration-specific distributed controls, resend cooldown, global budget and server-side challenge remain separate runtime admission requirements",
     "email": "Resend acceptance is not delivery; durable send intent/retry and reconciliation must be proven before cutover",
-    "transport": "No new queue, worker, public route, binding, DNS, WAF or Cloudflare resource is authorized by this contract"
+    "transport": "No new queue, worker, public route, binding, DNS, WAF or Cloudflare resource is authorized by this contract",
+    "riskDecision": "Persist allow, deny, and indeterminate decisions before identity materialization, with decision ID, policy version, reason codes, database timestamps and lease fencing.",
+    "emailVerificationSendBudget": "W02 intercepts the existing Better Auth send-verification-email route and applies a keyed per-email edge limiter plus durable 60-second, five-per-hour and ten-per-day send budgets before the email provider callback."
   },
   "authorization": {
     "productionMigration": false,

@@ -12,6 +12,9 @@ import { mayApproveRoleGrant } from './authz/role-grant-approval-policy.js'
 import { AccountStateTransitionError, type AccountState } from './account/account-state-transition.js'
 import { RegistrationRollbackStoreError } from './auth/registration-rollback-store.js'
 import { prepareRegistrationIdentity, recoverExistingRegistrationIdentity, RegistrationPrepareError } from './auth/registration-prepare.js'
+import { handleRegistrationOperationRequest } from './auth/registration-operation-route.js'
+import { enforceEmailVerificationSendBudget } from './auth/email-verification-send-budget.js'
+import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
 import { handleCurrentUserSessionList } from './auth/session-list.js'
 import { handleCurrentUserSessionRevoke } from './auth/session-revoke.js'
@@ -64,6 +67,27 @@ export default {
     const url = new URL(request.url)
 
     if (url.pathname === '/api/auth' || url.pathname.startsWith('/api/auth/')) {
+      if (request.method === 'POST' && url.pathname === '/api/auth/send-verification-email') {
+        try {
+          const budget = await enforceEmailVerificationSendBudget(request, env, postgres.pool)
+          // A generic accepted response avoids revealing whether the target
+          // address exists or whether its resend budget has been exhausted.
+          if (budget.applicable && !budget.allowed) {
+            return new Response(null, {
+              status: 202,
+              headers: { 'cache-control': 'no-store' },
+            })
+          }
+        } catch {
+          return json({
+            error: {
+              code: 'SERVICE_UNAVAILABLE',
+              message: 'verification email service unavailable',
+            },
+          }, 503)
+        }
+      }
+
       const developmentDiagnostics = env.CLOUDFLARE_ENV?.trim().toLowerCase() === 'development'
       if (developmentDiagnostics) {
         console.info(JSON.stringify({
@@ -367,6 +391,15 @@ export default {
       }
     }
 
+
+    if (request.method === 'POST' && url.pathname === '/internal/auth/registration/execute') {
+      return handleRegistrationOperationRequest(
+        request,
+        env,
+        postgres,
+        (authRequest) => createIdentityProvider(env).handleRequest(authRequest),
+      )
+    }
 
     if (request.method === 'POST' && url.pathname === '/internal/auth/registration/prepare') {
       if (
@@ -858,6 +891,7 @@ export default {
       scheduledTime: controller.scheduledTime,
     })
     const postgres = getW02PostgresRuntime(env)
+    await runEmailVerificationSendBudgetRetentionCleanup(postgres.pool)
     await runScheduledPublicationTicks([
       {
         name: 'account-state',

@@ -366,3 +366,127 @@ This read-back closes the uncertainty about whether production already has the l
 The next production-schema step must remain narrowly scoped to a reviewed, exact 780/790 migration apply using the existing admission workflow and owner-approved source SHA. This inventory update does not itself authorize or execute that apply. Before any apply, re-check the current main SHA, exact manifest, ledger, expected object delta, and protected-environment approvals. Do not alter or delete existing tables/rows.
 
 No DDL, DML, migration, Worker deployment, binding/resource change, DNS change, or secret read was performed in this read-back.
+
+
+## 14. Routing authority correction — 2026-12-20 (PR #2649)
+
+The routing conflict described in §9.2 and §11.2 is corrected on the AUTH-REGISTRATION-DIRECT-W02 implementation branch:
+
+- `contracts/transport/public-worker-terminal-routing.v1.json`: `authRegistration` now declares W01 as the existing public ingress and W02 as the terminal registration authority, using the already-existing `W02_AUTH` Service Binding.
+- `contracts/api/auth-operation-policy.v1.json`: `authRegister` now explicitly records W01 ingress, W02 terminal authority, W02-only business ownership, no W01 synchronous identity/consent writes, and authenticated asynchronous W01 profile projection only after durable W02 completion.
+- No direct public W02 hostname is assumed. No new Worker, Service Binding, Queue, database, DNS route or Cloudflare resource is introduced.
+- These are reviewed-branch contract changes only. They do not assert that W02 runtime routing, consent ownership transfer, anti-abuse, Outbox delivery or client cutover is implemented.
+
+Evidence:
+- PR #2649 branch `feat/w02-registration-operation-command`
+- Routing contract commit: `f1f2ef1c3d29ccdac9d4392aab029466f7363d4b`
+- Auth operation policy commit: `fd8353df8bda2703a9af9acfd086da6a9dba1b4f`
+- Both JSON files parse successfully after the change.
+
+Updated disposition: the source-contract routing mismatch is **RESOLVED ON THIS PR BRANCH**. Gate 15.1 remains PARTIAL until consent-table ownership, active callers, deployed-reader/schema compatibility and runtime binding behavior are reconciled. Runtime admission remains blocked.
+
+## 15. W02 registration-operation runtime wiring audit — 2026-12-20
+
+This follow-up inspects the exact PR #2649 branch source. It is source evidence only; it does not claim runtime or production schema admission.
+
+### 15.1 Confirmed implementation artifacts
+
+- `workers/W02-identity/src/neon/registration-operation-command.ts` contains the fenced command coordinator for reservation, Better Auth identity materialization/recovery, consent callback, durable projection intent and completion replay.
+- `workers/W02-identity/src/neon/registration-operation-postgres.ts` contains the PostgreSQL operation/outbox store, including reservation, lease renewal, identity-created transition, completion, projection claim/ack/retry/dead-letter/replay methods.
+- `workers/W02-identity/src/neon/runtime.ts` constructs `registrationOperationStore` on the W02 PostgreSQL runtime.
+- Unit tests exist in `registration-operation-command.test.ts` and `registration-operation-postgres.test.ts`; these test the coordinator/store in isolation.
+
+### 15.2 Confirmed blocking gaps
+
+- `workers/W02-identity/src/index.ts` imports neither `executeRegistrationOperation` nor a registration-operation request handler. The live registration routes remain the W01-only `/internal/auth/registration/prepare`, `/recover-existing`, `/identity-confirmation` and `/rollback` endpoints. The coordinator is therefore not reachable through a W02 registration command route.
+- The W02 migration directory currently lists migrations `0001` through `0013`, but no migration creates `auth_registration_operations` or `auth_registration_projection_outbox`. The PostgreSQL store references both tables. No migration or isolated PostgreSQL schema rehearsal for these tables is present in this branch inventory.
+- W02 `package.json` has no registration-operation migration generation/verification/runtime rehearsal scripts.
+- W01 `/auth/register` still owns the public request orchestration, W01 AUTH-001 reservation and consent completion, synchronous Payload profile creation, and the final 201 response. It calls the W02 prepare/recovery endpoints rather than the W02 operation coordinator.
+- The W01 route does not yet forward a completed W02 registration command and there is no verified authenticated W01 outbox consumer/ack/retry/reconciliation path in the inspected runtime.
+
+### 15.3 Evidence and disposition
+
+- Inspected branch: `feat/w02-registration-operation-command`.
+- Inspected head at start of this pass: `8f12ee31cb5766bbfa3db69ff67b9ff8a0632559`.
+- Source paths: `workers/W02-identity/src/index.ts`, `workers/W02-identity/src/neon/runtime.ts`, `workers/W02-identity/src/neon/registration-operation-command.ts`, `workers/W02-identity/src/neon/registration-operation-postgres.ts`, `workers/W02-identity/migrations/`, `workers/W01-payload/src/app/auth/register/route.ts`.
+- Existing unit tests are not evidence of route wiring, migration existence, end-to-end behavior, or production schema.
+- Gate 15.1 remains **PARTIAL**. Gate 15.2 remains **PARTIAL / NOT RUNTIME-WIRED**. Gate 15.5 remains **PARTIAL / NO VERIFIED CONSUMER**. No legacy W01 behavior is retired.
+- Next implementation slice: add the missing W02 migration + reproducible schema verification/rehearsal, then wire a W02-only command route to the existing coordinator with validated policy/consent/rate-limit/fingerprint inputs and route-level tests. Do not expose raw credentials in operation state/outbox. Do not switch W01 callers until the command path and projection consumer are proven.
+- No production DDL/DML, migration execution, secrets read/change, Cloudflare binding mutation, deployment, DNS/WAF change or traffic cutover was performed.
+## 16. Correction — W02 registration migration artifact is present (2026-12-20)
+
+A broader source-path check found that §15.2's W02 schema artifact is stored under `workers/W02-identity/src/neon-postgres-migrations/`, not `workers/W02-identity/migrations/`. The earlier §15.2 audit wording that said no migration exists was too broad and is superseded by this correction.
+
+Confirmed on this PR branch:
+- `workers/W02-identity/src/neon-postgres-migrations/0012_auth_registration_authority.sql` creates `auth_registration_operations` and `auth_registration_projection_outbox`, including uniqueness, state checks, foreign keys, and claim/lease indexes.
+- `contracts/persistence/AUTH-W02-registration-runtime.v1.json` describes the W02 operation/outbox ownership and delivery boundary.
+- `contracts/database/neon-d1-01-migration-manifest.v1.json` contains order 800, migration ID `D1-01-W02-0012_AUTH_REGISTRATION_AUTHORITY`, with the SQL artifact and Store source paths.
+- The W02 package manifest currently has no dedicated generator, schema verifier or runtime rehearsal command for this migration family; this is still an evidence/tooling gap.
+- The runtime route gap remains confirmed: W02 `src/index.ts` does not invoke `executeRegistrationOperation`; the W01 route still owns the synchronous registration orchestration.
+
+Revised disposition: migration DDL and manifest entry are PRESENT; migration generation/verification/rehearsal tooling is NOT VERIFIED; W02 command route wiring is NOT RUNTIME-WIRED. The source-path omission is corrected here. Gate 15.1 remains PARTIAL and Gate 15.2 remains PARTIAL.
+
+## 17. W02 registration schema verifier added — 2026-12-20
+
+The implementation branch now contains a read-only schema verifier for migration 0012:
+
+- Script: `workers/W02-identity/scripts/neon/verify-registration-operation-postgres-schema.mjs`.
+- Command: `pnpm --dir workers/W02-identity neon:registration-operation:verify`.
+- The verifier requires the explicitly selected `W02_SCHEMA_DATABASE_URL` and the repository's existing expected-database guard.
+- It checks PostgreSQL 18, exact columns for both registration tables, required indexes, the three foreign-key relationships, and the four CHECK constraints on each table.
+- It performs catalog reads only. It does not insert/update/delete rows, execute DDL, or mutate the schema.
+- Initial verifier commit: `266d91ced7a3d003983c8d156f799c0fa6e11fee`; foreign-key target assertions were hardened in follow-up commit `432395830be42a8f1337246639a187d26cc4ec38`.
+
+This closes the source-level absence of a dedicated schema-verification command. It does **not** prove that the command has passed against an isolated disposable PostgreSQL 18 database; no database URL was supplied or used in this pass. It also does not generate migration 0012 or rehearse runtime behavior.
+
+The route/ownership gaps in §15.2 remain open: W02 does not yet invoke the registration coordinator, W01 still owns the current public orchestration and consent completion, and no authenticated W01 projection consumer is verified. Gate A and runtime admission remain PARTIAL.
+
+## 18. W02 registration consent persistence slice — 2026-12-20
+
+A W02-owned PostgreSQL registration-consent writer has now been added as a reusable runtime component:
+
+- `workers/W02-identity/src/neon/registration-consent-postgres.ts` writes the existing `consents` table using the established PRIV-002 field semantics: actor/owner/resource bound to the Better Auth user ID, resource type `User`, purpose `ACCOUNT_REGISTRATION`, state `GRANTED`, legal basis `CONSENT`, and retention class `LEGAL_AUDIT`.
+- The writer uses an idempotent insert keyed by the caller-provided consent record UUID, then reads the row under `FOR UPDATE` and verifies every immutable binding. A conflicting existing record fails closed.
+- The writer accepts only server-resolved `policyVersion`, `retentionUntil`, and `sourceAuthority`. It does not admit client policy data or calculate retention. The future W02 route must perform PRIV-004 approved-policy admission and deterministic retention calculation before invoking it.
+- `workers/W02-identity/src/neon/runtime.ts` now exposes `registrationConsentWriter` alongside the operation store.
+- `workers/W02-identity/src/neon/registration-consent-postgres.test.ts` adds isolated tests for invalid-input rejection, exact persisted-field reconciliation, and conflicting identity binding.
+
+Commits:
+- Writer: `296450a2722eef79bd2a05ff8df24d45f3620341`.
+- Tests: `1a08a8a53530ba09e5b167d0899036f758bd1813`.
+- Runtime composition: `4ebeb62f0c33803473d873cbd3bb4ce25e149e9b`.
+
+Boundaries and remaining blockers:
+- This is a W02-owned persistence component, not yet a live consent route or coordinator callback. No route currently invokes it.
+- It does not replace the W01 consent writer or establish consent-table production ownership/cutover. W01 remains unchanged until the full W02 route, projection and rollback gates pass.
+- PRIV-004 policy artifacts and runtime environment selection still need to be reused at the W02 boundary and verified. No policy approval is inferred from the existence of this writer.
+- Tests have been authored but have not been executed in this pass; no exact-SHA CI result is claimed.
+- No database URL, production schema, secret, Cloudflare binding, deployment, migration or live traffic was accessed or changed.
+
+Gate disposition: W02 now has a dedicated consent persistence implementation available in runtime composition, so the previous source-level statement that no W02 consent writer existed is superseded. Gate 15.2 remains PARTIAL / NOT RUNTIME-WIRED until the W02 route validates the request, admits the current policy, supplies a server-generated consent record ID, invokes the Better Auth identity adapter and coordinator, and passes route/E2E/concurrency/fault tests.
+### 18.1 Newly confirmed fingerprint-key ownership blocker
+
+- The current W01 route reads `REGISTRATION_FINGERPRINT_KEY_K1` from the W01 Worker environment. The current fingerprint contract and operations guide also define the binding as W01-only.
+- The W02 operation store rejects fingerprints that do not match `hmac-sha256:k1:<64 lowercase hex>`, but W02 has no evidenced equivalent key binding or W02-side HMAC computation in this implementation.
+- Therefore the W02 consent writer is not sufficient to make the W02 command route safe. The route must not trust a caller-supplied HMAC fingerprint as authoritative unless the service boundary and key custody are explicitly redesigned and verified.
+- Required next source work: move/reuse the canonical fingerprint algorithm in W02, add a W02 environment type for the key, test canonicalization/key separation/constant-time comparison, and update the key-operations/ownership contract. This is code-only until the operator separately approves provisioning the W02 secret. Do not read, copy, print, rotate, or configure production secret values.
+- The existing source audit records that production presence of the W01 key was not proven and the W01 route fails closed when the key is missing/invalid. This remains a deployment blocker, not permission to provision or mutate secrets.
+
+Gate 15.2 remains PARTIAL / NOT RUNTIME-WIRED. The W02 consent persistence slice is complete at source level, but the command route still lacks an authoritative W02 fingerprint-key path, PRIV-004 policy resolver, anti-abuse admission, and authenticated W01 projection delivery.
+### 18.2 W02 fingerprint algorithm parity slice
+
+- Added `workers/W02-identity/src/auth/registration-fingerprint.ts`, preserving the existing AUTH-001 canonical JSON + HMAC-SHA-256 wire format (`hmac-sha256:k1:`), legacy SHA-256 comparison compatibility, and constant-time string comparison.
+- Added `workers/W02-identity/src/auth/registration-fingerprint.test.ts` for canonical key ordering, HMAC format, key separation, legacy comparison, weak-key rejection and malformed fingerprint rejection.
+- Added optional `REGISTRATION_FINGERPRINT_KEY_K1` to the W02 identity-provider environment contract. This is a type-level declaration only; no secret was read, copied, provisioned or configured.
+- Commits: algorithm `c177cde3be071ce0844b405fba0c529233fde5f2`; tests `e4e125d43e63632eb378b5cad693d59c5c0995f1`; W02 environment contract `2b4f7718799213a68ac8a8cf47b3b41739dff2ce`.
+- The algorithm has not yet been runtime-wired to the W02 command route, and exact-SHA test execution is pending CI. The key's production provisioning and any W01-to-W02 key custody transition remain separately controlled operator actions.
+
+### 18.3 REG-S2 W02 command-route implementation (source-complete; exact-SHA verification pending)
+
+- Added `workers/W02-identity/src/auth/registration-operation-route.ts` and wired `POST /internal/auth/registration/execute` in `workers/W02-identity/src/index.ts`. The endpoint is restricted to the existing W01 Service Binding hostname, caller marker and transport version.
+- The route validates the public registration DTO, idempotency key and active environment-specific PRIV-004 policy before persistence. It computes the AUTH-001 HMAC fingerprint inside W02 using the W02-only environment key and fails closed when the key is not bound.
+- The route invokes the existing Better Auth identity materializer through `prepareRegistrationIdentity`, the fenced operation coordinator, the W02 consent writer, and the allowlisted durable profile-projection intent. It does not persist raw credentials.
+- Registration consent uses the operation UUID as a deterministic consent-record UUID. The operation store now returns its immutable database-created timestamp so consent retention is calculated consistently across recovery attempts; this prevents retry-time clock drift from producing conflicting duplicate consent evidence.
+- Added W02 route tests for successful execution, internal caller/hostname rejection, malformed DTO, stale policy, missing fingerprint key, replay, idempotency conflict and consent failure recovery. Added the route test to W02 runtime CI.
+- W01 remains on its existing legacy route; no public caller cutover, W01 writer removal, production migration, secret provisioning or deployment is included. W02 key binding remains an operator-controlled prerequisite. The new route is not yet production-admitted.
+- Status: IMPLEMENTED / awaiting exact-head CI and integration evidence. REG-S2 must not be marked VERIFIED until CI and required runtime tests pass.

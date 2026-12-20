@@ -8,6 +8,15 @@ export interface IdentityProviderEnv {
   HYPERDRIVE?: { connectionString: string }
   RESEND_API_KEY?: string
   AUTH_EMAIL_FROM?: string
+  /** W02-owned AUTH-001 HMAC key; value is never logged or persisted. */
+  REGISTRATION_FINGERPRINT_KEY_K1?: string
+  /** W02-only Turnstile Siteverify secret; never exposed to public clients. */
+  TURNSTILE_SECRET_KEY?: string
+  /** Explicit, approved W02-wide admission caps; missing values fail closed. */
+  REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION?: string
+  REGISTRATION_GLOBAL_BUDGET_PER_MINUTE?: string
+  REGISTRATION_GLOBAL_BUDGET_PER_HOUR?: string
+  REGISTRATION_GLOBAL_BUDGET_PER_DAY?: string
   CLOUDFLARE_ENV?: string
   AUTH_SESSION_READ_LIMITER?: RateLimitBinding
   AUTH_SESSION_WRITE_LIMITER?: RateLimitBinding

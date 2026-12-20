@@ -12,7 +12,7 @@ export type RegistrationReservationInput = {
 }
 
 export type RegistrationReservation =
-  | { kind: 'ACQUIRED'; operationId: string; generation: number; leaseToken: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null }
+  | { kind: 'ACQUIRED'; operationId: string; generation: number; leaseToken: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null; createdAt: string }
   | { kind: 'REPLAY'; status: number; body: Record<string, unknown> }
   | { kind: 'IN_PROGRESS' }
   | { kind: 'KEY_CONFLICT' }
@@ -64,6 +64,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           leaseExpired: boolean
           retentionExpired: boolean
           identityId: string | null
+          createdAt: string
           responseStatus: number | null
           responseBody: Record<string, unknown> | null
         }
@@ -80,22 +81,24 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           if (!existing.leaseExpired) return { kind: 'IN_PROGRESS' }
 
           const leaseToken = randomUUID()
-          const updated = await client.query<{ generation: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null }>(
+          const updated = await client.query<{ generation: string; state: 'IN_PROGRESS' | 'IDENTITY_CREATED'; identityId: string | null; createdAt: string }>(
             'UPDATE auth_registration_operations SET state = CASE WHEN state = \'FAILED\' THEN \'IN_PROGRESS\' ELSE state END, ' +
             'lease_generation = lease_generation + 1, lease_token = $2::uuid, ' +
             "lease_expires_at = clock_timestamp() + ($3::text || ' seconds')::interval, updated_at = clock_timestamp() " +
-            'WHERE operation_id = $1 RETURNING lease_generation::text AS generation, state, identity_id AS "identityId"',
+            'WHERE operation_id = $1 RETURNING lease_generation::text AS generation, state, identity_id AS "identityId", ' +
+            'to_char(created_at AT TIME ZONE \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"\') AS "createdAt"',
             [existing.operationId, leaseToken, input.leaseSeconds],
           )
           const row = updated.rows[0]
           if (!row) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation could not be recovered')
-          return { kind: 'ACQUIRED', operationId: existing.operationId, generation: Number(row.generation), leaseToken, state: row.state, identityId: row.identityId }
+          return { kind: 'ACQUIRED', operationId: existing.operationId, generation: Number(row.generation), leaseToken, state: row.state, identityId: row.identityId, createdAt: row.createdAt }
         }
 
         const selectExisting = () => client.query<ExistingOperation>(
           'SELECT operation_id AS "operationId", request_fingerprint AS fingerprint, state, ' +
           'lease_generation::text AS generation, (lease_expires_at <= clock_timestamp()) AS "leaseExpired", ' +
           '(expires_at <= clock_timestamp()) AS "retentionExpired", identity_id AS "identityId", ' +
+          'to_char(created_at AT TIME ZONE \'UTC\', \'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"\') AS "createdAt", ' +
           'response_status AS "responseStatus", response_body AS "responseBody" ' +
           'FROM auth_registration_operations WHERE idempotency_scope = $1 AND endpoint = $2 AND idempotency_key = $3 FOR UPDATE',
           [input.scope, input.endpoint, input.idempotencyKey],
@@ -111,7 +114,8 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
         const inserted = await client.query(
           "INSERT INTO auth_registration_operations (operation_id, idempotency_scope, endpoint, idempotency_key, request_fingerprint, lease_token, lease_expires_at, expires_at) " +
           "VALUES ($1, $2, $3, $4, $5, $6::uuid, clock_timestamp() + ($7::text || ' seconds')::interval, " +
-          "clock_timestamp() + ($8::text || ' hours')::interval) ON CONFLICT (idempotency_scope, endpoint, idempotency_key) DO NOTHING RETURNING operation_id",
+          "clock_timestamp() + ($8::text || ' hours')::interval) ON CONFLICT (idempotency_scope, endpoint, idempotency_key) DO NOTHING " +
+          "RETURNING operation_id, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') AS \"createdAt\"",
           [input.operationId, input.scope, input.endpoint, input.idempotencyKey, input.requestFingerprint, leaseToken, input.leaseSeconds, input.retentionHours],
         )
         if (inserted.rowCount !== 1) {
@@ -126,10 +130,74 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           return result
         }
         await client.query('COMMIT')
-        return { kind: 'ACQUIRED', operationId: input.operationId, generation: 1, leaseToken, state: 'IN_PROGRESS', identityId: null }
+        const insertedRow = inserted.rows[0] as { createdAt?: string } | undefined
+        if (!insertedRow?.createdAt) throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation timestamp unavailable')
+        return { kind: 'ACQUIRED', operationId: input.operationId, generation: 1, leaseToken, state: 'IN_PROGRESS', identityId: null, createdAt: insertedRow.createdAt }
       } catch (error) {
         try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
         throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration reservation unavailable')
+      } finally {
+        client.release()
+      }
+    },
+
+    async recordRiskDecision(input: {
+      operationId: string
+      generation: number
+      leaseToken: string
+      decisionId: string
+      policyVersion: string
+      outcome: 'ALLOW' | 'DENY' | 'INDETERMINATE'
+      reasonCodes: string[]
+      expiresInSeconds: number
+    }): Promise<void> {
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      if (!input.operationId || !Number.isSafeInteger(input.generation) || input.generation < 1 ||
+          !uuid.test(input.leaseToken) || !uuid.test(input.decisionId) ||
+          !/^[a-z0-9][a-z0-9._-]{0,127}$/.test(input.policyVersion) ||
+          !['ALLOW', 'DENY', 'INDETERMINATE'].includes(input.outcome) ||
+          !Array.isArray(input.reasonCodes) || input.reasonCodes.length < 1 || input.reasonCodes.length > 8 ||
+          input.reasonCodes.some((code) => typeof code !== 'string' || !/^[A-Z][A-Z0-9_]{1,63}$/.test(code)) ||
+          !Number.isInteger(input.expiresInSeconds) || input.expiresInSeconds < 60 || input.expiresInSeconds > 86400) {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid registration risk decision')
+      }
+      const client = await pool.connect()
+      try {
+        await client.query('BEGIN')
+        await client.query("SET LOCAL statement_timeout = '5000ms'")
+        const inserted = await client.query<{ decisionId: string }>(
+          "INSERT INTO auth_registration_risk_decisions " +
+          "(decision_id, operation_id, lease_generation, policy_version, outcome, reason_codes, decided_at, expires_at) " +
+          "SELECT $1::uuid, op.operation_id, op.lease_generation, $5, $6, $7::jsonb, decision_time.decided_at, " +
+          "decision_time.decided_at + ($8::text || ' seconds')::interval " +
+          "FROM auth_registration_operations op CROSS JOIN (SELECT clock_timestamp() AS decided_at) decision_time " +
+          "WHERE op.operation_id = $2 AND op.lease_generation = $3 AND op.lease_token = $4::uuid " +
+          "AND op.lease_expires_at > clock_timestamp() AND op.state IN ('IN_PROGRESS', 'IDENTITY_CREATED') " +
+          "ON CONFLICT (operation_id, lease_generation) DO NOTHING " +
+          "RETURNING decision_id::text AS \"decisionId\"",
+          [input.decisionId, input.operationId, input.generation, input.leaseToken,
+            input.policyVersion, input.outcome, JSON.stringify(input.reasonCodes), input.expiresInSeconds],
+        )
+        if (inserted.rowCount !== 1) {
+          const existing = await client.query<{
+            decisionId: string; policyVersion: string; outcome: string; reasonCodes: string[]
+          }>(
+            "SELECT decision_id::text AS \"decisionId\", policy_version AS \"policyVersion\", " +
+            "outcome, reason_codes AS \"reasonCodes\" FROM auth_registration_risk_decisions " +
+            "WHERE operation_id = $1 AND lease_generation = $2 FOR UPDATE",
+            [input.operationId, input.generation],
+          )
+          const row = existing.rows[0]
+          const same = row && row.decisionId === input.decisionId &&
+            row.policyVersion === input.policyVersion && row.outcome === input.outcome &&
+            JSON.stringify(row.reasonCodes) === JSON.stringify(input.reasonCodes)
+          if (!same) throw new RegistrationOperationStoreError('FENCED', 'registration risk decision conflicts with the current operation lease')
+        }
+        await client.query('COMMIT')
+      } catch (error) {
+        try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
+        if (error instanceof RegistrationOperationStoreError) throw error
+        throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration risk decision persistence unavailable')
       } finally {
         client.release()
       }
@@ -242,12 +310,13 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           eventId: string; operationId: string; identityId: string;
           payload: Record<string, unknown>; attemptCount: number
         }>(
-          "SELECT event_id::text AS \"eventId\", operation_id AS \"operationId\", identity_id AS \"identityId\", " +
-          "payload, attempt_count AS \"attemptCount\" FROM auth_registration_projection_outbox " +
-          "WHERE ((status = 'PENDING' AND available_at <= clock_timestamp()) " +
-          "OR (status = 'LEASED' AND lease_expires_at <= clock_timestamp())) " +
-          "AND attempt_count < $2 " +
-          "ORDER BY available_at, created_at FOR UPDATE SKIP LOCKED LIMIT $1",
+          "SELECT o.event_id::text AS \"eventId\", o.operation_id AS \"operationId\", o.identity_id AS \"identityId\", " +
+          "o.payload, o.attempt_count AS \"attemptCount\" FROM auth_registration_projection_outbox o " +
+          "INNER JOIN auth_registration_operations op ON op.operation_id = o.operation_id AND op.state = 'COMPLETED' " +
+          "WHERE ((o.status = 'PENDING' AND o.available_at <= clock_timestamp()) " +
+          "OR (o.status = 'LEASED' AND o.lease_expires_at <= clock_timestamp())) " +
+          "AND o.attempt_count < $2 " +
+          "ORDER BY o.available_at, o.created_at FOR UPDATE OF o SKIP LOCKED LIMIT $1",
           [input.limit, input.maxAttempts],
         )
         const claimed: Array<RegistrationProjectionEvent & { attemptCount: number; leaseToken: string }> = []
@@ -359,9 +428,18 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
       }
       try {
         const result = await pool.query(
-          "UPDATE auth_registration_operations SET state = 'FAILED', failure_code = $4, updated_at = clock_timestamp() " +
-          "WHERE operation_id = $1 AND lease_generation = $2 AND lease_token = $3::uuid " +
-          "AND lease_expires_at > clock_timestamp() AND state = 'IN_PROGRESS' AND identity_id IS NULL",
+          "UPDATE auth_registration_operations AS operation SET state = 'FAILED', failure_code = $4, " +
+          "lease_expires_at = CASE WHEN EXISTS (" +
+          "SELECT 1 FROM auth_registration_risk_decisions risk " +
+          "WHERE risk.operation_id = operation.operation_id " +
+          "AND risk.lease_generation = operation.lease_generation " +
+          "AND risk.outcome = 'DENY' " +
+          "AND risk.reason_codes ?| ARRAY['TURNSTILE_CHALLENGE_REJECTED', 'CHALLENGE_MISSING_OR_INVALID_SIZE']) " +
+          "THEN clock_timestamp() ELSE operation.lease_expires_at END, " +
+          "updated_at = clock_timestamp() " +
+          "WHERE operation.operation_id = $1 AND operation.lease_generation = $2 AND operation.lease_token = $3::uuid " +
+          "AND operation.lease_expires_at > clock_timestamp() " +
+          "AND operation.state = 'IN_PROGRESS' AND operation.identity_id IS NULL",
           [input.operationId, input.generation, input.leaseToken, input.failureCode],
         )
         if (result.rowCount !== 1) throw new RegistrationOperationStoreError('FENCED', 'registration failure transition was fenced')

@@ -268,3 +268,835 @@ The W02 route and operation-policy entries describe the target owner only. They 
 7. **Evidence:** concurrency, partial-failure, mail retry, outbox replay, W01 outage, anti-abuse, security and legacy-path tests pass on the exact implementation SHA. Green contract CI alone does not satisfy runtime admission.
 
 Until all seven conditions are met, the operation remains non-deployable and clients must remain on the separately governed existing route. This is a fail-closed restriction, not a temporary bypass permission.
+
+
+## 14. Mandatory mature-project reuse bill of materials
+
+This section is part of the implementation contract, not optional research guidance. Every engineer and every implementation agent working on AUTH-REGISTRATION-DIRECT-W02 MUST use this section as the source of truth. A task is not complete merely because a capability was independently reimplemented or described in documentation.
+
+### 14.1 Required reuse decisions
+
+| Capability | Required upstream project / source | Pin / license | Contractual use and boundary |
+|---|---|---|---|
+| Identity provider and account lifecycle | Better Auth, through the existing LuckRead W02 provider adapter | Use the exact version already pinned by the current repository lockfile; the inspected baseline had been upgraded to 1.7.30. Re-check the lockfile before implementation; do not copy/fork core. | KEEP and reuse. W02 remains the only identity/credential authority. Do not create a parallel sign-up implementation. |
+| Browser/device fingerprint risk evidence | [Mokto/openfingerprint](https://github.com/Mokto/openfingerprint) | Reviewed candidate commit: `035a4b59321cd93f2e126d46d0ae68ba3d2b3de7`; MIT. Revalidate upstream commit, package contents and license before vendoring. | REQUIRED TO EVALUATE, NOT REQUIRED TO ADOPT. The SDK can be assessed for browser-side signal collection, but its authoritative verdict path depends on the separate Rust API; do not deploy that API, Redis, or any additional service. No SDK integration is admitted until privacy purpose/notice, data minimization, spoofability, browser coverage and W02-compatible server-side verification are proven. Fingerprint is probabilistic, low-confidence evidence, never sole proof of identity or an automatic permanent block. |
+| Proof-of-work / challenge protocol | [WebDecoy/FCaptcha](https://github.com/WebDecoy/FCaptcha) | Reviewed candidate commit: `9b1a93db5ccf9aeb0f1beb277a53339675ce18bd`; MIT. Revalidate upstream commit, package contents and license before vendoring. | REQUIRED TO EVALUATE, NOT REQUIRED TO ADOPT. Reuse protocol/test ideas only unless a Workers-native implementation is proven without a separately deployed FCaptcha server. The upstream server currently requires a Go/Python/Node runtime or container deployment; do not add that service. Any source port requires file-level provenance, cryptographic review, bounded CPU/memory cost, accessibility and replay/failure tests. |
+| Managed bot challenge | [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/) | Cloudflare service; not an OSS dependency. | USE ONLY if the required site/secret configuration is already present and approved. W02 must perform server-side Siteverify and bind the result to the intended registration action/hostname. Never assume configuration exists; never change production secrets/configuration under this contract. |
+| Edge rate limiting | Cloudflare Workers Rate Limiting API / existing repository bindings | Cloudflare platform API; reuse existing bindings only. | KEEP/CONSOLIDATE existing rate-limit capability. Add registration-specific scopes and budgets only within existing approved bindings and topology. Do not describe the API as a strict globally consistent quota; do not add a Worker, database, Queue, or Service Binding. |
+| Risk-event / rule / case-management design reference | [tirrenotechnologies/tirreno](https://github.com/tirrenotechnologies/tirreno) | Reviewed reference commit: `3fe61404cf14a8c025f3a2aa49e01415801c9b49`; AGPL-3.0. | PATTERN-ONLY. Study event taxonomy, rule evaluation and analyst case workflow. Do not copy, vendor, link, or derive LuckRead code from AGPL source without a separate legal approval. Do not deploy its service stack. |
+
+### 14.2 Explicitly rejected or unverified candidates
+
+- `trytrench/trench`, reviewed commit `b6050f6e83de586b3c79a728ff6b320935cab378`, AGPL-3.0 and previously assessed as under-development/stale: REJECT; do not add as a dependency.
+- ThreatLib: previously referenced repository URL returned 404: REJECT/REMOVE; do not treat it as an available dependency.
+- Synapse Shield, FPScanner and Guardpost: NOT VERIFIED. They are not approved implementation dependencies. Reconsider only with a live repository, reproducible build, license review, maintenance/security evidence and a demonstrated Workers-compatible module.
+- No other candidate may silently replace a required item. Any substitution requires a reviewed contract change recording why the listed project cannot meet the requirement, its license, pinned commit, security review and migration impact.
+
+### 14.3 Mandatory integration procedure
+
+For every required project, implementation must record all of the following in the PR description or a linked, versioned evidence file:
+
+1. Exact upstream URL, commit/tag, license and date checked.
+2. Exact files/packages/functions reused, copied, adapted or deliberately excluded.
+3. LuckRead destination paths and the W02 runtime call sites.
+4. Workers compatibility evidence; no hidden dependency on Node-only APIs, Rust services, Redis, external databases or unapproved infrastructure.
+5. Security adaptations, data minimization, privacy/retention behavior and failure mode.
+6. Tests proving the integrated behavior, including adversarial and replay cases where applicable.
+7. Dependency/license inventory and attribution notices for any copied or vendored code.
+
+A project marked REQUIRED candidate is not VERIFIED until actual code is integrated and tests execute against that code. A README, architecture note, mock, wrapper that does not invoke the reused implementation, or a list of dependencies does not count as reuse completion. If a project is unsuitable after hands-on compatibility review, record concrete evidence and propose the smallest safe alternative; do not silently omit it.
+
+### 14.4 End-to-end anti-automation behavior
+
+The integrated system must combine independent signals rather than trusting a single fingerprint or challenge:
+
+- existing edge rate limits and bounded global/request/email budgets;
+- privacy-safe IP/network and canonical-identifier signals;
+- optional device/browser fingerprint evidence with explicit confidence and retention limits;
+- server-verified, action-bound challenge results when configured;
+- durable W02 risk decision and idempotency state;
+- safe telemetry and auditable allow/throttle/challenge/deny outcomes.
+
+Risk decisions must fail closed for missing or invalid mandatory security controls, but must not permanently deny a legitimate user solely because a probabilistic fingerprint is absent, shared, spoofed or changed. Do not expose internal risk thresholds or raw fingerprint material to clients or logs.
+
+### 14.5 Contract continuity and anti-regression rule — mandatory for every round
+
+To prevent implementation from losing earlier requirements or repeating work in a loop, every implementation PR/update MUST carry a compact contract traceability table with these columns:
+
+`Contract requirement | Reused project/module | LuckRead implementation path | Test/evidence | Status | Remaining blocker`
+
+Rules:
+
+- The full requirements in Sections 1–14 remain in force for every round; a later task never supersedes earlier requirements unless a reviewed contract revision explicitly says so.
+- Before editing, the implementer must read this complete contract and the current `main` baseline, then inspect the active PR branch and existing implementation to avoid duplicate work.
+- Every requirement is tracked as `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED` or `NOT VERIFIED`. A status must cite exact code paths, test names and the tested commit SHA; no status may be inferred from prose or a green unrelated CI check.
+- Every continuation must resume from the outstanding rows in this traceability table, preserve completed rows, and implement the largest coherent remaining vertical slice. Do not restart planning, reopen VERIFIED work without contradictory evidence, or create repetitive documentation-only rounds.
+- Before marking a project or capability complete, prove its actual runtime integration and tests. Before retiring W01 registration code, all earlier requirements, parity checks, migration/reader compatibility, outbox delivery and fault-recovery requirements must be VERIFIED.
+- The PR summary must state: current `main` SHA, PR head SHA, requirements completed in this round, requirements still open, reused upstream commits, executed test commands/results, and any environment-only evidence not available.
+- A failed check must be fixed on the same coherent implementation branch where possible; do not create a new fragment PR solely to restate or relabel the same unfinished work.
+- No production deployment, production DDL/DML, secret/configuration mutation, DNS/WAF change or client cutover is authorized by this continuity rule. Those remain subject to separate explicit approval.
+
+### 14.6 Completion gate for project reuse
+
+AUTH-REGISTRATION-DIRECT-W02 cannot be marked implementation-complete until:
+
+- Better Auth remains the sole identity provider and its current pinned adapter path is tested;
+- OpenFingerprint-compatible signal collection is integrated or a concrete incompatibility and approved alternative are evidenced;
+- FCaptcha challenge protocol is integrated or a concrete incompatibility and approved alternative are evidenced;
+- Turnstile is either verified and integrated using already-approved configuration, or explicitly marked `NOT CONFIGURED / NOT ENABLED` without blocking unrelated local tests;
+- existing Workers Rate Limiting bindings enforce registration-specific limits and budgets, with exact runtime evidence;
+- Tirreno remains pattern-only unless separate AGPL approval is granted;
+- all code-reuse, security, license and traceability evidence is attached to the same implementation PR;
+- all earlier Sections 1–13 completion and fail-closed runtime admission conditions remain satisfied.
+
+This section does not assert that any candidate has already been integrated, does not grant production configuration permission, and does not weaken the existing deployment/cutover gates.
+
+
+## 15. Binding implementation sequence and execution plan
+
+This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-W02. It is part of the contract and must remain in the same governing PR as the implementation. Engineers must execute the sequence below in order, keep one coherent implementation branch, and update the evidence/status for each gate. Do not treat this plan as a suggestion or replace it with a newly invented checklist.
+
+### 15.1 Baseline and ownership lock — prerequisite
+
+**Work**
+1. Re-read Sections 1–15 and inspect the exact current `main` SHA, all open AUTH-related PRs, branch head/base/diff/reviews/checks.
+2. Inventory the real W01 public registration route and every caller of the legacy prepare/recover/confirm/rollback endpoints.
+3. Inventory W02 Better Auth materializer, operation coordinator/store, consent/policy artifacts, migrations, existing W01↔W02 Service Binding/authentication, current Queue bindings, and the profile projection writer/consumer.
+4. Reconcile the entity/persistence registry and migration ownership against executable code. Identify deployed-reader compatibility and historical data shape before proposing any ownership move.
+5. Produce the traceability rows required by §14.5 in the implementation PR description; this is an engineering evidence artifact, not a documentation-only completion.
+
+**Exit gate**
+- Every relevant route, table, migration, writer, reader, binding and test has an exact repository path and owner.
+- No unknown production schema/data assumption is used.
+- No already-VERIFIED implementation is recreated.
+- Status: VERIFIED only with exact source/test/SHA evidence.
+
+### 15.2 W02 registration command becomes the only registration authority
+
+**Work**
+1. Wire the existing `executeRegistrationOperation` coordinator into a real W02 internal registration command route in `workers/W02-identity/src/index.ts`; do not create a second identity-creation path.
+2. Reuse the existing Better Auth identity provider/materializer and the pinned lockfile version. The route must enforce the existing internal W01 caller/transport boundary, strict method/path/body validation, bounded input, safe error mapping and no-store responses.
+3. Make the coordinator's callbacks real implementations: identity prepare/recovery must be bound to the operation's reserved identity; consent callback must call the W02-owned durable consent writer; projection payload must be allowlisted and contain no credential/secrets.
+4. Ensure the command is idempotent across duplicate requests, concurrent reservations, lost acknowledgements, partial failures, lease expiry, recovery and replay. Preserve materialized identities for fenced recovery; never compensate by deleting an identity after an uncertain commit.
+5. Validate the active PRIV-004 policy artifact by environment, policy ID/version, effective interval and retention class. Do not substitute DEV policy for PROD or infer legal authority from engineering policy.
+6. Resolve fingerprinting/key material using an explicit W02 runtime secret contract. Never reuse W01 secrets implicitly, commit secrets, or make production secret changes.
+
+**Exit gate**
+- W02 route integration tests prove success, invalid caller, invalid payload, policy mismatch/expiry, duplicate/replay, concurrent reservation, identity substitution rejection, lease fencing, consent failure recovery and lost-ack recovery.
+- Better Auth is the only identity creator; no W01 route can create or prepare an identity after cutover.
+- W02 consent evidence is durably persisted under an explicitly approved ownership model; registry/migration/schema evidence agrees.
+- No production DDL, secret/configuration change or deployment is performed by this gate.
+
+### 15.3 Anti-automation controls integrated at W02 ingress
+
+**Work**
+1. Reuse existing Cloudflare Workers Rate Limiting bindings and define registration-specific request, canonical-identifier and network budgets; document their consistency limits accurately.
+2. Integrate Workers-compatible OpenFingerprint client signal collection from the pinned MIT candidate only after validating package contents, APIs, dependencies and license. Store only minimized, purpose-limited risk evidence; never trust it as identity proof.
+3. Integrate FCaptcha-compatible challenge issuance and verification from the pinned MIT candidate: short TTL, nonce uniqueness, one-time consumption, registration action/hostname binding, expiry and replay rejection. Adapt storage to existing approved W02 persistence/topology; no new service or database.
+4. Integrate Turnstile server-side Siteverify only if approved configuration already exists. If unavailable, explicitly record NOT CONFIGURED / NOT ENABLED and retain the contract's mandatory controls; do not invent credentials or weaken admission.
+5. Build a combined risk decision from rate limits, challenge result, privacy-safe network/identifier signals and optional fingerprint evidence. Define bounded outcomes (allow, challenge, throttle, deny), audit reason codes and privacy retention.
+6. Use Tirreno only as a design reference; no AGPL code or derivative code.
+
+**Exit gate**
+- Tests cover automated bursts, distributed identifier reuse, shared devices/NAT, missing/spoofed fingerprint, challenge expiry/replay/action mismatch, invalid Siteverify, limiter unavailability and false-positive recovery.
+- Risk thresholds and raw fingerprint data are not exposed to clients or ordinary logs.
+- Every upstream reuse item has code-path, license and test evidence; otherwise it remains PARTIAL/NOT VERIFIED.
+
+### 15.4 W01 becomes a thin ingress/proxy; preserve compatibility until proven
+
+**Work**
+1. Change the existing W01 registration route to validate the public request contract and forward it to the new W02 command through the already-existing authorized W01→W02 binding.
+2. Forward the idempotency key and correlation/request context without logging credentials or fingerprint secrets. Preserve established public response/error semantics or document and test a deliberate compatible mapping.
+3. Remove W01 identity preparation/recovery, registration decision, consent persistence and registration-envelope completion from the active route only after W02 end-to-end tests pass.
+4. Keep W01 limited to ingress/transport and non-authoritative projection responsibilities. Do not create a direct client-to-W02 or client-to-database path.
+
+**Exit gate**
+- W01 route integration/E2E tests prove W02 is the only identity and consent authority.
+- All legacy callers are migrated or explicitly blocked with evidence; no shadow path remains reachable.
+- Rollback behavior is safe and does not reactivate dual authority.
+- Legacy code is retained until this gate passes; then remove only the proven obsolete W01 registration code and its exclusively-owned persistence artifacts.
+
+### 15.5 Durable Outbox delivery and W01 profile projection
+
+**Work**
+1. Use the existing Outbox schema and existing approved Queue/Service Binding topology; do not add a new queue, worker or binding.
+2. Implement authenticated, allowlisted W01 projection consumption for completed W02 operations. Verify caller identity and transport version; validate event schema and allowed profile fields.
+3. Make projection idempotent by `event_id` and `identity_id`; acknowledge only after the W01 projection is durably committed.
+4. Implement retry with bounded backoff, lease expiry recovery, dead-letter visibility and authorized replay. Preserve events across W01 outage and ambiguous acknowledgements.
+5. Verify the W02 operation completion/Outbox transaction boundary and ensure no event can be lost between completion and delivery. If current schema/transaction boundaries cannot guarantee this, repair within existing W02-owned persistence without introducing a new domain.
+
+**Exit gate**
+- Tests prove delivery, duplicate delivery, out-of-order delivery, W01 outage, timeout after commit, ack loss, lease expiry, max-attempt/dead-letter and replay.
+- No credentials, password hashes, consent payloads or unnecessary personal data enter profile projection events.
+- Event acknowledgement follows durable projection, never precedes it.
+
+### 15.6 Ownership, migration and legacy retirement
+
+**Work**
+1. Reconcile W02/W01 migration history, constraints, data retention and reader compatibility. Treat consent as legally/audit-sensitive evidence; preserve policy version, purpose, basis, resource owner, retention class and server-calculated retention deadline.
+2. Update the entity/persistence registry only to reflect verified executable ownership; do not create speculative registries or unrelated governance work.
+3. Prepare additive, reversible migration/rehearsal changes only after schema and deployed-reader evidence is available. Production execution requires separate explicit approval.
+4. Remove W01 registration identity/consent writers and obsolete routes only after §§15.2–15.5 pass on the same tested branch.
+5. Retain W01 public ingress and the explicitly authorized asynchronous profile projection consumer; do not remove unrelated W01 functionality.
+
+**Exit gate**
+- Exactly one registration/identity/consent authority exists: W02.
+- W01 is only public ingress/proxy plus allowlisted asynchronous profile projection consumer.
+- Registry, migrations, constraints, deployed-reader compatibility and runtime code agree.
+- No legacy route, writer, rollback path or recovery routine can recreate dual authority.
+
+### 15.7 Full acceptance and release admission
+
+**Work**
+1. Run targeted unit, integration, PostgreSQL migration rehearsal, Worker boundary, security, concurrency, fault-injection and Playwright/E2E tests against the exact final PR head SHA.
+2. Run all required repository CI checks; fix failures on the same coherent branch.
+3. Attach a final traceability matrix covering every contract section and every reuse candidate, with code paths, test names, exact SHA and honest status.
+4. Verify no unapproved Worker/DB/Queue/Service Binding, D1 business fallback, production secret/configuration change or direct client database access was introduced.
+5. Present the exact production-only prerequisites and evidence gaps separately. Production DDL, deployment, traffic cutover, DNS/WAF/secret changes remain blocked until separately approved.
+
+**Final acceptance gate**
+- Every mandatory requirement in Sections 1–15 is VERIFIED or explicitly classified as an environment-only BLOCKED item with evidence and an approved non-production test substitute.
+- No mandatory runtime capability remains MISSING, PARTIAL or NOT VERIFIED.
+- All required CI checks are green on the exact PR head SHA; no blocking review remains.
+- Only after user approval may a user-created PR be merged. Merge does not authorize production deployment or cutover.
+
+### 15.8 Continuation protocol — no reset, no loop
+
+At every continuation, the implementer must:
+1. Read this complete contract and the latest traceability matrix.
+2. Inspect current `main`, the same active PR, its head SHA, changed files and exact-SHA checks.
+3. Select the earliest incomplete gate in §§15.1–15.7 and implement its largest coherent executable slice.
+4. Preserve all previously verified work and update only statuses affected by new evidence.
+5. Run the narrowest relevant tests immediately, then broader CI when the slice is integrated.
+6. Continue to the next dependent slice without asking the user to restate the contract. Pause only for explicit permission boundaries (production mutation/deployment/cutover, secret/config changes, or merge authorization).
+
+No phase may be declared complete from a plan, checklist, passing unrelated workflow, or green docs-only check. The implementation must prove the behavior in code and tests.
+
+## 16. Global platform-grade registration contract upgrade (v2.0.0)
+
+### 16.1 Objective and benchmark boundary
+
+This contract is upgraded to define a globally usable, abuse-resistant, privacy-preserving registration system using publicly documented capabilities of mature platforms (including X, TikTok and Google) as design references. It does not claim access to or reproduce any competitor's private implementation, risk models, thresholds, source code or internal service topology.
+
+The objective is not feature-count parity. LuckRead must provide equivalent classes of user-facing registration assurance: accessible signup, reliable verification, proportionate risk challenges, account uniqueness, safe recovery from interrupted operations, transparent consent, privacy controls, operational observability and independently verifiable release evidence.
+
+The current delivery remains **Registration Stage B (R1–R8)**. Account lifecycle Stage B2 and broader platform governance stages are architectural follow-ons; they must not be represented as implemented and must not block Stage B once its own acceptance criteria are met.
+
+### 16.2 Scope, ownership and architecture invariants
+
+1. W02 + the configured Better Auth integration remain the sole identity and registration authority. Better Auth is used through the existing LuckRead adapter; no second identity provider, credential store or signup path is permitted.
+2. W01 may remain the existing public ingress/proxy and asynchronous Payload profile projection consumer. It must not make registration risk decisions, create identities, write credentials, decide consent, or own registration idempotency.
+3. Neon remains the existing authoritative persistence platform. Reuse existing tables, migrations, Cloudflare bindings, queues and service bindings only after source/schema/runtime compatibility is proven.
+4. No new Worker, database, Redis, Queue, Service Binding, hosted fraud platform, cron pipeline or independent identity service is authorized by this contract.
+5. Do not modify Better Auth Core or Payload CMS Core. Do not weaken AUTH-013 activation, password policy, consent, idempotency, rate-limit or audit guarantees.
+6. All clients consume a LuckRead-owned versioned API and stable error/response DTOs; clients never call Better Auth internal endpoints as a public contract.
+7. Registration must remain usable without requiring optional future account features such as MFA, Passkey, phone login or social login.
+
+### 16.3 Registration experience and identity-input policy
+
+The Stage B registration contract MUST specify and test:
+
+- Email normalization rules, internationalized-domain handling, canonical comparison, verification ownership and duplicate-account behavior. Do not silently apply provider-specific transformations such as stripping dots or plus tags.
+- Username canonicalization, reserved/system names, Unicode policy, confusable and mixed-script handling, prohibited impersonation patterns, deterministic availability checks and race-safe uniqueness. Preserve immutable internal user IDs independently of mutable handles.
+- Name, username and password input bounds using Unicode-aware definitions; reject malformed encodings and ambiguous normalization. Keep the approved 15–128 Unicode code-point password policy unless a separately reviewed security decision changes it.
+- Clear field-level errors, keyboard/screen-reader support, focus order, accessible challenge alternatives, mobile-friendly flows, localization-ready messages and no avoidable loss of entered data on retry.
+- Enumeration-resistant public behavior: response bodies, status codes, timing and resend flows must not reveal whether an email or username belongs to an existing account beyond the minimum necessary UX disclosure.
+- A stable pending-verification state. A newly created identity must not receive authenticated privileges or become ACTIVE merely because the signup request succeeded or a projection row exists.
+- No requirement to collect phone number, contacts, precise location, biometric data or device fingerprint by default.
+
+### 16.4 Authentication method extensibility (future-compatible, not current implementation scope)
+
+The architecture must leave a safe extension point for email/password, verified phone, Apple/Google/OIDC and other approved providers, while Stage B implements only the methods explicitly enabled in the current product decision.
+
+Before any additional method is enabled, its own admission checklist MUST cover:
+- Provider issuer/audience/nonce/state/PKCE/signature validation as applicable; redirect URI allowlists and callback replay protection.
+- Account-linking rules that prevent email-claim collisions and account takeover; verified-email semantics must be provider-specific and explicit.
+- Stable internal subject IDs, provider subject uniqueness, unlink/recovery safeguards and audit events.
+- Phone/SMS country eligibility, number recycling, SIM-swap and SMS pumping budgets if phone verification is introduced.
+- Provider outage, rate limit, revoked consent, changed email and callback retry behavior.
+- UX, localization, privacy notice, consent purpose and data-retention changes.
+
+A provider button, SDK dependency or Better Auth plugin being present is not evidence that the method is configured, safe or accepted.
+
+### 16.5 Adaptive anti-automation and abuse-resistance requirements
+
+The system MUST implement server-enforced, layered controls proportionate to observed risk, with an auditable policy version:
+
+1. Edge/network budgets using already-approved Cloudflare rate-limiting capabilities, with documented key dimensions, consistency limitations, burst/window semantics and fail-open/fail-closed behavior.
+2. W02 application budgets by canonical identifier digest, idempotency key, network signal, challenge attempt, email destination and global cost. Never use raw credentials or unkeyed personal identifiers as limiter keys.
+3. Server-side challenge verification for any enabled challenge: secret handling, hostname/action binding, expiry, single-use/replay protection, timeout, provider outage, response validation and test coverage.
+4. Risk signals such as velocity, disposable-email intelligence, automation/tamper signals and network reputation are low-confidence inputs with provenance, purpose, retention and confidence documented. No single weak signal may permanently block a legitimate user.
+5. Step-up challenges are triggered by a documented risk policy. Provide accessible alternatives and a recovery/appeal route; do not silently require camera, face scan or biometric liveness for ordinary signup.
+6. Liveness/biometric checks, if ever considered, require separate privacy/legal review, necessity/proportionality assessment, explicit user notice, alternative route, vendor/data-flow review and separate approval. They are not authorized as a Stage B default.
+7. Defend credential stuffing, automated account creation, email bombing, SMS pumping (if later enabled), referral/invite abuse and challenge farming through explicit budgets, telemetry and adversarial tests.
+8. Abuse policy must prevent attacker-controlled risk signals from creating permanent denial of service. Define cooldowns, challenge retry limits, human review/appeal, false-positive monitoring and policy rollback.
+
+### 16.6 Email verification and delivery assurance
+
+The contract MUST define verification token entropy, purpose binding, account binding, expiry, single-use consumption, replay behavior, resend cooldown, destination budgets, anti-enumeration and secure invalidation. Tokens and verification URLs must never appear in logs, analytics, traces, support exports or projection events.
+
+Email delivery must have a documented provider adapter and operational evidence for:
+- accepted, deferred, bounced, complained, suppressed and permanently failed delivery outcomes where the provider exposes them;
+- idempotent send intent, bounded retries, deduplication and no unbounded retry loops;
+- sender-domain authentication (SPF, DKIM, DMARC) and safe link/domain configuration as deployment prerequisites;
+- provider outage, delayed delivery, invalid destination, bounce/complaint and suppression-list behavior;
+- resend abuse budgets, cost limits, alerting and recovery without creating duplicate identities.
+
+Provider delivery acceptance is not proof of inbox delivery. Tests and dashboards must distinguish enqueue, provider acceptance, delivery/bounce feedback and user verification completion.
+
+### 16.7 Privacy, consent and data governance
+
+Every collected field and risk signal MUST have a documented purpose, lawful-basis/consent determination where applicable, data owner, access role, retention class, deletion/rectification path and audit requirement.
+
+Required controls:
+- Data minimization and purpose limitation; no hidden enrichment or unrelated cross-site tracking for signup.
+- Versioned, locale-aware, purpose-specific consent records with timestamp, policy version, source/client, withdrawal/change semantics and durable audit history. Do not bundle optional marketing consent with necessary service terms.
+- Retention limits for IP/network metadata, device/automation signals, email delivery metadata, idempotency fingerprints and challenge evidence; automatic expiry/deletion must be testable.
+- Secrets, passwords, hashes, verification/reset tokens, session tokens, challenge secrets and provider credentials must not enter logs, analytics, outbox payloads or support tools.
+- Least-privilege access, access audit, redaction, incident response and breach containment for registration data.
+- Regional privacy/legal applicability review before launch in each market, including GDPR/UK GDPR, applicable US state privacy laws (including CCPA/CPRA where applicable), and child-safety/age rules applicable to the product and jurisdiction.
+- No claim of global legal compliance based solely on a contract checklist. Legal applicability and operational implementation require jurisdiction-specific review and evidence.
+
+### 16.8 Age, child safety and regional policy
+
+Before enabling registration in a country/region, the product owner MUST record the supported territory, minimum age rule, age-assurance approach, parental/guardian requirements if applicable, restricted features, notice/consent requirements, data retention and escalation path.
+
+The system must not collect a full date of birth or identity document by default if a less intrusive method is sufficient. Age gates must be server-enforced and resistant to trivial client bypass. Where age cannot be reliably established, the policy must define a safe, proportionate outcome and an appeal/correction path.
+
+For Stage B, implement only the age/territory rules already approved for LuckRead's initial launch markets; do not invent universal thresholds or claim COPPA/GDPR compliance without legal review. Market expansion is blocked until the relevant policy and operational controls are approved.
+
+### 16.9 Reliability, capacity and disaster recovery
+
+Registration is a critical identity write path. The release package MUST define measurable SLI/SLOs and error budgets for:
+- registration API availability and latency (separately for normal and challenged requests);
+- identity-creation success and duplicate-prevention correctness;
+- verification-send enqueue/provider acceptance and verification completion;
+- idempotency replay correctness and unknown-commit recovery;
+- outbox age, retry/dead-letter volume and W01 projection convergence;
+- challenge-provider availability and fallback behavior.
+
+Numerical targets must be proposed from product expectations, measured against representative load and approved before production admission; do not invent competitor parity or present unmeasured targets as achieved.
+
+Required exercises include Neon connection/pool exhaustion, transient database errors, timeout after commit, Worker restart, provider/mail outage, duplicate/out-of-order events, queue delay, W01 unavailability, region/network degradation, rate-limit backend behavior and restoration/reconciliation. Define RTO/RPO for registration state and evidence, and prove restore/replay procedures in non-production.
+
+### 16.10 Threat model and security verification
+
+Maintain a registration-specific threat model with assets, trust boundaries, attacker capabilities, abuse cases, mitigations, residual risks and test evidence. At minimum cover:
+- account enumeration, username/email squatting, Unicode/confusable impersonation;
+- credential stuffing, password spraying, brute force, weak/reused/compromised passwords;
+- idempotency replay, key reuse with altered payload, concurrent races, lease expiry/fencing and unknown commit outcomes;
+- verification token theft/replay, email bombing, mailbox takeover and malicious redirects;
+- challenge bypass, automation evasion, proxy rotation, distributed abuse and false positives;
+- CSRF, origin abuse, request smuggling/oversize payloads, injection, SSRF where relevant, secret leakage and supply-chain compromise;
+- outbox forgery/replay, unauthorized projection, poison messages and privilege escalation;
+- privacy leakage through logs, analytics, support tooling, URLs and third-party providers.
+
+Map applicable OWASP ASVS and OWASP API Security Top 10 controls to contract IDs, executable tests or documented manual checks. Record exceptions with owner, rationale, compensating control and expiry; no blanket "OWASP compliant" claim is permitted.
+
+### 16.11 Observability, incident response and abuse operations
+
+Use privacy-minimized, structured telemetry with correlation IDs and policy/version identifiers. Dashboards and alerts MUST cover registration outcomes, validation failures, challenge pass/fail/provider outage, rate-limit actions, mail pipeline states, idempotency conflicts, Neon errors, operation lease recovery, outbox lag/dead letters and projection convergence.
+
+Define runbooks for:
+- registration outage and safe degraded mode;
+- email provider incident and resend suppression;
+- challenge provider incident and risk-policy fallback;
+- suspected automated signup campaign;
+- account enumeration or credential-stuffing campaign;
+- data leakage/secret exposure;
+- false-positive surge and appeal backlog;
+- recovery/reconciliation after partial commit.
+
+Every automated restriction must have a reason category, policy version, expiry/review rule and safe user-facing explanation. Security telemetry access and operator actions must be auditable.
+
+### 16.12 Supply-chain and mature-project reuse governance
+
+Reuse-first order remains binding:
+1. existing LuckRead implementation and approved bindings;
+2. capability already supported by the pinned Better Auth version/configuration;
+3. already-approved Cloudflare capability;
+4. small maintained permissively licensed library;
+5. narrowly reviewed source port;
+6. minimal LuckRead-specific code.
+
+For each dependency or source port, record exact version/commit, license, maintenance signal, transitive dependencies, Worker/runtime compatibility, security advisories, data flow, bundle/runtime cost, tests and rollback plan. No dependency is admitted because it appears in research. Pin versions, run dependency/license/security checks and document update ownership.
+
+### 16.13 Release acceptance, evidence and non-regression
+
+The Stage B acceptance matrix MUST link each R1–R8 requirement and each applicable §16 control to:
+- unique requirement ID and severity;
+- implementation file/route/configuration;
+- data schema/migration and owner where applicable;
+- named automated test, integration/E2E/fault-injection test or justified manual check;
+- exact commit SHA and CI run/check;
+- expected and observed result;
+- evidence artifact and reviewer;
+- status: OPEN, IN_PROGRESS, BLOCKED, FIXED, VERIFIED or CLOSED.
+
+Stage B cannot be accepted while any mandatory registration control is MISSING, PARTIAL or NOT VERIFIED. A green docs-only workflow, unit-only suite, dependency presence, contract statement or static route declaration is not runtime proof.
+
+The exact final PR head must pass all required repository checks, security/dependency scans, Worker tests, Neon/PostgreSQL integration tests, concurrency tests, fault-injection tests and App/H5/Web registration E2E. No skipped/neutral/cancelled required check may be treated as green. No test bypass, weakened assertion, mock-only substitution or unrelated passing workflow may satisfy a gate.
+
+Production readiness remains a separate decision requiring exact-SHA evidence, risk acceptance, deployment/cutover approval and rollback rehearsal. Merging a contract or implementation PR does not authorize production migration, secret/configuration changes, deployment or traffic cutover.
+
+### 16.14 Explicit phase boundary
+
+**Stage B — current registration delivery (must complete now):**
+- R1 email registration, email canonicalization and username normalization/uniqueness;
+- R2 password policy, strength and safe handling;
+- R3 email verification, expiry, resend and recovery;
+- R4 Better Auth identity and Neon persistence consistency;
+- R5 idempotency, concurrency, lease/fencing and unknown-commit recovery;
+- R6 edge/application abuse budgets, approved challenge verification and email abuse protection;
+- R7 consent evidence, audit and durable event/projection intent;
+- R8 App/H5/Web E2E, fault injection, observability and final security acceptance.
+
+**Stage B2 — later account lifecycle (planned, not a Stage B blocker):**
+MFA/2FA, Passkeys, OAuth linking/unlinking, password reset/change hardening beyond the signup path, phone enrollment, session/device management, account recovery, username changes and account deletion/export.
+
+**Stage C — later global identity and compliance expansion:**
+Additional signup providers, phone/SMS signup, regionalization, jurisdiction-specific age/consent/privacy operations and localized policy rollout.
+
+**Stage D — later advanced risk and platform operations:**
+Advanced risk models, human review tooling, liveness/biometric options subject to separate approval, abuse intelligence sharing, large-scale multi-region resilience and advanced incident operations.
+
+No Stage B2/C/D capability is to be falsely marked implemented, pulled into the current implementation branch without need, or used to delay Stage B once its own mandatory gates pass. Conversely, Stage B must not be declared globally launch-ready in a territory whose legal, age, privacy, delivery or operational prerequisites have not been approved.
+
+### 16.15 Approval and change control
+
+This v2.0 contract upgrade is a planning and implementation requirement, not production authorization. Any change to identity authority, persistence topology, new infrastructure, production DDL, secrets, DNS/WAF, provider activation, data collection, biometric processing, deployment or traffic cutover requires the relevant independent review and explicit approval.
+
+Contract owner must keep a decision log for accepted risks, deferred features, market restrictions, dependency admission and exceptions. Changes must preserve backward compatibility and must not silently reduce previously accepted security guarantees.
+
+
+
+### 16.16 GitHub mature-project reuse audit — 2026-12-20
+
+This subsection records a targeted, repository-and-upstream inspection. It is a dependency admission decision, not a claim that a candidate has been integrated. Repository metadata, README/runtime requirements and the LuckRead W02 package manifest were inspected on 2026-12-20. Re-check upstream commit, release, license and advisories at implementation time; repository stars and recent pushes are signals, not proof of security or production maturity.
+
+#### 16.16.1 Current LuckRead baseline that must not be replaced
+
+- W02 package manifest pins `better-auth@1.7.30`, `@better-auth/utils@0.5.0` and `pg@8.20.0`; it does not declare Drizzle ORM.
+- Better Auth remains the only identity provider. Existing W02 Better Auth schema/migration governance and direct PostgreSQL integration remain authoritative.
+- The root LuckRead manifest already contains `@moderation-api/unicode-spoofing@0.4.0`; repository code uses it in W03 publish preflight. Its presence in the root manifest does not prove that the isolated W02 Worker bundle can import it.
+- Existing W02 registration operation store/coordinator and existing outbox/persistence contracts must be inspected before introducing any library. A library must not create a parallel idempotency table, transaction boundary, event bus, or identity authority.
+- No candidate admission authorizes new Worker/Service Binding, Redis, Queue, broker, database, container, hosted risk service, production migration, secret/configuration change or deployment.
+
+#### 16.16.2 Candidate decision matrix
+
+| Capability / upstream | Observed upstream evidence | LuckRead compatibility finding | Decision |
+|---|---|---|---|
+| Better Auth core — [better-auth/better-auth](https://github.com/better-auth/better-auth) | Already pinned in W02 at 1.7.30; existing provider/schema contracts and tests are in repository. | Directly matches the required identity authority and already integrated. Use the installed capabilities before writing custom lifecycle code. | **ADOPT — already in use.** Do not fork or add another auth system. |
+| Better Auth username plugin (same pinned upstream) | Source at tag `v1.7.30` provides configurable username validator, normalization, min/max lengths, display username handling, immutable username option and unique username schema field. Default normalization is lowercase and default validation is ASCII alphanumeric/underscore/dot. | W02's current `buildLuckReadAuth` imports `bearer` and `twoFactor`; the inspected file does not currently import the username plugin. The plugin can remove custom endpoint/validation work, but its schema fields and defaults must be reconciled with LuckRead's existing username, Unicode normalization, reservation and migration contracts. | **HIGH-PRIORITY ADAPT_CANDIDATE.** Evaluate against existing schema before enabling. Supply LuckRead's own validator/normalizer; do not accept the default ASCII-only policy or assume plugin schema generation is migration-free. |
+| Better Auth CAPTCHA plugin (same pinned upstream) | Source at tag `v1.7.30` includes a built-in CAPTCHA plugin with Cloudflare Turnstile provider, server-side Siteverify, optional expected action and allowed-hostname checks, and endpoint matching. | This may eliminate a custom Turnstile verification adapter in W02. It still requires an already-approved secret/configuration, correct endpoint coverage, request/action/hostname binding, and tests. It does not replace rate limits or adaptive risk policy. | **HIGH-PRIORITY ADAPT_CANDIDATE.** Prefer this official plugin over custom Siteverify code if it matches W02's endpoint contract and existing config. No secret/binding changes or production activation are authorized. |
+| Better Auth email OTP plugin (same pinned upstream) | Source at tag `v1.7.30` includes email OTP issue/check/verify flows and configurable delivery hooks/rate limits. | LuckRead already has a Better Auth email-verification callback, Resend delivery integration, token lifecycle and activation persistence. Switching to OTP would change UX, token semantics and recovery paths without a demonstrated gap. | **NOT_NEEDED_FOR_STAGE_B.** Keep current email-link verification unless a product decision explicitly changes the verification method. Reuse only if a concrete missing capability is demonstrated. |
+| Cloudflare adapter examples — [zpg6/better-auth-cloudflare](https://github.com/zpg6/better-auth-cloudflare) | MIT; repository metadata showed 602 stars and latest push 2026-10-12. README documents Workers/Hono examples, Hyperdrive and PostgreSQL through Drizzle ORM, with optional KV/R2 and CLI provisioning. | Relevant Worker integration reference, but its primary Postgres path is Drizzle-based while W02 currently uses `pg` directly. CLI may provision or migrate Cloudflare resources; do not run it. Replacing the current driver/ORM or changing topology is outside scope. | **REFERENCE_ONLY.** Inspect only isolated Hono/Worker request-context and adapter patterns; no package adoption until a minimal proof demonstrates compatibility with the existing W02 `pg` transaction/session model without new infrastructure. |
+| Authentication starter — [rounverr/tba](https://github.com/rounverr/tba) | MIT; repository created 2026-11-24, 1 star at audit time; Astro/React/Hono/Better Auth/Drizzle template. | New low-adoption starter, duplicates the existing LuckRead app and W02 integration, and is not evidence of a mature registration runtime. | **REJECT_AS_RUNTIME / REFERENCE_ONLY** for isolated UI or Hono examples. Do not import its auth or database architecture. |
+| Browser risk SDK/API — [Mokto/openfingerprint](https://github.com/Mokto/openfingerprint) | MIT; repository metadata showed 7 stars and latest push 2026-12-16. README describes a zero-runtime-dependency TypeScript SDK plus separate Rust API. SDK posts evidence to `/v1/identify`; server-side verdict requires `/v1/check`. API architecture uses Redis for cached registry/identification state and optional PostgreSQL visitor reconciliation. | Browser SDK alone does not provide an authoritative W02 risk verdict. Full path needs a separate Rust service and Redis, prohibited by current topology; signals are pseudonymous and probabilistic and require privacy review. | **NOT_ADMITTED.** SDK-only collection may be reconsidered only after purpose/notice, consent/legal review, minimization, false-positive evaluation and a W02-compatible server-side design are proven without new infrastructure. Never hard-block solely on fingerprint. |
+| Bot challenge — [WebDecoy/FCaptcha](https://github.com/WebDecoy/FCaptcha) | MIT; repository metadata showed 319 stars and latest push 2026-12-19. README includes Better Auth and Hono examples, replay/failure and accessibility tests, but the product is a separately hosted/self-hosted service; self-host instructions use Docker and upstream server implementations list Go/Python/Node runtimes. | Stronger research candidate than a toy CAPTCHA, but not a Cloudflare Worker library. Its Better Auth example still verifies against an FCaptcha server. Running its server would add an unapproved service. | **PATTERN_ONLY.** Reuse evaluation criteria, token/siteverify contract ideas and test cases. No separate FCaptcha service and no copied cryptographic implementation without file-level review and Worker resource/security tests. |
+| Unicode spoofing — [moderation-api/unicode-spoofing](https://github.com/moderation-api/unicode-spoofing) | MIT; zero runtime dependencies; dual ESM/CommonJS; README documents UTS #39 confusable skeleton, mixed-script, invisible and combining-mark signals. Repository metadata showed 6 stars and latest push 2026-10-01. LuckRead root already pins 0.4.0 and W03 uses it. | The most immediately reusable non-auth library found. It detects spoofing signals; it is not a canonical username uniqueness algorithm and must not silently rewrite handles. W02 package isolation/bundle compatibility is not yet proven. | **ADAPT_CANDIDATE.** Reuse the existing pinned dependency and W03-tested behavior only after confirming W02 bundling/runtime, test coverage and a conservative policy. Keep canonicalization, database uniqueness and reservation rules separate. No new dependency version or migration without review. |
+| Atomic lifecycle / idempotency / audit / outbox — [jajego/interlock](https://github.com/jajego/interlock) | Apache-2.0; README explicitly labels the npm `next` line Alpha. PostgreSQL driver requires `pg`, ESM and Node.js 22.14+; Interlock owns the top-level transaction and requires Read Committed. | W02 already has a purpose-built operation coordinator/store and uses `pg`; Interlock's transaction ownership and driver assumptions could conflict with the existing transaction and fencing contract. | **PATTERN_ONLY; NO PACKAGE ADOPTION.** Compare its CAS, append-only history and idempotency conformance ideas against current W02 tests. Do not add its migration or create a second transaction owner. |
+| PostgreSQL outbox/inbox — [Zehelein/pg-transactional-outbox](https://github.com/Zehelein/pg-transactional-outbox) | MIT; TypeScript library with PostgreSQL integration tests; README examples use external brokers such as RabbitMQ; development toolchain requires Node.js 24. | The library expects a listener/broker delivery architecture not admitted by this contract. W02 already has an outbox persistence direction; importing a second dispatcher would duplicate delivery semantics. | **PATTERN_ONLY.** Reuse test cases and delivery invariants only if they strengthen the existing W02 outbox/consumer. No broker, listener service or second outbox schema. |
+| HTTP idempotency — [nestarc/idempotency](https://github.com/nestarc/idempotency) | MIT; current README describes v1.2.0, NestJS 10/11/12, Express/Fastify, PostgreSQL `pg` and optional Redis adapters. It documents replay, request-fingerprint mismatch and processing leases. | W02 is a Hono/Cloudflare Worker and does not run NestJS. Its storage adapter and transaction assumptions are not drop-in compatible; its own documentation does not claim exactly-once business effects across arbitrary DB transactions. | **PATTERN_ONLY / NO PACKAGE ADOPTION.** Reuse protocol edge cases and conformance tests, not decorators, Nest runtime or storage tables. |
+
+#### 16.16.3 Required implementation consequences
+
+1. **Do not add a new identity framework.** Keep Better Auth 1.7.30 as pinned by the W02 manifest. Before implementing custom username validation or Turnstile verification, evaluate the official v1.7.30 username and CAPTCHA plugins; they are part of the already-pinned dependency, not a new external service. Version changes remain governed by the Better Auth version contract and migration admission.
+2. **Do not add better-auth-cloudflare or TBA as runtime dependencies now.** The former is a useful adapter reference but its Drizzle-first setup does not match the current W02 direct-`pg` implementation; the latter is a low-adoption starter and duplicates the existing product.
+3. **Use the existing Unicode spoofing dependency as a narrow secondary signal candidate.** Before use in W02, add a focused compatibility proof for ESM/bundling, Workers execution, representative Unicode cases and safe policy outcomes. Detection must not become an undocumented username rewrite. Canonical username equality and uniqueness remain W02/Neon-owned.
+4. **Do not make OpenFingerprint or FCaptcha a mandatory runtime dependency.** Both require separate service/API capabilities for their full authoritative paths. Under the no-new-infrastructure rule, they remain evaluation/pattern sources unless a Worker-native, privacy-reviewed and independently tested alternative is proven.
+5. **Do not adopt Interlock, pg-transactional-outbox or nestarc/idempotency wholesale.** W02 owns its current registration transaction, idempotency, fencing and outbox protocol. Compare upstream conformance cases and port only narrowly scoped, license-reviewed tests or algorithms where they close a demonstrated gap.
+6. **Prioritize existing platform capabilities before OSS:** Better Auth email verification; current W02 rate-limit/runtime bindings; existing Cloudflare Turnstile only if already configured and approved; existing Neon constraints/transactions; current mail provider. Verify the actual deployed/configured capability before marking it available.
+7. Every future adoption decision must add a row to the dependency/provenance ledger with exact upstream commit or release, license, files/functions reused, destination path, runtime proof, security/privacy review, tests, rollback and owner. A README review or repository star count is not implementation evidence.
+
+#### 16.16.4 Net result and remaining bespoke surface
+
+The audit identifies one existing dependency with a plausible narrow reuse path for Unicode spoof detection and one high-value existing platform (Better Auth) already adopted. Cloudflare adapter examples and the other projects reduce research and test-design effort, but none is currently approved as a drop-in replacement for W02's registration operation coordinator, transactional consent handling, registration-specific risk policy, or W02-to-W01 projection protocol.
+
+The following remain LuckRead-specific until an upstream component is proven compatible with the existing authority and persistence boundaries: registration command DTO/route, AUTH-001 idempotency and fencing integration, consent purpose/version admission and durable write, adaptive abuse policy composition, email-provider delivery/suppression integration, and authenticated projection intent/consumer reconciliation. Keep these implementations minimal and test against existing contracts; do not create generic frameworks for their own sake.
+
+This audit is not runtime integration evidence, does not change production configuration, and does not authorize new infrastructure, schema changes, deployments or cutover.
+
+
+### 16.17 Better Auth official plugin capability inventory and LuckRead adoption policy — 2026-12-20
+
+This inventory is pinned to the Better Auth upstream tag `v1.7.30` (upstream commit `a2f7093025adb15689206910923ccbf8850c2d26`) and compared with the current official plugin catalog. The W02 package remains pinned to `better-auth@1.7.30`. A feature listed in current documentation but absent from that exact tag is NOT available to W02 until a separately reviewed version upgrade. "Use all features" means adopt every capability with a real LuckRead use case and safe compatibility; it does not mean blindly install every plugin.
+
+#### 16.17.1 Existing activation verified in W02 source
+
+- `bearer()` is already imported and enabled in `workers/W02-identity/src/auth/better-auth.ts`.
+- `twoFactor(...)` is already imported and enabled, with TOTP, encrypted backup codes, no trusted-device bypass, and W02-specific replay/audit controls.
+- Core email/password signup, required email verification, password reset delivery, session persistence, user additional fields, and PostgreSQL integration are configured in the same W02 auth builder.
+- Username is currently a custom Better Auth `user.additionalFields.username` field, NOT the official Username plugin.
+- CAPTCHA is not enabled in the inspected W02 plugin array.
+- The manifest pins `better-auth@1.7.30`, `@better-auth/utils@0.5.0`, and `pg@8.20.0`; no Drizzle adapter is declared.
+
+#### 16.17.2 Official plugins present in the exact v1.7.30 source tree
+
+The upstream `packages/better-auth/src/plugins` directory at the pinned tag contains: Access, Additional Fields, Admin, Anonymous, Bearer, CAPTCHA, Custom Session, Device Authorization, Email OTP, Generic OAuth, Have I Been Pwned, JWT, Last Login Method, Magic Link, Multi Session, OAuth Popup, OAuth Proxy, One Tap, One-Time Token, Open API, Organization, Phone Number, Sign In With Ethereum (SIWE), Test Utils, Two Factor, and Username.
+
+The v1.7.30 monorepo also contains separate packages for Passkey, SSO, SCIM, OAuth Provider, MCP, CIMD, API Key, i18n, Stripe and supporting adapters. These are not all imports from `better-auth/plugins`; use their exact package and version only after checking the pinned tag's package exports and peer/runtime requirements.
+
+#### 16.17.3 Adoption matrix
+
+| Capability | LuckRead disposition | Reason / required guard |
+|---|---|---|
+| Username | **ADAPT — Stage B priority** | Replace duplicated custom username behavior only after comparing the official plugin's fields, validators, normalization and schema with current Neon username/handle reservations, Unicode policy and existing migrations. Preserve LuckRead's Unicode policy; never silently rewrite public handles. |
+| CAPTCHA | **ADAPT — Stage B priority** | Prefer official Cloudflare Turnstile Siteverify over a bespoke verifier if the pinned plugin's endpoint coverage, action/hostname validation, secret binding and Worker behavior pass tests. Keep W02 rate limits and risk policy; CAPTCHA is not the whole anti-abuse system. |
+| Have I Been Pwned | **ADAPT — Stage B security candidate** | Evaluate password breach checking for signup and password change/reset. Verify k-anonymity/privacy behavior, network dependency, timeout/fail-open policy, latency, rate limits and Worker compatibility. Never log or transmit raw passwords to a third party. |
+| i18n | **ADAPT — Stage B UX candidate** | Use official localized Better Auth error messages where supported; keep LuckRead App/H5/Web copy and locale negotiation in clients. No duplicate error translation layer. |
+| Last Login Method | **ADAPT — Stage B2 candidate** | Useful for account security UX and recovery hints. Verify schema footprint, privacy and whether it duplicates existing auth-method audit records before enablement. |
+| Passkey | **ADAPT — Stage B2 priority** | Official separate package; add WebAuthn/passkey enrollment and sign-in after browser, iOS/Android, origin/RP-ID, recovery, account-linking and Neon schema tests. Keep password/email fallback and prevent account takeover through unsafe linking. |
+| Magic Link | **DEFER / OPTIONAL** | This is passwordless sign-in, not the same as current email-address verification. Evaluate only as a separate login method; do not replace the existing email verification lifecycle or enable it without abuse and session tests. |
+| Email OTP | **NOT NEEDED by default** | Existing email-link verification and Resend delivery already serve signup verification. Add only if product UX specifically requires OTP; avoid parallel token systems. |
+| Phone Number | **DEFER — Stage C** | Requires SMS provider, cost controls, phone ownership verification, regional availability, SIM-swap and anti-enumeration controls. No SMS provider or phone signup activation is implied. |
+| Generic OAuth / One Tap / OAuth Popup | **ADAPT — Stage C** | Use for explicitly selected external providers, including Google/Apple where supported. Enforce verified-email and account-linking rules, state/PKCE/nonce, callback allowlists and provider outage recovery. Do not enable implicit signup or unsafe email-only account linking. |
+| Multi Session | **EVALUATE — Stage B2** | Adds concurrent account/session switching semantics, not a substitute for normal multi-device sessions. Enable only if App UX requires multiple simultaneous accounts in one browser/client; test revocation and isolation. |
+| Admin | **DO NOT ENABLE GLOBALLY** | W02/LuckRead already has an explicit role/permission system and L8 account-management direction. Plugin admin roles must not bypass the platform's permission source, operator MFA, audit or separation of duties. Re-evaluate only as a tightly scoped adapter if it can map to existing authority. |
+| Organization | **DEFER — enterprise phase** | Useful for company workspaces, teams and membership, but LuckRead's creator/MCN/merchant/game-company relationships and business verification are domain models, not automatically Better Auth organizations. Use only for real tenant/workspace membership and map roles explicitly. |
+| SSO / SCIM | **DEFER — enterprise phase** | Strong enterprise capabilities, but SCIM requires native interactive DB transaction support and its own provisioning ownership; prove direct-`pg` Worker compatibility before any adoption. SSO provider registration must be admin-controlled, domain-verified and audited. |
+| API Key | **ADAPT — developer platform phase** | Potentially useful for approved creator/merchant/developer APIs. Requires scoped keys, one-time secret display, hashing, rotation, revocation, quotas, audit and server-side authorization. Never treat API keys as user sessions or expose broad keys to the mobile app. |
+| JWT | **EVALUATE — service integration only** | Use only where an external service genuinely needs verifiable JWTs and key rotation/JWKS. Do not replace W02's existing session authority or issue long-lived bearer credentials unnecessarily. |
+| Bearer | **ADOPT — already enabled** | Existing plugin is active. Audit endpoint scopes, token lifetime, revocation and leakage protections; bearer tokens are not a reason to bypass session or permission checks. |
+| One-Time Token | **ADAPT — targeted flows** | Candidate for narrowly scoped, expiring, single-use actions (e.g. secure handoff) only when it does not duplicate current verification/reset tokens. Require purpose binding, audience, expiry and replay tests. |
+| OAuth Provider / MCP / CIMD / Device Authorization | **DEFER — platform ecosystem** | Useful if LuckRead intentionally becomes an identity provider for third-party apps, MCP clients or limited-input devices. Requires client registration/consent, scopes, redirect URI governance, token revocation and threat modeling; not required for signup. |
+| Agent Auth New | **NOT IN v1.7.30 INVENTORY; FUTURE REVIEW** | Present in the current official catalog, but not evidenced in the pinned v1.7.30 plugin tree. Do not import or claim support without a reviewed Better Auth version upgrade and agent-identity threat model. |
+| Anonymous | **NOT ENABLED by default** | Guest sessions can complicate account conversion, abuse, consent and identity uniqueness. Only adopt if LuckRead introduces an explicit guest product flow with safe account claiming. |
+| SIWE / Ethereum | **EXCLUDE unless product requirement** | Wallet authentication is not a general substitute for email/social identity; it introduces wallet ownership and recovery semantics not currently required. |
+| Custom Session / Access / Additional Fields | **USE SELECTIVELY** | Core session and additional fields already exist. Do not layer duplicate session payloads, permission engines or user profile fields; use only where a measured gap exists. |
+| Open API / Test Utils | **ADOPT for developer/test tooling only** | Generate/validate API documentation and strengthen integration/E2E tests; never expose test utilities or generated debug surfaces in production. |
+| Stripe / other payment plugins / Dub | **EXCLUDE from identity scope** | LuckRead already has W07 subscription/entitlement and payment domain boundaries. Do not duplicate billing, subscriptions, entitlements or attribution inside the identity provider. |
+
+#### 16.17.4 Execution order and acceptance
+
+1. **Stage B — current registration/security closure:** evaluate and, if compatible, integrate official Username and CAPTCHA; evaluate Have I Been Pwned without leaking passwords; adopt i18n only where it removes duplicated Better Auth error mapping. Every change must include schema diff review, Worker bundle proof, route coverage, security/fault tests and exact-head CI.
+2. **Stage B2 — account security/lifecycle:** Passkey, Last Login Method, optional Multi Session and carefully scoped One-Time Token; complete recovery, revocation, account-linking and cross-device tests.
+3. **Stage C — global identity methods:** Google/Apple and selected Generic OAuth providers, then phone only after an SMS provider and regional policy are approved.
+4. **Enterprise phase:** Organization only for workspace tenancy; SSO/SCIM only after transaction and provisioning ownership proof.
+5. **Platform ecosystem phase:** API Key, OAuth Provider, MCP, CIMD, Device Authorization and JWT only for documented external integration use cases.
+
+For every adopted plugin, record exact package/version, source tag, schema/migration diff, endpoints added, Worker compatibility, client support, secret/config dependencies, data processed, abuse cases, tests, rollback and owner. No plugin may create a second identity authority or bypass W02. Plugin activation is not authorized to execute production migrations, alter secrets/bindings, deploy or cut over traffic.
+
+**Acceptance principle:** every relevant Better Auth capability must be either (a) enabled and verified, (b) explicitly adapted with a tracked implementation gate, or (c) explicitly deferred/excluded with a product/architecture reason. "All plugins installed" is not a valid goal; complete, secure use of all applicable capabilities is.
+
+
+### 16.18 First-party Central Identity Provider — sso.luckread.com — 2026-12-20
+
+#### 16.18.1 Product decision
+
+LuckRead's account platform SHALL evolve into one first-party identity provider for the LuckRead family of applications. The canonical public identity origin is proposed as https://sso.luckread.com. This is a logical product/domain target, not evidence that DNS, certificates, Worker custom domains or production routing are already configured.
+
+The central identity service is the only identity authority for first-party apps. Existing W02 Identity + Better Auth remains the authority and should serve this origin through the existing approved Worker/service topology where technically possible. Do not create a second Better Auth instance, duplicate user database, new identity Worker, new broker or new session authority merely to obtain the SSO hostname. Any unavoidable infrastructure change requires a separate architecture and cost review.
+
+First-party apps (including LuckRead and GlobeApps/BrightGlobe, and future approved products) become registered OAuth/OIDC clients of this central identity provider. App-specific profile, social graph, content, subscriptions, entitlements, business roles and application data remain owned by their respective domain services. A shared identity does not mean shared application authorization.
+
+#### 16.18.2 Critical Better Auth plugin distinction
+
+At the exact pinned Better Auth v1.7.30 source tag:
+
+- The official @better-auth/oauth-provider@1.7.30 package exists under packages/oauth-provider, is MIT-licensed, and is the relevant first-party capability to let other apps authenticate users against LuckRead. Its upstream source exports oauthProvider, authorization-server metadata, OpenID configuration metadata, device authorization and resource-server helpers.
+- The official @better-auth/sso@1.7.30 package also exists, but its SSO plugin is primarily a Service Provider (SP): it connects a Better Auth application to an external customer's OIDC/SAML identity provider. It is not the mechanism that makes LuckRead the IdP for its own apps.
+- Generic OAuth and social providers authenticate LuckRead users against an external provider; they do not make LuckRead the central IdP.
+- Therefore, the first-party multi-app SSO design MUST evaluate @better-auth/oauth-provider first. The SSO package is reserved for a later enterprise feature where a company customer wants its own Okta, Microsoft Entra ID, Google Workspace or SAML/OIDC provider.
+
+The existence of the upstream package at v1.7.30 is verified; compatibility with LuckRead's Cloudflare Worker/Hono runtime, direct pg adapter, W02 route topology and schema is NOT yet runtime-verified. No package is admitted to W02 until a disposable-database schema rehearsal, Worker bundle proof, protocol conformance tests and threat review pass.
+
+#### 16.18.3 First-party SSO topology
+
+~~~text
+                 https://sso.luckread.com
+          W02 Identity + Better Auth (single IdP)
+             canonical account + central session
+                         |
+               OAuth 2.1 / OpenID Connect
+                         |
+          +--------------+------------------+
+          |              |                  |
+      LuckRead App   GlobeApps App     Future approved Apps
+      OIDC client    OIDC client       OIDC client
+          |              |                  |
+    local app session  local app session  local app session
+          |              |                  |
+    app profile/data  app profile/data   app profile/data
+~~~
+
+Browser SSO sequence:
+1. App redirects the user to the central authorization endpoint with a registered client_id, exact redirect_uri, state, nonce, PKCE challenge and least-privilege scopes.
+2. The central identity origin authenticates the user using its own first-party session cookie. The cookie is host-only to sso.luckread.com; do not share cookies across sibling app domains.
+3. If central session is valid, the user sees only the necessary consent/account-selection step and returns to the exact registered redirect URI with a one-time authorization code.
+4. The app backend exchanges the code with PKCE/token endpoint validation and creates its own app session. Native/mobile public clients MUST use Authorization Code + PKCE and MUST NOT embed a client secret.
+5. The app receives only the stable subject and explicitly approved claims/scopes. It does not receive the central Better Auth session cookie or raw central session token.
+
+#### 16.18.4 Client registration and protocol security requirements
+
+- Only platform-controlled first-party app clients may be registered by default. No public/dynamic client registration in the first release.
+- Maintain a client registry with owner, app/environment, client type (confidential/public), exact redirect URIs, allowed post-logout URIs, allowed scopes, token audience, status, created/rotated credentials and audit history.
+- Exact-match redirect URI allowlist; reject wildcards, open redirects, arbitrary callback URLs and unregistered localhost/production callback combinations. Development loopback exceptions must be explicit and isolated.
+- Authorization Code flow only for interactive app sign-in; require PKCE S256, state and OIDC nonce. Do not use implicit flow or password grant.
+- Validate issuer, audience, signature, expiry, nonce, state, code one-time use, PKCE verifier, client binding and redirect URI at the appropriate protocol boundary.
+- Confidential web backends authenticate with securely stored client credentials or a supported stronger client authentication method. Native/mobile/SPA clients are public clients and use PKCE; never ship client secrets in apps.
+- Issue short-lived access tokens with narrow scopes and explicit audience. Refresh tokens, if needed, MUST rotate, be replay-detected, revocable and stored securely by clients. No broad, long-lived bearer token for ordinary app sessions.
+- Stable OIDC subject is the central user ID (sub); it is immutable and non-reassignable. Do not use email, username or display name as the cross-app primary key. Email and profile claims are released only when requested and allowed.
+- Central user disablement, credential reset, account recovery and security events must be authoritative. Define revocation behavior for access/refresh tokens and app sessions, including back-channel logout where supported and app-side session revalidation for high-risk events.
+- Consent is first-party and purpose/scope specific. Apps cannot silently request broad profile/email/offline access. Provide a central authorized-apps view, revoke-client grants and clear consent versioning.
+- Protect authorization, token, userinfo, JWKS and metadata endpoints with rate limits, abuse monitoring, protocol-specific audit and key rotation. Never log authorization codes, access tokens, refresh tokens, secrets, passwords or full sensitive claims.
+- Maintain separate development/staging/production issuer and clients. Do not reuse production client credentials in preview environments.
+- Support account selection when multiple central identities exist in a browser; do not assume every sibling app uses the same person.
+- Single logout is not automatic across every app. Define central logout, OIDC RP-initiated logout and supported back-channel logout; test delayed/offline clients and local session expiry. Do not promise instantaneous global logout without a verified revocation mechanism.
+
+#### 16.18.5 Data and authorization boundaries
+
+- Better Auth/W02 owns canonical identity, authentication credentials, central sessions, verified email/phone evidence, linked external identities, central account status and central security events.
+- Each app owns its own profile extensions, app-specific roles, creator/merchant/company relationships, follows, content, subscription/entitlement and business data.
+- The OIDC sub is the stable cross-app join key. Each app may maintain a minimal local principal/profile projection keyed by sub, but it must not become another credential or identity authority.
+- A role or entitlement from one app must not automatically grant access in another app. Use app-specific audiences/scopes and server-side authorization checks.
+- Payload CMS remains content-only. It may consume a minimal, authenticated author/profile projection; it must not own central passwords, sessions, or account linking.
+
+#### 16.18.6 Rollout phases and gates
+
+**Phase S0 — design and compatibility proof (no production changes):**
+- Inspect exact v1.7.30 @better-auth/oauth-provider API, schema, metadata routes, token storage, client registration model, revocation/logout behavior and Worker compatibility.
+- Confirm whether one existing W02 auth instance can serve sso.luckread.com without duplicate Worker or database authority.
+- Build protocol threat model and disposable Neon schema/bundle tests. Decide issuer and subject semantics before any app integration.
+
+**Phase S1 — first-party OIDC pilot:**
+- Register LuckRead and one additional first-party app as separate clients.
+- Implement authorization code + PKCE, exact redirects, state/nonce, consent, JWKS/metadata discovery, code replay prevention, token validation, app-local sessions and central session reuse.
+- Prove login from a clean browser, login reuse across apps, logout/revocation, expired session, disabled account, compromised refresh token, callback tampering and client isolation.
+
+**Phase S2 — family-wide rollout:**
+- Add all approved first-party apps through the client registry; migrate each app from local credential authority to central login without losing app-owned profiles or entitlements.
+- Retire old app-specific password/session authorities only after account mapping, rollback, data reconciliation and E2E gates pass.
+
+**Phase S3 — enterprise federation:**
+- Add @better-auth/sso (OIDC/SAML Service Provider) for customer-owned enterprise identity providers only when there is a real enterprise requirement. Add SCIM only after provisioning ownership and transactional compatibility are proven.
+
+Acceptance requires exact-head green CI, OIDC conformance and negative security tests, disposable PostgreSQL migration proof, Cloudflare Worker bundle/runtime proof, browser + native app E2E, logout/revocation evidence, client registry audit, incident/rollback runbooks and privacy review. No production DNS, certificate, custom-domain, Worker binding, secret, schema migration, deployment or traffic cutover is authorized by this contract update.
+
+#### 16.18.7 Decision
+
+**ADOPT AS THE TARGET ARCHITECTURE:** one central first-party identity provider at sso.luckread.com, backed by the existing W02 + Better Auth identity authority, using the official @better-auth/oauth-provider as the primary protocol implementation after compatibility proof. Keep app-local sessions and app-owned business authorization. Treat the similarly named Better Auth SSO plugin as an enterprise SP integration, not as the first-party IdP.
+
+### 16.19 V1 Platform-Grade Security Release Gate — Mandatory, Non-Waivable
+
+**Decision date: 2026-12-20.** The first public LuckRead release MUST meet the security and operational acceptance gates below before registration is opened to the public. This is a measurable risk-reduction, prevention, detection, containment and recovery standard. It is not a guarantee that attacks or automated signups can never occur; no internet-facing service can honestly make that guarantee.
+
+This section supersedes any earlier wording that could be read as allowing the first public release to bypass security acceptance merely because the R1–R8 feature path works. A working signup flow is not a secure launch.
+
+#### 16.19.1 Release-blocking scope
+
+The following are V1 launch requirements, not optional post-launch enhancements:
+
+1. **Identity and credential authority:** W02 + the existing Better Auth instance remain the sole identity, credential, verification and session authority. Enforce server-side validation, safe password handling, verified-email policy, session lifecycle and revocation. No W01/Payload identity or credential authority.
+2. **Username and identity integrity:** canonicalization and uniqueness are enforced consistently at the application and Neon constraint layers; Unicode confusables, spoofing, reserved names, case collisions and concurrent claims have explicit tested outcomes. Do not silently rewrite an existing public handle.
+3. **Layered anti-automation:** Cloudflare edge protections and W02 server-side controls must work together. Verify applicable WAF/bot controls, route-specific rate limits/budgets, Turnstile server-side Siteverify (including expected action and hostname/origin validation), and risk-based challenge policy. A client-only CAPTCHA check is never sufficient. CAPTCHA must not be the only defense.
+4. **Abuse budgets:** independently bound signup attempts by appropriate combinations of source/network, normalized account identifier, device/session evidence where privacy-approved, and delivery destination. Prevent attackers from evading limits by rotating only one dimension. Define safe limits, cooldowns, escalation and recovery; do not disclose account existence through responses.
+5. **Email abuse and deliverability:** enforce verification-send and resend budgets, token expiry and one-time use, replay prevention, idempotency and resend cooldowns. Handle provider timeouts, retries, bounces, complaints and suppression. Verify sender-domain authentication (SPF, DKIM, DMARC), provider quotas and alerting. Do not allow registration to become an email-bombing relay.
+6. **Neon integrity and recovery:** unique constraints and transaction boundaries must prevent duplicate identities and partial completion under concurrency. Prove idempotent retry/replay, partial-failure recovery, connection/provider outage behavior, backup availability and a documented restore/rollback drill. Do not introduce a second persistence authority or new infrastructure without a separately approved design.
+7. **Consent, privacy and data minimization:** record the required consent evidence and policy version; minimize collected and retained signals; define retention/deletion access, regional privacy/legal applicability and age/child-safety launch requirements for the markets actually enabled. Do not collect invasive fingerprinting or biometric/liveness data by default.
+8. **Monitoring and response:** emit structured, privacy-safe security events and metrics for registration failures, challenge outcomes, rate-limit actions, email abuse, suspicious velocity, replay, provider errors and account recovery. Provide actionable alerts, dashboards, named operational ownership, incident severity/escalation, containment steps and an incident runbook. Logs must never contain passwords, verification tokens, session tokens, OAuth codes, secrets or unnecessary sensitive data.
+9. **Client and API coverage:** App, H5 and Web registration/verification flows must pass end-to-end tests against the same W02 authority. Verify consistent error semantics, safe retries, accessibility/localization and no client-side bypass of server policy.
+10. **Environment and release safety:** staging and production must have separate origins/configuration/credentials and verified secret/binding presence. Review Cloudflare security configuration, Neon migration state, email configuration, backup/restore readiness and rollback procedure before opening public registration. Use a staged rollout and explicit stop/rollback criteria where the deployment mechanism supports it.
+
+#### 16.19.2 Mandatory adversarial and resilience test suite
+
+The exact release candidate SHA MUST pass automated tests and retain reviewable evidence for at least:
+
+- Bulk automated signup, distributed signup velocity and single-source signup bursts.
+- Username/email enumeration, case/Unicode/confusable collisions and reserved-name abuse.
+- Email bombing, resend flooding, destination rotation, invalid/bounced/complaint destinations and provider quota exhaustion.
+- Turnstile missing, invalid, expired, replayed, wrong-action, wrong-hostname, timeout and provider-unavailable cases.
+- Rate-limit boundary, reset-window, concurrent-request and multi-dimensional budget evasion cases.
+- Duplicate submission, idempotency-key collision/reuse, concurrent same-email/same-handle claims and transaction rollback.
+- Verification token expiry, reuse, replay, cross-account substitution and out-of-order callbacks.
+- Password spraying/credential-stuffing protections at applicable authentication endpoints; signup defenses must not be misrepresented as a substitute for login defenses.
+- W02, Neon, email provider and Cloudflare dependency timeout/outage/failure injection, retry storms and recovery.
+- W01 ingress outage or retry, authenticated W01→W02 transport failure, projection/outbox delay and replay without duplicate identity creation.
+- Session fixation, unauthorized session reuse, revoked/disabled account behavior and recovery-path abuse.
+- False-positive challenge and rate-limit cases, including legitimate-user recovery and accessible challenge completion.
+
+Tests must assert both rejection of abusive behavior and preservation of legitimate-user completion. A test report without executable test coverage or source evidence is insufficient.
+
+#### 16.19.3 Security review and vulnerability thresholds
+
+- An independent security review of the registration threat model, implementation diff, configuration, data flows and test evidence is mandatory before public launch.
+- There MUST be zero unresolved Critical or High severity security findings in the release scope. Medium findings require documented risk acceptance, owner and remediation deadline; findings affecting identity integrity, account takeover, mass abuse or privacy cannot be downgraded merely to meet a date.
+- Run dependency and supply-chain checks, secret scanning, static analysis and relevant dynamic/API security tests on the exact release candidate. Review newly added dependencies, licenses, transitive dependencies and Worker bundle/runtime compatibility.
+- Every finding must have an owner, severity, reproducible evidence, remediation or explicit accepted disposition, and retest evidence. “Fixed” is not “verified”.
+- Security evidence must be retained as CI artifacts or versioned review records and tied to the exact commit SHA. Green contract/documentation checks alone do not satisfy this gate.
+
+#### 16.19.4 False-positive, accessibility and recovery safeguards
+
+A W02 risk decision recorded before identity materialization MAY release the active lease immediately only for an explicitly retryable challenge rejection: outcome `DENY` with reason `TURNSTILE_CHALLENGE_REJECTED` or `CHALLENGE_MISSING_OR_INVALID_SIZE`. The retry MUST reuse the same idempotency scope/key and canonical request fingerprint, acquire a strictly higher fenced lease generation, and use a fresh challenge token (therefore a distinct Turnstile Siteverify idempotency key). The prior risk decision remains append-only and immutable. Global registration quota denials, infrastructure `INDETERMINATE` outcomes (including Siteverify unavailability), a prior `ALLOW`, or an identity-materialization outcome that may be ambiguous MUST NOT release the active lease early; retain the reservation lease/recovery fence so quota backoff and potentially created identities cannot be bypassed concurrently. Non-retryable risk responses MUST provide a `Retry-After` that is not shorter than the retained lease. This behavior MUST be verified against PostgreSQL concurrency, stale-lease and retry-backoff tests.
+
+Security controls MUST be proportionate and server-enforced without indiscriminately blocking legitimate users. Define challenge escalation, cooldowns, safe retry behavior and a support/recovery path for users incorrectly challenged or rate-limited. Challenge pages and errors must be accessible and localized. Do not reveal whether an email or username is registered. Do not use invasive device fingerprinting, biometrics or liveness checks unless a separate privacy, legal, security and product approval explicitly admits them.
+
+#### 16.19.5 Explicit V1 versus later-phase boundary
+
+The following remain separate later-phase capabilities unless the product explicitly expands the V1 launch scope: family-wide OIDC/SSO rollout at sso.luckread.com, third-party OAuth provider signup, phone/SMS signup, passkeys as a required login method, enterprise SAML/SCIM, advanced device intelligence and centralized fraud-scoring services. Their deferral MUST NOT defer baseline V1 controls such as email verification, secure sessions, rate limiting, Turnstile/risk controls, anti-enumeration, email-abuse prevention, account recovery safety, monitoring or incident response.
+
+The official Better Auth Username and CAPTCHA plugin evaluations in §16.17 remain Stage B priorities. Adopt them only if exact-version schema, Cloudflare Worker/Hono compatibility, endpoint coverage, action/hostname checks and test evidence pass. Have I Been Pwned password-breach checking is a candidate, not a hard dependency: it may be enabled only after privacy-preserving k-anonymity behavior, timeout policy, latency and fail-safe semantics are verified. No third-party service outage may silently disable all registration protections. OpenFingerprint and FCaptcha remain evaluation/pattern references only and are NOT V1 runtime prerequisites.
+
+#### 16.19.6 Non-waivable admission checklist and authority
+
+Public registration MUST remain closed until every item below is marked VERIFIED against the exact release candidate SHA:
+
+- [ ] R1–R8 implementation and acceptance complete; W02 sole identity authority proven.
+- [ ] Edge WAF/bot/rate-limit controls and W02 rate/risk/Turnstile enforcement verified in the target environment.
+- [ ] Email verification, resend, suppression, bounce/complaint and provider quota controls verified.
+- [ ] Neon uniqueness, transaction, idempotency, concurrency, backup and restore/rollback evidence accepted.
+- [ ] App/H5/Web end-to-end and adversarial/fault-injection suites pass.
+- [ ] Security telemetry, actionable alerts, operational owner and incident runbooks are exercised.
+- [ ] Staging/production separation, secret/configuration review and release rollback criteria are verified.
+- [ ] Independent security review completed; zero unresolved Critical/High findings.
+- [ ] Evidence artifacts are retained and reference the exact release SHA.
+- [ ] Product/legal/privacy/age-safety requirements for enabled launch markets are reviewed and accepted.
+
+The release owner MUST record each gate as OPEN / IN_PROGRESS / BLOCKED / FIXED / VERIFIED / CLOSED, with evidence links and reviewer. Only VERIFIED evidence can satisfy a gate. No single engineer, CI green badge, contract admission result or schedule pressure may waive these requirements. If any gate regresses or monitoring indicates uncontrolled abuse, pause or roll back public registration using the documented procedure.
+
+This contract section authorizes **no** production migration execution, production secret/configuration mutation, WAF/rate-limit/DNS change, deployment, public registration opening, traffic cutover or production data mutation. Those actions require their own explicit authorization and environment-specific review.
+
+### 16.20 AI-agent sequential execution contract and machine-readable stage protocol — 2026-12-20
+
+**Normative status:** This section is binding on every human or AI agent implementing this contract. It converts the prose plan in §15 and the V1 security gate in §16.19 into one deterministic execution protocol. If prose elsewhere conflicts with this execution order or its safety rules, the stricter security/authority rule wins; this section does not weaken any requirement in §§1–16.19.
+
+#### 16.20.1 Single source of truth and execution order
+
+The agent MUST read the complete current contract, PR description, current branch/head SHA, changed-file diff, relevant source and tests before making a change. It MUST continue from the earliest incomplete stage below; it MUST NOT restart completed work, create duplicate implementations, skip a blocked prerequisite, or create a parallel competing plan.
+
+The binding order is:
+
+| Sequence | Stage ID | Governing section | Required outcome |
+|---:|---|---|---|
+| 0 | REG-S0-ADMISSION | §§1–16.20 | Verify repository, branch, PR, exact head, current checks, existing implementation and authorization boundaries. No code assumption from stale summaries. |
+| 1 | REG-S1-INVENTORY | §15.1 | Complete route/schema/migration/binding/caller/reader/ownership inventory; resolve discrepancies with source evidence. |
+| 2 | REG-S2-W02-AUTHORITY | §15.2 | W02 registration command is the single terminal registration authority and uses the existing Better Auth identity lifecycle. |
+| 3 | REG-S3-ANTI-ABUSE | §§15.3, 16.17, 16.19 | Implement and prove server-side abuse budgets, Turnstile/risk controls, email-abuse controls and plugin reuse decisions. |
+| 4 | REG-S4-W01-INGRESS | §15.4 | W01 is only a compatible public ingress/proxy; no W01 identity, credential, consent or session authority. |
+| 5 | REG-S5-OUTBOX | §15.5 | Authenticated, durable, idempotent W02→W01 profile projection with retry, acknowledgement and replay safety. |
+| 6 | REG-S6-OWNERSHIP-CUTOVER | §15.6 | Reconcile ownership and retire legacy registration only after verified replacement parity and authorized cutover. |
+| 7 | REG-S7-TECHNICAL-ACCEPTANCE | §15.7 | Exact-head CI, unit/integration/E2E, concurrency, adversarial, resilience, migration and runtime evidence pass. |
+| 8 | REG-S8-V1-SECURITY-RELEASE | §16.19 | Independent security review and every non-waivable V1 release gate VERIFIED before public registration can open. |
+
+The sequence is a dependency order, not a requirement to perform unsafe production operations. Stages 0–5 and applicable portions of 7 can be implemented and tested without production changes. Stage 6 production cutover/legacy retirement and any production mutation remain separately authorization-gated. Stage 8 is a release admission decision, not permission to deploy or open registration.
+
+#### 16.20.2 Required stage record
+
+Every stage MUST have a versioned, reviewable record in the PR or repository. The record MUST contain these fields (use the exact keys where a machine-readable YAML/JSON record is created):
+
+```yaml
+stage_id: REG-S0-ADMISSION
+contract_version: "2.0.0"
+contract_section: "16.20"
+status: OPEN # OPEN | IN_PROGRESS | BLOCKED | FIXED | VERIFIED | CLOSED
+branch: "feat/w02-registration-operation-command"
+base_sha: "<exact-base-sha>"
+head_sha: "<exact-tested-head-sha>"
+owner: "<responsible-agent-or-human>"
+preconditions:
+  - "<verifiable prerequisite>"
+changes:
+  - path: "<repository-relative-path>"
+    purpose: "<single responsibility>"
+reuse:
+  - project: "<exact upstream project or existing LuckRead component>"
+    version_or_commit: "<pinned version/commit>"
+    license: "<license>"
+    disposition: "ADOPT | ADAPT | REFERENCE_ONLY | REJECT | NOT_NEEDED"
+tests:
+  - command: "<reproducible command>"
+    result: "PASS | FAIL | NOT_RUN"
+    evidence: "<CI run, artifact, or source path>"
+acceptance:
+  - requirement: "<binary and testable condition>"
+    result: "PASS | FAIL | NOT_VERIFIED"
+    evidence: "<exact evidence>"
+security_review:
+  findings: []
+blockers: []
+rollback:
+  procedure: "<safe revert/recovery procedure>"
+next_stage: "REG-S1-INVENTORY"
+verified_by: "<reviewer or independent check>"
+verified_at: "<UTC timestamp>"
+```
+
+Placeholders are schema examples, not claims of completion. Never fabricate SHA values, test results, evidence links, reviewers or timestamps. If a value is not known, leave it explicitly unresolved; do not mark the stage VERIFIED.
+
+#### 16.20.3 Mandatory stage state machine
+
+Only the following transitions are valid:
+
+- OPEN → IN_PROGRESS when all prerequisites are checked and work starts.
+- IN_PROGRESS → BLOCKED when a prerequisite, permission, external dependency or safety condition prevents safe continuation.
+- IN_PROGRESS → FIXED when implementation changes are complete but acceptance evidence is not yet complete.
+- FIXED → VERIFIED only after every stage acceptance item passes against the exact current head SHA and evidence is retained.
+- VERIFIED → CLOSED only after required review/approval and downstream handoff conditions are satisfied.
+- BLOCKED → IN_PROGRESS only after the blocker is resolved and rechecked.
+
+A failed test, changed head SHA, changed contract, changed dependency, changed runtime/configuration or new security finding invalidates affected verification. The stage MUST return to IN_PROGRESS or BLOCKED and be retested. FIXED is never equivalent to VERIFIED. A green documentation/admission check is never proof of runtime behavior.
+
+#### 16.20.4 Agent execution loop — no unnecessary pauses
+
+For each earliest incomplete stage, the agent MUST execute this loop:
+
+1. **Read:** fetch current PR, branch/head/base SHA, contract, diff, source callers, schemas/migrations, tests and relevant workflow definitions.
+2. **Reconcile:** compare actual repository state with the stage record; identify already-completed work and contradictions. Do not duplicate existing functionality.
+3. **Plan:** define the largest coherent implementation slice for this stage, its exact files, reuse candidates, acceptance tests and rollback. Do not fragment a stage into a chain of tiny PRs.
+4. **Implement:** make the smallest complete change that satisfies the whole stage while preserving all architecture invariants and compatibility requirements.
+5. **Verify:** run focused tests, type checks, lint/build and all relevant repository CI. Add adversarial, integration and E2E tests required by the stage; inspect actual results.
+6. **Review:** inspect the final diff for security regressions, secret leakage, scope creep, duplicated authority, dependency/license problems and unintended production effects.
+7. **Record:** update the stage record with exact SHA, commands, outcomes, evidence, unresolved findings and next stage.
+8. **Advance:** automatically continue to the next stage only if the current stage is VERIFIED and no authorization boundary is crossed. Do not ask the user to repeat “continue” for ordinary repository inspection, coding, tests or documentation work that is already authorized.
+
+If a blocker requires a permission, external decision, unavailable credential, production approval or a genuinely ambiguous product/security decision, mark BLOCKED, explain the precise missing item and continue only with independent work that does not depend on it. Never bypass a blocker to preserve momentum.
+
+#### 16.20.5 Acceptance must be executable and evidence-based
+
+Every requirement intended to be machine-checked MUST map to at least one executable test, static validator, CI check, configuration assertion or reproducible inspection procedure. Every manual security/release requirement MUST map to an explicit reviewer, checklist, evidence artifact and decision. The stage record MUST link each acceptance item to its evidence.
+
+Tests MUST run against the exact head SHA recorded in the stage record. After any code or contract update, refresh the head SHA and rerun affected checks. Do not infer check status from a previous commit or a previous conversation. Required checks must be successful; cancelled, skipped, pending, neutral, missing or stale results are not green.
+
+#### 16.20.6 Reuse-first implementation rule
+
+Before introducing code or a dependency, search in this order: (1) existing LuckRead implementation and bindings, (2) already-installed Better Auth v1.7.30 core/plugins and existing W02 adapters, (3) already-approved Cloudflare capabilities, (4) mature maintained upstream projects with compatible license/runtime, (5) minimal custom code only where a proven gap remains.
+
+For each candidate, record exact repository URL, pinned release/commit, license, maintenance/compatibility evidence, exact API used, target files, test evidence and decision. Do not add a dependency merely because it exists. Do not adopt a project that requires prohibited new infrastructure or creates a second authority. Rejected and reference-only candidates MUST remain non-runtime dependencies.
+
+#### 16.20.7 Hard safety boundaries and approval gates
+
+The agent MAY inspect repository state, edit code/docs/tests on the authorized feature branch, run local/CI tests, and update the PR description/stage evidence within granted repository permissions.
+
+The agent MUST NOT, without separate explicit authorization for the specific action and environment: apply production migrations or DDL/DML; alter or delete production data/resources; read or expose production secrets; change production bindings, WAF, rate limits, DNS, domains or provider settings; deploy Workers or clients; switch traffic; retire the legacy production route; or open public registration.
+
+A PR merge is permitted only when the user has authorized merge, the PR is not Draft, required review/branch rules are satisfied, and every required check for the exact head is successful. If merge authorization is absent, stop before merge even if all checks are green. No force-push, branch-protection bypass, check skipping or artificial green status is permitted.
+
+#### 16.20.8 Completion and handoff rules
+
+The registration engineering task is complete only when REG-S1 through REG-S7 are VERIFIED/CLOSED with evidence, all required code and tests are present, the PR is eligible for merge, and the user-authorized merge has completed. Public launch is a separate decision and additionally requires REG-S8 and every §16.19 gate VERIFIED for the exact release candidate.
+
+At the end of a work round, report only: completed stage IDs and evidence, current exact SHA, required-check status, unresolved blockers, next stage, and any action that needs separate authorization. Never describe a partial implementation as “registration complete”, “secure”, “production-ready” or “all green”.
+
+The stage protocol does not authorize a handoff to another engineer or agent unless the user explicitly requests it. It also does not require handing work away: continue independently within available permissions and stop only at a real blocker or an approval boundary.
+
+
+## 16.21 REG-S3 email verification resend budget — mandatory V1 control
+
+The existing Better Auth `send-verification-email` endpoint remains the only identity/email delivery authority. W02 MUST enforce the resend budget before invoking the Better Auth email provider callback. W01 remains a thin public ingress and continues to apply its existing IP/origin edge controls; it MUST NOT create or verify identity state.
+
+V1 initial per-normalized-email attempt policy:
+
+- Minimum cooldown: **60 seconds** between accepted send attempts.
+- Maximum: **5 accepted attempts in any active one-hour window**.
+- Maximum: **10 accepted attempts in any active one-day window**.
+- Apply an additional W02 keyed per-email edge budget through the existing `AUTH_SESSION_WRITE_LIMITER`; the HMAC key MUST use the existing `REGISTRATION_FINGERPRINT_KEY_K1`. Do not store or expose the raw email in rate-limit keys.
+- Persist only the HMAC email pseudonym, policy version, counters and database timestamps in the existing W02 Neon database. Never persist raw email, IP, device evidence, challenge token, password or provider secret in the budget table.
+- The budget update MUST be one atomic conditional PostgreSQL upsert so concurrent resend attempts cannot bypass cooldown or hourly/daily caps.
+- Exhausted budgets MUST return the same generic accepted response as a normal verification request (HTTP 202) so the caller cannot infer whether the target email exists or has exhausted its budget.
+- Missing HMAC secret, limiter failure or PostgreSQL budget-store failure MUST fail closed; the system MUST NOT send an email when it cannot enforce the budget.
+- The existing W02 scheduled tick MUST delete inactive HMAC budget rows after **30 days**. Cleanup failure MUST be observable but MUST NOT stop unrelated scheduled identity publication work.
+- Policy version: `email-verification-send-2026-12-20.v1`. Any threshold, keying, storage or retention change requires a versioned contract/policy update and renewed tests.
+
+The per-email policy is an initial V1 safety budget, not a claim of globally strict quota enforcement. Existing W01 IP/origin controls remain complementary; the shared Cloudflare rate-limit binding MUST NOT be described as a globally consistent counter.
+
+Required evidence: unit tests for keyed privacy, exhausted edge budget, malformed request handling, atomic cooldown/hour/day SQL and 30-day cleanup; PostgreSQL 18 runtime rehearsal proving first attempt allowed, immediate resend denied, policy version persisted, and raw email absent; W01/W02 integration evidence that the existing Better Auth route is intercepted before email delivery. This control is REG-S3 and MUST be VERIFIED on the exact release SHA before public registration is opened.
