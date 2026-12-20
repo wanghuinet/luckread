@@ -273,7 +273,7 @@ continuation_2026_12_20_native_client_safety:
       result: NOT_VERIFIED
       evidence: "Recovery mappings added; exact-head CI pending."
   blockers:
-    - "Native Turnstile challenge acquisition remains unimplemented; no public site key is approved/provisioned."
+    - "Historical blocker from the initial native-client implementation; superseded by the additional_changes WebView implementation below. Runtime E2E remains unverified because no approved public site key is provisioned."
     - "The native registration UI intentionally remains disabled until a supported challenge component supplies a fresh token."
 
   additional_changes:
@@ -281,14 +281,14 @@ continuation_2026_12_20_native_client_safety:
       purpose: "Render the Cloudflare Turnstile auth_register challenge in the existing React Native WebView dependency; restrict navigation to LuckRead and Cloudflare challenge origins; validate bridge messages and token length; clear token on error/expiry."
     - path: "app/components/auth/RegistrationTurnstile.web.tsx"
       purpose: "Fail closed on Expo web where the native WebView challenge is unavailable; direct users to the supported LuckRead registration website."
-  acceptance:
+  acceptance_runtime:
     - requirement: "Native iOS/Android registration collects a fresh Turnstile token and sends it through x-captcha-response."
       result: NOT_VERIFIED
       evidence: "Native WebView integration and source-boundary tests added; no approved EXPO_PUBLIC_TURNSTILE_SITE_KEY is configured and runtime widget completion remains unverified."
     - requirement: "Native Web registration does not bypass the W02 challenge requirement."
       result: FIXED
       evidence: "Platform web fallback explicitly fails closed; native registration button requires a non-empty token."
-  blockers:
+  blockers_runtime:
     - "No approved EXPO_PUBLIC_TURNSTILE_SITE_KEY is available for staging/production runtime verification."
     - "The native WebView Turnstile integration requires platform E2E on iOS and Android with an approved site key before acceptance can be VERIFIED."
 
