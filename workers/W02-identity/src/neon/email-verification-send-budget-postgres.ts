@@ -14,7 +14,7 @@ export async function consumeEmailVerificationSendBudget(
     throw new Error('EMAIL_VERIFICATION_BUDGET_KEY_INVALID')
   }
 
-  const result = await pool.query<{ emailKey: string }>(
+  const result = await pool.query(
     "WITH budget_clock AS (SELECT clock_timestamp() AS now) " +
     "INSERT INTO auth_email_verification_send_budgets " +
     "(email_key, policy_version, last_sent_at, hour_window_started_at, hour_send_count, day_window_started_at, day_send_count, created_at, updated_at) " +
@@ -40,7 +40,7 @@ export async function consumeEmailVerificationSendBudget(
     "OR auth_email_verification_send_budgets.hour_send_count < 5) " +
     "AND (auth_email_verification_send_budgets.day_window_started_at <= EXCLUDED.last_sent_at - INTERVAL '1 day' " +
     "OR auth_email_verification_send_budgets.day_send_count < 10) " +
-    "RETURNING email_key AS \\"emailKey\\"",
+    "RETURNING email_key",
     [emailKey, policyVersion],
   )
   return result.rowCount === 1
