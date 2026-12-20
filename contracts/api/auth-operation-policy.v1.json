@@ -14,6 +14,15 @@
       "visibility": "public",
       "capability": "account_registration",
       "contractStatus": "CONTRACTED_PARTIAL",
+      "routing": {
+        "ingressWorker": "W01",
+        "terminalWorker": "W02",
+        "existingServiceBinding": "W02_AUTH",
+        "clientDirectToW02": false,
+        "registrationBusinessAuthority": "W02_ONLY",
+        "w01SynchronousIdentityOrConsentWrites": false,
+        "w01ProfileProjection": "AUTHENTICATED_ASYNC_AFTER_W02_DURABLE_COMPLETION"
+      },
       "wire": {
         "requiredFields": [
           "identityType",
