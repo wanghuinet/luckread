@@ -913,7 +913,7 @@
   ],
   "ownerBoundaries": {
     "W01": "Payload schema only; official Payload PostgreSQL native migrator. W01 users projection is not W02 Better Auth user identity.",
-    "W02": "Better Auth generated core followed by fourteen W02 PostgreSQL custom migrations; owns identity, registration idempotency/fencing, registration risk decision journal, email verification send budgets, projection intent, RoleAssignment and username state.",
+    "W02": "Better Auth generated core followed by W02-owned PostgreSQL custom migrations; owns identity, registration idempotency/fencing, registration risk decision journal, email verification send budgets, projection intent, RoleAssignment, username state, and DeveloperApp stable identity/master metadata. W08 remains the organization membership/authorization authority.",
     "W07": "D1-01 membership/subscription and entitlement reference schema only. D1-04 orders/payments remain excluded.",
     "W08": "Creator applications/creator/audit schema only. RoleAssignment is W02-owned; role_assignment in audit is opaque resource metadata."
   },
