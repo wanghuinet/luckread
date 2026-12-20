@@ -265,10 +265,6 @@ export async function handleRegistrationOperationRequest(
   // outcomes are persisted later under the acquired operation's fencing lease.
   try {
     await enforceRegistrationAbuseBudget(request, env, body.identity)
-    const globalBudgetAllowed = await consumeGlobalRegistrationBudget(runtime.pool, env)
-    if (!globalBudgetAllowed) {
-      return json({ error: { code: 'RATE_LIMITED', message: 'registration temporarily limited' } }, 429, { 'retry-after': '60' })
-    }
   } catch (error) {
     return mapError(error)
   }
@@ -291,7 +287,31 @@ export async function handleRegistrationOperationRequest(
         leaseSeconds: 90,
         retentionHours: 24,
       },
-      evaluateRisk: () => verifyRegistrationChallenge(request, env, body.identity),
+      evaluateRisk: async () => {
+        const challengeDecision = await verifyRegistrationChallenge(request, env, body.identity)
+        try {
+          const allowed = await consumeGlobalRegistrationBudget(runtime.pool, env)
+          if (!allowed) {
+            throw new RegistrationAbuseGuardError('limited', {
+              decisionId: crypto.randomUUID(),
+              policyVersion: env.REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION ?? 'registration-global-budget-policy-unavailable.v1',
+              outcome: 'DENY',
+              reasonCodes: ['GLOBAL_REGISTRATION_BUDGET_EXCEEDED'],
+              expiresInSeconds: 900,
+            })
+          }
+          return challengeDecision
+        } catch (error) {
+          if (error instanceof RegistrationAbuseGuardError) throw error
+          throw new RegistrationAbuseGuardError('unavailable', {
+            decisionId: crypto.randomUUID(),
+            policyVersion: env.REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION ?? 'registration-global-budget-policy-unavailable.v1',
+            outcome: 'INDETERMINATE',
+            reasonCodes: ['GLOBAL_REGISTRATION_BUDGET_UNAVAILABLE'],
+            expiresInSeconds: 900,
+          })
+        }
+      },
       prepareIdentity: async () => {
         const identity = await prepareRegistrationIdentity({
           request,
