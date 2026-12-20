@@ -207,7 +207,7 @@ export class MiniAppRuntime {
     getEntitlements: <T = Record<string, unknown>>() => this.call<T[]>('commerce', 'commerce.getEntitlements'),
   }
   readonly analytics = {
-    track: (eventName: string, properties?: RuntimeAnalyticsProperties) => {
+    track: async (eventName: string, properties?: RuntimeAnalyticsProperties) => {
       const normalizedProperties = validateAnalyticsPayload(eventName, properties)
       return this.call<void>('analytics', 'analytics.track', { eventName, properties: normalizedProperties }, { grantRequired: false })
     },
