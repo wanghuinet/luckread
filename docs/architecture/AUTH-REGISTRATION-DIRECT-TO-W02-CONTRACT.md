@@ -471,3 +471,200 @@ At every continuation, the implementer must:
 6. Continue to the next dependent slice without asking the user to restate the contract. Pause only for explicit permission boundaries (production mutation/deployment/cutover, secret/config changes, or merge authorization).
 
 No phase may be declared complete from a plan, checklist, passing unrelated workflow, or green docs-only check. The implementation must prove the behavior in code and tests.
+
+## 16. Global platform-grade registration contract upgrade (v2.0.0)
+
+### 16.1 Objective and benchmark boundary
+
+This contract is upgraded to define a globally usable, abuse-resistant, privacy-preserving registration system using publicly documented capabilities of mature platforms (including X, TikTok and Google) as design references. It does not claim access to or reproduce any competitor's private implementation, risk models, thresholds, source code or internal service topology.
+
+The objective is not feature-count parity. LuckRead must provide equivalent classes of user-facing registration assurance: accessible signup, reliable verification, proportionate risk challenges, account uniqueness, safe recovery from interrupted operations, transparent consent, privacy controls, operational observability and independently verifiable release evidence.
+
+The current delivery remains **Registration Stage B (R1–R8)**. Account lifecycle Stage B2 and broader platform governance stages are architectural follow-ons; they must not be represented as implemented and must not block Stage B once its own acceptance criteria are met.
+
+### 16.2 Scope, ownership and architecture invariants
+
+1. W02 + the configured Better Auth integration remain the sole identity and registration authority. Better Auth is used through the existing LuckRead adapter; no second identity provider, credential store or signup path is permitted.
+2. W01 may remain the existing public ingress/proxy and asynchronous Payload profile projection consumer. It must not make registration risk decisions, create identities, write credentials, decide consent, or own registration idempotency.
+3. Neon remains the existing authoritative persistence platform. Reuse existing tables, migrations, Cloudflare bindings, queues and service bindings only after source/schema/runtime compatibility is proven.
+4. No new Worker, database, Redis, Queue, Service Binding, hosted fraud platform, cron pipeline or independent identity service is authorized by this contract.
+5. Do not modify Better Auth Core or Payload CMS Core. Do not weaken AUTH-013 activation, password policy, consent, idempotency, rate-limit or audit guarantees.
+6. All clients consume a LuckRead-owned versioned API and stable error/response DTOs; clients never call Better Auth internal endpoints as a public contract.
+7. Registration must remain usable without requiring optional future account features such as MFA, Passkey, phone login or social login.
+
+### 16.3 Registration experience and identity-input policy
+
+The Stage B registration contract MUST specify and test:
+
+- Email normalization rules, internationalized-domain handling, canonical comparison, verification ownership and duplicate-account behavior. Do not silently apply provider-specific transformations such as stripping dots or plus tags.
+- Username canonicalization, reserved/system names, Unicode policy, confusable and mixed-script handling, prohibited impersonation patterns, deterministic availability checks and race-safe uniqueness. Preserve immutable internal user IDs independently of mutable handles.
+- Name, username and password input bounds using Unicode-aware definitions; reject malformed encodings and ambiguous normalization. Keep the approved 15–128 Unicode code-point password policy unless a separately reviewed security decision changes it.
+- Clear field-level errors, keyboard/screen-reader support, focus order, accessible challenge alternatives, mobile-friendly flows, localization-ready messages and no avoidable loss of entered data on retry.
+- Enumeration-resistant public behavior: response bodies, status codes, timing and resend flows must not reveal whether an email or username belongs to an existing account beyond the minimum necessary UX disclosure.
+- A stable pending-verification state. A newly created identity must not receive authenticated privileges or become ACTIVE merely because the signup request succeeded or a projection row exists.
+- No requirement to collect phone number, contacts, precise location, biometric data or device fingerprint by default.
+
+### 16.4 Authentication method extensibility (future-compatible, not current implementation scope)
+
+The architecture must leave a safe extension point for email/password, verified phone, Apple/Google/OIDC and other approved providers, while Stage B implements only the methods explicitly enabled in the current product decision.
+
+Before any additional method is enabled, its own admission checklist MUST cover:
+- Provider issuer/audience/nonce/state/PKCE/signature validation as applicable; redirect URI allowlists and callback replay protection.
+- Account-linking rules that prevent email-claim collisions and account takeover; verified-email semantics must be provider-specific and explicit.
+- Stable internal subject IDs, provider subject uniqueness, unlink/recovery safeguards and audit events.
+- Phone/SMS country eligibility, number recycling, SIM-swap and SMS pumping budgets if phone verification is introduced.
+- Provider outage, rate limit, revoked consent, changed email and callback retry behavior.
+- UX, localization, privacy notice, consent purpose and data-retention changes.
+
+A provider button, SDK dependency or Better Auth plugin being present is not evidence that the method is configured, safe or accepted.
+
+### 16.5 Adaptive anti-automation and abuse-resistance requirements
+
+The system MUST implement server-enforced, layered controls proportionate to observed risk, with an auditable policy version:
+
+1. Edge/network budgets using already-approved Cloudflare rate-limiting capabilities, with documented key dimensions, consistency limitations, burst/window semantics and fail-open/fail-closed behavior.
+2. W02 application budgets by canonical identifier digest, idempotency key, network signal, challenge attempt, email destination and global cost. Never use raw credentials or unkeyed personal identifiers as limiter keys.
+3. Server-side challenge verification for any enabled challenge: secret handling, hostname/action binding, expiry, single-use/replay protection, timeout, provider outage, response validation and test coverage.
+4. Risk signals such as velocity, disposable-email intelligence, automation/tamper signals and network reputation are low-confidence inputs with provenance, purpose, retention and confidence documented. No single weak signal may permanently block a legitimate user.
+5. Step-up challenges are triggered by a documented risk policy. Provide accessible alternatives and a recovery/appeal route; do not silently require camera, face scan or biometric liveness for ordinary signup.
+6. Liveness/biometric checks, if ever considered, require separate privacy/legal review, necessity/proportionality assessment, explicit user notice, alternative route, vendor/data-flow review and separate approval. They are not authorized as a Stage B default.
+7. Defend credential stuffing, automated account creation, email bombing, SMS pumping (if later enabled), referral/invite abuse and challenge farming through explicit budgets, telemetry and adversarial tests.
+8. Abuse policy must prevent attacker-controlled risk signals from creating permanent denial of service. Define cooldowns, challenge retry limits, human review/appeal, false-positive monitoring and policy rollback.
+
+### 16.6 Email verification and delivery assurance
+
+The contract MUST define verification token entropy, purpose binding, account binding, expiry, single-use consumption, replay behavior, resend cooldown, destination budgets, anti-enumeration and secure invalidation. Tokens and verification URLs must never appear in logs, analytics, traces, support exports or projection events.
+
+Email delivery must have a documented provider adapter and operational evidence for:
+- accepted, deferred, bounced, complained, suppressed and permanently failed delivery outcomes where the provider exposes them;
+- idempotent send intent, bounded retries, deduplication and no unbounded retry loops;
+- sender-domain authentication (SPF, DKIM, DMARC) and safe link/domain configuration as deployment prerequisites;
+- provider outage, delayed delivery, invalid destination, bounce/complaint and suppression-list behavior;
+- resend abuse budgets, cost limits, alerting and recovery without creating duplicate identities.
+
+Provider delivery acceptance is not proof of inbox delivery. Tests and dashboards must distinguish enqueue, provider acceptance, delivery/bounce feedback and user verification completion.
+
+### 16.7 Privacy, consent and data governance
+
+Every collected field and risk signal MUST have a documented purpose, lawful-basis/consent determination where applicable, data owner, access role, retention class, deletion/rectification path and audit requirement.
+
+Required controls:
+- Data minimization and purpose limitation; no hidden enrichment or unrelated cross-site tracking for signup.
+- Versioned, locale-aware, purpose-specific consent records with timestamp, policy version, source/client, withdrawal/change semantics and durable audit history. Do not bundle optional marketing consent with necessary service terms.
+- Retention limits for IP/network metadata, device/automation signals, email delivery metadata, idempotency fingerprints and challenge evidence; automatic expiry/deletion must be testable.
+- Secrets, passwords, hashes, verification/reset tokens, session tokens, challenge secrets and provider credentials must not enter logs, analytics, outbox payloads or support tools.
+- Least-privilege access, access audit, redaction, incident response and breach containment for registration data.
+- Regional privacy/legal applicability review before launch in each market, including GDPR/UK GDPR, applicable US state privacy laws (including CCPA/CPRA where applicable), and child-safety/age rules applicable to the product and jurisdiction.
+- No claim of global legal compliance based solely on a contract checklist. Legal applicability and operational implementation require jurisdiction-specific review and evidence.
+
+### 16.8 Age, child safety and regional policy
+
+Before enabling registration in a country/region, the product owner MUST record the supported territory, minimum age rule, age-assurance approach, parental/guardian requirements if applicable, restricted features, notice/consent requirements, data retention and escalation path.
+
+The system must not collect a full date of birth or identity document by default if a less intrusive method is sufficient. Age gates must be server-enforced and resistant to trivial client bypass. Where age cannot be reliably established, the policy must define a safe, proportionate outcome and an appeal/correction path.
+
+For Stage B, implement only the age/territory rules already approved for LuckRead's initial launch markets; do not invent universal thresholds or claim COPPA/GDPR compliance without legal review. Market expansion is blocked until the relevant policy and operational controls are approved.
+
+### 16.9 Reliability, capacity and disaster recovery
+
+Registration is a critical identity write path. The release package MUST define measurable SLI/SLOs and error budgets for:
+- registration API availability and latency (separately for normal and challenged requests);
+- identity-creation success and duplicate-prevention correctness;
+- verification-send enqueue/provider acceptance and verification completion;
+- idempotency replay correctness and unknown-commit recovery;
+- outbox age, retry/dead-letter volume and W01 projection convergence;
+- challenge-provider availability and fallback behavior.
+
+Numerical targets must be proposed from product expectations, measured against representative load and approved before production admission; do not invent competitor parity or present unmeasured targets as achieved.
+
+Required exercises include Neon connection/pool exhaustion, transient database errors, timeout after commit, Worker restart, provider/mail outage, duplicate/out-of-order events, queue delay, W01 unavailability, region/network degradation, rate-limit backend behavior and restoration/reconciliation. Define RTO/RPO for registration state and evidence, and prove restore/replay procedures in non-production.
+
+### 16.10 Threat model and security verification
+
+Maintain a registration-specific threat model with assets, trust boundaries, attacker capabilities, abuse cases, mitigations, residual risks and test evidence. At minimum cover:
+- account enumeration, username/email squatting, Unicode/confusable impersonation;
+- credential stuffing, password spraying, brute force, weak/reused/compromised passwords;
+- idempotency replay, key reuse with altered payload, concurrent races, lease expiry/fencing and unknown commit outcomes;
+- verification token theft/replay, email bombing, mailbox takeover and malicious redirects;
+- challenge bypass, automation evasion, proxy rotation, distributed abuse and false positives;
+- CSRF, origin abuse, request smuggling/oversize payloads, injection, SSRF where relevant, secret leakage and supply-chain compromise;
+- outbox forgery/replay, unauthorized projection, poison messages and privilege escalation;
+- privacy leakage through logs, analytics, support tooling, URLs and third-party providers.
+
+Map applicable OWASP ASVS and OWASP API Security Top 10 controls to contract IDs, executable tests or documented manual checks. Record exceptions with owner, rationale, compensating control and expiry; no blanket "OWASP compliant" claim is permitted.
+
+### 16.11 Observability, incident response and abuse operations
+
+Use privacy-minimized, structured telemetry with correlation IDs and policy/version identifiers. Dashboards and alerts MUST cover registration outcomes, validation failures, challenge pass/fail/provider outage, rate-limit actions, mail pipeline states, idempotency conflicts, Neon errors, operation lease recovery, outbox lag/dead letters and projection convergence.
+
+Define runbooks for:
+- registration outage and safe degraded mode;
+- email provider incident and resend suppression;
+- challenge provider incident and risk-policy fallback;
+- suspected automated signup campaign;
+- account enumeration or credential-stuffing campaign;
+- data leakage/secret exposure;
+- false-positive surge and appeal backlog;
+- recovery/reconciliation after partial commit.
+
+Every automated restriction must have a reason category, policy version, expiry/review rule and safe user-facing explanation. Security telemetry access and operator actions must be auditable.
+
+### 16.12 Supply-chain and mature-project reuse governance
+
+Reuse-first order remains binding:
+1. existing LuckRead implementation and approved bindings;
+2. capability already supported by the pinned Better Auth version/configuration;
+3. already-approved Cloudflare capability;
+4. small maintained permissively licensed library;
+5. narrowly reviewed source port;
+6. minimal LuckRead-specific code.
+
+For each dependency or source port, record exact version/commit, license, maintenance signal, transitive dependencies, Worker/runtime compatibility, security advisories, data flow, bundle/runtime cost, tests and rollback plan. No dependency is admitted because it appears in research. Pin versions, run dependency/license/security checks and document update ownership.
+
+### 16.13 Release acceptance, evidence and non-regression
+
+The Stage B acceptance matrix MUST link each R1–R8 requirement and each applicable §16 control to:
+- unique requirement ID and severity;
+- implementation file/route/configuration;
+- data schema/migration and owner where applicable;
+- named automated test, integration/E2E/fault-injection test or justified manual check;
+- exact commit SHA and CI run/check;
+- expected and observed result;
+- evidence artifact and reviewer;
+- status: OPEN, IN_PROGRESS, BLOCKED, FIXED, VERIFIED or CLOSED.
+
+Stage B cannot be accepted while any mandatory registration control is MISSING, PARTIAL or NOT VERIFIED. A green docs-only workflow, unit-only suite, dependency presence, contract statement or static route declaration is not runtime proof.
+
+The exact final PR head must pass all required repository checks, security/dependency scans, Worker tests, Neon/PostgreSQL integration tests, concurrency tests, fault-injection tests and App/H5/Web registration E2E. No skipped/neutral/cancelled required check may be treated as green. No test bypass, weakened assertion, mock-only substitution or unrelated passing workflow may satisfy a gate.
+
+Production readiness remains a separate decision requiring exact-SHA evidence, risk acceptance, deployment/cutover approval and rollback rehearsal. Merging a contract or implementation PR does not authorize production migration, secret/configuration changes, deployment or traffic cutover.
+
+### 16.14 Explicit phase boundary
+
+**Stage B — current registration delivery (must complete now):**
+- R1 email registration, email canonicalization and username normalization/uniqueness;
+- R2 password policy, strength and safe handling;
+- R3 email verification, expiry, resend and recovery;
+- R4 Better Auth identity and Neon persistence consistency;
+- R5 idempotency, concurrency, lease/fencing and unknown-commit recovery;
+- R6 edge/application abuse budgets, approved challenge verification and email abuse protection;
+- R7 consent evidence, audit and durable event/projection intent;
+- R8 App/H5/Web E2E, fault injection, observability and final security acceptance.
+
+**Stage B2 — later account lifecycle (planned, not a Stage B blocker):**
+MFA/2FA, Passkeys, OAuth linking/unlinking, password reset/change hardening beyond the signup path, phone enrollment, session/device management, account recovery, username changes and account deletion/export.
+
+**Stage C — later global identity and compliance expansion:**
+Additional signup providers, phone/SMS signup, regionalization, jurisdiction-specific age/consent/privacy operations and localized policy rollout.
+
+**Stage D — later advanced risk and platform operations:**
+Advanced risk models, human review tooling, liveness/biometric options subject to separate approval, abuse intelligence sharing, large-scale multi-region resilience and advanced incident operations.
+
+No Stage B2/C/D capability is to be falsely marked implemented, pulled into the current implementation branch without need, or used to delay Stage B once its own mandatory gates pass. Conversely, Stage B must not be declared globally launch-ready in a territory whose legal, age, privacy, delivery or operational prerequisites have not been approved.
+
+### 16.15 Approval and change control
+
+This v2.0 contract upgrade is a planning and implementation requirement, not production authorization. Any change to identity authority, persistence topology, new infrastructure, production DDL, secrets, DNS/WAF, provider activation, data collection, biometric processing, deployment or traffic cutover requires the relevant independent review and explicit approval.
+
+Contract owner must keep a decision log for accepted risks, deferred features, market restrictions, dependency admission and exceptions. Changes must preserve backward compatibility and must not silently reduce previously accepted security guarantees.
+
