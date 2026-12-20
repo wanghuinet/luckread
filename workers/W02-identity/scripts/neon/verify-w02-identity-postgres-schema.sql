@@ -16,7 +16,12 @@ DECLARE
     'auth_010_session_revocation_journal',
     'auth_username_change_state',
     'auth_007_mfa_publication_journal',
-    'auth_007_mfa_operation_receipts'
+    'auth_007_mfa_operation_receipts',
+    'auth_registration_operations',
+    'auth_registration_projection_outbox',
+    'auth_registration_risk_decisions',
+    'auth_email_verification_send_budgets',
+    'auth_registration_global_budgets'
   ];
   missing_tables TEXT[];
   found_tables INTEGER;
@@ -47,8 +52,8 @@ BEGIN
    WHERE table_schema = current_schema()
      AND table_type = 'BASE TABLE'
      AND table_name = ANY(expected_tables);
-  IF found_tables <> 14 THEN
-    RAISE EXCEPTION 'EXPECTED_14_W02_TABLES_GOT_%', found_tables;
+  IF found_tables <> 19 THEN
+    RAISE EXCEPTION 'EXPECTED_19_W02_TABLES_GOT_%', found_tables;
   END IF;
 
   IF to_regclass(format('%I.%I', current_schema(), 'users')) IS NOT NULL
@@ -128,7 +133,12 @@ BEGIN
     (SELECT count(*) FROM auth_010_session_revocation_journal) +
     (SELECT count(*) FROM auth_username_change_state) +
     (SELECT count(*) FROM auth_007_mfa_publication_journal) +
-    (SELECT count(*) FROM auth_007_mfa_operation_receipts)
+    (SELECT count(*) FROM auth_007_mfa_operation_receipts) +
+    (SELECT count(*) FROM auth_registration_operations) +
+    (SELECT count(*) FROM auth_registration_projection_outbox) +
+    (SELECT count(*) FROM auth_registration_risk_decisions) +
+    (SELECT count(*) FROM auth_email_verification_send_budgets) +
+    (SELECT count(*) FROM auth_registration_global_budgets)
     INTO remaining_rows;
   IF remaining_rows <> 0 THEN
     RAISE EXCEPTION 'W02_VERIFIER_ROWS_REMAIN_%', remaining_rows;
@@ -141,8 +151,8 @@ SELECT jsonb_build_object(
   'postgresMajor', 18,
   'betterAuthVersion', '1.7.30',
   'betterAuthCoreTables', 5,
-  'customW02Tables', 9,
-  'totalTables', 14,
+  'customW02Tables', 14,
+  'totalTables', 19,
   'domainTriggers', 7,
   'triggerFunctions', 5,
   'l8GenesisBootstrapTableIncluded', false,
