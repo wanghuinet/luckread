@@ -118,6 +118,8 @@ const RESTRICTED_ACCOUNT_WRITE_DENIES = new Set([
   'membership.plan.publish.own',
   'membership.plan.update.own',
   'membership.plan.lifecycle.own',
+  'developer_app.create',
+  'developer_app.update',
   'article.offer.create.own',
   'article.offer.update.own',
   'article.offer.publish.own',
