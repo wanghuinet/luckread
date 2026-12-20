@@ -36,11 +36,11 @@ describe('W02 registration abuse guard', () => {
     expect(siteverifyBody.idempotency_key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 
-  it('rejects a missing challenge before consuming rate budgets', async () => {
+  it('counts missing challenges against rate budgets before rejecting', async () => {
     const limiter = { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) }
     await expect(enforceRegistrationAbuseGuard(makeRequest({ 'x-captcha-response': '' }), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
       .rejects.toMatchObject({ reason: 'challenge' })
-    expect(limiter.limit).not.toHaveBeenCalled()
+    expect(limiter.limit).toHaveBeenCalledTimes(3)
   })
 
   it('rejects a forged token and wrong hostname or action', async () => {
@@ -53,6 +53,15 @@ describe('W02 registration abuse guard', () => {
         fetcher: vi.fn(async () => Response.json(payload)), now: () => now,
       })).rejects.toMatchObject({ reason: 'challenge' })
     }
+  })
+
+  it('fails closed when Siteverify is unavailable or returns a malformed payload', async () => {
+    await expect(enforceRegistrationAbuseGuard(makeRequest(), baseEnv as never, 'person@example.test', {
+      fetcher: vi.fn(async () => { throw new Error('network down') }), now: () => now,
+    })).rejects.toMatchObject({ reason: 'unavailable' })
+    await expect(enforceRegistrationAbuseGuard(makeRequest(), baseEnv as never, 'person@example.test', {
+      fetcher: vi.fn(async () => Response.json(null)), now: () => now,
+    })).rejects.toMatchObject({ reason: 'unavailable' })
   })
 
   it('rejects expired and future challenge timestamps', async () => {
