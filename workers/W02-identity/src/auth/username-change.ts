@@ -2,16 +2,15 @@ import usernameReservationPolicy from '../../../../contracts/security/username-r
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
 import { resolveBetterAuthPrincipal, type AuthenticatedPrincipal } from './principal.js'
 import type { UsernameChangeContext, UsernameChangeStore } from './username-change-store.js'
+import { isReservedUsername, normalizeUsernameCandidate } from './username-policy.js'
+export { isReservedUsername, normalizeUsernameCandidate } from './username-policy.js'
 
 const COOLDOWN_MS = Number(usernameReservationPolicy.ownerDecision.renameCooldownDays) * 24 * 60 * 60 * 1000
 const RESERVATION_MS = Number(usernameReservationPolicy.ownerDecision.previousUsernameReservationDays) * 24 * 60 * 60 * 1000
 const IDEMPOTENCY_RETENTION_MS = Number(usernameReservationPolicy.ownerDecision.idempotencyRetentionHours) * 60 * 60 * 1000
-const RESERVED_USERNAMES = new Set(usernameReservationPolicy.reservation.reservedUsernames)
-const USERNAME_PATTERN = /^[A-Za-z0-9]{6,32}$/
 const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{16,255}$/
 const ETAG_PATTERN = /^"username-v(0|[1-9][0-9]*)"$/
 
-type UsernameCandidate = { display: string; normalized: string }
 type UsernameContext = UsernameChangeContext
 
 const json = (body: unknown, status = 200, headers?: HeadersInit): Response => {
@@ -35,17 +34,6 @@ const sha256Hex = async (value: string): Promise<string> => {
 
 export async function hashUsernameIdempotencyKey(value: string): Promise<string> {
   return sha256Hex(value)
-}
-
-export function normalizeUsernameCandidate(value: string): UsernameCandidate | null {
-  const display = value.trim().normalize('NFC')
-  if (!USERNAME_PATTERN.test(display)) return null
-  // For the accepted ASCII-only namespace, lowercase is equivalent to Unicode casefold.
-  return { display, normalized: display.toLowerCase() }
-}
-
-export function isReservedUsername(normalized: string): boolean {
-  return RESERVED_USERNAMES.has(normalized)
 }
 
 export async function fingerprintUsernameChange(display: string, ifMatch: string): Promise<string> {
