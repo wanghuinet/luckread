@@ -188,9 +188,14 @@ function validateRegistrationBody(value: unknown): RegistrationRequest | null {
 
 function mapError(error: unknown): Response {
   if (error instanceof RegistrationAbuseGuardError) {
-    if (error.reason === 'limited') return json({ error: { code: 'RATE_LIMITED', message: 'registration temporarily limited' } }, 429, { 'retry-after': '60' })
+    if (error.reason === 'limited') {
+      const retryAfter = error.decision.reasonCodes.includes('GLOBAL_REGISTRATION_BUDGET_EXCEEDED') ? '90' : '60'
+      return json({ error: { code: 'RATE_LIMITED', message: 'registration temporarily limited' } }, 429, { 'retry-after': retryAfter })
+    }
     if (error.reason === 'challenge') return json({ error: { code: 'CHALLENGE_REQUIRED', message: 'registration verification required' } }, 403)
-    return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'registration protection temporarily unavailable' } }, 503)
+    // Non-retryable risk outcomes retain the 90-second reservation lease. Tell
+    // callers when the same idempotency operation can be attempted again.
+    return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'registration protection temporarily unavailable' } }, 503, { 'retry-after': '90' })
   }
   if (error instanceof RegistrationPrepareError) {
     const status = error.code === 'INVALID_INPUT' ? 400 : error.code === 'INVALID_ORIGIN' ? 403 : error.code === 'CONFLICT' ? 409 : 503
