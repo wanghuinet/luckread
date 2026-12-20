@@ -118,7 +118,7 @@ try {
   assertCode('SLUG_CONFLICT', caught)
 
   await client.query('ROLLBACK')
-  const residual = await pool.query<{ count: string }>(
+  const residual = await client.query<{ count: string }>(
     'SELECT count(*)::text AS count FROM developer_apps WHERE developer_subject_id = $1',
     [subjectId],
   )
