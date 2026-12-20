@@ -217,6 +217,7 @@ jobs:
           npm run neon:username-change:verify > artifacts/neon/w02-username-change-postflight.json
           npm run neon:auth007-mfa-journal:verify > artifacts/neon/w02-auth007-mfa-journal-postflight.json
           npm run neon:auth007-mfa-receipts:verify > artifacts/neon/w02-auth007-mfa-receipts-postflight.json
+          npm run neon:registration-operation:verify > artifacts/neon/w02-registration-operation-postflight.json
 
       - name: Deeply verify W07 membership schema after shared execution
         env:
