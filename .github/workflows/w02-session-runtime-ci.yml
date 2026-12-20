@@ -3,6 +3,7 @@ name: W02 Better Auth Boundary CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches: [main]
     paths:
       - 'workers/W02-identity/src/auth/**'
