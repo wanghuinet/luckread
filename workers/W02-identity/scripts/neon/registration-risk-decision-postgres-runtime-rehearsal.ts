@@ -25,9 +25,13 @@ const pool = new Pool({ connectionString: databaseUrl, max: 12 })
 const operationId = randomUUID()
 const deniedRetryOperationId = randomUUID()
 const ambiguousRetryOperationId = randomUUID()
+const quotaDeniedOperationId = randomUUID()
+const indeterminateOperationId = randomUUID()
 let operationCreated = false
 let deniedRetryOperationCreated = false
 let ambiguousRetryOperationCreated = false
+let quotaDeniedOperationCreated = false
+let indeterminateOperationCreated = false
 let emailBudgetKey: string | undefined
 
 try {
@@ -245,6 +249,86 @@ try {
   const ambiguousIdentityFailureRemainsFenced = ambiguousRetry.kind === 'IN_PROGRESS'
   assert(ambiguousIdentityFailureRemainsFenced, 'a failure after an ALLOW risk decision must not release its original lease because identity materialization may be ambiguous')
 
+  const quotaDeniedKey = 'risk-decision-retry-quota-denied:' + randomUUID()
+  const quotaDeniedFirst = await store.reserve({
+    operationId: quotaDeniedOperationId,
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: quotaDeniedKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'd'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  assert(quotaDeniedFirst.kind === 'ACQUIRED', 'a global-quota-denied operation must initially acquire its lease')
+  quotaDeniedOperationCreated = true
+  await store.recordRiskDecision({
+    operationId: quotaDeniedFirst.operationId,
+    generation: quotaDeniedFirst.generation,
+    leaseToken: quotaDeniedFirst.leaseToken,
+    decisionId: randomUUID(),
+    policyVersion: 'registration-global-budget-rehearsal.v1',
+    outcome: 'DENY',
+    reasonCodes: ['GLOBAL_REGISTRATION_BUDGET_EXCEEDED'],
+    expiresInSeconds: 900,
+  })
+  await store.fail({
+    operationId: quotaDeniedFirst.operationId,
+    generation: quotaDeniedFirst.generation,
+    leaseToken: quotaDeniedFirst.leaseToken,
+    failureCode: 'GLOBAL_REGISTRATION_BUDGET_EXCEEDED',
+  })
+  const quotaDeniedRetry = await store.reserve({
+    operationId: randomUUID(),
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: quotaDeniedKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'd'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  const globalBudgetDenialRemainsFenced = quotaDeniedRetry.kind === 'IN_PROGRESS'
+  assert(globalBudgetDenialRemainsFenced, 'global quota denial must retain its lease to prevent immediate retry churn')
+
+  const indeterminateKey = 'risk-decision-retry-indeterminate:' + randomUUID()
+  const indeterminateFirst = await store.reserve({
+    operationId: indeterminateOperationId,
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: indeterminateKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'e'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  assert(indeterminateFirst.kind === 'ACQUIRED', 'a provider-indeterminate operation must initially acquire its lease')
+  indeterminateOperationCreated = true
+  await store.recordRiskDecision({
+    operationId: indeterminateFirst.operationId,
+    generation: indeterminateFirst.generation,
+    leaseToken: indeterminateFirst.leaseToken,
+    decisionId: randomUUID(),
+    policyVersion: 'registration-abuse-2026-12-20.v1',
+    outcome: 'INDETERMINATE',
+    reasonCodes: ['TURNSTILE_SITEVERIFY_UNAVAILABLE'],
+    expiresInSeconds: 900,
+  })
+  await store.fail({
+    operationId: indeterminateFirst.operationId,
+    generation: indeterminateFirst.generation,
+    leaseToken: indeterminateFirst.leaseToken,
+    failureCode: 'TURNSTILE_SITEVERIFY_UNAVAILABLE',
+  })
+  const indeterminateRetry = await store.reserve({
+    operationId: randomUUID(),
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: indeterminateKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'e'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  const providerUnavailableRemainsFenced = indeterminateRetry.kind === 'IN_PROGRESS'
+  assert(providerUnavailableRemainsFenced, 'Siteverify unavailability must retain its lease and use backoff instead of immediate retry')
+ 
   await pool.query("DELETE FROM auth_registration_global_budgets WHERE budget_name IN ('minute', 'hour', 'day')")
   const globalBudgetPolicy = {
     REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget-rehearsal.v1',
@@ -327,6 +411,8 @@ try {
     staleDeniedLeaseStillFenced,
     riskDecisionHistoryAppendOnlyAfterRetry,
     ambiguousIdentityFailureRemainsFenced,
+    globalBudgetDenialRemainsFenced,
+    providerUnavailableRemainsFenced,
     rawSignalsPersisted: false,
     firstEmailBudgetAllowed: firstEmailBudget,
     immediateEmailResendDenied: !repeatedEmailBudget,
@@ -350,6 +436,14 @@ try {
   if (ambiguousRetryOperationCreated) {
     await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [ambiguousRetryOperationId])
     await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [ambiguousRetryOperationId])
+  }
+  if (quotaDeniedOperationCreated) {
+    await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [quotaDeniedOperationId])
+    await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [quotaDeniedOperationId])
+  }
+  if (indeterminateOperationCreated) {
+    await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [indeterminateOperationId])
+    await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [indeterminateOperationId])
   }
   if (operationCreated) {
     await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [operationId])
