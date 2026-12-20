@@ -69,6 +69,7 @@ test('registers by email with the canonical consent policy and a stable idempote
     email: ' Reader@Example.COM ',
     username: 'Reader123',
     password: 'correct horse battery staple long',
+    challengeToken: 'turnstile-native-test-token',
     idempotencyKey: 'registration-retry-key',
   });
 
@@ -77,6 +78,7 @@ test('registers by email with the canonical consent policy and a stable idempote
   expect(calls[0].options.method).toBe('POST');
   expect(calls[0].options.auth).toBe(false);
   expect(calls[0].options.idempotencyKey).toBe('registration-retry-key');
+  expect(calls[0].options.headers).toEqual({ 'x-captcha-response': 'turnstile-native-test-token' });
   expect(JSON.parse(calls[0].options.body)).toEqual({
     identityType: 'email',
     identity: 'reader@example.com',
@@ -94,6 +96,7 @@ test('creates an idempotency key when callers do not provide a retry key', async
     email: 'reader@example.com',
     username: 'Reader123',
     password: 'a long unique password phrase',
+    challengeToken: 'turnstile-native-test-token',
   });
   expect(calls[0].options.idempotencyKey).toBe('generated-registration-key');
 });
@@ -134,4 +137,14 @@ test('extracts structured auth API errors without depending on transport interna
   expect(readAuthApiErrorMessage(payload, 'fallback')).toBe('该邮箱尚未验证。');
   expect(readAuthApiErrorCode({ error: {} })).toBeUndefined();
   expect(readAuthApiErrorMessage(null, 'fallback')).toBe('fallback');
+});
+
+test('native registration screen fails closed and does not reveal email existence', () => {
+  const source = readFileSync(new URL('../app/register.tsx', import.meta.url), 'utf8');
+  expect(source).toContain('const challengeToken =');
+  expect(source).toContain('disabled={!challengeToken}');
+  expect(source).toContain('当前客户端尚未完成安全验证接入');
+  expect(source).not.toContain('EMAIL_ALREADY_REGISTERED');
+  expect(source).not.toContain('EMAIL_TAKEN');
+  expect(source).not.toContain('该邮箱可能已注册');
 });
