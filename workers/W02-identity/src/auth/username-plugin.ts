@@ -5,8 +5,8 @@ import {
 
 /**
  * Options for the official Better Auth v1.7.30 Username plugin.
- * The plugin itself is instantiated only in better-auth.ts, the approved
- * provider-adapter boundary for Better Auth package imports.
+ * The existing user.additionalFields.username remains the schema source so
+ * the historically applied Better Auth core DDL stays byte-for-byte stable.
  */
 export const LUCKREAD_USERNAME_PLUGIN_OPTIONS = {
   minUsernameLength: 6,
@@ -24,43 +24,12 @@ export const LUCKREAD_DISABLED_USERNAME_ENDPOINTS = [
 ] as const
 
 /**
- * Keep Better Auth's generated DDL aligned with the existing W02 migration
- * owner: migration 0008 already creates the unique username constraint.
- * The official plugin still performs adapter uniqueness checks at signup;
- * PostgreSQL's existing unique constraint remains the race-safe authority.
+ * Reuse the official plugin's validation/hooks without merging a second
+ * username schema into the already-applied W02 user table definition.
  */
 export function createLuckReadUsernamePlugin<T extends object>(
   factory: (options: typeof LUCKREAD_USERNAME_PLUGIN_OPTIONS) => T,
 ): T {
   const plugin = factory(LUCKREAD_USERNAME_PLUGIN_OPTIONS)
-  const typed = plugin as T & {
-    schema?: {
-      user?: {
-        fields?: Record<string, unknown>
-        [key: string]: unknown
-      }
-      [key: string]: unknown
-    }
-  }
-  const fields = typed.schema?.user?.fields
-  const usernameField = fields?.username
-  if (!typed.schema || !typed.schema.user || !fields ||
-      !usernameField || typeof usernameField !== 'object') {
-    throw new Error('Better Auth username plugin schema is incompatible with the W02 adapter')
-  }
-
-  const schema = {
-    ...typed.schema,
-    user: {
-      ...typed.schema.user,
-      fields: {
-        ...fields,
-        username: {
-          ...(usernameField as Record<string, unknown>),
-          unique: false,
-        },
-      },
-    },
-  }
-  return Object.assign({}, plugin, { schema }) as T
+  return Object.assign({}, plugin, { schema: undefined }) as T
 }
