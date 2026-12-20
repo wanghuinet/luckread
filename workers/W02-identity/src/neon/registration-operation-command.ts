@@ -65,6 +65,12 @@ export async function executeRegistrationOperation(
     if (!identity.userId || identity.accountState !== 'PENDING_VERIFICATION') {
       throw new RegistrationOperationStoreError('UNAVAILABLE', 'registration identity is not pending verification')
     }
+    // A recovered lease is permanently bound to the identity already recorded
+    // by the previous owner. Never let an email/password recovery callback
+    // substitute a different identity under the same idempotency operation.
+    if (reservation.identityId && identity.userId !== reservation.identityId) {
+      throw new RegistrationOperationStoreError('FENCED', 'registration recovery identity does not match the reserved identity')
+    }
 
     identityCreated = true
     await input.commitConsent({ userId: identity.userId })
