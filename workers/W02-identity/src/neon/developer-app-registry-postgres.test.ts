@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createPostgresDeveloperAppRegistry } from './developer-app-registry-postgres.js'
 import type { Pool } from 'pg'
 const row = { id:'11111111-1111-4111-8111-111111111111', developer_subject_id:'user-1',
