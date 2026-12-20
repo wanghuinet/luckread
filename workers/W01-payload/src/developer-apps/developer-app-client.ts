@@ -121,9 +121,12 @@ async function defaultResolvePrincipal(request: Request, mode: 'read' | 'write',
 
 async function defaultAuthorize(request: Request, organizationId: string, permission: Permission): Promise<Response | null> {
   try {
+    const authzHeaders = new Headers(request.headers)
+    authzHeaders.delete('content-length')
+    authzHeaders.set('content-type','application/json')
     const authzRequest = new Request(request.url, {
       method: 'POST',
-      headers: request.headers,
+      headers: authzHeaders,
       body: JSON.stringify({
         action: permission,
         resourceType: 'DeveloperApp',
