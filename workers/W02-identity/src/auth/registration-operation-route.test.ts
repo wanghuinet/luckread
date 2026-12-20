@@ -159,7 +159,8 @@ describe('W02 registration operation command route', () => {
     const response = await handleRegistrationOperationRequest(request(), env, f.runtime, f.authHandler)
     expect(response.status).toBe(429)
     expect(f.globalBudgetQuery.mock.calls.map(([sql]) => sql)).toContain('ROLLBACK')
-    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
+    expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'DENY', reasonCodes: ['GLOBAL_REGISTRATION_BUDGET_EXCEEDED'] }))
     expect(f.authHandler).not.toHaveBeenCalled()
   })
 
@@ -172,7 +173,8 @@ describe('W02 registration operation command route', () => {
       AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
     } as never, f.runtime, f.authHandler)
     expect(response.status).toBe(503)
-    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
+    expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'INDETERMINATE', reasonCodes: ['GLOBAL_REGISTRATION_BUDGET_UNAVAILABLE'] }))
     expect(f.authHandler).not.toHaveBeenCalled()
   })
 
@@ -289,6 +291,7 @@ describe('W02 registration operation command route', () => {
     expect(response.status).toBe(201)
     expect(f.authHandler).not.toHaveBeenCalled()
     expect(f.registrationConsentWriter.commit).not.toHaveBeenCalled()
+    expect(f.globalBudgetQuery).not.toHaveBeenCalled()
   })
 
   it('returns conflict for idempotency key reuse with a different payload', async () => {
