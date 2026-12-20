@@ -68,7 +68,9 @@ export async function verifyResendWebhookSignature(
   const keyBytes = decodeSigningSecret(signingSecret)
   if (!keyBytes || !signatures || signatures.length > 2048) return false
 
-  const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const keyMaterial = new ArrayBuffer(keyBytes.byteLength)
+  new Uint8Array(keyMaterial).set(keyBytes)
+  const key = await crypto.subtle.importKey('raw', keyMaterial, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const digest = new Uint8Array(await crypto.subtle.sign(
     'HMAC',
     key,
