@@ -10,6 +10,8 @@ export interface IdentityProviderEnv {
   AUTH_EMAIL_FROM?: string
   /** W02-owned AUTH-001 HMAC key; value is never logged or persisted. */
   REGISTRATION_FINGERPRINT_KEY_K1?: string
+  /** W02-only Turnstile Siteverify secret; never exposed to public clients. */
+  TURNSTILE_SECRET_KEY?: string
   CLOUDFLARE_ENV?: string
   AUTH_SESSION_READ_LIMITER?: RateLimitBinding
   AUTH_SESSION_WRITE_LIMITER?: RateLimitBinding
