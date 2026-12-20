@@ -62,28 +62,54 @@ function isTrustedHostname(hostname: unknown, environment: string): boolean {
   return allowed.has(hostname.toLowerCase())
 }
 
-function networkBucket(ip: string): string {
+function canonicalClientIp(ip: string): { family: 4 | 6; value: string; groups?: number[] } {
   const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
   if (ipv4) {
     const octets = ipv4.slice(1).map(Number)
     if (octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)) {
-      return 'ipv4:' + octets[0] + '.' + octets[1] + '.' + octets[2] + '.0/24'
+      return { family: 4, value: octets.join('.') }
     }
+    throw new Error('CLIENT_IP_INVALID')
   }
+
   const address = ip.toLowerCase().split('%', 1)[0]
-  if (!address.includes(':')) throw new Error('CLIENT_IP_INVALID')
-  const halves = address.split('::')
+  if (!address.includes(':') || !/^[0-9a-f:.]+$/.test(address)) throw new Error('CLIENT_IP_INVALID')
+  let normalized = address
+  const ipv4Tail = /(?:^|:)(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(normalized)
+  if (ipv4Tail) {
+    const octets = ipv4Tail[1].split('.').map(Number)
+    if (!octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)) {
+      throw new Error('CLIENT_IP_INVALID')
+    }
+    const high = ((octets[0] << 8) | octets[1]).toString(16)
+    const low = ((octets[2] << 8) | octets[3]).toString(16)
+    normalized = normalized.slice(0, -ipv4Tail[1].length) + high + ':' + low
+  }
+
+  const halves = normalized.split('::')
   if (halves.length > 2) throw new Error('CLIENT_IP_INVALID')
   const left = halves[0] ? halves[0].split(':') : []
   const right = halves.length === 2 && halves[1] ? halves[1].split(':') : []
   const missing = 8 - left.length - right.length
-  const expanded = halves.length === 2 ? [...left, ...Array(Math.max(0, missing)).fill('0'), ...right] : left
+  if ((halves.length === 1 && missing !== 0) || (halves.length === 2 && missing < 1)) {
+    throw new Error('CLIENT_IP_INVALID')
+  }
+  const expanded = halves.length === 2 ? [...left, ...Array(missing).fill('0'), ...right] : left
   if (expanded.length !== 8 || expanded.some((part) => !/^[0-9a-f]{1,4}$/.test(part))) {
     throw new Error('CLIENT_IP_INVALID')
   }
-  return 'ipv6:' + expanded.slice(0, 4).map((part) => parseInt(part, 16).toString(16)).join(':') + '::/64'
+  const groups = expanded.map((part) => Number.parseInt(part, 16))
+  return { family: 6, value: groups.map((part) => part.toString(16)).join(':'), groups }
 }
 
+function networkBucket(ip: string): string {
+  const address = canonicalClientIp(ip)
+  if (address.family === 4) {
+    const octets = address.value.split('.')
+    return 'ipv4:' + octets[0] + '.' + octets[1] + '.' + octets[2] + '.0/24'
+  }
+  return 'ipv6:' + address.groups!.slice(0, 4).map((part) => part.toString(16)).join(':') + '::/64'
+}
 async function hmacBytes(secret: string, value: string): Promise<Uint8Array> {
   const key = await crypto.subtle.importKey(
     'raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'],
@@ -150,7 +176,7 @@ export async function enforceRegistrationAbuseBudget(
   let keys: string[]
   try {
     keys = await Promise.all([
-      opaqueLimitKey(secret, 'ip', remoteIp.toLowerCase()),
+      opaqueLimitKey(secret, 'ip', canonicalClientIp(remoteIp).value),
       opaqueLimitKey(secret, 'network', networkBucket(remoteIp)),
       opaqueLimitKey(secret, 'email', normalizedEmail),
     ])
@@ -201,7 +227,7 @@ export async function verifyRegistrationChallenge(
     response = await (dependencies.fetcher ?? fetch)(SITEVERIFY_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ secret: turnstileSecret, response: token, remoteip: remoteIp, idempotency_key: validationIdempotencyKey }),
+      body: JSON.stringify({ secret: turnstileSecret, response: token, remoteip: canonicalClientIp(remoteIp).value, idempotency_key: validationIdempotencyKey }),
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok) throw new Error('SITEVERIFY_HTTP_ERROR')
