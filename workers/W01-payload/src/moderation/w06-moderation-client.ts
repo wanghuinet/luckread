@@ -360,7 +360,35 @@ export async function callW06NotificationPreferencesMutationAudit(input: {
   })
 }
 
-export async function callW06Moderation(input: {
+export /** Durable W06 audit for DeveloperApp creation and version-fenced metadata update intent. */
+export async function callW06DeveloperAppAudit(input: {
+  request: Request
+  principal: ContentPrincipal
+  body: {
+    eventId: string
+    operation: 'CREATED' | 'UPDATE_REQUESTED'
+    appId: string
+    organizationId: string
+    appType: 'MINI_APP' | 'GAME'
+    slug: string
+    displayName: string
+    status: 'DRAFT'
+    version: number
+    occurredAt?: string
+    expectedVersion?: number
+    idempotencyKey?: string
+  }
+}): Promise<Response> {
+  return callW06Moderation({
+    request: input.request,
+    pathname: '/internal/audit-events/developer-app-operation',
+    method: 'POST',
+    principal: input.principal,
+    body: input.body,
+  })
+}
+
+async function callW06Moderation(input: {
   request: Request
   pathname: string
   method: string
