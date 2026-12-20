@@ -56,6 +56,15 @@ try {
   assert(first.developerSubjectId === subjectId, 'owner subject must persist')
   assert(first.developerOrganizationId === organizationId, 'organization reference must persist')
 
+  const replay = await registry.create({
+    developerSubjectId: subjectId,
+    developerOrganizationId: organizationId,
+    slug: 'registry-app',
+    displayName: 'Registry App',
+    appType: 'MINI_APP',
+  })
+  assert(replay.id === first.id, 'exact create retry must return the original app')
+
   const second = await registry.create({
     developerSubjectId: subjectId,
     developerOrganizationId: organizationId,
