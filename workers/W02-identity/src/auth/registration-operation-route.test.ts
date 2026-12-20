@@ -142,7 +142,7 @@ describe('W02 registration operation command route', () => {
     } as never, f.runtime, f.authHandler)
     expect(response.status).toBe(503)
     expect(f.registrationOperationStore.reserve).toHaveBeenCalledOnce()
-    expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'INDETERMINATE', reasonCodes: ['POLICY_OR_SECRET_UNAVAILABLE'] }))
+    expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'INDETERMINATE', reasonCodes: ['TURNSTILE_SECRET_UNAVAILABLE'] }))
     expect(f.registrationOperationStore.fail).toHaveBeenCalledOnce()
     expect(f.authHandler).not.toHaveBeenCalled()
   })
