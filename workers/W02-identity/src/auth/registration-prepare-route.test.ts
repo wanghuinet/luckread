@@ -43,7 +43,7 @@ const { registrationRollbackStore, registrationOperationStore, registrationConse
     registrationRollbackStore,
     registrationOperationStore,
     registrationConsentWriter,
-    neonRuntime: { pool: {}, registrationRollbackStore, registrationOperationStore, registrationConsentWriter },
+    neonRuntime: { pool: { connect: vi.fn(async () => ({ query: vi.fn(async () => ({ rowCount: 1, rows: [] })), release: vi.fn() })) }, registrationRollbackStore, registrationOperationStore, registrationConsentWriter },
     authHandler,
   }
 })
@@ -63,6 +63,10 @@ const env = {
   CLOUDFLARE_ENV: 'development',
   REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
   TURNSTILE_SECRET_KEY: 't'.repeat(32),
+  REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget-test.v1',
+  REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '100',
+  REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '1000',
+  REGISTRATION_GLOBAL_BUDGET_PER_DAY: '5000',
   AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
   HYPERDRIVE: {
     connectionString: 'postgresql://test:test@localhost:5432/luckread',
