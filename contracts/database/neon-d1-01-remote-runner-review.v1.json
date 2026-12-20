@@ -27,7 +27,7 @@
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "6e0b69bfffd132e4c7b3e527c9652b7fa282dfd8"
+        "gitBlobSha1": "12e616cfeca17a3ae93529849255770775b6f102"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
@@ -408,7 +408,8 @@
       "PR #2623 changes only W01 registration fingerprint computation, contract metadata, tests, and secret operations guidance. No Neon schema, SQL migration, D1-01 runner, or production data changes are included.",
       "The dedicated REGISTRATION_FINGERPRINT_KEY_K1 secret has not been configured and no Worker has been deployed; production rollout remains blocked until an operator provisions a unique secret per environment.",
       "The W02 registration operation store is a persistence foundation only: the public Better Auth registration handler does not yet invoke the operation state machine, and no authenticated W01 outbox consumer or end-to-end crash-recovery proof is included.",
-      "PR #2649 source-pin refresh was performed by GPT-6 under repository-owner authorization; it is not an independent third-party review. Remote Neon DDL remains unexecuted and separately protected."
+      "PR #2649 source-pin refresh was performed by GPT-6 under repository-owner authorization; it is not an independent third-party review. Remote Neon DDL remains unexecuted and separately protected.",
+      "The D1-01 migration-ledger workflow pin was reconciled to the exact current source blob after correcting the 37-entry manifest assertion; this is source-pin reconciliation only, not a remote DDL authorization or independent formal GitHub review."
     ],
     "formalGitHubReviewSubmissions": 0,
     "followUpReview": {
