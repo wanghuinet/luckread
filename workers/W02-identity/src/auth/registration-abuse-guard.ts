@@ -38,8 +38,8 @@ function isTrustedHostname(hostname: unknown, environment: string): boolean {
 function networkBucket(ip: string): string {
   const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
   if (ipv4) {
-    const octets = ipv4.map(Number)
-    if (octets.slice(1).every((part) => part >= 0 && part <= 255) && octets[1] <= 255 && octets[2] <= 255 && octets[3] <= 255) {
+    const octets = ipv4.slice(1).map(Number)
+    if (octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)) {
       return `ipv4:${octets[1]}.${octets[2]}.${octets[3]}.0/24`
     }
   }
