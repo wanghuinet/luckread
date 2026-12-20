@@ -7,6 +7,8 @@ export interface IdentityProviderEnv {
   W02_DATABASE_DRIVER?: string
   HYPERDRIVE?: { connectionString: string }
   RESEND_API_KEY?: string
+  /** Svix signing secret for Resend delivery/suppression webhook verification. */
+  RESEND_WEBHOOK_SECRET?: string
   AUTH_EMAIL_FROM?: string
   /** W02-owned AUTH-001 HMAC key; value is never logged or persisted. */
   REGISTRATION_FINGERPRINT_KEY_K1?: string
