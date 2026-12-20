@@ -22,8 +22,11 @@ describe('W02 email verification send budget', () => {
       pool as never,
     )
     expect(result).toEqual({ applicable: true, allowed: true })
-    expect(limiter.limit).toHaveBeenCalledOnce()
-    expect(String(limiter.limit.mock.calls[0]?.[0]?.key)).not.toContain('person@example.test')
+    expect(limiter.limit).toHaveBeenCalledTimes(2)
+    const edgeKeys = limiter.limit.mock.calls.map((call) => String(call[0]?.key))
+    expect(edgeKeys.some((key) => key.startsWith('auth-email-verification:v1:ip:'))).toBe(true)
+    expect(edgeKeys.some((key) => key.startsWith('auth-email-verification:v1:email:'))).toBe(true)
+    expect(edgeKeys.every((key) => !key.includes('person@example.test') && !key.includes('203.0.113.42'))).toBe(true)
     expect(pool.query).toHaveBeenCalledOnce()
     const serialized = JSON.stringify(pool.query.mock.calls)
     expect(serialized).not.toContain('person@example.test')
