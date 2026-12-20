@@ -82,7 +82,7 @@ try {
   )
   const checkCounts = new Map(checks.rows.map((row) => [row.table_name, Number(row.count)]))
   assert(checkCounts.get('auth_registration_operations') === 4, 'operation state/lease/completion checks missing')
-  assert(checkCounts.get('auth_registration_projection_outbox') === 4, 'outbox event/status/lease/delivery checks missing')
+  assert(checkCounts.get('auth_registration_projection_outbox') === 5, 'outbox event/status/attempt/lease/delivery checks missing')
 
   report = {
     status: 'W02_REGISTRATION_OPERATION_SCHEMA_VERIFY_PASS',
