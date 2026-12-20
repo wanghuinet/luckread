@@ -248,6 +248,22 @@
         "workers/W07-subscription-commerce/src/neon-postgres-migrations-d1-04/0015_w07_d1_04_creator_settlement_records.sql",
         "workers/W07-subscription-commerce/scripts/neon-d1-04/verify-w07-creator-settlement-records-postgres-schema.sql"
       ]
+    },
+    {
+      "featureId": "B09-MINIAPP-002",
+      "domainId": "D1-01",
+      "entityIds": [
+        "ENT-DEVELOPER-APP"
+      ],
+      "persistenceMode": "LUCKREAD_EXTENSION",
+      "owner": "W02",
+      "status": "CONTRACTED_NOT_VERIFIED",
+      "evidenceRefs": [
+        "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
+        "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
+        "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+      ]
     }
   ]
 }
