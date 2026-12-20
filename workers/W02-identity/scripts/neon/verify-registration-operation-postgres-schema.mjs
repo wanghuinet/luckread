@@ -25,11 +25,9 @@ const expectedColumns = {
 }
 const expectedIndexes = [
   'auth_registration_operations_pkey',
-  'auth_registration_operations_idempotency_scope_endpoint_idempotency_key_key',
   'auth_registration_operations_lease_idx',
   'auth_registration_operations_expiry_idx',
   'auth_registration_projection_outbox_pkey',
-  'auth_registration_projection_outbox_operation_id_event_type_key',
   'auth_registration_projection_outbox_claim_idx',
 ]
 
@@ -55,11 +53,18 @@ try {
   }
 
   const indexes = await pool.query(
-    "SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND tablename = ANY($1::text[])",
+    "SELECT indexname, indexdef FROM pg_indexes WHERE schemaname = 'public' AND tablename = ANY($1::text[])",
     [Object.keys(expectedColumns)],
   )
   const actualIndexes = new Set(indexes.rows.map((row) => row.indexname))
   for (const name of expectedIndexes) assert(actualIndexes.has(name), 'required index missing: ' + name)
+  const hasUniqueIndex = (columns) => indexes.rows.some((row) =>
+    /CREATE UNIQUE INDEX/i.test(row.indexdef) && row.indexdef.includes('(' + columns + ')'),
+  )
+  assert(hasUniqueIndex('idempotency_scope, endpoint, idempotency_key'),
+    'operation idempotency unique index missing')
+  assert(hasUniqueIndex('operation_id, event_type'),
+    'outbox operation/event unique index missing')
 
   const foreignKeys = await pool.query(
     `SELECT conrelid = 'public.auth_registration_operations'::regclass AS on_operations, confrelid = 'public."user"'::regclass AS targets_user, confrelid = 'public.auth_registration_operations'::regclass AS targets_operation FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass)`,
@@ -89,6 +94,7 @@ try {
       exactOperationColumns: true,
       exactOutboxColumns: true,
       requiredIndexes: true,
+      requiredUniqueIndexes: true,
       identityAndOperationForeignKeys: true,
       stateAndLeaseCheckConstraints: true,
     },
