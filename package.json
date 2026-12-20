@@ -37,7 +37,9 @@
     "mapping:0:evidence:artifact:audit": "node scripts/mapping-0-evidence-v1-artifact-payload-audit.mjs",
     "mapping:0:evidence:job-log-audit": "node scripts/mapping-0-evidence-v1-job-log-recovery-audit.mjs",
     "miniapp:sdk:test": "vitest run packages/miniapp-sdk/src/index.test.ts",
-    "miniapp:sdk:typecheck": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler packages/miniapp-sdk/src/index.ts"
+    "miniapp:sdk:typecheck": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler packages/miniapp-sdk/src/index.ts",
+    "miniapp:manifest:validate": "node scripts/miniapp-manifest-validation.mjs",
+    "miniapp:manifest:test": "node --test scripts/miniapp-manifest-validation.test.mjs"
   },
   "dependencies": {
     "@payloadcms/next": "3.90.2",

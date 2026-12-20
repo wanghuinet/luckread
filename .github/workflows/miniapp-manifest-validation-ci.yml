@@ -1,0 +1,36 @@
+name: MiniApp Manifest Validation CI
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/miniapp-manifest-validation.mjs'
+      - 'scripts/miniapp-manifest-validation.test.mjs'
+      - 'package.json'
+      - '.github/workflows/miniapp-manifest-validation-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/miniapp-manifest-validation.mjs'
+      - 'scripts/miniapp-manifest-validation.test.mjs'
+      - 'package.json'
+      - '.github/workflows/miniapp-manifest-validation-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miniapp-manifest-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  manifest-validation:
+    name: MiniApp manifest security and compatibility tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Run manifest validation tests
+        run: npm run miniapp:manifest:test
