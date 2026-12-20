@@ -8,8 +8,8 @@ export type RuntimeMethod =
   | 'app.getInfo' | 'app.getEnvironment' | 'app.getLaunchOptions'
   | 'lifecycle.onLaunch' | 'lifecycle.onShow' | 'lifecycle.onHide' | 'lifecycle.onError' | 'lifecycle.off'
   | 'navigation.navigateTo' | 'navigation.redirectTo' | 'navigation.navigateBack' | 'navigation.reLaunch' | 'navigation.getCurrentRoute'
-  | 'network.request'
-  | 'storage.get' | 'storage.set' | 'storage.remove' | 'storage.clear'
+  | 'network.request' | 'network.uploadFile' | 'network.downloadFile' | 'network.connectSocket'
+  | 'storage.get' | 'storage.set' | 'storage.remove' | 'storage.clear' | 'storage.getInfo'
   | 'filesystem.chooseFile' | 'filesystem.readFile' | 'filesystem.writeTempFile' | 'filesystem.removeTempFile' | 'filesystem.getFileInfo'
   | 'media.chooseImage' | 'media.previewImage' | 'media.chooseVideo' | 'media.getMediaInfo' | 'media.playAudio' | 'media.stopAudio' | 'media.playVideo'
   | 'device.getSystemInfo' | 'device.getNetworkType' | 'device.vibrate' | 'device.setScreenOrientation'
@@ -33,6 +33,8 @@ export interface RuntimeBridge {
   invoke<T>(method: RuntimeMethod, args?: Record<string, unknown>): Promise<T>
 }
 export interface RuntimeFileRef { id: string; name?: string; mimeType?: string; sizeBytes?: number }
+export interface RuntimeStorageInfo { currentSizeBytes: number; limitSizeBytes: number; keys: string[] }
+export interface RuntimeSocketTask { id: string }
 export interface RuntimeMediaInfo { width?: number; height?: number; durationMs?: number; mimeType?: string; sizeBytes?: number }
 export interface RuntimePage<T> { items: T[]; nextCursor?: string | null }
 export interface RuntimeAuthState { authenticated: boolean; user?: { id: string; displayName?: string } }
@@ -88,12 +90,19 @@ export class MiniAppRuntime {
   readonly network = {
     request: <T>(options: { url: string; method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; headers?: Record<string, string>; data?: unknown; timeoutMs?: number }) =>
       this.call<T>('network', 'network.request', { options }),
+    uploadFile: (options: { url: string; file: RuntimeFileRef; fieldName?: string; filename?: string; headers?: Record<string, string>; formData?: Record<string, string>; timeoutMs?: number }) =>
+      this.call<{ statusCode: number; data: unknown }>('network', 'network.uploadFile', { options }),
+    downloadFile: (options: { url: string; headers?: Record<string, string>; timeoutMs?: number }) =>
+      this.call<RuntimeFileRef>('network', 'network.downloadFile', { options }),
+    connectSocket: (options: { url: string; protocols?: string[]; headers?: Record<string, string>; timeoutMs?: number }) =>
+      this.call<RuntimeSocketTask>('network', 'network.connectSocket', { options }),
   }
   readonly storage = {
     get: <T>(key: string) => this.call<T | null>('storage', 'storage.get', { key }, { grantRequired: false }),
     set: (key: string, value: unknown) => this.call<void>('storage', 'storage.set', { key, value }, { grantRequired: false }),
     remove: (key: string) => this.call<void>('storage', 'storage.remove', { key }, { grantRequired: false }),
     clear: () => this.call<void>('storage', 'storage.clear', undefined, { grantRequired: false }),
+    getInfo: () => this.call<RuntimeStorageInfo>('storage', 'storage.getInfo', undefined, { grantRequired: false }),
   }
   readonly filesystem = {
     chooseFile: (options: { accept?: string[]; multiple?: boolean }) => this.call<RuntimeFileRef[]>('filesystem', 'filesystem.chooseFile', { options }),
