@@ -927,6 +927,8 @@ Tests must assert both rejection of abusive behavior and preservation of legitim
 
 #### 16.19.4 False-positive, accessibility and recovery safeguards
 
+A durable W02 risk decision of `DENY` or `INDETERMINATE` recorded before identity materialization MUST permit safe immediate retry after a fresh challenge, without requiring the user to wait for the original reservation lease timeout. The retry MUST reuse the same idempotency scope/key and canonical request fingerprint, acquire a strictly higher fenced lease generation, and use a fresh challenge token (therefore a distinct Turnstile Siteverify idempotency key). The prior risk decision remains append-only and immutable. A prior `ALLOW` decision or an identity-materialization outcome that may be ambiguous MUST NOT release the active lease early; retain the lease timeout/recovery fence so a potentially created identity cannot be materialized concurrently or duplicated. This behavior MUST be verified against PostgreSQL concurrency and stale-lease tests.
+
 Security controls MUST be proportionate and server-enforced without indiscriminately blocking legitimate users. Define challenge escalation, cooldowns, safe retry behavior and a support/recovery path for users incorrectly challenged or rate-limited. Challenge pages and errors must be accessible and localized. Do not reveal whether an email or username is registered. Do not use invasive device fingerprinting, biometrics or liveness checks unless a separate privacy, legal, security and product approval explicitly admits them.
 
 #### 16.19.5 Explicit V1 versus later-phase boundary
