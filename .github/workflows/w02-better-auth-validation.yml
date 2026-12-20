@@ -2,6 +2,7 @@ name: W02 Better Auth Package Validation
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches:
       - main
     paths:
