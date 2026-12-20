@@ -39,7 +39,7 @@ jobs:
   dependency-compatibility:
     name: Expo install, doctor and typecheck
     permissions:
-      contents: read
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -68,15 +68,18 @@ jobs:
           key: luckread-bun-${{ runner.os }}-${{ hashFiles('app/bun.lockb', 'app/bun.lock', 'app/package.json') }}
           restore-keys: |
             luckread-bun-${{ runner.os }}-
-      - name: Regenerate Bun lockfile with the pinned CI toolchain
-        run: bun install
-      - name: Export generated Bun lockfile for review
-        uses: actions/upload-artifact@v4
-        with:
-          name: luckread-bun-lock-generated
-          path: app/bun.lockb
-          if-no-files-found: error
-          retention-days: 1
+      - name: Regenerate and commit Bun lockfile with the pinned CI toolchain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bun install
+          if ! git diff --quiet -- bun.lockb; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add bun.lockb
+            git commit -m "chore(app): refresh Bun lockfile for Expo SDK 58"
+            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_HEAD_REF}"
+          fi
       - name: Apply and verify Hyperswitch React Native 0.88 compatibility
         run: |
           node scripts/apply-hyperswitch-rn88-compat.mjs
