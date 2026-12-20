@@ -5,6 +5,7 @@ import {
   RegistrationOperationStoreError,
 } from '../../src/neon/registration-operation-postgres.js'
 import { consumeEmailVerificationSendBudget } from '../../src/neon/email-verification-send-budget-postgres.js'
+import { consumeGlobalRegistrationBudget } from '../../src/neon/registration-global-budget-postgres.js'
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
@@ -108,6 +109,22 @@ try {
   assert(row.expires_at.getTime() > row.decided_at.getTime(), 'risk decision expiry must follow database decision time')
   assert(!JSON.stringify(row).includes('203.0.113') && !JSON.stringify(row).includes('@'), 'risk journal must not contain raw IP or email values')
 
+  const globalBudgetPolicy = {
+    REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget-rehearsal.v1',
+    REGISTRATION_GLOBAL_BUDGET_PER_MINUTE: '1000',
+    REGISTRATION_GLOBAL_BUDGET_PER_HOUR: '2000',
+    REGISTRATION_GLOBAL_BUDGET_PER_DAY: '3000',
+  }
+  const firstGlobalBudget = await consumeGlobalRegistrationBudget(pool, globalBudgetPolicy)
+  const secondGlobalBudget = await consumeGlobalRegistrationBudget(pool, globalBudgetPolicy)
+  assert(firstGlobalBudget && secondGlobalBudget, 'global registration budget must allow requests below disposable rehearsal caps')
+  const globalBudgetRows = await pool.query<{ budget_name: string; request_count: number }>(
+    "SELECT budget_name, request_count FROM auth_registration_global_budgets WHERE budget_name = ANY($1::text[]) ORDER BY budget_name",
+    [['minute', 'hour', 'day']],
+  )
+  assert(globalBudgetRows.rowCount === 3, 'all three global budget windows must persist')
+  assert(globalBudgetRows.rows.every((row) => Number(row.request_count) === 2), 'global budget counters must be shared and incremented')
+  
   const syntheticEmail = 'email-budget-' + randomUUID() + '@example.test'
   emailBudgetKey = 'hmac-sha256:k1:' + createHmac('sha256', 'disposable-runtime-rehearsal-only')
     .update(syntheticEmail.toLowerCase()).digest('hex')
@@ -137,8 +154,11 @@ try {
     rawSignalsPersisted: false,
     firstEmailBudgetAllowed: firstEmailBudget,
     immediateEmailResendDenied: !repeatedEmailBudget,
+    globalBudgetWindows: globalBudgetRows.rowCount,
+    globalBudgetRequestCount: 2,
   }))
 } finally {
+  await pool.query("DELETE FROM auth_registration_global_budgets WHERE budget_name IN ('minute', 'hour', 'day')")
   if (emailBudgetKey) {
     await pool.query('DELETE FROM auth_email_verification_send_budgets WHERE email_key = $1', [emailBudgetKey])
   }
