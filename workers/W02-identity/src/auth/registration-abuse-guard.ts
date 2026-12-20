@@ -40,7 +40,7 @@ function networkBucket(ip: string): string {
   if (ipv4) {
     const octets = ipv4.slice(1).map(Number)
     if (octets.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)) {
-      return `ipv4:${octets[1]}.${octets[2]}.${octets[3]}.0/24`
+      return `ipv4:${octets[0]}.${octets[1]}.${octets[2]}.0/24`
     }
   }
   const address = ip.toLowerCase().split('%', 1)[0]
@@ -70,8 +70,8 @@ async function opaqueLimitKey(secret: string, dimension: string, value: string):
   return `auth-register:v1:${dimension}:${encoded}`
 }
 
-async function turnstileIdempotencyKey(secret: string, registrationKey: string): Promise<string> {
-  const bytes = await hmacBytes(secret, `turnstile:v1:${registrationKey}`)
+async function turnstileIdempotencyKey(secret: string, registrationKey: string, token: string): Promise<string> {
+  const bytes = await hmacBytes(secret, `turnstile:v1:${registrationKey}:${token}`)
   const hex = Array.from(bytes.slice(0, 16), (byte) => byte.toString(16).padStart(2, '0'))
   hex[6] = ((parseInt(hex[6], 16) & 0x0f) | 0x40).toString(16).padStart(2, '0')
   hex[8] = ((parseInt(hex[8], 16) & 0x3f) | 0x80).toString(16).padStart(2, '0')
@@ -129,7 +129,7 @@ export async function enforceRegistrationAbuseGuard(
   ])
   for (const key of keys) await consumeLimit(limiter, key)
 
-  const validationIdempotencyKey = await turnstileIdempotencyKey(secret, registrationKey)
+  const validationIdempotencyKey = await turnstileIdempotencyKey(secret, registrationKey, token)
   let response: Response
   let result: SiteverifyResponse
   try {
