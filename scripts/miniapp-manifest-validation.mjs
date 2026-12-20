@@ -33,7 +33,8 @@ function compareVersions(a, b) {
 }
 function validDomain(domain) {
   if (typeof domain !== 'string' || domain !== domain.toLowerCase() || domain.includes('*')) return false
-  if (domain.length > 253 || domain.endsWith('.')) return false
+  if (domain.length > 253 || domain.endsWith('.') || domain === 'localhost' || domain.endsWith('.localhost') || domain.endsWith('.local')) return false
+  if (/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(domain)) return false
   const labels = domain.split('.')
   return labels.length >= 2 && labels.every(label =>
     label.length >= 1 && label.length <= 63 &&
