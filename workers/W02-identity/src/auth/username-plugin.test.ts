@@ -19,7 +19,9 @@ describe('official Better Auth username plugin configuration', () => {
     })
     expect(plugin.options.usernameValidator?.('person123')).toBe(true)
     expect(plugin.options.usernameValidator?.('support')).toBe(false)
-    expect(plugin.options.usernameNormalization?.('Person123')).toBe('person123')
+    const normalizer = plugin.options.usernameNormalization
+    expect(typeof normalizer).toBe('function')
+    if (typeof normalizer === 'function') expect(normalizer('Person123')).toBe('person123')
   })
 
   it('disables username enumeration and the unprotected username login route', () => {
