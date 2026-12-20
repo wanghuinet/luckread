@@ -123,7 +123,9 @@ describe('W02 registration operation command route', () => {
   it('rejects exhausted edge budgets before creating a durable operation row', async () => {
     const f = fixture()
     const limitedEnv = {
-      ...env,
+      CLOUDFLARE_ENV: 'development',
+      REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
+      TURNSTILE_SECRET_KEY: 't'.repeat(32),
       AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: false })) },
     } as never
     const response = await handleRegistrationOperationRequest(request(), limitedEnv, f.runtime, f.authHandler)
