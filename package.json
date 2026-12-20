@@ -39,7 +39,7 @@
     "miniapp:sdk:test": "vitest run packages/miniapp-sdk/src/index.test.ts",
     "miniapp:sdk:typecheck": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler packages/miniapp-sdk/src/index.ts",
     "miniapp:manifest:validate": "node scripts/miniapp-manifest-validation.mjs",
-    "miniapp:manifest:test": "vitest run scripts/miniapp-manifest-validation.test.ts"
+    "miniapp:manifest:test": "node --test scripts/miniapp-manifest-validation.test.mjs"
   },
   "dependencies": {
     "@payloadcms/next": "3.90.2",
