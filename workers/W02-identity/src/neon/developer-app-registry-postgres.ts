@@ -66,7 +66,7 @@ export function createPostgresDeveloperAppRegistry(pool: Pool) {
       return mapRow(q.rows[0])
     },
     async getForOwner(id: string, subjectId: string): Promise<DeveloperAppRecord> {
-      if (!bounded(id,1,128) || !bounded(subjectId,1,128))
+      if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id) || !bounded(subjectId,1,128))
         throw new DeveloperAppRegistryError('INVALID_INPUT','invalid developer app lookup')
       const q = await pool.query<Row>(`SELECT id,developer_subject_id,developer_organization_id,slug,display_name,app_type,status,version,created_at,updated_at
         FROM developer_apps WHERE id=$1::uuid AND developer_subject_id=$2`,[id,subjectId])
@@ -75,11 +75,18 @@ export function createPostgresDeveloperAppRegistry(pool: Pool) {
     },
     async updateMetadata(i: UpdateDeveloperAppInput): Promise<DeveloperAppRecord> {
       assertUpdate(i)
-      const q = await pool.query<Row>(`UPDATE developer_apps SET slug=$4,display_name=$5,
+      let q
+      try {
+        q = await pool.query<Row>(`UPDATE developer_apps SET slug=$4,display_name=$5,
         version=version+1,updated_at=clock_timestamp()
         WHERE id=$1::uuid AND developer_subject_id=$2 AND version=$3
         RETURNING id,developer_subject_id,developer_organization_id,slug,display_name,app_type,status,version,created_at,updated_at`,
         [i.id,i.developerSubjectId,i.expectedVersion,i.slug,i.displayName.trim()])
+      } catch (error) {
+        if (error && typeof error === 'object' && 'code' in error && (error as {code?:unknown}).code === '23505')
+          throw new DeveloperAppRegistryError('SLUG_CONFLICT','app slug is already registered in this organization')
+        throw error
+      }
       if (q.rows[0]) return mapRow(q.rows[0])
       const existing = await pool.query<{version:number}>(
         'SELECT version FROM developer_apps WHERE id=$1::uuid AND developer_subject_id=$2',[i.id,i.developerSubjectId])
