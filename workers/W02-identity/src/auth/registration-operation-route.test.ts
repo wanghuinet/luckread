@@ -71,7 +71,7 @@ function fixture() {
   const authHandler = vi.fn(async () => Response.json({ user: { id: 'user-123' } }))
   return {
     runtime: {
-      pool,
+      pool: pool as never,
       registrationOperationStore: registrationOperationStore as never,
       registrationRollbackStore: registrationRollbackStore as never,
       registrationConsentWriter,
