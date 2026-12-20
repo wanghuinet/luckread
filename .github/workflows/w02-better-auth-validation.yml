@@ -7,6 +7,10 @@ on:
     paths:
       - 'workers/W02-identity/package.json'
       - 'workers/W02-identity/package-lock.json'
+      - 'workers/W02-identity/src/auth/**'
+      - 'workers/W02-identity/src/neon/**'
+      - 'workers/W02-identity/src/index.ts'
+      - 'workers/W02-identity/wrangler.neon.jsonc'
       - 'contracts/dependencies/better-auth-version.v1.json'
       - 'scripts/verify-better-auth-version.mjs'
       - 'app/package.json'
@@ -44,6 +48,14 @@ jobs:
           git diff --exit-code -- package-lock.json
       - name: Verify Better Auth runtime, CLI, utils and imports against the version contract
         run: node scripts/verify-better-auth-version.mjs
+
+      - name: Run W02 registration authority and persistence tests
+        run: npx vitest@3.2.4 run workers/W02-identity/src/auth/registration-fingerprint.test.ts workers/W02-identity/src/auth/registration-prepare.test.ts workers/W02-identity/src/auth/registration-prepare-route.test.ts workers/W02-identity/src/auth/registration-operation-route.test.ts workers/W02-identity/src/neon/registration-operation-command.test.ts workers/W02-identity/src/neon/registration-operation-postgres.test.ts workers/W02-identity/src/neon/registration-consent-postgres.test.ts
+
+      - name: Bundle W02 Worker with registration route
+        working-directory: workers/W02-identity
+        run: npx --yes wrangler@4.116.0 deploy --dry-run --config wrangler.neon.jsonc
+
 
       - name: Verify native app API transport boundary
         working-directory: app
