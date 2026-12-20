@@ -264,8 +264,7 @@
         "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
         "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
         "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-      ],
-      "statusReason": "W02 persistence/entity identity is locally PostgreSQL 18 verified; the complete MiniApp identity feature remains unverified until W08 organization authorization and W01 public API integration are implemented."
+      ]
     }
   ]
 }
