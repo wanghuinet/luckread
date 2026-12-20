@@ -210,14 +210,16 @@ describe('W02 registration abuse guard', () => {
     expect(verifiedRemoteIps.slice(2)).toEqual(['2001:db8:0:0:0:0:0:42', '2001:db8:0:0:0:0:0:42'])
   })
 
-  it('rejects malformed IPv4-mapped IPv6 client addresses before Siteverify', async () => {
+  it('rejects malformed IPv4-mapped and scoped IPv6 client addresses before Siteverify', async () => {
     const fetcher = vi.fn(async () => validResponse())
-    await expect(enforceRegistrationAbuseGuard(
-      makeRequest({ 'cf-connecting-ip': '::ffff:999.1.1.1' }),
-      baseEnv as never,
-      'person@example.test',
-      { fetcher, now: () => now },
-    )).rejects.toMatchObject({ reason: 'unavailable' })
+    for (const clientIp of ['::ffff:999.1.1.1', 'fe80::1%eth0']) {
+      await expect(enforceRegistrationAbuseGuard(
+        makeRequest({ 'cf-connecting-ip': clientIp }),
+        baseEnv as never,
+        'person@example.test',
+        { fetcher, now: () => now },
+      )).rejects.toMatchObject({ reason: 'unavailable' })
+    }
     expect(fetcher).not.toHaveBeenCalled()
   })
 
