@@ -195,4 +195,34 @@ describe('W02 registration operation command route', () => {
     expect(f.registrationOperationStore.fail).not.toHaveBeenCalled()
     expect(f.registrationOperationStore.complete).not.toHaveBeenCalled()
   })
+
+  it('rejects oversized JSON bodies before identity or database work', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(
+      new Request('https://luckread-w02.internal/internal/auth/registration/execute', {
+        method: 'POST',
+        headers: { ...headers, 'content-length': '9000' },
+        body: JSON.stringify(body),
+      }),
+      env,
+      f.runtime,
+      f.authHandler,
+    )
+    expect(response.status).toBe(413)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+    expect(f.authHandler).not.toHaveBeenCalled()
+  })
+
+  it('requires an application/json content type', async () => {
+    const f = fixture()
+    const response = await handleRegistrationOperationRequest(
+      request({ headers: { 'content-type': 'text/plain' } }),
+      env,
+      f.runtime,
+      f.authHandler,
+    )
+    expect(response.status).toBe(415)
+    expect(f.registrationOperationStore.reserve).not.toHaveBeenCalled()
+  })
+
 })
