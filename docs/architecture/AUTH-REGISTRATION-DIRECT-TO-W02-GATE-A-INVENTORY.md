@@ -413,3 +413,15 @@ This follow-up inspects the exact PR #2649 branch source. It is source evidence 
 - Gate 15.1 remains **PARTIAL**. Gate 15.2 remains **PARTIAL / NOT RUNTIME-WIRED**. Gate 15.5 remains **PARTIAL / NO VERIFIED CONSUMER**. No legacy W01 behavior is retired.
 - Next implementation slice: add the missing W02 migration + reproducible schema verification/rehearsal, then wire a W02-only command route to the existing coordinator with validated policy/consent/rate-limit/fingerprint inputs and route-level tests. Do not expose raw credentials in operation state/outbox. Do not switch W01 callers until the command path and projection consumer are proven.
 - No production DDL/DML, migration execution, secrets read/change, Cloudflare binding mutation, deployment, DNS/WAF change or traffic cutover was performed.
+## 16. Correction — W02 registration migration artifact is present (2026-12-20)
+
+A broader source-path check found that §15.2's W02 schema artifact is stored under `workers/W02-identity/src/neon-postgres-migrations/`, not `workers/W02-identity/migrations/`. The earlier §15.2 audit wording that said no migration exists was too broad and is superseded by this correction.
+
+Confirmed on this PR branch:
+- `workers/W02-identity/src/neon-postgres-migrations/0012_auth_registration_authority.sql` creates `auth_registration_operations` and `auth_registration_projection_outbox`, including uniqueness, state checks, foreign keys, and claim/lease indexes.
+- `contracts/persistence/AUTH-W02-registration-runtime.v1.json` describes the W02 operation/outbox ownership and delivery boundary.
+- `contracts/database/neon-d1-01-migration-manifest.v1.json` contains order 800, migration ID `D1-01-W02-0012_AUTH_REGISTRATION_AUTHORITY`, with the SQL artifact and Store source paths.
+- The W02 package manifest currently has no dedicated generator, schema verifier or runtime rehearsal command for this migration family; this is still an evidence/tooling gap.
+- The runtime route gap remains confirmed: W02 `src/index.ts` does not invoke `executeRegistrationOperation`; the W01 route still owns the synchronous registration orchestration.
+
+Revised disposition: migration DDL and manifest entry are PRESENT; migration generation/verification/rehearsal tooling is NOT VERIFIED; W02 command route wiring is NOT RUNTIME-WIRED. The source-path omission is corrected here. Gate 15.1 remains PARTIAL and Gate 15.2 remains PARTIAL.
