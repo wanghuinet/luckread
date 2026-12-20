@@ -2395,6 +2395,101 @@ export default {
 
 
 
+    if (request.method === 'POST' && url.pathname === '/internal/audit-events/developer-app-operation') {
+      let principal: ReturnType<typeof requireW01Transport>
+      try { principal = requireW01Transport(request) }
+      catch (error) { return errorResponse(error, request.headers.get('X-LuckRead-Request-Id')?.trim()) }
+      if (!/^L[4-8]$/.test(principal.layer)) return json({ error: 'PERMISSION_DENIED' }, 403)
+
+      let input: Record<string, unknown>
+      try {
+        const parsed = await readBoundedAuditJson(request, 4096)
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('INVALID_DEVELOPER_APP_AUDIT')
+        input = parsed as Record<string, unknown>
+      } catch { return json({ error: 'INVALID_DEVELOPER_APP_AUDIT' }, 400) }
+
+      const operation = input.operation
+      const commonKeys = ['eventId','operation','appId','organizationId','appType','slug','displayName','status','version']
+      const allowedKeys = operation === 'CREATED'
+        ? [...commonKeys,'occurredAt']
+        : operation === 'UPDATE_REQUESTED'
+          ? [...commonKeys,'expectedVersion','idempotencyKey']
+          : []
+      const appId = input.appId
+      const expectedEventId = operation === 'CREATED' && typeof appId === 'string'
+        ? 'evt_developer_app_created_' + appId
+        : operation === 'UPDATE_REQUESTED' && typeof appId === 'string' &&
+          Number.isSafeInteger(input.expectedVersion) && typeof input.idempotencyKey === 'string'
+          ? 'evt_developer_app_update_' + appId + '_v' + String(input.expectedVersion) + '_' + input.idempotencyKey
+          : ''
+      if (!allowedKeys.length || Object.keys(input).length !== allowedKeys.length ||
+          Object.keys(input).some(key => !allowedKeys.includes(key)) ||
+          typeof input.eventId !== 'string' || input.eventId !== expectedEventId ||
+          typeof appId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(appId) ||
+          typeof input.organizationId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.organizationId) ||
+          (input.appType !== 'MINI_APP' && input.appType !== 'GAME') ||
+          typeof input.slug !== 'string' || !/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/.test(input.slug) ||
+          typeof input.displayName !== 'string' || input.displayName !== input.displayName.trim() || input.displayName.length < 1 || input.displayName.length > 80 ||
+          input.status !== 'DRAFT' || !Number.isSafeInteger(input.version) || Number(input.version) < 1) {
+        return json({ error: 'INVALID_DEVELOPER_APP_AUDIT' }, 400)
+      }
+
+      if (operation === 'CREATED') {
+        if (input.version !== 1 || typeof input.occurredAt !== 'string' || !Number.isFinite(Date.parse(input.occurredAt))) {
+          return json({ error: 'INVALID_DEVELOPER_APP_AUDIT' }, 400)
+        }
+        const event: AuditEvent = {
+          eventId: input.eventId as string,
+          requestId: principal.requestId,
+          traceId: principal.correlationId,
+          actor: { actorId: principal.userId, actorType: 'user', layer: principal.layer as AuditEvent['actor']['layer'] },
+          action: 'developer_app.created',
+          targetType: 'DeveloperApp',
+          targetId: appId,
+          before: {},
+          after: {
+            organizationId: input.organizationId,
+            appType: input.appType,
+            slug: input.slug,
+            displayName: input.displayName,
+            status: input.status,
+            version: input.version,
+          },
+          occurredAt: input.occurredAt,
+        }
+        return persistImmutableAuditEvent(env, event)
+      }
+
+      const expectedVersion = input.expectedVersion
+      const idempotencyKey = input.idempotencyKey
+      if (!Number.isSafeInteger(expectedVersion) || Number(expectedVersion) < 1 ||
+          input.version !== expectedVersion || typeof idempotencyKey !== 'string' ||
+          !/^[A-Za-z0-9_-]{16,128}$/.test(idempotencyKey) ||
+          request.headers.get('Idempotency-Key') !== idempotencyKey) {
+        return json({ error: 'INVALID_DEVELOPER_APP_AUDIT' }, 400)
+      }
+      const event: AuditEvent = {
+        eventId: input.eventId as string,
+        requestId: principal.requestId,
+        traceId: principal.correlationId,
+        actor: { actorId: principal.userId, actorType: 'user', layer: principal.layer as AuditEvent['actor']['layer'] },
+        action: 'developer_app.update_requested',
+        targetType: 'DeveloperApp',
+        targetId: appId,
+        before: { organizationId: input.organizationId, version: expectedVersion },
+        after: {
+          organizationId: input.organizationId,
+          appType: input.appType,
+          slug: input.slug,
+          displayName: input.displayName,
+          expectedVersion,
+          idempotencyKey,
+        },
+        occurredAt: new Date().toISOString(),
+      }
+      return persistMembershipPlanMutationRequestAudit(env, event)
+    }
+
     if (request.method === 'POST' && url.pathname === '/internal/audit-events/wallet-account-status') {
       let principal: ReturnType<typeof requireW07Transport>
       try {
