@@ -6883,7 +6883,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         },
         {
           "fieldId": "ENT-DEVELOPER-APP-F-DEVELOPER-SUBJECT-ID",
@@ -6903,7 +6906,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         },
         {
           "fieldId": "ENT-DEVELOPER-APP-F-DEVELOPER-ORGANIZATION-ID",
@@ -6923,7 +6929,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         },
         {
           "fieldId": "ENT-DEVELOPER-APP-F-SLUG",
@@ -6943,7 +6952,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         },
         {
           "fieldId": "ENT-DEVELOPER-APP-F-DISPLAY-NAME",
@@ -6963,7 +6975,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         },
         {
           "fieldId": "ENT-DEVELOPER-APP-F-APP-TYPE",
@@ -6987,7 +7002,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         },
         {
           "fieldId": "ENT-DEVELOPER-APP-F-STATUS",
@@ -7015,7 +7033,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         },
         {
           "fieldId": "ENT-DEVELOPER-APP-F-VERSION",
@@ -7036,7 +7057,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         },
         {
           "fieldId": "ENT-DEVELOPER-APP-F-CREATED-AT",
@@ -7056,7 +7080,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         },
         {
           "fieldId": "ENT-DEVELOPER-APP-F-UPDATED-AT",
@@ -7076,7 +7103,10 @@
           "postgresqlPortability": "PORTABLE",
           "evidenceRefs": [
             "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
-          ]
+          ],
+          "payloadNative": false,
+          "sourceRef": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+          "payloadConfigRef": "contracts/entity/non-payload-d1-authority"
         }
       ],
       "evidenceRefs": [
