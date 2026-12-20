@@ -778,3 +778,101 @@ The v1.7.30 monorepo also contains separate packages for Passkey, SSO, SCIM, OAu
 For every adopted plugin, record exact package/version, source tag, schema/migration diff, endpoints added, Worker compatibility, client support, secret/config dependencies, data processed, abuse cases, tests, rollback and owner. No plugin may create a second identity authority or bypass W02. Plugin activation is not authorized to execute production migrations, alter secrets/bindings, deploy or cut over traffic.
 
 **Acceptance principle:** every relevant Better Auth capability must be either (a) enabled and verified, (b) explicitly adapted with a tracked implementation gate, or (c) explicitly deferred/excluded with a product/architecture reason. "All plugins installed" is not a valid goal; complete, secure use of all applicable capabilities is.
+
+
+### 16.18 First-party Central Identity Provider — sso.luckread.com — 2026-12-20
+
+#### 16.18.1 Product decision
+
+LuckRead's account platform SHALL evolve into one first-party identity provider for the LuckRead family of applications. The canonical public identity origin is proposed as https://sso.luckread.com. This is a logical product/domain target, not evidence that DNS, certificates, Worker custom domains or production routing are already configured.
+
+The central identity service is the only identity authority for first-party apps. Existing W02 Identity + Better Auth remains the authority and should serve this origin through the existing approved Worker/service topology where technically possible. Do not create a second Better Auth instance, duplicate user database, new identity Worker, new broker or new session authority merely to obtain the SSO hostname. Any unavoidable infrastructure change requires a separate architecture and cost review.
+
+First-party apps (including LuckRead and GlobeApps/BrightGlobe, and future approved products) become registered OAuth/OIDC clients of this central identity provider. App-specific profile, social graph, content, subscriptions, entitlements, business roles and application data remain owned by their respective domain services. A shared identity does not mean shared application authorization.
+
+#### 16.18.2 Critical Better Auth plugin distinction
+
+At the exact pinned Better Auth v1.7.30 source tag:
+
+- The official @better-auth/oauth-provider@1.7.30 package exists under packages/oauth-provider, is MIT-licensed, and is the relevant first-party capability to let other apps authenticate users against LuckRead. Its upstream source exports oauthProvider, authorization-server metadata, OpenID configuration metadata, device authorization and resource-server helpers.
+- The official @better-auth/sso@1.7.30 package also exists, but its SSO plugin is primarily a Service Provider (SP): it connects a Better Auth application to an external customer's OIDC/SAML identity provider. It is not the mechanism that makes LuckRead the IdP for its own apps.
+- Generic OAuth and social providers authenticate LuckRead users against an external provider; they do not make LuckRead the central IdP.
+- Therefore, the first-party multi-app SSO design MUST evaluate @better-auth/oauth-provider first. The SSO package is reserved for a later enterprise feature where a company customer wants its own Okta, Microsoft Entra ID, Google Workspace or SAML/OIDC provider.
+
+The existence of the upstream package at v1.7.30 is verified; compatibility with LuckRead's Cloudflare Worker/Hono runtime, direct pg adapter, W02 route topology and schema is NOT yet runtime-verified. No package is admitted to W02 until a disposable-database schema rehearsal, Worker bundle proof, protocol conformance tests and threat review pass.
+
+#### 16.18.3 First-party SSO topology
+
+~~~text
+                 https://sso.luckread.com
+          W02 Identity + Better Auth (single IdP)
+             canonical account + central session
+                         |
+               OAuth 2.1 / OpenID Connect
+                         |
+          +--------------+------------------+
+          |              |                  |
+      LuckRead App   GlobeApps App     Future approved Apps
+      OIDC client    OIDC client       OIDC client
+          |              |                  |
+    local app session  local app session  local app session
+          |              |                  |
+    app profile/data  app profile/data   app profile/data
+~~~
+
+Browser SSO sequence:
+1. App redirects the user to the central authorization endpoint with a registered client_id, exact redirect_uri, state, nonce, PKCE challenge and least-privilege scopes.
+2. The central identity origin authenticates the user using its own first-party session cookie. The cookie is host-only to sso.luckread.com; do not share cookies across sibling app domains.
+3. If central session is valid, the user sees only the necessary consent/account-selection step and returns to the exact registered redirect URI with a one-time authorization code.
+4. The app backend exchanges the code with PKCE/token endpoint validation and creates its own app session. Native/mobile public clients MUST use Authorization Code + PKCE and MUST NOT embed a client secret.
+5. The app receives only the stable subject and explicitly approved claims/scopes. It does not receive the central Better Auth session cookie or raw central session token.
+
+#### 16.18.4 Client registration and protocol security requirements
+
+- Only platform-controlled first-party app clients may be registered by default. No public/dynamic client registration in the first release.
+- Maintain a client registry with owner, app/environment, client type (confidential/public), exact redirect URIs, allowed post-logout URIs, allowed scopes, token audience, status, created/rotated credentials and audit history.
+- Exact-match redirect URI allowlist; reject wildcards, open redirects, arbitrary callback URLs and unregistered localhost/production callback combinations. Development loopback exceptions must be explicit and isolated.
+- Authorization Code flow only for interactive app sign-in; require PKCE S256, state and OIDC nonce. Do not use implicit flow or password grant.
+- Validate issuer, audience, signature, expiry, nonce, state, code one-time use, PKCE verifier, client binding and redirect URI at the appropriate protocol boundary.
+- Confidential web backends authenticate with securely stored client credentials or a supported stronger client authentication method. Native/mobile/SPA clients are public clients and use PKCE; never ship client secrets in apps.
+- Issue short-lived access tokens with narrow scopes and explicit audience. Refresh tokens, if needed, MUST rotate, be replay-detected, revocable and stored securely by clients. No broad, long-lived bearer token for ordinary app sessions.
+- Stable OIDC subject is the central user ID (sub); it is immutable and non-reassignable. Do not use email, username or display name as the cross-app primary key. Email and profile claims are released only when requested and allowed.
+- Central user disablement, credential reset, account recovery and security events must be authoritative. Define revocation behavior for access/refresh tokens and app sessions, including back-channel logout where supported and app-side session revalidation for high-risk events.
+- Consent is first-party and purpose/scope specific. Apps cannot silently request broad profile/email/offline access. Provide a central authorized-apps view, revoke-client grants and clear consent versioning.
+- Protect authorization, token, userinfo, JWKS and metadata endpoints with rate limits, abuse monitoring, protocol-specific audit and key rotation. Never log authorization codes, access tokens, refresh tokens, secrets, passwords or full sensitive claims.
+- Maintain separate development/staging/production issuer and clients. Do not reuse production client credentials in preview environments.
+- Support account selection when multiple central identities exist in a browser; do not assume every sibling app uses the same person.
+- Single logout is not automatic across every app. Define central logout, OIDC RP-initiated logout and supported back-channel logout; test delayed/offline clients and local session expiry. Do not promise instantaneous global logout without a verified revocation mechanism.
+
+#### 16.18.5 Data and authorization boundaries
+
+- Better Auth/W02 owns canonical identity, authentication credentials, central sessions, verified email/phone evidence, linked external identities, central account status and central security events.
+- Each app owns its own profile extensions, app-specific roles, creator/merchant/company relationships, follows, content, subscription/entitlement and business data.
+- The OIDC sub is the stable cross-app join key. Each app may maintain a minimal local principal/profile projection keyed by sub, but it must not become another credential or identity authority.
+- A role or entitlement from one app must not automatically grant access in another app. Use app-specific audiences/scopes and server-side authorization checks.
+- Payload CMS remains content-only. It may consume a minimal, authenticated author/profile projection; it must not own central passwords, sessions, or account linking.
+
+#### 16.18.6 Rollout phases and gates
+
+**Phase S0 — design and compatibility proof (no production changes):**
+- Inspect exact v1.7.30 @better-auth/oauth-provider API, schema, metadata routes, token storage, client registration model, revocation/logout behavior and Worker compatibility.
+- Confirm whether one existing W02 auth instance can serve sso.luckread.com without duplicate Worker or database authority.
+- Build protocol threat model and disposable Neon schema/bundle tests. Decide issuer and subject semantics before any app integration.
+
+**Phase S1 — first-party OIDC pilot:**
+- Register LuckRead and one additional first-party app as separate clients.
+- Implement authorization code + PKCE, exact redirects, state/nonce, consent, JWKS/metadata discovery, code replay prevention, token validation, app-local sessions and central session reuse.
+- Prove login from a clean browser, login reuse across apps, logout/revocation, expired session, disabled account, compromised refresh token, callback tampering and client isolation.
+
+**Phase S2 — family-wide rollout:**
+- Add all approved first-party apps through the client registry; migrate each app from local credential authority to central login without losing app-owned profiles or entitlements.
+- Retire old app-specific password/session authorities only after account mapping, rollback, data reconciliation and E2E gates pass.
+
+**Phase S3 — enterprise federation:**
+- Add @better-auth/sso (OIDC/SAML Service Provider) for customer-owned enterprise identity providers only when there is a real enterprise requirement. Add SCIM only after provisioning ownership and transactional compatibility are proven.
+
+Acceptance requires exact-head green CI, OIDC conformance and negative security tests, disposable PostgreSQL migration proof, Cloudflare Worker bundle/runtime proof, browser + native app E2E, logout/revocation evidence, client registry audit, incident/rollback runbooks and privacy review. No production DNS, certificate, custom-domain, Worker binding, secret, schema migration, deployment or traffic cutover is authorized by this contract update.
+
+#### 16.18.7 Decision
+
+**ADOPT AS THE TARGET ARCHITECTURE:** one central first-party identity provider at sso.luckread.com, backed by the existing W02 + Better Auth identity authority, using the official @better-auth/oauth-provider as the primary protocol implementation after compatibility proof. Keep app-local sessions and app-owned business authorization. Treat the similarly named Better Auth SSO plugin as an enterprise SP integration, not as the first-party IdP.
