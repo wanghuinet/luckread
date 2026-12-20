@@ -384,3 +384,32 @@ Evidence:
 - Both JSON files parse successfully after the change.
 
 Updated disposition: the source-contract routing mismatch is **RESOLVED ON THIS PR BRANCH**. Gate 15.1 remains PARTIAL until consent-table ownership, active callers, deployed-reader/schema compatibility and runtime binding behavior are reconciled. Runtime admission remains blocked.
+
+## 15. W02 registration-operation runtime wiring audit — 2026-12-20
+
+This follow-up inspects the exact PR #2649 branch source. It is source evidence only; it does not claim runtime or production schema admission.
+
+### 15.1 Confirmed implementation artifacts
+
+- `workers/W02-identity/src/neon/registration-operation-command.ts` contains the fenced command coordinator for reservation, Better Auth identity materialization/recovery, consent callback, durable projection intent and completion replay.
+- `workers/W02-identity/src/neon/registration-operation-postgres.ts` contains the PostgreSQL operation/outbox store, including reservation, lease renewal, identity-created transition, completion, projection claim/ack/retry/dead-letter/replay methods.
+- `workers/W02-identity/src/neon/runtime.ts` constructs `registrationOperationStore` on the W02 PostgreSQL runtime.
+- Unit tests exist in `registration-operation-command.test.ts` and `registration-operation-postgres.test.ts`; these test the coordinator/store in isolation.
+
+### 15.2 Confirmed blocking gaps
+
+- `workers/W02-identity/src/index.ts` imports neither `executeRegistrationOperation` nor a registration-operation request handler. The live registration routes remain the W01-only `/internal/auth/registration/prepare`, `/recover-existing`, `/identity-confirmation` and `/rollback` endpoints. The coordinator is therefore not reachable through a W02 registration command route.
+- The W02 migration directory currently lists migrations `0001` through `0013`, but no migration creates `auth_registration_operations` or `auth_registration_projection_outbox`. The PostgreSQL store references both tables. No migration or isolated PostgreSQL schema rehearsal for these tables is present in this branch inventory.
+- W02 `package.json` has no registration-operation migration generation/verification/runtime rehearsal scripts.
+- W01 `/auth/register` still owns the public request orchestration, W01 AUTH-001 reservation and consent completion, synchronous Payload profile creation, and the final 201 response. It calls the W02 prepare/recovery endpoints rather than the W02 operation coordinator.
+- The W01 route does not yet forward a completed W02 registration command and there is no verified authenticated W01 outbox consumer/ack/retry/reconciliation path in the inspected runtime.
+
+### 15.3 Evidence and disposition
+
+- Inspected branch: `feat/w02-registration-operation-command`.
+- Inspected head at start of this pass: `8f12ee31cb5766bbfa3db69ff67b9ff8a0632559`.
+- Source paths: `workers/W02-identity/src/index.ts`, `workers/W02-identity/src/neon/runtime.ts`, `workers/W02-identity/src/neon/registration-operation-command.ts`, `workers/W02-identity/src/neon/registration-operation-postgres.ts`, `workers/W02-identity/migrations/`, `workers/W01-payload/src/app/auth/register/route.ts`.
+- Existing unit tests are not evidence of route wiring, migration existence, end-to-end behavior, or production schema.
+- Gate 15.1 remains **PARTIAL**. Gate 15.2 remains **PARTIAL / NOT RUNTIME-WIRED**. Gate 15.5 remains **PARTIAL / NO VERIFIED CONSUMER**. No legacy W01 behavior is retired.
+- Next implementation slice: add the missing W02 migration + reproducible schema verification/rehearsal, then wire a W02-only command route to the existing coordinator with validated policy/consent/rate-limit/fingerprint inputs and route-level tests. Do not expose raw credentials in operation state/outbox. Do not switch W01 callers until the command path and projection consumer are proven.
+- No production DDL/DML, migration execution, secrets read/change, Cloudflare binding mutation, deployment, DNS/WAF change or traffic cutover was performed.
