@@ -105,7 +105,7 @@ try {
   assert(checkCounts.get('auth_registration_projection_outbox') === 5, 'outbox event/status/attempt/lease/delivery checks missing')
   assert(checkCounts.get('auth_registration_risk_decisions') === 5, 'risk decision outcome/reason/expiry checks missing')
   assert(checkCounts.get('auth_email_verification_send_budgets') === 4, 'email verification budget key/hour/day checks missing')
-  assert(checkCounts.get('auth_registration_global_budgets') === 3, 'global registration budget name/window/counter checks missing')
+  assert(checkCounts.get('auth_registration_global_budgets') === 4, 'global registration budget name/window/counter checks missing')
 
   report = {
     status: 'W02_REGISTRATION_OPERATION_SCHEMA_VERIFY_PASS',
