@@ -16,6 +16,7 @@ import { handleRegistrationOperationRequest } from './auth/registration-operatio
 import { enforceEmailVerificationSendBudget } from './auth/email-verification-send-budget.js'
 import { handleEmailVerificationSendBudgetGate } from './auth/email-verification-send-budget-gate.js'
 import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'
+import { handleResendWebhookRequest } from './auth/resend-webhook.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
 import { handleCurrentUserSessionList } from './auth/session-list.js'
 import { handleCurrentUserSessionRevoke } from './auth/session-revoke.js'
@@ -66,6 +67,13 @@ export default {
       return json({ error: { code: 'SERVICE_UNAVAILABLE', message: 'identity service unavailable' } }, 503)
     }
     const url = new URL(request.url)
+
+    if (url.pathname === '/webhooks/resend') {
+      if (url.hostname !== 'luckread-w02.internal') {
+        return json({ error: { code: 'FORBIDDEN', message: 'authorized W01 ingress required' } }, 403)
+      }
+      return handleResendWebhookRequest(request, env.RESEND_WEBHOOK_SECRET)
+    }
 
     if (url.pathname === '/api/auth' || url.pathname.startsWith('/api/auth/')) {
       const forwardToBetterAuth = async (): Promise<Response> => {
