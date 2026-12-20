@@ -142,7 +142,7 @@ describe('W02 registration operation command route', () => {
     const signUpRequest = f.authHandler.mock.calls[0][0] as Request
     await expect(signUpRequest.json()).resolves.toEqual(expect.objectContaining({
       username: 'person123',
-      name: 'Person123',
+      name: 'person123',
     }))
     expect(f.registrationOperationStore.recordIdentityCreated).toHaveBeenCalledWith(
       expect.objectContaining({
