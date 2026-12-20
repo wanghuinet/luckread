@@ -18,7 +18,7 @@ describe('MiniAppRuntime', () => {
   })
   it('does not invoke a capability without a runtime grant', async () => {
     const { bridge, invoke } = createBridge({ isGranted: (capability: RuntimeCapability) => capability !== 'storage' })
-    await expect(new MiniAppRuntime(bridge).storage.get('private-key')).rejects.toMatchObject({ code: 'CAPABILITY_DENIED' })
+    await expect(new MiniAppRuntime(bridge).filesystem.chooseFile({ multiple: true })).rejects.toMatchObject({ code: 'CAPABILITY_DENIED' })
     expect(invoke).not.toHaveBeenCalled()
   })
   it('routes navigation through the host bridge only', async () => {
