@@ -7,8 +7,10 @@ CREATE TABLE auth_registration_risk_decisions (
   policy_version TEXT NOT NULL CHECK (length(policy_version) BETWEEN 1 AND 128),
   outcome TEXT NOT NULL CHECK (outcome IN ('ALLOW', 'DENY', 'INDETERMINATE')),
   reason_codes JSONB NOT NULL CHECK (
-    jsonb_typeof(reason_codes) = 'array'
-    AND jsonb_array_length(reason_codes) BETWEEN 1 AND 8
+    CASE WHEN jsonb_typeof(reason_codes) = 'array'
+      THEN jsonb_array_length(reason_codes) BETWEEN 1 AND 8
+      ELSE FALSE
+    END
   ),
   decided_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
   expires_at TIMESTAMPTZ NOT NULL,
