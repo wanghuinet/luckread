@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-01-schema-sources.v1.json",
   "title": "LuckRead D1-01 to Neon PostgreSQL Schema Source Inventory Contract",
   "version": "1.0.0",
-  "status": "SOURCE_INVENTORY_INCREMENTAL_CHANGE_PENDING_REVIEW",
+  "status": "SOURCE_INVENTORY_VERIFIED",
   "target": {
     "domainId": "D1-01",
     "databaseName": "luckread",
@@ -192,5 +192,10 @@
   "cutover": {
     "authorized": false,
     "requiresSeparateChangeControl": true
+  },
+  "verification": {
+    "validatedBy": "scripts/neon/verify-d1-01-schema-sources.mjs",
+    "ciRunId": 50641348953,
+    "conclusion": "success"
   }
 }
