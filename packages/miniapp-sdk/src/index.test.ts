@@ -94,6 +94,8 @@ describe('MiniAppRuntime', () => {
     const { bridge, invoke } = createBridge()
     const runtime = new MiniAppRuntime(bridge)
     await expect(runtime.analytics.track('signup_completed', { email: 'private@example.test' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    await expect(runtime.analytics.track('signup_completed', { user_id: 'user-1' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
+    await expect(runtime.analytics.track('signup_completed', { session_id: 'session-1' })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
     await expect(runtime.analytics.track('signup_completed', { profile: { plan: 'free' } as never })).rejects.toMatchObject({ code: 'INVALID_ARGUMENT' })
     expect(invoke).not.toHaveBeenCalled()
   })
