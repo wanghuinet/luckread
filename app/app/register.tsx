@@ -3,6 +3,8 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { useRouter } from 'expo-router';
 
+import RegistrationTurnstile from '../components/auth/RegistrationTurnstile';
+
 import {
   AuthInput,
   AuthMessage,
@@ -35,11 +37,12 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [consent, setConsent] = useState(false);
+  const [challengeToken, setChallengeToken] = useState('');
+  const [challengeResetVersion, setChallengeResetVersion] = useState(0);
   const [registrationState, setRegistrationState] = useState<RegistrationState>('idle');
   const [verificationState, setVerificationState] = useState<VerificationState>('idle');
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-  const [emailConflict, setEmailConflict] = useState(false);
   const [verificationMessage, setVerificationMessage] = useState('');
   const idempotencyKeyRef = useRef<string | null>(null);
 
@@ -76,7 +79,6 @@ export default function RegisterScreen() {
   const submit = async () => {
     if (registrationState === 'submitting') return;
     setErrorMessage('');
-    setEmailConflict(false);
 
     const normalizedEmail = normalizeAuthEmail(email);
     const normalizedUsername = username.trim();
@@ -111,6 +113,12 @@ export default function RegisterScreen() {
       return;
     }
 
+    if (!challengeToken) {
+      setRegistrationState('error');
+      setErrorMessage('当前客户端尚未完成安全验证接入。为保护账号安全，暂不能提交注册。');
+      return;
+    }
+
     setRegistrationState('submitting');
     try {
       idempotencyKeyRef.current ||= createIdempotencyKey();
@@ -118,6 +126,7 @@ export default function RegisterScreen() {
         email: normalizedEmail,
         username: normalizedUsername,
         password,
+        challengeToken,
         idempotencyKey: idempotencyKeyRef.current,
       });
 
@@ -129,20 +138,26 @@ export default function RegisterScreen() {
         if (response.status < 500 && response.status !== 409 && response.status !== 429) {
           idempotencyKeyRef.current = null;
         }
-        if (code === 'EMAIL_ALREADY_REGISTERED' || code === 'EMAIL_TAKEN' || code === 'USER_ALREADY_EXISTS') {
+        if (code === 'CHALLENGE_REQUIRED') {
           idempotencyKeyRef.current = null;
-          setEmailConflict(true);
-          throw new Error('该邮箱可能已注册。请尝试登录，或使用忘记密码找回账号。');
+          throw new Error('安全验证未通过或已过期。请重新完成安全验证后再试。');
+        }
+        if (code === 'RATE_LIMITED' || response.status === 429) {
+          const retryAfter = Number.parseInt(response.headers.get('retry-after') ?? '', 10);
+          const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 3600) : 60;
+          throw new Error('注册请求过于频繁，请在约 ' + wait + ' 秒后重试。');
+        }
+        if (code === 'SERVICE_UNAVAILABLE' || response.status >= 500) {
+          const retryAfter = Number.parseInt(response.headers.get('retry-after') ?? '', 10);
+          const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 3600) : 90;
+          throw new Error('注册安全服务暂时不可用。请等待约 ' + wait + ' 秒后重试；请勿连续重复提交。');
+        }
+        if (code === 'REGISTRATION_IN_PROGRESS') {
+          throw new Error('注册请求仍在处理中。请稍后再确认结果，不要连续重复提交。');
         }
         if (code === 'USERNAME_TAKEN' || code === 'USERNAME_ALREADY_EXISTS') {
           idempotencyKeyRef.current = null;
           throw new Error('该用户名已被使用，请换一个用户名。');
-        }
-        if (response.status === 429) {
-          throw new Error('注册请求过于频繁，请稍等片刻后重试。');
-        }
-        if (response.status >= 500) {
-          throw new Error('注册服务暂时不可用。为避免重复创建账号，请稍后使用相同信息重试。');
         }
         throw new Error(getApiErrorMessage(data, '注册信息未通过校验，请检查后重试。', response.status));
       }
@@ -169,6 +184,9 @@ export default function RegisterScreen() {
     } catch (cause) {
       setRegistrationState('error');
       setErrorMessage(cause instanceof Error ? cause.message : '注册暂时无法完成，请稍后重试。');
+    } finally {
+      setChallengeToken('');
+      setChallengeResetVersion((version) => version + 1);
     }
   };
 
@@ -271,6 +289,8 @@ export default function RegisterScreen() {
         editable={registrationState !== 'submitting'}
       />
 
+      <RegistrationTurnstile onTokenChange={setChallengeToken} resetVersion={challengeResetVersion} />
+
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: consent, disabled: registrationState === 'submitting' }}
@@ -301,15 +321,10 @@ export default function RegisterScreen() {
       </View>
 
       <AuthMessage message={errorMessage} />
-      {emailConflict ? (
-        <View style={{ marginBottom: 8 }}>
-          <AuthSecondaryButton label="前往登录" onPress={() => router.push('/login' as never)} />
-          <AuthTextLink label="忘记密码？" onPress={() => router.push('/forgot-password' as never)} />
-        </View>
-      ) : null}
       <AuthPrimaryButton
         label="创建账号"
         busy={registrationState === 'submitting'}
+        disabled={!challengeToken}
         onPress={() => void submit()}
       />
 

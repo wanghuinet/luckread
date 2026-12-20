@@ -20,6 +20,7 @@ export type RegistrationInput = {
   email: string;
   username: string;
   password: string;
+  challengeToken: string;
   idempotencyKey?: string;
 };
 
@@ -52,6 +53,7 @@ export function registerWithEmail(input: RegistrationInput) {
     method: 'POST',
     auth: false,
     idempotencyKey,
+    headers: { 'x-captcha-response': input.challengeToken },
     body: JSON.stringify({
       identityType: 'email',
       identity: normalizeAuthEmail(input.email),

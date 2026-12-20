@@ -251,3 +251,65 @@ continuation_2026_12_20_safe_recovery_ux:
     - "Approved public Turnstile site key and W02 production secret remain unprovisioned."
     - "Approved production global registration budget values remain unprovisioned."
     - "Operational false-positive recovery ownership, escalation and incident runbook evidence remain outstanding."
+
+continuation_2026_12_20_native_client_safety:
+  pr: "https://github.com/wanghuinet/luckread/pull/2656"
+  status: IN_PROGRESS
+  changes:
+    - path: "app/lib/auth-flow-api.ts"
+      purpose: "Require a challenge token for native registration and forward it only as x-captcha-response through the existing W01 API boundary."
+    - path: "app/app/register.tsx"
+      purpose: "Remove distinct email-existence messaging; add safe challenge/rate-limit/unavailable/in-progress recovery copy; fail closed and disable native signup until a challenge token can be obtained."
+    - path: "app/tests/auth-flow-api.test.mjs"
+      purpose: "Verify challenge header forwarding and native fail-closed/non-enumerating behavior."
+  acceptance:
+    - requirement: "Native registration cannot submit without a W02-verifiable challenge token."
+      result: FIXED
+      evidence: "Native screen currently has no admitted Turnstile token provider; UI and API boundary require a token and keep signup disabled until native challenge integration is approved."
+    - requirement: "Native email registration conflicts do not disclose account existence through a distinct message."
+      result: NOT_VERIFIED
+      evidence: "Native special-case branch and conflict-specific login/forgot-password panel removed; exact-head CI pending."
+    - requirement: "Native challenge, rate-limit, unavailable and in-progress errors provide safe recovery guidance."
+      result: NOT_VERIFIED
+      evidence: "Recovery mappings added; exact-head CI pending."
+  blockers:
+    - "Historical blocker from the initial native-client implementation; superseded by the additional_changes WebView implementation below. Runtime E2E remains unverified because no approved public site key is provisioned."
+    - "The native registration UI intentionally remains disabled until a supported challenge component supplies a fresh token."
+
+  additional_changes:
+    - path: "app/components/auth/RegistrationTurnstile.native.tsx"
+      purpose: "Render the Cloudflare Turnstile auth_register challenge in the existing React Native WebView dependency; restrict navigation to LuckRead and Cloudflare challenge origins; validate bridge messages and token length; clear token on error/expiry."
+    - path: "app/components/auth/RegistrationTurnstile.web.tsx"
+      purpose: "Fail closed on Expo web where the native WebView challenge is unavailable; direct users to the supported LuckRead registration website."
+  acceptance_runtime:
+    - requirement: "Native iOS/Android registration collects a fresh Turnstile token and sends it through x-captcha-response."
+      result: NOT_VERIFIED
+      evidence: "Native WebView integration and source-boundary tests added; no approved EXPO_PUBLIC_TURNSTILE_SITE_KEY is configured and runtime widget completion remains unverified."
+    - requirement: "Native Web registration does not bypass the W02 challenge requirement."
+      result: FIXED
+      evidence: "Platform web fallback explicitly fails closed; native registration button requires a non-empty token."
+  blockers_runtime:
+    - "No approved EXPO_PUBLIC_TURNSTILE_SITE_KEY is available for staging/production runtime verification."
+    - "The native WebView Turnstile integration requires platform E2E on iOS and Android with an approved site key before acceptance can be VERIFIED."
+
+continuation_2026_12_20_native_message_boundary:
+  pr: "https://github.com/wanghuinet/luckread/pull/2656"
+  implementation_head_sha: "b949fa86255b982b1101aa503f921a59d90b2c02"
+  status: IN_PROGRESS
+  changes:
+    - path: "app/components/auth/RegistrationTurnstile.native.tsx"
+      purpose: "Validate the WebView message source origin against the explicit trusted-origin allowlist; parse bridge payloads as unknown and reject malformed, null, array, or unsupported message shapes before accepting a token."
+    - path: "app/tests/auth-flow-api.test.mjs"
+      purpose: "Assert source-origin validation and malformed-message rejection are present in the native challenge boundary."
+  acceptance:
+    - requirement: "A native challenge token is accepted only from an explicitly trusted WebView origin and a valid token message shape."
+      result: NOT_VERIFIED
+      evidence: "Source changes and source-boundary assertions committed; exact-head CI pending."
+    - requirement: "Malformed bridge messages fail closed without crashing the registration screen."
+      result: NOT_VERIFIED
+      evidence: "Unknown/null/array payload guard added; exact-head CI pending."
+  blockers:
+    - "Expo SDK dependency compatibility gate currently fails on 14 package versions already present in main; the lockfile must be updated with the repository's Bun toolchain rather than bypassing the gate or hand-editing the binary lockfile."
+    - "No approved public Turnstile site key is provisioned for native iOS/Android runtime E2E."
+    - "W02 production Turnstile secret and approved global budget values remain unprovisioned."
+  next_stage: "REG-S3-ANTI-ABUSE"
