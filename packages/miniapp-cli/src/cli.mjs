@@ -82,6 +82,7 @@ export async function buildProject(projectDir) {
   const errors = validateMiniAppManifest(manifest)
   if (errors.length) throw new Error('Manifest validation failed:\n' + errors.map(e => '- ' + e).join('\n'))
   const files = await collectFiles(root)
+  if (!files.some(file => file.relative === manifest.entrypoints.main)) throw new Error('Manifest entrypoints.main does not identify a packaged file')
   const totalBytes = files.reduce((sum, file) => sum + file.size, 0)
   if (totalBytes > manifest.resourceBudgets.maxPackageBytes) throw new Error('Package source bytes exceed manifest.resourceBudgets.maxPackageBytes')
   const chunks = []
