@@ -62,13 +62,15 @@ try {
   for (const name of expectedIndexes) assert(actualIndexes.has(name), 'required index missing: ' + name)
 
   const foreignKeys = await pool.query(
-    "SELECT conrelid::regclass::text AS table_name, confrelid::regclass::text AS target_table FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass)",
+    "SELECT conrelid = 'public.auth_registration_operations'::regclass AS on_operations, confrelid = 'public."user"'::regclass AS targets_user, confrelid = 'public.auth_registration_operations'::regclass AS targets_operation FROM pg_constraint WHERE contype = 'f' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass)",
   )
   assert(foreignKeys.rows.length === 3, 'registration foreign-key count mismatch')
-  assert(foreignKeys.rows.filter((row) => row.target_table === 'user').length === 2,
+  assert(foreignKeys.rows.filter((row) => row.targets_user).length === 2,
     'both identity references must target Better Auth user')
-  assert(foreignKeys.rows.filter((row) => row.target_table === 'auth_registration_operations').length === 1,
+  assert(foreignKeys.rows.filter((row) => row.targets_operation).length === 1,
     'outbox must reference its owning registration operation')
+  assert(foreignKeys.rows.filter((row) => row.on_operations && row.targets_user).length === 1,
+    'operation identity must reference Better Auth user')
 
   const checks = await pool.query(
     "SELECT conrelid::regclass::text AS table_name, count(*)::int AS count FROM pg_constraint WHERE contype = 'c' AND conrelid IN ('public.auth_registration_operations'::regclass, 'public.auth_registration_projection_outbox'::regclass) GROUP BY conrelid",
