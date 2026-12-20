@@ -47,7 +47,8 @@ const ANALYTICS_EVENT_NAME_PATTERN = /^[a-z][a-z0-9_]{0,63}$/
 const ANALYTICS_PROPERTY_KEY_PATTERN = /^[a-z][a-z0-9_]{0,39}$/
 const ANALYTICS_FORBIDDEN_PROPERTY_KEYS = new Set([
   'address', 'email', 'ip', 'location', 'name', 'phone', 'token', 'password',
-  'userid', 'visitorid', 'deviceid', 'sessionid', 'cookie', 'authorization',
+  'userid', 'visitorid', 'deviceid', 'sessionid', 'accountid', 'cookie', 'authorization',
+  'birthdate', 'latitude', 'longitude',
 ])
 const ANALYTICS_MAX_PROPERTIES = 24
 const ANALYTICS_MAX_PROPERTY_BYTES = 4096
@@ -67,7 +68,8 @@ function validateAnalyticsPayload(
     throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics events may contain at most 24 properties')
   }
   for (const [key, value] of entries) {
-    if (!ANALYTICS_PROPERTY_KEY_PATTERN.test(key) || ANALYTICS_FORBIDDEN_PROPERTY_KEYS.has(key.toLowerCase())) {
+    const normalizedKey = key.toLowerCase().replace(/[_-]/g, '')
+    if (!ANALYTICS_PROPERTY_KEY_PATTERN.test(key) || ANALYTICS_FORBIDDEN_PROPERTY_KEYS.has(normalizedKey)) {
       throw new MiniAppRuntimeError('INVALID_ARGUMENT', 'Analytics property key is invalid or contains a prohibited personal-data field')
     }
     if (typeof value === 'string') {
