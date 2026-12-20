@@ -1414,6 +1414,78 @@
       "action": "read",
       "minLayer": "L2",
       "scope": "own"
+    },
+    {
+      "name": "developer_app.read",
+      "resource": "developer_app",
+      "action": "read",
+      "minLayer": "L4",
+      "scope": "organization",
+      "grantSources": [
+        {
+          "source": "W02_ROLE_ASSIGNMENT",
+          "enforceMinLayer": true
+        },
+        {
+          "source": "W08_ORG_MEMBERSHIP",
+          "organizationType": "GROUP_WORKSPACE",
+          "roles": [
+            "owner",
+            "admin",
+            "member"
+          ],
+          "membershipStatus": "ACTIVE",
+          "scopeBinding": "EXACT_RESOURCE_ORGANIZATION_ID"
+        }
+      ]
+    },
+    {
+      "name": "developer_app.create",
+      "resource": "developer_app",
+      "action": "create",
+      "minLayer": "L4",
+      "scope": "organization",
+      "auditRequired": true,
+      "grantSources": [
+        {
+          "source": "W02_ROLE_ASSIGNMENT",
+          "enforceMinLayer": true
+        },
+        {
+          "source": "W08_ORG_MEMBERSHIP",
+          "organizationType": "GROUP_WORKSPACE",
+          "roles": [
+            "owner",
+            "admin"
+          ],
+          "membershipStatus": "ACTIVE",
+          "scopeBinding": "EXACT_RESOURCE_ORGANIZATION_ID"
+        }
+      ]
+    },
+    {
+      "name": "developer_app.update",
+      "resource": "developer_app",
+      "action": "update",
+      "minLayer": "L4",
+      "scope": "organization",
+      "auditRequired": true,
+      "grantSources": [
+        {
+          "source": "W02_ROLE_ASSIGNMENT",
+          "enforceMinLayer": true
+        },
+        {
+          "source": "W08_ORG_MEMBERSHIP",
+          "organizationType": "GROUP_WORKSPACE",
+          "roles": [
+            "owner",
+            "admin"
+          ],
+          "membershipStatus": "ACTIVE",
+          "scopeBinding": "EXACT_RESOURCE_ORGANIZATION_ID"
+        }
+      ]
     }
   ],
   "x-forbidden-patterns": [
