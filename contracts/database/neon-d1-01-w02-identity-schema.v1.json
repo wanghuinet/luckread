@@ -3,7 +3,7 @@
   "$id": "https://luckread.com/contracts/database/neon-d1-01-w02-identity-schema.v1.json",
   "title": "LuckRead D1-01 W02 Better Auth Identity PostgreSQL Schema Slice",
   "version": "1.0.0",
-  "status": "W02_USERNAME_REDIRECT_SCHEMA_ADDED_LOCAL_REHEARSAL_PENDING",
+  "status": "W02_DEVELOPER_APP_SCHEMA_ADDED_LOCAL_REHEARSAL_PENDING",
   "target": {
     "domainId": "D1-01",
     "databaseName": "luckread",
@@ -41,9 +41,10 @@
       "auth_010_session_revocation_journal",
       "auth_username_change_state",
       "auth_007_mfa_publication_journal",
-      "auth_007_mfa_operation_receipts"
+      "auth_007_mfa_operation_receipts",
+      "developer_apps"
     ],
-    "expectedPhysicalTableCount": 14,
+    "expectedPhysicalTableCount": 15,
     "generatedCustomMigrations": [
       "0001_role_assignments.sql",
       "0002_role_authorization_versions.sql",
@@ -55,7 +56,8 @@
       "0008_auth_username_change_state.sql",
       "0009_auth_007_mfa_publication_journal.sql",
       "0010_auth_007_mfa_operation_receipts.sql",
-      "0011_auth_username_redirect_eligibility.sql"
+      "0011_auth_username_redirect_eligibility.sql",
+      "0016_developer_app_registry.sql"
     ],
     "generatedByExistingPackageScripts": [
       "neon:schema:generate",
@@ -92,7 +94,8 @@
         "auth_credentials",
         "identity publication and lifecycle journals",
         "username change state",
-        "username redirect eligibility and Better Auth-owned redirect resolution"
+        "username redirect eligibility and Better Auth-owned redirect resolution",
+        "DeveloperApp master metadata and app identity registry"
       ],
       "writes": "D1-01 / Neon luckread staged schema only"
     },
@@ -135,7 +138,8 @@
       "No Payload users table is created by W02.",
       "No unapproved l8_genesis_bootstrap_audit table is created.",
       "All synthetic verifier rows are cleaned and all fourteen W02 schema tables are empty at the end.",
-      "auth_username_change_state.redirect_eligible is BOOLEAN NOT NULL DEFAULT FALSE; legacy rows are not implicitly granted redirects."
+      "auth_username_change_state.redirect_eligible is BOOLEAN NOT NULL DEFAULT FALSE; legacy rows are not implicitly granted redirects.",
+      "developer_apps is present in the staged schema and contains no production data during local rehearsal."
     ],
     "localRehearsalEvidence": {
       "workflowRunId": 42485297923,
