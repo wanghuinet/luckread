@@ -30,6 +30,15 @@ describe('W01 Resend webhook ingress proxy', () => {
     expect(service.fetch).toHaveBeenCalledOnce()
   })
 
+  it('rejects oversized bodies before forwarding to W02', async () => {
+    const service = { fetch: vi.fn() }
+    const response = await proxyResendWebhook(new Request('https://api.luckread.com/webhooks/resend', {
+      method: 'POST', body: 'x'.repeat(32 * 1024 + 1),
+    }), service)
+    expect(response.status).toBe(413)
+    expect(service.fetch).not.toHaveBeenCalled()
+  })
+
   it('does not invoke W02 for non-POST requests', async () => {
     const service = { fetch: vi.fn() }
     const response = await proxyResendWebhook(new Request('https://api.luckread.com/webhooks/resend'), service)
