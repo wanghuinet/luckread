@@ -1,0 +1,437 @@
+{
+  "version": "1.0.0",
+  "status": "CROSSWALK_DEFINED_NOT_IMPLEMENTED",
+  "sourceOfTruth": "docs/00-LUCKREAD-BLUEPRINT-ENHANCEMENT-BATCH-09-DEVELOPER-MINIAPP-OPENPLATFORM-GAME-v1.0.md",
+  "canonicalInventory": "contracts/alignment/feature-inventory.v1.json",
+  "notes": [
+    "Batch-local DEV/MINIAPP/GAME/MARKETPLACE identifiers remain source aliases and are not silently inserted into the global Feature Inventory.",
+    "Only an exact same-ID, same-name semantic match reuses an existing global canonical ID.",
+    "All conflicting or Batch-09-only identifiers receive the B09- namespace. Existing global IDs and records are not renamed or overwritten.",
+    "This crosswalk resolves identifier collisions only; it does not claim API, persistence, runtime, security, test, or implementation evidence."
+  ],
+  "records": [
+    {
+      "sourceFeatureId": "DEV-001",
+      "name": "Developer account",
+      "canonicalFeatureId": "DEV-001",
+      "legacyAliases": [
+        "DEV-001"
+      ],
+      "resolution": "REUSE_EXISTING_CANONICAL"
+    },
+    {
+      "sourceFeatureId": "DEV-002",
+      "name": "Developer organization",
+      "canonicalFeatureId": "B09-DEV-002",
+      "legacyAliases": [
+        "DEV-002"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-003",
+      "name": "Developer verification",
+      "canonicalFeatureId": "B09-DEV-003",
+      "legacyAliases": [
+        "DEV-003"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-004",
+      "name": "App registration",
+      "canonicalFeatureId": "B09-DEV-004",
+      "legacyAliases": [
+        "DEV-004"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-005",
+      "name": "App version",
+      "canonicalFeatureId": "B09-DEV-005",
+      "legacyAliases": [
+        "DEV-005"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-006",
+      "name": "OAuth / OIDC authorization",
+      "canonicalFeatureId": "B09-DEV-006",
+      "legacyAliases": [
+        "DEV-006"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-007",
+      "name": "API credentials / keys",
+      "canonicalFeatureId": "B09-DEV-007",
+      "legacyAliases": [
+        "DEV-007"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-008",
+      "name": "Scope and consent",
+      "canonicalFeatureId": "B09-DEV-008",
+      "legacyAliases": [
+        "DEV-008"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-009",
+      "name": "Token lifecycle / revocation",
+      "canonicalFeatureId": "B09-DEV-009",
+      "legacyAliases": [
+        "DEV-009"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-010",
+      "name": "Public API catalog",
+      "canonicalFeatureId": "B09-DEV-010",
+      "legacyAliases": [
+        "DEV-010"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-011",
+      "name": "API versioning / compatibility",
+      "canonicalFeatureId": "B09-DEV-011",
+      "legacyAliases": [
+        "DEV-011"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-012",
+      "name": "DTO / error / pagination contract",
+      "canonicalFeatureId": "B09-DEV-012",
+      "legacyAliases": [
+        "DEV-012"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-013",
+      "name": "Idempotency",
+      "canonicalFeatureId": "B09-DEV-013",
+      "legacyAliases": [
+        "DEV-013"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-014",
+      "name": "Rate limits / quota",
+      "canonicalFeatureId": "B09-DEV-014",
+      "legacyAliases": [
+        "DEV-014"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-015",
+      "name": "Webhook subscription",
+      "canonicalFeatureId": "B09-DEV-015",
+      "legacyAliases": [
+        "DEV-015"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-016",
+      "name": "Webhook delivery / retry",
+      "canonicalFeatureId": "B09-DEV-016",
+      "legacyAliases": [
+        "DEV-016"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-017",
+      "name": "Webhook signing / verification",
+      "canonicalFeatureId": "B09-DEV-017",
+      "legacyAliases": [
+        "DEV-017"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-018",
+      "name": "SDK / developer tooling",
+      "canonicalFeatureId": "B09-DEV-018",
+      "legacyAliases": [
+        "DEV-018"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-019",
+      "name": "Developer documentation",
+      "canonicalFeatureId": "B09-DEV-019",
+      "legacyAliases": [
+        "DEV-019"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-020",
+      "name": "Developer analytics",
+      "canonicalFeatureId": "B09-DEV-020",
+      "legacyAliases": [
+        "DEV-020"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "DEV-021",
+      "name": "App monetization / settlement",
+      "canonicalFeatureId": "B09-DEV-021",
+      "legacyAliases": [
+        "DEV-021"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-001",
+      "name": "Mini App manifest",
+      "canonicalFeatureId": "B09-MINIAPP-001",
+      "legacyAliases": [
+        "MINIAPP-001"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-002",
+      "name": "Mini App identity",
+      "canonicalFeatureId": "B09-MINIAPP-002",
+      "legacyAliases": [
+        "MINIAPP-002"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-003",
+      "name": "Mini App permissions",
+      "canonicalFeatureId": "B09-MINIAPP-003",
+      "legacyAliases": [
+        "MINIAPP-003"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-004",
+      "name": "Mini App lifecycle",
+      "canonicalFeatureId": "B09-MINIAPP-004",
+      "legacyAliases": [
+        "MINIAPP-004"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-005",
+      "name": "Mini App review",
+      "canonicalFeatureId": "B09-MINIAPP-005",
+      "legacyAliases": [
+        "MINIAPP-005"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-006",
+      "name": "Mini App publication",
+      "canonicalFeatureId": "B09-MINIAPP-006",
+      "legacyAliases": [
+        "MINIAPP-006"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-007",
+      "name": "Mini App version / rollback",
+      "canonicalFeatureId": "B09-MINIAPP-007",
+      "legacyAliases": [
+        "MINIAPP-007"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-008",
+      "name": "Mini App runtime capability declaration",
+      "canonicalFeatureId": "B09-MINIAPP-008",
+      "legacyAliases": [
+        "MINIAPP-008"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-009",
+      "name": "Mini App deep links",
+      "canonicalFeatureId": "B09-MINIAPP-009",
+      "legacyAliases": [
+        "MINIAPP-009"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-010",
+      "name": "Mini App analytics",
+      "canonicalFeatureId": "B09-MINIAPP-010",
+      "legacyAliases": [
+        "MINIAPP-010"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-011",
+      "name": "Mini App payment / entitlement integration",
+      "canonicalFeatureId": "B09-MINIAPP-011",
+      "legacyAliases": [
+        "MINIAPP-011"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MINIAPP-012",
+      "name": "Mini App suspension / removal",
+      "canonicalFeatureId": "B09-MINIAPP-012",
+      "legacyAliases": [
+        "MINIAPP-012"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "GAME-001",
+      "name": "Game registration",
+      "canonicalFeatureId": "B09-GAME-001",
+      "legacyAliases": [
+        "GAME-001"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "GAME-002",
+      "name": "Game account / identity integration",
+      "canonicalFeatureId": "B09-GAME-002",
+      "legacyAliases": [
+        "GAME-002"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "GAME-003",
+      "name": "Game launch / distribution",
+      "canonicalFeatureId": "B09-GAME-003",
+      "legacyAliases": [
+        "GAME-003"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "GAME-004",
+      "name": "Game version / release",
+      "canonicalFeatureId": "B09-GAME-004",
+      "legacyAliases": [
+        "GAME-004"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "GAME-005",
+      "name": "Game review / compliance",
+      "canonicalFeatureId": "B09-GAME-005",
+      "legacyAliases": [
+        "GAME-005"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "GAME-006",
+      "name": "Game analytics",
+      "canonicalFeatureId": "B09-GAME-006",
+      "legacyAliases": [
+        "GAME-006"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "GAME-007",
+      "name": "Game event integration",
+      "canonicalFeatureId": "B09-GAME-007",
+      "legacyAliases": [
+        "GAME-007"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "GAME-008",
+      "name": "Game monetization integration",
+      "canonicalFeatureId": "B09-GAME-008",
+      "legacyAliases": [
+        "GAME-008"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-008",
+      "name": "App marketplace catalog",
+      "canonicalFeatureId": "B09-MARKETPLACE-008",
+      "legacyAliases": [
+        "MARKETPLACE-008"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-009",
+      "name": "App eligibility / review",
+      "canonicalFeatureId": "B09-MARKETPLACE-009",
+      "legacyAliases": [
+        "MARKETPLACE-009"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-010",
+      "name": "App publication / distribution",
+      "canonicalFeatureId": "B09-MARKETPLACE-010",
+      "legacyAliases": [
+        "MARKETPLACE-010"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-011",
+      "name": "App suspension / removal",
+      "canonicalFeatureId": "B09-MARKETPLACE-011",
+      "legacyAliases": [
+        "MARKETPLACE-011"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-012",
+      "name": "App discovery / search",
+      "canonicalFeatureId": "B09-MARKETPLACE-012",
+      "legacyAliases": [
+        "MARKETPLACE-012"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    },
+    {
+      "sourceFeatureId": "MARKETPLACE-013",
+      "name": "App ratings / reviews",
+      "canonicalFeatureId": "B09-MARKETPLACE-013",
+      "legacyAliases": [
+        "MARKETPLACE-013"
+      ],
+      "resolution": "NAMESPACE_BATCH09"
+    }
+  ]
+}
