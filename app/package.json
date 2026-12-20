@@ -1,6 +1,6 @@
 {
   "name": "luckread-native",
-  "description": "LuckRead native mobile application",
+  "description": "LuckRead native application",
   "version": "0.1.0",
   "main": "expo-router/entry",
   "scripts": {
