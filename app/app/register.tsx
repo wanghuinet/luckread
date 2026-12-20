@@ -3,6 +3,8 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { useColorScheme } from 'nativewind';
 import { useRouter } from 'expo-router';
 
+import RegistrationTurnstile from '../components/auth/RegistrationTurnstile';
+
 import {
   AuthInput,
   AuthMessage,
@@ -35,8 +37,8 @@ export default function RegisterScreen() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [consent, setConsent] = useState(false);
-  // Fail closed until the native Turnstile challenge component is admitted.
-  const challengeToken = '';
+  const [challengeToken, setChallengeToken] = useState('');
+  const [challengeResetVersion, setChallengeResetVersion] = useState(0);
   const [registrationState, setRegistrationState] = useState<RegistrationState>('idle');
   const [verificationState, setVerificationState] = useState<VerificationState>('idle');
   const [registeredEmail, setRegisteredEmail] = useState('');
@@ -182,6 +184,9 @@ export default function RegisterScreen() {
     } catch (cause) {
       setRegistrationState('error');
       setErrorMessage(cause instanceof Error ? cause.message : '注册暂时无法完成，请稍后重试。');
+    } finally {
+      setChallengeToken('');
+      setChallengeResetVersion((version) => version + 1);
     }
   };
 
@@ -284,6 +289,8 @@ export default function RegisterScreen() {
         editable={registrationState !== 'submitting'}
       />
 
+      <RegistrationTurnstile onTokenChange={setChallengeToken} resetVersion={challengeResetVersion} />
+
       <Pressable
         accessibilityRole="checkbox"
         accessibilityState={{ checked: consent, disabled: registrationState === 'submitting' }}
@@ -314,10 +321,6 @@ export default function RegisterScreen() {
       </View>
 
       <AuthMessage message={errorMessage} />
-      <AuthMessage
-        message="当前客户端尚未完成安全验证接入。为保护账号安全，暂不能提交注册。"
-        variant="info"
-      />
       <AuthPrimaryButton
         label="创建账号"
         busy={registrationState === 'submitting'}
