@@ -572,3 +572,63 @@ continuation_2026_12_20_better_auth_username_plugin:
   stage_disposition: "REG-S3 remains BLOCKED pending approved environment-specific global registration budget caps, real staging/native/web Turnstile completion-expiry-replay E2E, configured Resend webhook and RESEND_WEBHOOK_SECRET, assigned false-positive support/escalation and exercised recovery runbook, and independent operational/security review."
   next_stage: "REG-S3-ANTI-ABUSE"
 
+continuation_2026_12_20_better_auth_trusted_ip_and_rate_limits:
+  pr: "https://github.com/wanghuinet/luckread/pull/2675"
+  status: FIXED
+  tested_head_sha: "2174dcf4be92846482c50b4a31b6e0ade7fa1774"
+  merge_commit_sha: "6cd088da6a4a6cd90bc30b30e6c528aeea7ea491"
+  ci:
+    result: PASS
+    evidence: "Exact tested head 2174dcf4be92846482c50b4a31b6e0ade7fa1774: 30 check runs; 26 success, 3 skipped non-required/manual gates, 1 cancelled superseded package-validation run, zero failures and zero pending. All required checks passed and GitHub reported mergeable_state=clean. W02 package-validation passed the new rate-limit storage/policy suites, Better Auth version/import contract, registration/persistence tests, PostgreSQL 18 resend-budget rehearsal, Worker bundle and native API compatibility. W02 principal/account-state boundary tests, W01/W02/W08 type checks, Better Auth PostgreSQL schema generation, ordered W01/W02/W07/W08 PostgreSQL 18 rehearsal, D1-01 inventory/ledger/source-review checks, and full contract admission passed. Remote D1-01 schema apply remained skipped."
+  changes:
+    - path: "workers/W02-identity/src/auth/better-auth-rate-limit-storage.ts"
+      purpose: "Compose existing Cloudflare read/write rate-limit bindings with a bounded in-isolate rolling-window store implementing Better Auth's custom rate-limit storage interface."
+    - path: "workers/W02-identity/src/auth/better-auth-rate-limit-storage.test.ts"
+      purpose: "Test read/write binding selection, namespaced IP/path keys, local maxima, retry timing, endpoint isolation and fail-closed behavior for missing, denied or failing bindings."
+    - path: "workers/W02-identity/src/auth/better-auth-security-policy.ts"
+      purpose: "Pin trusted Cloudflare IP header and explicit Better Auth route-specific rate-limit rules."
+    - path: "workers/W02-identity/src/auth/better-auth-security-policy.test.ts"
+      purpose: "Test that only cf-connecting-ip is trusted and sensitive auth endpoints have explicit rate windows."
+    - path: "workers/W02-identity/src/auth/better-auth.ts"
+      purpose: "Configure Better Auth to use cf-connecting-ip, route-specific custom rules and the existing Cloudflare custom storage."
+    - path: ".github/workflows/w02-better-auth-validation.yml"
+      purpose: "Run the new Better Auth rate-limit storage and policy tests in W02 package validation."
+    - path: "contracts/database/neon-d1-01-remote-runner-review.v1.json"
+      purpose: "Refresh the exact W02 validation workflow source pin; no D1-01 runner, manifest, migration or schema artifact was changed."
+  reuse:
+    - project: "Better Auth v1.7.30 built-in rate limiter and customStorage interface"
+      version_or_commit: "v1.7.30"
+      license: "MIT"
+      disposition: "ADOPT"
+      rationale: "Retain Better Auth route matching and per-route rolling-window semantics; replace only its default per-isolate storage with a LuckRead adapter."
+    - project: "Existing Cloudflare AUTH_SESSION_READ_LIMITER"
+      version_or_commit: "W02 wrangler.jsonc current main"
+      license: "First-party Cloudflare binding"
+      disposition: "ADOPT"
+      rationale: "Read endpoints use the existing 300 requests/60 seconds per-key binding."
+    - project: "Existing Cloudflare AUTH_SESSION_WRITE_LIMITER"
+      version_or_commit: "W02 wrangler.jsonc current main"
+      license: "First-party Cloudflare binding"
+      disposition: "ADOPT"
+      rationale: "Write endpoints use the existing 60 requests/60 seconds per-key binding; namespaced keys avoid collision with email resend budgets."
+  acceptance:
+    - requirement: "Better Auth derives client IP only from the trusted Cloudflare header."
+      result: PASS
+      evidence: "advanced.ipAddress.ipAddressHeaders is pinned to cf-connecting-ip; the existing W02 registration internal auth request forwards that header; exact-head W02 policy and package tests passed."
+    - requirement: "Sensitive auth endpoints have explicit route-specific limits."
+      result: PASS
+      evidence: "Custom rules pin 3/10s for email sign-in/sign-up, password/email change and two-factor; 3/60s for password reset, verification sends and OTP recovery; 5/60s for email verification."
+    - requirement: "Better Auth rate limiting uses existing edge bindings and retains strict local route windows."
+      result: PASS
+      evidence: "Custom storage selects AUTH_SESSION_READ_LIMITER for known read paths and AUTH_SESSION_WRITE_LIMITER for writes, namespaces IP/path keys, applies a bounded local rolling window and fails closed when the binding is missing, denies or errors."
+    - requirement: "No new database, migration, binding or global-counter claim is introduced."
+      result: PASS
+      evidence: "No Neon schema or migration changes; the existing read/write Cloudflare bindings are reused. Documentation explicitly treats Cloudflare rate-limit counters as complementary per-key edge limits, not globally consistent counters."
+  limitations:
+    - "This is per-IP/path rate limiting. A durable multi-dimensional per-account login password-spraying budget is still not implemented and remains a V1 release blocker."
+    - "The local rolling-window map is per Worker isolate; Cloudflare RateLimit bindings provide a complementary edge layer but are not a globally consistent counter."
+    - "Staging/production E2E evidence is still required to prove cf-connecting-ip forwarding and both rate-limit bindings in the deployed W01-to-W02 path."
+    - "The fail-closed behavior requires operational monitoring and a recovery runbook for missing/unavailable rate-limit bindings."
+  stage_disposition: "REG-S3 remains BLOCKED pending approved environment-specific global registration budget caps, real staging/native/web Turnstile completion-expiry-replay E2E, configured Resend webhook and RESEND_WEBHOOK_SECRET, assigned false-positive support/escalation and exercised recovery runbook, independent operational/security review, and durable per-account login abuse budget."
+  next_stage: "REG-S3-ANTI-ABUSE"
+
