@@ -24,7 +24,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('W02 registration abuse guard', () => {
   it('consumes independent opaque IP, network and email budgets before Siteverify', async () => {
     const env = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) } }
-    const fetcher = vi.fn(async () => validResponse())
+    const fetcher = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => validResponse())
     await expect(enforceRegistrationAbuseGuard(makeRequest(), env as never, 'person@example.test', { fetcher, now: () => now })).resolves.toBeUndefined()
     expect(env.AUTH_SESSION_WRITE_LIMITER.limit).toHaveBeenCalledTimes(3)
     const keys = env.AUTH_SESSION_WRITE_LIMITER.limit.mock.calls.map(([input]) => input.key)
