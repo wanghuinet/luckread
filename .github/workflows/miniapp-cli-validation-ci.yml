@@ -1,0 +1,43 @@
+name: MiniApp CLI Validation CI
+
+on:
+  pull_request:
+    paths:
+      - 'packages/miniapp-cli/**'
+      - 'scripts/miniapp-manifest-validation.mjs'
+      - 'package.json'
+      - '.github/workflows/miniapp-cli-validation-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'packages/miniapp-cli/**'
+      - 'scripts/miniapp-manifest-validation.mjs'
+      - 'package.json'
+      - '.github/workflows/miniapp-cli-validation-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miniapp-cli-validation-\${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cli-validation:
+    name: MiniApp CLI tests and syntax validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install pinned root toolchain
+        run: npm ci
+      - name: Run CLI tests
+        run: npm run miniapp:cli:test
+      - name: Validate CLI syntax
+        run: node --check packages/miniapp-cli/src/cli.mjs
+      - name: Validate manifest CLI regression suite
+        run: npm run miniapp:manifest:test
