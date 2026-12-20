@@ -6,7 +6,7 @@ const baseEnv = {
   CLOUDFLARE_ENV: 'production',
   REGISTRATION_FINGERPRINT_KEY_K1: 'f'.repeat(32),
   TURNSTILE_SECRET_KEY: 't'.repeat(32),
-  AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: true })) },
+  AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
 }
 const makeRequest = (headers: Record<string, string> = {}) => new Request(
   'https://luckread-w02.internal/internal/auth/registration/execute',
@@ -31,7 +31,7 @@ describe('W02 registration abuse guard', () => {
     expect(new Set(keys).size).toBe(3)
     expect(keys.every((key) => key.startsWith('auth-register:v1:'))).toBe(true)
     expect(keys.some((key) => key.includes('person@example.test') || key.includes('203.0.113.42'))).toBe(false)
-    expect(fetcher).toHaveBeenCalledOnce()
+    expect(fetcher).toHaveBeenCalledOnce()\n    const siteverifyBody = JSON.parse(String(fetcher.mock.calls[0][1]?.body)) as Record<string, unknown>\n    expect(siteverifyBody.idempotency_key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 
   it('rejects a missing challenge before consuming rate budgets', async () => {
@@ -63,10 +63,10 @@ describe('W02 registration abuse guard', () => {
   })
 
   it('fails closed when a rate budget is exhausted or unavailable', async () => {
-    const limited = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => ({ success: false })) } }
+    const limited = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: false })) } }
     await expect(enforceRegistrationAbuseGuard(makeRequest(), limited as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
       .rejects.toMatchObject({ reason: 'limited' })
-    const unavailable = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async () => { throw new Error('offline') }) } }
+    const unavailable = { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => { throw new Error('offline') }) } }
     await expect(enforceRegistrationAbuseGuard(makeRequest(), unavailable as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
       .rejects.toMatchObject({ reason: 'unavailable' })
   })
