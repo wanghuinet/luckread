@@ -609,6 +609,31 @@
         "No production migration or financial operation is authorized."
       ],
       "status": "BLOCKED"
+    },
+    {
+      "entityId": "ENT-DEVELOPER-APP",
+      "catalogStatus": "VERIFIED",
+      "implementationStatus": "IMPLEMENTED",
+      "implementationRefs": [
+        "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
+        "workers/W02-identity/src/neon/developer-app-registry-postgres.test.ts",
+        "workers/W02-identity/src/neon/runtime.ts",
+        "workers/W02-identity/scripts/neon/developer-app-registry-postgres-runtime-rehearsal.ts"
+      ],
+      "schemaEvidenceRefs": [
+        "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
+        "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
+        "contracts/persistence/DEVELOPER-APP-D1-01-persistence.v1.json"
+      ],
+      "migrationEvidenceRefs": [
+        "workers/W02-identity/src/neon-postgres-migrations/0016_developer_app_registry.sql"
+      ],
+      "payloadNativeEvidenceRefs": [],
+      "extensionEvidenceRefs": [
+        "contracts/capability/feature-entity-persistence-registry.v1.json"
+      ],
+      "blockers": [],
+      "status": "VERIFIED"
     }
   ]
 }
