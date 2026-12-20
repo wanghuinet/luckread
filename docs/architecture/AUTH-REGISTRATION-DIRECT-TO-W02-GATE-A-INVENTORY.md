@@ -435,7 +435,7 @@ The implementation branch now contains a read-only schema verifier for migration
 - The verifier requires the explicitly selected `W02_SCHEMA_DATABASE_URL` and the repository's existing expected-database guard.
 - It checks PostgreSQL 18, exact columns for both registration tables, required indexes, the three foreign-key relationships, and the four CHECK constraints on each table.
 - It performs catalog reads only. It does not insert/update/delete rows, execute DDL, or mutate the schema.
-- Commit: `266d91ced7a3d003983c8d156f799c0fa6e11fee`.
+- Initial verifier commit: `266d91ced7a3d003983c8d156f799c0fa6e11fee`; foreign-key target assertions were hardened in follow-up commit `432395830be42a8f1337246639a187d26cc4ec38`.
 
 This closes the source-level absence of a dedicated schema-verification command. It does **not** prove that the command has passed against an isolated disposable PostgreSQL 18 database; no database URL was supplied or used in this pass. It also does not generate migration 0012 or rehearse runtime behavior.
 
