@@ -14,7 +14,7 @@ import { RegistrationRollbackStoreError } from './auth/registration-rollback-sto
 import { prepareRegistrationIdentity, recoverExistingRegistrationIdentity, RegistrationPrepareError } from './auth/registration-prepare.js'
 import { handleRegistrationOperationRequest } from './auth/registration-operation-route.js'
 import { enforceEmailVerificationSendBudget } from './auth/email-verification-send-budget.js'
-import { pruneExpiredEmailVerificationSendBudgetsPostgres } from './neon/email-verification-send-budget-postgres.js'
+import { runEmailVerificationSendBudgetRetentionCleanup } from './auth/email-verification-send-budget-retention.js'
 import { resolveBetterAuthPrincipal } from './auth/principal.js'
 import { handleCurrentUserSessionList } from './auth/session-list.js'
 import { handleCurrentUserSessionRevoke } from './auth/session-revoke.js'
@@ -891,20 +891,7 @@ export default {
       scheduledTime: controller.scheduledTime,
     })
     const postgres = getW02PostgresRuntime(env)
-    try {
-      const pruned = await pruneExpiredEmailVerificationSendBudgetsPostgres(postgres.pool)
-      if (pruned > 0) {
-        console.info(JSON.stringify({
-          event: 'auth.email_verification.send_budget_retention_pruned',
-          prunedCount: pruned,
-        }))
-      }
-    } catch {
-      console.error(JSON.stringify({
-        event: 'auth.email_verification.send_budget_retention_prune_failed',
-        code: 'EMAIL_VERIFICATION_SEND_BUDGET_RETENTION_PRUNE_FAILED',
-      }))
-    }
+    await runEmailVerificationSendBudgetRetentionCleanup(postgres.pool)
     await runScheduledPublicationTicks([
       {
         name: 'account-state',
