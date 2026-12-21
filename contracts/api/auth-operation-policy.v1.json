@@ -21,7 +21,7 @@
         "clientDirectToW02": false,
         "registrationBusinessAuthority": "W02_ONLY",
         "w01SynchronousIdentityOrConsentWrites": false,
-        "w01ProfileProjection": "AUTHENTICATED_ASYNC_AFTER_W02_DURABLE_COMPLETION"
+        "w01ProfileProjection": "NONE_REGISTRATION_TIME_AUTHOR_ID_ONLY"
       },
       "wire": {
         "requiredFields": [
@@ -41,10 +41,9 @@
         "authoritativeCommitScope": [
           "W02_IDENTITY",
           "W02_REGISTRATION_ENVELOPE",
-          "W02_CONSENT_EVIDENCE",
-          "W02_REGISTRATION_PROJECTION_OUTBOX"
+          "W02_CONSENT_EVIDENCE"
         ],
-        "completion": "AFTER_W02_IDENTITY_CONSENT_AND_PROJECTION_INTENT_COMMIT",
+        "completion": "AFTER_W02_IDENTITY_AND_CONSENT_COMMIT",
         "identityCredentialMaterialization": "W02_BETTER_AUTH_WITHIN_REGISTRATION_AUTHORITY",
         "materializerAuthority": "W02_BETTER_AUTH_NEON",
         "materializationSource": "AUTH-001_REGISTRATION_REQUEST",
@@ -62,7 +61,7 @@
           "retentionClass": "LEGAL_AUDIT",
           "retentionUntil": "SERVER_CALCULATED_FROM_APPLICABLE_RETENTION_POLICY"
         },
-        "projection": "DURABLE_ASYNC_W02_OUTBOX_TO_W01_PAYLOAD"
+        "projection": "NONE_REGISTRATION_TIME; W01_CONTENT_REFERENCES_STABLE_W02_USER_ID"
       },
       "auth": {
         "mode": "public",
@@ -74,7 +73,7 @@
         "scope": "N/A"
       },
       "resource": {
-        "class": "W02_AUTHORITATIVE_COMMIT_WITH_ASYNC_PROJECTION_INTENT",
+        "class": "W02_AUTHORITATIVE_IDENTITY_AND_CONSENT_COMMIT",
         "d1ReadMax": 2,
         "d1WriteMax": 1,
         "d1ReadRowsMax": 8,
@@ -94,12 +93,12 @@
       },
       "event": {
         "syncConsumersMax": 0,
-        "asyncEventsMax": 1,
+        "asyncEventsMax": 0,
         "fanoutMax": 0
       },
       "queue": {
         "enqueueMax": 0,
-        "taskType": "W02_DURABLE_REGISTRATION_OUTBOX_TRANSPORT_PENDING_ADMISSION"
+        "taskType": "NONE_REGISTRATION_PROFILE_PROJECTION"
       },
       "antiAbuse": {
         "required": true,

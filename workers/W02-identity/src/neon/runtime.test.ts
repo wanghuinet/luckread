@@ -66,7 +66,7 @@ describe('W02 production Neon Wrangler config', () => {
     const runtime = getW02PostgresRuntime({ W02_DATABASE_DRIVER: 'neon', HYPERDRIVE: binding })
     expect(runtime.registrationOperationStore).toEqual(expect.objectContaining({
       reserve: expect.any(Function),
-      recordIdentityCreated: expect.any(Function),
+      recordIdentityMaterialized: expect.any(Function),
       renewLease: expect.any(Function),
       claimProjectionEvents: expect.any(Function),
       acknowledgeProjectionEvent: expect.any(Function),

@@ -9,25 +9,20 @@ const lease = {
   state: 'IN_PROGRESS' as const, identityId: null, createdAt: '2026-12-20T00:00:00.000Z',
 }
 const riskDecision = { decisionId: '00000000-0000-4000-8000-000000000099', policyVersion: 'registration-abuse-2026-12-20.v1', outcome: 'ALLOW' as const, reasonCodes: ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'], expiresInSeconds: 900 }
-const projection = {
-  eventId: '00000000-0000-4000-8000-000000000002',
-  operationId: 'op-1', identityId: 'user-1',
-  payload: { id: 'user-1', username: 'user123', name: 'User' },
-}
 
 function store(reservation: RegistrationReservation = lease) {
   return {
     reserve: vi.fn().mockResolvedValue(reservation),
     renewLease: vi.fn().mockResolvedValue(true),
     recordRiskDecision: vi.fn().mockResolvedValue(undefined),
-    recordIdentityCreated: vi.fn().mockResolvedValue(projection),
+    recordIdentityMaterialized: vi.fn().mockResolvedValue(undefined),
     complete: vi.fn().mockResolvedValue(undefined),
     fail: vi.fn().mockResolvedValue(undefined),
   }
 }
 
 describe('W02 registration operation command', () => {
-  it('does not complete before consent and projection intent are durable', async () => {
+  it('completes after W02 identity and consent are durable without W01 profile projection', async () => {
     const db = store()
     const consent = vi.fn().mockResolvedValue(undefined)
     const result = await executeRegistrationOperation({
@@ -39,7 +34,6 @@ describe('W02 registration operation command', () => {
       },
       prepareIdentity: vi.fn().mockResolvedValue({
         userId: 'user-1', accountState: 'PENDING_VERIFICATION',
-        projectionPayload: projection.payload,
       }),
       commitConsent: consent,
       evaluateRisk: async () => riskDecision,
@@ -47,9 +41,10 @@ describe('W02 registration operation command', () => {
     expect(consent).toHaveBeenCalledWith({ userId: 'user-1', operationId: 'op-1', createdAt: '2026-12-20T00:00:00.000Z' })
     expect(db.recordRiskDecision).toHaveBeenCalledOnce()
     expect(db.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'ALLOW', policyVersion: 'registration-abuse-2026-12-20.v1' }))
-    expect(db.recordIdentityCreated).toHaveBeenCalledOnce()
+    expect(db.recordIdentityMaterialized).toHaveBeenCalledWith(expect.objectContaining({ identityId: 'user-1' }))
     expect(db.complete).toHaveBeenCalledOnce()
     expect(result).toMatchObject({ kind: 'COMPLETED', status: 201, body: { userId: 'user-1' } })
+    expect(result).not.toHaveProperty('projection')
   })
 
   it('does not mark a materialized identity failed when consent persistence fails', async () => {
@@ -63,7 +58,6 @@ describe('W02 registration operation command', () => {
       },
       prepareIdentity: vi.fn().mockResolvedValue({
         userId: 'user-1', accountState: 'PENDING_VERIFICATION',
-        projectionPayload: projection.payload,
       }),
       commitConsent: vi.fn().mockRejectedValue(new Error('consent unavailable')),
       evaluateRisk: async () => riskDecision,
@@ -107,13 +101,11 @@ describe('W02 registration operation command', () => {
       },
       prepareIdentity: vi.fn().mockResolvedValue({
         userId: 'user-2', accountState: 'PENDING_VERIFICATION',
-        projectionPayload: { ...projection.payload, id: 'user-2' },
       }),
       commitConsent: consent,
       evaluateRisk: async () => riskDecision,
     })).rejects.toThrow('registration recovery identity does not match the reserved identity')
     expect(consent).not.toHaveBeenCalled()
-    expect(db.recordIdentityCreated).not.toHaveBeenCalled()
     expect(db.complete).not.toHaveBeenCalled()
     expect(db.fail).not.toHaveBeenCalled()
   })

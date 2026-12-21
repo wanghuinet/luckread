@@ -55,12 +55,7 @@ function fixture() {
     })),
     renewLease: vi.fn(async () => true),
     recordRiskDecision: vi.fn(async () => undefined),
-    recordIdentityCreated: vi.fn(async (input: { operationId: string; identityId: string; projectionPayload: Record<string, unknown> }) => ({
-      eventId: '00000000-0000-4000-8000-000000000002',
-      operationId: input.operationId,
-      identityId: input.identityId,
-      payload: input.projectionPayload,
-    })),
+    recordIdentityMaterialized: vi.fn(async () => undefined),
     complete: vi.fn(async () => undefined),
     fail: vi.fn(async () => undefined),
   }
@@ -125,7 +120,6 @@ describe('W02 registration operation command route', () => {
     })
     expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledOnce()
     expect(f.registrationOperationStore.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'ALLOW', policyVersion: 'registration-abuse-2026-12-20.v1' }))
-    expect(f.registrationOperationStore.recordIdentityCreated).toHaveBeenCalledOnce()
     expect(f.registrationOperationStore.complete).toHaveBeenCalledOnce()
     expect(f.authHandler).toHaveBeenCalledOnce()
   })
@@ -152,11 +146,7 @@ describe('W02 registration operation command route', () => {
       name: 'person123',
     }))
     expect(f.authHandler).toHaveBeenCalledOnce()
-    expect(f.registrationOperationStore.recordIdentityCreated).toHaveBeenCalledWith(
-      expect.objectContaining({
-        projectionPayload: expect.objectContaining({ username: 'person123' }),
-      }),
-    )
+    expect(f.registrationOperationStore.complete).toHaveBeenCalledOnce()
   })
 
   it('rejects reserved usernames before rate budget, operation reservation or Better Auth', async () => {

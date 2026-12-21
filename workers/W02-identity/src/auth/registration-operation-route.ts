@@ -331,7 +331,6 @@ export async function handleRegistrationOperationRequest(
         return {
           userId: identity.userId,
           accountState: identity.accountState,
-          projectionPayload: { id: identity.userId, username: body.username, name: body.username },
         }
       },
       // Reuse the durable operation UUID so a fenced recovery retries the same consent row.

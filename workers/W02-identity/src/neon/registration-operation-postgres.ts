@@ -203,33 +203,15 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
       }
     },
 
-    async recordIdentityCreated(input: {
-      operationId: string; generation: number; leaseToken: string; identityId: string;
-      eventId: string; projectionPayload: Record<string, unknown>
-    }): Promise<RegistrationProjectionEvent> {
-      // The outbox is a cross-worker boundary. Rebuild a minimal public profile
-      // here instead of persisting an arbitrary caller-controlled object.
-      const payload = input.projectionPayload
-      const allowedFields = new Set(['id', 'username', 'name', 'bio', 'image', 'locale', 'timezone'])
-      if (!payload || typeof payload !== 'object' || Array.isArray(payload) ||
-          Object.keys(payload).some((key) => !allowedFields.has(key)) ||
-          payload.id !== input.identityId ||
-          typeof payload.username !== 'string' || !/^[A-Za-z0-9]{6,32}$/.test(payload.username) ||
-          typeof payload.name !== 'string' || payload.name.trim().length < 1 || payload.name.length > 80 ||
-          (payload.bio !== undefined && payload.bio !== null && (typeof payload.bio !== 'string' || payload.bio.length > 300)) ||
-          (payload.image !== undefined && payload.image !== null && (typeof payload.image !== 'string' || payload.image.length > 2048)) ||
-          (payload.locale !== undefined && payload.locale !== null && (typeof payload.locale !== 'string' || payload.locale.length > 35)) ||
-          (payload.timezone !== undefined && payload.timezone !== null && (typeof payload.timezone !== 'string' || payload.timezone.length > 64))) {
-        throw new RegistrationOperationStoreError('INVALID_INPUT', 'registration projection payload is not allowlisted')
-      }
-      const safePayload = {
-        id: payload.id,
-        username: payload.username,
-        name: payload.name.trim(),
-        bio: payload.bio ?? null,
-        image: payload.image ?? null,
-        locale: payload.locale ?? null,
-        timezone: payload.timezone ?? null,
+    async recordIdentityMaterialized(input: {
+      operationId: string; generation: number; leaseToken: string; identityId: string
+    }): Promise<void> {
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      if (!input.operationId || input.operationId.length > 128 ||
+          !Number.isSafeInteger(input.generation) || input.generation < 1 ||
+          typeof input.leaseToken !== 'string' || !uuid.test(input.leaseToken) ||
+          typeof input.identityId !== 'string' || !input.identityId || input.identityId.length > 128) {
+        throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid materialized registration identity')
       }
       const client = await pool.connect()
       try {
@@ -242,20 +224,7 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
           [input.operationId, input.generation, input.leaseToken, input.identityId],
         )
         if (updated.rowCount !== 1) throw new RegistrationOperationStoreError('FENCED', 'registration lease was fenced')
-        const outbox = await client.query<{ eventId: string }>(
-          "INSERT INTO auth_registration_projection_outbox (event_id, operation_id, identity_id, event_type, payload) " +
-          "VALUES ($1::uuid, $2, $3, 'IDENTITY_PROFILE_PROJECTION_REQUESTED', $4::jsonb) " +
-          "ON CONFLICT (operation_id, event_type) DO UPDATE SET updated_at = auth_registration_projection_outbox.updated_at " +
-          "WHERE auth_registration_projection_outbox.identity_id = EXCLUDED.identity_id " +
-          "AND auth_registration_projection_outbox.payload = EXCLUDED.payload " +
-          "RETURNING event_id::text AS \"eventId\"",
-          [input.eventId, input.operationId, input.identityId, JSON.stringify(safePayload)],
-        )
-        if (outbox.rowCount !== 1 || !outbox.rows[0]?.eventId) {
-          throw new RegistrationOperationStoreError('FENCED', 'registration projection intent conflicts with the existing operation')
-        }
         await client.query('COMMIT')
-        return { eventId: outbox.rows[0].eventId, operationId: input.operationId, identityId: input.identityId, payload: safePayload }
       } catch (error) {
         try { await client.query('ROLLBACK') } catch { /* preserve original failure */ }
         if (error instanceof RegistrationOperationStoreError) throw error

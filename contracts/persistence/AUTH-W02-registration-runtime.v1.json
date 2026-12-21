@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "status": "IMPLEMENTATION_BASELINE_NOT_RUNTIME_ADMISSION",
   "authority": "W02_BETTER_AUTH",
-  "scope": "W02-owned registration idempotency, lease fencing and durable profile-projection intent",
+  "scope": "W02-owned registration idempotency, lease fencing and durable identity/consent operation state",
   "tables": {
     "auth_registration_operations": {
       "uniqueKey": [
@@ -24,11 +24,9 @@
       "unknownCommit": "Read operation by unique idempotency key and fingerprint; return completed response, resume only under current fencing token, or fail closed"
     },
     "auth_registration_projection_outbox": {
-      "eventType": "IDENTITY_PROFILE_PROJECTION_REQUESTED",
-      "delivery": "Durable intent only; no transport is authorized by this migration",
-      "consumer": "W01 authenticated allowlisted consumer; idempotent by event_id; ack only after durable projection",
-      "retry": "Persist attempt count, available_at and terminal DEAD state; recovery/replay must preserve event_id",
-      "payload": "Allowlisted minimum projection fields only; never credentials, sessions, verification tokens, or secrets"
+      "status": "LEGACY_COMPATIBILITY_ONLY; registration flow no longer writes profile-projection events",
+      "retention": "Keep historical schema/rows until deployed-reader and operational dependency evidence supports a separately approved migration; no destructive DDL in REG-S5",
+      "authority": "W02 remains the only identity/profile authority; W01 content stores stable author_user_id references rather than user-profile replicas"
     },
     "auth_registration_risk_decisions": {
       "primaryKey": [
@@ -83,7 +81,7 @@
   "consistency": {
     "identity": "Better Auth user row in W02 is authoritative",
     "operation": "Identity creation and operation state must be reconciled through fenced durable transitions; this schema alone does not prove atomicity",
-    "projection": "Projection intent is durable; W01 unavailability must not roll back identity creation",
+    "authorLinkage": "W01 content stores the stable W02 user ID; no registration-time profile projection is required",
     "legacy": "W01 AUTH-001 envelopes remain untouched during implementation and are retained until separately approved cutover/rollback completion"
   },
   "security": {

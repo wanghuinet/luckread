@@ -62,7 +62,7 @@ blockers:
   - "Production W02 Turnstile secret and global quota policy caps remain separately unapproved/unprovisioned; no production configuration is changed here."
 rollback:
   procedure: "Revert the W01 route and test changes on this feature branch. No production route or traffic was changed; do not modify production bindings or deploy."
-next_stage: "REG-S5-OUTBOX"
+next_stage: "REG-S5-AUTHOR-ID-LINKAGE"
 verified_by: "UNRESOLVED"
 verified_at: "UNRESOLVED"
 
