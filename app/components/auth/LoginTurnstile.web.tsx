@@ -20,9 +20,7 @@ type TurnstileWidget = {
   remove: (widgetId: string) => void;
 };
 
-declare global {
-  interface Window { turnstile?: TurnstileWidget }
-}
+const getTurnstile = () => (window as Window & { turnstile?: TurnstileWidget }).turnstile
 
 const SCRIPT_ID = 'luckread-login-turnstile';
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -42,10 +40,12 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
     let script = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
 
     const renderWidget = () => {
-      if (cancelled || !containerRef.current || !window.turnstile) return;
+      if (cancelled || !containerRef.current || !getTurnstile()) return;
       try {
-        if (widgetIdRef.current) window.turnstile.remove(widgetIdRef.current);
-        widgetIdRef.current = window.turnstile.render(container, {
+        const turnstile = getTurnstile()
+        if (!turnstile) return
+        if (widgetIdRef.current) turnstile.remove(widgetIdRef.current);
+        widgetIdRef.current = turnstile.render(container, {
           sitekey: siteKey,
           action: 'auth_login',
           theme: 'auto',
@@ -60,7 +60,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
       }
     };
 
-    if (window.turnstile) renderWidget();
+    if (getTurnstile()) renderWidget();
     else {
       if (!script) {
         script = document.createElement('script');
@@ -78,8 +78,9 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
 
     return () => {
       cancelled = true;
-      if (widgetIdRef.current && window.turnstile) {
-        window.turnstile.remove(widgetIdRef.current);
+      const turnstile = getTurnstile()
+      if (widgetIdRef.current && turnstile) {
+        turnstile.remove(widgetIdRef.current);
         widgetIdRef.current = null;
       }
     };
