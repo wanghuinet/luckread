@@ -36,6 +36,11 @@ const POLICY_VERSION = 'registration-abuse-2026-12-20.v1'
 const DECISION_TTL_SECONDS = 900
 const TOKEN_MAX_AGE_MS = 5 * 60 * 1000
 const FUTURE_SKEW_MS = 30 * 1000
+const TEST_SECRET_KEYS = new Set([
+  '1x0000000000000000000000000000000AA',
+  '2x0000000000000000000000000000000AA',
+  '3x0000000000000000000000000000000AA',
+])
 
 function createDecision(outcome: RegistrationRiskDecision['outcome'], reasonCodes: string[]): RegistrationRiskDecision {
   return {
@@ -53,6 +58,7 @@ function reject(reason: RegistrationAbuseGuardError['reason'], outcome: Registra
 
 function isTrustedHostname(hostname: unknown, environment: string): boolean {
   if (typeof hostname !== 'string') return false
+  if (environment === 'test') return hostname.toLowerCase() === 'example.com'
   const allowed = new Set([
     'luckread.com',
     'www.luckread.com',
@@ -148,7 +154,7 @@ function readTrustedClientIp(request: Request): string {
 
 function readEnvironment(env: IdentityProviderEnv): string {
   const environment = env.CLOUDFLARE_ENV?.trim().toLowerCase()
-  if (environment !== 'development' && environment !== 'production') throw new Error('ENVIRONMENT_INVALID')
+  if (environment !== 'development' && environment !== 'production' && environment !== 'test') throw new Error('ENVIRONMENT_INVALID')
   return environment
 }
 
@@ -206,7 +212,8 @@ export async function verifyRegistrationChallenge(
   let environment: string
   let remoteIp: string
   if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 ||
-      typeof turnstileSecret !== 'string' || new TextEncoder().encode(turnstileSecret).byteLength < 32) {
+      typeof turnstileSecret !== 'string' || new TextEncoder().encode(turnstileSecret).byteLength < 32 ||
+      (env.CLOUDFLARE_ENV?.trim().toLowerCase() === 'test' && !TEST_SECRET_KEYS.has(turnstileSecret))) {
     reject('unavailable', 'INDETERMINATE', 'TURNSTILE_SECRET_UNAVAILABLE')
   }
   try {
@@ -243,7 +250,7 @@ export async function verifyRegistrationChallenge(
   if (
     result.success !== true ||
     !isTrustedHostname(result.hostname, environment) ||
-    result.action !== EXPECTED_ACTION ||
+    (environment === 'test' ? result.action !== undefined : result.action !== EXPECTED_ACTION) ||
     !Number.isFinite(challengeAt) ||
     challengeAt > now + FUTURE_SKEW_MS ||
     now - challengeAt > TOKEN_MAX_AGE_MS
