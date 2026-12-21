@@ -753,7 +753,7 @@ continuation_2026_12_21_login_spray_store_implementation:
 
 
 continuation_2026_12_21_login_account_spray_server_enforcement:
-  status: IMPLEMENTED_PENDING_CI_AND_POSTGRES_REHEARSAL
+  status: VERIFIED_SERVER_ENFORCEMENT_PENDING_CLIENT_E2E_AND_ENV
   branch: "feat/reg-s3-login-account-enforcement"
   implementation:
     - "Added dedicated auth_login Turnstile Siteverify with exact hostname/action validation, five-minute token age, trusted Cloudflare IP canonicalization, fresh per-request opaque Siteverify idempotency key and fail-closed provider handling."
@@ -772,16 +772,42 @@ continuation_2026_12_21_login_account_spray_server_enforcement:
       - "workers/W02-identity/scripts/neon/login-account-spray-postgres-runtime-rehearsal.ts"
       - "workers/W02-identity/src/neon/login-account-spray-budget-postgres.ts"
   limitations:
-    - "Exact-head CI must execute the real W02 Worker/Better Auth PostgreSQL rehearsal: five password failures across rotating IPs, challenge required, challenged wrong-password attempt without expiry extension, successful challenged sign-in and budget reset."
-    - "A separate disposable PostgreSQL 18 script verifies 20 concurrent writes, threshold, non-extendable challenge expiry, reset and retention."
+    - "Exact-head W02 Worker/Better Auth PostgreSQL rehearsal passed: five password failures across rotating IPs, challenge required, missing and rejected challenge did not increment, challenged wrong-password attempt did not extend expiry, and successful challenged sign-in cleared the budget."
+    - "Disposable PostgreSQL 18 concurrency rehearsal passed: 20 concurrent writes, threshold, non-extendable challenge expiry, true rolling-window refresh/expiry, reset and 30-day retention."
+    - "D1-01 full local PostgreSQL 18 rehearsal passed with the 39-entry manifest, including migration 0017; remote Neon apply remained skipped."
     - "No W02 secret provisioning or production binding metadata check was performed. The runtime expects the existing W02 REGISTRATION_FINGERPRINT_KEY_K1 and TURNSTILE_SECRET_KEY bindings; their target-environment presence remains unverified."
     - "Web/iOS/Android login challenge acquisition and retry are not included in this server-enforcement phase."
     - "The D1-01 migration 0017 has not been applied to shared or production databases."
   acceptance:
     - requirement: "A challenge-active account cannot reach Better Auth credential verification without a valid auth_login Turnstile token."
-      result: IMPLEMENTED_PENDING_EXACT_HEAD_TESTS
+      result: VERIFIED
     - requirement: "Only confirmed invalid email/password results increment the durable account budget; successful sign-in clears it."
-      result: IMPLEMENTED_PENDING_REAL_WORKER_POSTGRES_REHEARSAL
+      result: VERIFIED
     - requirement: "Challenge expiry, replay, wrong action/hostname and provider outage are rejected without permanent lockout."
-      result: IMPLEMENTED_PENDING_TESTS
+      result: VERIFIED
   disposition: "REG-S3 remains BLOCKED until exact-head CI, Better Auth hook tests, PostgreSQL concurrency rehearsal, client E2E, environment-backed staging evidence and independent review pass."
+
+  verification:
+    implementation_source_sha: "7990d6621a9d1cae03b4e7a8c4ca117894bcb29a"
+    exact_head_check_summary:
+      total: 38
+      success: 35
+      skipped: 3
+      failure: 0
+      pending: 0
+    workflow_runs:
+      w02_package_validation: 50748358221
+      w02_real_worker_postgres_rehearsal: 50748358401
+      d1_01_full_local_postgres18_rehearsal: 50748358287
+      w02_better_auth_boundary_ci: 50748358277
+      w02_roleassignment_verification: 50748358334
+      development_admission_preflight: 50748358423
+      contract_admission_ci: 50748358324
+      d1_01_remote_runner_guard: 50748358210
+      d1_01_schema_source_inventory: 50748358203
+    safety:
+      shared_or_production_migration_applied: false
+      remote_neon_apply_job: SKIPPED
+      production_secret_provisioning: false
+      worker_deployment: false
+      dns_waf_or_traffic_changes: false
