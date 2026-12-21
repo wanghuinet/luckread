@@ -76,7 +76,7 @@ export async function recordFailedEmailPasswordLogin(
     "AND auth_login_account_spray_budgets.challenge_until <= EXCLUDED.updated_at " +
     "THEN 1 " +
     "WHEN auth_login_account_spray_budgets.window_started_at <= EXCLUDED.updated_at - INTERVAL '15 minutes' " +
-    "THEN 1 ELSE auth_login_account_spray_budgets.failed_attempts + 1 END, " +
+    "THEN 1 ELSE LEAST(auth_login_account_spray_budgets.failed_attempts + 1, 1000000) END, " +
     "challenge_until = CASE " +
     "WHEN auth_login_account_spray_budgets.challenge_until IS NOT NULL " +
     "AND auth_login_account_spray_budgets.challenge_until > EXCLUDED.updated_at " +
