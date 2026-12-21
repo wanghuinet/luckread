@@ -13,7 +13,7 @@ describe('login frontend', () => {
     expect(page).toContain("errorCode === 'EMAIL_NOT_VERIFIED'")
     expect(page).toContain("errorCode === 'LOGIN_CHALLENGE_REQUIRED'")
     expect(page).toContain("loginHeaders.set('x-captcha-response', challengeToken)")
-    expect(page).toContain('<LoginTurnstile onTokenChange={setChallengeToken}')
+    expect(page).toContain('<LoginTurnstile key={challengeResetVersion} onTokenChange={setChallengeToken}')
     expect(page).toContain('disabled={busy || (challengeRequired && !challengeToken)}')
     const challenge = readFileSync(resolve(process.cwd(), 'src/app/(frontend)/login/LoginTurnstile.tsx'), 'utf8')
     expect(challenge).toContain("action: 'auth_login'")
