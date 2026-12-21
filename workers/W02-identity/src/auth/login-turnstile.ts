@@ -1,4 +1,5 @@
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
+import { canonicalClientIp } from './registration-abuse-guard.js'
 
 const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 const EXPECTED_ACTION = 'auth_login'
@@ -33,16 +34,6 @@ function trustedHostname(hostname: unknown, environment: string): boolean {
   return allowed.has(hostname.toLowerCase())
 }
 
-function canonicalClientIp(value: string): string {
-  const ip = value.trim()
-  if (!ip || ip.length > 64 || ip.includes(',') || /\\s/.test(ip) || ip.includes('%')) {
-    throw new Error('LOGIN_CHALLENGE_CLIENT_IP_INVALID')
-  }
-  // Siteverify accepts the canonical address; URL/inet parsing is intentionally
-  // delegated to the platform's URL parser only for syntax rejection here.
-  if (!/^[0-9a-fA-F:.]+$/.test(ip)) throw new Error('LOGIN_CHALLENGE_CLIENT_IP_INVALID')
-  return ip.toLowerCase()
-}
 
 async function siteverifyIdempotencyKey(secret: string, token: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -85,7 +76,7 @@ export async function verifyLoginTurnstile(
 
   let remoteIp: string
   try {
-    remoteIp = canonicalClientIp(rawIp)
+    remoteIp = canonicalClientIp(rawIp).value
   } catch {
     return { ok: false, reason: 'unavailable' }
   }
