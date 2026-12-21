@@ -899,7 +899,7 @@ continuation_2026_12_21_login_client_challenge_implementation:
   disposition: "REG-S3 remains BLOCKED until exact-head CI, approved staging-key provisioning, iOS/Android/browser challenge E2E and independent security review pass."
 
 continuation_2026_12_21_login_client_bridge_hardening:
-  status: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+  status: IMPLEMENTED_CI_VERIFIED_PENDING_STAGING_E2E
   branch: "feat/reg-s3-login-client-bridge-hardening"
   governing_policy: "login-account-spray-2026-12-21.v1"
   finding:
@@ -920,11 +920,25 @@ continuation_2026_12_21_login_client_bridge_hardening:
     - "workers/W01-payload/src/app/(frontend)/login/LoginTurnstile.tsx"
   acceptance:
     - requirement: "Native bridge accepts token messages only from the LuckRead top-level document and rejects messages from the challenge origin or lookalike hosts."
-      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+      result: VERIFIED
     - requirement: "Navigation allowlist continues to permit only the inline document and the two required HTTPS origins."
-      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+      result: VERIFIED
     - requirement: "Native, Expo Web and W01 website clear stale widget error state after a fresh token callback."
-      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+      result: VERIFIED
+  verification:
+    implementation_source_sha: "15e90a5cc10f7c4ac7f7d3d8149dc8e08ea44ab2"
+    merged_commit_sha: "0d62a9e9130952ba5c242b687cbe80f4566143e7"
+    exact_head_ci:
+      total: 14
+      success: 12
+      skipped: 2
+      failure: 0
+      pending: 0
+      skipped_checks:
+        - "iOS simulator build (workflow/platform runner skipped)"
+        - "Android debug build (workflow/platform runner skipped)"
+    pull_request: 2685
+    pull_request_url: "https://github.com/wanghuinet/luckread/pull/2685"
   limitations:
     - "Deterministic parser tests do not replace iOS/Android WebView runtime E2E using approved staging Turnstile keys."
     - "No approved staging or production Turnstile secret/site key was provisioned or verified; no database migration was applied."
@@ -934,4 +948,4 @@ continuation_2026_12_21_login_client_bridge_hardening:
     shared_or_production_migration_applied: false
     worker_deployment: false
     dns_waf_or_traffic_changes: false
-  disposition: "REG-S3 remains BLOCKED pending exact-head CI, approved staging environment evidence, browser/iOS/Android runtime E2E, false-positive recovery evidence and independent security review."
+  disposition: "REG-S3 remains BLOCKED pending approved staging environment evidence, browser/iOS/Android runtime E2E, false-positive recovery evidence and independent security review."
