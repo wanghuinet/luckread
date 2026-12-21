@@ -73,7 +73,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
       }
       script.addEventListener('load', renderWidget, { once: true });
       script.addEventListener('error', () => {
-        if (!cancelled) { onTokenChange(''); setWidgetError(true); }
+        if (!cancelled) { onTokenChange(''); setWidgetError(true); script?.remove(); }
       }, { once: true });
     }
 
