@@ -21,6 +21,7 @@ export default function LoginTurnstile({
 
   useEffect(() => {
     onTokenChange('');
+    setChallengeStatus('请完成安全验证。');
   }, [onTokenChange, reloadVersion, resetVersion]);
 
   const html = useMemo(() => {
@@ -72,6 +73,7 @@ export default function LoginTurnstile({
     if (message.type === 'token') {
       onTokenChange(message.token);
       setWidgetError(false);
+      setChallengeStatus('安全验证已完成，可以继续登录。');
       return;
     }
     onTokenChange('');
