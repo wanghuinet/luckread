@@ -393,7 +393,7 @@ This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-
 1. Change the existing W01 registration route to validate the public request contract and forward it to the new W02 command through the already-existing authorized W01→W02 binding.
 2. Forward the idempotency key and correlation/request context without logging credentials or fingerprint secrets. Preserve established public response/error semantics or document and test a deliberate compatible mapping.
 3. Remove W01 identity preparation/recovery, registration decision, consent persistence and registration-envelope completion from the active route only after W02 end-to-end tests pass.
-4. Keep W01 limited to ingress/transport and non-authoritative projection responsibilities. Do not create a direct client-to-W02 or client-to-database path.
+4. Keep W01 limited to ingress/transport. It may retain separately governed read-only compatibility mappings, but registration must not create or synchronize a W01 user profile. Do not create a direct client-to-W02 or client-to-database path.
 
 **Exit gate**
 - W01 route integration/E2E tests prove W02 is the only identity and consent authority.
@@ -429,7 +429,7 @@ This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-
 
 **Exit gate**
 - Exactly one registration/identity/consent authority exists: W02.
-- W01 is public ingress/proxy plus content management with stable W02 author-ID references; it is not a user-profile replica.
+- W01 is public ingress/proxy plus content management with stable W02 author-ID references; any existing Payload Users mapping remains read-only transitional compatibility, never an account/profile authority.
 - Registry, migrations, constraints, deployed-reader compatibility and runtime code agree.
 - No legacy route, writer, rollback path or recovery routine can recreate dual authority.
 
