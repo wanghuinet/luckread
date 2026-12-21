@@ -30,7 +30,7 @@ describe('login account spray budget', () => {
   it('uses one atomic database upsert and returns the challenge expiry', async () => {
     const challengeUntil = new Date(Date.now() + 15 * 60 * 1000)
     const query = vi.fn().mockResolvedValue({
-      rows: [{ failed_attempts: 5, challenge_until: challengeUntil }],
+      rows: [{ failed_attempts: 5, challenge_until: challengeUntil, challenge_required: true }],
       rowCount: 1,
     })
     const state = await recordFailedEmailPasswordLogin(poolWithQuery(query), key)
