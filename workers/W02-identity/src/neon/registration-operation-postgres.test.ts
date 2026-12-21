@@ -182,15 +182,28 @@ describe('W02 registration operation store', () => {
     expect(client.query.mock.calls[3][0]).toContain("CASE WHEN state = 'FAILED' THEN 'IN_PROGRESS'")
   })
 
-  it('rejects private or unrecognized projection fields before touching PostgreSQL', async () => {
-    const connect = vi.fn()
-    const store = createPostgresRegistrationOperationStore({ connect, query: vi.fn() } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
-    await expect(store.recordIdentityCreated({
-      operationId: 'op-1', generation: 1, leaseToken: '00000000-0000-4000-8000-000000000011',
-      identityId: 'user-1', eventId: '00000000-0000-4000-8000-000000000010',
-      projectionPayload: { id: 'user-1', username: 'user123', name: 'User', email: 'private@example.com' },
-    })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
-    expect(connect).not.toHaveBeenCalled()
+  it('records the materialized W02 identity under the current fencing lease without creating a projection event', async () => {
+    const client = {
+      query: vi.fn()
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // BEGIN
+        .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // SET LOCAL
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 }) // fenced identity state transition
+        .mockResolvedValueOnce({ rows: [], rowCount: 1 }), // COMMIT
+      release: vi.fn(),
+    }
+    const store = createPostgresRegistrationOperationStore({ connect: vi.fn(async () => client) } as unknown as Parameters<typeof createPostgresRegistrationOperationStore>[0])
+    await expect(store.recordIdentityMaterialized({
+      operationId: 'op-1',
+      generation: 2,
+      leaseToken: '00000000-0000-4000-8000-000000000011',
+      identityId: 'user-1',
+    })).resolves.toBeUndefined()
+    expect(client.query.mock.calls[2][0]).toContain("state = 'IDENTITY_CREATED'")
+    expect(client.query.mock.calls[2][0]).toContain('lease_generation = $2')
+    expect(client.query.mock.calls[2][0]).toContain('identity_id = $4')
+    expect(client.query.mock.calls.some(([sql]) => String(sql).includes('auth_registration_projection_outbox'))).toBe(false)
+    expect(client.query.mock.calls.at(-1)?.[0]).toBe('COMMIT')
+    expect(client.release).toHaveBeenCalledOnce()
   })
 
   it('terminalizes expired projection leases after the configured attempt budget', async () => {
