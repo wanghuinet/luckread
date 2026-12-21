@@ -21,9 +21,11 @@ test('native and Expo web login request a fresh auth_login Turnstile token only 
   expect(native).toContain('process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY');
   expect(native).toContain('new URL(event.nativeEvent.url).origin');
   expect(native).toContain('TRUSTED_ORIGINS.has(sourceOrigin)');
+  expect(native).toContain('重新加载安全验证');
   expect(web).toContain("action: 'auth_login'");
   expect(web).toContain('process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY');
   expect(web).toContain('window.turnstile.render');
+  expect(web).toContain('重新加载安全验证');
   expect(fallback).toContain('暂不能继续登录');
   expect(registration).toContain("action: 'auth_register'");
   expect(native).not.toContain("action: 'auth_register'");
