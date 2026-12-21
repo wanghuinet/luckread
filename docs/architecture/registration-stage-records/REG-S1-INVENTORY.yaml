@@ -398,3 +398,20 @@ production_readonly_schema_and_deployment_snapshot:
     - "No registration user rows, credentials, consent values, tokens, or secret values were read."
     - "No remote migration, DDL/DML, Worker deployment, binding update, secret/configuration change, or traffic cutover was performed."
     - "Do not dispatch the remote schema apply workflow or alter Hyperdrive until the owner-approved migration and binding plan is separately authorized."
+
+w02_hyperdrive_source_correction:
+  status: "PROPOSED_IN_PR_NOT_DEPLOYED"
+  source_file: "workers/W02-identity/wrangler.jsonc"
+  prior_source_id: "0c53a1bb9bc0484bac146e8ae2d3158b"
+  proposed_source_id: "f30f4ca1127042208ae7108722c1f531"
+  live_metadata:
+    hyperdrive_name: "luckread-identity-neon"
+    database: "luckread"
+    database_role: "luckread_runtime"
+  rationale: "The prior W02 source ID returns 404 and is absent from the account Hyperdrive inventory. The deployed W02 HYPERDRIVE binding already points to the existing identity-named Neon configuration, and W01/W08 source configurations use that same existing ID. Aligning the W02 source declaration removes the nonexistent resource reference without changing the deployed Worker."
+  proposed_change: "PR branch fix/w02-hyperdrive-source-binding updates only the W02 wrangler.jsonc HYPERDRIVE id to the existing live identity Hyperdrive ID."
+  safety:
+    production_binding_changed: false
+    worker_deployed: false
+    database_or_migration_changed: false
+    secret_values_read: false
