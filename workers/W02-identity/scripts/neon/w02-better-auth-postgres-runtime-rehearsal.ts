@@ -1174,7 +1174,7 @@ try {
         headers: {
           origin: 'https://luckread.com',
           'content-type': 'application/json',
-          'cf-connecting-ip': '203.0.113.42',
+          'cf-connecting-ip': clientIp,
           'X-LuckRead-Caller': 'W01',
           'X-LuckRead-Transport-Version': '1.0',
           'X-LuckRead-Correlation-Id': 'w02-worker-sign-in-' + nonce,
@@ -1223,7 +1223,7 @@ try {
       siteverifyCalls += 1
       const requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>
       assert.equal(requestBody.response, 'w02-login-turnstile-token-' + siteverifyCalls)
-      assert.match(String(requestBody.remoteip), /^203\\.0\\.113\\./)
+      assert.match(String(requestBody.remoteip), /^203\.0\.113\./)
       return Response.json({
         success: true,
         hostname: 'luckread.com',
