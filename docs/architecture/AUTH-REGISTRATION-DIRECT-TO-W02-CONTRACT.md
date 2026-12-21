@@ -199,10 +199,10 @@ CI must fail closed unless the following pass:
 6. Rate limit, abuse budget, resend cooldown, and challenge verification are enforced at W02.
 7. Verification token expiry, binding, single-use/replay prevention, and AUTH-013 activation remain correct.
 8. Email send failure is recoverable and does not strand an inaccessible account.
-9. W01 projection delivery is idempotent under duplicate/out-of-order delivery.
-10. W01 outage does not block W02 registration and projection later converges.
-11. Poison event, bounded retry, dead-letter, authorized replay, and reconciliation work.
-12. No secrets, passwords, tokens, verification links, or raw PII in logs or projection messages.
+9. W01 content records only the immutable W02 `author_user_id`; it does not own or mirror user profiles.
+10. Author identity is validated at the W02 boundary when content is created or ownership changes; W01 never accepts a client-selected arbitrary author ID.
+11. Public author display data is read from W02's public-profile boundary or a separately approved rebuildable cache; W01 profile copies are non-authoritative and not required for registration.
+12. No secrets, passwords, tokens, verification links, or raw PII are copied into content records or ordinary logs.
 13. Existing App/H5 clients remain compatible during the approved transition.
 14. Existing sessions, identities, registration envelopes, and migration history remain intact.
 15. Production config/secret validation is presence-only; secret values must never be printed or transmitted.
@@ -235,12 +235,12 @@ Status values: `OPEN`, `IN_PROGRESS`, `BLOCKED`, `FIXED`, `VERIFIED`, `CLOSED`.
 The direct-to-W02 registration migration is accepted only when:
 
 - Gate A inventory and parity matrix are complete;
-- Gate B W02 implementation and durable projection/recovery are merged;
+- Gate B W02 registration implementation and identity/consent recovery are merged;
 - all required tests and CI gates pass;
 - Gate C fault-injection/rehearsal evidence is attached;
 - Gate D has explicit production cutover approval and rollback evidence;
-- Gate E retires only obsolete W01 registration orchestration, not W01 profile projection;
-- post-cutover production verification proves registration, email verification, account activation, session behavior, abuse controls, and eventual Payload projection.
+- Gate E retires only obsolete W01 registration orchestration; W01 content retains stable author IDs and existing content readers remain compatible;
+- post-cutover production verification proves registration, email verification, account activation, session behavior, abuse controls, and author-ID resolution for content display.
 
 Acceptance outcomes: `ACCEPTED`, `ACCEPTED_WITH_RISKS`, or `REJECTED`. Never claim production readiness from a green unit-test suite alone.
 
@@ -263,9 +263,9 @@ The W02 route and operation-policy entries describe the target owner only. They 
 2. **Durable registration state:** W02-owned idempotency, request-fingerprint versioning, database-clock lease/fencing, unique identity arbitration and unknown-commit recovery are implemented and tested against the actual Neon adapter. Existing W01 AUTH-001 rows are not reused or dual-written by W02.
 3. **Verification delivery:** the implementation identifies and proves the existing admitted delivery path, including producer/consumer identity, retry limits, deduplication, dead-letter/recovery and delivery-failure behavior. No new Queue, Worker, database or Service Binding is permitted by this contract; existing AUTH-013 queues must not be repurposed without a separate compatibility and capacity admission.
 4. **Anti-abuse:** W02 registration-specific distributed limits, global budgets, resend cooldown and any approved server-side challenge verification are implemented and tested. Session read/write limiters do not satisfy this condition.
-5. **Projection durability:** identity creation and durable projection intent have a proven commit/recovery relationship; W01 consumes an authenticated allowlisted event idempotently and can replay/reconcile after outage. A successful identity response cannot depend on synchronous W01 availability.
+5. **Author linkage:** W01 stores only the stable W02 user ID on content records. Registration does not create, update or synchronize a W01 user/profile record. Author IDs are sourced from authenticated W02 identity context, and public display data is read through W02's public-profile boundary or a separately approved rebuildable cache.
 6. **Compatibility and cutover:** all App/H5/Web/external callers are inventoried; one active identity-creation authority is guaranteed per request; rollback cannot cause dual writes or duplicate identity creation; old W01 envelopes remain recoverable until retention and rollback obligations expire.
-7. **Evidence:** concurrency, partial-failure, mail retry, outbox replay, W01 outage, anti-abuse, security and legacy-path tests pass on the exact implementation SHA. Green contract CI alone does not satisfy runtime admission.
+7. **Evidence:** concurrency, partial-failure, mail retry, author-ID authorization, anti-abuse, security and legacy-path tests pass on the exact implementation SHA. Green contract CI alone does not satisfy runtime admission.
 
 Until all seven conditions are met, the operation remains non-deployable and clients must remain on the separately governed existing route. This is a fail-closed restriction, not a temporary bypass permission.
 
@@ -331,7 +331,7 @@ Rules:
 - Before editing, the implementer must read this complete contract and the current `main` baseline, then inspect the active PR branch and existing implementation to avoid duplicate work.
 - Every requirement is tracked as `VERIFIED`, `PARTIAL`, `MISSING`, `BLOCKED` or `NOT VERIFIED`. A status must cite exact code paths, test names and the tested commit SHA; no status may be inferred from prose or a green unrelated CI check.
 - Every continuation must resume from the outstanding rows in this traceability table, preserve completed rows, and implement the largest coherent remaining vertical slice. Do not restart planning, reopen VERIFIED work without contradictory evidence, or create repetitive documentation-only rounds.
-- Before marking a project or capability complete, prove its actual runtime integration and tests. Before retiring W01 registration code, all earlier requirements, parity checks, migration/reader compatibility, outbox delivery and fault-recovery requirements must be VERIFIED.
+- Before marking a project or capability complete, prove its actual runtime integration and tests. Before retiring W01 registration code, all earlier requirements, parity checks, migration/reader compatibility, author-ID authorization and registration fault-recovery requirements must be VERIFIED.
 - The PR summary must state: current `main` SHA, PR head SHA, requirements completed in this round, requirements still open, reused upstream commits, executed test commands/results, and any environment-only evidence not available.
 - A failed check must be fixed on the same coherent implementation branch where possible; do not create a new fragment PR solely to restate or relabel the same unfinished work.
 - No production deployment, production DDL/DML, secret/configuration mutation, DNS/WAF change or client cutover is authorized by this continuity rule. Those remain subject to separate explicit approval.
@@ -376,7 +376,7 @@ This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-
 **Work**
 1. Wire the existing `executeRegistrationOperation` coordinator into a real W02 internal registration command route in `workers/W02-identity/src/index.ts`; do not create a second identity-creation path.
 2. Reuse the existing Better Auth identity provider/materializer and the pinned lockfile version. The route must enforce the existing internal W01 caller/transport boundary, strict method/path/body validation, bounded input, safe error mapping and no-store responses.
-3. Make the coordinator's callbacks real implementations: identity prepare/recovery must be bound to the operation's reserved identity; consent callback must call the W02-owned durable consent writer; projection payload must be allowlisted and contain no credential/secrets.
+3. Make the coordinator's callbacks real implementations: identity prepare/recovery must be bound to the operation's reserved identity; consent callback must call the W02-owned durable consent writer. Do not build a W01 profile projection payload.
 4. Ensure the command is idempotent across duplicate requests, concurrent reservations, lost acknowledgements, partial failures, lease expiry, recovery and replay. Preserve materialized identities for fenced recovery; never compensate by deleting an identity after an uncertain commit.
 5. Validate the active PRIV-004 policy artifact by environment, policy ID/version, effective interval and retention class. Do not substitute DEV policy for PROD or infer legal authority from engineering policy.
 6. Resolve fingerprinting/key material using an explicit W02 runtime secret contract. Never reuse W01 secrets implicitly, commit secrets, or make production secret changes.
@@ -416,19 +416,22 @@ This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-
 - Rollback behavior is safe and does not reactivate dual authority.
 - Legacy code is retained until this gate passes; then remove only the proven obsolete W01 registration code and its exclusively-owned persistence artifacts.
 
-### 15.5 Durable Outbox delivery and W01 profile projection
+### 15.5 Stable W02 author-ID linkage — no user-profile projection
 
 **Work**
-1. Use the existing Outbox schema and existing approved Queue/Service Binding topology; do not add a new queue, worker or binding.
-2. Implement authenticated, allowlisted W01 projection consumption for completed W02 operations. Verify caller identity and transport version; validate event schema and allowed profile fields.
-3. Make projection idempotent by `event_id` and `identity_id`; acknowledge only after the W01 projection is durably committed.
-4. Implement retry with bounded backoff, lease expiry recovery, dead-letter visibility and authorized replay. Preserve events across W01 outage and ambiguous acknowledgements.
-5. Verify the W02 operation completion/Outbox transaction boundary and ensure no event can be lost between completion and delivery. If current schema/transaction boundaries cannot guarantee this, repair within existing W02-owned persistence without introducing a new domain.
+1. W02 Better Auth remains the sole source of the immutable user ID and all account/profile authority.
+2. W01 content stores only `author_user_id` (or the repository's existing equivalent stable author identifier); it must not create a second user/account authority or copy email, credentials, sessions, verification state, consent, roles or full profile records.
+3. Content creation and ownership changes derive the author ID from authenticated W02 context. Reject client-supplied author IDs unless they are independently matched to the authenticated principal and authorized by the content policy.
+4. Public author display fields are read from the existing W02 public-profile API. A cache is permitted only where a demonstrated performance/availability need exists; it must be minimal, rebuildable, explicitly non-authoritative and never required to complete registration.
+5. Existing `auth_registration_projection_outbox` schema/data and any historical projection records are retained as legacy compatibility evidence until a separately reviewed migration proves there are no deployed readers or operational dependencies. This stage does not drop tables, delete rows or execute production DDL.
+6. Remove the registration-time profile payload construction and outbox write from the W02 registration coordinator. Registration completes after W02 identity and required consent evidence are durable; it does not wait for W01.
 
 **Exit gate**
-- Tests prove delivery, duplicate delivery, out-of-order delivery, W01 outage, timeout after commit, ack loss, lease expiry, max-attempt/dead-letter and replay.
-- No credentials, password hashes, consent payloads or unnecessary personal data enter profile projection events.
-- Event acknowledgement follows durable projection, never precedes it.
+- W02 registration command and tests prove no W01 profile projection payload is constructed or persisted.
+- W01 content schema and write paths preserve a stable author ID and prevent author spoofing.
+- Existing public author reads resolve through W02's public-profile boundary or an explicitly approved non-authoritative cache.
+- No registration, verification, consent, idempotency, risk decision or anti-abuse guarantee is weakened.
+- Legacy outbox schema/data is not destructively changed in this stage; any later removal requires reader/deployment evidence and separate migration approval.
 
 ### 15.6 Ownership, migration and legacy retirement
 
@@ -437,11 +440,11 @@ This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-
 2. Update the entity/persistence registry only to reflect verified executable ownership; do not create speculative registries or unrelated governance work.
 3. Prepare additive, reversible migration/rehearsal changes only after schema and deployed-reader evidence is available. Production execution requires separate explicit approval.
 4. Remove W01 registration identity/consent writers and obsolete routes only after §§15.2–15.5 pass on the same tested branch.
-5. Retain W01 public ingress and the explicitly authorized asynchronous profile projection consumer; do not remove unrelated W01 functionality.
+5. Retain W01 public ingress and content author-ID references; do not create or require an asynchronous profile projection consumer.
 
 **Exit gate**
 - Exactly one registration/identity/consent authority exists: W02.
-- W01 is only public ingress/proxy plus allowlisted asynchronous profile projection consumer.
+- W01 is public ingress/proxy plus content management with stable W02 author-ID references; it is not a user-profile replica.
 - Registry, migrations, constraints, deployed-reader compatibility and runtime code agree.
 - No legacy route, writer, rollback path or recovery routine can recreate dual authority.
 
@@ -713,7 +716,7 @@ This subsection records a targeted, repository-and-upstream inspection. It is a 
 
 The audit identifies one existing dependency with a plausible narrow reuse path for Unicode spoof detection and one high-value existing platform (Better Auth) already adopted. Cloudflare adapter examples and the other projects reduce research and test-design effort, but none is currently approved as a drop-in replacement for W02's registration operation coordinator, transactional consent handling, registration-specific risk policy, or W02-to-W01 projection protocol.
 
-The following remain LuckRead-specific until an upstream component is proven compatible with the existing authority and persistence boundaries: registration command DTO/route, AUTH-001 idempotency and fencing integration, consent purpose/version admission and durable write, adaptive abuse policy composition, email-provider delivery/suppression integration, and authenticated projection intent/consumer reconciliation. Keep these implementations minimal and test against existing contracts; do not create generic frameworks for their own sake.
+The following remain LuckRead-specific until an upstream component is proven compatible with the existing authority and persistence boundaries: registration command DTO/route, AUTH-001 idempotency and fencing integration, consent purpose/version admission and durable write, adaptive abuse policy composition, email-provider delivery/suppression integration, and authenticated author-ID linkage/authorization. Keep these implementations minimal and test against existing contracts; do not create generic frameworks for their own sake.
 
 This audit is not runtime integration evidence, does not change production configuration, and does not authorize new infrastructure, schema changes, deployments or cutover.
 
