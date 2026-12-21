@@ -21,6 +21,7 @@ describe('login frontend', () => {
     expect(challenge).toContain('expired-callback')
     expect(challenge).toContain('error-callback')
     expect(challenge).toContain('重新加载安全验证')
+    expect(challenge).toContain('token.length > 2048')
     expect(page).toContain("'/api/v1/auth/verification/send'")
     expect(page).toContain("get('verified') === '1'")
     expect(page).not.toContain("fetch('/auth/login'")
