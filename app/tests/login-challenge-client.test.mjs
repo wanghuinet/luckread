@@ -12,7 +12,7 @@ test('native and Expo web login request a fresh auth_login Turnstile token only 
   const registration = read('../components/auth/RegistrationTurnstile.native.tsx');
 
   expect(screen).toContain("cause.code === 'LOGIN_CHALLENGE_REQUIRED'");
-  expect(screen).toContain('<LoginTurnstile onTokenChange={setLoginChallengeToken}');
+  expect(screen).toContain('<LoginTurnstile key={loginChallengeResetVersion} onTokenChange={setLoginChallengeToken}');
   expect(screen).toContain('disabled={submitting || (loginChallengeRequired && !loginChallengeToken)}');
   expect(screen).toContain("setLoginChallengeToken('')");
   expect(store).toContain("login: (identity: string, credential: string, challengeToken?: string)");
