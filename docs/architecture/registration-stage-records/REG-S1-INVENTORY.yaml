@@ -65,3 +65,34 @@ production:
   secrets_or_configuration: NOT_AUTHORIZED
 verified_by: UNRESOLVED
 verified_at: UNRESOLVED
+
+
+supplemental_source_inventory:
+  canonical_ingress:
+    path: "workers/W01-payload/src/app/auth/register/route.ts"
+    target: "W02 POST /internal/auth/registration/execute"
+    status: ACTIVE
+  legacy_w01_helpers:
+    path: "workers/W01-payload/src/auth/w02-session-client.ts"
+    exports:
+      - "prepareRegistrationIdentity -> /internal/auth/registration/prepare"
+      - "recoverExistingRegistrationIdentity -> /internal/auth/registration/recover-existing"
+    repository_callers: "No production invocation found in indexed default-branch source search; not proof of no deployed/external callers."
+  legacy_w02_routes:
+    path: "workers/W02-identity/src/index.ts"
+    routes:
+      - "/internal/auth/registration/prepare"
+      - "/internal/auth/registration/recover-existing"
+      - "/internal/auth/registration/identity-confirmation"
+      - "/internal/auth/registration/rollback"
+    status: "RETAINED_PENDING_DEPLOYED_CALLER_INVENTORY"
+  legacy_w01_persistence:
+    path: "workers/W01-payload/src/auth/registration-persistence.ts"
+    active_request_path: false
+    retained_references:
+      - "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
+      - "contracts/database/neon-d1-01-migration-manifest.v1.json"
+      - ".github/workflows/neon-d1-01-migration-ledger.yml"
+      - ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml"
+      - ".github/workflows/neon-d1-01-full-local-rehearsal.yml"
+    deletion_status: "NOT_AUTHORIZED; preserve rehearsal and migration evidence dependencies"
