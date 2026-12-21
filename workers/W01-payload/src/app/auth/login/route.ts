@@ -48,6 +48,9 @@ async function normalizeUpstreamError(response: Response): Promise<Response> {
   if (response.status === 401) {
     return errorResponse(401, 'UNAUTHENTICATED', '邮箱或密码不正确，请检查后重试。')
   }
+  if (response.status === 403 && code === 'LOGIN_CHALLENGE_REQUIRED') {
+    return errorResponse(403, 'LOGIN_CHALLENGE_REQUIRED', 'Additional verification is required')
+  }
   if (response.status === 403 && code === 'EMAIL_NOT_VERIFIED') {
     return errorResponse(403, 'EMAIL_NOT_VERIFIED', '该邮箱尚未验证，请先完成邮箱验证。')
   }
