@@ -785,7 +785,7 @@ continuation_2026_12_21_login_account_spray_server_enforcement:
       result: VERIFIED
     - requirement: "Challenge expiry, replay, wrong action/hostname and provider outage are rejected without permanent lockout."
       result: VERIFIED
-  disposition: "REG-S3 remains BLOCKED until exact-head CI, Better Auth hook tests, PostgreSQL concurrency rehearsal, client E2E, environment-backed staging evidence and independent review pass."
+  disposition: "REG-S3 remains BLOCKED until web/native login challenge E2E, W02 secret-presence evidence in the target staging environment, deployment-readiness evidence and independent review pass."
 
   verification:
     implementation_source_sha: "7990d6621a9d1cae03b4e7a8c4ca117894bcb29a"
