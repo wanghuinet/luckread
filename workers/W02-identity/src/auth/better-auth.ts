@@ -26,6 +26,30 @@ import {
 } from './mfa-audit-hooks.js'
 
 import type { IdentityProviderEnv } from './identity-provider-contract.js'
+import type { Pool } from 'pg'
+import {
+  clearLoginAccountSprayBudget,
+  deriveLoginAccountSprayKey,
+  readLoginAccountSprayState,
+  recordFailedEmailPasswordLogin,
+} from '../neon/login-account-spray-budget-postgres.js'
+import { verifyLoginTurnstile } from './login-turnstile.js'
+
+const loginSprayHookStates = new WeakMap<object, { accountKey: string }>()
+function returnedErrorCode(value: unknown): string | null {
+  if (!value || typeof value !== 'object') return null
+  const record = value as Record<string, unknown>
+  if (typeof record.code === 'string') return record.code
+  if (record.body && typeof record.body === 'object' && !Array.isArray(record.body)) {
+    const body = record.body as Record<string, unknown>
+    if (typeof body.code === 'string') return body.code
+    if (body.error && typeof body.error === 'object' && !Array.isArray(body.error)) {
+      const error = body.error as Record<string, unknown>
+      if (typeof error.code === 'string') return error.code
+    }
+  }
+  return null
+}
 export type { RateLimitBinding } from './identity-provider-contract.js'
 export type BetterAuthEnv = IdentityProviderEnv
 
@@ -169,6 +193,50 @@ export const buildLuckReadAuth = (
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === '/sign-up/email') console.info(JSON.stringify({ event: 'w02.better_auth.signup_before_hook' }))
+        if (ctx.path === '/sign-in/email') {
+          const body = ctx.body as { email?: unknown } | undefined
+          if (typeof body?.email === 'string' && body.email.trim()) {
+            const normalizedEmail = body.email.trim().toLowerCase()
+            const hmacSecret = env.REGISTRATION_FINGERPRINT_KEY_K1
+            if (typeof hmacSecret !== 'string' || new TextEncoder().encode(hmacSecret).byteLength < 32) {
+              throw APIError.from('INTERNAL_SERVER_ERROR', {
+                code: 'LOGIN_ABUSE_GUARD_UNAVAILABLE',
+                message: 'Sign-in is temporarily unavailable',
+              })
+            }
+            const accountKey = await deriveLoginAccountSprayKey(hmacSecret, normalizedEmail)
+            const sprayPool = database as Pool
+            let sprayState
+            try {
+              sprayState = await readLoginAccountSprayState(sprayPool, accountKey)
+            } catch {
+              throw APIError.from('INTERNAL_SERVER_ERROR', {
+                code: 'LOGIN_ABUSE_GUARD_UNAVAILABLE',
+                message: 'Sign-in is temporarily unavailable',
+              })
+            }
+            if (sprayState.challengeRequired) {
+              const headers = ctx.request?.headers ?? ctx.headers
+              const challenge = headers instanceof Headers
+                ? await verifyLoginTurnstile(headers, env)
+                : { ok: false as const, reason: 'unavailable' as const }
+              if (!challenge.ok) {
+                if (challenge.reason === 'unavailable') {
+                  throw APIError.from('INTERNAL_SERVER_ERROR', {
+                    code: 'LOGIN_CHALLENGE_UNAVAILABLE',
+                    message: 'Additional verification is temporarily unavailable',
+                  })
+                }
+                throw APIError.from('FORBIDDEN', {
+                  code: 'LOGIN_CHALLENGE_REQUIRED',
+                  message: 'Additional verification is required',
+                })
+              }
+            }
+            loginSprayHookStates.set(ctx.context, { accountKey })
+          }
+          return
+        }
         const isTotpVerification = ctx.path === '/two-factor/verify-totp'
         const isBackupCodeVerification = ctx.path === '/two-factor/verify-backup-code'
         const isDisable = ctx.path === '/two-factor/disable'
@@ -385,6 +453,31 @@ export const buildLuckReadAuth = (
       }),
       after: createAuthMiddleware(async (ctx) => {
         if (ctx.path === '/sign-up/email') console.info(JSON.stringify({ event: 'w02.better_auth.signup_after_hook' }))
+        if (ctx.path === '/sign-in/email') {
+          const state = loginSprayHookStates.get(ctx.context)
+          if (!state) return
+          const returned = ctx.context.returned
+          const code = returnedErrorCode(returned)
+          const failedCredentialAttempt = code === 'INVALID_EMAIL_OR_PASSWORD'
+          try {
+            if (failedCredentialAttempt) {
+              await recordFailedEmailPasswordLogin(database as Pool, state.accountKey)
+            } else if (!isMfaAuditFailureOutcome(returned)) {
+              await clearLoginAccountSprayBudget(database as Pool, state.accountKey)
+            }
+          } catch {
+            // The credential response is not rewritten after Better Auth has
+            // completed. The durable guard is retried by the next request and
+            // the stage remains blocked until the PostgreSQL rehearsal passes.
+            console.error(JSON.stringify({
+              event: 'auth.login_account_spray.persistence_failed',
+              code: 'LOGIN_ACCOUNT_SPRAY_PERSISTENCE_FAILED',
+            }))
+          } finally {
+            loginSprayHookStates.delete(ctx.context)
+          }
+          return
+        }
         if (!MFA_AUDIT_OBSERVED_PATHS.has(ctx.path)) return
         const state = getMfaAuditHookState(ctx.context)
         if (!state?.receiptId) return
