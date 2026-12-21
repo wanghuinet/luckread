@@ -1238,6 +1238,9 @@ try {
     ? blockedPayload.error as Record<string, unknown>
     : blockedPayload)
   assert.equal(blockedError.code, 'LOGIN_CHALLENGE_REQUIRED')
+  const afterMissingChallenge = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+  assert.equal(afterMissingChallenge.failedAttempts, 5)
+  assert.equal(afterMissingChallenge.challengeUntil?.getTime(), challengeUntilBeforeRetry)
 
   const originalLoginChallengeFetch = globalThis.fetch
   let siteverifyCalls = 0
@@ -1245,10 +1248,13 @@ try {
     if (String(input) === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
       siteverifyCalls += 1
       const requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>
-      assert.equal(requestBody.response, 'w02-login-turnstile-token-' + siteverifyCalls)
+      const expectedToken = siteverifyCalls === 1
+        ? 'w02-login-turnstile-invalid-token'
+        : 'w02-login-turnstile-token-' + (siteverifyCalls - 1)
+      assert.equal(requestBody.response, expectedToken)
       assert.match(String(requestBody.remoteip), /^203\.0\.113\./)
       return Response.json({
-        success: true,
+        success: siteverifyCalls !== 1,
         hostname: 'luckread.com',
         action: 'auth_login',
         challenge_ts: new Date().toISOString(),
@@ -1259,8 +1265,16 @@ try {
 
   let workerSignInResponse: Response
   try {
+    const rejectedChallenge = await withTimeout('worker-entry-invalid-login-challenge', () =>
+      postWorkerSignIn(workerEntryPassword, 'w02-login-turnstile-invalid-token', '203.0.113.47'),
+    )
+    assert.equal(rejectedChallenge.status, 403)
+    const afterRejectedChallenge = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+    assert.equal(afterRejectedChallenge.failedAttempts, 5)
+    assert.equal(afterRejectedChallenge.challengeUntil?.getTime(), challengeUntilBeforeRetry)
+
     const challengedWrongPassword = await withTimeout('worker-entry-challenged-invalid-password', () =>
-      postWorkerSignIn(workerEntryPassword + '-wrong', 'w02-login-turnstile-token-1', '203.0.113.47'),
+      postWorkerSignIn(workerEntryPassword + '-wrong', 'w02-login-turnstile-token-1', '203.0.113.48'),
     )
     assert.equal(challengedWrongPassword.status, 401)
     const afterChallengedFailure = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
@@ -1270,12 +1284,12 @@ try {
       'failed attempts during an active challenge must not extend its expiry')
 
     workerSignInResponse = await withTimeout('worker-entry-sign-in-email', () =>
-      postWorkerSignIn(workerEntryPassword, 'w02-login-turnstile-token-2', '203.0.113.48'),
+      postWorkerSignIn(workerEntryPassword, 'w02-login-turnstile-token-2', '203.0.113.49'),
     )
   } finally {
     globalThis.fetch = originalLoginChallengeFetch
   }
-  assert.equal(siteverifyCalls, 2)
+  assert.equal(siteverifyCalls, 3)
   assert.equal(workerSignInResponse.status, 200)
   const clearedSprayState = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
   assert.equal(clearedSprayState.failedAttempts, 0)
