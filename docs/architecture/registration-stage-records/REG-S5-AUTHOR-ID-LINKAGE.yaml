@@ -42,4 +42,3 @@ production:
   deployment: NOT_AUTHORIZED
   ddl_or_dml: NOT_AUTHORIZED
   secrets_or_configuration: NOT_AUTHORIZED
-verified_by: UNRESOLVED
