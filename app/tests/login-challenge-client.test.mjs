@@ -42,6 +42,9 @@ test('native and Expo web login request a fresh auth_login Turnstile token only 
   expect(native).not.toContain("action: 'auth_register'");
   const website = read('../../workers/W01-payload/src/app/(frontend)/login/LoginTurnstile.tsx');
   expect(website).toContain('onTokenChange(token)\n            setWidgetError(false)\n            setChallengeStatus');
+  expect(website).toContain('aria-live="polite"');
+  expect(website).toContain('aria-atomic="true"');
+  expect(website).toContain('role="group" aria-label="Cloudflare 登录安全验证控件"');
 });
 
 test('client login never includes challenge material in request JSON or persistent session state', () => {
