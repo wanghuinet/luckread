@@ -18,7 +18,7 @@ type TurnstileApi = {
   remove: (widgetId: string) => void
 }
 
-const getTurnstile = () => (window as Window & { turnstile?: TurnstileApi }).turnstile
+const getTurnstile = () => (window as unknown as { turnstile?: TurnstileApi }).turnstile
 
 type LoginTurnstileProps = {
   onTokenChange: (token: string) => void
