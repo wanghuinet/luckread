@@ -78,3 +78,33 @@ continuation_2026_12_21_turnstile_ui_reconciliation:
     - "W02 Turnstile secret, approved environment-specific global budget caps, deployed W01-to-W02 runtime proof and independent operational/security review remain separate REG-S3 release gates."
     - "No production secrets, bindings, deployment, database or registration traffic were changed."
   stage_disposition: "REG-S4 UI and W01 proxy code paths are implemented and merged. REG-S4 remains IN_PROGRESS until approved environment configuration and staging runtime evidence are supplied; this record does not authorize production cutover."
+
+production_ingress_deployment_reconciliation_2026_12_22:
+  status: "BLOCKED_ACTIVE_WORKER_PRECEDES_INGRESS_MERGE"
+  evidence:
+    active_w01_worker:
+      version: 152
+      version_id: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+      created_on: "2026-12-17T00:28:38.390732Z"
+      source: "wrangler"
+    active_w02_worker:
+      version: 61
+      version_id: "f8166b40-2838-423a-b078-8eca420ca116"
+      created_on: "2026-12-16T05:53:58.669125Z"
+      source: "wrangler"
+    code_timeline:
+      - "W02 registration authority PR #2649 opened 2026-12-19 and merged 2026-12-20."
+      - "W01 thin ingress PR #2652 opened 2026-12-20 and merged 2026-12-20."
+    database_dependency:
+      auth_registration_operations: "ABSENT from inspected production database."
+      w01_stale_reservation_lease_migration_order_780: "NOT_APPLIED; live auth_registration_envelopes has no fencing_generation, fencing_token or lease_expires_at columns."
+  conclusion: "Current main contains the W01→W02 ingress implementation, but the observed active W01/W02 Worker versions predate the corresponding merged PRs. Production route behavior is not verified from repository source or configured service bindings."
+  required_next:
+    - "Verify the intended W02 Hyperdrive target and reconcile the missing source ID."
+    - "Prepare and approve a non-production migration rehearsal covering orders 780–850; no production apply is authorized by this record."
+    - "Verify current staging deployment versions, W02 secret/config binding presence (values never displayed), and full App/H5/Web registration E2E."
+    - "Obtain separate production deployment and traffic-cutover approval after REG-S1–S7 gates pass."
+  safety:
+    production_worker_deployed: false
+    production_traffic_changed: false
+    production_database_changed: false
