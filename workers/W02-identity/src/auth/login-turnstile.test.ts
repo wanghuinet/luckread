@@ -57,7 +57,7 @@ describe('login Turnstile verification', () => {
 
   it('rejects a replayed single-use token even when the client repeats the same token', async () => {
     let calls = 0
-    const fetcher = vi.fn(async () => {
+    const fetcher = vi.fn<typeof fetch>(async (_input, _init) => {
       calls += 1
       return calls === 1
         ? valid()
@@ -79,7 +79,7 @@ describe('login Turnstile verification', () => {
   })
 
   it('uses a fresh opaque Siteverify idempotency key for every request to prevent cached replay success', async () => {
-    const fetcher = vi.fn(async () => valid())
+    const fetcher = vi.fn<typeof fetch>(async (_input, _init) => valid())
     await verifyLoginTurnstile(headers(), env, { fetcher, now: () => now })
     await verifyLoginTurnstile(headers(), env, { fetcher, now: () => now })
     const first = JSON.parse(String(fetcher.mock.calls[0][1]?.body)) as Record<string, unknown>
