@@ -756,7 +756,7 @@ continuation_2026_12_21_login_account_spray_server_enforcement:
   status: IMPLEMENTED_PENDING_CI_AND_POSTGRES_REHEARSAL
   branch: "feat/reg-s3-login-account-enforcement"
   implementation:
-    - "Added dedicated auth_login Turnstile Siteverify with exact hostname/action validation, five-minute token age, trusted Cloudflare IP canonicalization, HMAC-derived Siteverify idempotency key and fail-closed provider handling."
+    - "Added dedicated auth_login Turnstile Siteverify with exact hostname/action validation, five-minute token age, trusted Cloudflare IP canonicalization, fresh per-request opaque Siteverify idempotency key and fail-closed provider handling."
     - "Integrated account spray budget lookup before Better Auth email/password sign-in; active 15-minute challenges require a valid login-action Turnstile token before credentials are evaluated."
     - "After Better Auth sign-in, only the INVALID_EMAIL_OR_PASSWORD outcome increments the durable budget; successful sign-in clears the pseudonymous account budget."
     - "Challenge rejection and provider failure do not increment password-failure counters and do not create permanent account lockout."
