@@ -62,6 +62,10 @@ describe('W02 registration operation command', () => {
       commitConsent: vi.fn().mockRejectedValue(new Error('consent unavailable')),
       evaluateRisk: async () => riskDecision,
     })).rejects.toThrow('consent unavailable')
+    expect(db.recordIdentityMaterialized).toHaveBeenCalledWith(expect.objectContaining({
+      operationId: 'op-1',
+      identityId: 'user-1',
+    }))
     expect(db.fail).not.toHaveBeenCalled()
     expect(db.complete).not.toHaveBeenCalled()
   })
