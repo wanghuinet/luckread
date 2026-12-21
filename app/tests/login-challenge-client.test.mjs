@@ -36,12 +36,12 @@ test('native and Expo web login request a fresh auth_login Turnstile token only 
   expect(web).toContain('安全验证已完成，可以继续登录。');
   expect(web).toContain('安全验证已过期，请重新完成验证。');
   expect(web).toContain('token.length > 2048');
-  expect(web).toContain('onTokenChange(token)\n            setWidgetError(false)');
+  expect(web).toContain('onTokenChange(token)\n            setWidgetError(false)\n            setChallengeStatus');
   expect(fallback).toContain('暂不能继续登录');
   expect(registration).toContain("action: 'auth_register'");
   expect(native).not.toContain("action: 'auth_register'");
   const website = read('../../workers/W01-payload/src/app/(frontend)/login/LoginTurnstile.tsx');
-  expect(website).toContain('onTokenChange(token)\n            setWidgetError(false)');
+  expect(website).toContain('onTokenChange(token)\n            setWidgetError(false)\n            setChallengeStatus');
 });
 
 test('client login never includes challenge material in request JSON or persistent session state', () => {
