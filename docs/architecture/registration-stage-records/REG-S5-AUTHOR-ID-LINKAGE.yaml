@@ -10,6 +10,7 @@ decision:
   - Registration completes after W02 identity and required consent evidence are durable.
   - Public author display data is read from W02 public-profile APIs; any cache must be minimal, rebuildable, and non-authoritative.
   - Historical auth_registration_projection_outbox schema/data remain untouched until separate deployed-reader review and migration approval.
+  - Existing W01 Payload Users is a read-only transitional compatibility mapping for legacy/media readers; REG-S5 does not delete or expand it.
 implementation:
   - W02 registration coordinator no longer builds projectionPayload.
   - W02 registration coordinator no longer writes registration profile-projection events.
@@ -22,6 +23,7 @@ acceptance:
   - Targeted tests and all required PR CI checks pass on the exact head SHA.
 blockers:
   - W01 author-ID write-path authorization audit and tests not yet completed.
+  - Existing Payload Users mapping still serves media-owner and legacy numeric relationship compatibility; its retirement belongs to the separate AUTH-CONTENT identity-reference migration.
   - Exact-head targeted tests and required CI not yet verified.
   - Historical outbox deployed-reader inventory remains required before any later schema cleanup.
 production:
