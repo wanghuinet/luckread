@@ -1217,7 +1217,7 @@ try {
     : blockedPayload)
   assert.equal(blockedError.code, 'LOGIN_CHALLENGE_REQUIRED')
 
-  const originalFetch = globalThis.fetch
+  const originalLoginChallengeFetch = globalThis.fetch
   let siteverifyCalls = 0
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     if (String(input) === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
@@ -1232,7 +1232,7 @@ try {
         challenge_ts: new Date().toISOString(),
       })
     }
-    return originalFetch(input, init)
+    return originalLoginChallengeFetch(input, init)
   }) as typeof fetch
 
   let workerSignInResponse: Response
@@ -1251,7 +1251,7 @@ try {
       postWorkerSignIn(workerEntryPassword, 'w02-login-turnstile-token-2', '203.0.113.48'),
     )
   } finally {
-    globalThis.fetch = originalFetch
+    globalThis.fetch = originalLoginChallengeFetch
   }
   assert.equal(siteverifyCalls, 2)
   assert.equal(workerSignInResponse.status, 200)
