@@ -1,0 +1,67 @@
+stage: REG-S1-INVENTORY
+title: Registration route, caller, schema, migration and ownership inventory
+contract_version: "2.0.0"
+contract_section: "15.1"
+status: IN_PROGRESS
+authority:
+  registration_identity: W02_BETTER_AUTH
+  public_ingress: W01_THIN_PROXY
+  content_authority: W03_CONTENT_AND_W05_SOCIAL
+source_evidence:
+  - path: "workers/W01-payload/src/app/auth/register/route.ts"
+    finding: "Canonical W01 public registration ingress proxies to W02 /internal/auth/registration/execute."
+  - path: "workers/W01-payload/src/app/api/auth/[...segments]/route.ts"
+    finding: "Raw Better Auth sign-up and verification-send endpoints are denied by the public endpoint allowlist."
+  - path: "workers/W02-identity/src/auth/registration-operation-route.ts"
+    finding: "W02 exposes the terminal registration operation route."
+  - path: "workers/W02-identity/src/neon/registration-operation-command.ts"
+    finding: "W02 coordinates fenced registration identity materialization, consent and terminal operation outcome."
+  - path: "workers/W02-identity/src/neon/registration-operation-postgres.ts"
+    finding: "W02 PostgreSQL persistence implementation for registration operation state."
+  - path: "workers/W03-content/src/index.ts"
+    finding: "Content author/owner identity is derived from the authenticated W02 principal."
+  - path: "workers/W01-payload/src/collections/Users.ts"
+    finding: "Payload Users remains transitional compatibility; not a registration-time identity projection."
+  - path: "docs/architecture/registration-stage-records/REG-S3-ANTI-ABUSE.yaml"
+    finding: "REG-S3 records anti-abuse implementation and remaining runtime/independent-review blockers."
+  - path: "docs/architecture/registration-stage-records/REG-S4-W01-INGRESS.yaml"
+    finding: "REG-S4 records W01 proxy/UI implementation and environment/runtime blockers."
+  - path: "docs/architecture/registration-stage-records/REG-S5-AUTHOR-ID-LINKAGE.yaml"
+    finding: "REG-S5 is VERIFIED and records the stable W02 author-ID decision."
+related_pr_evidence:
+  - pr: 2649
+    result: "MERGED"
+    merge_sha: "f1e8bc6737b57b88e0f2d4c6a50a453acc63020a"
+    finding: "W02 terminal registration command implementation; admission record itself documented inventory as partial at merge time."
+  - pr: 2652
+    result: "MERGED"
+    merge_sha: "c6ff7532b05f8c13acefde1091131d7fe9e847b9"
+    finding: "W01 thin W02 ingress."
+  - pr: 2692
+    result: "MERGED"
+    merge_sha: "85ff8ee7fdfa56bbe8160c952953e139b84d3171"
+    finding: "Registration-time profile projection removed; transitional readers retained."
+gaps:
+  - "Complete App/H5/Web and external deployed-caller inventory is not evidenced in the repository stage record."
+  - "Deployed-reader inventory and retention reconciliation for historical registration envelopes, consent records and projection outbox are not complete."
+  - "A complete route/table/migration/binding/registry crosswalk with exact owning tests and current-main SHA has not yet been recorded."
+  - "REG-S1 has no prior independent stage record in the main registration-stage-records directory."
+acceptance:
+  - requirement: "Every relevant route, table, migration, writer, reader, binding and test has an exact path and owner."
+    result: NOT_VERIFIED
+  - requirement: "No already-VERIFIED implementation is recreated."
+    result: VERIFIED
+    evidence: "This record reuses merged PR #2649, #2652 and #2692; no existing implementation was rewritten."
+  - requirement: "Unknown production schema/data assumptions are excluded."
+    result: PARTIAL
+    evidence: "No production schema/data mutation was performed; deployed-reader and retention evidence remains outstanding."
+blockers:
+  - "Complete deployed caller and reader inventory."
+  - "Complete schema/migration/registry ownership crosswalk."
+next_stage: REG-S1-INVENTORY
+production:
+  deployment: NOT_AUTHORIZED
+  ddl_or_dml: NOT_AUTHORIZED
+  secrets_or_configuration: NOT_AUTHORIZED
+verified_by: UNRESOLVED
+verified_at: UNRESOLVED
