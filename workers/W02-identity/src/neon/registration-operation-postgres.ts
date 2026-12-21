@@ -206,8 +206,11 @@ export function createPostgresRegistrationOperationStore(pool: Pool) {
     async recordIdentityMaterialized(input: {
       operationId: string; generation: number; leaseToken: string; identityId: string
     }): Promise<void> {
-      if (!input.operationId || !Number.isSafeInteger(input.generation) || input.generation < 1 ||
-          !input.leaseToken || !input.identityId || input.identityId.length > 128) {
+      const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      if (!input.operationId || input.operationId.length > 128 ||
+          !Number.isSafeInteger(input.generation) || input.generation < 1 ||
+          typeof input.leaseToken !== 'string' || !uuid.test(input.leaseToken) ||
+          typeof input.identityId !== 'string' || !input.identityId || input.identityId.length > 128) {
         throw new RegistrationOperationStoreError('INVALID_INPUT', 'invalid materialized registration identity')
       }
       const client = await pool.connect()
