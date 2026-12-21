@@ -211,3 +211,70 @@ verified_repository_source_crosswalk:
   safety_disposition:
     - "No production database, Worker, Cloudflare configuration, secret, route or traffic was queried or changed in this source-only pass."
     - "No legacy route, table, migration, outbox or persistence module is authorized for deletion."
+
+deployed_cloudflare_topology_readonly_snapshot:
+  observed_at: "2026-12-21T23:45Z"
+  source: "Cloudflare Workers architecture read-only API snapshot; not request telemetry or a full route inventory."
+  workers:
+    w01:
+      name: "luckread-w01-payload"
+      deployment_id: "a0cd6d53-ce99-4a80-9f12-8dd006c85c45"
+      deployed_version:
+        id: "f9ebe6e7-86a0-48e5-82e4-9ca7a7b35b00"
+        traffic_percentage: 100
+      observed_outgoing_w02_binding:
+        binding: "W02_AUTH"
+        service: "luckread-w02"
+      observed_logs: "disabled"
+      observed_traces: "disabled"
+      route_discovery: "PARTIAL_ROW_LIMIT"
+    w02:
+      name: "luckread-w02"
+      deployment_id: "3a4ec473-e8f5-41c9-bf56-39061a9b7cc6"
+      deployed_version:
+        id: "f8166b40-2838-423a-b078-8eca420ca116"
+        traffic_percentage: 100
+      observed_incoming_services:
+        - "luckread-w01-payload via W02_AUTH"
+        - "luckread-w08-creator via W02_AUTH"
+      observed_logs: "enabled"
+      observed_traces: "disabled"
+      route_discovery: "PARTIAL_ROW_LIMIT"
+  source_config_comparison:
+    w01_hyperdrive_id: "f30f4ca1127042208ae7108722c1f531"
+    w02_hyperdrive_id: "0c53a1bb9bc0484bac146e8ae2d3158b"
+    w08_hyperdrive_id: "f30f4ca1127042208ae7108722c1f531"
+    deployed_w01_hyperdrive_id: "f30f4ca1127042208ae7108722c1f531"
+    deployed_w02_hyperdrive_id: "f30f4ca1127042208ae7108722c1f531"
+    finding: "The deployed W02 HYPERDRIVE binding matches W01's configured/deployed ID, but differs from W02's current wrangler.jsonc ID. This is a live-vs-source configuration discrepancy; the database identity/ownership and intended migration state cannot be inferred from the ID alone."
+    status: "CONFIG_DRIFT_REQUIRES_OWNER_CONFIRMATION"
+    disposition: "Do not change either deployed binding or wrangler config in this inventory PR. Confirm intended W02 database target, migration ledger and rollback path through a separately approved change."
+  caller_reconciliation:
+    w01_to_w02_registration:
+      source: "workers/W01-payload/src/app/auth/register/route.ts"
+      endpoint: "POST /internal/auth/registration/execute"
+      status: "REPOSITORY_CONFIRMED_AND_DEPLOYED_SERVICE_BINDING_OBSERVED"
+    w08_to_w02:
+      source_paths:
+        - "workers/W08-creator/src/authz/handler.ts"
+        - "workers/W08-creator/src/worker.ts"
+      observed_endpoints:
+        - "POST /internal/auth/principal"
+        - "POST /internal/authz/role-assignment"
+      registration_endpoint_evidence: "No registration endpoint was found in the inspected W08 caller excerpts; this is not proof that no external/deployed caller exists."
+    coverage_limits:
+      - "Cloudflare route enumeration was partial due to rowLimit; exact complete route mapping is not established."
+      - "The diagram reports configured bindings and deployment versions, not observed request traffic or exclusive reachability."
+      - "W01 logs and traces are disabled in the observed Worker settings; W02 traces are disabled. This limits runtime caller attribution."
+      - "The deployed W01/W02 snapshots do not identify App/H5/Web build versions or external clients."
+  updated_non_repository_evidence:
+    - "Complete Cloudflare route inventory remains outstanding because route discovery was partial."
+    - "W01/W02 deployed service-binding topology and deployment version IDs have a read-only snapshot; this does not establish runtime traffic."
+    - "Confirm the W02 Hyperdrive live-vs-source discrepancy and intended Neon target before any DB cutover or migration action."
+    - "Supported H5/Web build versions and external callers of legacy W02 registration routes remain unverified."
+    - "Remote Neon applied migration ledger and exact constraints remain unverified."
+    - "Deployed readers and retention/rollback obligations for historical registration envelopes, projection outbox and consent records remain unverified."
+  safety_disposition_update:
+    - "Read-only Cloudflare Worker topology and deployment metadata were queried; no secrets or secret values were requested or emitted."
+    - "No production Worker, binding, route, database, secret, configuration, deployment or traffic was changed."
+    - "No inference of observed request traffic was made from configured service bindings."
