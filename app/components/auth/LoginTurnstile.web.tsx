@@ -20,7 +20,7 @@ type TurnstileWidget = {
   remove: (widgetId: string) => void;
 };
 
-const getTurnstile = () => (window as Window & { turnstile?: TurnstileWidget }).turnstile
+const getTurnstile = () => (window as unknown as { turnstile?: TurnstileWidget }).turnstile
 
 const SCRIPT_ID = 'luckread-login-turnstile';
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
