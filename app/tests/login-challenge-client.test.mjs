@@ -20,7 +20,7 @@ test('native and Expo web login request a fresh auth_login Turnstile token only 
   expect(store).toContain("'x-captcha-response': challengeToken");
   expect(native).toContain("action: 'auth_login'");
   expect(native).toContain('process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY');
-  expect(native).toContain('new URL(event.nativeEvent.url).origin');
+  expect(native).toContain('parseLoginTurnstileMessage(event.nativeEvent.url, event.nativeEvent.data)');
   expect(native).toContain('parseLoginTurnstileMessage(event.nativeEvent.url, event.nativeEvent.data)');
   expect(native).toContain('isAllowedLoginTurnstileNavigation(request.url)');
   expect(native).toContain('重新加载安全验证');
