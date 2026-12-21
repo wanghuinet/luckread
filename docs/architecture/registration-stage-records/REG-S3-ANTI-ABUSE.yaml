@@ -694,3 +694,31 @@ continuation_2026_12_21_v1_scope_correction:
   safety:
     - "No production secrets, environment bindings, budgets, webhook subscriptions, database schema, deployments or registration traffic were changed."
   disposition: "REG-S3 remains BLOCKED. No advanced device fingerprinting work is required to close V1; close only after the listed V1 controls and independent evidence are verified."
+
+
+continuation_2026_12_21_account_spray_policy_approval:
+  status: APPROVED_POLICY_NOT_IMPLEMENTED
+  approval_source: "LuckRead project owner approval in ChatGPT conversation on 2026-12-21"
+  approved_policy:
+    policy_version: "login-account-spray-2026-12-21.v1"
+    trigger: "Five failed email/password sign-in attempts for the same canonical account identifier within a rolling 15-minute window."
+    response: "Require a successful Turnstile challenge for the affected account for the next 15 minutes."
+    lockout: "No permanent account lockout; do not reject valid credentials solely because the challenge threshold was reached."
+    recovery: "A valid Turnstile challenge permits the sign-in attempt; challenge expiry or provider outage must return a bounded, non-enumerating retry path and must not extend the challenge window indefinitely."
+  implementation_requirements:
+    - "Derive the account key as a domain-separated HMAC-SHA-256 pseudonym of the normalized email using an existing W02-approved secret; never persist or log raw email, password, challenge token or IP in the account budget."
+    - "Use an atomic Neon-backed rolling-window update shared across W02 Worker instances; concurrent failures must not undercount or bypass the threshold."
+    - "Count only confirmed failed email/password sign-in outcomes; do not count successful sign-ins, malformed requests, challenge failures, MFA failures or infrastructure-indeterminate outcomes as password failures."
+    - "Enforce the Turnstile challenge server-side with a dedicated login action, exact hostname/action validation, short token age, replay protection and fail-closed provider error handling."
+    - "Integrate challenge acquisition and retry into web and native login clients without exposing account existence or creating a permanent lockout/attacker-controlled denial of service."
+    - "After the 15-minute challenge period, clear/expire the challenge state by database time; retain only bounded pseudonymous counters for the approved retention window."
+    - "Add PostgreSQL concurrency, distributed-instance, threshold-boundary, false-positive recovery, provider outage, replay, wrong-action/hostname and success-reset tests."
+  acceptance:
+    - requirement: "The approved 5-failure/15-minute threshold and 15-minute Turnstile challenge policy are recorded."
+      result: APPROVED
+    - requirement: "Durable backend enforcement and web/native login challenge E2E are implemented and verified."
+      result: NOT_VERIFIED
+  safety:
+    - "Approval authorizes implementation and test work only; it does not authorize production secret/binding provisioning, Turnstile dashboard changes, database migration execution, deployment or traffic changes."
+    - "Do not add a permanent account lockout or silently substitute a different threshold/window."
+  disposition: "REG-S3 remains BLOCKED until durable enforcement, client integration, exact-head CI, staging E2E and independent review are complete."
