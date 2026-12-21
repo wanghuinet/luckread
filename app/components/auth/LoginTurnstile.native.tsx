@@ -1,18 +1,13 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
 
-import { AuthMessage, AUTH_COLORS } from './AuthScreen';
+import { AuthMessage, AuthSecondaryButton, AUTH_COLORS } from './AuthScreen';
 
 type LoginTurnstileProps = {
   onTokenChange: (token: string) => void;
   resetVersion: number;
 };
-
-type ChallengeMessage =
-  | { type: 'token'; token: string }
-  | { type: 'expired' }
-  | { type: 'error' };
 
 const TRUSTED_ORIGINS = new Set([
   'https://luckread.com',
@@ -35,7 +30,13 @@ export default function LoginTurnstile({
   resetVersion,
 }: LoginTurnstileProps) {
   const [widgetError, setWidgetError] = useState(false);
+  const [reloadVersion, setReloadVersion] = useState(0);
   const siteKey = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
+
+  useEffect(() => {
+    setWidgetError(false);
+    onTokenChange('');
+  }, [onTokenChange, resetVersion]);
 
   const html = useMemo(() => {
     if (!siteKey) return '';
@@ -141,7 +142,7 @@ export default function LoginTurnstile({
         安全验证
       </Text>
       <WebView
-        key={resetVersion}
+        key={`${resetVersion}:${reloadVersion}`}
         source={{ html, baseUrl: 'https://luckread.com/' }}
         originWhitelist={['about:blank', 'https://luckread.com', 'https://challenges.cloudflare.com']}
         onShouldStartLoadWithRequest={isAllowedNavigation}
@@ -168,7 +169,10 @@ export default function LoginTurnstile({
         style={{ height: 76, backgroundColor: 'transparent' }}
       />
       {widgetError ? (
-        <AuthMessage message="安全验证加载失败。请检查网络后重试；验证失败时不会提交登录。" variant="error" />
+        <>
+          <AuthMessage message="安全验证加载失败。请检查网络后重试；验证失败时不会提交登录。" variant="error" />
+          <AuthSecondaryButton label="重新加载安全验证" onPress={() => setReloadVersion((version) => version + 1)} />
+        </>
       ) : null}
       <Text style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18 }}>
         完成安全验证后才能登录。验证过期或失败时需要重新验证。
