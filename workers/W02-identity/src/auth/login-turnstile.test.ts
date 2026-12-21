@@ -29,6 +29,31 @@ describe('login Turnstile verification', () => {
     })).resolves.toEqual({ ok: true })
   })
 
+
+  it('accepts Cloudflare official dummy response only in explicit test mode', async () => {
+    const testEnv = { ...env, CLOUDFLARE_ENV: 'test', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' }
+    const testResponse = Response.json({
+      success: true,
+      hostname: 'example.com',
+      challenge_ts: now.toISOString(),
+    })
+    await expect(verifyLoginTurnstile(headers(), testEnv, {
+      fetcher: vi.fn(async () => testResponse),
+      now: () => now,
+    })).resolves.toEqual({ ok: true })
+  })
+
+  it('never accepts Cloudflare dummy response in production mode', async () => {
+    const testResponse = Response.json({ success: true, hostname: 'example.com', challenge_ts: now.toISOString() })
+    await expect(verifyLoginTurnstile(headers(), {
+      ...env,
+      TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+    }, {
+      fetcher: vi.fn(async () => testResponse),
+      now: () => now,
+    })).resolves.toEqual({ ok: false, reason: 'rejected' })
+  })
+
   it('rejects missing, expired, future, wrong-action and wrong-host tokens', async () => {
     await expect(verifyLoginTurnstile(headers({ 'x-captcha-response': '' }), env)).resolves.toEqual({ ok: false, reason: 'missing' })
     const invalid = [
