@@ -1101,7 +1101,7 @@ try {
         headers: {
           origin: 'https://luckread.com',
           'content-type': 'application/json',
-          'cf-connecting-ip': '203.0.113.42',
+          'cf-connecting-ip': clientIp,
           'X-LuckRead-Caller': 'W01',
           'X-LuckRead-Transport-Version': '1.0',
           'X-LuckRead-Correlation-Id': 'w02-worker-verification-' + nonce,
@@ -1167,7 +1167,7 @@ try {
   assert.equal(Number(workerEntryJournal.rows[0]?.count), 1)
   workerEntryEmailVerificationPassed = true
 
-  const postWorkerSignIn = (passwordValue: string, challengeToken?: string) =>
+  const postWorkerSignIn = (passwordValue: string, challengeToken?: string, clientIp = '203.0.113.42') =>
     w02Worker.fetch(
       new Request('https://luckread.com/api/auth/sign-in/email', {
         method: 'POST',
@@ -1191,7 +1191,7 @@ try {
 
   for (let attempt = 1; attempt <= 5; attempt += 1) {
     const failedSignIn = await withTimeout('worker-entry-invalid-password-' + attempt, () =>
-      postWorkerSignIn(workerEntryPassword + '-wrong'),
+      postWorkerSignIn(workerEntryPassword + '-wrong', undefined, '203.0.113.' + String(40 + attempt)),
     )
     assert.equal(failedSignIn.status, 401, 'invalid credentials must fail without account enumeration')
   }
@@ -1207,7 +1207,7 @@ try {
   assert.ok(challengeUntilBeforeRetry)
 
   const blockedWithoutChallenge = await withTimeout('worker-entry-login-challenge-required', () =>
-    postWorkerSignIn(workerEntryPassword),
+    postWorkerSignIn(workerEntryPassword, undefined, '203.0.113.46'),
   )
   assert.equal(blockedWithoutChallenge.status, 403)
   const blockedPayload = await blockedWithoutChallenge.json() as Record<string, unknown>
@@ -1223,7 +1223,7 @@ try {
       siteverifyCalls += 1
       const requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>
       assert.equal(requestBody.response, 'w02-login-turnstile-token-' + siteverifyCalls)
-      assert.equal(requestBody.remoteip, '203.0.113.42')
+      assert.match(String(requestBody.remoteip), /^203\\.0\\.113\\./)
       return Response.json({
         success: true,
         hostname: 'luckread.com',
@@ -1237,7 +1237,7 @@ try {
   let workerSignInResponse: Response
   try {
     const challengedWrongPassword = await withTimeout('worker-entry-challenged-invalid-password', () =>
-      postWorkerSignIn(workerEntryPassword + '-wrong', 'w02-login-turnstile-token-1'),
+      postWorkerSignIn(workerEntryPassword + '-wrong', 'w02-login-turnstile-token-1', '203.0.113.47'),
     )
     assert.equal(challengedWrongPassword.status, 401)
     const afterChallengedFailure = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
@@ -1247,7 +1247,7 @@ try {
       'failed attempts during an active challenge must not extend its expiry')
 
     workerSignInResponse = await withTimeout('worker-entry-sign-in-email', () =>
-      postWorkerSignIn(workerEntryPassword, 'w02-login-turnstile-token-2'),
+      postWorkerSignIn(workerEntryPassword, 'w02-login-turnstile-token-2', '203.0.113.48'),
     )
   } finally {
     globalThis.fetch = originalFetch
