@@ -36,7 +36,6 @@ describe('W02 registration abuse guard', () => {
     expect(siteverifyBody.idempotency_key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 
-
   it('accepts Cloudflare official dummy Siteverify response only in explicit test mode', async () => {
     const testEnv = {
       ...baseEnv,
