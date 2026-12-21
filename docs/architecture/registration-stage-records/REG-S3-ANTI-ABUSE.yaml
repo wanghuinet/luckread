@@ -951,7 +951,7 @@ continuation_2026_12_21_login_client_bridge_hardening:
   disposition: "REG-S3 remains BLOCKED pending approved staging environment evidence, browser/iOS/Android runtime E2E, false-positive recovery evidence and independent security review."
 
 continuation_2026_12_21_accessible_login_challenge_feedback:
-  status: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+  status: IMPLEMENTED_CI_VERIFIED_PENDING_STAGING_E2E
   branch: "feat/reg-s3-accessible-login-challenge"
   governing_sections: ["16.19.4", "16.20.4", "16.20.5"]
   implementation:
@@ -967,11 +967,14 @@ continuation_2026_12_21_accessible_login_challenge_feedback:
     - "workers/W01-payload/tests/int/login-frontend-v1.int.spec.ts"
   acceptance:
     - requirement: "Native and Expo Web challenge controls expose a screen-reader label and announce challenge status changes politely."
-      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+      result: VERIFIED
+      evidence: "PR #2687 exact head 482386d535f1b4eea82606414cb41e0d0f8977da; app and W01 frontend tests plus exact-head CI passed."
     - requirement: "W01 website challenge exposes a named group and atomic polite status region for success, expiry and error."
-      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+      result: VERIFIED
+      evidence: "PR #2687 exact head 482386d535f1b4eea82606414cb41e0d0f8977da; W01 login frontend integration test and W01 foundation/homepage CI passed."
     - requirement: "Challenge failure, expiry or provider outage never creates a client-side login bypass."
-      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+      result: VERIFIED
+      evidence: "PR #2687 exact head 482386d535f1b4eea82606414cb41e0d0f8977da; challenge client tests and security-hardening CI passed."
     - requirement: "An accessible human support/appeal route and named operational owner are established."
       result: NOT_VERIFIED
   limitations:
@@ -981,5 +984,27 @@ continuation_2026_12_21_accessible_login_challenge_feedback:
   safety:
     - "No secrets, database migrations, deployments, DNS, WAF or traffic settings changed."
     - "No new dependency, Worker, Queue, database or identity authority introduced."
-  disposition: "REG-S3 remains BLOCKED pending exact-head CI, approved staging E2E, a named support/recovery owner and exercised false-positive recovery, and independent security review."
-
+  verification:
+    implementation_source_sha: "482386d535f1b4eea82606414cb41e0d0f8977da"
+    merged_commit_sha: "cce28234fc22cc5d8c70cc8419faa21073f67790"
+    pull_request: 2687
+    pull_request_url: "https://github.com/wanghuinet/luckread/pull/2687"
+    exact_head_ci:
+      total: 16
+      success: 14
+      skipped: 2
+      failure: 0
+      pending: 0
+      skipped_checks:
+        - "iOS simulator build (platform runner skipped; device runtime E2E remains required)"
+        - "Android debug build (platform runner skipped; device runtime E2E remains required)"
+    checks:
+      - "W01 foundation"
+      - "W01 homepage E2E"
+      - "W02 security-hardening"
+      - "Payload Implementation Admission"
+      - "Expo install, doctor and typecheck"
+      - "Creator Center admin"
+      - "Worker boundary and D1 access checks"
+      - "logical table ownership and admission checks"
+  disposition: "Source implementation and exact-head CI are VERIFIED. REG-S3 remains BLOCKED pending approved staging Turnstile runtime E2E, named support/recovery owner and exercised false-positive recovery, independent security review, and D1-01 remote schema runner review."
