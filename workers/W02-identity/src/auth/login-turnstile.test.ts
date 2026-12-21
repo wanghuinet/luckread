@@ -1,0 +1,65 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { verifyLoginTurnstile } from './login-turnstile.js'
+
+const now = new Date('2026-12-21T12:00:00.000Z')
+const env = {
+  CLOUDFLARE_ENV: 'production',
+  TURNSTILE_SECRET_KEY: 't'.repeat(32),
+  REGISTRATION_FINGERPRINT_KEY_K1: 'k'.repeat(32),
+}
+const headers = (values: Record<string, string> = {}) => new Headers({
+  'cf-connecting-ip': '203.0.113.42',
+  'x-captcha-response': 'one-time-token',
+  ...values,
+})
+const valid = () => Response.json({
+  success: true,
+  hostname: 'luckread.com',
+  action: 'auth_login',
+  challenge_ts: now.toISOString(),
+})
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('login Turnstile verification', () => {
+  it('accepts only a fresh login-action token for an exact trusted hostname', async () => {
+    await expect(verifyLoginTurnstile(headers(), env, {
+      fetcher: vi.fn(async () => valid()),
+      now: () => now,
+    })).resolves.toEqual({ ok: true })
+  })
+
+  it('rejects missing, expired, future, wrong-action and wrong-host tokens', async () => {
+    await expect(verifyLoginTurnstile(headers({ 'x-captcha-response': '' }), env)).resolves.toEqual({ ok: false, reason: 'missing' })
+    const invalid = [
+      { success: true, hostname: 'luckread.com', action: 'auth_login', challenge_ts: '2026-12-21T11:54:59.999Z' },
+      { success: true, hostname: 'luckread.com', action: 'auth_login', challenge_ts: '2026-12-21T12:00:31.000Z' },
+      { success: true, hostname: 'luckread.com', action: 'auth_register', challenge_ts: now.toISOString() },
+      { success: true, hostname: 'attacker.example', action: 'auth_login', challenge_ts: now.toISOString() },
+      { success: false, hostname: 'luckread.com', action: 'auth_login', challenge_ts: now.toISOString() },
+    ]
+    for (const payload of invalid) {
+      await expect(verifyLoginTurnstile(headers(), env, {
+        fetcher: vi.fn(async () => Response.json(payload)),
+        now: () => now,
+      })).resolves.toEqual({ ok: false, reason: 'rejected' })
+    }
+  })
+
+  it('fails closed on missing secrets, invalid ingress metadata and provider outage', async () => {
+    await expect(verifyLoginTurnstile(headers(), { ...env, TURNSTILE_SECRET_KEY: '' })).resolves.toEqual({ ok: false, reason: 'unavailable' })
+    await expect(verifyLoginTurnstile(headers({ 'cf-connecting-ip': '' }), env)).resolves.toEqual({ ok: false, reason: 'unavailable' })
+    await expect(verifyLoginTurnstile(headers(), env, {
+      fetcher: vi.fn(async () => { throw new Error('provider offline') }),
+      now: () => now,
+    })).resolves.toEqual({ ok: false, reason: 'unavailable' })
+  })
+
+  it('uses a stable opaque idempotency key and never forwards raw account data', async () => {
+    const fetcher = vi.fn(async () => valid())
+    await verifyLoginTurnstile(headers(), env, { fetcher, now: () => now })
+    const body = JSON.parse(String(fetcher.mock.calls[0][1]?.body)) as Record<string, unknown>
+    expect(body.idempotency_key).toMatch(/^[0-9a-f-]{36}$/)
+    expect(JSON.stringify(body)).not.toContain('person@example.com')
+  })
+})
