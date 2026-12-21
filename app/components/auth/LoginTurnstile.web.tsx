@@ -29,6 +29,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
   const containerRef = useRef<React.ElementRef<typeof View>>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [widgetError, setWidgetError] = useState(false);
+  const [challengeStatus, setChallengeStatus] = useState('请完成安全验证。');
   const [reloadVersion, setReloadVersion] = useState(0);
   const siteKey = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
@@ -57,10 +58,11 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
             }
             onTokenChange(token)
             setWidgetError(false)
+            setChallengeStatus('安全验证已完成，可以继续登录。')
           },
-          'expired-callback': () => onTokenChange(''),
-          'error-callback': () => { onTokenChange(''); setWidgetError(true); },
-          'timeout-callback': () => onTokenChange(''),
+          'expired-callback': () => { onTokenChange(''); setChallengeStatus('安全验证已过期，请重新完成验证。'); },
+          'error-callback': () => { onTokenChange(''); setWidgetError(true); setChallengeStatus('安全验证暂时不可用，请重新加载后重试。'); },
+          'timeout-callback': () => { onTokenChange(''); setChallengeStatus('安全验证已超时，请重新完成验证。'); },
         });
       } catch {
         onTokenChange('');
@@ -103,15 +105,15 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
       <Text accessibilityRole="header" style={{ color: AUTH_COLORS.text, fontSize: 14, fontWeight: '700', marginBottom: 8 }}>
         安全验证
       </Text>
-      <View ref={containerRef} style={{ minHeight: 68 }} />
+      <View ref={containerRef} style={{ minHeight: 68 }} accessibilityLabel="登录安全验证控件" />
       {widgetError ? (
         <>
           <AuthMessage message="安全验证加载失败。请检查网络后重试；验证失败时不会提交登录。" variant="error" />
           <AuthSecondaryButton label="重新加载安全验证" onPress={() => { setWidgetError(false); setReloadVersion((version) => version + 1); }} />
         </>
       ) : null}
-      <Text style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18 }}>
-        完成验证后继续登录。验证过期或失败时需要重新验证。
+      <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18 }}>
+        {challengeStatus}
       </Text>
     </View>
   );
