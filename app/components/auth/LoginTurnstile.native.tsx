@@ -15,6 +15,7 @@ export default function LoginTurnstile({
   resetVersion,
 }: LoginTurnstileProps) {
   const [widgetError, setWidgetError] = useState(false);
+  const [challengeStatus, setChallengeStatus] = useState('请完成安全验证。');
   const [reloadVersion, setReloadVersion] = useState(0);
   const siteKey = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
@@ -74,7 +75,11 @@ export default function LoginTurnstile({
       return;
     }
     onTokenChange('');
-    if (message.type === 'error') setWidgetError(true);
+    if (message.type === 'expired') setChallengeStatus('安全验证已过期，请重新完成验证。');
+    if (message.type === 'error') {
+      setWidgetError(true);
+      setChallengeStatus('安全验证暂时不可用，请重新加载后重试。');
+    }
   };
 
   if (!siteKey) {
@@ -97,13 +102,17 @@ export default function LoginTurnstile({
         originWhitelist={['about:blank', 'https://luckread.com', 'https://challenges.cloudflare.com']}
         onShouldStartLoadWithRequest={(request) => isAllowedLoginTurnstileNavigation(request.url)}
         onMessage={handleMessage}
+        accessibilityLabel="登录安全验证控件"
+        accessibilityHint="完成 Cloudflare 安全验证后返回登录页面继续。"
         onError={() => {
           onTokenChange('');
           setWidgetError(true);
+          setChallengeStatus('安全验证加载失败，请检查网络后重新加载。');
         }}
         onHttpError={() => {
           onTokenChange('');
           setWidgetError(true);
+          setChallengeStatus('安全验证加载失败，请检查网络后重新加载。');
         }}
         javaScriptEnabled
         domStorageEnabled={false}
@@ -124,8 +133,8 @@ export default function LoginTurnstile({
           <AuthSecondaryButton label="重新加载安全验证" onPress={() => { setWidgetError(false); setReloadVersion((version) => version + 1); }} />
         </>
       ) : null}
-      <Text style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18 }}>
-        完成安全验证后才能登录。验证过期或失败时需要重新验证。
+      <Text accessibilityRole="text" accessibilityLiveRegion="polite" style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18 }}>
+        {challengeStatus}
       </Text>
     </View>
   );
