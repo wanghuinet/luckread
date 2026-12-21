@@ -193,6 +193,7 @@ describe('W02 registration operation command', () => {
     })
     const recoveryPrepare = vi.fn().mockImplementation(async ({ existingIdentityId }: { existingIdentityId: string | null }) => {
       expect(existingIdentityId).toBe('user-1')
+      if (!existingIdentityId) throw new Error('recovery identity ID is missing')
       return { userId: existingIdentityId, accountState: 'PENDING_VERIFICATION' }
     })
     const consent = vi.fn()
