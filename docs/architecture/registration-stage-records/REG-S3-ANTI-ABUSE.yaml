@@ -766,9 +766,12 @@ continuation_2026_12_21_login_account_spray_server_enforcement:
       - "workers/W02-identity/src/auth/login-turnstile.test.ts"
       - "workers/W02-identity/src/auth/better-auth.ts"
       - "workers/W02-identity/src/auth/registration-abuse-guard.ts"
+      - "workers/W02-identity/scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts"
+      - "workers/W02-identity/scripts/neon/login-account-spray-postgres-runtime-rehearsal.ts"
       - "workers/W02-identity/src/neon/login-account-spray-budget-postgres.ts"
   limitations:
-    - "Exact-head CI, Better Auth hook integration tests and disposable PostgreSQL concurrency rehearsal are still required."
+    - "Exact-head CI must execute the real W02 Worker/Better Auth PostgreSQL rehearsal: five password failures across rotating IPs, challenge required, challenged wrong-password attempt without expiry extension, successful challenged sign-in and budget reset."
+    - "A separate disposable PostgreSQL 18 script verifies 20 concurrent writes, threshold, non-extendable challenge expiry, reset and retention."
     - "No W02 secret provisioning or production binding metadata check was performed. The runtime expects the existing W02 REGISTRATION_FINGERPRINT_KEY_K1 and TURNSTILE_SECRET_KEY bindings; their target-environment presence remains unverified."
     - "Web/iOS/Android login challenge acquisition and retry are not included in this server-enforcement phase."
     - "The D1-01 migration 0017 has not been applied to shared or production databases."
@@ -776,7 +779,7 @@ continuation_2026_12_21_login_account_spray_server_enforcement:
     - requirement: "A challenge-active account cannot reach Better Auth credential verification without a valid auth_login Turnstile token."
       result: IMPLEMENTED_PENDING_EXACT_HEAD_TESTS
     - requirement: "Only confirmed invalid email/password results increment the durable account budget; successful sign-in clears it."
-      result: IMPLEMENTED_PENDING_HOOK_TESTS
+      result: IMPLEMENTED_PENDING_REAL_WORKER_POSTGRES_REHEARSAL
     - requirement: "Challenge expiry, replay, wrong action/hostname and provider outage are rejected without permanent lockout."
       result: IMPLEMENTED_PENDING_TESTS
   disposition: "REG-S3 remains BLOCKED until exact-head CI, Better Auth hook tests, PostgreSQL concurrency rehearsal, client E2E, environment-backed staging evidence and independent review pass."
