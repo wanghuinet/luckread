@@ -43,7 +43,7 @@ REG-S1 is not complete merely because the target architecture is visible in code
 | Replay, lease fencing and uncertain-commit recovery | W02 command/PostgreSQL tests and #2692 exact-head checks | IMPLEMENTED |
 | No registration-time W01 profile projection | #2692 merge `85ff8ee7fdfa56bbe8160c952953e139b84d3171` | VERIFIED as REG-S5 scope |
 | Consolidated exact-head final acceptance | No final S1–S7 acceptance head yet | NOT VERIFIED |
-| Durable identity journal survives lease expiry and new-owner takeover | `registration-risk-decision-postgres-runtime-rehearsal.ts`; added on PR #2701 | PENDING exact-head PostgreSQL 18 rehearsal |
+| Durable identity journal survives lease expiry and new-owner takeover | PR #2701 exact head `d14036697e88f3ad5ca98f9264dd49732124124a`; merged `732fd5f0a331091a2c11cac1a5f8391f30fd6b19` | VERIFIED for disposable PostgreSQL 18 lease takeover; production recovery remains NOT VERIFIED |
 
 
 REG-S2's core code is present. This record does not promote the entire stage to VERIFIED because the complete S1 inventory and consolidated exact-head acceptance are still outstanding.
