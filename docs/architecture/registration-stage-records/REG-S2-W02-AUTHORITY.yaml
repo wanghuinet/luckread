@@ -137,3 +137,9 @@ postgres_identity_recovery_rehearsal:
     - "Assert the new owner receives the exact persisted identity ID and a new lease token/generation."
     - "Assert the old owner is fenced from mutating the journal after takeover."
   limitation: "This proves durable PostgreSQL journal recovery and fencing across transactions on a disposable PostgreSQL 18 instance. It does not simulate a real process kill, network-level COMMIT acknowledgement loss, or production reconciliation."
+
+
+postgres_identity_recovery_fixture_correction:
+  status: "IMPLEMENTED_PENDING_EXACT_HEAD_CI"
+  detail: "The disposable PostgreSQL rehearsal now creates the corresponding Better Auth user row before recording identity_id, satisfying the existing auth_registration_operations identity foreign key. The isolated user and operation are removed in the finally cleanup."
+  no_schema_change: true
