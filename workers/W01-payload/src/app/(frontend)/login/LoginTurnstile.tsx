@@ -32,6 +32,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const [widgetError, setWidgetError] = useState(false)
+  const [reloadVersion, setReloadVersion] = useState(0)
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? ''
 
   useEffect(() => {
@@ -94,7 +95,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
         widgetIdRef.current = null
       }
     }
-  }, [onTokenChange, resetVersion, siteKey])
+  }, [onTokenChange, reloadVersion, resetVersion, siteKey])
 
   if (!siteKey) {
     return (
@@ -109,9 +110,18 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
       <p className="text-sm font-semibold">安全验证</p>
       <div ref={containerRef} className="min-h-[65px]" aria-live="polite" />
       {widgetError ? (
-        <p className="text-sm text-accent-red" role="alert">
-          安全验证暂时无法加载，请检查网络后重试。
-        </p>
+        <div className="grid gap-2">
+          <p className="text-sm text-accent-red" role="alert">
+            安全验证暂时无法加载，请检查网络后重试。
+          </p>
+          <button
+            className="w-fit rounded-full border border-light-line-reply px-4 py-2 text-sm font-bold text-main-accent hover:bg-main-accent/10 dark:border-dark-border"
+            type="button"
+            onClick={() => setReloadVersion((version) => version + 1)}
+          >
+            重新加载安全验证
+          </button>
+        </div>
       ) : null}
       <p className="text-xs text-light-secondary dark:text-dark-secondary">
         完成验证后才能提交登录；验证过期或失败时需要重新验证。
