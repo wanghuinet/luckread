@@ -109,7 +109,8 @@
         "0013_auth_registration_risk_decisions.sql",
         "0014_auth_email_verification_send_budget.sql",
         "0015_auth_registration_global_budgets.sql",
-        "0016_developer_app_registry.sql"
+        "0016_developer_app_registry.sql",
+        "0017_auth_login_account_spray_budget.sql"
       ]
     },
     {

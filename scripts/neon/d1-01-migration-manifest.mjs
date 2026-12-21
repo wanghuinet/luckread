@@ -137,8 +137,8 @@ if (w02Package.dependencies?.['better-auth'] !== betterAuthVersionContract.targe
     w02Package.devDependencies?.pg !== betterAuthVersionContract.postgresDriver) {
   fail('W02 Better Auth runtime/CLI, independently-versioned utils, or PostgreSQL driver pins drifted')
 }
-if (manifest.entries.length !== 38) {
-  fail('D1-01 must contain exactly 38 ordered migration entries including W01 AUTH-001 stale reservation lease fencing')
+if (manifest.entries.length !== 39) {
+  fail('D1-01 must contain exactly 39 ordered migration entries including W02 login account spray budget')
 }
 const historicalAppliedPrefix = [
   [100, 'D1-01-W01-PAYLOAD-BASELINE-20261107'],
@@ -210,6 +210,7 @@ const requiredEntries = [
   [820, 'W02', 'D1-01-W02-0014_AUTH_EMAIL_VERIFICATION_SEND_BUDGET', 'POSTGRESQL_SQL'],
   [830, 'W02', 'D1-01-W02-0015_AUTH_REGISTRATION_GLOBAL_BUDGETS', 'POSTGRESQL_SQL'],
   [840, 'W02', 'D1-01-W02-0016_DEVELOPER_APP_REGISTRY', 'POSTGRESQL_SQL'],
+  [850, 'W02', 'D1-01-W02-0017_AUTH_LOGIN_ACCOUNT_SPRAY_BUDGET', 'POSTGRESQL_SQL'],
   [610, 'W08', 'D1-01-W08-GROUP-WORKSPACE-0002', 'POSTGRESQL_SQL'],
   [620, 'W08', 'D1-01-W08-GROUP-WORKSPACE-INVITATIONS-0003', 'POSTGRESQL_SQL'],
   [750, 'W08', 'D1-01-W08-CREATOR-MCN-REPRESENTATION-0004', 'POSTGRESQL_SQL'],
@@ -244,12 +245,13 @@ const expectedW02Files = [
   '0014_auth_email_verification_send_budget.sql',
   '0015_auth_registration_global_budgets.sql',
   '0016_developer_app_registry.sql',
+  '0017_auth_login_account_spray_budget.sql',
 ]
 const actualW02Files = manifest.entries
   .filter((entry) => entry.ownerWorker === 'W02' && entry.migrationId !== 'D1-01-W02-BETTER-AUTH-CORE-1.7.8')
   .map((entry) => entry.artifactPaths[0]?.split('/').pop())
 if (JSON.stringify(actualW02Files) !== JSON.stringify(expectedW02Files)) {
-  fail('W02 custom PostgreSQL migrations must remain in the verified 0001..0016 order')
+  fail('W02 custom PostgreSQL migrations must remain in the verified 0001..0017 order')
 }
 const seenIds = new Set()
 const seenOrders = new Set()
