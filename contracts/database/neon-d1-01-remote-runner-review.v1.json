@@ -391,11 +391,11 @@
       },
       {
         "path": "workers/W07-subscription-commerce/scripts/neon/verify-d1-01-membership-postgres-schema.sql",
-        "gitBlobSha1": "54a8c2f5ac3bb04f3803e03b9d43feab5c87da03"
+        "gitBlobSha1": "8a0b48c9e33ae80246a87527e3088efa017c7ef1"
       },
       {
         "path": "workers/W08-creator/scripts/neon/verify-d1-01-creator-postgres-schema.sql",
-        "gitBlobSha1": "353bfcd646eebe71116444c6a3c5f909f42163eb"
+        "gitBlobSha1": "159ecd14c877e2a763262182db9729b20a877630"
       },
       {
         "path": "contracts/entity/DEVELOPER-APP-ENTITY-CONTRACT.v1.json",
