@@ -67,8 +67,8 @@ verified_by: UNRESOLVED
 verified_at: UNRESOLVED
 
 
-consent_ownership_and_atomicity_gap:
-  status: "NOT_VERIFIED"
+consent_ownership_and_recovery_evidence:
+  status: "PARTIAL_NOT_VERIFIED"
   evidence:
     - path: "workers/W02-identity/src/neon/registration-consent-postgres.ts"
       finding: "W02 writer inserts and verifies public.consents in its own PostgreSQL transaction."
