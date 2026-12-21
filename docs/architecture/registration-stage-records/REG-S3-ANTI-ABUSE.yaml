@@ -819,9 +819,9 @@ continuation_2026_12_21_login_client_challenge_implementation:
   governing_policy: "login-account-spray-2026-12-21.v1"
   implementation:
     - "Added a platform-specific auth_login Turnstile component for iOS/Android WebView and Expo Web; reused the existing EXPO_PUBLIC_TURNSTILE_SITE_KEY and react-native-webview dependency without adding a new package."
-    - "Native login now requests the challenge only after W02 returns LOGIN_CHALLENGE_REQUIRED, sends the one-use token in x-captcha-response, clears it after every attempt, and requires a fresh token for retries."
-    - "Expo Web login uses the browser Turnstile API with the dedicated auth_login action, one-use token lifecycle and fail-closed missing-key/provider behavior."
-    - "W01 website LoginForm now obtains auth_login tokens, forwards them as x-captcha-response, resets consumed/expired tokens, and does not submit while the required challenge is incomplete."
+    - "Native login now requests the challenge only after W02 returns LOGIN_CHALLENGE_REQUIRED, sends the one-use token in x-captcha-response, clears it after every attempt, requires a fresh token for retries, and offers a bounded widget reload control after client/provider errors."
+    - "Expo Web login uses the browser Turnstile API with the dedicated auth_login action, one-use token lifecycle, fail-closed missing-key/provider behavior and an accessible widget retry control."
+    - "W01 website LoginForm now obtains auth_login tokens, forwards them as x-captcha-response, resets consumed/expired tokens, offers widget reload after client/provider errors, and does not submit while the required challenge is incomplete."
     - "W01 login adapter preserves the non-enumerating LOGIN_CHALLENGE_REQUIRED error code while keeping email-verification and credential errors separate."
     - "W01's existing proxyBetterAuth transport forwards the original request headers to W02; credentialed API CORS now explicitly permits X-Captcha-Response for the four approved LuckRead browser origins."
     - "OpenAPI documents the conditional x-captcha-response header and the 403 challenge response; no Better Auth or Payload core changes."
