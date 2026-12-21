@@ -122,3 +122,18 @@ Audited against main after PR #2694 and PR #2695 were merged. This is source-lev
 - It does not prove H5/Web builds, old mobile binaries, external clients, deployed Worker versions, scheduled workflows, operator scripts or rollback tooling no longer call legacy endpoints.
 - The old W02 routes must not be removed and the W01 persistence module must not be deleted until that deployed-caller inventory and reader/retention reconciliation are accepted.
 - No production runtime, data, secret, binding, route or traffic was changed in this supplemental audit.
+
+
+## Supplemental S1/S2 consent persistence ownership and semantic reconciliation
+
+| Concern | Current evidence | Gap / disposition |
+|---|---|---|
+| Logical entity | `ENT-CONSENT` in `contracts/entity/PRIV-002-consent-field-contract.v1.json` | Contracted entity; runtime and physical persistence verification remain separate |
+| Physical table | `public.consents` created by W01 migration order 760 | Historical migration ownership is W01 |
+| Current registration writer | `workers/W02-identity/src/neon/registration-consent-postgres.ts` | W02 writer inserts/reads the existing table in its own transaction |
+| W02 command caller | `workers/W02-identity/src/auth/registration-operation-route.ts` | Calls the consent writer after Better Auth identity preparation within the fenced operation |
+| Migration registry | `contracts/database/neon-d1-01-migration-manifest.v1.json` entry `D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001`, order 760 | No explicit reviewed ownership-transfer/migration-stewardship record found in the current stage evidence |
+| W02 operation schema | `workers/W02-identity/src/neon-postgres-migrations/0012_auth_registration_authority.sql`, manifest order 800 | W02-owned registration operation/outbox schema is separately registered |
+| Consent semantic atomicity | `contracts/persistence/PRIV-002-consent-persistence-contract.v1.json` says consent is created in the same authoritative registration transaction as protected User write | Current W02 path is a recoverable multi-step lifecycle; no evidence yet proves identity + consent share one DB transaction |
+
+**S1/S2 disposition:** This is a genuine ownership/contract traceability gap, not a proven runtime data corruption defect. Do not move or recreate `public.consents`, rewrite applied migration history, or delete W01 compatibility code. Before S1/S2 can be VERIFIED, approve the logical owner vs historical migration steward distinction and reconcile the PRIV-002 atomicity wording with the actual W02 recovery model. Preserve the fail-closed consent path while the discrepancy is open.
