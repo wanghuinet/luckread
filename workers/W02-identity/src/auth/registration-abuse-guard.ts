@@ -62,7 +62,7 @@ function isTrustedHostname(hostname: unknown, environment: string): boolean {
   return allowed.has(hostname.toLowerCase())
 }
 
-function canonicalClientIp(ip: string): { family: 4 | 6; value: string; groups?: number[] } {
+export function canonicalClientIp(ip: string): { family: 4 | 6; value: string; groups?: number[] } {
   const ipv4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
   if (ipv4) {
     const octets = ipv4.slice(1).map(Number)
