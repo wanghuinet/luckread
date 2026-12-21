@@ -119,3 +119,95 @@ consent_ownership_crosswalk:
     - "contracts/database/neon-d1-01-migration-manifest.v1.json"
     - "contracts/persistence/AUTH-W02-registration-runtime.v1.json"
     - "contracts/persistence/AUTH-001-registration-envelope-contract.v1.json"
+
+
+verified_repository_source_crosswalk:
+  status: "SOURCE_INVENTORY_EXPANDED_DEPLOYED_RUNTIME_STILL_UNVERIFIED"
+  inspected_main_sha: "c20b9603a355fb25754c5b887839a97c351e21e4"
+  client_callers:
+    registration:
+      shared_api: "app/lib/auth-flow-api.ts#registerWithEmail"
+      native_screen: "app/app/register.tsx"
+      request: "POST /auth/register; Idempotency-Key; x-captcha-response; identityType/email/identity/credential/username/consent"
+      result_contract: "201 with userId and accountState=PENDING_VERIFICATION"
+    verification_send:
+      shared_api: "app/lib/auth-flow-api.ts#requestEmailVerification"
+      native_callers:
+        - "app/app/register.tsx"
+        - "app/app/verify-email.tsx"
+        - "app/app/login.tsx"
+      request: "POST /auth/verification/send with normalized email identity"
+    repository_boundary: "These are current repository callers; deployed mobile build versions and external clients remain unknown."
+  w01_routes:
+    canonical_registration:
+      path: "workers/W01-payload/src/app/auth/register/route.ts"
+      method: POST
+      behavior:
+        - "IP rate limit via AUTH_REGISTER_LIMITER"
+        - "JSON content type and 8192-byte bounded body"
+        - "Requires Idempotency-Key"
+        - "Forwards bounded body and selected request metadata to W02_AUTH Service Binding"
+        - "Calls W02 POST /internal/auth/registration/execute"
+        - "Does not write W01 registration envelope, consent or Payload user"
+    compatibility_registration:
+      path: "workers/W01-payload/src/app/api/v1/auth/register/route.ts"
+      behavior: "Re-exports canonical W01 registration POST; not a second implementation."
+    verification_send:
+      path: "workers/W01-payload/src/app/api/v1/auth/verification/send/route.ts"
+      behavior:
+        - "Applies W01 AUTH_REGISTER_LIMITER IP edge budget"
+        - "Validates and normalizes email identity"
+        - "Proxies to W02 Better Auth send-verification-email through proxyBetterAuth"
+        - "Returns generic 202 for known privacy no-op outcomes"
+      note: "This is a current W01 public verification-send path; REG-S3 must separately prove W02 per-email atomic budget interception before provider delivery."
+  w01_auth001_schema:
+    migration_0001:
+      path: "workers/W01-payload/src/neon-postgres-migrations-d1-01/0001_w01_auth001_registration_batch.sql"
+      creates:
+        - "public.auth_registration_envelopes"
+        - "public.consents"
+      envelope_indexes:
+        - "auth_registration_envelopes_idempotency_key_idx"
+        - "auth_registration_envelopes_active_key_idx (unique)"
+        - "auth_registration_envelopes_scope_endpoint_idx"
+        - "auth_registration_envelopes_payload_hash_idx"
+        - "auth_registration_envelopes_state_idx"
+        - "auth_registration_envelopes_expires_at_idx"
+        - "auth_registration_envelopes_consent_record_id_idx"
+    migration_0002:
+      path: "workers/W01-payload/src/neon-postgres-migrations-d1-01/0002_w01_auth001_stale_reservation_lease.sql"
+      adds:
+        - "fencing_generation"
+        - "fencing_token"
+        - "lease_expires_at"
+        - "auth_registration_envelopes_lease_state_check"
+        - "auth_registration_envelopes_recovery_lease_idx"
+        - "auth001_guard_registration_envelope_fencing trigger/function"
+    writer: "workers/W01-payload/src/auth/registration-persistence.ts"
+    active_request_path: false
+    retained_rehearsal: "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
+    deployed_schema_status: "NOT_VERIFIED; repository migration source is not proof of remote applied schema."
+  w02_registration_schema:
+    migration: "workers/W02-identity/src/neon-postgres-migrations/0012_auth_registration_authority.sql"
+    creates:
+      - "auth_registration_operations"
+      - "auth_registration_projection_outbox (historical schema retained; REG-S5 removed current profile projection emission)"
+    identity_fk: "auth_registration_operations.identity_id references Better Auth user(id) ON DELETE RESTRICT"
+    writer: "workers/W02-identity/src/neon/registration-operation-postgres.ts"
+    command: "workers/W02-identity/src/neon/registration-operation-command.ts"
+    public_internal_route: "workers/W02-identity/src/auth/registration-operation-route.ts"
+  consent_authority:
+    logical_entity: "ENT-CONSENT"
+    physical_table: "public.consents"
+    historical_migration_steward: "W01 D1-01 manifest order 760"
+    current_logical_writer: "W02 workers/W02-identity/src/neon/registration-consent-postgres.ts"
+    unresolved: "No approved forward-only ownership/migration-stewardship transfer record or deployed reader/retention proof found. Preserve existing table and migration history."
+  non_repository_evidence_required:
+    - "Cloudflare deployed Worker versions, routes, service bindings and environment inventory."
+    - "Supported H5/Web builds, external integrations and deployed callers of legacy W02 prepare/recover/identity-confirmation/rollback endpoints."
+    - "Remote Neon D1-01 applied migration ledger and exact constraints, using read-only evidence."
+    - "Deployed readers and retention/rollback obligations for auth_registration_envelopes, auth_registration_projection_outbox and public.consents."
+    - "Production Turnstile/Resend configuration and operational alert/support evidence; inspect presence only, never reveal secret values."
+  safety_disposition:
+    - "No production database, Worker, Cloudflare configuration, secret, route or traffic was queried or changed in this source-only pass."
+    - "No legacy route, table, migration, outbox or persistence module is authorized for deletion."
