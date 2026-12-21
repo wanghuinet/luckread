@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useColorScheme } from 'nativewind';
 
+import LoginTurnstile from '../components/auth/LoginTurnstile';
 import {
   AuthInput,
   AuthMessage,
@@ -36,6 +37,9 @@ export default function LoginScreen() {
   const [errorMessage, setErrorMessage] = useState('');
   const [verificationMessage, setVerificationMessage] = useState('');
   const [needsVerification, setNeedsVerification] = useState(false);
+  const [loginChallengeRequired, setLoginChallengeRequired] = useState(false);
+  const [loginChallengeToken, setLoginChallengeToken] = useState('');
+  const [loginChallengeResetVersion, setLoginChallengeResetVersion] = useState(0);
   const inputRevision = useRef(0);
   const emailRevision = useRef(0);
 
@@ -66,17 +70,26 @@ export default function LoginScreen() {
 
     setSubmitting(true);
     try {
-      await login(normalizedEmail, password);
+      await login(normalizedEmail, password, loginChallengeToken || undefined);
       if (inputRevision.current === requestRevision) router.replace((isAddingAccount ? '/' : safeReturnTo) as never);
     } catch (cause) {
       if (inputRevision.current !== requestRevision) return;
-      if (cause instanceof AuthStoreError && cause.code === 'EMAIL_NOT_VERIFIED') {
+      if (cause instanceof AuthStoreError && cause.code === 'LOGIN_CHALLENGE_REQUIRED') {
+        setLoginChallengeRequired(true);
+        setLoginChallengeToken('');
+        setLoginChallengeResetVersion((version) => version + 1);
+        setErrorMessage('为保护账号安全，请完成安全验证后重试。');
+      } else if (cause instanceof AuthStoreError && cause.code === 'EMAIL_NOT_VERIFIED') {
         setNeedsVerification(true);
         setErrorMessage('这个邮箱还没有完成验证。请检查收件箱，或重新发送验证邮件。');
       } else {
         setErrorMessage(cause instanceof Error ? cause.message : '登录暂时无法完成，请检查网络后重试。');
       }
     } finally {
+      if (loginChallengeToken) {
+        setLoginChallengeToken('');
+        setLoginChallengeResetVersion((version) => version + 1);
+      }
       setSubmitting(false);
     }
   };
@@ -133,6 +146,9 @@ export default function LoginScreen() {
           inputRevision.current += 1;
           emailRevision.current += 1;
           setEmail(value);
+          setLoginChallengeRequired(false);
+          setLoginChallengeToken('');
+          setLoginChallengeResetVersion((version) => version + 1);
           setNeedsVerification(false);
           setVerificationMessage('');
           setErrorMessage('');
@@ -151,6 +167,8 @@ export default function LoginScreen() {
         onChangeText={(value) => {
           inputRevision.current += 1;
           setPassword(value);
+          setLoginChallengeToken('');
+          setLoginChallengeResetVersion((version) => version + 1);
           setErrorMessage('');
         }}
         onSubmitEditing={() => void submit()}
@@ -167,6 +185,9 @@ export default function LoginScreen() {
       </View>
 
       <AuthMessage message={errorMessage} />
+      {loginChallengeRequired ? (
+        <LoginTurnstile onTokenChange={setLoginChallengeToken} resetVersion={loginChallengeResetVersion} />
+      ) : null}
       {needsVerification ? (
         <View style={{ marginBottom: 8 }}>
           <AuthSecondaryButton
@@ -182,6 +203,7 @@ export default function LoginScreen() {
         label={isAddingAccount ? '添加并切换到此账号' : '登录'}
         busy={submitting}
         onPress={() => void submit()}
+        disabled={submitting || (loginChallengeRequired && !loginChallengeToken)}
       />
       {!isAddingAccount ? (
         <View style={{ marginTop: 20 }}>
