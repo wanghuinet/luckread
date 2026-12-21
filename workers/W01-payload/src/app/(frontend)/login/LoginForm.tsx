@@ -4,6 +4,7 @@ import { FormEvent, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { fetchJson, getApiErrorMessage, jsonHeaders } from '../../../lib/client-api.js'
+import LoginTurnstile from './LoginTurnstile'
 
 type ApiError = {
   data?: {
@@ -27,6 +28,9 @@ export default function LoginForm() {
   const [needsVerification, setNeedsVerification] = useState(false)
   const [verificationBusy, setVerificationBusy] = useState(false)
   const [verificationMessage, setVerificationMessage] = useState('')
+  const [challengeRequired, setChallengeRequired] = useState(false)
+  const [challengeToken, setChallengeToken] = useState('')
+  const [challengeResetVersion, setChallengeResetVersion] = useState(0)
 
   async function resendVerification() {
     const normalizedEmail = email.trim().toLowerCase()
@@ -73,6 +77,10 @@ export default function LoginForm() {
     setError('')
     setNeedsVerification(false)
     setVerificationMessage('')
+    if (challengeRequired && !challengeToken) {
+      setError('请先完成安全验证。')
+      return
+    }
 
     const normalizedEmail = email.trim().toLowerCase()
     if (!normalizedEmail) {
@@ -89,16 +97,23 @@ export default function LoginForm() {
     }
 
     setBusy(true)
+    const loginHeaders = jsonHeaders()
+    if (challengeToken) loginHeaders.set('x-captcha-response', challengeToken)
     try {
       const { response, data } = await fetchJson<ApiError | null>('/api/v1/auth/login', {
         method: 'POST',
-        headers: jsonHeaders(),
+        headers: loginHeaders,
         credentials: 'include',
         body: JSON.stringify({ identity: normalizedEmail, credential: password }),
       })
       if (!response.ok) {
         const errorCode = data?.error?.code?.toUpperCase()
-        if (response.status === 403 && errorCode === 'EMAIL_NOT_VERIFIED') {
+        if (response.status === 403 && errorCode === 'LOGIN_CHALLENGE_REQUIRED') {
+          setChallengeRequired(true)
+          setChallengeToken('')
+          setChallengeResetVersion((version) => version + 1)
+          setError('为保护账号安全，请完成安全验证后重试。')
+        } else if (response.status === 403 && errorCode === 'EMAIL_NOT_VERIFIED') {
           setNeedsVerification(true)
           setError('该邮箱尚未验证。请先完成邮箱验证，或重新发送验证邮件。')
         } else if (response.status === 429) {
@@ -127,6 +142,10 @@ export default function LoginForm() {
     } catch {
       setError('网络连接异常，登录请求未能完成。请检查网络后重试。')
     } finally {
+      if (challengeToken) {
+        setChallengeToken('')
+        setChallengeResetVersion((version) => version + 1)
+      }
       setBusy(false)
     }
   }
@@ -136,12 +155,22 @@ export default function LoginForm() {
       {verifiedNotice ? <div className="rounded-xl bg-main-sidebar-background p-3 text-sm text-light-secondary dark:text-dark-secondary" role="status" aria-live="polite">{verifiedNotice}</div> : null}
       <label className="grid gap-2 text-sm font-semibold text-light-primary dark:text-dark-primary">
         邮箱
-        <input autoComplete="email" inputMode="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required type="email" value={email} className="w-full rounded-md border border-light-line-reply bg-main-background px-3 py-3 text-base text-light-primary outline-none transition focus-visible:ring-2 focus-visible:ring-main-accent/80 dark:border-dark-border dark:text-dark-primary" />
+        <input autoComplete="email" inputMode="email" onChange={(event) => {
+          setEmail(event.target.value)
+          setChallengeRequired(false)
+          setChallengeToken('')
+          setChallengeResetVersion((version) => version + 1)
+        }} placeholder="you@example.com" required type="email" value={email} className="w-full rounded-md border border-light-line-reply bg-main-background px-3 py-3 text-base text-light-primary outline-none transition focus-visible:ring-2 focus-visible:ring-main-accent/80 dark:border-dark-border dark:text-dark-primary" />
       </label>
       <label className="grid gap-2 text-sm font-semibold text-light-primary dark:text-dark-primary">
         密码
-        <input autoComplete="current-password" onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" required type="password" value={password} className="w-full rounded-md border border-light-line-reply bg-main-background px-3 py-3 text-base text-light-primary outline-none transition focus-visible:ring-2 focus-visible:ring-main-accent/80 dark:border-dark-border dark:text-dark-primary" />
+        <input autoComplete="current-password" onChange={(event) => {
+          setPassword(event.target.value)
+          setChallengeToken('')
+          setChallengeResetVersion((version) => version + 1)
+        }} placeholder="Enter your password" required type="password" value={password} className="w-full rounded-md border border-light-line-reply bg-main-background px-3 py-3 text-base text-light-primary outline-none transition focus-visible:ring-2 focus-visible:ring-main-accent/80 dark:border-dark-border dark:text-dark-primary" />
       </label>
+      {challengeRequired ? <LoginTurnstile key={challengeResetVersion} onTokenChange={setChallengeToken} resetVersion={challengeResetVersion} /> : null}
       {error ? <div className="rounded-xl border border-accent-red/20 bg-accent-red/10 p-3 text-sm text-accent-red" role="alert" aria-live="assertive">{error}</div> : null}
       {needsVerification ? (
         <div role="group" aria-label="邮箱验证">
@@ -151,7 +180,7 @@ export default function LoginForm() {
           {verificationMessage ? <div className="rounded-xl bg-main-sidebar-background p-3 text-sm text-light-secondary dark:text-dark-secondary" role="status" aria-live="polite">{verificationMessage}</div> : null}
         </div>
       ) : null}
-      <button className="rounded-full bg-main-accent px-4 py-3 font-bold text-white transition hover:brightness-90 disabled:cursor-wait disabled:opacity-60" aria-busy={busy} disabled={busy} type="submit">{busy ? '登录中…' : '登录'}</button>
+      <button className="rounded-full bg-main-accent px-4 py-3 font-bold text-white transition hover:brightness-90 disabled:cursor-wait disabled:opacity-60" aria-busy={busy} disabled={busy || (challengeRequired && !challengeToken)} type="submit">{busy ? '登录中…' : '登录'}</button>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link className="text-center text-sm text-main-accent hover:underline" href="/forgot-password">忘记密码？</Link>
         <Link className="text-center text-sm text-main-accent hover:underline" href="/register">还没有账号？立即注册</Link>

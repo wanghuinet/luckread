@@ -10,7 +10,8 @@ const verifyEmail = read('../app/verify-email.tsx');
 test('login clears stale authentication feedback when the email or password changes', () => {
   expect(login).toContain("setNeedsVerification(false);");
   expect(login).toContain("setVerificationMessage('');\n          setErrorMessage('');");
-  expect(login).toContain("setPassword(value);\n          setErrorMessage('');");
+  expect(login).toContain("setPassword(value);\n          setLoginChallengeToken('');\n          setLoginChallengeResetVersion((version) => version + 1);\n          setErrorMessage('');");
+  expect(login).toContain("setLoginChallengeRequired(false);");
 });
 
 test('forgot-password clears old success and error feedback when the email changes', () => {

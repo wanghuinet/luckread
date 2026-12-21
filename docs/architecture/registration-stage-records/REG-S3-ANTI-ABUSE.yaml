@@ -811,3 +811,89 @@ continuation_2026_12_21_login_account_spray_server_enforcement:
       production_secret_provisioning: false
       worker_deployment: false
       dns_waf_or_traffic_changes: false
+
+
+continuation_2026_12_21_login_client_challenge_implementation:
+  status: IMPLEMENTED_CI_VERIFIED_PENDING_STAGING_E2E
+  branch: "feat/reg-s3-login-client-challenge"
+  governing_policy: "login-account-spray-2026-12-21.v1"
+  implementation:
+    - "Added a platform-specific auth_login Turnstile component for iOS/Android WebView and Expo Web; reused the existing EXPO_PUBLIC_TURNSTILE_SITE_KEY and react-native-webview dependency without adding a new package."
+    - "Native login now requests the challenge only after W02 returns LOGIN_CHALLENGE_REQUIRED, sends the one-use token in x-captcha-response, clears it after every attempt, requires a fresh token for retries, and offers a bounded widget reload control after client/provider errors."
+    - "Expo Web login uses the browser Turnstile API with the dedicated auth_login action, one-use token lifecycle, fail-closed missing-key/provider behavior and an accessible widget retry control."
+    - "W01 website LoginForm now obtains auth_login tokens, forwards them as x-captcha-response, resets consumed/expired tokens, offers widget reload after client/provider errors, and does not submit while the required challenge is incomplete."
+    - "W01 login adapter preserves the non-enumerating LOGIN_CHALLENGE_REQUIRED error code while keeping email-verification and credential errors separate."
+    - "W01's existing proxyBetterAuth transport forwards the original request headers to W02; credentialed API CORS now explicitly permits X-Captcha-Response for the four approved LuckRead browser origins."
+    - "OpenAPI documents the conditional x-captcha-response header and the 403 challenge response; no Better Auth or Payload core changes."
+  reuse:
+    - project: "Existing Cloudflare Turnstile client API"
+      version_or_commit: "Cloudflare Turnstile explicit-render API"
+      disposition: ADAPT
+      rationale: "Use the existing first-party widget and the already approved public site-key binding; W02 remains the only Siteverify verifier and challenge authority."
+    - project: "Existing react-native-webview"
+      version_or_commit: "app/package.json pinned dependency 14.0.1"
+      disposition: REUSE
+      rationale: "Retain the previously reviewed native challenge WebView boundary and strict trusted-origin/message validation."
+  evidence:
+    exact_head_ci:
+      head_sha: "2b9e502783f0cf824ee6ce0d842073edcfcdb9ac"
+      check_runs:
+        total: 49
+        success: 42
+        skipped: 5
+        cancelled: 2
+        failure: 0
+        pending: 0
+      skipped_checks:
+        - "Strict Downstream R4/Evidence/R5 Gate"
+        - "Five-Way Alignment Admission Gate"
+        - "iOS simulator build (runner/platform unavailable)"
+        - "Android debug build (runner/platform unavailable)"
+        - "Safe public and unauthenticated API probes (post-deployment only; deployment not authorized)"
+      workflow_runs:
+        development_admission_preflight: 50755270404
+        w01_foundation_ci: 50755262021
+        w01_homepage_e2e: 50755262050
+        w01_creator_center_admin: 50755262153
+        w01_better_auth_boundary: 50755262072
+        w02_better_auth_package_validation: 50755270365
+        native_app_ci: 50755262042
+        contract_admission_ci: 50755262063
+        api_contract_ci: 50755262044
+        w02_postgres_schema_verification: 50755262034
+    source_files:
+      - "app/components/auth/LoginTurnstile.native.tsx"
+      - "app/components/auth/LoginTurnstile.web.tsx"
+      - "app/components/auth/LoginTurnstile.tsx"
+      - "app/app/login.tsx"
+      - "app/store/auth-store.ts"
+      - "app/tests/login-challenge-client.test.mjs"
+      - "app/tests/auth-feedback-reset.test.mjs"
+      - "workers/W01-payload/src/app/(frontend)/login/LoginForm.tsx"
+      - "workers/W01-payload/src/app/(frontend)/login/LoginTurnstile.tsx"
+      - "workers/W01-payload/src/app/auth/login/route.ts"
+      - "workers/W01-payload/src/auth/w02-session-client.ts"
+      - "workers/W01-payload/next.config.ts"
+      - "workers/W01-payload/tests/int/auth-better-auth-boundary.int.spec.ts"
+      - "workers/W01-payload/tests/int/login-frontend-v1.int.spec.ts"
+      - "workers/W01-payload/tests/int/creator-center-admin.int.spec.ts"
+      - "workers/W01-payload/tests/int/api-domain-routing.int.spec.ts"
+      - "contracts/openapi/v1/openapi.yaml"
+  acceptance:
+    - requirement: "Native and web login render an auth_login challenge only after W02 requests it and cannot submit without a fresh token."
+      result: VERIFIED
+    - requirement: "The one-use token is forwarded in a header through W01 to W02 and is never persisted or placed in request JSON."
+      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+    - requirement: "The W01 browser API CORS preflight permits X-Captcha-Response only for the existing approved LuckRead origins."
+      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+    - requirement: "iOS/Android/Web runtime E2E proves challenge completion, expiry, replay, wrong action/hostname and provider outage using approved staging keys."
+      result: NOT_VERIFIED
+  limitations:
+    - "No approved staging/production EXPO_PUBLIC_TURNSTILE_SITE_KEY, NEXT_PUBLIC_TURNSTILE_SITE_KEY or W02 TURNSTILE_SECRET_KEY was provisioned or verified in this implementation phase."
+    - "Exact-head CI and source-level client/proxy/CORS tests passed. Actual iOS/Android device and browser Turnstile runtime E2E remain blocked on approved staging configuration."
+    - "No production secret, binding, database migration, Worker deployment, DNS, WAF or traffic configuration was changed."
+  safety:
+    - "Challenge token is one-use, transient client state only; it is not stored in SecureStore, cookies, analytics or request JSON."
+    - "Do not enable a permanent account lockout or weaken W02 fail-closed behavior when the widget or Siteverify provider is unavailable."
+    - "Production configuration and deployment remain explicit approval gates."
+  disposition: "REG-S3 remains BLOCKED until exact-head CI, approved staging-key provisioning, iOS/Android/browser challenge E2E and independent security review pass."

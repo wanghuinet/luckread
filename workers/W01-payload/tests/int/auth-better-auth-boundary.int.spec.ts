@@ -24,10 +24,10 @@ import { GET as session } from '../../src/app/auth/session/route.js'
 import { POST as refresh } from '../../src/app/auth/refresh/route.js'
 import { POST as logout } from '../../src/app/auth/logout/route.js'
 
-const request = (url: string, method = 'POST', body?: unknown) =>
+const request = (url: string, method = 'POST', body?: unknown, extraHeaders: HeadersInit = {}) =>
   new Request(url, {
     method,
-    headers: { 'content-type': 'application/json', cookie: 'better-auth.session_token=test' },
+    headers: { 'content-type': 'application/json', cookie: 'better-auth.session_token=test', ...Object.fromEntries(new Headers(extraHeaders).entries()) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
 
@@ -371,6 +371,33 @@ describe('W01 Better Auth boundary', () => {
     expect(data.requestId).toBeTruthy()
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(response.headers.get('x-luckread-session-token')).toBeNull()
+  })
+
+  it('preserves the conditional login challenge code and forwards its one-use token to W02', async () => {
+    mocks.proxyBetterAuth.mockResolvedValue(new Response(JSON.stringify({
+      code: 'LOGIN_CHALLENGE_REQUIRED',
+      message: 'Additional verification is required',
+    }), { status: 403 }))
+
+    const response = await login(request(
+      'https://luckread.test/api/v1/auth/login',
+      'POST',
+      { identity: 'user@example.com', credential: 'correct-password' },
+      { 'x-captcha-response': 'single-use-login-token' },
+    ))
+    const data = await response.json() as { error: { code: string; message: string }; requestId: string }
+
+    expect(response.status).toBe(403)
+    expect(data.error.code).toBe('LOGIN_CHALLENGE_REQUIRED')
+    expect(data.error.message).toBe('Additional verification is required')
+    expect(data.requestId).toBeTruthy()
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(response.headers.get('x-luckread-session-token')).toBeNull()
+    const forwardedRequest = mocks.proxyBetterAuth.mock.calls[0]?.[0] as Request
+    expect(forwardedRequest.headers.get('x-captcha-response')).toBe('single-use-login-token')
+    const transport = readFileSync(resolve(process.cwd(), 'src/auth/w02-session-client.ts'), 'utf8')
+    expect(transport).toContain('const headers = forwardedHeaders(options.request.headers)')
+    expect(transport).toContain('new Headers(options.headers).forEach')
   })
 
   it('exposes current session through one stable public DTO and keeps refreshed credentials out of JSON', async () => {

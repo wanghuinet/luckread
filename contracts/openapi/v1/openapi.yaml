@@ -94,6 +94,15 @@ paths:
         included in the JSON body; this operation does not issue refresh tokens.
       security: []
       operationId: authLogin
+      parameters:
+        - name: x-captcha-response
+          in: header
+          required: false
+          description: One-use Cloudflare Turnstile token for the auth_login action; required only when W02 has escalated this canonical account identifier to a challenge.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 2048
       requestBody:
         required: true
         content:
@@ -155,7 +164,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '403':
-          description: Email verification is required before sign-in.
+          description: Email verification or the conditional account-abuse Turnstile challenge is required before sign-in. LOGIN_CHALLENGE_REQUIRED is non-enumerating and never issues a session.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
