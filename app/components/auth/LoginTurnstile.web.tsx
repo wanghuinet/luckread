@@ -49,7 +49,14 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
           sitekey: siteKey,
           action: 'auth_login',
           theme: 'auto',
-          callback: (token) => onTokenChange(token),
+          callback: (token) => {
+            if (!token || token.length > 2048) {
+              onTokenChange('')
+              setWidgetError(true)
+              return
+            }
+            onTokenChange(token)
+          },
           'expired-callback': () => onTokenChange(''),
           'error-callback': () => { onTokenChange(''); setWidgetError(true); },
           'timeout-callback': () => onTokenChange(''),
