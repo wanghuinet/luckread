@@ -82,6 +82,10 @@ Existing stage record: `REG-S5-AUTHOR-ID-LINKAGE.yaml`.
 
 REG-S5 remains VERIFIED. Its deferred compatibility cleanup is not an S5 defect.
 
+## Contract metadata discrepancy
+
+The current main contract file header still declares `Status: PROPOSED` and `Version: 1.0.0`, while its appended §16.20 protocol defines the v2.0.0 REG-S0–REG-S8 sequence and the current S3/S4/S1/S2 stage records identify contract version 2.0.0. This audit does not silently rewrite the contract's governance status or version. The contract owner must reconcile the canonical header/version and the corresponding stage-record metadata before final acceptance.
+
 ## Evidence limitations and next actions
 
 1. Complete REG-S1 caller/reader/schema/migration/registry inventory from current source and any approved deployed evidence.
