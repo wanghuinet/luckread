@@ -43,6 +43,7 @@ describe('canonical public API domain routing', () => {
 
     expect(config).toContain("key: 'Access-Control-Allow-Credentials', value: 'true'")
     expect(config).toContain("key: 'Access-Control-Allow-Methods', value: 'GET, POST, PUT, PATCH, DELETE, OPTIONS'")
+    expect(config).toContain('X-Captcha-Response')
     expect(config).not.toContain("key: 'Access-Control-Allow-Origin', value: '*'")
     expect(auth).toContain('crossSubDomainCookies: {')
     expect(auth).toContain("domain: '.luckread.com'")
