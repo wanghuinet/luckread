@@ -15,6 +15,7 @@ function store(reservation: RegistrationReservation = lease) {
     reserve: vi.fn().mockResolvedValue(reservation),
     renewLease: vi.fn().mockResolvedValue(true),
     recordRiskDecision: vi.fn().mockResolvedValue(undefined),
+    recordIdentityMaterialized: vi.fn().mockResolvedValue(undefined),
     complete: vi.fn().mockResolvedValue(undefined),
     fail: vi.fn().mockResolvedValue(undefined),
   }
@@ -40,8 +41,10 @@ describe('W02 registration operation command', () => {
     expect(consent).toHaveBeenCalledWith({ userId: 'user-1', operationId: 'op-1', createdAt: '2026-12-20T00:00:00.000Z' })
     expect(db.recordRiskDecision).toHaveBeenCalledOnce()
     expect(db.recordRiskDecision).toHaveBeenCalledWith(expect.objectContaining({ outcome: 'ALLOW', policyVersion: 'registration-abuse-2026-12-20.v1' }))
+    expect(db.recordIdentityMaterialized).toHaveBeenCalledWith(expect.objectContaining({ identityId: 'user-1' }))
     expect(db.complete).toHaveBeenCalledOnce()
     expect(result).toMatchObject({ kind: 'COMPLETED', status: 201, body: { userId: 'user-1' } })
+    expect(result).not.toHaveProperty('projection')
   })
 
   it('does not mark a materialized identity failed when consent persistence fails', async () => {
