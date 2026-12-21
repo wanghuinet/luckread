@@ -61,6 +61,31 @@ describe('login Turnstile verification', () => {
     })).resolves.toEqual({ ok: false, reason: 'rejected' })
   })
 
+
+  it('rejects failure and already-spent dummy credentials without bypassing Siteverify', async () => {
+    for (const secret of [
+      '2x0000000000000000000000000000000AA',
+      '3x0000000000000000000000000000000AA',
+    ]) {
+      const testEnv = { ...env, CLOUDFLARE_ENV: 'development', TURNSTILE_TEST_MODE: 'true', TURNSTILE_SECRET_KEY: secret }
+      await expect(verifyLoginTurnstile(headers(), testEnv, {
+        fetcher: vi.fn(async () => Response.json({ success: false, 'error-codes': ['invalid-input-response'] })),
+        now: () => now,
+      })).resolves.toEqual({ ok: false, reason: 'rejected' })
+    }
+  })
+
+  it('does not permit dummy mode in production even with a published test secret', async () => {
+    const fetcher = vi.fn(async () => Response.json({ success: true, hostname: 'example.com', challenge_ts: now.toISOString() }))
+    await expect(verifyLoginTurnstile(headers(), {
+      ...env,
+      CLOUDFLARE_ENV: 'production',
+      TURNSTILE_TEST_MODE: 'true',
+      TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+    }, { fetcher, now: () => now })).resolves.toEqual({ ok: false, reason: 'unavailable' })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
   it('rejects missing, expired, future, wrong-action and wrong-host tokens', async () => {
     await expect(verifyLoginTurnstile(headers({ 'x-captcha-response': '' }), env)).resolves.toEqual({ ok: false, reason: 'missing' })
     const invalid = [
