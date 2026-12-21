@@ -1,0 +1,96 @@
+# REG-S1–REG-S5 Contract Traceability and Evidence Reconciliation
+
+- Contract: `docs/architecture/AUTH-REGISTRATION-DIRECT-TO-W02-CONTRACT.md`
+- Governing sequence: §16.20.1
+- Audit baseline: main `be37286929e334d92111f218f3d0fe218ba2da43`
+- Scope: source/PR/CI evidence reconciliation only; no production runtime or data changes.
+- Rule: merged code and green historical CI are not, by themselves, proof of environment/runtime acceptance.
+
+## Executive result
+
+| Stage | Contract | Implementation evidence | Stage disposition | Main unresolved evidence |
+|---|---|---|---|---|
+| REG-S1 | §15.1 inventory | Partial inventory in #2649 and subsequent implementation PRs | IN_PROGRESS | Complete deployed caller, reader, schema, migration and registry crosswalk |
+| REG-S2 | §15.2 W02 authority | #2649 and #2692; W02 coordinator, consent, recovery and PG18 tests | IN_PROGRESS pending consolidated verification | Same-branch full route/policy/concurrency/recovery traceability after S1 reconciliation |
+| REG-S3 | §15.3, §16.19, §16.21 | Extensive W02 risk, Turnstile, resend-budget, client and adversarial code; PR evidence in stage record | BLOCKED | Approved staging keys/secrets and runtime E2E, false-positive support/recovery evidence, independent security review and independent D1-01 remote-runner review |
+| REG-S4 | §15.4 | #2652 W01 thin proxy; #2653 UI token flow; stage record | IN_PROGRESS | Approved environment config and staging W01→W02 runtime evidence; complete client/caller cutover evidence |
+| REG-S5 | §15.5 | #2692/#2693; 17 exact-head workflows successful | VERIFIED | No S5 blocker; historical outbox and Payload Users compatibility cleanup explicitly deferred to separately governed migration |
+
+## Contract-to-code mapping
+
+### REG-S1 — §15.1 baseline and ownership lock
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| Canonical public registration ingress | `workers/W01-payload/src/app/auth/register/route.ts` | IMPLEMENTED |
+| Raw Better Auth signup and verification-send not public | `workers/W01-payload/src/app/api/auth/[...segments]/route.ts`; deny-by-default endpoint map | IMPLEMENTED |
+| W02 terminal command | `workers/W02-identity/src/auth/registration-operation-route.ts` | IMPLEMENTED |
+| W02 operation state and recovery | `workers/W02-identity/src/neon/registration-operation-command.ts`; `registration-operation-postgres.ts` | IMPLEMENTED |
+| Content author identity | `workers/W03-content/src/index.ts`; W05 social principal-bound writes | IMPLEMENTED |
+| Legacy Payload Users / historical outbox readers | `workers/W01-payload/src/collections/Users.ts`; historical outbox schema/store | RETAINED; reader inventory incomplete |
+| All App/H5/Web/external callers | Historical route/PR evidence; no complete deployed caller ledger | NOT VERIFIED |
+| Migration, retention and registry ownership crosswalk | PR #2649 and #2692 provide partial evidence; no complete current-main matrix | NOT VERIFIED |
+
+REG-S1 is not complete merely because the target architecture is visible in code. The contract requires all routes, tables, migrations, bindings, writers, readers and tests to be mapped with exact paths and owners.
+
+### REG-S2 — §15.2 W02 registration authority
+
+| Requirement | Evidence | Status |
+|---|---|---|
+| Fenced registration operation command | #2649 merge `f1e8bc6737b57b88e0f2d4c6a50a453acc63020a`; W02 command route/store | IMPLEMENTED |
+| Better Auth identity materialization and recovery | #2649 and #2692; command/prepare/route tests | IMPLEMENTED |
+| Durable W02 consent evidence | W02 consent writer and recovery path; PG18 tests in #2692 evidence | IMPLEMENTED |
+| Replay, lease fencing and uncertain-commit recovery | W02 command/PostgreSQL tests and #2692 exact-head checks | IMPLEMENTED |
+| No registration-time W01 profile projection | #2692 merge `85ff8ee7fdfa56bbe8160c952953e139b84d3171` | VERIFIED as REG-S5 scope |
+| Consolidated exact-head final acceptance | No final S1–S7 acceptance head yet | NOT VERIFIED |
+
+REG-S2's core code is present. This record does not promote the entire stage to VERIFIED because the complete S1 inventory and consolidated exact-head acceptance are still outstanding.
+
+### REG-S3 — §15.3, §16.19 and §16.21
+
+Existing stage record: `REG-S3-ANTI-ABUSE.yaml`.
+
+Code-side evidence already recorded includes W02 server-side Turnstile, registration risk decisions, trusted-IP/rate-limit integration, resend budgets, signed Resend suppression webhook, Web/native challenge integration, and adversarial tests. Local disposable PostgreSQL 18 rehearsals are recorded; they are not remote Neon or staging runtime proof.
+
+Current release blockers remain:
+- approved staging Turnstile site/secret configuration and real browser/iOS/Android registration challenge E2E;
+- named support/recovery owner and exercised false-positive recovery;
+- independent security review;
+- independent D1-01 remote-runner/schema review (the recorded source snapshot is verified, but the reviewer independence gate is not);
+- provider webhook subscription/secret and operational alert/runbook evidence where required by the V1 gate.
+
+No advanced device fingerprinting project is added as a new V1 blocker.
+
+### REG-S4 — §15.4 W01 ingress
+
+Existing stage record: `REG-S4-W01-INGRESS.yaml`.
+
+- #2652 merged W01 registration as a bounded proxy to W02 through the existing service binding.
+- #2653 merged accessible Turnstile token collection and forwarding from the registration UI.
+- The stage record still says IN_PROGRESS because approved environment configuration and staging W01→W02 runtime proof are not evidenced.
+- The exact-head tests in PR #2694 also exposed a stale pre-REG-S5 assertion in the existing W01 Better Auth boundary test; that assertion is being corrected in the active REG-S6 PR, not by changing runtime behavior.
+
+### REG-S5 — §15.5 stable author-ID linkage
+
+Existing stage record: `REG-S5-AUTHOR-ID-LINKAGE.yaml`.
+
+- PR #2692 merged as `85ff8ee7fdfa56bbe8160c952953e139b84d3171`; tested head `59a27f1ade89a586479c85c17d9ff84545ae516c`.
+- 17 workflows associated with the exact PR head completed successfully.
+- W02 no longer constructs registration profile projection payloads or emits registration profile-projection events.
+- W03/W05 use trusted W02 principal IDs for content/social authorship.
+- Existing Payload Users mapping and historical outbox schema/data remain read-only/legacy compatibility and are not deleted by REG-S5.
+
+REG-S5 remains VERIFIED. Its deferred compatibility cleanup is not an S5 defect.
+
+## Evidence limitations and next actions
+
+1. Complete REG-S1 caller/reader/schema/migration/registry inventory from current source and any approved deployed evidence.
+2. Reconcile REG-S2 exact tests, route, consent and recovery evidence against the completed S1 inventory; create no duplicate implementation.
+3. Close only actual source/test defects found in the consolidated traceability pass.
+4. Continue REG-S6 only after its prerequisites and the exact-head PR checks are satisfied; do not delete legacy W01 persistence or historical rows while rehearsal/readers still depend on them.
+5. Execute REG-S7's full exact-head acceptance suite after S6.
+6. Execute REG-S8 independent security review and non-waivable V1 release gates. Public registration remains closed until REG-S8 and separately authorized production cutover.
+
+## Safety
+
+This reconciliation authorizes repository documentation and non-production code/test corrections only. It does not authorize production DDL/DML, secret/configuration changes, Worker deployment, traffic cutover, DNS/WAF changes, legacy production route retirement, or public registration opening.
