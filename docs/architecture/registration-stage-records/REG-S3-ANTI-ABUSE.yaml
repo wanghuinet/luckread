@@ -897,3 +897,41 @@ continuation_2026_12_21_login_client_challenge_implementation:
     - "Do not enable a permanent account lockout or weaken W02 fail-closed behavior when the widget or Siteverify provider is unavailable."
     - "Production configuration and deployment remain explicit approval gates."
   disposition: "REG-S3 remains BLOCKED until exact-head CI, approved staging-key provisioning, iOS/Android/browser challenge E2E and independent security review pass."
+
+continuation_2026_12_21_login_client_bridge_hardening:
+  status: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+  branch: "feat/reg-s3-login-client-bridge-hardening"
+  governing_policy: "login-account-spray-2026-12-21.v1"
+  finding:
+    - "The native WebView used one TRUSTED_ORIGINS allowlist for both navigation and native message acceptance. Because that list included challenges.cloudflare.com, a top-level document loaded from that origin could call the ReactNativeWebView bridge and submit a syntactically valid token message."
+    - "The Turnstile challenge executes in a cross-origin iframe; its callback is relayed by the LuckRead top-level HTML document. Navigation permission and message-sender trust therefore must be separate."
+  implementation:
+    - "Added a pure login-turnstile-protocol module. Navigation remains limited to about:blank, https://luckread.com and https://challenges.cloudflare.com; native bridge messages are accepted only when the top-level source URL origin is exactly https://luckread.com."
+    - "The parser rejects malformed JSON, arrays, unknown message types, empty or over-2048-character tokens, payloads over 4096 characters, challenge-host messages and lookalike hostnames."
+    - "Successful Turnstile callbacks now clear stale widget-error state consistently in native, Expo Web and W01 website login."
+  tests:
+    - "Extended the existing app test:auth-flow suite with executable parser tests for valid token, expiry, malformed JSON, arrays, oversized payload, token length, challenge-host forgery, lookalike host and navigation allowlist cases."
+    - "Retained source-level checks that one-use tokens are only sent in x-captcha-response and never enter request JSON or persisted session state."
+  source_files:
+    - "app/components/auth/login-turnstile-protocol.ts"
+    - "app/components/auth/LoginTurnstile.native.tsx"
+    - "app/components/auth/LoginTurnstile.web.tsx"
+    - "app/tests/login-challenge-client.test.mjs"
+    - "workers/W01-payload/src/app/(frontend)/login/LoginTurnstile.tsx"
+  acceptance:
+    - requirement: "Native bridge accepts token messages only from the LuckRead top-level document and rejects messages from the challenge origin or lookalike hosts."
+      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+    - requirement: "Navigation allowlist continues to permit only the inline document and the two required HTTPS origins."
+      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+    - requirement: "Native, Expo Web and W01 website clear stale widget error state after a fresh token callback."
+      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+  limitations:
+    - "Deterministic parser tests do not replace iOS/Android WebView runtime E2E using approved staging Turnstile keys."
+    - "No approved staging or production Turnstile secret/site key was provisioned or verified; no database migration was applied."
+    - "No independent security review has been completed."
+  safety:
+    production_secret_provisioning: false
+    shared_or_production_migration_applied: false
+    worker_deployment: false
+    dns_waf_or_traffic_changes: false
+  disposition: "REG-S3 remains BLOCKED pending exact-head CI, approved staging environment evidence, browser/iOS/Android runtime E2E, false-positive recovery evidence and independent security review."

@@ -1,29 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { AuthMessage, AuthSecondaryButton, AUTH_COLORS } from './AuthScreen';
+import { isAllowedLoginTurnstileNavigation, parseLoginTurnstileMessage } from './login-turnstile-protocol';
 
 type LoginTurnstileProps = {
   onTokenChange: (token: string) => void;
   resetVersion: number;
 };
-
-const TRUSTED_ORIGINS = new Set([
-  'https://luckread.com',
-  'https://challenges.cloudflare.com',
-]);
-
-function isAllowedNavigation(request: WebViewNavigation): boolean {
-  try {
-    const url = new URL(request.url);
-    return url.protocol === 'about:' && url.href === 'about:blank'
-      ? true
-      : TRUSTED_ORIGINS.has(url.origin);
-  } catch {
-    return false;
-  }
-}
 
 export default function LoginTurnstile({
   onTokenChange,
@@ -82,48 +67,14 @@ export default function LoginTurnstile({
   }, [siteKey]);
 
   const handleMessage = (event: WebViewMessageEvent) => {
-    let sourceOrigin = '';
-    try {
-      sourceOrigin = new URL(event.nativeEvent.url).origin;
-    } catch {
-      onTokenChange('');
-      setWidgetError(true);
-      return;
-    }
-    if (!TRUSTED_ORIGINS.has(sourceOrigin)) {
-      onTokenChange('');
-      setWidgetError(true);
-      return;
-    }
-
-    let message: unknown;
-    try {
-      message = JSON.parse(event.nativeEvent.data);
-    } catch {
-      onTokenChange('');
-      setWidgetError(true);
-      return;
-    }
-
-    if (!message || typeof message !== 'object' || Array.isArray(message)) {
-      onTokenChange('');
-      setWidgetError(true);
-      return;
-    }
-
-    const payload = message as Record<string, unknown>;
-    if (payload.type === 'token' && typeof payload.token === 'string' && payload.token.length > 0 && payload.token.length <= 2048) {
-      onTokenChange(payload.token);
+    const message = parseLoginTurnstileMessage(event.nativeEvent.url, event.nativeEvent.data);
+    if (message.type === 'token') {
+      onTokenChange(message.token);
       setWidgetError(false);
       return;
     }
-
     onTokenChange('');
-    if (payload.type === 'error') {
-      setWidgetError(true);
-    } else if (payload.type !== 'expired') {
-      setWidgetError(true);
-    }
+    if (message.type === 'error') setWidgetError(true);
   };
 
   if (!siteKey) {
@@ -144,7 +95,7 @@ export default function LoginTurnstile({
         key={`${resetVersion}:${reloadVersion}`}
         source={{ html, baseUrl: 'https://luckread.com/' }}
         originWhitelist={['about:blank', 'https://luckread.com', 'https://challenges.cloudflare.com']}
-        onShouldStartLoadWithRequest={isAllowedNavigation}
+        onShouldStartLoadWithRequest={(request) => isAllowedLoginTurnstileNavigation(request.url)}
         onMessage={handleMessage}
         onError={() => {
           onTokenChange('');

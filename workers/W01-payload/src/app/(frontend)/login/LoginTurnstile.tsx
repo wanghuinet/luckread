@@ -59,6 +59,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
               return
             }
             onTokenChange(token)
+            setWidgetError(false)
           },
           'expired-callback': () => onTokenChange(''),
           'error-callback': () => {
