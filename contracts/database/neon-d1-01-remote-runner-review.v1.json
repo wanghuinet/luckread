@@ -23,7 +23,7 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "d729d586f8f59087ed4bd8535a159ad0d6ea2217"
+        "gitBlobSha1": "8bd1edacc3ad0c228eb69c5aacace751090904bb"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
