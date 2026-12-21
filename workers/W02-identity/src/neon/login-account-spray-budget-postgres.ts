@@ -114,7 +114,8 @@ export async function readLoginAccountSprayState(
     challenge_until: Date | string | null
     challenge_required: boolean
   }>(
-    "SELECT failed_attempts, window_started_at, challenge_until " +
+    "SELECT failed_attempts, window_started_at, challenge_until, " +
+    "(challenge_until IS NOT NULL AND challenge_until > clock_timestamp()) AS challenge_required " +
     "FROM auth_login_account_spray_budgets WHERE account_key = $1 " +
     "AND (challenge_until > clock_timestamp() OR window_started_at > clock_timestamp() - INTERVAL '15 minutes')",
     [accountKey],
@@ -125,7 +126,7 @@ export async function readLoginAccountSprayState(
     row.challenge_until instanceof Date ? row.challenge_until : new Date(row.challenge_until)
   return {
     failedAttempts: Number(row.failed_attempts),
-    challengeRequired: challengeUntil !== null && challengeUntil.getTime() > Date.now(),
+    challengeRequired: row.challenge_required === true,
     challengeUntil,
   }
 }
