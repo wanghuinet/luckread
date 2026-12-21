@@ -44,7 +44,8 @@ The command prompts for the secret; do not paste the value into GitHub, this con
 Do not overwrite K1 in place while unexpired K1 envelopes may exist. A future K2 rotation must:
 1. Add a K2 secret and support dual-read of K1 and K2 formats.
 2. Write only K2 fingerprints.
-3. Retain K1 for at least the maximum 24-hour envelope TTL plus deployment overlap.
-4. Remove K1 only after all K1 envelopes have expired and telemetry confirms no K1 reads.
+3. Retain K1 for at least the maximum 24-hour envelope TTL plus deployment overlap for W01.
+4. For W02 account-spray pseudonyms, retain K1 and support dual-key lookup/clear for the full 30-day budget-row retention window plus deployment overlap; rotating the secret in place must not silently reset account failure budgets.
+5. Remove K1 only after all W01 K1 envelopes and W02 K1 account-spray rows have expired, dual-read telemetry confirms no K1 reads, and the W02 rollout is complete.
 
 No secret provisioning, deployment, Neon data change or production registration test is authorized by this document update. The W02 secret's target-environment presence remains a separately gated operational check.
