@@ -123,11 +123,12 @@ consent_ownership_crosswalk:
 
 verified_repository_source_crosswalk:
   status: "SOURCE_INVENTORY_EXPANDED_DEPLOYED_RUNTIME_STILL_UNVERIFIED"
-  inspected_main_sha: "c20b9603a355fb25754c5b887839a97c351e21e4"
+  inspected_main_sha: "18d990021bc0d2b8bfdfbb095a10f5c750b58ff9"
   client_callers:
     registration:
       shared_api: "app/lib/auth-flow-api.ts#registerWithEmail"
-      native_screen: "app/app/register.tsx"
+      expo_screen: "app/app/register.tsx"
+      supported_build_surfaces: "Expo app screen shared by native targets and Expo Web build; deployed build versions remain unverified."
       request: "POST /auth/register; Idempotency-Key; x-captcha-response; identityType/email/identity/credential/username/consent"
       result_contract: "201 with userId and accountState=PENDING_VERIFICATION"
     verification_send:
@@ -440,3 +441,34 @@ w02_hyperdrive_source_correction_result:
     production_worker_deployed: false
     production_hyperdrive_binding_changed: false
     production_database_changed: false
+
+registration_client_surface_completion:
+  inspected_main_sha: "18d990021bc0d2b8bfdfbb095a10f5c750b58ff9"
+  w01_website:
+    screen: "workers/W01-payload/src/app/(frontend)/register/RegisterForm.tsx"
+    api_adapter: "workers/W01-payload/src/app/api/v1/auth/register/route.ts"
+    api_adapter_behavior: "Re-exports POST from the canonical W01 /auth/register handler."
+    request: "POST /api/v1/auth/register"
+    headers:
+      - "Idempotency-Key"
+      - "x-captcha-response"
+    body_fields:
+      - "identityType=email"
+      - "identity"
+      - "credential"
+      - "username"
+      - "consent"
+    finding: "The W01 website registration form is a second repository client surface and reaches the same canonical W01 ingress; it does not create a separate identity authority."
+  expo_app:
+    screen: "app/app/register.tsx"
+    shared_api: "app/lib/auth-flow-api.ts#registerWithEmail"
+    web_surface: "Expo Web build uses the shared app route/API client; deployed H5/Web artifact version is not yet evidenced."
+  repository_automation_not_end_user_callers:
+    - path: "scripts/moderation-native-reviewer-fixture.mjs"
+      purpose: "Automated moderation E2E fixture that creates a synthetic account and performs test-only activation; not a deployed public client."
+    - path: "scripts/api-app-live-smoke.mjs"
+      purpose: "API smoke probe that submits an invalid registration body and expects validation rejection; not a successful registration caller."
+  boundary:
+    - "Repository source now identifies both Expo app and W01 website registration clients."
+    - "This does not establish which client builds are deployed or whether external clients call legacy W02 endpoints."
+    - "Cloudflare active Worker version metadata does not identify client build versions or request traffic."
