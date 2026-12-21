@@ -27,11 +27,13 @@ const deniedRetryOperationId = randomUUID()
 const ambiguousRetryOperationId = randomUUID()
 const quotaDeniedOperationId = randomUUID()
 const indeterminateOperationId = randomUUID()
+const identityRecoveryOperationId = randomUUID()
 let operationCreated = false
 let deniedRetryOperationCreated = false
 let ambiguousRetryOperationCreated = false
 let quotaDeniedOperationCreated = false
 let indeterminateOperationCreated = false
+let identityRecoveryOperationCreated = false
 let emailBudgetKey: string | undefined
 
 try {
@@ -329,6 +331,64 @@ try {
   const providerUnavailableRemainsFenced = indeterminateRetry.kind === 'IN_PROGRESS'
   assert(providerUnavailableRemainsFenced, 'Siteverify unavailability must retain its lease and use backoff instead of immediate retry')
  
+  // Exercise the durable identity journal across real PostgreSQL transactions and a new lease owner.
+  const identityRecoveryKey = 'identity-recovery:' + randomUUID()
+  const identityRecoveryFirst = await store.reserve({
+    operationId: identityRecoveryOperationId,
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: identityRecoveryKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'f'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  assert(identityRecoveryFirst.kind === 'ACQUIRED', 'identity recovery operation must acquire its initial lease')
+  identityRecoveryOperationCreated = true
+  await store.recordIdentityMaterialized({
+    operationId: identityRecoveryFirst.operationId,
+    generation: identityRecoveryFirst.generation,
+    leaseToken: identityRecoveryFirst.leaseToken,
+    identityId: 'w02-recovery-user-' + randomUUID(),
+  })
+  const journaledIdentity = await pool.query<{ state: string; identity_id: string }>(
+    'SELECT state, identity_id FROM auth_registration_operations WHERE operation_id = $1',
+    [identityRecoveryOperationId],
+  )
+  assert(journaledIdentity.rowCount === 1 && journaledIdentity.rows[0]?.state === 'IDENTITY_CREATED', 'identity materialization must be committed in the operation journal')
+  assert(Boolean(journaledIdentity.rows[0]?.identity_id), 'the committed identity journal must contain the immutable W02 user ID')
+  await pool.query(
+    'UPDATE auth_registration_operations SET lease_expires_at = clock_timestamp() - interval \'1 second\' WHERE operation_id = $1',
+    [identityRecoveryOperationId],
+  )
+  const identityRecoveryNext = await store.reserve({
+    operationId: randomUUID(),
+    scope: 'ACCOUNT_REGISTRATION',
+    endpoint: 'authRegister',
+    idempotencyKey: identityRecoveryKey,
+    requestFingerprint: 'hmac-sha256:k1:' + 'f'.repeat(64),
+    leaseSeconds: 90,
+    retentionHours: 24,
+  })
+  const identityRecoveryReusedJournal = identityRecoveryNext.kind === 'ACQUIRED' &&
+    identityRecoveryNext.state === 'IDENTITY_CREATED' &&
+    identityRecoveryNext.generation === identityRecoveryFirst.generation + 1 &&
+    identityRecoveryNext.identityId === journaledIdentity.rows[0]?.identity_id &&
+    identityRecoveryNext.leaseToken !== identityRecoveryFirst.leaseToken
+  assert(identityRecoveryReusedJournal, 'a new fenced lease owner must recover the exact journaled identity ID without creating a new identity')
+  let staleIdentityOwnerFenced = false
+  try {
+    await store.recordIdentityMaterialized({
+      operationId: identityRecoveryFirst.operationId,
+      generation: identityRecoveryFirst.generation,
+      leaseToken: identityRecoveryFirst.leaseToken,
+      identityId: journaledIdentity.rows[0]!.identity_id,
+    })
+  } catch (error) {
+    if (error instanceof RegistrationOperationStoreError && error.code === 'FENCED') staleIdentityOwnerFenced = true
+    else throw error
+  }
+  assert(staleIdentityOwnerFenced, 'the previous lease owner must not mutate the journal after a new generation takes ownership')
+
   await pool.query("DELETE FROM auth_registration_global_budgets WHERE budget_name IN ('minute', 'hour', 'day')")
   const globalBudgetPolicy = {
     REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION: 'registration-global-budget-rehearsal.v1',
@@ -413,6 +473,9 @@ try {
     ambiguousIdentityFailureRemainsFenced,
     globalBudgetDenialRemainsFenced,
     providerUnavailableRemainsFenced,
+    identityRecoveryReusedJournal,
+    identityRecoveryGeneration: identityRecoveryNext.kind === 'ACQUIRED' ? identityRecoveryNext.generation : null,
+    staleIdentityOwnerFenced,
     rawSignalsPersisted: false,
     firstEmailBudgetAllowed: firstEmailBudget,
     immediateEmailResendDenied: !repeatedEmailBudget,
@@ -440,6 +503,9 @@ try {
   if (quotaDeniedOperationCreated) {
     await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [quotaDeniedOperationId])
     await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [quotaDeniedOperationId])
+  }
+  if (identityRecoveryOperationCreated) {
+    await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [identityRecoveryOperationId])
   }
   if (indeterminateOperationCreated) {
     await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [indeterminateOperationId])
