@@ -60,3 +60,29 @@ rollback:
 next_stage: "REG-S6-OWNERSHIP-CUTOVER"
 verified_by: "UNRESOLVED"
 verified_at: "UNRESOLVED"
+
+
+supplemental_inventory:
+  canonical_w01_ingress:
+    path: "workers/W01-payload/src/app/auth/register/route.ts"
+    forwards_to: "W02 POST /internal/auth/registration/execute"
+  legacy_w01_helpers:
+    path: "workers/W01-payload/src/auth/w02-session-client.ts"
+    exports:
+      - "prepareRegistrationIdentity"
+      - "recoverExistingRegistrationIdentity"
+    source_search_result: "No production invocation found in indexed current-main results; deployed/external caller status remains UNKNOWN."
+  legacy_w02_routes:
+    path: "workers/W02-identity/src/index.ts"
+    paths:
+      - "/internal/auth/registration/prepare"
+      - "/internal/auth/registration/recover-existing"
+      - "/internal/auth/registration/identity-confirmation"
+      - "/internal/auth/registration/rollback"
+    disposition: "RETAIN until complete deployed caller inventory and same-branch prerequisite gates."
+  legacy_w01_persistence:
+    path: "workers/W01-payload/src/auth/registration-persistence.ts"
+    active_registration_request_path: false
+    retained_rehearsal_reference: "workers/W01-payload/scripts/neon/rehearse-auth001-registration-neon-postgres-runtime.mjs"
+    retained_workflow_and_manifest_references: true
+    disposition: "RETAIN; no deletion until isolated rehearsal/migration evidence is replaced and retention review is accepted."
