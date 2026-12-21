@@ -46,7 +46,7 @@ type AuthStore = {
   user: LuckReadUser | null;
   accounts: StoredLuckReadAccount[];
   bootstrap: () => Promise<void>;
-  login: (identity: string, credential: string) => Promise<void>;
+  login: (identity: string, credential: string, challengeToken?: string) => Promise<void>;
   switchAccount: (userId: string) => Promise<void>;
   removeAccount: (userId: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -161,7 +161,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
     }
   },
 
-  login: async (identity, credential) => {
+  login: async (identity, credential, challengeToken) => {
     authLifecycleGeneration += 1;
     const generation = authLifecycleGeneration;
     const normalizedIdentity = identity.trim().toLowerCase();
@@ -178,6 +178,7 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
       idempotencyKey: false,
       // Assign the freshly-issued credential to its own account slot below.
       persistSessionCredential: false,
+      ...(challengeToken ? { headers: { 'x-captcha-response': challengeToken } } : {}),
       body: JSON.stringify({ identity: normalizedIdentity, credential }),
     });
     if (generation !== authLifecycleGeneration) return;
