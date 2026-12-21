@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
       { key: 'Access-Control-Allow-Origin', value: origin },
       { key: 'Access-Control-Allow-Credentials', value: 'true' },
       { key: 'Access-Control-Allow-Methods', value: 'GET, POST, PUT, PATCH, DELETE, OPTIONS' },
-      { key: 'Access-Control-Allow-Headers', value: 'Accept, Authorization, Content-Type, Idempotency-Key, If-Match, If-None-Match, X-LuckRead-Upload-Fingerprint, X-LuckRead-Transport-Version, X-LuckRead-Correlation-Id, X-Requested-With' },
+      { key: 'Access-Control-Allow-Headers', value: 'Accept, Authorization, Content-Type, Idempotency-Key, If-Match, If-None-Match, X-LuckRead-Upload-Fingerprint, X-LuckRead-Transport-Version, X-LuckRead-Correlation-Id, X-Captcha-Response, X-Requested-With' },
       { key: 'Access-Control-Expose-Headers', value: 'ETag, Retry-After, X-Request-Id, X-LuckRead-Cache, X-LuckRead-Session-Token' },
       { key: 'Access-Control-Max-Age', value: '600' },
       { key: 'Vary', value: 'Origin' },
