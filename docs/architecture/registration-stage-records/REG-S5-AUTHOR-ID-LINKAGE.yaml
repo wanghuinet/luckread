@@ -3,9 +3,10 @@ title: Stable W02 author ID linkage; no W01 user-profile projection
 status: IN_PROGRESS
 authority:
   identity_and_profile: W02_BETTER_AUTH
-  content: W01_PAYLOAD
+  content_authority: W03_CONTENT_AND_W05_SOCIAL
+  content_presentation: W01_PAYLOAD
 decision:
-  - W01 content stores only the stable W02 author_user_id (or existing equivalent).
+  - Content-facing records and APIs use the stable W02 author_user_id (or existing equivalent); W03/W05 remain the authoritative content/social writers.
   - W01 does not create or maintain a second user/profile authority.
   - Registration completes after W02 identity and required consent evidence are durable.
   - Public author display data is read from W02 public-profile APIs; any cache must be minimal, rebuildable, and non-authoritative.
@@ -21,11 +22,15 @@ acceptance:
   - Public author reads resolve through W02 public-profile boundary or approved non-authoritative cache.
   - Existing content and historical author references remain compatible.
   - Targeted tests and all required PR CI checks pass on the exact head SHA.
+source_evidence:
+  - W03 derives ownerUserId from requiredPrincipal(request).userId in workers/W03-content/src/index.ts.
+  - W05 social write routes consume the trusted W02 principal headers; existing W05 comment-write and like-mutation runtime tests cover principal scoping.
+  - W01 author enrichment resolves current public profile fields from W02; numeric Payload user IDs are translated only for legacy documents.
 blockers:
-  - Content write-path ownership is W03/W05, not Payload: W03 derives ownerUserId from requiredPrincipal(request).userId; W05 social writes derive author_user_id from the trusted W02 principal context. Their existing tests remain the evidence for those boundaries.
-  - Existing Payload Users mapping still serves media-owner and legacy numeric relationship compatibility; its retirement belongs to the separate AUTH-CONTENT identity-reference migration.
   - Exact-head targeted tests and required CI not yet verified.
-  - Historical outbox deployed-reader inventory remains required before any later schema cleanup.
+deferred_follow_up:
+  - Existing Payload Users mapping still serves media-owner and legacy numeric relationship compatibility; its retirement belongs to the separate AUTH-CONTENT identity-reference migration.
+  - Historical outbox deployed-reader inventory is required before any later schema cleanup; REG-S5 retains the schema/data and does not require that cleanup.
 production:
   deployment: NOT_AUTHORIZED
   ddl_or_dml: NOT_AUTHORIZED
