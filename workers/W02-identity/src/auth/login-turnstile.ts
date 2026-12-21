@@ -35,25 +35,6 @@ function trustedHostname(hostname: unknown, environment: string): boolean {
 }
 
 
-async function siteverifyIdempotencyKey(secret: string, token: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
-  const digest = new Uint8Array(await crypto.subtle.sign(
-    'HMAC',
-    key,
-    new TextEncoder().encode('luckread:w02:login-turnstile:v1:' + token),
-  ))
-  const hex = Array.from(digest.slice(0, 16), (byte) => byte.toString(16).padStart(2, '0'))
-  hex[6] = ((Number.parseInt(hex[6], 16) & 0x0f) | 0x40).toString(16).padStart(2, '0')
-  hex[8] = ((Number.parseInt(hex[8], 16) & 0x3f) | 0x80).toString(16).padStart(2, '0')
-  const value = hex.join('')
-  return value.slice(0, 8) + '-' + value.slice(8, 12) + '-' + value.slice(12, 16) + '-' + value.slice(16, 20) + '-' + value.slice(20)
-}
 
 /** Server-side login-only Turnstile verification. Never logs or returns token material. */
 export async function verifyLoginTurnstile(
@@ -65,11 +46,9 @@ export async function verifyLoginTurnstile(
   if (!token || token.length > 2048) return { ok: false, reason: 'missing' }
 
   const secret = env.TURNSTILE_SECRET_KEY
-  const hmacSecret = env.REGISTRATION_FINGERPRINT_KEY_K1
   const environment = env.CLOUDFLARE_ENV?.trim().toLowerCase()
   const rawIp = headers.get('cf-connecting-ip') ?? ''
   if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 ||
-      typeof hmacSecret !== 'string' || new TextEncoder().encode(hmacSecret).byteLength < 32 ||
       (environment !== 'development' && environment !== 'production')) {
     return { ok: false, reason: 'unavailable' }
   }
@@ -82,7 +61,9 @@ export async function verifyLoginTurnstile(
   }
 
   try {
-    const idempotencyKey = await siteverifyIdempotencyKey(hmacSecret, token)
+    // A fresh key per request prevents a replay from receiving a cached success.
+    // This handler does not retry Siteverify after transport ambiguity.
+    const idempotencyKey = crypto.randomUUID()
     const response = await (dependencies.fetcher ?? fetch)(SITEVERIFY_URL, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
