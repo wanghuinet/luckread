@@ -43,6 +43,13 @@ describe('login Turnstile verification', () => {
     })).resolves.toEqual({ ok: true })
   })
 
+  it('rejects unrecognized secrets in explicit test mode', async () => {
+    await expect(verifyLoginTurnstile(headers(), { ...env, CLOUDFLARE_ENV: 'test' }, {
+      fetcher: vi.fn(async () => Response.json({ success: true, hostname: 'example.com', challenge_ts: now.toISOString() })),
+      now: () => now,
+    })).resolves.toEqual({ ok: false, reason: 'unavailable' })
+  })
+
   it('never accepts Cloudflare dummy response in production mode', async () => {
     const testResponse = Response.json({ success: true, hostname: 'example.com', challenge_ts: now.toISOString() })
     await expect(verifyLoginTurnstile(headers(), {
