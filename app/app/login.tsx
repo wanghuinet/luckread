@@ -186,7 +186,7 @@ export default function LoginScreen() {
 
       <AuthMessage message={errorMessage} />
       {loginChallengeRequired ? (
-        <LoginTurnstile onTokenChange={setLoginChallengeToken} resetVersion={loginChallengeResetVersion} />
+        <LoginTurnstile key={loginChallengeResetVersion} onTokenChange={setLoginChallengeToken} resetVersion={loginChallengeResetVersion} />
       ) : null}
       {needsVerification ? (
         <View style={{ marginBottom: 8 }}>
