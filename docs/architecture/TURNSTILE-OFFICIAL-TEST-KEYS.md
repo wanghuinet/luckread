@@ -13,7 +13,7 @@ Use the matching Site Key and Secret Key pair:
 | Duplicate / already spent | `1x00000000000000000000AA` | `3x0000000000000000000000000000000AA` |
 | Interactive challenge | `3x00000000000000000000FF` | `1x0000000000000000000000000000000AA` |
 
-Cloudflare test-key Siteverify success responses use hostname `example.com` and omit `action`. W02 accepts this response shape only when `CLOUDFLARE_ENV=test` and the configured secret is one of Cloudflare's three published test secrets. It still requires `success=true`, a valid challenge timestamp, and the existing freshness window. In every other environment W02 continues to require LuckRead's exact trusted hostname and expected action.
+Cloudflare test-key Siteverify success responses use hostname `example.com` and omit `action`. W02 accepts this response shape only when `CLOUDFLARE_ENV=development`, `TURNSTILE_TEST_MODE=true`, and the configured secret is one of Cloudflare's three published test secrets. It still requires `success=true`, a valid challenge timestamp, and the existing freshness window. In every other environment W02 continues to require LuckRead's exact trusted hostname and expected action.
 
 ## Frontend local configuration
 
@@ -36,7 +36,8 @@ Both public frontend variables use the Site Key, never the Secret Key. Restart t
 Create `workers/W02-identity/.dev.vars` (ignored by Git):
 
 ```dotenv
-CLOUDFLARE_ENV=test
+CLOUDFLARE_ENV=development
+TURNSTILE_TEST_MODE=true
 TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 REGISTRATION_FINGERPRINT_KEY_K1=replace-with-a-local-random-32-byte-or-longer-value
 ```
