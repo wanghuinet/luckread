@@ -400,7 +400,7 @@ production_readonly_schema_and_deployment_snapshot:
     - "Do not dispatch the remote schema apply workflow or alter Hyperdrive until the owner-approved migration and binding plan is separately authorized."
 
 w02_hyperdrive_source_correction:
-  status: "IN_PR_2707_PENDING_EXACT_HEAD_CI_NOT_DEPLOYED"
+  status: "SOURCE_CONFIG_ALIGNED_IN_MAIN_NOT_DEPLOYED"
   source_file: "workers/W02-identity/wrangler.jsonc"
   prior_source_id: "0c53a1bb9bc0484bac146e8ae2d3158b"
   proposed_source_id: "f30f4ca1127042208ae7108722c1f531"
@@ -409,9 +409,34 @@ w02_hyperdrive_source_correction:
     database: "luckread"
     database_role: "luckread_runtime"
   rationale: "The prior W02 source ID returns 404 and is absent from the account Hyperdrive inventory. The deployed W02 HYPERDRIVE binding already points to the existing identity-named Neon configuration, and W01/W08 source configurations use that same existing ID. Aligning the W02 source declaration removes the nonexistent resource reference without changing the deployed Worker."
-  proposed_change: "PR #2707 branch fix/w02-hyperdrive-source-binding updates only the W02 wrangler.jsonc HYPERDRIVE id to the existing live identity Hyperdrive ID; exact-head CI is pending."
+  proposed_change: "PR #2707 merged as 7155fed26ca34229220259a292480917aa9afd7f; W02 wrangler.jsonc now references the existing live identity Hyperdrive ID. The source correction is merged but not deployed."
   safety:
     production_binding_changed: false
     worker_deployed: false
     database_or_migration_changed: false
     secret_values_read: false
+
+
+w02_hyperdrive_source_correction_result:
+  status: "MERGED_SOURCE_CONFIG_ONLY_NOT_DEPLOYED"
+  pull_request: 2707
+  tested_head_sha: "8deaec1a8e62a6cfcfc58bb50582d8a60f46b9b3"
+  merge_commit_sha: "7155fed26ca34229220259a292480917aa9afd7f"
+  ci:
+    total_check_runs: 11
+    success: 11
+    failure: 0
+    pending: 0
+    key_checks:
+      - "Neon Worker Hyperdrive Staging CI"
+      - "Verify staged Hyperdrive targets and D1 rollback bindings"
+      - "Neon D1-01 Full Local PostgreSQL 18 Rehearsal"
+      - "W02 Better Auth Boundary CI"
+      - "Worker D1 Access Boundary Gate"
+      - "Security Hardening Gate"
+      - "Development Admission Preflight"
+  outcome: "The current main W02 source config now points to the existing luckread-identity-neon Hyperdrive. This does not change the deployed W02 version, provision missing runtime secrets, apply production migrations, or resolve the production schema gap."
+  safety:
+    production_worker_deployed: false
+    production_hyperdrive_binding_changed: false
+    production_database_changed: false
