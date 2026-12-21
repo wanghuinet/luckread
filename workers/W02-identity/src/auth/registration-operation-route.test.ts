@@ -145,11 +145,7 @@ describe('W02 registration operation command route', () => {
       name: 'person123',
     }))
     expect(f.authHandler).toHaveBeenCalledOnce()
-    expect(f.registrationOperationStore.recordIdentityCreated).toHaveBeenCalledWith(
-      expect.objectContaining({
-        projectionPayload: expect.objectContaining({ username: 'person123' }),
-      }),
-    )
+    expect(f.registrationOperationStore.complete).toHaveBeenCalledOnce()
   })
 
   it('rejects reserved usernames before rate budget, operation reservation or Better Auth', async () => {
