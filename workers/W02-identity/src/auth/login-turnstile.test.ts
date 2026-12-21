@@ -29,7 +29,6 @@ describe('login Turnstile verification', () => {
     })).resolves.toEqual({ ok: true })
   })
 
-
   it('accepts Cloudflare official dummy response only in explicit test mode', async () => {
     const testEnv = { ...env, CLOUDFLARE_ENV: 'development', TURNSTILE_TEST_MODE: 'true', TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' }
     const testResponse = Response.json({
