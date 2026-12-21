@@ -34,7 +34,6 @@ export default function LoginTurnstile({
   const siteKey = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
   useEffect(() => {
-    setWidgetError(false);
     onTokenChange('');
   }, [onTokenChange, reloadVersion, resetVersion]);
 
@@ -171,7 +170,7 @@ export default function LoginTurnstile({
       {widgetError ? (
         <>
           <AuthMessage message="安全验证加载失败。请检查网络后重试；验证失败时不会提交登录。" variant="error" />
-          <AuthSecondaryButton label="重新加载安全验证" onPress={() => setReloadVersion((version) => version + 1)} />
+          <AuthSecondaryButton label="重新加载安全验证" onPress={() => { setWidgetError(false); setReloadVersion((version) => version + 1); }} />
         </>
       ) : null}
       <Text style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18 }}>
