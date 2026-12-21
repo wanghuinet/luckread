@@ -984,9 +984,6 @@ continuation_2026_12_21_accessible_login_challenge_feedback:
   safety:
     - "No secrets, database migrations, deployments, DNS, WAF or traffic settings changed."
     - "No new dependency, Worker, Queue, database or identity authority introduced."
-  disposition: "REG-S3 remains BLOCKED pending exact-head CI, approved staging E2E, a named support/recovery owner and exercised false-positive recovery, and independent security review."
-
-
   verification:
     implementation_source_sha: "482386d535f1b4eea82606414cb41e0d0f8977da"
     merged_commit_sha: "cce28234fc22cc5d8c70cc8419faa21073f67790"
