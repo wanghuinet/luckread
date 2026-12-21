@@ -18,11 +18,7 @@ type TurnstileApi = {
   remove: (widgetId: string) => void
 }
 
-declare global {
-  interface Window {
-    turnstile?: TurnstileApi
-  }
-}
+const getTurnstile = () => (window as Window & { turnstile?: TurnstileApi }).turnstile
 
 type LoginTurnstileProps = {
   onTokenChange: (token: string) => void
@@ -46,10 +42,12 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
     let script = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null
 
     const renderWidget = () => {
-      if (cancelled || !containerRef.current || !window.turnstile) return
+      if (cancelled || !containerRef.current || !getTurnstile()) return
       try {
-        if (widgetIdRef.current) window.turnstile.remove(widgetIdRef.current)
-        widgetIdRef.current = window.turnstile.render(containerRef.current, {
+        const turnstile = getTurnstile()
+        if (!turnstile) return
+        if (widgetIdRef.current) turnstile.remove(widgetIdRef.current)
+        widgetIdRef.current = turnstile.render(containerRef.current, {
           sitekey: siteKey,
           action: 'auth_login',
           theme: 'auto',
@@ -67,7 +65,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
       }
     }
 
-    if (window.turnstile) {
+    if (getTurnstile()) {
       renderWidget()
     } else {
       if (!script) {
@@ -89,8 +87,9 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
 
     return () => {
       cancelled = true
-      if (widgetIdRef.current && window.turnstile) {
-        window.turnstile.remove(widgetIdRef.current)
+      const turnstile = getTurnstile()
+      if (widgetIdRef.current && turnstile) {
+        turnstile.remove(widgetIdRef.current)
         widgetIdRef.current = null
       }
     }
