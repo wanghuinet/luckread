@@ -75,6 +75,38 @@ describe('W02 registration abuse guard', () => {
     })).rejects.toMatchObject({ reason: 'challenge' })
   })
 
+
+  it('rejects failure and already-spent dummy credentials without bypassing Siteverify', async () => {
+    for (const secret of [
+      '2x0000000000000000000000000000000AA',
+      '3x0000000000000000000000000000000AA',
+    ]) {
+      const testEnv = {
+        ...baseEnv,
+        CLOUDFLARE_ENV: 'development',
+        TURNSTILE_TEST_MODE: 'true',
+        TURNSTILE_SECRET_KEY: secret,
+      }
+      await expect(enforceRegistrationAbuseGuard(makeRequest(), testEnv as never, 'person@example.test', {
+        fetcher: vi.fn(async () => Response.json({ success: false, 'error-codes': ['timeout-or-duplicate'] })),
+        now: () => now,
+      })).rejects.toMatchObject({ reason: 'challenge' })
+    }
+  })
+
+  it('does not permit dummy mode in production even with a published test secret', async () => {
+    const productionTestMode = {
+      ...baseEnv,
+      TURNSTILE_TEST_MODE: 'true',
+      TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+    }
+    const fetcher = vi.fn(async () => Response.json({ success: true, hostname: 'example.com', challenge_ts: now.toISOString() }))
+    await expect(enforceRegistrationAbuseGuard(makeRequest(), productionTestMode as never, 'person@example.test', {
+      fetcher, now: () => now,
+    })).rejects.toMatchObject({ reason: 'unavailable' })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
   it('counts missing challenges against rate budgets before rejecting', async () => {
     const limiter = { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) }
     await expect(enforceRegistrationAbuseGuard(makeRequest({ 'x-captcha-response': '' }), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
