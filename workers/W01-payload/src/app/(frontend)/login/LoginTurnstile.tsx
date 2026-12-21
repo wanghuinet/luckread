@@ -38,7 +38,6 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
 
   useEffect(() => {
     onTokenChange('')
-    setChallengeStatus('请完成安全验证。')
     if (!siteKey || !containerRef.current) return
 
     let cancelled = false
@@ -132,7 +131,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
           <button
             className="w-fit rounded-full border border-light-line-reply px-4 py-2 text-sm font-bold text-main-accent hover:bg-main-accent/10 dark:border-dark-border"
             type="button"
-            onClick={() => { setWidgetError(false); setReloadVersion((version) => version + 1) }}
+            onClick={() => { setWidgetError(false); setChallengeStatus('请完成安全验证。'); setReloadVersion((version) => version + 1) }}
           >
             重新加载安全验证
           </button>
