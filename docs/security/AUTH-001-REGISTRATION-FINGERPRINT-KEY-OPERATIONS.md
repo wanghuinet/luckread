@@ -10,7 +10,7 @@ W01 stores a keyed HMAC of the canonical registration request instead of an unke
 
 - Binding: `REGISTRATION_FINGERPRINT_KEY_K1`
 - Runtime: W01 Payload Worker and W02 Identity Worker each require an independently generated secret value under this binding name.
-- W01 uses its value for AUTH-001 request fingerprints. W02 uses its separate value for registration abuse pseudonyms, account-spray pseudonyms and Turnstile Siteverify idempotency domains.
+- W01 uses its value for AUTH-001 request fingerprints. W02 uses its separate value for registration abuse pseudonyms and account-spray pseudonyms.
 - Never copy the W01 secret value into W02 or reuse the same random value across Workers.
 - Minimum: 32 random bytes; generate 64 hexadecimal characters.
 - Never put the value in `vars`, source code, GitHub Actions logs, Neon, or application logs.
