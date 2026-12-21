@@ -170,7 +170,7 @@ export default function LoginForm() {
           setChallengeResetVersion((version) => version + 1)
         }} placeholder="Enter your password" required type="password" value={password} className="w-full rounded-md border border-light-line-reply bg-main-background px-3 py-3 text-base text-light-primary outline-none transition focus-visible:ring-2 focus-visible:ring-main-accent/80 dark:border-dark-border dark:text-dark-primary" />
       </label>
-      {challengeRequired ? <LoginTurnstile onTokenChange={setChallengeToken} resetVersion={challengeResetVersion} /> : null}
+      {challengeRequired ? <LoginTurnstile key={challengeResetVersion} onTokenChange={setChallengeToken} resetVersion={challengeResetVersion} /> : null}
       {error ? <div className="rounded-xl border border-accent-red/20 bg-accent-red/10 p-3 text-sm text-accent-red" role="alert" aria-live="assertive">{error}</div> : null}
       {needsVerification ? (
         <div role="group" aria-label="邮箱验证">
