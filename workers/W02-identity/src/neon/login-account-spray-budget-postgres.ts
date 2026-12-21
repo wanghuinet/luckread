@@ -67,10 +67,13 @@ export async function recordFailedEmailPasswordLogin(
     "policy_version = EXCLUDED.policy_version, " +
     "window_started_at = CASE " +
     "WHEN auth_login_account_spray_budgets.challenge_until IS NOT NULL " +
+    "AND auth_login_account_spray_budgets.challenge_until > EXCLUDED.updated_at " +
+    "THEN auth_login_account_spray_budgets.window_started_at " +
+    "WHEN auth_login_account_spray_budgets.challenge_until IS NOT NULL " +
     "AND auth_login_account_spray_budgets.challenge_until <= EXCLUDED.updated_at " +
     "THEN EXCLUDED.updated_at " +
     "WHEN auth_login_account_spray_budgets.window_started_at <= EXCLUDED.updated_at - INTERVAL '15 minutes' " +
-    "THEN EXCLUDED.updated_at ELSE auth_login_account_spray_budgets.window_started_at END, " +
+    "THEN EXCLUDED.updated_at ELSE EXCLUDED.updated_at END, " +
     "failed_attempts = CASE " +
     "WHEN auth_login_account_spray_budgets.challenge_until IS NOT NULL " +
     "AND auth_login_account_spray_budgets.challenge_until <= EXCLUDED.updated_at " +
