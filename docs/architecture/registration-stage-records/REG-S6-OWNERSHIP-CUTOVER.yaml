@@ -1,0 +1,62 @@
+stage_id: REG-S6-OWNERSHIP-CUTOVER
+contract_version: "2.0.0"
+contract_section: "15.6"
+status: BLOCKED
+branch: "feat/reg-s6-ownership-cutover-boundary"
+base_sha: "be37286929e334d92111f218f3d0fe218ba2da43"
+head_sha: "0e3541e4e3eb98afb35ec141893fd9dd950ac6a5"
+owner: "ChatGPT implementation agent"
+preconditions:
+  - "REG-S2 through REG-S5 must pass on the same tested branch before W01 legacy registration writers or obsolete runtime routes are removed."
+  - "REG-S3 remains blocked on environment-specific Turnstile, email-provider, operational and independent-review evidence."
+  - "REG-S4 remains in progress pending approved environment configuration and staging W01-to-W02 runtime evidence."
+  - "No production cutover, deployment, secret/configuration mutation, schema change or data mutation is authorized."
+changes:
+  - path: "workers/W01-payload/src/app/api/auth/[...segments]/route.ts"
+    purpose: "Correct stale authority comments and explicitly preserve denial of raw Better Auth registration and verification-send endpoints."
+  - path: "workers/W01-payload/tests/int/auth-registration-legacy-route-boundary.int.spec.ts"
+    purpose: "Add executable source-boundary regression coverage proving raw Better Auth registration endpoints stay closed and the canonical W01 registration ingress forwards to W02."
+reuse:
+  - project: "Existing LuckRead W01-to-W02 W02_AUTH Service Binding"
+    version_or_commit: "Existing binding; no binding change"
+    license: "N/A — first-party component"
+    disposition: "ADOPT"
+  - project: "Existing W02 /internal/auth/registration/execute command"
+    version_or_commit: "Existing main implementation"
+    license: "N/A — first-party component"
+    disposition: "ADOPT"
+tests:
+  - command: "pnpm --dir workers/W01-payload exec vitest run --config ./vitest.config.mts tests/int/auth-registration-legacy-route-boundary.int.spec.ts"
+    result: "NOT_RUN"
+    evidence: "Awaiting exact-head GitHub Actions."
+  - command: "W01 required integration, typecheck, build and Worker boundary CI"
+    result: "NOT_RUN"
+    evidence: "Awaiting PR checks."
+acceptance:
+  - requirement: "Raw Better Auth sign-up and verification-send endpoints cannot become a parallel public registration authority."
+    result: "NOT_VERIFIED"
+    evidence: "Source-boundary regression test added; exact-head CI has not run."
+  - requirement: "W01 registration ingress forwards bounded requests to the W02 terminal registration command and does not write identity, consent or registration-envelope state."
+    result: "NOT_VERIFIED"
+    evidence: "Existing ingress implementation plus new source-boundary regression test; exact-head CI has not run."
+  - requirement: "All W01 legacy registration writers, obsolete recovery routines and rollback paths are removed or proven unable to recreate dual authority after REG-S2–REG-S5 are verified on the same tested branch."
+    result: "NOT_VERIFIED"
+    evidence: "Not attempted: REG-S3 and REG-S4 have outstanding acceptance blockers. W01 registration persistence source is still referenced by the isolated Neon rehearsal script and migration/evidence workflows; it must not be deleted until those dependencies and legacy retention obligations are separately reconciled."
+  - requirement: "W01/W02 migration ownership, consent retention, schema constraints and deployed-reader compatibility agree with executable runtime ownership."
+    result: "NOT_VERIFIED"
+    evidence: "Repository source inventory is incomplete for deployed readers and environment-specific retention evidence."
+security_review:
+  findings:
+    - "The raw Better Auth catch-all has an empty public endpoint allowlist; the new test protects this deny-by-default boundary."
+    - "The W01 registration persistence module remains outside the active registration request path but is still used by a local PostgreSQL rehearsal script and referenced by migration/evidence workflows. It is not safe to delete in this slice."
+    - "Historical auth_registration_envelopes and consent records must remain untouched until retention, deployed-reader and rollback evidence is accepted."
+blockers:
+  - "REG-S3 environment/runtime acceptance is not VERIFIED."
+  - "REG-S4 environment/runtime acceptance is not VERIFIED."
+  - "Complete H5/Web/external deployed caller inventory and W01 legacy envelope/consent reader-retention reconciliation are not established."
+  - "Separate explicit approval is required for any production cutover, deployment, secret/configuration change, schema change or data mutation."
+rollback:
+  procedure: "Revert the W01 catch-all comment and the added boundary test on this feature branch. No runtime behavior, production configuration, database, deployed route or traffic was changed."
+next_stage: "REG-S6-OWNERSHIP-CUTOVER"
+verified_by: "UNRESOLVED"
+verified_at: "UNRESOLVED"
