@@ -32,6 +32,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const [widgetError, setWidgetError] = useState(false)
+  const [challengeStatus, setChallengeStatus] = useState('请完成安全验证。')
   const [reloadVersion, setReloadVersion] = useState(0)
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? ''
 
@@ -60,13 +61,15 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
             }
             onTokenChange(token)
             setWidgetError(false)
+            setChallengeStatus('安全验证已完成，可以继续登录。')
           },
-          'expired-callback': () => onTokenChange(''),
+          'expired-callback': () => { onTokenChange(''); setChallengeStatus('安全验证已过期，请重新完成验证。') },
           'error-callback': () => {
             onTokenChange('')
             setWidgetError(true)
+            setChallengeStatus('安全验证暂时不可用，请重新加载后重试。')
           },
-          'timeout-callback': () => onTokenChange(''),
+          'timeout-callback': () => { onTokenChange(''); setChallengeStatus('安全验证已超时，请重新完成验证。') },
         })
       } catch {
         onTokenChange('')
@@ -90,6 +93,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
         if (!cancelled) {
           onTokenChange('')
           setWidgetError(true)
+          setChallengeStatus('安全验证加载失败，请检查网络后重新加载。')
           script?.remove()
         }
       }, { once: true })
@@ -114,9 +118,9 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
   }
 
   return (
-    <section className="grid gap-2" aria-label="登录安全验证">
+    <section className="grid gap-2" aria-label="登录安全验证" aria-describedby="login-challenge-status">
       <p className="text-sm font-semibold">安全验证</p>
-      <div ref={containerRef} className="min-h-[65px]" aria-live="polite" />
+      <div ref={containerRef} className="min-h-[65px]" role="group" aria-label="Cloudflare 登录安全验证控件" />
       {widgetError ? (
         <div className="grid gap-2">
           <p className="text-sm text-accent-red" role="alert">
@@ -131,8 +135,8 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
           </button>
         </div>
       ) : null}
-      <p className="text-xs text-light-secondary dark:text-dark-secondary">
-        完成验证后才能提交登录；验证过期或失败时需要重新验证。
+      <p id="login-challenge-status" className="text-xs text-light-secondary dark:text-dark-secondary" role="status" aria-live="polite" aria-atomic="true">
+        {challengeStatus}
       </p>
     </section>
   )
