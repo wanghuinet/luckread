@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -34,6 +34,7 @@ import { createPostgresSessionListStore } from '../../src/neon/session-list-post
 import { createPostgresSessionLogoutStore } from '../../src/neon/session-logout-postgres-store.js'
 import { createPostgresSessionRevocationStore } from '../../src/neon/session-revocation-postgres-store.js'
 import { createPostgresPrincipalAuthorityStore } from '../../src/neon/principal-authority-postgres.js'
+import { deriveLoginAccountSprayKey, readLoginAccountSprayState } from '../../src/neon/login-account-spray-budget-postgres.js'
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url))
 const workerRoot = path.resolve(scriptDir, '../..')
@@ -1034,19 +1035,43 @@ try {
   }
   const allowAuthRateLimit = { async limit() { return { success: true } } }
   const noopQueue = { async send(_message: unknown) { return undefined } }
+  const runtimeDatabaseUrl = process.env.W02_RUNTIME_DATABASE_URL
+  assert.ok(runtimeDatabaseUrl, 'W02_RUNTIME_DATABASE_URL is required for the worker entrypoint rehearsal')
+  const runtimeDatabaseTarget = new URL(runtimeDatabaseUrl)
+  assert.ok(
+    new Set(['127.0.0.1', 'localhost', 'postgres']).has(runtimeDatabaseTarget.hostname) &&
+      runtimeDatabaseTarget.port === '5432' &&
+      runtimeDatabaseTarget.pathname === '/luckread_schema',
+    'Refusing to apply W02 login-spray migration outside disposable local luckread_schema PostgreSQL',
+  )
+
+  const workerHmacKey = 'w02-local-postgres-rehearsal-key-k1-' + 'r'.repeat(32)
   const workerEnv = {
+    CLOUDFLARE_ENV: 'development',
     W02_DATABASE_DRIVER: 'neon',
     HYPERDRIVE: { connectionString: process.env.W02_RUNTIME_DATABASE_URL },
     D1_01: workerD1Sentinel,
     AUTH_SESSION_READ_LIMITER: allowAuthRateLimit,
     AUTH_SESSION_WRITE_LIMITER: allowAuthRateLimit,
-    REGISTRATION_FINGERPRINT_KEY_K1: 'w02-local-postgres-rehearsal-key-k1-' + 'r'.repeat(32),
+    REGISTRATION_FINGERPRINT_KEY_K1: workerHmacKey,
+    TURNSTILE_SECRET_KEY: 'w02-local-turnstile-secret-k1-' + 't'.repeat(32),
     AUTH013_QUEUE: noopQueue,
     AUTH013_PROJECTION_QUEUE: noopQueue,
     RESEND_API_KEY: 're_w02_local_pg18_only',
     AUTH_EMAIL_FROM: 'LuckRead PostgreSQL Rehearsal <no-reply@example.test>',
   } as never
   workerRuntimePool = getW02PostgresRuntime(workerEnv).pool
+
+  const loginSprayTable = await workerRuntimePool.query<{ tableName: string | null }>(
+    "SELECT to_regclass('public.auth_login_account_spray_budgets')::text AS \"tableName\"",
+  )
+  if (!loginSprayTable.rows[0]?.tableName) {
+    const loginSprayMigration = readFileSync(
+      path.join(workerRoot, 'src/neon-postgres-migrations/0017_auth_login_account_spray_budget.sql'),
+      'utf8',
+    )
+    await workerRuntimePool.query(loginSprayMigration)
+  }
 
   const pendingWorkerEntryUpdate = await workerRuntimePool.query(
     'UPDATE "user" SET email_verified = FALSE, account_state = $1, account_state_version = 1 WHERE id = $2',
@@ -1165,27 +1190,110 @@ try {
   assert.equal(Number(workerEntryJournal.rows[0]?.count), 1)
   workerEntryEmailVerificationPassed = true
 
-  const workerSignInResponse = await withTimeout('worker-entry-sign-in-email', () =>
+  const postWorkerSignIn = (passwordValue: string, challengeToken?: string, clientIp = '203.0.113.42') =>
     w02Worker.fetch(
       new Request('https://luckread.com/api/auth/sign-in/email', {
         method: 'POST',
         headers: {
           origin: 'https://luckread.com',
           'content-type': 'application/json',
+          'cf-connecting-ip': clientIp,
           'X-LuckRead-Caller': 'W01',
           'X-LuckRead-Transport-Version': '1.0',
           'X-LuckRead-Correlation-Id': 'w02-worker-sign-in-' + nonce,
+          ...(challengeToken ? { 'x-captcha-response': challengeToken } : {}),
         },
         body: JSON.stringify({
           email: workerEntryEmail,
-          password: workerEntryPassword,
+          password: passwordValue,
           rememberMe: true,
         }),
       }),
       workerEnv,
-    ),
+    )
+
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    const failedSignIn = await withTimeout('worker-entry-invalid-password-' + attempt, () =>
+      postWorkerSignIn(workerEntryPassword + '-wrong', undefined, '203.0.113.' + String(40 + attempt)),
+    )
+    assert.equal(failedSignIn.status, 401, 'invalid credentials must fail without account enumeration')
+  }
+
+  const sprayAccountKey = await deriveLoginAccountSprayKey(
+    workerHmacKey,
+    workerEntryEmail,
   )
+  const challengeState = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+  assert.equal(challengeState.failedAttempts, 5)
+  assert.equal(challengeState.challengeRequired, true)
+  const challengeUntilBeforeRetry = challengeState.challengeUntil?.getTime()
+  assert.ok(challengeUntilBeforeRetry)
+
+  const blockedWithoutChallenge = await withTimeout('worker-entry-login-challenge-required', () =>
+    postWorkerSignIn(workerEntryPassword, undefined, '203.0.113.46'),
+  )
+  assert.equal(blockedWithoutChallenge.status, 403)
+  const blockedPayload = await blockedWithoutChallenge.json() as Record<string, unknown>
+  const blockedError = (blockedPayload.error && typeof blockedPayload.error === 'object'
+    ? blockedPayload.error as Record<string, unknown>
+    : blockedPayload)
+  assert.equal(blockedError.code, 'LOGIN_CHALLENGE_REQUIRED')
+  const afterMissingChallenge = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+  assert.equal(afterMissingChallenge.failedAttempts, 5)
+  assert.equal(afterMissingChallenge.challengeUntil?.getTime(), challengeUntilBeforeRetry)
+
+  const originalLoginChallengeFetch = globalThis.fetch
+  let siteverifyCalls = 0
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      siteverifyCalls += 1
+      const requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>
+      const expectedToken = siteverifyCalls === 1
+        ? 'w02-login-turnstile-invalid-token'
+        : 'w02-login-turnstile-token-' + (siteverifyCalls - 1)
+      assert.equal(requestBody.response, expectedToken)
+      assert.match(String(requestBody.remoteip), /^203\.0\.113\./)
+      return Response.json({
+        success: siteverifyCalls !== 1,
+        hostname: 'luckread.com',
+        action: 'auth_login',
+        challenge_ts: new Date().toISOString(),
+      })
+    }
+    return originalLoginChallengeFetch(input, init)
+  }) as typeof fetch
+
+  let workerSignInResponse: Response
+  try {
+    const rejectedChallenge = await withTimeout('worker-entry-invalid-login-challenge', () =>
+      postWorkerSignIn(workerEntryPassword, 'w02-login-turnstile-invalid-token', '203.0.113.47'),
+    )
+    assert.equal(rejectedChallenge.status, 403)
+    const afterRejectedChallenge = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+    assert.equal(afterRejectedChallenge.failedAttempts, 5)
+    assert.equal(afterRejectedChallenge.challengeUntil?.getTime(), challengeUntilBeforeRetry)
+
+    const challengedWrongPassword = await withTimeout('worker-entry-challenged-invalid-password', () =>
+      postWorkerSignIn(workerEntryPassword + '-wrong', 'w02-login-turnstile-token-1', '203.0.113.48'),
+    )
+    assert.equal(challengedWrongPassword.status, 401)
+    const afterChallengedFailure = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+    assert.equal(afterChallengedFailure.failedAttempts, 6)
+    assert.equal(afterChallengedFailure.challengeRequired, true)
+    assert.equal(afterChallengedFailure.challengeUntil?.getTime(), challengeUntilBeforeRetry,
+      'failed attempts during an active challenge must not extend its expiry')
+
+    workerSignInResponse = await withTimeout('worker-entry-sign-in-email', () =>
+      postWorkerSignIn(workerEntryPassword, 'w02-login-turnstile-token-2', '203.0.113.49'),
+    )
+  } finally {
+    globalThis.fetch = originalLoginChallengeFetch
+  }
+  assert.equal(siteverifyCalls, 3)
   assert.equal(workerSignInResponse.status, 200)
+  const clearedSprayState = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
+  assert.equal(clearedSprayState.failedAttempts, 0)
+  assert.equal(clearedSprayState.challengeRequired, false)
   const workerSignInPayload = await workerSignInResponse.json() as Record<string, unknown>
   const workerSignInData = workerSignInPayload.data &&
     typeof workerSignInPayload.data === 'object'

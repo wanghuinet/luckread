@@ -39,6 +39,8 @@ describe('login account spray budget', () => {
     expect(state.challengeUntil).toEqual(challengeUntil)
     expect(query).toHaveBeenCalledTimes(1)
     expect(String(query.mock.calls[0][0])).toContain('ON CONFLICT (account_key) DO UPDATE')
+    expect(String(query.mock.calls[0][0])).toContain('ELSE EXCLUDED.updated_at END')
+    expect(String(query.mock.calls[0][0])).toContain('challenge_until > EXCLUDED.updated_at')
     expect(query.mock.calls[0][1]).toEqual([key, LOGIN_ACCOUNT_SPRAY_POLICY.version, 5])
   })
 

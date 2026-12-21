@@ -750,3 +750,64 @@ continuation_2026_12_21_login_spray_store_implementation:
     - requirement: "Web/native challenge flow and staging E2E are complete."
       result: NOT_VERIFIED
   disposition: "REG-S3 remains BLOCKED. Do not claim password-spraying mitigation until the adapter is integrated into the authoritative Better Auth email/password sign-in path and challenge E2E passes."
+
+
+continuation_2026_12_21_login_account_spray_server_enforcement:
+  status: VERIFIED_SERVER_ENFORCEMENT_PENDING_CLIENT_E2E_AND_ENV
+  branch: "feat/reg-s3-login-account-enforcement"
+  implementation:
+    - "Added dedicated auth_login Turnstile Siteverify with exact hostname/action validation, five-minute token age, trusted Cloudflare IP canonicalization, fresh per-request opaque Siteverify idempotency key and fail-closed provider handling."
+    - "Integrated account spray budget lookup before Better Auth email/password sign-in; active 15-minute challenges require a valid login-action Turnstile token before credentials are evaluated."
+    - "After Better Auth sign-in, only the INVALID_EMAIL_OR_PASSWORD outcome increments the durable budget; successful sign-in clears the pseudonymous account budget."
+    - "Challenge rejection and provider failure do not increment password-failure counters and do not create permanent account lockout."
+  reuse_decision:
+    - "Evaluated the pinned Better Auth CAPTCHA plugin. Its endpoint configuration is static and would challenge every email/password sign-in; that does not satisfy the approved conditional threshold policy. Keep the conditional W02-owned middleware and Cloudflare Siteverify adapter; do not fork or modify Better Auth core."
+  evidence:
+    source_files:
+      - "workers/W02-identity/src/auth/login-turnstile.ts"
+      - "workers/W02-identity/src/auth/login-turnstile.test.ts"
+      - "workers/W02-identity/src/auth/better-auth.ts"
+      - "workers/W02-identity/src/auth/registration-abuse-guard.ts"
+      - "workers/W02-identity/scripts/neon/w02-better-auth-postgres-runtime-rehearsal.ts"
+      - "workers/W02-identity/scripts/neon/login-account-spray-postgres-runtime-rehearsal.ts"
+      - "workers/W02-identity/src/neon/login-account-spray-budget-postgres.ts"
+  limitations:
+    - "Exact-head W02 Worker/Better Auth PostgreSQL rehearsal passed: five password failures across rotating IPs, challenge required, missing and rejected challenge did not increment, challenged wrong-password attempt did not extend expiry, and successful challenged sign-in cleared the budget."
+    - "Disposable PostgreSQL 18 concurrency rehearsal passed: 20 concurrent writes, threshold, non-extendable challenge expiry, true rolling-window refresh/expiry, reset and 30-day retention."
+    - "D1-01 full local PostgreSQL 18 rehearsal passed with the 39-entry manifest, including migration 0017; remote Neon apply remained skipped."
+    - "No W02 secret provisioning or production binding metadata check was performed. The runtime expects the existing W02 REGISTRATION_FINGERPRINT_KEY_K1 and TURNSTILE_SECRET_KEY bindings; their target-environment presence remains unverified."
+    - "Web/iOS/Android login challenge acquisition and retry are not included in this server-enforcement phase."
+    - "The D1-01 migration 0017 has not been applied to shared or production databases."
+  acceptance:
+    - requirement: "A challenge-active account cannot reach Better Auth credential verification without a valid auth_login Turnstile token."
+      result: VERIFIED
+    - requirement: "Only confirmed invalid email/password results increment the durable account budget; successful sign-in clears it."
+      result: VERIFIED
+    - requirement: "Challenge expiry, replay, wrong action/hostname and provider outage are rejected without permanent lockout."
+      result: VERIFIED
+  disposition: "REG-S3 remains BLOCKED until web/native login challenge E2E, W02 secret-presence evidence in the target staging environment, deployment-readiness evidence and independent review pass."
+
+  verification:
+    implementation_source_sha: "7990d6621a9d1cae03b4e7a8c4ca117894bcb29a"
+    exact_head_check_summary:
+      total: 38
+      success: 35
+      skipped: 3
+      failure: 0
+      pending: 0
+    workflow_runs:
+      w02_package_validation: 50748358221
+      w02_real_worker_postgres_rehearsal: 50748358401
+      d1_01_full_local_postgres18_rehearsal: 50748358287
+      w02_better_auth_boundary_ci: 50748358277
+      w02_roleassignment_verification: 50748358334
+      development_admission_preflight: 50748358423
+      contract_admission_ci: 50748358324
+      d1_01_remote_runner_guard: 50748358210
+      d1_01_schema_source_inventory: 50748358203
+    safety:
+      shared_or_production_migration_applied: false
+      remote_neon_apply_job: SKIPPED
+      production_secret_provisioning: false
+      worker_deployment: false
+      dns_waf_or_traffic_changes: false
