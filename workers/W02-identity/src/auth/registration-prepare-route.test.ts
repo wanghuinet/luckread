@@ -28,12 +28,6 @@ const { registrationRollbackStore, registrationOperationStore, registrationConse
     })),
     renewLease: vi.fn(async () => true),
     recordRiskDecision: vi.fn(async () => undefined),
-    recordIdentityCreated: vi.fn(async (input: { operationId: string; identityId: string; projectionPayload: Record<string, unknown> }) => ({
-      eventId: '00000000-0000-4000-8000-000000000022',
-      operationId: input.operationId,
-      identityId: input.identityId,
-      payload: input.projectionPayload,
-    })),
     complete: vi.fn(async () => undefined),
     fail: vi.fn(async () => undefined),
   }
@@ -233,7 +227,6 @@ describe('W02 single registration prepare service boundary', () => {
     })
     expect(registrationOperationStore.reserve).toHaveBeenCalledOnce()
     expect(registrationConsentWriter.commit).toHaveBeenCalledOnce()
-    expect(registrationOperationStore.recordIdentityCreated).toHaveBeenCalledOnce()
     expect(registrationOperationStore.complete).toHaveBeenCalledOnce()
     expect(authHandler).toHaveBeenCalledOnce()
   })
