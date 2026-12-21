@@ -117,6 +117,12 @@ export async function executeRegistrationOperation(
     await input.commitConsent({ userId: identity.userId, operationId: reservation.operationId, createdAt: reservation.createdAt })
 
     await renewLease()
+    await input.store.recordIdentityMaterialized({
+      operationId: reservation.operationId,
+      generation: reservation.generation,
+      leaseToken: reservation.leaseToken,
+      identityId: identity.userId,
+    })
     const body = { userId: identity.userId, accountState: 'PENDING_VERIFICATION' as const }
     await renewLease()
     await input.store.complete({
