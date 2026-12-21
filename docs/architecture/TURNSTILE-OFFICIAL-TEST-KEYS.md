@@ -42,6 +42,17 @@ TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 REGISTRATION_FINGERPRINT_KEY_K1=replace-with-a-local-random-32-byte-or-longer-value
 ```
 
+For a complete local registration-operation run, also set a local-only global budget policy. These values are test limits, not production policy:
+
+\`\`\`dotenv
+REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION=registration-global-budget-local-test.v1
+REGISTRATION_GLOBAL_BUDGET_PER_MINUTE=100
+REGISTRATION_GLOBAL_BUDGET_PER_HOUR=1000
+REGISTRATION_GLOBAL_BUDGET_PER_DAY=5000
+\`\`\`
+
+A full registration operation also requires a usable local W02 database/Hyperdrive binding and the local rate-limit binding. These requirements are separate from testing the Turnstile verifier itself.
+
 Generate the local fingerprint key with:
 
 ```bash
