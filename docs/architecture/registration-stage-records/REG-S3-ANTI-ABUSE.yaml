@@ -750,3 +750,33 @@ continuation_2026_12_21_login_spray_store_implementation:
     - requirement: "Web/native challenge flow and staging E2E are complete."
       result: NOT_VERIFIED
   disposition: "REG-S3 remains BLOCKED. Do not claim password-spraying mitigation until the adapter is integrated into the authoritative Better Auth email/password sign-in path and challenge E2E passes."
+
+
+continuation_2026_12_21_login_account_spray_server_enforcement:
+  status: IMPLEMENTED_PENDING_CI_AND_POSTGRES_REHEARSAL
+  branch: "feat/reg-s3-login-account-enforcement"
+  implementation:
+    - "Added dedicated auth_login Turnstile Siteverify with exact hostname/action validation, five-minute token age, trusted Cloudflare IP canonicalization, HMAC-derived Siteverify idempotency key and fail-closed provider handling."
+    - "Integrated account spray budget lookup before Better Auth email/password sign-in; active 15-minute challenges require a valid login-action Turnstile token before credentials are evaluated."
+    - "After Better Auth sign-in, only the INVALID_EMAIL_OR_PASSWORD outcome increments the durable budget; successful sign-in clears the pseudonymous account budget."
+    - "Challenge rejection and provider failure do not increment password-failure counters and do not create permanent account lockout."
+  evidence:
+    source_files:
+      - "workers/W02-identity/src/auth/login-turnstile.ts"
+      - "workers/W02-identity/src/auth/login-turnstile.test.ts"
+      - "workers/W02-identity/src/auth/better-auth.ts"
+      - "workers/W02-identity/src/auth/registration-abuse-guard.ts"
+      - "workers/W02-identity/src/neon/login-account-spray-budget-postgres.ts"
+  limitations:
+    - "Exact-head CI, Better Auth hook integration tests and disposable PostgreSQL concurrency rehearsal are still required."
+    - "No W02 secret provisioning or production binding metadata check was performed. The runtime expects the existing W02 REGISTRATION_FINGERPRINT_KEY_K1 and TURNSTILE_SECRET_KEY bindings; their target-environment presence remains unverified."
+    - "Web/iOS/Android login challenge acquisition and retry are not included in this server-enforcement phase."
+    - "The D1-01 migration 0017 has not been applied to shared or production databases."
+  acceptance:
+    - requirement: "A challenge-active account cannot reach Better Auth credential verification without a valid auth_login Turnstile token."
+      result: IMPLEMENTED_PENDING_EXACT_HEAD_TESTS
+    - requirement: "Only confirmed invalid email/password results increment the durable account budget; successful sign-in clears it."
+      result: IMPLEMENTED_PENDING_HOOK_TESTS
+    - requirement: "Challenge expiry, replay, wrong action/hostname and provider outage are rejected without permanent lockout."
+      result: IMPLEMENTED_PENDING_TESTS
+  disposition: "REG-S3 remains BLOCKED until exact-head CI, Better Auth hook tests, PostgreSQL concurrency rehearsal, client E2E, environment-backed staging evidence and independent review pass."
