@@ -36,6 +36,11 @@ const POLICY_VERSION = 'registration-abuse-2026-12-20.v1'
 const DECISION_TTL_SECONDS = 900
 const TOKEN_MAX_AGE_MS = 5 * 60 * 1000
 const FUTURE_SKEW_MS = 30 * 1000
+const TEST_SECRET_KEYS = new Set([
+  '1x0000000000000000000000000000000AA',
+  '2x0000000000000000000000000000000AA',
+  '3x0000000000000000000000000000000AA',
+])
 
 function createDecision(outcome: RegistrationRiskDecision['outcome'], reasonCodes: string[]): RegistrationRiskDecision {
   return {
@@ -51,8 +56,9 @@ function reject(reason: RegistrationAbuseGuardError['reason'], outcome: Registra
   throw new RegistrationAbuseGuardError(reason, createDecision(outcome, [reasonCode]))
 }
 
-function isTrustedHostname(hostname: unknown, environment: string): boolean {
+function isTrustedHostname(hostname: unknown, environment: string, testMode: boolean): boolean {
   if (typeof hostname !== 'string') return false
+  if (testMode) return hostname.toLowerCase() === 'example.com'
   const allowed = new Set([
     'luckread.com',
     'www.luckread.com',
@@ -203,10 +209,12 @@ export async function verifyRegistrationChallenge(
 ): Promise<RegistrationRiskDecision> {
   const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
   const turnstileSecret = env.TURNSTILE_SECRET_KEY
+  const testMode = env.TURNSTILE_TEST_MODE?.trim().toLowerCase() === 'true'
   let environment: string
   let remoteIp: string
   if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 ||
-      typeof turnstileSecret !== 'string' || new TextEncoder().encode(turnstileSecret).byteLength < 32) {
+      typeof turnstileSecret !== 'string' || new TextEncoder().encode(turnstileSecret).byteLength < 32 ||
+      (testMode && (env.CLOUDFLARE_ENV?.trim().toLowerCase() !== 'development' || !TEST_SECRET_KEYS.has(turnstileSecret)))) {
     reject('unavailable', 'INDETERMINATE', 'TURNSTILE_SECRET_UNAVAILABLE')
   }
   try {
@@ -242,8 +250,8 @@ export async function verifyRegistrationChallenge(
   const challengeAt = typeof result.challenge_ts === 'string' ? Date.parse(result.challenge_ts) : Number.NaN
   if (
     result.success !== true ||
-    !isTrustedHostname(result.hostname, environment) ||
-    result.action !== EXPECTED_ACTION ||
+    !isTrustedHostname(result.hostname, environment, testMode) ||
+    (testMode ? result.action !== undefined : result.action !== EXPECTED_ACTION) ||
     !Number.isFinite(challengeAt) ||
     challengeAt > now + FUTURE_SKEW_MS ||
     now - challengeAt > TOKEN_MAX_AGE_MS

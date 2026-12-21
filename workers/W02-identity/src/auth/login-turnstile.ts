@@ -5,6 +5,11 @@ const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverif
 const EXPECTED_ACTION = 'auth_login'
 const TOKEN_MAX_AGE_MS = 5 * 60 * 1000
 const FUTURE_SKEW_MS = 30 * 1000
+const TEST_SECRET_KEYS = new Set([
+  '1x0000000000000000000000000000000AA',
+  '2x0000000000000000000000000000000AA',
+  '3x0000000000000000000000000000000AA',
+])
 
 export type LoginChallengeResult =
   | { ok: true }
@@ -22,8 +27,9 @@ type Dependencies = {
   now?: () => Date
 }
 
-function trustedHostname(hostname: unknown, environment: string): boolean {
+function trustedHostname(hostname: unknown, environment: string, testMode: boolean): boolean {
   if (typeof hostname !== 'string') return false
+  if (testMode) return hostname.toLowerCase() === 'example.com'
   const allowed = new Set([
     'luckread.com',
     'www.luckread.com',
@@ -48,8 +54,10 @@ export async function verifyLoginTurnstile(
   const secret = env.TURNSTILE_SECRET_KEY
   const environment = env.CLOUDFLARE_ENV?.trim().toLowerCase()
   const rawIp = headers.get('cf-connecting-ip') ?? ''
+  const testMode = env.TURNSTILE_TEST_MODE?.trim().toLowerCase() === 'true'
   if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 ||
-      (environment !== 'development' && environment !== 'production')) {
+      (environment !== 'development' && environment !== 'production') ||
+      (testMode && (environment !== 'development' || !TEST_SECRET_KEYS.has(secret)))) {
     return { ok: false, reason: 'unavailable' }
   }
 
@@ -84,8 +92,8 @@ export async function verifyLoginTurnstile(
     const now = (dependencies.now ?? (() => new Date()))().getTime()
     const challengeAt = typeof result.challenge_ts === 'string' ? Date.parse(result.challenge_ts) : Number.NaN
     if (result.success !== true ||
-        !trustedHostname(result.hostname, environment) ||
-        result.action !== EXPECTED_ACTION ||
+        !trustedHostname(result.hostname, environment, testMode) ||
+        (testMode ? result.action !== undefined : result.action !== EXPECTED_ACTION) ||
         !Number.isFinite(challengeAt) ||
         challengeAt > now + FUTURE_SKEW_MS ||
         now - challengeAt > TOKEN_MAX_AGE_MS) {

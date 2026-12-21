@@ -14,6 +14,8 @@ export interface IdentityProviderEnv {
   REGISTRATION_FINGERPRINT_KEY_K1?: string
   /** W02-only Turnstile Siteverify secret; never exposed to public clients. */
   TURNSTILE_SECRET_KEY?: string
+  /** Explicit local-only compatibility switch for Cloudflare's published dummy Turnstile credentials. */
+  TURNSTILE_TEST_MODE?: string
   /** Explicit, approved W02-wide admission caps; missing values fail closed. */
   REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION?: string
   REGISTRATION_GLOBAL_BUDGET_PER_MINUTE?: string
