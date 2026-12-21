@@ -24,10 +24,17 @@ test('native and Expo web login request a fresh auth_login Turnstile token only 
   expect(native).toContain('parseLoginTurnstileMessage(event.nativeEvent.url, event.nativeEvent.data)');
   expect(native).toContain('isAllowedLoginTurnstileNavigation(request.url)');
   expect(native).toContain('重新加载安全验证');
+  expect(native).toContain('accessibilityLabel="登录安全验证控件"');
+  expect(native).toContain('accessibilityLiveRegion="polite"');
+  expect(native).toContain('安全验证已完成，可以继续登录。');
+  expect(native).toContain('安全验证已过期，请重新完成验证。');
   expect(web).toContain("action: 'auth_login'");
   expect(web).toContain('process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY');
   expect(web).toContain('turnstile.render(container, {');
   expect(web).toContain('重新加载安全验证');
+  expect(web).toContain('accessibilityLiveRegion="polite"');
+  expect(web).toContain('安全验证已完成，可以继续登录。');
+  expect(web).toContain('安全验证已过期，请重新完成验证。');
   expect(web).toContain('token.length > 2048');
   expect(web).toContain('onTokenChange(token)\n            setWidgetError(false)');
   expect(fallback).toContain('暂不能继续登录');
