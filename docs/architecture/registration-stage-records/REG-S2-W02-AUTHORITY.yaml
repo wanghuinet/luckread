@@ -87,3 +87,20 @@ consent_ownership_and_recovery_evidence:
     - "Keep W01 legacy consent/envelope code and historical rows intact until this reconciliation and S6 cutover gate are approved."
   safety:
     - "No production DDL/DML, migration rewrite, table move, secret/configuration change or deployment performed."
+
+
+correction_2026_12_22_authority_decision_reconciliation:
+  supersedes: "The earlier shorthand that treated separate identity/consent transactions as an unresolved atomicity contradiction."
+  admitted_fallback:
+    path: "docs/architecture/AUTH-REGISTRATION-W02-TERMINAL-AUTHORITY-DECISION.md"
+    section: "4. Projection consistency"
+    rule: "Prefer one Neon transaction if Better Auth adapter lifecycle can prove participation; otherwise use a durable recoverable state machine and reconciliation process. Do not claim atomicity without evidence."
+  current_evidence:
+    - "W02 registration coordinator preserves a materialized identity when consent persistence fails."
+    - "W02 coordinator tests cover consent failure recovery."
+    - "The consent writer is a separate PostgreSQL transaction; shared SQL transaction atomicity is not claimed."
+  remaining_gap:
+    - "Prove the durable recovery and reconciliation path satisfies the admitted fallback across restart, retry, lease expiry and lost acknowledgement."
+    - "Resolve public.consents logical owner versus W01 historical migration stewardship."
+    - "Complete schema, retention and deployed-reader inventory."
+  status: "RECOVERY_MODEL_ADMITTED; ACCEPTANCE_EVIDENCE_PARTIAL"
