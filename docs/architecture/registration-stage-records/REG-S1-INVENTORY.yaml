@@ -96,3 +96,26 @@ supplemental_source_inventory:
       - ".github/workflows/neon-w01-payload-postgres-runtime-rehearsal.yml"
       - ".github/workflows/neon-d1-01-full-local-rehearsal.yml"
     deletion_status: "NOT_AUTHORIZED; preserve rehearsal and migration evidence dependencies"
+
+
+consent_ownership_crosswalk:
+  logical_entity: "ENT-CONSENT"
+  semantic_contract: "contracts/entity/PRIV-002-consent-field-contract.v1.json"
+  persistence_contract: "contracts/persistence/PRIV-002-consent-persistence-contract.v1.json"
+  physical_table: "public.consents"
+  historical_creator_migration:
+    owner_worker: "W01"
+    manifest_order: 760
+    migration_id: "D1-01-W01-AUTH-001-REGISTRATION-BATCH-0001"
+    artifact: "workers/W01-payload/src/neon-postgres-migrations-d1-01/0001_w01_auth001_registration_batch.sql"
+  current_writer:
+    owner_worker: "W02"
+    path: "workers/W02-identity/src/neon/registration-consent-postgres.ts"
+    caller: "workers/W02-identity/src/auth/registration-operation-route.ts"
+  status: "OWNERSHIP_AND_MIGRATION_PROVENANCE_RECONCILIATION_REQUIRED"
+  finding: "W02 is the current logical registration consent writer, but public.consents was introduced by a W01-owned legacy AUTH-001 migration. The W02 registration consent writer uses that existing table. The stage record does not yet contain an approved ownership-transfer or migration-governance crosswalk."
+  safe_disposition: "Do not move/drop/recreate the table or edit applied migration history. Resolve logical table ownership, migration stewardship, deployment manifest ownership, and rollback/reader compatibility in a reviewed forward-only change."
+  related:
+    - "contracts/database/neon-d1-01-migration-manifest.v1.json"
+    - "contracts/persistence/AUTH-W02-registration-runtime.v1.json"
+    - "contracts/persistence/AUTH-001-registration-envelope-contract.v1.json"
