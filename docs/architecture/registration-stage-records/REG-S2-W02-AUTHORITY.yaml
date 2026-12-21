@@ -128,7 +128,7 @@ recovery_retry_acceptance:
 
 
 postgres_identity_recovery_rehearsal:
-  status: "IMPLEMENTED_PENDING_EXACT_HEAD_CI"
+  status: "VERIFIED_ON_MERGED_EXACT_HEAD"
   script: "workers/W02-identity/scripts/neon/registration-risk-decision-postgres-runtime-rehearsal.ts"
   environment: "Disposable local PostgreSQL 18 only; W02_SCHEMA_DATABASE_URL guard requires localhost:5432/luckread_schema."
   scenario:
@@ -140,6 +140,19 @@ postgres_identity_recovery_rehearsal:
 
 
 postgres_identity_recovery_fixture_correction:
-  status: "IMPLEMENTED_PENDING_EXACT_HEAD_CI"
-  detail: "The disposable PostgreSQL rehearsal now creates the corresponding Better Auth user row before recording identity_id, satisfying the existing auth_registration_operations identity foreign key. The isolated user and operation are removed in the finally cleanup."
+  status: "VERIFIED_ON_MERGED_EXACT_HEAD"
+  detail: "PR #2701 exact head d14036697e88f3ad5ca98f9264dd49732124124a passed the disposable PostgreSQL 18 rehearsal and was squash-merged as 732fd5f0a331091a2c11cac1a5f8391f30fd6b19. The rehearsal creates the corresponding Better Auth user row before recording identity_id, satisfying the existing identity foreign key; isolated user and operation are removed in finally cleanup."
   no_schema_change: true
+
+
+postgres_identity_recovery_exact_head_verification:
+  status: VERIFIED
+  pull_request: 2701
+  tested_head_sha: "d14036697e88f3ad5ca98f9264dd49732124124a"
+  merged_main_sha: "732fd5f0a331091a2c11cac1a5f8391f30fd6b19"
+  evidence:
+    - "Neon D1-01 Full Local PostgreSQL 18 Rehearsal succeeded on the exact PR head."
+    - "The runtime rehearsal committed IDENTITY_CREATED and identity_id, expired the original lease, and recovered the same identity ID under a new generation and lease token."
+    - "The old lease owner was fenced from mutating the journal after takeover."
+    - "Contract Admission CI, W02 Better Auth package validation, Worker terminal routing, Worker D1 boundary, Security Hardening and migration-ledger checks succeeded."
+  limitation: "This verifies the disposable PostgreSQL 18 lease-takeover scenario only. It does not prove a real process kill, network-level COMMIT acknowledgement loss, production reconciliation, external deployed-reader inventory, or third-party security review."
