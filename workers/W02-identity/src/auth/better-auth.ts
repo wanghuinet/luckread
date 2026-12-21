@@ -205,7 +205,7 @@ export const buildLuckReadAuth = (
               })
             }
             const accountKey = await deriveLoginAccountSprayKey(hmacSecret, normalizedEmail)
-            const sprayPool = database as Pool
+            const sprayPool = database as unknown as Pool
             let sprayState
             try {
               sprayState = await readLoginAccountSprayState(sprayPool, accountKey)
@@ -461,9 +461,9 @@ export const buildLuckReadAuth = (
           const failedCredentialAttempt = code === 'INVALID_EMAIL_OR_PASSWORD'
           try {
             if (failedCredentialAttempt) {
-              await recordFailedEmailPasswordLogin(database as Pool, state.accountKey)
+              await recordFailedEmailPasswordLogin(database as unknown as Pool, state.accountKey)
             } else if (!isMfaAuditFailureOutcome(returned)) {
-              await clearLoginAccountSprayBudget(database as Pool, state.accountKey)
+              await clearLoginAccountSprayBudget(database as unknown as Pool, state.accountKey)
             }
           } catch {
             // The credential response is not rewritten after Better Auth has
