@@ -4,14 +4,13 @@ import {
   RegistrationOperationStoreError,
   type RegistrationReservation,
   type RegistrationReservationInput,
-  type RegistrationProjectionEvent,
   createPostgresRegistrationOperationStore,
 } from './registration-operation-postgres.js'
 
 type RegistrationOperationStore = ReturnType<typeof createPostgresRegistrationOperationStore>
 
 export type RegistrationOperationCommandResult =
-  | { kind: 'COMPLETED'; status: 201; body: { userId: string; accountState: 'PENDING_VERIFICATION' }; projection: RegistrationProjectionEvent }
+  | { kind: 'COMPLETED'; status: 201; body: { userId: string; accountState: 'PENDING_VERIFICATION' } }
   | { kind: 'REPLAY'; status: number; body: Record<string, unknown> }
   | { kind: 'IN_PROGRESS' | 'KEY_CONFLICT' | 'EXPIRED' }
 
@@ -21,7 +20,6 @@ export type RegistrationOperationCommandInput = {
   prepareIdentity: (input: { existingIdentityId: string | null }) => Promise<{
     userId: string
     accountState: string
-    projectionPayload: Record<string, unknown>
   }>
   /**
    * Must durably write the W02-owned ACCOUNT_REGISTRATION consent evidence.
@@ -35,8 +33,9 @@ export type RegistrationOperationCommandInput = {
 /**
  * Runs the W02 registration operation lifecycle around the existing Better
  * Auth identity materializer. The caller supplies the W02 consent writer;
- * registration is not completed until consent and the durable projection
- * intent have both succeeded.
+ * registration is completed after the W02 identity and consent evidence are
+ * durable. W01 content stores only the stable W02 author user ID; no profile
+ * projection is part of the registration transaction.
  */
 export async function executeRegistrationOperation(
   input: RegistrationOperationCommandInput,
@@ -118,14 +117,6 @@ export async function executeRegistrationOperation(
     await input.commitConsent({ userId: identity.userId, operationId: reservation.operationId, createdAt: reservation.createdAt })
 
     await renewLease()
-    const projection = await input.store.recordIdentityCreated({
-      operationId: reservation.operationId,
-      generation: reservation.generation,
-      leaseToken: reservation.leaseToken,
-      identityId: identity.userId,
-      eventId: randomUUID(),
-      projectionPayload: identity.projectionPayload,
-    })
     const body = { userId: identity.userId, accountState: 'PENDING_VERIFICATION' as const }
     await renewLease()
     await input.store.complete({
@@ -135,7 +126,7 @@ export async function executeRegistrationOperation(
       responseStatus: 201,
       responseBody: body,
     })
-    return { kind: 'COMPLETED', status: 201, body, projection }
+    return { kind: 'COMPLETED', status: 201, body }
   } catch (error) {
     // A materialized identity must remain recoverable. Marking it FAILED would
     // allow a retry to treat a committed identity as an unmaterialized attempt.
