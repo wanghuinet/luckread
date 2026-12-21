@@ -760,6 +760,8 @@ continuation_2026_12_21_login_account_spray_server_enforcement:
     - "Integrated account spray budget lookup before Better Auth email/password sign-in; active 15-minute challenges require a valid login-action Turnstile token before credentials are evaluated."
     - "After Better Auth sign-in, only the INVALID_EMAIL_OR_PASSWORD outcome increments the durable budget; successful sign-in clears the pseudonymous account budget."
     - "Challenge rejection and provider failure do not increment password-failure counters and do not create permanent account lockout."
+  reuse_decision:
+    - "Evaluated the pinned Better Auth CAPTCHA plugin. Its endpoint configuration is static and would challenge every email/password sign-in; that does not satisfy the approved conditional threshold policy. Keep the conditional W02-owned middleware and Cloudflare Siteverify adapter; do not fork or modify Better Auth core."
   evidence:
     source_files:
       - "workers/W02-identity/src/auth/login-turnstile.ts"
