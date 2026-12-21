@@ -467,13 +467,19 @@ export const buildLuckReadAuth = (
               await clearLoginAccountSprayBudget(database as unknown as Pool, state.accountKey)
             }
           } catch {
-            // The credential response is not rewritten after Better Auth has
-            // completed. The durable guard is retried by the next request and
-            // the stage remains blocked until the PostgreSQL rehearsal passes.
             console.error(JSON.stringify({
               event: 'auth.login_account_spray.persistence_failed',
               code: 'LOGIN_ACCOUNT_SPRAY_PERSISTENCE_FAILED',
             }))
+            // Do not return an ordinary credential-failure response when its
+            // durable abuse counter could not be committed. The next request
+            // also fails closed if the Neon state read is unavailable.
+            if (failedCredentialAttempt) {
+              throw APIError.from('INTERNAL_SERVER_ERROR', {
+                code: 'LOGIN_ABUSE_GUARD_UNAVAILABLE',
+                message: 'Sign-in is temporarily unavailable',
+              })
+            }
           } finally {
             loginSprayHookStates.delete(ctx.context)
           }
