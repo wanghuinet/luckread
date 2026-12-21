@@ -849,6 +849,7 @@ continuation_2026_12_21_login_client_challenge_implementation:
       - "workers/W01-payload/next.config.ts"
       - "workers/W01-payload/tests/int/auth-better-auth-boundary.int.spec.ts"
       - "workers/W01-payload/tests/int/login-frontend-v1.int.spec.ts"
+      - "workers/W01-payload/tests/int/creator-center-admin.int.spec.ts"
       - "workers/W01-payload/tests/int/api-domain-routing.int.spec.ts"
       - "contracts/openapi/v1/openapi.yaml"
   acceptance:
