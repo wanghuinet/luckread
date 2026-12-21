@@ -52,6 +52,34 @@ try {
     throw new Error('LOGIN_SPRAY_SUCCESS_RESET_REHEARSAL_FAILED')
   }
 
+  const rollingKey = 'hmac-sha256:k1:' + 'c'.repeat(64)
+  await recordFailedEmailPasswordLogin(pool, rollingKey)
+  await pool.query(
+    "UPDATE auth_login_account_spray_budgets SET failed_attempts = 3, window_started_at = clock_timestamp() - INTERVAL '14 minutes' WHERE account_key = $1",
+    [rollingKey],
+  )
+  const beforeRollingFailure = await pool.query(
+    'SELECT window_started_at FROM auth_login_account_spray_budgets WHERE account_key = $1',
+    [rollingKey],
+  )
+  const fourthFailure = await recordFailedEmailPasswordLogin(pool, rollingKey)
+  const afterRollingFailure = await pool.query(
+    'SELECT window_started_at FROM auth_login_account_spray_budgets WHERE account_key = $1',
+    [rollingKey],
+  )
+  if (fourthFailure.failedAttempts !== 4 || fourthFailure.challengeRequired ||
+      new Date(afterRollingFailure.rows[0].window_started_at).getTime() <= new Date(beforeRollingFailure.rows[0].window_started_at).getTime()) {
+    throw new Error('LOGIN_SPRAY_SLIDING_WINDOW_REFRESH_REHEARSAL_FAILED')
+  }
+  await pool.query(
+    "UPDATE auth_login_account_spray_budgets SET failed_attempts = 4, window_started_at = clock_timestamp() - INTERVAL '16 minutes' WHERE account_key = $1",
+    [rollingKey],
+  )
+  const afterInactivity = await recordFailedEmailPasswordLogin(pool, rollingKey)
+  if (afterInactivity.failedAttempts !== 1 || afterInactivity.challengeRequired) {
+    throw new Error('LOGIN_SPRAY_ROLLING_WINDOW_EXPIRY_REHEARSAL_FAILED')
+  }
+
   await recordFailedEmailPasswordLogin(pool, accountKey)
   await pool.query(
     "UPDATE auth_login_account_spray_budgets SET updated_at = clock_timestamp() - INTERVAL '31 days' WHERE account_key = $1",
@@ -60,7 +88,7 @@ try {
   const pruned = await pruneExpiredLoginAccountSprayBudgets(pool)
   if (pruned !== 1) throw new Error('LOGIN_SPRAY_RETENTION_REHEARSAL_FAILED')
 
-  console.log('LOGIN_ACCOUNT_SPRAY_POSTGRES18_REHEARSAL_PASS concurrent=20 threshold=5 challenge=15m expiry=pass reset=pass retention=30d')
+  console.log('LOGIN_ACCOUNT_SPRAY_POSTGRES18_REHEARSAL_PASS concurrent=20 threshold=5 challenge=15m expiry=pass rolling-window=pass reset=pass retention=30d')
 } finally {
   await pool.end()
 }
