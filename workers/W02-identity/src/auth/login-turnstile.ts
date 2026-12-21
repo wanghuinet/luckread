@@ -5,6 +5,11 @@ const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverif
 const EXPECTED_ACTION = 'auth_login'
 const TOKEN_MAX_AGE_MS = 5 * 60 * 1000
 const FUTURE_SKEW_MS = 30 * 1000
+const TEST_SECRET_KEYS = new Set([
+  '1x0000000000000000000000000000000AA',
+  '2x0000000000000000000000000000000AA',
+  '3x0000000000000000000000000000000AA',
+])
 
 export type LoginChallengeResult =
   | { ok: true }
@@ -24,6 +29,7 @@ type Dependencies = {
 
 function trustedHostname(hostname: unknown, environment: string): boolean {
   if (typeof hostname !== 'string') return false
+  if (environment === 'test') return hostname.toLowerCase() === 'example.com'
   const allowed = new Set([
     'luckread.com',
     'www.luckread.com',
@@ -49,7 +55,8 @@ export async function verifyLoginTurnstile(
   const environment = env.CLOUDFLARE_ENV?.trim().toLowerCase()
   const rawIp = headers.get('cf-connecting-ip') ?? ''
   if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 ||
-      (environment !== 'development' && environment !== 'production')) {
+      (environment !== 'development' && environment !== 'production' && environment !== 'test') ||
+      (environment === 'test' && !TEST_SECRET_KEYS.has(secret))) {
     return { ok: false, reason: 'unavailable' }
   }
 
@@ -85,7 +92,7 @@ export async function verifyLoginTurnstile(
     const challengeAt = typeof result.challenge_ts === 'string' ? Date.parse(result.challenge_ts) : Number.NaN
     if (result.success !== true ||
         !trustedHostname(result.hostname, environment) ||
-        result.action !== EXPECTED_ACTION ||
+        (environment === 'test' ? result.action !== undefined : result.action !== EXPECTED_ACTION) ||
         !Number.isFinite(challengeAt) ||
         challengeAt > now + FUTURE_SKEW_MS ||
         now - challengeAt > TOKEN_MAX_AGE_MS) {
