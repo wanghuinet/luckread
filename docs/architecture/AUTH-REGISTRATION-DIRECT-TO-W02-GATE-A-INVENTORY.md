@@ -490,3 +490,16 @@ Gate 15.2 remains PARTIAL / NOT RUNTIME-WIRED. The W02 consent persistence slice
 - Added W02 route tests for successful execution, internal caller/hostname rejection, malformed DTO, stale policy, missing fingerprint key, replay, idempotency conflict and consent failure recovery. Added the route test to W02 runtime CI.
 - W01 remains on its existing legacy route; no public caller cutover, W01 writer removal, production migration, secret provisioning or deployment is included. W02 key binding remains an operator-controlled prerequisite. The new route is not yet production-admitted.
 - Status: IMPLEMENTED / awaiting exact-head CI and integration evidence. REG-S2 must not be marked VERIFIED until CI and required runtime tests pass.
+
+
+## REG-S5 architecture amendment — 2026-12-21
+
+The earlier inventory rows above describe the original profile-projection proposal and remain historical evidence; they are superseded for the registration flow by the amended §15.5 contract.
+
+- W02 Better Auth remains the sole identity and profile authority.
+- W02 registration completion requires durable identity, consent and idempotency state; it no longer requires a registration profile-projection outbox write.
+- W01 content authorship uses the immutable W02 user ID as `author_user_id`; author display fields are read from W02's public-profile API.
+- The current W01 Payload `Users` collection is still a read-only transitional compatibility mapping. Existing media-owner and legacy numeric relationship readers must be migrated under their own contract before that collection can be removed or reduced. This REG-S5 change does not delete it.
+- The existing `auth_registration_projection_outbox` schema and historical rows are retained. No production DDL/DML or deployed-reader assumption is authorized.
+- The registration coordinator no longer constructs `projectionPayload` or calls `recordIdentityCreated`; exact-head tests and CI remain the acceptance evidence.
+
