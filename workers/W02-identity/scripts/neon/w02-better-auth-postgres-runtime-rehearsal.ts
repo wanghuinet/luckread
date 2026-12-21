@@ -1036,6 +1036,7 @@ try {
   const allowAuthRateLimit = { async limit() { return { success: true } } }
   const noopQueue = { async send(_message: unknown) { return undefined } }
   const workerEnv = {
+    CLOUDFLARE_ENV: 'development',
     W02_DATABASE_DRIVER: 'neon',
     HYPERDRIVE: { connectionString: process.env.W02_RUNTIME_DATABASE_URL },
     D1_01: workerD1Sentinel,
