@@ -401,7 +401,7 @@ This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-
 - Rollback behavior is safe and does not reactivate dual authority.
 - Legacy code is retained until this gate passes; then remove only the proven obsolete W01 registration code and its exclusively-owned persistence artifacts.
 
-### 15.5 Stable W02 author-ID linkage — no user-profile projection
+### 15.5 Stable W02 author-ID linkage — no registration-time user-profile projection
 
 **Work**
 1. W02 Better Auth remains the sole source of the immutable user ID and all account/profile authority.
