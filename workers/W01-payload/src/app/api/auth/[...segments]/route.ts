@@ -47,10 +47,10 @@ const handler = async (
 
   if (!endpoint) return new Response(null, { status: 404 })
 
-  // Account creation must pass through W01 /auth/register so the
-  // idempotency, consent, rate-limit, and Payload projection seams run.
-  // Exposing Better Auth sign-up directly would create an identity without
-  // the required W01 profile projection.
+  // Raw Better Auth endpoints are not a public registration contract.
+  // Registration is exposed only through the versioned W01 ingress adapter,
+  // which forwards to W02's terminal registration command. Keep raw sign-up
+  // and verification-send routes denied to prevent a parallel authority path.
   const canonicalW01AuthEndpoints = new Set([
     'sign-up/email',
     'send-verification-email',
