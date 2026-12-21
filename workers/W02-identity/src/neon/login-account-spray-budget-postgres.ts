@@ -57,6 +57,7 @@ export async function recordFailedEmailPasswordLogin(
   const result = await pool.query<{
     failed_attempts: number
     challenge_until: Date | string | null
+    challenge_required: boolean
   }>(
     "WITH budget_clock AS (SELECT clock_timestamp() AS now) " +
     "INSERT INTO auth_login_account_spray_budgets " +
@@ -88,7 +89,7 @@ export async function recordFailedEmailPasswordLogin(
     "WHEN auth_login_account_spray_budgets.failed_attempts + 1 >= $3 " +
     "THEN EXCLUDED.updated_at + INTERVAL '15 minutes' ELSE NULL END, " +
     "updated_at = EXCLUDED.updated_at " +
-    "RETURNING failed_attempts, challenge_until",
+    "RETURNING failed_attempts, challenge_until, (challenge_until IS NOT NULL AND challenge_until > clock_timestamp()) AS challenge_required",
     [accountKey, POLICY_VERSION, FAILURE_THRESHOLD],
   )
   const row = result.rows[0]
@@ -97,7 +98,7 @@ export async function recordFailedEmailPasswordLogin(
     row.challenge_until instanceof Date ? row.challenge_until : new Date(row.challenge_until)
   return {
     failedAttempts: Number(row.failed_attempts),
-    challengeRequired: challengeUntil !== null && challengeUntil.getTime() > Date.now(),
+    challengeRequired: row.challenge_required === true,
     challengeUntil,
   }
 }
@@ -111,10 +112,11 @@ export async function readLoginAccountSprayState(
     failed_attempts: number
     window_started_at: Date | string
     challenge_until: Date | string | null
+    challenge_required: boolean
   }>(
     "SELECT failed_attempts, window_started_at, challenge_until " +
     "FROM auth_login_account_spray_budgets WHERE account_key = $1 " +
-    "AND window_started_at > clock_timestamp() - INTERVAL '15 minutes'",
+    "AND (challenge_until > clock_timestamp() OR window_started_at > clock_timestamp() - INTERVAL '15 minutes')",
     [accountKey],
   )
   const row = result.rows[0]
