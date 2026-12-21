@@ -179,4 +179,68 @@ describe('W02 registration operation command', () => {
     expect(db.fail).toHaveBeenCalledOnce()
     expect(prepare).not.toHaveBeenCalled()
   })
+
+  it('recovers the same journaled identity and retries idempotent consent after a lost acknowledgement', async () => {
+    const firstStore = store()
+    const recoveredLease: RegistrationReservation = {
+      kind: 'ACQUIRED', operationId: 'op-1', generation: 2,
+      leaseToken: '00000000-0000-4000-8000-000000000003',
+      state: 'IDENTITY_CREATED', identityId: 'user-1', createdAt: '2026-12-20T00:00:00.000Z',
+    }
+    const secondStore = store(recoveredLease)
+    const firstPrepare = vi.fn().mockResolvedValue({
+      userId: 'user-1', accountState: 'PENDING_VERIFICATION',
+    })
+    const recoveryPrepare = vi.fn().mockImplementation(async ({ existingIdentityId }: { existingIdentityId: string | null }) => {
+      expect(existingIdentityId).toBe('user-1')
+      return { userId: existingIdentityId, accountState: 'PENDING_VERIFICATION' }
+    })
+    const consent = vi.fn()
+      // Model a committed consent write whose acknowledgement is lost in transit.
+      .mockRejectedValueOnce(new Error('consent acknowledgement lost'))
+      .mockResolvedValueOnce(undefined)
+
+    await expect(executeRegistrationOperation({
+      store: firstStore as never,
+      reservation: {
+        scope: 'ACCOUNT_REGISTRATION', endpoint: 'authRegister',
+        idempotencyKey: 'key-1', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+        leaseSeconds: 30, retentionHours: 24,
+      },
+      prepareIdentity: firstPrepare,
+      commitConsent: consent,
+      evaluateRisk: async () => riskDecision,
+    })).rejects.toThrow('consent acknowledgement lost')
+
+    expect(firstStore.recordIdentityMaterialized).toHaveBeenCalledWith(expect.objectContaining({
+      operationId: 'op-1', identityId: 'user-1',
+    }))
+    expect(firstStore.fail).not.toHaveBeenCalled()
+
+    const recovered = await executeRegistrationOperation({
+      store: secondStore as never,
+      reservation: {
+        scope: 'ACCOUNT_REGISTRATION', endpoint: 'authRegister',
+        idempotencyKey: 'key-1', requestFingerprint: 'hmac-sha256:k1:' + 'a'.repeat(64),
+        leaseSeconds: 30, retentionHours: 24,
+      },
+      prepareIdentity: recoveryPrepare,
+      commitConsent: consent,
+      evaluateRisk: async () => riskDecision,
+    })
+
+    expect(recoveryPrepare).toHaveBeenCalledWith({ existingIdentityId: 'user-1' })
+    expect(consent).toHaveBeenCalledTimes(2)
+    expect(consent).toHaveBeenLastCalledWith({
+      userId: 'user-1', operationId: 'op-1', createdAt: '2026-12-20T00:00:00.000Z',
+    })
+    expect(secondStore.recordIdentityMaterialized).toHaveBeenCalledWith(expect.objectContaining({
+      operationId: 'op-1', generation: 2, identityId: 'user-1',
+    }))
+    expect(secondStore.complete).toHaveBeenCalledOnce()
+    expect(recovered).toMatchObject({
+      kind: 'COMPLETED', status: 201, body: { userId: 'user-1', accountState: 'PENDING_VERIFICATION' },
+    })
+  })
+
 })
