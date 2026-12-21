@@ -722,3 +722,31 @@ continuation_2026_12_21_account_spray_policy_approval:
     - "Approval authorizes implementation and test work only; it does not authorize production secret/binding provisioning, Turnstile dashboard changes, database migration execution, deployment or traffic changes."
     - "Do not add a permanent account lockout or silently substitute a different threshold/window."
   disposition: "REG-S3 remains BLOCKED until durable enforcement, client integration, exact-head CI, staging E2E and independent review are complete."
+
+
+continuation_2026_12_21_login_spray_store_implementation:
+  status: IMPLEMENTED_NOT_INTEGRATED
+  branch: "feat/reg-s3-account-spray-challenge"
+  implementation:
+    - "Added a Neon/PostgreSQL atomic account-keyed failure-budget adapter using a domain-separated HMAC-SHA-256 pseudonym; raw email is not stored."
+    - "Recorded the approved five-failure rolling 15-minute threshold and a non-extendable 15-minute challenge window."
+    - "Added bounded 30-day row-retention cleanup and a dedicated schema migration."
+    - "Added unit coverage for pseudonym derivation, atomic upsert shape, challenge expiry, empty state, successful-login clearing and retention."
+  evidence:
+    source_files:
+      - "workers/W02-identity/src/neon/login-account-spray-budget-postgres.ts"
+      - "workers/W02-identity/src/neon/login-account-spray-budget-postgres.test.ts"
+      - "workers/W02-identity/src/neon-postgres-migrations/0016_auth_login_account_spray_budget.sql"
+  limitations:
+    - "The adapter is not yet wired into Better Auth sign-in hooks."
+    - "Login Turnstile server verification and web/native challenge acquisition are not implemented."
+    - "The migration has not been applied to any shared or production database."
+    - "Unit mocks do not establish PostgreSQL concurrency behavior; disposable PostgreSQL rehearsal remains required."
+  acceptance:
+    - requirement: "Durable pseudonymous per-account failure-budget persistence primitive exists."
+      result: IMPLEMENTED_PENDING_CI_AND_POSTGRES_REHEARSAL
+    - requirement: "Five-failure threshold triggers a server-enforced login challenge across W02 instances."
+      result: NOT_VERIFIED
+    - requirement: "Web/native challenge flow and staging E2E are complete."
+      result: NOT_VERIFIED
+  disposition: "REG-S3 remains BLOCKED. Do not claim password-spraying mitigation until the adapter is integrated into the authoritative Better Auth email/password sign-in path and challenge E2E passes."
