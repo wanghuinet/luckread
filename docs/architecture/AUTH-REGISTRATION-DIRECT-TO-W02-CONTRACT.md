@@ -473,7 +473,7 @@ The current delivery remains **Registration Stage B (R1–R8)**. Account lifecyc
 ### 16.2 Scope, ownership and architecture invariants
 
 1. W02 + the configured Better Auth integration remain the sole identity and registration authority. Better Auth is used through the existing LuckRead adapter; no second identity provider, credential store or signup path is permitted.
-2. W01 may remain the existing public ingress/proxy and asynchronous Payload profile projection consumer. It must not make registration risk decisions, create identities, write credentials, decide consent, or own registration idempotency.
+2. W01 may remain the existing public ingress/proxy and read-only Payload compatibility layer. It does not receive a registration-time profile projection event and must not make registration risk decisions, create identities, write credentials, decide consent, or own registration idempotency.
 3. Neon remains the existing authoritative persistence platform. Reuse existing tables, migrations, Cloudflare bindings, queues and service bindings only after source/schema/runtime compatibility is proven.
 4. No new Worker, database, Redis, Queue, Service Binding, hosted fraud platform, cron pipeline or independent identity service is authorized by this contract.
 5. Do not modify Better Auth Core or Payload CMS Core. Do not weaken AUTH-013 activation, password policy, consent, idempotency, rate-limit or audit guarantees.
@@ -560,7 +560,7 @@ Registration is a critical identity write path. The release package MUST define 
 - identity-creation success and duplicate-prevention correctness;
 - verification-send enqueue/provider acceptance and verification completion;
 - idempotency replay correctness and unknown-commit recovery;
-- outbox age, retry/dead-letter volume and W01 projection convergence;
+- W02 public-author lookup failures and transitional legacy author-reference lookup health;
 - challenge-provider availability and fallback behavior.
 
 Numerical targets must be proposed from product expectations, measured against representative load and approved before production admission; do not invent competitor parity or present unmeasured targets as achieved.
@@ -699,7 +699,7 @@ This subsection records a targeted, repository-and-upstream inspection. It is a 
 
 #### 16.16.4 Net result and remaining bespoke surface
 
-The audit identifies one existing dependency with a plausible narrow reuse path for Unicode spoof detection and one high-value existing platform (Better Auth) already adopted. Cloudflare adapter examples and the other projects reduce research and test-design effort, but none is currently approved as a drop-in replacement for W02's registration operation coordinator, transactional consent handling, registration-specific risk policy, or W02-to-W01 projection protocol.
+The audit identifies one existing dependency with a plausible narrow reuse path for Unicode spoof detection and one high-value existing platform (Better Auth) already adopted. Cloudflare adapter examples and the other projects reduce research and test-design effort, but none is currently approved as a drop-in replacement for W02's registration operation coordinator, transactional consent handling, registration-specific risk policy, or W02 author-ID linkage and public-profile resolution.
 
 The following remain LuckRead-specific until an upstream component is proven compatible with the existing authority and persistence boundaries: registration command DTO/route, AUTH-001 idempotency and fencing integration, consent purpose/version admission and durable write, adaptive abuse policy composition, email-provider delivery/suppression integration, and authenticated author-ID linkage/authorization. Keep these implementations minimal and test against existing contracts; do not create generic frameworks for their own sake.
 
@@ -899,7 +899,7 @@ The exact release candidate SHA MUST pass automated tests and retain reviewable 
 - Verification token expiry, reuse, replay, cross-account substitution and out-of-order callbacks.
 - Password spraying/credential-stuffing protections at applicable authentication endpoints; signup defenses must not be misrepresented as a substitute for login defenses.
 - W02, Neon, email provider and Cloudflare dependency timeout/outage/failure injection, retry storms and recovery.
-- W01 ingress outage or retry, authenticated W01→W02 transport failure, projection/outbox delay and replay without duplicate identity creation.
+- W01 ingress outage or retry, authenticated W01→W02 transport failure, author-ID resolution failure and registration replay without duplicate identity creation.
 - Session fixation, unauthorized session reuse, revoked/disabled account behavior and recovery-path abuse.
 - False-positive challenge and rate-limit cases, including legitimate-user recovery and accessible challenge completion.
 
