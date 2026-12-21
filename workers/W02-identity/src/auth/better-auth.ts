@@ -39,7 +39,8 @@ const loginSprayHookStates = new WeakMap<object, { accountKey: string }>()
 function returnedErrorCode(value: unknown): string | null {
   if (!value || typeof value !== 'object') return null
   const record = value as Record<string, unknown>
-  if (typeof record.code === 'string') return record.code
+  // Better Auth APIError uses status/category at the top level and the
+  // canonical endpoint error code in body.code. Prefer the latter.
   if (record.body && typeof record.body === 'object' && !Array.isArray(record.body)) {
     const body = record.body as Record<string, unknown>
     if (typeof body.code === 'string') return body.code
@@ -48,7 +49,7 @@ function returnedErrorCode(value: unknown): string | null {
       if (typeof error.code === 'string') return error.code
     }
   }
-  return null
+  return typeof record.code === 'string' ? record.code : null
 }
 export type { RateLimitBinding } from './identity-provider-contract.js'
 export type BetterAuthEnv = IdentityProviderEnv
