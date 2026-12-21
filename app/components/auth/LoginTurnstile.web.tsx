@@ -32,7 +32,8 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
   const siteKey = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
   useEffect(() => {
-    onTokenChange('');
+    onTokenChange('')
+    setWidgetError(false);
     setWidgetError(false);
     const container = containerRef.current as unknown as HTMLElement | null;
     if (!siteKey || !container) return;
