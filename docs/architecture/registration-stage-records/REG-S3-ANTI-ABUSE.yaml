@@ -814,7 +814,7 @@ continuation_2026_12_21_login_account_spray_server_enforcement:
 
 
 continuation_2026_12_21_login_client_challenge_implementation:
-  status: IMPLEMENTED_PENDING_EXACT_HEAD_CI_AND_STAGING_E2E
+  status: IMPLEMENTED_CI_VERIFIED_PENDING_STAGING_E2E
   branch: "feat/reg-s3-login-client-challenge"
   governing_policy: "login-account-spray-2026-12-21.v1"
   implementation:
@@ -835,6 +835,31 @@ continuation_2026_12_21_login_client_challenge_implementation:
       disposition: REUSE
       rationale: "Retain the previously reviewed native challenge WebView boundary and strict trusted-origin/message validation."
   evidence:
+    exact_head_ci:
+      head_sha: "2b9e502783f0cf824ee6ce0d842073edcfcdb9ac"
+      check_runs:
+        total: 49
+        success: 44
+        skipped: 5
+        failure: 0
+        pending: 0
+      skipped_checks:
+        - "Strict Downstream R4/Evidence/R5 Gate"
+        - "Five-Way Alignment Admission Gate"
+        - "iOS simulator build (runner/platform unavailable)"
+        - "Android debug build (runner/platform unavailable)"
+        - "Safe public and unauthenticated API probes (post-deployment only; deployment not authorized)"
+      workflow_runs:
+        development_admission_preflight: 50755270404
+        w01_foundation_ci: 50755262021
+        w01_homepage_e2e: 50755262050
+        w01_creator_center_admin: 50755262153
+        w01_better_auth_boundary: 50755262072
+        w02_better_auth_package_validation: 50755270365
+        native_app_ci: 50755262042
+        contract_admission_ci: 50755262063
+        api_contract_ci: 50755262044
+        w02_postgres_schema_verification: 50755262034
     source_files:
       - "app/components/auth/LoginTurnstile.native.tsx"
       - "app/components/auth/LoginTurnstile.web.tsx"
@@ -855,7 +880,7 @@ continuation_2026_12_21_login_client_challenge_implementation:
       - "contracts/openapi/v1/openapi.yaml"
   acceptance:
     - requirement: "Native and web login render an auth_login challenge only after W02 requests it and cannot submit without a fresh token."
-      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+      result: VERIFIED
     - requirement: "The one-use token is forwarded in a header through W01 to W02 and is never persisted or placed in request JSON."
       result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
     - requirement: "The W01 browser API CORS preflight permits X-Captcha-Response only for the existing approved LuckRead origins."
@@ -864,7 +889,7 @@ continuation_2026_12_21_login_client_challenge_implementation:
       result: NOT_VERIFIED
   limitations:
     - "No approved staging/production EXPO_PUBLIC_TURNSTILE_SITE_KEY, NEXT_PUBLIC_TURNSTILE_SITE_KEY or W02 TURNSTILE_SECRET_KEY was provisioned or verified in this implementation phase."
-    - "Source-level tests do not replace actual iOS/Android device and browser runtime E2E; these remain blocked on approved staging configuration."
+    - "Exact-head CI and source-level client/proxy/CORS tests passed. Actual iOS/Android device and browser Turnstile runtime E2E remain blocked on approved staging configuration."
     - "No production secret, binding, database migration, Worker deployment, DNS, WAF or traffic configuration was changed."
   safety:
     - "Challenge token is one-use, transient client state only; it is not stored in SecureStore, cookies, analytics or request JSON."
