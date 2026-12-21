@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { isAllowedLoginTurnstileNavigation, parseLoginTurnstileMessage } from '../components/auth/login-turnstile-protocol.ts';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -20,7 +21,8 @@ test('native and Expo web login request a fresh auth_login Turnstile token only 
   expect(native).toContain("action: 'auth_login'");
   expect(native).toContain('process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY');
   expect(native).toContain('new URL(event.nativeEvent.url).origin');
-  expect(native).toContain('TRUSTED_ORIGINS.has(sourceOrigin)');
+  expect(native).toContain('parseLoginTurnstileMessage(event.nativeEvent.url, event.nativeEvent.data)');
+  expect(native).toContain('isAllowedLoginTurnstileNavigation(request.url)');
   expect(native).toContain('重新加载安全验证');
   expect(web).toContain("action: 'auth_login'");
   expect(web).toContain('process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY');
@@ -37,4 +39,30 @@ test('client login never includes challenge material in request JSON or persiste
   expect(store).toContain("body: JSON.stringify({ identity: normalizedIdentity, credential })");
   expect(store).toContain("headers: { 'x-captcha-response': challengeToken }");
   expect(store).not.toContain('saveAccountSession(user, challengeToken)');
+});
+
+test('native bridge accepts tokens only from the LuckRead top-level document', () => {
+  expect(parseLoginTurnstileMessage('https://luckread.com/', JSON.stringify({ type: 'token', token: 'fresh-token' })))
+    .toEqual({ type: 'token', token: 'fresh-token' });
+  expect(parseLoginTurnstileMessage('https://challenges.cloudflare.com/frame', JSON.stringify({ type: 'token', token: 'forged-token' })))
+    .toEqual({ type: 'error' });
+  expect(parseLoginTurnstileMessage('https://luckread.com.attacker.invalid/', JSON.stringify({ type: 'token', token: 'forged-token' })))
+    .toEqual({ type: 'error' });
+  expect(parseLoginTurnstileMessage('https://luckread.com/', JSON.stringify({ type: 'token', token: '' })))
+    .toEqual({ type: 'error' });
+  expect(parseLoginTurnstileMessage('https://luckread.com/', JSON.stringify({ type: 'token', token: 'x'.repeat(2049) })))
+    .toEqual({ type: 'error' });
+  expect(parseLoginTurnstileMessage('https://luckread.com/', JSON.stringify({ type: 'expired' })))
+    .toEqual({ type: 'expired' });
+  expect(parseLoginTurnstileMessage('https://luckread.com/', '[]')).toEqual({ type: 'error' });
+  expect(parseLoginTurnstileMessage('https://luckread.com/', '{')).toEqual({ type: 'error' });
+});
+
+test('native WebView permits only the challenge navigation origins and about:blank', () => {
+  expect(isAllowedLoginTurnstileNavigation('about:blank')).toBe(true);
+  expect(isAllowedLoginTurnstileNavigation('https://luckread.com/')).toBe(true);
+  expect(isAllowedLoginTurnstileNavigation('https://challenges.cloudflare.com/turnstile/')).toBe(true);
+  expect(isAllowedLoginTurnstileNavigation('https://evil.example/')).toBe(false);
+  expect(isAllowedLoginTurnstileNavigation('javascript:alert(1)')).toBe(false);
+  expect(isAllowedLoginTurnstileNavigation('data:text/html,hello')).toBe(false);
 });
