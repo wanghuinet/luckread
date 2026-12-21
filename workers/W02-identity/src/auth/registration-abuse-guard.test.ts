@@ -36,6 +36,36 @@ describe('W02 registration abuse guard', () => {
     expect(siteverifyBody.idempotency_key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 
+
+  it('accepts Cloudflare official dummy Siteverify response only in explicit test mode', async () => {
+    const testEnv = {
+      ...baseEnv,
+      CLOUDFLARE_ENV: 'test',
+      TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+      AUTH_SESSION_WRITE_LIMITER: { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) },
+    }
+    const fetcher = vi.fn(async () => Response.json({
+      success: true,
+      hostname: 'example.com',
+      challenge_ts: now.toISOString(),
+    }))
+    await expect(enforceRegistrationAbuseGuard(makeRequest(), testEnv as never, 'person@example.test', {
+      fetcher, now: () => now,
+    })).resolves.toMatchObject({ outcome: 'ALLOW', reasonCodes: ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'] })
+  })
+
+  it('rejects Cloudflare dummy Siteverify response in production mode', async () => {
+    const productionTestKeyEnv = { ...baseEnv, TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' }
+    await expect(enforceRegistrationAbuseGuard(makeRequest(), productionTestKeyEnv as never, 'person@example.test', {
+      fetcher: vi.fn(async () => Response.json({
+        success: true,
+        hostname: 'example.com',
+        challenge_ts: now.toISOString(),
+      })),
+      now: () => now,
+    })).rejects.toMatchObject({ reason: 'challenge' })
+  })
+
   it('counts missing challenges against rate budgets before rejecting', async () => {
     const limiter = { limit: vi.fn(async (_input: { key: string }) => ({ success: true })) }
     await expect(enforceRegistrationAbuseGuard(makeRequest({ 'x-captcha-response': '' }), { ...baseEnv, AUTH_SESSION_WRITE_LIMITER: limiter } as never, 'person@example.test', { fetcher: vi.fn(), now: () => now }))
