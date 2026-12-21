@@ -1031,3 +1031,31 @@ continuation_2026_12_21_d1_01_review_snapshot_reconciliation:
     business_data_imported: false
     production_cutover_authorized: false
   disposition: "Keep D1-01 remote schema runner independent review NOT_VERIFIED and REG-S3 BLOCKED. Obtain a reviewer independent of the implementation/release-gate author; do not dispatch the protected remote apply workflow as part of this reconciliation."
+
+production_runtime_admission_reconciliation_2026_12_22:
+  status: "BLOCKED_REQUIRED_SCHEMA_AND_RUNTIME_BINDINGS_NOT_PRESENT"
+  evidence:
+    production_database:
+      migration_orders_810_830: "NOT_APPLIED"
+      auth_registration_risk_decisions: "ABSENT"
+      auth_email_verification_send_budgets: "ABSENT"
+      auth_registration_global_budgets: "ABSENT"
+    active_w02_worker:
+      version: 61
+      version_id: "f8166b40-2838-423a-b078-8eca420ca116"
+      created_on: "2026-12-16T05:53:58.669125Z"
+      missing_binding_names:
+        - "REGISTRATION_FINGERPRINT_KEY_K1"
+        - "TURNSTILE_SECRET_KEY"
+        - "REGISTRATION_GLOBAL_BUDGET_POLICY_VERSION"
+        - "REGISTRATION_GLOBAL_BUDGET_PER_MINUTE"
+        - "REGISTRATION_GLOBAL_BUDGET_PER_HOUR"
+        - "REGISTRATION_GLOBAL_BUDGET_PER_DAY"
+      present_related_binding_names:
+        - "AUTH_SESSION_WRITE_LIMITER"
+  interpretation: "The source implementation is merged and has local tests/rehearsal evidence, but the observed active production Worker version predates the registration PR and lacks the required runtime binding names; the corresponding production persistence tables are also absent. REG-S3 source implementation must not be represented as live production enforcement."
+  release_disposition: "Keep REG-S3 BLOCKED. Do not create fake secrets, weaken fail-closed checks, or deploy until the intended W02 database binding, migrations, Turnstile keys, HMAC key, budget policy and staging E2E are approved."
+  safety:
+    secret_values_read: false
+    production_migrations_run: false
+    worker_deployed: false

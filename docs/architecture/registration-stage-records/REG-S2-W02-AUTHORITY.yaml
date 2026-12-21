@@ -156,3 +156,38 @@ postgres_identity_recovery_exact_head_verification:
     - "The old lease owner was fenced from mutating the journal after takeover."
     - "Contract Admission CI, W02 Better Auth package validation, Worker terminal routing, Worker D1 boundary, Security Hardening and migration-ledger checks succeeded."
   limitation: "This verifies the disposable PostgreSQL 18 lease-takeover scenario only. It does not prove a real process kill, network-level COMMIT acknowledgement loss, production reconciliation, external deployed-reader inventory, or third-party security review."
+
+production_database_runtime_reconciliation_2026_12_22:
+  status: "BLOCKED_PRODUCTION_SCHEMA_NOT_APPLIED"
+  evidence:
+    production_database: "luckread / production branch"
+    migration_ledger:
+      applied_rows: 31
+      highest_order: 770
+      required_w02_registration_order_800: "NOT_APPLIED"
+      required_w02_risk_decision_order_810: "NOT_APPLIED"
+      required_w02_email_budget_order_820: "NOT_APPLIED"
+      required_w02_global_budget_order_830: "NOT_APPLIED"
+    schema:
+      auth_registration_operations: "ABSENT"
+      auth_registration_risk_decisions: "ABSENT"
+      auth_registration_global_budgets: "ABSENT"
+      auth_email_verification_send_budgets: "ABSENT"
+      auth_registration_projection_outbox: "ABSENT"
+      public_user_and_verification: "PRESENT"
+      public_consents: "PRESENT"
+    deployed_worker:
+      version: 61
+      created_on: "2026-12-16T05:53:58.669125Z"
+      source: "wrangler"
+      predates_registration_authority_pr_2649: true
+  consequence: "The repository's W02 terminal registration coordinator has no matching auth_registration_operations table in the inspected production database. This is a production runtime blocker; the local PostgreSQL 18 rehearsal does not imply remote migration application."
+  required_resolution:
+    - "Resolve the deployed-vs-source W02 Hyperdrive ID discrepancy and confirm the intended database target."
+    - "Obtain separate explicit authorization for a reviewed remote migration plan; do not apply migrations in this evidence-only phase."
+    - "Reconcile the exact manifest tail (orders 780–850) and verify schema, constraints, grants and rollback path in a non-production branch first."
+    - "Deploy the W02 registration implementation only after its exact required schema and secret/config prerequisites are approved and verified."
+  safety:
+    production_ddl_dml_executed: false
+    worker_deployed: false
+    secrets_read: false
