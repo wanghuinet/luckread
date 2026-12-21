@@ -28,6 +28,8 @@ const ambiguousRetryOperationId = randomUUID()
 const quotaDeniedOperationId = randomUUID()
 const indeterminateOperationId = randomUUID()
 const identityRecoveryOperationId = randomUUID()
+const identityRecoveryUserId = 'w02-recovery-user-' + randomUUID()
+let identityRecoveryUserCreated = false
 let operationCreated = false
 let deniedRetryOperationCreated = false
 let ambiguousRetryOperationCreated = false
@@ -344,11 +346,16 @@ try {
   })
   assert(identityRecoveryFirst.kind === 'ACQUIRED', 'identity recovery operation must acquire its initial lease')
   identityRecoveryOperationCreated = true
+  await pool.query(
+    'INSERT INTO "user" (id, name, email, email_verified, created_at, updated_at) VALUES ($1, $2, $3, FALSE, clock_timestamp(), clock_timestamp())',
+    [identityRecoveryUserId, 'REG-S2 recovery rehearsal', identityRecoveryUserId + '@example.invalid'],
+  )
+  identityRecoveryUserCreated = true
   await store.recordIdentityMaterialized({
     operationId: identityRecoveryFirst.operationId,
     generation: identityRecoveryFirst.generation,
     leaseToken: identityRecoveryFirst.leaseToken,
-    identityId: 'w02-recovery-user-' + randomUUID(),
+    identityId: identityRecoveryUserId,
   })
   const journaledIdentity = await pool.query<{ state: string; identity_id: string }>(
     'SELECT state, identity_id FROM auth_registration_operations WHERE operation_id = $1',
@@ -506,6 +513,9 @@ try {
   }
   if (identityRecoveryOperationCreated) {
     await pool.query('DELETE FROM auth_registration_operations WHERE operation_id = $1', [identityRecoveryOperationId])
+  }
+  if (identityRecoveryUserCreated) {
+    await pool.query('DELETE FROM "user" WHERE id = $1', [identityRecoveryUserId])
   }
   if (indeterminateOperationCreated) {
     await pool.query('DELETE FROM auth_registration_risk_decisions WHERE operation_id = $1', [indeterminateOperationId])
