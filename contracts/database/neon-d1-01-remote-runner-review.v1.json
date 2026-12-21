@@ -15,8 +15,8 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-21",
-    "reviewedMainSha": "346069ab0bb8271b34ebe21bcf9266648b044c86",
+    "reviewedAt": "2026-12-22",
+    "reviewedMainSha": "9352b6d5e1d1c48ba71af6bc23321dd93b40f4f9",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
     "result": "NO_BLOCKING_FINDINGS",
@@ -283,7 +283,7 @@
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare-route.test.ts",
-        "gitBlobSha1": "a71a19a4bab1af2a20f3d00bdc8712ff1d46ab9f"
+        "gitBlobSha1": "ec7af1745df879b8cdeba841b6ceff3ee992f14d"
       },
       {
         "path": "workers/W02-identity/src/auth/registration-prepare.test.ts",
@@ -335,7 +335,7 @@
       },
       {
         "path": "workers/W02-identity/src/neon/registration-operation-postgres.ts",
-        "gitBlobSha1": "ba1fae365e7b150928dc884e456b9a992e052514"
+        "gitBlobSha1": "1320b24201eb706c5374d4cc2c002b4a637236a9"
       },
       {
         "path": "workers/W02-identity/src/neon/registration-rollback-postgres.ts",
@@ -540,6 +540,18 @@
         "formalGitHubReviewSubmissions": 0,
         "findings": [],
         "limitations": "GPT-6 code-path/source-pin review only, not an independent third-party security review. No remote Neon DDL, production data mutation, Worker deployment or Cloudflare configuration change was performed."
+      },
+      {
+        "reviewedAt": "2026-12-22",
+        "reviewer": "GPT-6",
+        "reviewedMainSha": "9352b6d5e1d1c48ba71af6bc23321dd93b40f4f9",
+        "reviewedPullRequestNumber": 2692,
+        "reviewedPullRequestHeadSha": "59a27f1ade89a586479c85c17d9ff84545ae516c",
+        "scope": "Re-reviewed the REG-S5 change removing W02 registration profile projection and replacing recordIdentityCreated/outbox payload persistence with recordIdentityMaterialized stable W02 identity-ID journaling. Confirmed the changed W02 coordinator test and PostgreSQL operation store preserve the W02 identity ID under the fencing lease and no longer emit a profile projection event. Updated only the two reviewed source blob pins to the exact main source. No D1-01 runner, migration manifest, migration ledger, SQL artifact, remote credential, or remote execution boundary changed.",
+        "result": "SOURCE_PINS_REFRESHED_FOR_REG_S5_IDENTITY_ONLY_LINKAGE",
+        "formalGitHubReviewSubmissions": 0,
+        "findings": [],
+        "limitations": "Focused source-pin reconciliation for the two REG-S5 files only; not a third-party security review. Remote Neon DDL remains unexecuted; no production data, Worker deployment, or Cloudflare configuration was changed."
       }
     ]
   },
