@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHmac, randomUUID } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -1035,6 +1035,16 @@ try {
   }
   const allowAuthRateLimit = { async limit() { return { success: true } } }
   const noopQueue = { async send(_message: unknown) { return undefined } }
+  const runtimeDatabaseUrl = process.env.W02_RUNTIME_DATABASE_URL
+  assert.ok(runtimeDatabaseUrl, 'W02_RUNTIME_DATABASE_URL is required for the worker entrypoint rehearsal')
+  const runtimeDatabaseTarget = new URL(runtimeDatabaseUrl)
+  assert.ok(
+    new Set(['127.0.0.1', 'localhost', 'postgres']).has(runtimeDatabaseTarget.hostname) &&
+      runtimeDatabaseTarget.port === '5432' &&
+      runtimeDatabaseTarget.pathname === '/luckread_schema',
+    'Refusing to apply W02 login-spray migration outside disposable local luckread_schema PostgreSQL',
+  )
+
   const workerEnv = {
     CLOUDFLARE_ENV: 'development',
     W02_DATABASE_DRIVER: 'neon',
@@ -1050,6 +1060,17 @@ try {
     AUTH_EMAIL_FROM: 'LuckRead PostgreSQL Rehearsal <no-reply@example.test>',
   } as never
   workerRuntimePool = getW02PostgresRuntime(workerEnv).pool
+
+  const loginSprayTable = await workerRuntimePool.query<{ tableName: string | null }>(
+    "SELECT to_regclass('public.auth_login_account_spray_budgets')::text AS \"tableName\"",
+  )
+  if (!loginSprayTable.rows[0]?.tableName) {
+    const loginSprayMigration = readFileSync(
+      path.join(workerRoot, 'src/neon-postgres-migrations/0017_auth_login_account_spray_budget.sql'),
+      'utf8',
+    )
+    await workerRuntimePool.query(loginSprayMigration)
+  }
 
   const pendingWorkerEntryUpdate = await workerRuntimePool.query(
     'UPDATE "user" SET email_verified = FALSE, account_state = $1, account_state_version = 1 WHERE id = $2',
