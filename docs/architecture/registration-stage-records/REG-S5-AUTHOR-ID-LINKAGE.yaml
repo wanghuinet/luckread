@@ -1,6 +1,6 @@
 stage: REG-S5-AUTHOR-ID-LINKAGE
 title: Stable W02 author ID linkage; no W01 user-profile projection
-status: IN_PROGRESS
+status: VERIFIED
 authority:
   identity_and_profile: W02_BETTER_AUTH
   content_authority: W03_CONTENT_AND_W05_SOCIAL
@@ -26,8 +26,15 @@ source_evidence:
   - W03 derives ownerUserId from requiredPrincipal(request).userId in workers/W03-content/src/index.ts.
   - W05 social write routes consume the trusted W02 principal headers; existing W05 comment-write and like-mutation runtime tests cover principal scoping.
   - W01 author enrichment resolves current public profile fields from W02; numeric Payload user IDs are translated only for legacy documents.
-blockers:
-  - Exact-head targeted tests and required CI not yet verified.
+blockers: []
+verified_by: PR #2692 exact-head required CI
+verified_evidence:
+  - W02 Better Auth registration authority and persistence tests passed.
+  - W02 package validation and Worker bundle passed.
+  - W02 Better Auth boundary CI passed.
+  - W01 Better Auth boundary typecheck and production build passed.
+  - Contract Admission CI, API Contract CI, Security Hardening Gate, Development Admission Preflight, Worker Terminal Routing Gate, and required worker boundary gates passed.
+  - Disposable PostgreSQL 18 registration schema and lifecycle rehearsals passed; no production database was changed.
 deferred_follow_up:
   - Existing Payload Users mapping still serves media-owner and legacy numeric relationship compatibility; its retirement belongs to the separate AUTH-CONTENT identity-reference migration.
   - Historical outbox deployed-reader inventory is required before any later schema cleanup; REG-S5 retains the schema/data and does not require that cleanup.
