@@ -17,12 +17,12 @@ implementation:
   - Registration operation idempotency, lease fencing, risk decisions, consent persistence, and recoverability remain mandatory.
 acceptance:
   - W02 tests prove registration completion does not require W01 projection.
-  - W01 content write paths derive author ID from authenticated W02 context and prevent spoofing.
+  - W03/W05 content and social write paths derive owner/author IDs from the authenticated W02 principal; W01 only forwards/consumes those immutable IDs and reads public profile fields from W02.
   - Public author reads resolve through W02 public-profile boundary or approved non-authoritative cache.
   - Existing content and historical author references remain compatible.
   - Targeted tests and all required PR CI checks pass on the exact head SHA.
 blockers:
-  - W01 author-ID write-path authorization audit and tests not yet completed.
+  - Content write-path ownership is W03/W05, not Payload: W03 derives ownerUserId from requiredPrincipal(request).userId; W05 social writes derive author_user_id from the trusted W02 principal context. Their existing tests remain the evidence for those boundaries.
   - Existing Payload Users mapping still serves media-owner and legacy numeric relationship compatibility; its retirement belongs to the separate AUTH-CONTENT identity-reference migration.
   - Exact-head targeted tests and required CI not yet verified.
   - Historical outbox deployed-reader inventory remains required before any later schema cleanup.
