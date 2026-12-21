@@ -113,3 +113,15 @@ recovery_journal_ordering:
   change: "Persist the immutable W02 identity ID under the current fencing lease immediately after identity materialization and before the separate consent transaction."
   failure_behavior: "A consent persistence failure leaves the operation in IDENTITY_CREATED with its identity ID journaled; it is not marked FAILED and a later fenced owner can resume against the reserved identity."
   acceptance: "The consent-failure coordinator test asserts recordIdentityMaterialized occurs and fail is not called. Exact-head CI and PostgreSQL recovery rehearsal remain required."
+
+
+recovery_retry_acceptance:
+  status: "TEST_ADDED_PENDING_EXACT_HEAD_CI"
+  test: "workers/W02-identity/src/neon/registration-operation-command.test.ts"
+  scenario: "Consent write commits but its acknowledgement is lost; a later fenced owner resumes the same IDENTITY_CREATED operation."
+  assertions:
+    - "Recovery passes the previously journaled immutable W02 identity ID to the identity materializer."
+    - "Consent is retried with the same operation ID, identity ID and creation timestamp."
+    - "The operation is completed only after the retry returns successfully."
+    - "The first owner does not mark the materialized identity FAILED."
+  limitation: "This coordinator test models the lost acknowledgement boundary; PostgreSQL restart/lease-expiry behavior and production reconciliation remain separate acceptance evidence."
