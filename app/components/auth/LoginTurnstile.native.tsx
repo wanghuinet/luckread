@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { WebView, type WebViewMessageEvent, type WebViewNavigation } from 'react-native-webview';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { AuthMessage, AuthSecondaryButton, AUTH_COLORS } from './AuthScreen';
 import { isAllowedLoginTurnstileNavigation, parseLoginTurnstileMessage } from './login-turnstile-protocol';
