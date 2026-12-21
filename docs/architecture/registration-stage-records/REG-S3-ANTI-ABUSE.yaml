@@ -842,6 +842,7 @@ continuation_2026_12_21_login_client_challenge_implementation:
       - "app/app/login.tsx"
       - "app/store/auth-store.ts"
       - "app/tests/login-challenge-client.test.mjs"
+      - "app/tests/auth-feedback-reset.test.mjs"
       - "workers/W01-payload/src/app/(frontend)/login/LoginForm.tsx"
       - "workers/W01-payload/src/app/(frontend)/login/LoginTurnstile.tsx"
       - "workers/W01-payload/src/app/auth/login/route.ts"
