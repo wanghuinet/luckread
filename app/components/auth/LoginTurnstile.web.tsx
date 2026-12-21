@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
-import { AuthMessage, AUTH_COLORS } from './AuthScreen';
+import { AuthMessage, AuthSecondaryButton, AUTH_COLORS } from './AuthScreen';
 
 type LoginTurnstileProps = {
   onTokenChange: (token: string) => void;
@@ -29,6 +29,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
   const containerRef = useRef<React.ElementRef<typeof View>>(null);
   const widgetIdRef = useRef<string | null>(null);
   const [widgetError, setWidgetError] = useState(false);
+  const [reloadVersion, setReloadVersion] = useState(0);
   const siteKey = process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
   useEffect(() => {
@@ -84,7 +85,7 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
         widgetIdRef.current = null;
       }
     };
-  }, [onTokenChange, resetVersion, siteKey]);
+  }, [onTokenChange, reloadVersion, resetVersion, siteKey]);
 
   if (!siteKey) {
     return <AuthMessage message="登录安全验证尚未配置。为保护账号安全，当前暂不能继续登录。" variant="info" />;
@@ -96,7 +97,12 @@ export default function LoginTurnstile({ onTokenChange, resetVersion }: LoginTur
         安全验证
       </Text>
       <View ref={containerRef} style={{ minHeight: 68 }} />
-      {widgetError ? <AuthMessage message="安全验证加载失败。请检查网络后重试；验证失败时不会提交登录。" variant="error" /> : null}
+      {widgetError ? (
+        <>
+          <AuthMessage message="安全验证加载失败。请检查网络后重试；验证失败时不会提交登录。" variant="error" />
+          <AuthSecondaryButton label="重新加载安全验证" onPress={() => setReloadVersion((version) => version + 1)} />
+        </>
+      ) : null}
       <Text style={{ color: AUTH_COLORS.secondary, fontSize: 12, lineHeight: 18 }}>
         完成验证后继续登录。验证过期或失败时需要重新验证。
       </Text>
