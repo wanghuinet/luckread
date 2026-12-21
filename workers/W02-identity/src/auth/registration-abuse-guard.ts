@@ -56,9 +56,9 @@ function reject(reason: RegistrationAbuseGuardError['reason'], outcome: Registra
   throw new RegistrationAbuseGuardError(reason, createDecision(outcome, [reasonCode]))
 }
 
-function isTrustedHostname(hostname: unknown, environment: string): boolean {
+function isTrustedHostname(hostname: unknown, environment: string, testMode: boolean): boolean {
   if (typeof hostname !== 'string') return false
-  if (environment === 'test') return hostname.toLowerCase() === 'example.com'
+  if (testMode) return hostname.toLowerCase() === 'example.com'
   const allowed = new Set([
     'luckread.com',
     'www.luckread.com',
@@ -154,7 +154,7 @@ function readTrustedClientIp(request: Request): string {
 
 function readEnvironment(env: IdentityProviderEnv): string {
   const environment = env.CLOUDFLARE_ENV?.trim().toLowerCase()
-  if (environment !== 'development' && environment !== 'production' && environment !== 'test') throw new Error('ENVIRONMENT_INVALID')
+  if (environment !== 'development' && environment !== 'production') throw new Error('ENVIRONMENT_INVALID')
   return environment
 }
 
@@ -209,11 +209,12 @@ export async function verifyRegistrationChallenge(
 ): Promise<RegistrationRiskDecision> {
   const secret = env.REGISTRATION_FINGERPRINT_KEY_K1
   const turnstileSecret = env.TURNSTILE_SECRET_KEY
+  const testMode = env.TURNSTILE_TEST_MODE?.trim().toLowerCase() === 'true'
   let environment: string
   let remoteIp: string
   if (typeof secret !== 'string' || new TextEncoder().encode(secret).byteLength < 32 ||
       typeof turnstileSecret !== 'string' || new TextEncoder().encode(turnstileSecret).byteLength < 32 ||
-      (env.CLOUDFLARE_ENV?.trim().toLowerCase() === 'test' && !TEST_SECRET_KEYS.has(turnstileSecret))) {
+      (testMode && (env.CLOUDFLARE_ENV?.trim().toLowerCase() !== 'development' || !TEST_SECRET_KEYS.has(turnstileSecret)))) {
     reject('unavailable', 'INDETERMINATE', 'TURNSTILE_SECRET_UNAVAILABLE')
   }
   try {
@@ -249,8 +250,8 @@ export async function verifyRegistrationChallenge(
   const challengeAt = typeof result.challenge_ts === 'string' ? Date.parse(result.challenge_ts) : Number.NaN
   if (
     result.success !== true ||
-    !isTrustedHostname(result.hostname, environment) ||
-    (environment === 'test' ? result.action !== undefined : result.action !== EXPECTED_ACTION) ||
+    !isTrustedHostname(result.hostname, environment, testMode) ||
+    (testMode ? result.action !== undefined : result.action !== EXPECTED_ACTION) ||
     !Number.isFinite(challengeAt) ||
     challengeAt > now + FUTURE_SKEW_MS ||
     now - challengeAt > TOKEN_MAX_AGE_MS
