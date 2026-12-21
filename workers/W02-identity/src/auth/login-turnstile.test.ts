@@ -55,6 +55,29 @@ describe('login Turnstile verification', () => {
     })).resolves.toEqual({ ok: false, reason: 'unavailable' })
   })
 
+  it('rejects a replayed single-use token even when the client repeats the same token', async () => {
+    let calls = 0
+    const fetcher = vi.fn(async () => {
+      calls += 1
+      return calls === 1
+        ? valid()
+        : Response.json({
+            success: false,
+            hostname: 'luckread.com',
+            action: 'auth_login',
+            challenge_ts: now.toISOString(),
+            'error-codes': ['timeout-or-duplicate'],
+          })
+    })
+    await expect(verifyLoginTurnstile(headers(), env, { fetcher, now: () => now }))
+      .resolves.toEqual({ ok: true })
+    await expect(verifyLoginTurnstile(headers(), env, { fetcher, now: () => now }))
+      .resolves.toEqual({ ok: false, reason: 'rejected' })
+    const firstBody = JSON.parse(String(fetcher.mock.calls[0][1]?.body)) as Record<string, unknown>
+    const secondBody = JSON.parse(String(fetcher.mock.calls[1][1]?.body)) as Record<string, unknown>
+    expect(firstBody.idempotency_key).not.toBe(secondBody.idempotency_key)
+  })
+
   it('uses a fresh opaque Siteverify idempotency key for every request to prevent cached replay success', async () => {
     const fetcher = vi.fn(async () => valid())
     await verifyLoginTurnstile(headers(), env, { fetcher, now: () => now })
