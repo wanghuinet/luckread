@@ -949,3 +949,37 @@ continuation_2026_12_21_login_client_bridge_hardening:
     worker_deployment: false
     dns_waf_or_traffic_changes: false
   disposition: "REG-S3 remains BLOCKED pending approved staging environment evidence, browser/iOS/Android runtime E2E, false-positive recovery evidence and independent security review."
+
+continuation_2026_12_21_accessible_login_challenge_feedback:
+  status: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+  branch: "feat/reg-s3-accessible-login-challenge"
+  governing_sections: ["16.19.4", "16.20.4", "16.20.5"]
+  implementation:
+    - "Added an accessible named login challenge control to native WebView and web widget containers."
+    - "Added polite live status announcements for challenge ready, success, expiry, timeout and provider/load errors across iOS/Android client surfaces, Expo Web and W01 website."
+    - "Added a stable accessible status region to the W01 website challenge and linked it to the challenge section."
+    - "Preserved one-use token behavior, server-side auth_login Siteverify enforcement and fail-closed submission behavior; no alternate challenge bypass was introduced."
+  source_files:
+    - "app/components/auth/LoginTurnstile.native.tsx"
+    - "app/components/auth/LoginTurnstile.web.tsx"
+    - "app/tests/login-challenge-client.test.mjs"
+    - "workers/W01-payload/src/app/(frontend)/login/LoginTurnstile.tsx"
+    - "workers/W01-payload/tests/int/login-frontend-v1.int.spec.ts"
+  acceptance:
+    - requirement: "Native and Expo Web challenge controls expose a screen-reader label and announce challenge status changes politely."
+      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+    - requirement: "W01 website challenge exposes a named group and atomic polite status region for success, expiry and error."
+      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+    - requirement: "Challenge failure, expiry or provider outage never creates a client-side login bypass."
+      result: IMPLEMENTED_PENDING_EXACT_HEAD_CI
+    - requirement: "An accessible human support/appeal route and named operational owner are established."
+      result: NOT_VERIFIED
+  limitations:
+    - "No approved staging Turnstile site/secret keys were provisioned or verified; real browser/iOS/Android challenge runtime E2E remains outstanding."
+    - "A support/appeal destination and named operational owner are product/operations decisions not present in repository source; no contact address or owner was invented."
+    - "Independent security review remains outstanding."
+  safety:
+    - "No secrets, database migrations, deployments, DNS, WAF or traffic settings changed."
+    - "No new dependency, Worker, Queue, database or identity authority introduced."
+  disposition: "REG-S3 remains BLOCKED pending exact-head CI, approved staging E2E, a named support/recovery owner and exercised false-positive recovery, and independent security review."
+
