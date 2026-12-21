@@ -1,0 +1,67 @@
+stage: REG-S2-W02-AUTHORITY
+title: W02 terminal registration command and sole identity authority
+contract_version: "2.0.0"
+contract_section: "15.2"
+status: IN_PROGRESS
+authority:
+  identity_provider: BETTER_AUTH
+  registration_command: W02_INTERNAL_REGISTRATION_EXECUTE
+  public_ingress: W01_THIN_PROXY
+implementation:
+  - "W02 terminal command reuses the existing Better Auth identity materializer and fenced registration operation coordinator."
+  - "Identity materialization is journaled under the reserved identity and current fencing lease."
+  - "W02 persists required consent evidence through the W02-owned registration persistence path."
+  - "Registration completion does not depend on a W01 profile projection; REG-S5 removes projection payload/event writes."
+  - "No second identity provider or Better Auth Core fork is introduced."
+source_evidence:
+  - path: "workers/W02-identity/src/auth/registration-operation-route.ts"
+    role: "W02 internal registration command route."
+  - path: "workers/W02-identity/src/neon/registration-operation-command.ts"
+    role: "Fenced operation coordinator and recovery transitions."
+  - path: "workers/W02-identity/src/neon/registration-operation-postgres.ts"
+    role: "PostgreSQL operation persistence."
+  - path: "workers/W02-identity/src/auth/registration-prepare.ts"
+    role: "Existing Better Auth identity preparation/materialization integration."
+related_pr_evidence:
+  - pr: 2649
+    result: MERGED
+    merge_sha: "f1e8bc6737b57b88e0f2d4c6a50a453acc63020a"
+    evidence: "W02 registration operation command, coordinator, consent handoff and PostgreSQL integration; 174 commits / 51 files."
+  - pr: 2692
+    result: MERGED
+    merge_sha: "85ff8ee7fdfa56bbe8160c952953e139b84d3171"
+    tested_head: "59a27f1ade89a586479c85c17d9ff84545ae516c"
+    evidence: "W02 command, PostgreSQL persistence, route, recovery and no-projection tests; 17 exact-head workflows successful."
+test_evidence:
+  - "workers/W02-identity/src/neon/registration-operation-command.test.ts"
+  - "workers/W02-identity/src/neon/registration-operation-postgres.test.ts"
+  - "workers/W02-identity/src/auth/registration-operation-route.test.ts"
+  - "workers/W02-identity/src/auth/registration-prepare-route.test.ts"
+  - "Disposable PostgreSQL 18 registration schema and lifecycle rehearsals recorded by PR #2692."
+acceptance:
+  - requirement: "W02 route invokes the fenced coordinator and validates the internal W01 caller."
+    result: IMPLEMENTED
+    evidence: "Merged PR #2649 and subsequent W01 ingress integration in #2652."
+  - requirement: "Better Auth remains the only identity creator; identity recovery is bound to reserved identity and fencing lease."
+    result: IMPLEMENTED
+    evidence: "Merged PR #2649 and #2692; command and PostgreSQL tests listed above."
+  - requirement: "Consent is durably persisted under approved W02 ownership and policy version."
+    result: IMPLEMENTED_PENDING_CONSOLIDATED_STAGE_VERIFICATION
+    evidence: "W02 consent persistence and recovery tests are included in merged implementation; full cross-stage inventory and final same-branch traceability remain incomplete."
+  - requirement: "Exact-head route, concurrency, partial-failure, lost-ack and policy tests pass on the final S1-S7 acceptance head."
+    result: NOT_VERIFIED
+    evidence: "Historical exact-head PR checks passed, but no consolidated final acceptance head exists."
+gaps:
+  - "REG-S1 route/schema/reader inventory is incomplete, so W02 authority cannot yet be reconciled against every deployed legacy consumer."
+  - "REG-S3 and REG-S4 remain unverified at environment/runtime level."
+  - "No dedicated REG-S2 stage record existed on main before this traceability pass."
+blockers:
+  - "Consolidated current-main traceability and same-tested-branch acceptance."
+  - "REG-S1 inventory and REG-S3/REG-S4 prerequisites."
+next_stage: REG-S2-W02-AUTHORITY
+production:
+  deployment: NOT_AUTHORIZED
+  ddl_or_dml: NOT_AUTHORIZED
+  secrets_or_configuration: NOT_AUTHORIZED
+verified_by: UNRESOLVED
+verified_at: UNRESOLVED
