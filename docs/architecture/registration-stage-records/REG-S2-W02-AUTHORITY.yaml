@@ -125,3 +125,15 @@ recovery_retry_acceptance:
     - "The operation is completed only after the retry returns successfully."
     - "The first owner does not mark the materialized identity FAILED."
   limitation: "This coordinator test models the lost acknowledgement boundary; PostgreSQL restart/lease-expiry behavior and production reconciliation remain separate acceptance evidence."
+
+
+postgres_identity_recovery_rehearsal:
+  status: "IMPLEMENTED_PENDING_EXACT_HEAD_CI"
+  script: "workers/W02-identity/scripts/neon/registration-risk-decision-postgres-runtime-rehearsal.ts"
+  environment: "Disposable local PostgreSQL 18 only; W02_SCHEMA_DATABASE_URL guard requires localhost:5432/luckread_schema."
+  scenario:
+    - "Commit IDENTITY_CREATED and immutable identity_id through the real W02 PostgreSQL store transaction."
+    - "Expire the original lease in the disposable database and reserve the same idempotency key under a new lease generation."
+    - "Assert the new owner receives the exact persisted identity ID and a new lease token/generation."
+    - "Assert the old owner is fenced from mutating the journal after takeover."
+  limitation: "This proves durable PostgreSQL journal recovery and fencing across transactions on a disposable PostgreSQL 18 instance. It does not simulate a real process kill, network-level COMMIT acknowledgement loss, or production reconciliation."
