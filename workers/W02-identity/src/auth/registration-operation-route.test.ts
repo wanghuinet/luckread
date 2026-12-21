@@ -55,6 +55,7 @@ function fixture() {
     })),
     renewLease: vi.fn(async () => true),
     recordRiskDecision: vi.fn(async () => undefined),
+    recordIdentityMaterialized: vi.fn(async () => undefined),
     complete: vi.fn(async () => undefined),
     fail: vi.fn(async () => undefined),
   }
