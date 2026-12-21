@@ -15,7 +15,7 @@
   "review": {
     "reviewer": "GPT-6",
     "reviewType": "GPT-6 code-path audit plus current-SHA CI evidence reconciliation",
-    "reviewedAt": "2026-12-20",
+    "reviewedAt": "2026-12-21",
     "reviewedMainSha": "346069ab0bb8271b34ebe21bcf9266648b044c86",
     "implementationMergeSha": "37f19bf7e8bded795e2a8996639bb6ea8dbc5a49",
     "postflightTargetFixMergeSha": "279549700211df85c0eaf92ceb488122722e2f31",
@@ -23,11 +23,11 @@
     "reviewedFiles": [
       {
         "path": ".github/workflows/neon-d1-01-full-local-rehearsal.yml",
-        "gitBlobSha1": "82eafe6a0b31bb3ae88792e01b4f4149c9a50faa"
+        "gitBlobSha1": "d729d586f8f59087ed4bd8535a159ad0d6ea2217"
       },
       {
         "path": ".github/workflows/neon-d1-01-migration-ledger.yml",
-        "gitBlobSha1": "45c9aebcef39176059ef3a0d5a01e27935211715"
+        "gitBlobSha1": "2d217f095d1d452fe02e2ea0d10d0b15d8379ad9"
       },
       {
         "path": ".github/workflows/neon-d1-01-reviewed-remote-schema-apply.yml",
@@ -51,11 +51,11 @@
       },
       {
         "path": "contracts/database/neon-d1-01-migration-manifest.v1.json",
-        "gitBlobSha1": "f9ec9f3ce1c7b1e22df74430cebcb20d9cf12d63"
+        "gitBlobSha1": "23d0ea2a3d143178d2ab10aaa26f9df1a65c2450"
       },
       {
         "path": "contracts/database/neon-d1-01-schema-sources.v1.json",
-        "gitBlobSha1": "335d36a375ed04705a484eea89b394bdb99330f6"
+        "gitBlobSha1": "e912ca947184fd60aae303216e87011d8316530d"
       },
       {
         "path": "contracts/database/neon-d1-01-w02-identity-schema.v1.json",
@@ -103,7 +103,7 @@
       },
       {
         "path": "scripts/neon/d1-01-migration-manifest.mjs",
-        "gitBlobSha1": "0622be8a91fa3ddd22db82885527f72415edeaf8"
+        "gitBlobSha1": "865b62aadf6ca7575fb52ec237a6e8ee6dd1d106"
       },
       {
         "path": "scripts/neon/d1-01/0001_schema_migration_ledger.sql",
@@ -111,7 +111,7 @@
       },
       {
         "path": "scripts/neon/d1-01/verify-combined-local-rehearsal.mjs",
-        "gitBlobSha1": "24050a94cb7c62c5283de1833cf14d6a0ea9af8b"
+        "gitBlobSha1": "363621643b993ef60e5245831a454988a1a0a891"
       },
       {
         "path": "scripts/neon/plan-d1-01-schema-migrations.mjs",
@@ -131,7 +131,7 @@
       },
       {
         "path": "scripts/neon/run-schema-migrations.mjs",
-        "gitBlobSha1": "29df859e34189b31acb5253d41238d6958be10f6"
+        "gitBlobSha1": "7ec4dc0d2382721534c4e59323d795549edf81af"
       },
       {
         "path": "scripts/neon/run-schema-migrations.test.mjs",
@@ -371,7 +371,7 @@
       },
       {
         "path": "scripts/neon/assert-d1-01-runtime-schema-ready.test.mjs",
-        "gitBlobSha1": "20821737f55362fc82d979c871186329cdca3e2d"
+        "gitBlobSha1": "60a686b45d365f13782efdde8c182580bf1311d0"
       },
       {
         "path": "workers/W02-identity/src/neon/developer-app-registry-postgres.ts",
@@ -651,11 +651,11 @@
   },
   "findings": [],
   "followUpReview": {
-    "reviewedAt": "2026-12-17",
-    "scope": "AUTH-001 stale registration recovery implementation PR #2626. Reviewed W01 execution lease persistence and registration route, W02 recovery-only pending identity proof, forward-only D1-01 migration 0002, 32-entry migration manifest and runner guards, and the PostgreSQL 18 rehearsal. Current source blob hashes are pinned in review.reviewedFiles. The full PR head passed 43 checks; 3 skips are documented, including the remote Neon apply job. W01 lease/fencing runtime, ordered W01/W02/W07/W08 local schema rehearsal, W01 Payload schema bootstrap, W02 Better Auth schema, W02 identity boundary tests, full contract admission, shared migration ledger and shared runner evidence all passed. W01 no longer attempts to delete or mutate Payload profile projections after creation on any error/lease-loss path; this avoids an unfenced side effect across the separate Payload/Neon transaction boundary. Exact unique identityId/email/username reconciliation is the only reuse path. The projection create result is intentionally unused; W01 preserves the immutable Payload projection and never issues an unfenced delete. The current W01 registration route preserves any Payload projection after a failure and only releases the matching lease; there is no profile delete/compensation path. W01 profile projection compensation is now removed entirely: no registration failure path deletes or mutates a Payload user profile. The recovery contract and design now state that all created projections are immutable and only reused after exact identityId/email/username reconciliation. Contract wording for concurrent projection creation is fully non-destructive: all winners are re-read and reused only when exact; no projection is ever deleted or mutated as compensation. The contract no longer asks W01 to retain a request-local document ID for compensation; created Payload projections are immutable and reconciled by exact identity fields. W01 profile compensation has been removed entirely: the route no longer has a rollback helper or delete path; all failure paths preserve any Payload projection for exact reconciliation by a later fenced owner. The contract now prohibits all profile deletion/mutation, including by the request that created it. The reviewed design document pin was refreshed after clarifying that profile projections are immutable and are never deleted as compensation. The merged design document now records CLOSED / MERGED status; its source blob pin is refreshed in this closeout commit. The design document now includes the merged commit, final CI counts, and explicit production rollout boundary.",
-    "result": "MERGED_AND_VERIFIED",
+    "reviewedAt": "2026-12-21",
+    "scope": "Re-reviewed D1-01 manifest append for W02 login account spray budget migration 0017, source inventory, migration ordering and checksums, local runner and PostgreSQL 18 validation gates. Historical applied prefix remains unchanged; new migration is appended at order 850 after 0016. No remote DDL, production data mutation or Worker deployment is authorized or performed.",
+    "result": "PENDING_CURRENT_SHA_CI_RECONCILIATION",
     "formalGitHubReviewSubmissions": 0,
-    "limitations": "The remote Neon D1-01 apply job was skipped. Only the guard-validation job ran successfully without Neon credentials. No remote Neon DDL, production data mutation, Cloudflare secret/configuration change, or Worker deployment was performed.",
+    "limitations": "The new 0017 migration and D1-01 manifest append require current-head PostgreSQL 18 rehearsal and current-SHA CI evidence reconciliation before this review record can be marked pass. Remote Neon DDL remains unexecuted.",
     "mergedPr": {
       "number": 2626,
       "mergeCommit": "9c8ded7a2fbc44256f74ce75b0bc4f3671eb2019",
