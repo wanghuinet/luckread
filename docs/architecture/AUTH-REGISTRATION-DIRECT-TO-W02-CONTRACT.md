@@ -405,7 +405,7 @@ This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-
 
 **Work**
 1. W02 Better Auth remains the sole source of the immutable user ID and all account/profile authority.
-2. W01 content stores only `author_user_id` (or the repository's existing equivalent stable author identifier); it must not create a second user/account authority or copy email, credentials, sessions, verification state, consent, roles or full profile records.
+2. Content-facing ownership/author references store only the immutable W02 user ID (`owner_user_id` / `author_user_id` as appropriate). W01 must not create a second user/account authority or copy email, credentials, sessions, verification state, consent, roles or full profile records.
 3. Content creation and ownership changes derive the author ID from authenticated W02 context. Reject client-supplied author IDs unless they are independently matched to the authenticated principal and authorized by the content policy.
 4. Public author display fields are read from the existing W02 public-profile API. A cache is permitted only where a demonstrated performance/availability need exists; it must be minimal, rebuildable, explicitly non-authoritative and never required to complete registration.
 5. Existing `auth_registration_projection_outbox` schema/data and any historical projection records are retained as legacy compatibility evidence until a separately reviewed migration proves there are no deployed readers or operational dependencies. This stage does not drop tables, delete rows or execute production DDL.
@@ -413,7 +413,7 @@ This is the mandatory ordered work plan for completing AUTH-REGISTRATION-DIRECT-
 
 **Exit gate**
 - W02 registration command and tests prove no W01 profile projection payload is constructed or persisted.
-- W01 content schema and write paths preserve a stable author ID and prevent author spoofing.
+- W03/W05 authoritative content and social write paths derive owner/author IDs from the authenticated W02 principal and prevent client-controlled identity substitution; W01 forwards or consumes those immutable IDs.
 - Existing public author reads resolve through W02's public-profile boundary or an explicitly approved non-authoritative cache.
 - No registration, verification, consent, idempotency, risk decision or anti-abuse guarantee is weakened.
 - Legacy outbox schema/data is not destructively changed in this stage; any later removal requires reader/deployment evidence and separate migration approval.
