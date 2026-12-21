@@ -1045,6 +1045,7 @@ try {
     'Refusing to apply W02 login-spray migration outside disposable local luckread_schema PostgreSQL',
   )
 
+  const workerHmacKey = 'w02-local-postgres-rehearsal-key-k1-' + 'r'.repeat(32)
   const workerEnv = {
     CLOUDFLARE_ENV: 'development',
     W02_DATABASE_DRIVER: 'neon',
@@ -1052,7 +1053,7 @@ try {
     D1_01: workerD1Sentinel,
     AUTH_SESSION_READ_LIMITER: allowAuthRateLimit,
     AUTH_SESSION_WRITE_LIMITER: allowAuthRateLimit,
-    REGISTRATION_FINGERPRINT_KEY_K1: 'w02-local-postgres-rehearsal-key-k1-' + 'r'.repeat(32),
+    REGISTRATION_FINGERPRINT_KEY_K1: workerHmacKey,
     TURNSTILE_SECRET_KEY: 'w02-local-turnstile-secret-k1-' + 't'.repeat(32),
     AUTH013_QUEUE: noopQueue,
     AUTH013_PROJECTION_QUEUE: noopQueue,
@@ -1219,7 +1220,7 @@ try {
   }
 
   const sprayAccountKey = await deriveLoginAccountSprayKey(
-    String(workerEnv.REGISTRATION_FINGERPRINT_KEY_K1),
+    workerHmacKey,
     workerEntryEmail,
   )
   const challengeState = await readLoginAccountSprayState(workerRuntimePool, sprayAccountKey)
