@@ -736,7 +736,7 @@ continuation_2026_12_21_login_spray_store_implementation:
     source_files:
       - "workers/W02-identity/src/neon/login-account-spray-budget-postgres.ts"
       - "workers/W02-identity/src/neon/login-account-spray-budget-postgres.test.ts"
-      - "workers/W02-identity/src/neon-postgres-migrations/0016_auth_login_account_spray_budget.sql"
+      - "workers/W02-identity/src/neon-postgres-migrations/0017_auth_login_account_spray_budget.sql"
   limitations:
     - "The adapter is not yet wired into Better Auth sign-in hooks."
     - "Login Turnstile server verification and web/native challenge acquisition are not implemented."
