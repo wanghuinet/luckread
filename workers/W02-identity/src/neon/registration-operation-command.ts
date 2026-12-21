@@ -113,9 +113,9 @@ export async function executeRegistrationOperation(
     }
 
     identityCreated = true
-    await renewLease()
-    await input.commitConsent({ userId: identity.userId, operationId: reservation.operationId, createdAt: reservation.createdAt })
-
+    // Journal the immutable W02 subject before the separate consent transaction.
+    // If consent persistence or its acknowledgement is lost, the next fenced
+    // owner resumes against this exact identity instead of rediscovering it by email.
     await renewLease()
     await input.store.recordIdentityMaterialized({
       operationId: reservation.operationId,
@@ -123,6 +123,9 @@ export async function executeRegistrationOperation(
       leaseToken: reservation.leaseToken,
       identityId: identity.userId,
     })
+
+    await renewLease()
+    await input.commitConsent({ userId: identity.userId, operationId: reservation.operationId, createdAt: reservation.createdAt })
     const body = { userId: identity.userId, accountState: 'PENDING_VERIFICATION' as const }
     await renewLease()
     await input.store.complete({
