@@ -54,6 +54,14 @@ describe('W02 registration abuse guard', () => {
     })).resolves.toMatchObject({ outcome: 'ALLOW', reasonCodes: ['REGISTRATION_RATE_BUDGETS_PASSED', 'TURNSTILE_VERIFIED'] })
   })
 
+  it('rejects unrecognized Turnstile secrets in explicit test mode', async () => {
+    const invalidTestEnv = { ...baseEnv, CLOUDFLARE_ENV: 'test' }
+    await expect(enforceRegistrationAbuseGuard(makeRequest(), invalidTestEnv as never, 'person@example.test', {
+      fetcher: vi.fn(async () => Response.json({ success: true, hostname: 'example.com', challenge_ts: now.toISOString() })),
+      now: () => now,
+    })).rejects.toMatchObject({ reason: 'unavailable' })
+  })
+
   it('rejects Cloudflare dummy Siteverify response in production mode', async () => {
     const productionTestKeyEnv = { ...baseEnv, TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA' }
     await expect(enforceRegistrationAbuseGuard(makeRequest(), productionTestKeyEnv as never, 'person@example.test', {
