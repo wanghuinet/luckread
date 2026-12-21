@@ -97,10 +97,12 @@ export default function LoginForm() {
     }
 
     setBusy(true)
+    const loginHeaders = jsonHeaders()
+    if (challengeToken) loginHeaders.set('x-captcha-response', challengeToken)
     try {
       const { response, data } = await fetchJson<ApiError | null>('/api/v1/auth/login', {
         method: 'POST',
-        headers: { ...jsonHeaders(), ...(challengeToken ? { 'x-captcha-response': challengeToken } : {}) },
+        headers: loginHeaders,
         credentials: 'include',
         body: JSON.stringify({ identity: normalizedEmail, credential: password }),
       })
